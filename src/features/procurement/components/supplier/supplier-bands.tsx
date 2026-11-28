@@ -22,6 +22,7 @@ import { CountyRows, ProcedureRows } from '../profile/profile-rows'
 import { ClientRows, PartnerRows, RecordList } from './supplier-rows'
 import { periodText } from '../../lib/profile-period-text'
 import { periodYear } from '../../lib/profile-period'
+import { takesFilter } from '../../lib/analytics-model'
 
 /**
  * A firm's page's bands, one per question: who buys from it (and what it is
@@ -203,7 +204,8 @@ export function SupplierWhatBand({
 export function SupplierWhereBand({ profile, index }: { readonly profile: SupplierView; readonly index: string }) {
   const direct = profile.countiesOf === 'direct'
   // A row opens the explorer on what it counts: the firm's direct purchases, or its contracts, from that county.
-  const searchOf = (code: string) => supplierCountySearch(profile.cui, code, profile.period, direct ? 'direct' : 'contract')
+  // None while the contract tabs cannot take a county (PROC-003): a link without it would answer a wider question.
+  const searchOf = direct || takesFilter('contracte', 'loc') ? (code: string) => supplierCountySearch(profile.cui, code, profile.period, direct ? 'direct' : 'contract') : undefined
   return (
     <HomeBand id="unde" labelledBy="supplier-where-title">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">

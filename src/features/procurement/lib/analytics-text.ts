@@ -387,3 +387,18 @@ export function changeText(now: number | null, before: number | null): string | 
 }
 
 export { countText, moneyText, percentText }
+
+/** Why the contract tabs offer no buyer place, procedure, title words or value range (PROC-003): the API refuses them for now. */
+export function refusedForContractsText(): string {
+  return t`Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea: sursa nu le servește deocamdată.`
+}
+
+/** Why no tab offers the firm's place (PROC-002): no source the API serves gives one. */
+export function firmPlaceWithheldText(): string {
+  return t`Locul firmei nu se poate alege: sursele servite nu îl dau.`
+}
+
+/** Why a tab's count is not drawn: its population would drop one of the question's filters, and so answer a wider question. */
+export function droppedCountText(): string {
+  return t`Numărul nu se arată: aici nu se pot aplica toate filtrele întrebării.`
+}
