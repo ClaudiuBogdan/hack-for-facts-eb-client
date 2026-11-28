@@ -1,6 +1,6 @@
 # PROC-004: Keep the supplier page's award probe within procurement-prod's bound of four when the client scales
 
-**Status:** open (2026-11-28). **Type:** risk. **Priority:** P1, before the public switch (root, 28 November 2026: a launch
+**Status:** fix on branch, awaiting push; open until procurement-prod's measurement (2026-11-28). **Type:** risk. **Priority:** P1, before the public switch (root, 28 November 2026: a launch
 blocker, on the launch checklist). **Owner:** procurement-da-client. **Related:** PROC-KB0Z (scrapper), D5, CACHE-002.
 
 ## Problem
@@ -38,10 +38,22 @@ Pick one before the public switch:
    the money build once award-only firms carry a supplier id (money build 3, about 30 Nov – 1 Dec, PROC-KPZ4), or a
    precomputed set. The probe then reads that instead, and the cap can rise.
 
-Closure criterion: in the production overlay, per-pod cap × the largest replica count the HPA allows is ≤ 4. Or the probe
+**Decided (procurement-prod via procurement-da-api, 28 November 2026).** A per-pod cap can't hold four in all at 2–8
+pods, so production runs **one probe in flight per pod: eight at most**. After release 2's publish and before the switch,
+procurement-prod will measure eight concurrent winner-summary scans on prod (read-only) and send a bound. If it comes out
+under eight, the cap is lowered (or the replicas fixed). Chronos dev stays at two a pod × two fixed replicas. The cap follows
+the deployment's existing `VITE_APP_ENVIRONMENT` (`production` in the prod secret, `development` in Chronos dev's ConfigMap),
+so no configuration changes. procurement-prod also accepts the 4 s overhang (a 6 s client deadline against the server's
+10 s statement timeout); procurement-da-api is filing a 5 s statement timeout for this read.
+
+Closure criterion: production's per-pod cap × the largest pod count its HPA allows is within procurement-prod's bound. The
+bound is four as first set, now eight by their decision above, pending their measurement before the switch. Or the probe
 reads a field that procurement-prod agrees needs no such bound.
 
 ## Log
 
 - 2026-11-28 · opened · root: a launch blocker, P1 before the public switch. Found while applying procurement-prod's limits
   to the award probe (e23a8df3, on dev in 1c5113de).
+- 2026-11-28 · decided · procurement-prod: one in flight per pod in production (eight at most), to be checked against their
+  measurement of eight concurrent scans before the switch. Fix on branch `fix/proc-004-probe-cap-prod-20261128`:
+  `probeInFlight` gives 1 for `production`, 2 elsewhere.
