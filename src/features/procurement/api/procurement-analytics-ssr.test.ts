@@ -32,7 +32,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/graphql/graphql-client')>()
   return {
     ...actual,
-    graphqlQuery: (_document: string, variables: Record<string, unknown> | undefined, options: { readonly operationName: string }) => {
+    graphqlQuery: (_document: string, variables: Record<string, unknown> | undefined, options: { readonly operationName: string; readonly signal?: AbortSignal }) => {
       const op = options.operationName
       api.calls.push({ op, build: variables?.build })
       if (op === 'ProcurementGeographyOptions') return Promise.resolve({ referenceRegions: [], referenceCounties: [] })
@@ -50,7 +50,13 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
       if (op === 'AnalyticsRecords') return Promise.resolve({ l: { total: '0', items: [], meta: { answerability: 'served', disclosureKey: api.key } } })
       if (op === 'AnalyticsRanking') {
         const answer = { r: [{ rankedBy: 'count', valueWithheldAssociationSum: null, buckets: [], meta: { disclosureKey: api.key } }] }
-        return api.rankingHold ? api.rankingHold.then(() => answer) : Promise.resolve(answer)
+        const hold = api.rankingHold
+        if (!hold) return Promise.resolve(answer)
+        // A held ranking still fails when its signal aborts, as a fetch does: the render's budget frees its slot.
+        return new Promise((resolve, reject) => {
+          options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true })
+          void hold.then(() => resolve(answer))
+        })
       }
       if (op === 'AnalyticsConcentration') return Promise.resolve({ c: [{ supplierCount: null, top1Share: null, top5Share: null, meta: { disclosureKey: api.key } }] })
       return Promise.resolve({ n: [{ points: [], meta: { disclosureKey: api.key } }], v: [{ points: [], meta: { disclosureKey: api.key } }] })
@@ -60,6 +66,8 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
 
 const analysis = () => api.calls.filter((call) => call.op.startsWith('Analytics') && call.op !== 'AnalyticsCpvDivisions')
 const cutoffReads = () => api.calls.filter((call) => call.op === 'ProcurementCutoff').length
+const rankings = () => analysis().filter((call) => call.op === 'AnalyticsRanking').length
+const isRanking = (entry: { readonly key: readonly unknown[] }) => entry.key[2] === 'ranking'
 
 beforeEach(() => {
   api.served = '13'
@@ -115,30 +123,92 @@ describe('readProcurementAnalyticsForSsr', () => {
   })
 
   it('asks for at most the pod’s bound of contract supplier rankings at once; past it the render does not ask and is not kept (PROC-005)', async () => {
-    const rankings = () => analysis().filter((call) => call.op === 'AnalyticsRanking').length
     let open!: () => void
     api.rankingHold = new Promise<void>((resolve) => {
       open = resolve
     })
-    // Two in flight: the bound outside production.
+    const started: Promise<unknown>[] = []
+    const render = (search: Record<string, unknown>) => {
+      const read = readProcurementAnalyticsForSsr(search)
+      started.push(read)
+      return read
+    }
+    try {
+      // Two in flight: the bound outside production.
+      const held = [render({ tip: 'contracte', dupa: 'firma' }), render({ tip: 'acorduri', dupa: 'firma' })]
+      await vi.waitFor(() => expect(rankings()).toBe(2))
+      // Another question (ranked by value, not the first one's count): past the bound, not asked.
+      const past = await render({ tip: 'contracte', dupa: 'firma', masura: 'lei' })
+      expect(rankings()).toBe(2)
+      expect(past.complete).toBe(false)
+      expect(past.seed.some(isRanking)).toBe(false)
+      // A direct-purchase supplier ranking is not bounded, nor is a contract ranking by another dimension.
+      const direct = render({ tip: 'directe', dupa: 'firma' })
+      await vi.waitFor(() => expect(rankings()).toBe(3))
+      const byCategory = render({ tip: 'contracte', dupa: 'diviziune' })
+      await vi.waitFor(() => expect(rankings()).toBe(4))
+      open()
+      for (const read of await Promise.all([...held, direct, byCategory])) expect(read.seed.some(isRanking)).toBe(true)
+      // The slots are free again.
+      api.rankingHold = null
+      const after = await render({ tip: 'contracte', dupa: 'firma', masura: 'lei' })
+      expect(rankings()).toBe(5)
+      expect(after.seed.some(isRanking)).toBe(true)
+    } finally {
+      open()
+      await Promise.allSettled(started)
+    }
+  })
+
+  it('frees a slot when the render’s budget aborts a held contract supplier ranking (PROC-005)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    api.rankingHold = new Promise<void>(() => undefined)
     const held = [readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma' }), readProcurementAnalyticsForSsr({ tip: 'acorduri', dupa: 'firma' })]
-    await vi.waitFor(() => expect(rankings()).toBe(2))
-    const past = await readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma', masura: 'numar' })
-    expect(rankings()).toBe(2)
-    expect(past.complete).toBe(false)
-    expect(past.seed.some((entry) => entry.key[2] === 'ranking')).toBe(false)
-    // A direct-purchase supplier ranking is not bounded, nor is a contract ranking by another dimension.
-    const direct = readProcurementAnalyticsForSsr({ tip: 'directe', dupa: 'firma' })
-    await vi.waitFor(() => expect(rankings()).toBe(3))
-    const byCategory = readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'diviziune' })
-    await vi.waitFor(() => expect(rankings()).toBe(4))
-    open()
-    for (const read of await Promise.all([...held, direct, byCategory])) expect(read.seed.some((entry) => entry.key[2] === 'ranking')).toBe(true)
-    // The slots are free again.
+    try {
+      await vi.waitFor(() => expect(rankings()).toBe(2))
+      await vi.advanceTimersByTimeAsync(3_600)
+      for (const read of await Promise.all(held)) {
+        expect(read.complete).toBe(false)
+        expect(read.seed.some(isRanking)).toBe(false)
+      }
+    } finally {
+      vi.useRealTimers()
+      await Promise.allSettled(held)
+    }
     api.rankingHold = null
-    const after = await readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma' })
-    expect(rankings()).toBe(5)
-    expect(after.seed.some((entry) => entry.key[2] === 'ranking')).toBe(true)
+    const after = await readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma', masura: 'lei' })
+    expect(rankings()).toBe(3)
+    expect(after.seed.some(isRanking)).toBe(true)
+  })
+
+  it('asks for one contract supplier ranking at a time in production (PROC-005)', async () => {
+    vi.resetModules()
+    // The test setup's env mock (`src/test/setup.ts`), with production's environment.
+    const { env, getSiteUrl, isNgoRegistryEnabled } = await import('@/config/env')
+    vi.doMock('@/config/env', () => ({ env: { ...env, VITE_APP_ENVIRONMENT: 'production' }, getSiteUrl, isNgoRegistryEnabled }))
+    let open!: () => void
+    api.rankingHold = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const started: Promise<unknown>[] = []
+    try {
+      const { readProcurementAnalyticsForSsr: readInProduction } = await import('./procurement-analytics-ssr')
+      const first = readInProduction({ tip: 'contracte', dupa: 'firma' })
+      started.push(first)
+      await vi.waitFor(() => expect(rankings()).toBe(1))
+      const second = readInProduction({ tip: 'acorduri', dupa: 'firma' })
+      started.push(second)
+      const past = await second
+      expect(rankings()).toBe(1)
+      expect(past.seed.some(isRanking)).toBe(false)
+      open()
+      expect((await first).seed.some(isRanking)).toBe(true)
+    } finally {
+      open()
+      await Promise.allSettled(started)
+      vi.doUnmock('@/config/env')
+      vi.resetModules()
+    }
   })
 
   it('forgets the kept cutoff when a read is refused for its build: the next render starts from the new one', async () => {

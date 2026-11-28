@@ -47,3 +47,9 @@ procurement-prod accepts at the HPA's largest pod count, or it is kept per `(bui
   2 elsewhere (`src/lib/ssr/in-flight-cap.ts`, shared rule with PROC-004). Past the cap the read isn't sent: the render
   goes out incomplete (`no-store`) and the browser reads the ranking. A slot frees when the read settles or its 3.5 s
   budget aborts it; the server may keep computing past that, which PROC-82X4 addresses.
+- 2026-11-28 · Sol round 1 (no P1) · fixed: the bound test now overflows with a distinct value-ranked question, covers
+  production's bound of one and a budget abort freeing a slot, and always releases its held reads; the cap's unit test
+  covers a synchronous throw and refilling one slot while another is held. Not in scope here: the front door also reads a
+  national contract supplier breakdown per render (P2). It is filed as PROC-006, with a defect found alongside it.
+- 2026-11-28 · note · the cap bounds the server's copies only. Past the cap the browser reads the ranking, one copy per
+  view, straight to the API. The API's load from views is bounded only by PROC-82X4 or an API-side answer cache.

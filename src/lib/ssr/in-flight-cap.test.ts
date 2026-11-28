@@ -20,10 +20,23 @@ describe('createInFlightCap', () => {
     await expect(cap(() => Promise.reject(new Error('down')))).rejects.toThrow('down')
     const c = cap(start)
     expect(started).toBe(3)
+    // One slot refilled while the other is still held: full again.
+    await expect(cap(start)).rejects.toBeInstanceOf(InFlightBusyError)
+    expect(started).toBe(3)
     opened[1]!()
     opened[2]!()
     await expect(b).resolves.toBe('done')
     await expect(c).resolves.toBe('done')
+  })
+
+  it('frees the slot of a read that throws before it returns a promise', async () => {
+    const cap = createInFlightCap('test read', 1)
+    await expect(
+      cap(() => {
+        throw new Error('sync')
+      }),
+    ).rejects.toThrow('sync')
+    await expect(cap(() => Promise.resolve('next'))).resolves.toBe('next')
   })
 
   it('names the read it refused', async () => {
