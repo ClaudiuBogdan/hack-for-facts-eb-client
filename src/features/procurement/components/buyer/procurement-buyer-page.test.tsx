@@ -436,6 +436,16 @@ describe('ProcurementBuyerPage', () => {
     expect(screen.getAllByText(/YEARS NAME/iu).length).toBeGreaterThan(0)
   })
 
+  it('says the firms past the listed ones together, and leaves the reserved groups unnumbered', () => {
+    const base = buyerProfile()
+    const rows = [...Array.from({ length: 8 }, (_, index) => ({ cui: String(1001 + index), count: 10 - index, value: null, share: 0.05, displayKind: 'company', displayName: `FIRMA ${index + 1} SRL` })), { cui: 'withheld', count: 4, value: null, share: 0.05, displayKind: 'withheld', displayName: null }]
+    render(page({}, { choice: 2025, profile: buyerProfile({ awardSuppliers: { rankedBy: 'count', rows, rest: { count: 23, value: null } }, awards: { ...base.awards, count: 80 } }) }))
+    const who = document.getElementById('de-la-cine')!
+    expect(who.textContent).toContain('Alte firme, împreună: 23 de contracte.')
+    const withheld = [...who.querySelectorAll('li')].find((item) => item.textContent?.includes('Furnizori nenumiți'))!
+    expect(withheld.textContent).not.toMatch(/\b09\b/u)
+  })
+
   it('never says no awards when the awards are counted but their suppliers not ranked (the API abstaining)', () => {
     const base = buyerProfile()
     render(page({}, { choice: 2025, profile: buyerProfile({ awards: { ...base.awards, count: 12 }, awardSuppliers: { rankedBy: 'count', rows: [] } }) }))

@@ -76,7 +76,8 @@ export function PartyRows({
         const body = (
           <>
             <span className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
-              <MonoLabel className="pt-0.5 tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</MonoLabel>
+              {/* A reserved group ranks no firm: no number. */}
+              <MonoLabel className="pt-0.5 tabular-nums text-muted-foreground">{reserved(row) ? '' : String(index + 1).padStart(2, '0')}</MonoLabel>
               <span className="min-w-0">
                 <span className="block truncate text-sm text-foreground">{label}</span>
                 <Bar fraction={fractionOf(measure(row), top)} />

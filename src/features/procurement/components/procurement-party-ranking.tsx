@@ -118,9 +118,12 @@ export function ProcurementPartyRanking({
     measure === 'value_awarded' && rankedBy === 'value'
       ? 'value_awarded'
       : 'record_count'
-  const hasMore = rows.length > CARD_LIMIT
-  const displayRows =
-    expanded || !hasMore ? rows : rows.slice(0, CARD_LIMIT)
+  // A contract award's reserved groups are never behind „more": the card's limit counts firms (owner, 28 November 2026).
+  const reserved = (row: TopPartyRow) => row.bucketKind === 'withheld_suppliers' || row.bucketKind === 'joint_awards'
+  const firms = rows.filter((row) => !reserved(row))
+  const hasMore = firms.length > CARD_LIMIT
+  const shownFirms = new Set(firms.slice(0, CARD_LIMIT))
+  const displayRows = expanded || !hasMore ? rows : rows.filter((row) => reserved(row) || shownFirms.has(row))
 
   return (
     <section
@@ -170,7 +173,7 @@ export function ProcurementPartyRanking({
                     ? row.authority?.cui
                     : row.supplier?.cui) ?? `${rankingLabel(row, kind)}-${index}`
                 }
-                rank={index + 1}
+                rank={reserved(row) ? null : firms.indexOf(row) + 1}
                 row={row}
                 kind={kind}
                 measure={effectiveMeasure}
@@ -292,7 +295,8 @@ function PartyRankingRow({
   pairScope,
   grain,
 }: {
-  readonly rank: number
+  /** None for a reserved group: it ranks no firm. */
+  readonly rank: number | null
   readonly row: TopPartyRow
   readonly kind: PartyKind
   readonly measure: ProcurementHubMeasure

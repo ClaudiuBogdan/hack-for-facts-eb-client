@@ -55888,3 +55888,8 @@ msgstr "Furnizori nenumiți"
 #: src/features/procurement/components/buyer/buyer-bands.tsx:205
 msgid "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
 msgstr "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
+
+#. placeholder {0}: contractsCount(rest.count)
+#: src/features/procurement/components/buyer/buyer-rows.tsx:56
+msgid "Alte firme, împreună: {0}."
+msgstr "Alte firme, împreună: {0}."
