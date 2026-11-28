@@ -7,7 +7,8 @@
  * is answered from its recorded fixture (tests/fixtures/ssr-api/<operation>-<hash>.json.gz, by operation and
  * variables; gzipped, as ANAF's line-item answers run to some 700 kB each: `zcat <file> | jq` reads one). One without a fixture is forwarded to `VITE_API_URL`, as the tests did before (`passthrough`), except
  * the national budget's reads, which never reach the live API (`missing`, answered with an error). With
- * `SSR_API_MODE=strict` nothing is forwarded; with `SSR_API_MODE=record` every read is forwarded and its answer saved.
+ * `SSR_API_MODE=strict` nothing is forwarded; with `SSR_API_MODE=record` every read is forwarded and its answer saved,
+ * with every independent candidate's name replaced by the API's own placeholder (`redact.mjs`).
  *
  * Every read prints one line, `[ssr-api] <source> <operation> <hash> <from>`, so with one worker each read lands in
  * its test's place in Playwright's output. `GET /__ssr-api/reads?after=<seq>` lists them for a test's own check, and
@@ -19,6 +20,7 @@ import { createServer } from 'node:http'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { redactPeople } from './redact.mjs'
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../fixtures/ssr-api')
 const PORT = Number(process.env.PLAYWRIGHT_SSR_API_PORT ?? 3199)
@@ -109,8 +111,12 @@ createServer(async (request, response) => {
     if (MODE === 'record') {
       const answer = await forward(raw)
       if (answer.status === 200 && !JSON.parse(answer.text).errors) {
-        writeFileSync(path.join(FIXTURES, `${key}.json.gz`), gzipSync(`${JSON.stringify({ operation, variables, response: JSON.parse(answer.text) })}\n`, { level: 9 }))
-        fixtures.set(key, JSON.parse(answer.text))
+        // Saved and answered without any person's name: the run that records reads what every later run will.
+        const redacted = redactPeople(JSON.parse(answer.text))
+        writeFileSync(path.join(FIXTURES, `${key}.json.gz`), gzipSync(`${JSON.stringify({ operation, variables, response: redacted })}\n`, { level: 9 }))
+        fixtures.set(key, redacted)
+        note('recorded', operation, key, from, budget)
+        return send(response, 200, JSON.stringify(redacted))
       }
       note('recorded', operation, key, from, budget)
       return send(response, answer.status, answer.text)
