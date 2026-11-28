@@ -195,10 +195,15 @@ export function BuyerWhoBand({ profile, index }: { readonly profile: BuyerProfil
           <MonoLabel className="block text-muted-foreground">
             <Trans>Contracte atribuite, după număr, {periodText(profile.period)}</Trans>
           </MonoLabel>
-          {profile.awards.count === null && profile.awardSuppliers.rows.length === 0 ? (
+          {profile.awardSuppliers.rows.length > 0 || profile.awards.count === 0 ? (
+            <SupplierRows className="mt-3" profile={profile} ranking={profile.awardSuppliers} grain="contract" />
+          ) : profile.awards.count === null ? (
             <ContractsUnread className="mt-3" />
           ) : (
-            <SupplierRows className="mt-3" profile={profile} ranking={profile.awardSuppliers} grain="contract" />
+            // Awards counted, their suppliers not ranked (the API abstains): never said as none.
+            <p className="mt-3 border-y py-4 text-sm text-muted-foreground">
+              <Trans>Firmele care au câștigat contractele atribuite nu sunt disponibile încă.</Trans>
+            </p>
           )}
         </div>
       </div>

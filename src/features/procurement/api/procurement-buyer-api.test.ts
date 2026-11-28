@@ -259,9 +259,34 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.countyShare?.share).toBeCloseTo(36_404_736.58 / 560_000_000, 6)
 
     const extrasVariables = callOf('ProcurementBuyerExtras')?.[1] ?? {}
-    // Only contract suppliers are looked up in the spine.
-    for (const daSupplier of ['30153499', '00041200627', '9813902']) expect(extrasVariables.cuis).not.toContain(daSupplier)
+    // No supplier is looked up in the spine, on either grain: the buyer's own code only.
+    expect(extrasVariables.cuis).toEqual(['4364446'])
     expect(extrasVariables.county).toEqual({ buyerCounty: 'IF', year: 2025, grain: 'direct_acquisition' })
+  })
+
+  it('names a contract supplier by its own bucket and keeps the reserved groups, asking the spine for none (owner, 28 November 2026)', async () => {
+    const raw = otopeni()
+    raw.awardSuppliers = [
+      {
+        rankedBy: 'count',
+        buckets: [
+          { ...top('16634489', '5', '9000000', '0.4'), displayName: 'Construct & Acting SRL' },
+          { key: 'withheld', kind: 'top', displayKind: 'withheld', displayName: null, recordCount: '4', valueSum: '3000000', shareOfScope: '0.3' },
+          { key: 'joint', kind: 'top', displayKind: 'joint', displayName: null, recordCount: '2', valueSum: '2000000', shareOfScope: '0.2' },
+          { key: '1234567890123', kind: 'top', displayKind: null, displayName: 'SHOULD NOT SHOW', recordCount: '1', valueSum: '1', shareOfScope: '0.1' },
+        ],
+      },
+    ]
+    answer(raw, () => Promise.resolve(extras()))
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    expect(profile.awardSuppliers.rows.map((row) => [row.cui, row.displayKind, row.displayName])).toEqual([
+      ['16634489', 'company', 'Construct & Acting SRL'],
+      ['withheld', 'withheld', null],
+      ['joint', 'joint', null],
+      ['unnamed-3', null, null],
+    ])
+    expect(JSON.stringify(profile)).not.toMatch(/1234567890123|SHOULD NOT SHOW/u)
+    expect(callOf('ProcurementBuyerExtras')?.[1]?.cuis).toEqual(['4364446'])
   })
 
   it('a firm in both rankings is named by each ranking’s own bucket: a name the period’s bucket does not carry is not borrowed (DA-009)', async () => {
