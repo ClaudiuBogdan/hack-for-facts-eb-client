@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-const renderEntityMarkdown = vi.hoisted(() => vi.fn(() => '# Municipiul Bucuresti\n'))
+const renderEntityMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Municipiul Bucuresti\n'))
 vi.mock('@/features/entities/agent/entity-markdown', () => ({ renderEntityMarkdown }))
 
 const { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } = await import('./markdown-response')
@@ -70,7 +70,7 @@ describe('respondWithMarkdown', () => {
       status: 200,
       kind: 'accept',
     })
-    const { search } = renderEntityMarkdown.mock.lastCall?.[0] as unknown as { search: string }
+    const { search } = renderEntityMarkdown.mock.lastCall?.[0] as { search: string }
 
     expect(search).toContain('year=2023')
     expect(search).not.toMatch(/[[\]()<>]/u)
