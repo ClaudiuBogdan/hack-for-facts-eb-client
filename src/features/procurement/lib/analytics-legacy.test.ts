@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { analyticsRedirectSearch, analyticsSearchFromExplorer, cpvCodeParam, isExplorerSearch, siteSearchOf } from './analytics-legacy'
 import { queryOf, repaired, urlSearchOf } from './analytics-model'
+import { whileServed } from './analytics-served.fixture'
 
 const NOW = new Date('2026-09-29T12:00:00Z')
 
@@ -105,6 +106,10 @@ describe('the explorer’s question, in the analytics page’s words', () => {
   })
 
   it('carries what else the link held, less the keys it is told to drop', () => {
-    expect(analyticsRedirectSearch({ view: 'list', q: 'spital', year: 2024, lang: 'en', cumparatori: 'contracte' }, new Set(['cumparatori']))).toEqual({ lang: 'en', tip: 'contracte', perioada: 2024, titlu: 'spital' })
+    whileServed(['titlu'], () =>
+      expect(analyticsRedirectSearch({ view: 'list', q: 'spital', year: 2024, lang: 'en', cumparatori: 'contracte' }, new Set(['cumparatori']))).toEqual({ lang: 'en', tip: 'contracte', perioada: 2024, titlu: 'spital' }),
+    )
+    // With the title refused for now (PROC-003) it still goes on in the address, for the page to say it could not use it.
+    expect(analyticsRedirectSearch({ view: 'list', q: 'spital', year: 2024, lang: 'en', cumparatori: 'contracte' }, new Set(['cumparatori']))).toMatchObject({ tip: 'contracte', titlu: 'spital' })
   })
 })

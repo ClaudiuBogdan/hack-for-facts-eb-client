@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Answer } from '../../hooks/use-procurement-analytics'
 import { queryOf, type Query } from '../../lib/analytics-model'
+import { serveForTest } from '../../lib/analytics-served.fixture'
 import type { PlaceFeatures } from '../../lib/analytics-places'
 import type { Namer } from '../../lib/analytics-text'
 import { FilterPanel } from './analytics-filters'
@@ -147,8 +148,8 @@ describe('FilterPanel', () => {
   })
 
   it('picks nothing on Enter with nothing typed: the regions on offer are no answer', () => {
-    const onChange = panel(queryOf({ tip: 'contracte' }))
-    const field = screen.getByRole('combobox', { name: 'Locul firmei' })
+    const onChange = panel(queryOf({}))
+    const field = screen.getByRole('combobox', { name: 'Locul instituției' })
     fireEvent.focus(field)
     fireEvent.submit(field.closest('form')!)
     expect(onChange).not.toHaveBeenCalled()
@@ -209,6 +210,8 @@ describe('FilterPanel', () => {
 
   it('applies a title as the focus leaves, at once and on the question as it is; its chip waits for the focus to land', () => {
     vi.useFakeTimers()
+    // The title search as it works once the API serves it again (PROC-003 refuses it on the contract grain for now).
+    const restore = serveForTest(['titlu'])
     try {
       const query = queryOf({ tip: 'contracte', cumparator: '4305857' })
       const onChange = panel(query)
@@ -225,13 +228,14 @@ describe('FilterPanel', () => {
       expect(screen.queryByRole('textbox', { name: 'Titlul conține' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: /laptop/ })).toBeInTheDocument()
     } finally {
+      restore()
       vi.useRealTimers()
     }
   })
 
   it('keeps the options, and the box that scrolls them, out of the Tab order', () => {
-    panel(queryOf({ tip: 'contracte' }))
-    const field = screen.getByRole('combobox', { name: 'Locul firmei' })
+    panel(queryOf({}))
+    const field = screen.getByRole('combobox', { name: 'Locul instituției' })
     fireEvent.focus(field)
     for (const option of screen.getAllByRole('option')) expect(option).toHaveAttribute('tabindex', '-1')
     // Chrome makes a scroller that overflows a Tab stop of its own.
@@ -245,9 +249,30 @@ describe('FilterPanel', () => {
     expect(screen.queryByRole('textbox', { name: 'Titlul conține' })).toBeNull()
   })
 
-  it('offers the regions before a word is typed', () => {
+  it('offers no firm’s place on any tab, and says why (PROC-002)', () => {
+    for (const tip of ['directe', 'contracte', 'acorduri']) {
+      cleanup()
+      panel(queryOf({ tip }))
+      expect(screen.queryByRole('combobox', { name: 'Locul firmei' })).toBeNull()
+      expect(screen.getByText('Locul firmei nu se poate alege: sursele servite nu îl dau.')).toBeInTheDocument()
+    }
+  })
+
+  it('offers the contract tabs no buyer place, procedure, title words or value range while the API refuses them, and says why once (PROC-003)', () => {
     panel(queryOf({ tip: 'contracte' }))
-    fireEvent.focus(screen.getByRole('combobox', { name: 'Locul firmei' }))
+    expect(screen.queryByRole('combobox', { name: 'Locul instituției' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Titlul conține' })).toBeNull()
+    expect(screen.getByText(/Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea/u)).toBeInTheDocument()
+    cleanup()
+    // The direct purchases' tab keeps its buyer place.
+    panel(queryOf({}))
+    expect(screen.getByRole('combobox', { name: 'Locul instituției' })).toBeInTheDocument()
+    expect(screen.queryByText(/Pentru contracte nu se pot alege încă/u)).toBeNull()
+  })
+
+  it('offers the regions before a word is typed', () => {
+    panel(queryOf({}))
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Locul instituției' }))
     expect(within(screen.getByRole('listbox', { name: 'Regiuni' })).getAllByRole('option').map((option) => option.textContent)).toEqual(['Centru', 'Nord-Vest'])
   })
 

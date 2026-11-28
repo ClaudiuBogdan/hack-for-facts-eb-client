@@ -124,8 +124,9 @@ describe('legacy achizitii redirects', () => {
       expect(redirectMock).toHaveBeenCalledWith({
         to: expectedTo,
         ...(params ? { params } : {}),
-        // The explorer's list is the analytics page's records: the title's words open on them, the page number stays behind.
-        search: legacyRoute === 'search' ? { tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital' } : search,
+        // The explorer's list is the analytics page's records, said outright: the contract tabs cannot take the title's words
+        // now (PROC-003), so they no longer open on them. The page number stays behind.
+        search: legacyRoute === 'search' ? { tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital', dupa: 'inregistrari' } : search,
         replace: true,
         statusCode: 301,
       })
@@ -134,7 +135,7 @@ describe('legacy achizitii redirects', () => {
         options: {
           to: expectedTo,
           ...(params ? { params } : {}),
-          search: legacyRoute === 'search' ? { tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital' } : search,
+          search: legacyRoute === 'search' ? { tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital', dupa: 'inregistrari' } : search,
           replace: true,
           statusCode: 301,
         },
