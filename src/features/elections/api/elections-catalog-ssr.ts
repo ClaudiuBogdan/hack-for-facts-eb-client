@@ -11,6 +11,7 @@ import type {
   ElectionsCatalogSearch,
 } from '@/schemas/elections-catalog'
 import { selectBallotDay } from '../lib/election-days'
+import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { fetchElectionContest, fetchElectionContests, fetchElectionEvent, fetchElectionEvents, fetchElectionResult } from './elections-catalog-api'
 
 /**
@@ -80,12 +81,12 @@ export interface ElectionContestServerRead {
 }
 
 /** The contest, then its figures and its event side by side: neither failure takes the contest with it. */
-export async function readElectionContestForSsr(contestKey: string, signal: AbortSignal): Promise<ElectionContestServerRead> {
+export async function readElectionContestForSsr(contestKey: string, signal: AbortSignal, placeKey?:string): Promise<ElectionContestServerRead> {
   const budget = deadline(signal)
   const contest = await settle('contest', () => fetchElectionContest(contestKey, budget))
   if (!contest) return contest === null ? { contest: null } : {}
   const [result, event] = await Promise.all([
-    settle('result', () => fetchElectionResult(contest, budget)),
+    settle('result', () => fetchElectionResult(electionResultTarget(contest,placeKey), budget)),
     settle('event', () => fetchElectionEvent(contest.eventKey, budget)),
   ])
   return {

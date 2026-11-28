@@ -2,15 +2,16 @@ import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { buildContestDocumentTitle, officeLabel, placeName } from '@/features/elections/catalog/elections-catalog-text'
-import { electionsCatalogKeys } from '@/features/elections/lib/elections-catalog-keys'
+import { electionResultTarget, electionsCatalogKeys } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import type { ElectionContest, ElectionEvent, ElectionResult } from '@/schemas/elections-catalog'
-import { isElectionRecordKey } from '@/schemas/elections-search'
+import { isElectionRecordKey, parseElectionScopeSearch } from '@/schemas/elections-search'
 
 export interface ElectionContestLoaderData {
   readonly contestKey: string
+  readonly scopeKey?: string
   /** Present on a server render whose read succeeded; the page's own query reads it otherwise. */
   readonly contest?: ElectionContest
   /** The contest's figures (`null`: its place has none); absent when the read failed. */
@@ -29,8 +30,11 @@ export interface ElectionContestLoaderData {
  */
 export const Route = createFileRoute('/alegeri/contest/$contestKey')({
   ssr: true,
-  loader: async ({ context, params, abortController }): Promise<ElectionContestLoaderData> => {
+  validateSearch: parseElectionScopeSearch,
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context, params, deps, abortController }): Promise<ElectionContestLoaderData> => {
     const { contestKey } = params
+    const scopeKey = deps?.loc
     if (!isElectionRecordKey(contestKey)) throw notFound()
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/elections/hooks/use-elections-catalog')
@@ -40,19 +44,20 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
         .then((contest) =>
           contest
             ? Promise.all([
-                queryClient.prefetchQuery(hooks.electionResultQueryOptions(contest)),
+                queryClient.prefetchQuery(hooks.electionResultQueryOptions(electionResultTarget(contest, scopeKey))),
                 queryClient.prefetchQuery(hooks.electionEventQueryOptions(contest.eventKey)),
               ])
             : undefined,
         )
         .catch(() => undefined)
-      return { contestKey }
+      return { contestKey, ...(scopeKey ? { scopeKey } : {}) }
     }
     const { readElectionContestForSsr } = await import('@/features/elections/api/elections-catalog-ssr')
-    const read = await readElectionContestForSsr(contestKey, abortController.signal)
+    const read = scopeKey ? await readElectionContestForSsr(contestKey, abortController.signal, scopeKey) : await readElectionContestForSsr(contestKey, abortController.signal)
     if (read.contest === null) throw notFound()
     return {
       contestKey,
+      ...(scopeKey ? { scopeKey } : {}),
       ...(read.contest ? { contest: read.contest } : {}),
       ...(read.result !== undefined ? { result: read.result } : {}),
       // An event the API no longer has leaves the contest with its key only.

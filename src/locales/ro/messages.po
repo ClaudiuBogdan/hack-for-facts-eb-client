@@ -56258,3 +56258,36 @@ msgstr "Participanți peste totalul voturilor valabile și nule"
 
 msgid "Perioada de vot"
 msgstr "Perioada de vot"
+
+msgid "Validat. Rezultatul referendumului a fost obligatoriu."
+msgstr "Validat. Rezultatul referendumului a fost obligatoriu."
+
+msgid "Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite."
+msgstr "Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite."
+
+msgid "Aria rezultatelor"
+msgstr "Aria rezultatelor"
+
+msgid "Alege zona"
+msgstr "Alege zona"
+
+msgid "Rezultatul întregului scrutin"
+msgstr "Rezultatul întregului scrutin"
+
+msgid "Arie geografică"
+msgstr "Arie geografică"
+
+msgid "Nume sau cod"
+msgstr "Nume sau cod"
+
+msgid "Zonele nu s-au încărcat."
+msgstr "Zonele nu s-au încărcat."
+
+msgid "Zone cu rezultate"
+msgstr "Zone cu rezultate"
+
+msgid "Nu există zone cu rezultate pentru selecția curentă."
+msgstr "Nu există zone cu rezultate pentru selecția curentă."
+
+msgid "Zona selectată nu are rezultate pentru acest scrutin."
+msgstr "Zona selectată nu are rezultate pentru acest scrutin."

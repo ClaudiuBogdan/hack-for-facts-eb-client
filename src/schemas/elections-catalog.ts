@@ -82,7 +82,7 @@ const occurrenceSchema = z.object({
   eventKey: z.string(),
   ballotDate: isoDateSchema,
   ballotEndDate: isoDateSchema.nullish(),
-  referendumValidity: z.enum(['valid_consultative', 'quorum_not_met']).nullish(),
+  referendumValidity: z.enum(['valid_binding', 'valid_consultative', 'quorum_not_met']).nullish(),
   round: z.enum(ELECTION_ROUNDS),
   kind: z.enum(ELECTION_OCCURRENCE_KINDS),
   status: z.enum(ELECTION_STATUSES),
@@ -194,6 +194,7 @@ export type ElectionCoverageCell = z.infer<typeof coverageSchema>
 
 /** Every figure of one place in a contest: votes by value, then mandates by phase; turnout; coverage. */
 export const electionResultSchema = z.object({
+  place: placeSchema.optional(),
   tallies: z.array(tallySchema),
   turnout: z.array(turnoutSchema),
   /** Voted of registered, only when both are complete and unflagged; never for the diaspora. */
@@ -216,6 +217,8 @@ function pageSchemaOf<Item extends z.ZodType>(item: Item) {
     hasMore: z.boolean(),
   })
 }
+
+export const electionScopePlacesPageSchema = pageSchemaOf(z.object({place:placeSchema}))
 
 export const electionEventPageSchema = pageSchemaOf(electionEventSchema)
 export type ElectionEventPage = z.infer<typeof electionEventPageSchema>

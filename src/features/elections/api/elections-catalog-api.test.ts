@@ -20,6 +20,7 @@ const {
   fetchElectionEvent,
   fetchElectionEvents,
   fetchElectionResult,
+  fetchElectionScopePlaces,
 } = await import('./elections-catalog-api')
 
 const EVENT = eventOf()
@@ -149,5 +150,15 @@ describe('fetchElectionResult', () => {
   it('answers a place without figures with null', async () => {
     graphqlQuery.mockResolvedValue({ electionResult: null })
     await expect(fetchElectionResult(CONTEST)).resolves.toBeNull()
+  })
+})
+
+describe('fetchElectionScopePlaces', () => {
+  it('sends the contest, search, geography and requested page together', async () => {
+    const place = CONTEST.jurisdiction
+    graphqlQuery.mockResolvedValue({ electionResultScopes:pageOf([{place}], {page:2,total:21}) })
+    const records=await fetchElectionScopePlaces(CONTEST,'uat',2,'Victoria')
+    expect(records.items[0]?.place.placeKey).toBe(place.placeKey)
+    expect(variablesOf()).toEqual({contestKey:CONTEST.contestKey,occurrenceKey:CONTEST.occurrenceKey,office:CONTEST.office,scopeType:'uat',page:2,pageSize:20,placeSearch:'Victoria'})
   })
 })

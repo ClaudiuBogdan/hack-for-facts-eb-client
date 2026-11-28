@@ -126,3 +126,12 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
   const judet = typeof raw.judet === 'string' && COUNTY_CODES.includes(raw.judet) ? raw.judet : undefined
   return { tip, dupa, judet }
 }
+
+/** Optional reporting area within the contest. The contest's own jurisdiction is the default. */
+export function parseElectionScopeSearch(search: unknown): { loc?: string } {
+  if (typeof search !== 'object' || search === null || !('loc' in search)) return {}
+  const loc = search.loc
+  return typeof loc === 'string' && loc.length <= MAX_KEY_LENGTH && /^(?:national|diaspora|county:[A-Z]{1,2}|uat:[1-9][0-9]*)$/u.test(loc)
+    ? { loc }
+    : {}
+}

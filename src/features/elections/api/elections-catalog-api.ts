@@ -7,6 +7,8 @@ import {
   electionEventPageSchema,
   electionEventSchema,
   electionResultSchema,
+  electionScopePlacesPageSchema,
+  type ElectionPlaceType,
   type ElectionContest,
   type ElectionContestPage,
   type ElectionContestsSearch,
@@ -81,6 +83,7 @@ export const ELECTION_CONTEST_QUERY = /* GraphQL */ `
 export const ELECTION_RESULT_QUERY = /* GraphQL */ `
   query ElectionResult($occurrenceKey: ID!, $office: String!, $scopeKey: ID!, $contestKey: ID) {
     electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: $scopeKey, contestKey: $contestKey) {
+      place { placeKey placeType sirutaCode countyCode name countyName }
       tallies { measure allocationPhase countedPopulation ${SHARE} ${COMPETITOR} ${QUALITY} }
       turnout { measure ${QUALITY} }
       participation { percent numerator denominator basis }
@@ -155,4 +158,34 @@ export async function fetchElectionResult(contest: ElectionResultTarget, signal?
     { operationName: 'ElectionResult', signal, auth: 'none' },
   )
   return resultResponseSchema.parse(data).electionResult
+}
+
+const SCOPE_PLACES = /* GraphQL */ `
+  query ElectionScopePlaces($occurrenceKey: ID!, $office: String!, $contestKey: ID!, $scopeType: ElectionPlaceType!, $placeSearch: String, $page: Int!, $pageSize: Int!) {
+    electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, contestKey: $contestKey, scopeType: $scopeType, placeSearch: $placeSearch, page: $page, pageSize: $pageSize) {
+      items { place { placeKey placeType sirutaCode countyCode name countyName } }
+      page pageSize total hasMore
+    }
+  }
+`
+const scopePlacesResponse = z.object({ electionResultScopes: electionScopePlacesPageSchema })
+
+export async function fetchElectionScopePlaces(
+  contest: ElectionResultTarget,
+  scopeType: ElectionPlaceType,
+  page: number,
+  placeSearch: string,
+  signal?: AbortSignal,
+) {
+  const variables = {
+    contestKey: contest.contestKey,
+    occurrenceKey: contest.occurrenceKey,
+    office: contest.office,
+    scopeType,
+    page,
+    pageSize: ELECTIONS_PAGE_SIZE,
+    ...(placeSearch ? { placeSearch } : {}),
+  }
+  const data = await graphqlQuery<unknown>(SCOPE_PLACES, variables, { operationName: 'ElectionScopePlaces', auth: 'none', signal })
+  return scopePlacesResponse.parse(data).electionResultScopes
 }

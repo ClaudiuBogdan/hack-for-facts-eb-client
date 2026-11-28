@@ -21,6 +21,8 @@ import { BallotDates, ReferendumValidity,
   ElectionsRefreshError,
   type ElectionsFact,
 } from './catalog-parts'
+import { RegionResultsPicker } from './region-results-picker'
+import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { contestNotes, mandatesByPhase, turnoutOf, votesOf } from './contest-figures'
 import {
   allocationPhaseLabel,
@@ -48,10 +50,12 @@ import {
 export function ElectionContestPage({
   contestKey,
   initialContest,
+  scopeKey,
   initialResult,
   initialEvent,
 }: {
   readonly contestKey: string
+  readonly scopeKey?:string
   readonly initialContest?: ElectionContest
   /** `null`: the server read found no figures for the contest's place. */
   readonly initialResult?: ElectionResult | null
@@ -109,7 +113,7 @@ export function ElectionContestPage({
         )}
       </ElectionsPageHead>
 
-      {contest ? <ResultsBand contest={contest} initialResult={initialResult} /> : null}
+      {contest ? <ResultsBand contest={contest} scopeKey={scopeKey} initialResult={initialResult} /> : null}
     </div>
   )
 }
@@ -158,9 +162,9 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
   ]
 }
 
-function ResultsBand({ contest, initialResult }: { readonly contest: ElectionContest; readonly initialResult?: ElectionResult | null }) {
+function ResultsBand({ contest, initialResult, scopeKey }: { readonly contest: ElectionContest; readonly scopeKey?:string; readonly initialResult?: ElectionResult | null }) {
   const { i18n } = useLingui()
-  const query = useElectionResult(contest, initialResult)
+  const query = useElectionResult(electionResultTarget(contest,scopeKey), initialResult)
   const result = query.data
   // Said only once the figures are read: a pending read has nothing to qualify yet.
   const notes = result === undefined ? [] : contestNotes(i18n, contest, result)
@@ -174,6 +178,10 @@ function ResultsBand({ contest, initialResult }: { readonly contest: ElectionCon
         lede={<Trans>Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile.</Trans>}
         aside={<CaveatsMarker notes={notes} />}
       />
+      <RegionResultsPicker contest={contest} scopeKey={scopeKey} place={result?.place} />
+      {result?.tallies.some(row => row.issues.includes('HISTORICAL_UAT_BOUNDARIES')) ? (
+        <p className="mt-3 text-sm text-muted-foreground"><Trans>Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite.</Trans></p>
+      ) : null}
       {/* A refresh that failed keeps the last answer, figures or none, under its notice. */}
       {result !== undefined && query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null}
       {result ? (
@@ -185,7 +193,7 @@ function ResultsBand({ contest, initialResult }: { readonly contest: ElectionCon
         </>
       ) : result === null ? (
         <p role="status" className="mt-6 border-y border-border/70 py-6 text-sm text-muted-foreground">
-          <Trans>Locul scrutinului nu are cifre în date.</Trans>
+          {scopeKey && scopeKey!==contest.jurisdiction.placeKey ? <Trans>Zona selectată nu are rezultate pentru acest scrutin.</Trans> : <Trans>Locul scrutinului nu are cifre în date.</Trans>}
         </p>
       ) : query.isError ? (
         <ElectionsLoadError onRetry={() => void query.refetch()}>

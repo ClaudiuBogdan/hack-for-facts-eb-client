@@ -20,6 +20,7 @@ export function BallotDates({ day }: { readonly day: ElectionOccurrence }) {
 }
 
 export function ReferendumValidity({ validity }: { readonly validity: NonNullable<ElectionOccurrence['referendumValidity']> }) {
+  if (validity === 'valid_binding') return <Trans>Validat. Rezultatul referendumului a fost obligatoriu.</Trans>
   return validity === 'quorum_not_met' ? <Trans>Nevalidat. Cvorumul de participare nu a fost atins.</Trans> : <Trans>Validat. Referendumul a fost consultativ.</Trans>
 }
 

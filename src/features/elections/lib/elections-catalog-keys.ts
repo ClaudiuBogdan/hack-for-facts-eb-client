@@ -1,3 +1,4 @@
+import type { ElectionResultTarget } from '../api/elections-catalog-api'
 import { ELECTIONS_PAGE_SIZE, type ElectionContestsSearch, type ElectionsCatalogSearch } from '@/schemas/elections-search'
 
 /**
@@ -48,4 +49,9 @@ export const electionsAnalyticsKeys = {
 /** A key as one string: a server read seeds the page only when it was read for the key the page asks under. */
 export function seedKeyOf(queryKey: readonly unknown[]): string {
   return JSON.stringify(queryKey)
+}
+
+/** Select the geographic reporting area while preserving the underlying ballot. */
+export function electionResultTarget(contest: ElectionResultTarget, placeKey?: string): ElectionResultTarget {
+  return placeKey && placeKey !== contest.jurisdiction.placeKey ? { ...contest, jurisdiction: { placeKey } } : contest
 }
