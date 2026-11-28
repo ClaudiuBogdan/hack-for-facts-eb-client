@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { plotOf } from '@/features/national-budget/analytics/lib/exact'
-import { sumDecimals } from '@/lib/exact-decimal'
-import { budgetsFrom, changeText, hundredOf } from './use-person-data'
+import { compareDecimal, sumDecimals } from '@/lib/exact-decimal'
+import { SAFE_SPENDING_ITEM, SPENDING_PARTS } from '../lib/home-data'
+import { budgetsFrom, changeText, hundredOf, restLine } from './use-person-data'
 
 describe('changes', () => {
   it('are rounded once from the exact amounts, one decimal under ten', () => {
@@ -27,6 +28,20 @@ describe('lei out of 100', () => {
     expect(hundredOf('189100000000', [], REST)).toEqual([])
   })
 
+  it('shows October SAFE separately and deducts its exact value from other spending', () => {
+    expect(SPENDING_PARTS.filter((item) => item === SAFE_SPENDING_ITEM)).toHaveLength(1)
+    const whole = '678197841261.93903'
+    const otherNamed = line('other named spending', '643274055105.4166316')
+    const safe = line(SAFE_SPENDING_ITEM, '6358483536.8999993')
+    const withSafe = hundredOf(whole, [otherNamed, safe], REST)
+    expect(withSafe.find((item) => item.key === SAFE_SPENDING_ITEM)).toMatchObject({ exact: safe.exact, lei: 1, change: null })
+    expect(withSafe.find((item) => item.rest)?.exact).toBe('28565302619.6223991')
+    expect(compareDecimal(sumDecimals(withSafe.map((item) => item.exact)) ?? '0', whole)).toBe(0)
+    expect(withSafe.reduce((sum, item) => sum + item.lei, 0)).toBe(100)
+    const withoutSafe = hundredOf(whole, [otherNamed], REST)
+    expect(withoutSafe.find((item) => item.rest)?.exact).toBe('34923786156.5223984')
+  })
+
   it('make 100 with the rest, largest first, and leave a rest under half a percent out', () => {
     const lines = hundredOf('1000', [line('b', '300'), line('a', '600')], REST)
     expect(lines.map((entry) => [entry.key, entry.lei])).toEqual([
@@ -36,6 +51,12 @@ describe('lei out of 100', () => {
     ])
     expect(lines[2]).toMatchObject({ exact: '100', rest: true })
     expect(hundredOf('1000', [line('a', '996'), line('b', '1')], REST).map((entry) => entry.key)).toEqual(['a', 'b'])
+  })
+})
+
+describe('the spending rest', () => {
+  it('never names the PNRR loan projects: they have their own line wherever the bulletin prints it', () => {
+    expect(restLine('spending').hint).not.toMatch(/PNRR/u)
   })
 })
 

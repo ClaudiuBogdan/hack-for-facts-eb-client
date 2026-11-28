@@ -113,7 +113,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   const read = slice.data ? toCompanyProcurementRead(slice.data) : null
   const grains = read ? paymentGrainsOf(read) : []
   const procurement: ProcurementState = read
-    ? { status: 'ready', read, grains, grain: effectiveGrain(grains, search.plati) }
+    ? { status: 'ready', read, grains, grain: effectiveGrain(grains, search.plati), retry: () => void slice.refetch() }
     : slice.isError
       ? { status: 'failed', retry: () => void slice.refetch() }
       : { status: 'pending' }
@@ -143,7 +143,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
 
       <CompanyBusinessBand model={model} />
       <CompanyActivitiesBand model={model} onCompanyGone={reportGone} onAnafWithdrawn={setAnafWithdrawnUnder} />
-      {years ? <CompanyYearsBand model={model} /> : null}
+      {years ? <CompanyYearsBand model={model} cui={cui} /> : null}
       {/* The money band numbers its head by `index`, which the page no longer sets: an empty caption draws none. */}
       <CompanyMoneyBand model={model} index="" procurement={procurement} onGrain={onGrain} />
       {litigation ? <CompanyLitigationBand cui={cui} litigation={litigation} /> : null}

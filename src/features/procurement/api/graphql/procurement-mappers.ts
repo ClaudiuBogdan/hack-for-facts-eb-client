@@ -10,7 +10,7 @@
  * source systems fail loud at the Zod boundary rather than becoming a wrong
  * record.
  */
-import { daSupplierBucketName, isLinkedDaSupplierBucket, isNamedDaSupplier, isNaturalPersonKey, isShownDaSupplierBucket } from '../../lib/withheld-party'
+import { caReservedSupplierBucket, daSupplierBucketName, isLinkedSupplierBucket, isNamedDaSupplier, isNaturalPersonKey, isShownSupplierBucket } from '../../lib/withheld-party'
 import {
   categoryRowSchema,
   contractDisplayTitleSchema,
@@ -320,12 +320,15 @@ export function mapPartyBucket(
     bucket.withValueCount,
     `${dimension}.withValueCount`,
   )
-  // D6: a direct-purchase supplier the API withholds — the group, or one — has no CUI, no name and no link.
+  // D6, on both grains: a supplier the API withholds — a group, or one — has no CUI, no name and no link. A contract
+  // award's reserved groups (`withheld`, `joint`) are rows of their own (owner, 28 November 2026).
+  const supplierGrain = grain === 'direct_acquisition' ? 'direct' : 'contract'
   const naturalPersons = dimension === 'supplier' && isNaturalPersonKey(bucket.key)
-  const unnamed = !naturalPersons && dimension === 'supplier' && grain === 'direct_acquisition' && bucket.kind === 'top' && !isShownDaSupplierBucket(bucket)
-  const withheld = naturalPersons || unnamed
-  // DA-009: a direct-purchase supplier is said as the API serves it on its bucket alone, never by the spine.
-  const daCompany = !withheld && dimension === 'supplier' && grain === 'direct_acquisition' && bucket.kind === 'top'
+  const reserved = dimension === 'supplier' && supplierGrain === 'contract' && bucket.kind === 'top' ? caReservedSupplierBucket(bucket) : null
+  const unnamed = !naturalPersons && reserved === null && dimension === 'supplier' && bucket.kind === 'top' && !isShownSupplierBucket(supplierGrain, bucket)
+  const withheld = naturalPersons || unnamed || reserved !== null
+  // DA-009, and for contract awards too: a supplier is said as the API serves it on its bucket alone, never by the spine.
+  const daCompany = !withheld && dimension === 'supplier' && bucket.kind === 'top'
   const party =
     bucket.key && !withheld
       ? {
@@ -333,14 +336,14 @@ export function mapPartyBucket(
           name: daCompany ? daSupplierBucketName(bucket) : (partyNames?.get(`${dimension}:${bucket.key}`) ?? null),
           displayName: null,
           // The kind it was served as, and whether its row may link to the supplier's page: a company the API names only (PROC-KR9T).
-          ...(daCompany ? { displayKind: bucket.displayKind ?? null, linked: isLinkedDaSupplierBucket(bucket) } : {}),
+          ...(daCompany ? { displayKind: bucket.displayKind ?? null, linked: isLinkedSupplierBucket(supplierGrain, bucket) } : {}),
         }
       : null
   return topPartyRowSchema.parse({
     authority: dimension === 'authority' ? party : null,
     supplier: dimension === 'supplier' ? party : null,
     grain,
-    bucketKind: naturalPersons ? 'natural_person' : unnamed ? 'unnamed_supplier' : bucket.kind,
+    bucketKind: naturalPersons ? 'natural_person' : reserved === 'withheld' ? 'withheld_suppliers' : reserved === 'joint' ? 'joint_awards' : unnamed ? 'unnamed_supplier' : bucket.kind,
     flowCount,
     // The grain's ANCHOR money (valueSum) — identical to valueAwardedSum on
     // core grains; the call-off value on the calloff population.
@@ -398,7 +401,7 @@ export function mapMonthly(
   }))
 }
 
-function mapGrainAnalytics(
+export function mapGrainAnalytics(
   aggregates: RawProcurementAggregates,
   divisions: readonly RawProcurementCpvDivision[],
   grain: ProcurementGrainAnalytics['grain'],
