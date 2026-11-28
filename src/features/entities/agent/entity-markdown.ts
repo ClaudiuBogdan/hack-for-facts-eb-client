@@ -38,10 +38,11 @@ export type EntityMarkdownInput = {
   readonly head: { readonly title?: string; readonly description?: string; readonly canonical?: string }
   readonly locale: SeoLocale
   readonly siteUrl: string
-  /** The page's path without a query, e.g. `/entities/4267117`. */
-  readonly path: string
-  /** This view's HTML address, query included (a variant has no canonical of its own). */
-  readonly pageUrl: string
+  /**
+   * This view's query, already re-encoded by the caller (`?year=2023`), or
+   * empty: a variant has no canonical of its own, so its own address is named.
+   */
+  readonly search: string
   readonly now?: Date
 }
 
@@ -55,7 +56,7 @@ function seriesByPeriod(series: EntityDetailsData['incomeTrend']): Map<string, n
 }
 
 export function renderEntityMarkdown(input: EntityMarkdownInput): string {
-  const { loaderData, queryClient, head, locale, siteUrl, path, pageUrl } = input
+  const { loaderData, queryClient, head, locale, siteUrl, search } = input
   const now = input.now ?? new Date()
   const t = translatorFor(locale)
   const numberLocale = locale === 'en' ? 'en-GB' : 'ro-RO'
@@ -64,13 +65,15 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     entityDetailsQueryOptions(loaderData.entityPageBootstrap.exactQueryInputs.entityDetails).queryKey,
   )
   const { year, period, normalization, currency, inflationAdjusted, quarter, month } = snapshot.filterContext
-  const htmlUrl = pageUrl
+  // Every address is built from the CUI and the re-encoded query, never from the raw request.
+  const path = `/entities/${encodeURIComponent(snapshot.cui)}`
+  const htmlUrl = `${siteUrl}${path}${search}`
   const frontMatter = (extra: readonly string[] = []) => [
     '---',
     `title: ${JSON.stringify(head.title ?? `CUI ${snapshot.cui}`)}`,
     `description: ${JSON.stringify(head.description ?? '')}`,
-    `url: ${htmlUrl}`,
-    ...(head.canonical ? [`canonical: ${head.canonical}`] : []),
+    `url: ${JSON.stringify(htmlUrl)}`,
+    ...(head.canonical ? [`canonical: ${JSON.stringify(head.canonical)}`] : []),
     `language: ${locale}`,
     `cui: ${JSON.stringify(snapshot.cui)}`,
     ...extra,
@@ -197,7 +200,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     `- [${t._(msg`Pagina (HTML)`)}](${htmlUrl})`,
     `- [${locale === 'en' ? 'Română' : 'English'}](${localizedPageUrl({ siteUrl, path, locale: locale === 'en' ? 'ro' : 'en' })})`,
     ...(period === 'YEAR' && periods.length > 1
-      ? [`- ${t._(msg`Alți ani`)}: ${periods.slice(-5).map((label) => `[${label}](${siteUrl}${path}.md?year=${label}${locale === 'en' ? '&lang=en' : ''})`).join(', ')}`]
+      ? [`- ${t._(msg`Alți ani`)}: ${periods.slice(-5).map((label) => `[${label}](${siteUrl}${path}.md?year=${encodeURIComponent(label)}${locale === 'en' ? '&lang=en' : ''})`).join(', ')}`]
       : []),
     `- [${t._(msg`Parametrii adresei`)}](${siteUrl}/ai/entities-parameters.json)`,
     `- [${t._(msg`Ghidul site-ului pentru agenți`)}](${siteUrl}/llms.txt)`,

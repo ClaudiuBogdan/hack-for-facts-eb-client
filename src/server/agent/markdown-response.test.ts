@@ -42,15 +42,38 @@ describe('respondWithMarkdown', () => {
     expect(response?.headers.get('vary')).toBe('Accept')
     expect(response?.headers.get('content-signal')).toBe(CONTENT_SIGNAL)
     expect(response?.headers.get('cache-control')).toBe('private, no-store')
+    expect(response?.headers.get('cdn-cache-control')).toBe('no-store')
     expect(response?.headers.get('link')).toBe('<https://transparenta.eu/entities/4267117>; rel="canonical"')
     expect(response?.headers.get('x-markdown-tokens')).toBe('5')
     expect(await response?.text()).toBe('# Municipiul Bucuresti\n')
     expect(renderEntityMarkdown).toHaveBeenLastCalledWith(expect.objectContaining({
       head: { title: 'Municipiul Bucuresti — Buget 2025 — Transparenta.eu', description: 'D.', canonical: 'https://transparenta.eu/entities/4267117' },
       locale: 'ro',
-      path: '/entities/4267117',
-      pageUrl: 'https://transparenta.eu/entities/4267117',
+      search: '',
     }))
+  })
+
+  it('never lets a cache keep a negotiated answer, which shares the HTML URL; the .md address keeps the route headers', () => {
+    const route = new Headers({ 'cache-control': 'public, s-maxage=300' })
+    const negotiated = respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'accept' })
+    const suffix = respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'suffix' })
+
+    expect(negotiated?.headers.get('cache-control')).toBe('private, no-store')
+    expect(suffix?.headers.get('cache-control')).toBe('public, s-maxage=300')
+  })
+
+  it('hands the renderer a re-encoded query, never the raw one', () => {
+    respondWithMarkdown({
+      router: routerWith(ENTITY_LEAF),
+      request: new Request('https://transparenta.eu/entities/4267117?year=2023&x=](https://evil.example)'),
+      responseHeaders: new Headers(),
+      status: 200,
+      kind: 'accept',
+    })
+    const { search } = renderEntityMarkdown.mock.lastCall?.[0] as unknown as { search: string }
+
+    expect(search).toContain('year=2023')
+    expect(search).not.toMatch(/[[\]()<>]/u)
   })
 
   it('keeps the degraded 503 (past the SSR deadline) as a 503', () => {
@@ -63,6 +86,20 @@ describe('respondWithMarkdown', () => {
     expect(response?.status).toBe(404)
     expect(response?.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
     expect(await response?.text()).toContain('# Pagina nu există')
+  })
+
+  it('never echoes the requested path into a 404 body', async () => {
+    const response = respondWithMarkdown({
+      router: routerWith(null),
+      request: new Request('https://transparenta.eu/entities/[click](https://evil.example)'),
+      responseHeaders: new Headers(),
+      status: 404,
+      kind: 'accept',
+    })
+    const body = (await response?.text()) ?? ''
+
+    expect(body).not.toContain('evil.example')
+    expect(body).not.toContain('/entities/')
   })
 
   it('answers a .md address on a page without markdown with a 404', () => {
