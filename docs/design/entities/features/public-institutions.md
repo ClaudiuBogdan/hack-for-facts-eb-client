@@ -59,13 +59,16 @@ full filter panel.
    - **the landing's headline spacing:** line height 0.96, tracking −0.04em, word
      spacing 0.06em (was 1.02 and `tracking-tighter`), and the headline's room
      scaled to the new line height. The page has no lede. The new spacing sets
-     wider, so on a phone the type steps end sooner: the middle step at 64
+     wider, so on a phone the type steps end sooner: the middle step at 60
      characters (was 66), and a fourth, `min(1.25rem,5cqi)`, holds sentences past
-     118 characters (up to 146) to four lines. Measured 2026-11-28 with the
-     topic's ✕ in place, 936 sentences at every second pixel from 320 to 638 px
-     and every 16 px to 1440: none leaves its room (the old spacing left it 30
-     times, at 320–324 px). The steps from `sm` are unchanged. Longer sentences
-     (a deep functional code, the longest economic titles, the English page; up
+     114 characters (up to 146) to four lines. Measured 2026-11-28 with the
+     topic's ✕ in place, from 320 to 638 px (every 2 or 4 px) and every 16 or
+     32 px to 1440, on 936 Romanian sentences (every subject and period, twelve
+     chapters) and 3,144 English ones (every chapter, up to 146 characters): no
+     sentence the old spacing kept in its room leaves it. The English page
+     set the limits; under 64 and 118 its sentences of 63, 64 and 118
+     characters left the room up to 464 px. The steps from `sm` are unchanged.
+     Longer sentences (a deep functional code, the longest economic titles; up
      to 344 characters) can still grow the room, as before: measured on 648 of
      them, a phone grows it less often than the old spacing did (13,736 times
      against 19,700, never where the old fit), and from `sm` more often only past

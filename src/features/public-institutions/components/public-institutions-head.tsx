@@ -154,17 +154,18 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
  * height 0.96), so the room is 2 × 3rem × 0.96 wide and 3 × 2rem × 0.96 on a phone.
  * That spacing sets wider than the old, so on a phone the steps end sooner and a
  * fourth holds sentences of up to 146 characters (a per-inhabitant subject with a
- * long chapter and a range of months) to four lines: measured with the topic's ✕
- * at every second pixel from 320 to 638 px, none of 936 leaves its room (under the
- * earlier limits, the first to leave it were 66 and 122 characters long). Longer
- * ones (a deep functional code, the longest economic titles, the English page)
- * can still grow it, as before the new spacing: on a phone less often, from `sm`
- * more often only past 203 characters.
+ * long chapter and a range of months) to four lines. Measured with the topic's ✕
+ * from 320 to 638 px, no sentence the old spacing kept in its room leaves it: 936
+ * Romanian ones and 3,144 English ones (every chapter); the first to leave it
+ * under limits of 64 and 118 were English, 63 and 118 characters long. Longer
+ * ones (a deep functional code, the longest economic titles) can still grow it,
+ * as before the new spacing: on a phone less often, from `sm` more often only
+ * past 203 characters.
  */
 const HEADLINE_ROOM = 'min-h-[min(5.76rem,23.04cqi)] sm:min-h-[min(5.76rem,8.45cqi)]'
 
 function headlineSize(length: number): string {
-  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 64 ? 'text-[length:min(2rem,8cqi)]' : length <= 118 ? 'text-[length:min(1.5rem,6cqi)]' : 'text-[length:min(1.25rem,5cqi)]'
+  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 60 ? 'text-[length:min(2rem,8cqi)]' : length <= 114 ? 'text-[length:min(1.5rem,6cqi)]' : 'text-[length:min(1.25rem,5cqi)]'
   const wide = length <= 36 ? 'sm:text-[length:min(3.75rem,5.5cqi)]' : length <= 76 ? 'sm:text-[length:min(3rem,4.4cqi)]' : length <= 100 ? 'sm:text-[length:min(2.5rem,3.67cqi)]' : 'sm:text-[length:min(2rem,2.93cqi)]'
   return `${phone} ${wide}`
 }
