@@ -7,14 +7,8 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
   graphqlQuery: (...args: unknown[]) => graphqlQuery(...args),
 }))
-// SEAP's cutoff: fixed here, so the period and the year in progress are known.
-const cutoff = vi.hoisted(() => ({ value: { direct: null as string | null, contract: null as string | null } }))
-vi.mock('./procurement-cutoff', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./procurement-cutoff')>()),
-  readCutoffOutcome: () => Promise.resolve({ cutoff: cutoff.value, build: '1', failed: false }),
-}))
-
-const { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, supplierAwardYears } = await import('./procurement-supplier-awards')
+const { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, supplierAwardsRequestOf, supplierAwardYears } = await import('./procurement-supplier-awards')
+const { recentPeriod, yearPeriod } = await import('../lib/profile-period.fixture')
 const { CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError } = await import('./procurement-contract-award-api')
 
 const LATEST = homeYear()
@@ -66,11 +60,14 @@ function first(variables: Raw, records: ReturnType<typeof page>, asOf = AS_OF, y
 }
 
 const ids = (count: number, prefix = 'r') => Array.from({ length: count }, (_, index) => `${prefix}${index}`)
+/** SEAP's cutoff, as the profile shown resolved it. */
+const CUTOFF = { direct: `${PART}-06`, contract: `${PART}-05` }
+/** The request for a profile of the last complete year (or another period), as the page builds it. */
+const request = (period = yearPeriod(LATEST), cui = CUI) => supplierAwardsRequestOf({ cui, period, latest: LATEST, cutoff: CUTOFF })!
 const calls = (name: string) => graphqlQuery.mock.calls.filter(([, , options]) => (options as { operationName: string }).operationName === name)
 
 beforeEach(() => {
   graphqlQuery.mockReset()
-  cutoff.value = { direct: `${PART}-06`, contract: `${PART}-05` }
 })
 
 describe('supplierAwardYears', () => {
@@ -85,7 +82,7 @@ describe('supplierAwardYears', () => {
 describe('fetchSupplierContractAwards', () => {
   it('asks the period’s counts, six years’ and the largest fifty in one request, by amount, and maps them', async () => {
     graphqlQuery.mockImplementation(async (_query: string, variables: Raw) => first(variables, page(ids(3), 3, false)))
-    const read = await fetchSupplierContractAwards(CUI, LATEST)
+    const read = await fetchSupplierContractAwards(request())
     expect(read.kind).toBe('found')
     if (read.kind !== 'found') return
     expect(read.awards.picture).toMatchObject({ count: 3, scanned: 3, complete: true })
@@ -103,7 +100,7 @@ describe('fetchSupplierContractAwards', () => {
     graphqlQuery.mockImplementation(async (_query: string, variables: Raw, options: { operationName: string }) =>
       options.operationName === 'ProcurementSupplierAwardsMore' ? { records: { ...page(ids(50, 's'), 140, true), page: 2 } } : first(variables, page(ids(50), 140, true)),
     )
-    const read = await fetchSupplierContractAwards(CUI, LATEST)
+    const read = await fetchSupplierContractAwards(request())
     if (read.kind !== 'found') throw new Error('not found')
     expect(read.awards.picture).toMatchObject({ count: 140, scanned: 100, complete: false })
     expect(calls('ProcurementSupplierAwardsMore').map(([, variables]) => (variables as Raw).page)).toEqual([2])
@@ -113,7 +110,7 @@ describe('fetchSupplierContractAwards', () => {
     graphqlQuery.mockImplementation(async (_query: string, variables: Raw, options: { operationName: string }) =>
       options.operationName === 'ProcurementSupplierAwardsMore' ? { records: page(ids(50, 's'), 140, true, '2026-11-28T10:00:00Z') } : first(variables, page(ids(50), 140, true)),
     )
-    const read = await fetchSupplierContractAwards(CUI, LATEST)
+    const read = await fetchSupplierContractAwards(request())
     if (read.kind !== 'found') throw new Error('not found')
     expect(read.awards.picture.scanned).toBe(50)
   })
@@ -124,29 +121,54 @@ describe('fetchSupplierContractAwards', () => {
       reads += 1
       return first(variables, page(ids(1), 1, false), AS_OF, reads === 1 ? '2026-11-28T08:00:00Z' : AS_OF)
     })
-    expect((await fetchSupplierContractAwards(CUI, LATEST)).kind).toBe('found')
+    expect((await fetchSupplierContractAwards(request())).kind).toBe('found')
     expect(reads).toBe(2)
     graphqlQuery.mockImplementation(async (_query: string, variables: Raw) => first(variables, page(ids(1), 1, false), AS_OF, '2026-11-28T08:00:00Z'))
-    await expect(fetchSupplierContractAwards(CUI, LATEST)).rejects.toBeInstanceOf(CaSnapshotMismatchError)
+    await expect(fetchSupplierContractAwards(request())).rejects.toBeInstanceOf(CaSnapshotMismatchError)
   })
 
   it('says none for a code the API does not list, and asks nothing for one not in its form', async () => {
     graphqlQuery.mockRejectedValue(new GraphQLRequestError('x', { graphQLErrors: [{ message: 'No published contract awards for this supplier code.', extensions: { code: 'NOT_FOUND' } }] }))
-    expect(await fetchSupplierContractAwards(CUI, LATEST)).toEqual({ kind: 'missing' })
+    expect(await fetchSupplierContractAwards(request())).toEqual({ kind: 'missing' })
     graphqlQuery.mockReset()
-    expect(await fetchSupplierContractAwards('0123', LATEST)).toEqual({ kind: 'missing' })
+    expect(await fetchSupplierContractAwards(request(yearPeriod(LATEST), '0123'))).toEqual({ kind: 'missing' })
     expect(graphqlQuery).not.toHaveBeenCalled()
   })
 
   it('says the API serves none now as such', async () => {
     graphqlQuery.mockRejectedValue(new GraphQLRequestError('x', { graphQLErrors: [{ message: 'contract awards are off', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
-    await expect(fetchSupplierContractAwards(CUI, LATEST)).rejects.toBeInstanceOf(CaRecordsOffError)
+    await expect(fetchSupplierContractAwards(request())).rejects.toBeInstanceOf(CaRecordsOffError)
   })
 
-  it('reads the last twelve months through the cutoff, as the profile does', async () => {
+  it('reads the profile’s own resolved window: the last twelve months through its cutoff', async () => {
     graphqlQuery.mockImplementation(async (_query: string, variables: Raw) => first(variables, page(ids(1), 1, false)))
-    await fetchSupplierContractAwards(CUI, 'recent')
+    await fetchSupplierContractAwards(request(recentPeriod(`${PART}-05`)))
     expect(graphqlQuery.mock.calls[0]?.[1]).toMatchObject({ from: `${LATEST}-06-01`, to: `${PART}-05-31` })
+  })
+
+  it('asks nothing for a year in progress with no cutoff in it: its end is unknown', () => {
+    expect(supplierAwardsRequestOf({ cui: CUI, period: yearPeriod(PART), latest: LATEST, cutoff: CUTOFF })).toBeNull()
+    expect(supplierAwardsRequestOf({ cui: CUI, period: yearPeriod(PART, `${PART}-05`), latest: LATEST, cutoff: CUTOFF })).toMatchObject({ to: `${PART}-05-31` })
+  })
+
+  it('says none, the first page included, when the code is refused on the second page', async () => {
+    graphqlQuery.mockImplementation(async (_query: string, variables: Raw, options: { operationName: string }) => {
+      if (options.operationName === 'ProcurementSupplierAwardsMore') throw new GraphQLRequestError('x', { graphQLErrors: [{ message: 'No published contract awards for this supplier code.', extensions: { code: 'NOT_FOUND' } }] })
+      return first(variables, page(ids(50), 140, true))
+    })
+    expect(await fetchSupplierContractAwards(request())).toEqual({ kind: 'missing' })
+  })
+
+  it('compares the disclosure key on its own: a field under another publication, same date, is read again', async () => {
+    let reads = 0
+    graphqlQuery.mockImplementation(async (_query: string, variables: Raw) => {
+      reads += 1
+      const raw = first(variables, page(ids(1), 1, false))
+      if (reads === 1) raw.records = { ...(raw.records as Raw), disclosureKey: '2026-11-28T10:00:00Z' }
+      return raw
+    })
+    expect((await fetchSupplierContractAwards(request())).kind).toBe('found')
+    expect(reads).toBe(2)
   })
 })
 

@@ -63,7 +63,8 @@ vi.mock('../../api/procurement-supplier-api', () => ({
 }))
 // The contract awards, read in the browser only (PROC-KB0Z step 1): answered here, never on a server render.
 const awards = vi.hoisted(() => ({ read: vi.fn(), totals: vi.fn() }))
-vi.mock('../../api/procurement-supplier-awards', () => ({
+vi.mock('../../api/procurement-supplier-awards', async (importOriginal) => ({
+  supplierAwardsRequestOf: (await importOriginal<typeof import('../../api/procurement-supplier-awards')>()).supplierAwardsRequestOf,
   fetchSupplierContractAwards: (...args: unknown[]) => awards.read(...args),
   fetchSupplierContractAwardTotals: (...args: unknown[]) => awards.totals(...args),
 }))
@@ -232,7 +233,8 @@ describe('ProcurementSupplierPage', () => {
         'Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos.',
       ),
     )
-    expect(largest.textContent).not.toMatch(/0 lei/u)
+    expect(largest.textContent).not.toMatch(/\b0\s?lei/u)
+    expect(within(largest).queryByRole('definition')).toBeNull()
     // Each award opens its own page; the list of all opens the firm's contract-award list for the year.
     expect(within(largest).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/procurement/contract-awards/ca-1', '/procurement/contract-awards/winners/9813902'])
     expect(awards.totals).toHaveBeenCalledWith({ cui: '9813902', from: '2025-01-01', to: '2025-12-31' }, expect.anything())
@@ -277,6 +279,9 @@ describe('ProcurementSupplierPage', () => {
     expect(options[1]).toHaveTextContent('în curs')
     expect(options[2]).toHaveTextContent(/mil\. lei · 1 contract/)
     expect(options[4]).toHaveTextContent('fără vânzări')
+    // 2020: no direct purchase, and its contract awards not counted (before the floor): never „no sales".
+    expect(options[7]).toHaveTextContent('fără achiziții directe')
+    expect(options[7]).not.toHaveTextContent('fără vânzări')
     fireEvent.click(options[1]!)
     expect(lastSearch()).toEqual({ year: 2026 })
   })

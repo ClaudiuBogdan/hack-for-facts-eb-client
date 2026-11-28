@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import type { ProcurementSupplierGrain, ProcurementSupplierSearch } from '@/schemas/procurement-supplier'
 import { useProcurementSupplier, useProcurementSupplierAwards, useProcurementSupplierDirect } from '../../hooks/use-procurement-supplier'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
+import { supplierAwardsRequestOf } from '../../api/procurement-supplier-awards'
 import { changeText } from '../../lib/buyer-text'
 import { directPurchasesCount } from '../../lib/home-format'
 import { sectionIndex, supplierRecordsSearch, type HomeSection } from '../../lib/home-links'
@@ -27,7 +28,7 @@ import { buildSupplierDocumentTitle } from '../../lib/procurement-page-titles'
 import { newestYearWithRecords } from '../../lib/profile-model'
 import { RECENT, periodYear, type PeriodChoice } from '../../lib/profile-period'
 import { periodBeforeText, periodText } from '../../lib/profile-period-text'
-import { clientName, contractClients, hasAnyRecord, isEmptyYear, scanIsWhole, supplierView, type SupplierAwardsState, type SupplierProfile, type SupplierView } from '../../lib/supplier-model'
+import { clientName, contractClients, contractHistoryWhole, hasAnyRecord, isEmptyYear, scanIsWhole, supplierView, type SupplierAwardsState, type SupplierProfile, type SupplierView } from '../../lib/supplier-model'
 import { HomeBand, HomeSectionNav } from '../home/home-chrome'
 import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { moneyFact } from '../profile/profile-facts'
@@ -129,7 +130,7 @@ function supplierFacts(profile: SupplierView): HubFact[] {
   const topContract = contractRanking.rows[0]
   if (profile.directClients.rankedBy === 'value' && top?.share != null && profile.directClients.rows.length > 1) {
     facts.push({ key: 'top', value: Math.round(top.share * 100), digits: 0, unit: '%', label: t`De la primul client`, note: clientName(profile, top.cui), link: toClients })
-  } else if (!profile.direct.clients && contractRanking.rows.length > 1 && topContract?.share != null) {
+  } else if (!profile.direct.clients && profile.contracts.complete && contractRanking.rows.length > 1 && topContract?.share != null) {
     facts.push({
       key: 'top',
       value: Math.round(topContract.share * 100),
@@ -175,16 +176,22 @@ function ProcurementSupplierPageBody({ cui, search, initial }: { readonly cui: s
   const { choice } = initial
   const profileQuery = useProcurementSupplier(cui, choice, initial.profile)
   const directQuery = useProcurementSupplierDirect(cui, choice, initial.direct)
-  // The contract awards, read in the browser only (PROC-KB0Z step 1): the server render carries no winner.
-  const awardsQuery = useProcurementSupplierAwards(cui, choice)
-  const awardsState: SupplierAwardsState = awardsQuery.isError
-    ? { status: awardsQuery.error instanceof CaRecordsOffError ? 'off' : 'failed' }
-    : awardsQuery.data === undefined
-      ? { status: 'pending' }
-      : awardsQuery.data.kind === 'missing'
-        ? { status: 'missing' }
-        : { status: 'ready', awards: awardsQuery.data.awards }
   const read = profileQuery.data
+  // The contract awards, read in the browser only (PROC-KB0Z step 1): the server render carries no winner. They are read for
+  // the profile shown — its own resolved window — and only once it is the period asked, so two periods never stand together.
+  const awardsRequest = read && !profileQuery.isPlaceholderData ? supplierAwardsRequestOf(read) : null
+  const awardsQuery = useProcurementSupplierAwards(awardsRequest)
+  const awardsState: SupplierAwardsState =
+    read && !profileQuery.isPlaceholderData && awardsRequest === null
+      ? // A year in progress with no cutoff in it: its end is unknown, so its awards cannot be read.
+        { status: 'failed' }
+      : awardsQuery.isError
+        ? { status: awardsQuery.error instanceof CaRecordsOffError ? 'off' : 'failed' }
+        : awardsQuery.data === undefined
+          ? { status: 'pending' }
+          : awardsQuery.data.kind === 'missing'
+            ? { status: 'missing' }
+            : { status: 'ready', awards: awardsQuery.data.awards }
   // The last twelve months could not be told when the profile was read: it shows the last complete year, and says so. The largest
   // purchases, read for the period asked, never fall back — they wait; once they land, the cutoff reads again, and so is the profile.
   const fellBack = read !== undefined && !profileQuery.isPlaceholderData && choice === RECENT && read.period.kind !== 'recent'
@@ -291,9 +298,10 @@ function SupplierBody({
   // Each band's default follows the year: a choice equal to it stays out of the URL, and a year with one population ignores it (its toggle is hidden).
   // A firm with no direct purchase in the period opens on its contract awards, read or not.
   const whatDefault: ProcurementSupplierGrain = (view.direct.count ?? 0) === 0 ? 'contracte' : 'directe'
-  const largestDefault: ProcurementSupplierGrain = view.contracts.largest.length > 0 || (view.direct.count ?? 0) === 0 ? 'contracte' : 'directe'
+  const largestDefault: ProcurementSupplierGrain = view.contracts.count > 0 || (view.direct.count ?? 0) === 0 ? 'contracte' : 'directe'
   const whatBoth = (view.direct.count ?? 0) > 0 && view.contracts.count > 0
-  const largestBoth = view.contracts.largest.length > 0 && (view.direct.count ?? 0) > 0
+  // On the awards' count, not on how many carry an amount: awards without one still have their totals and their list.
+  const largestBoth = view.contracts.count > 0 && (view.direct.count ?? 0) > 0
   const sections: HomeSection[] = empty
     ? hasFirm
       ? [{ id: 'firma', label: t`Firma` }]
@@ -398,7 +406,12 @@ function EmptyYearBand({ profile }: { readonly profile: SupplierView }) {
           </>
         ) : (
           <>
-            <Trans>SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace.</Trans>{' '}
+            {contractHistoryWhole(profile) ? (
+              <Trans>SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace.</Trans>
+            ) : (
+              // Some year's awards were not counted: nothing is said of them.
+              <Trans>SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace.</Trans>
+            )}{' '}
             <Link to="/procurement/institutions/$cui" params={{ cui: profile.cui }} className="font-medium text-foreground underline underline-offset-4">
               <Trans>Vezi-l ca cumpărător</Trans>
             </Link>

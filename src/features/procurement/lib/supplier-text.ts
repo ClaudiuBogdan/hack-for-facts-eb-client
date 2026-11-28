@@ -6,7 +6,7 @@ import { contractsCount, directPurchasesCount, firmsCount, institutionsCount, lo
 import { DIRECT_COMPARABLE_FROM } from './home-model'
 import { periodLongText, periodText } from './profile-period-text'
 import type { PartyYears } from './profile-model'
-import { contractClients, hasAnyRecord, knownClientName, scanIsWhole, steadyClients, type SupplierView } from './supplier-model'
+import { contractClients, contractHistoryFrom, contractHistoryWhole, hasAnyRecord, knownClientName, scanIsWhole, steadyClients, type SupplierView } from './supplier-model'
 
 /**
  * A firm's page's sentences. Each states a fact computed from the read and
@@ -72,10 +72,24 @@ export function headSentence(profile: SupplierView): string {
 
 function soldSentence(profile: SupplierView): string {
   const year = periodLongText(profile.period)
-  if (!hasAnyRecord(profile)) return t`Nu apare ca furnizor în achizițiile publice (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace.`
+  if (!hasAnyRecord(profile)) {
+    // Never a firm with no award where the awards of some year were not counted (before the floor, past the years counted).
+    if (contractHistoryWhole(profile)) return t`Nu apare ca furnizor în achizițiile publice (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace.`
+    const from = contractHistoryFrom(profile)
+    return from === null
+      ? t`Nu apare în achizițiile directe (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace.`
+      : t`Nu apare în achizițiile directe (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace, nici în contractele atribuite numărate din ${from}.`
+  }
   const directCount = profile.direct.count ?? 0
   const contracts = profile.contracts.count
-  if (directCount === 0 && contracts === 0) return t`Nu a vândut nimic instituțiilor publice prin SEAP în ${year}.`
+  if (directCount === 0 && contracts === 0) {
+    // A period partly before the floor: none of its published awards, and nothing said of the rest.
+    if (profile.awards?.clipped) {
+      const floor = profile.awards.window.floor.slice(0, 4)
+      return t`Nicio achiziție directă în ${year} și niciun contract atribuit publicat; contractele se numără din ${floor}.`
+    }
+    return t`Nu a vândut nimic instituțiilor publice prin SEAP în ${year}.`
+  }
   const together = profile.contracts.together
   // How many were won with others is said only when every award was read: else it is a floor.
   const won =
@@ -133,7 +147,9 @@ export function clientsLede(profile: SupplierView): string | null {
       // The largest awards only: who gave the most of those, not of the period's.
       parts.push(t`Dintre cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year}, ${firstName} i-a atribuit ${contractsCount(first.count)}.`)
     } else if (first && firstName) {
-      if (!second) parts.push(t`Toate contractele din ${year} au venit de la ${firstName}.`)
+      // „All" only when its awards are every award of the period: one with no buyer given leaves it out.
+      if (!second && first.count === profile.contracts.count) parts.push(t`Toate contractele din ${year} au venit de la ${firstName}.`)
+      else if (!second) parts.push(t`${firstName} i-a atribuit ${contractsCount(first.count)} în ${year}.`)
       // „The most" only when no other institution matched it.
       else if (second.count < first.count) parts.push(t`${firstName} i-a atribuit ${contractsCount(first.count)} în ${year}, cele mai multe.`)
       else parts.push(t`${firstName} i-a atribuit ${contractsCount(first.count)} în ${year}.`)
@@ -196,7 +212,11 @@ export function whereLede(profile: SupplierView): string | null {
   if (!top) return null
   const year = periodText(profile.period)
   const direct = profile.countiesOf === 'direct'
-  if (rows.length === 1 && (top.share ?? 0) >= 0.995) {
+  // The largest awards only: where most of those came from, no share of the period's.
+  if (!direct && !profile.contracts.complete) return t`Dintre cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year}, cele mai multe sunt de la instituții din ${countyName(top.code)}.`
+  // „All" of the awards only when their counties account for every one.
+  const whole = direct || rows.reduce((sum, row) => sum + row.count, 0) === profile.contracts.count
+  if (whole && rows.length === 1 && (top.share ?? 0) >= 0.995) {
     const where = inCounty(top.code)
     if (top.code === profile.county) {
       return direct

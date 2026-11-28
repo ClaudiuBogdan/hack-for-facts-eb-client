@@ -72,6 +72,10 @@ function noRowsText(profile: SupplierView, list: 'clients' | 'counties'): string
   if ((profile.direct.count ?? 0) > 0) {
     return list === 'clients' ? t`Instituțiile care au cumpărat direct în ${period} nu sunt listate.` : t`Județul instituțiilor nu este publicat pentru achizițiile directe din ${period}.`
   }
+  // Awards read whose buyer (or its county) the API does not give: never „no sale".
+  if (profile.contracts.count > 0) {
+    return list === 'clients' ? t`Instituțiile contractelor citite nu sunt publicate.` : t`Județul instituțiilor nu este publicat pentru contractele citite.`
+  }
   const awards = contractsStateText(profile)
   return awards !== null ? `${t`Nicio achiziție directă în ${period}.`} ${awards}` : t`Nicio vânzare în ${period}.`
 }
@@ -185,7 +189,7 @@ export function SupplierWhatBand({
             )}
           </p>
         ) : (
-          <CategoryRows rows={shown} grain={grain} byCount={grain === 'contract'} className={COLUMNS} />
+          <CategoryRows rows={shown} grain={grain} byCount={grain === 'contract'} total={grain === 'contract' ? profile.contracts.scanned : undefined} className={COLUMNS} />
         )}
         {rows.length > CATEGORIES_SHOWN ? (
           <button
@@ -349,7 +353,7 @@ export function SupplierLargestBand({
 }) {
   const { i18n } = useLingui()
   const grain = grainOf(choice)
-  const both = profile.contracts.largest.length > 0 && (profile.direct.count ?? 0) > 0
+  const both = profile.contracts.count > 0 && (profile.direct.count ?? 0) > 0
   const fallbackTitle = (record: { readonly cpvCode: string | null }) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
   return (
     <HomeBand id="cele-mai-mari" labelledBy="supplier-largest-title">
@@ -406,8 +410,10 @@ function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierV
   if (profile.awardsState === 'pending') return <HubPending rows={6} />
   if (unread !== null || !awards) return <p className={EMPTY}>{unread}</p>
   const year = periodYear(profile.period)
-  // The list takes a calendar year from the first published one; the last twelve months open every year.
-  const listYear = profile.period.kind === 'year' && year !== null && year >= PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR ? year : undefined
+  // The list takes a calendar year from the first published one (the API's floor; its route takes none before
+  // PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR yet: the CA floor fix); the last twelve months open every year.
+  const floorYear = Number(awards.window.floor.slice(0, 4))
+  const listYear = profile.period.kind === 'year' && year !== null && year >= floorYear && year >= PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR ? year : undefined
   return (
     <>
       <SupplierAwardTotals cui={profile.cui} window={awards.window} />
@@ -417,6 +423,8 @@ function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierV
         <p className={EMPTY}>
           {profile.contracts.count > 0 ? (
             <Trans>Niciun contract cu valoare publicată în {periodText(profile.period)}.</Trans>
+          ) : awards.clipped ? (
+            <Trans>Niciun contract atribuit publicat în {periodText(profile.period)}.</Trans>
           ) : (
             <Trans>Niciun contract în {periodText(profile.period)}.</Trans>
           )}

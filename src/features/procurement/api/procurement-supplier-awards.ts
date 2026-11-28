@@ -18,10 +18,8 @@ import {
   type RawSupplierAwardSummary,
 } from './graphql/procurement-supplier-award-queries'
 import { CaTotalsOffError, isMissingCode, readConsistent } from './procurement-contract-award-api'
-import { readCutoffOutcome, untilAborted } from './procurement-cutoff'
 import { CA_TOTAL_KINDS, isCaWinnerCode } from '../lib/contract-award-model'
-import { homeYear } from '../lib/home-model'
-import { lastDayOf, needsCutoff, periodOf, throughMonth, type PeriodChoice } from '../lib/profile-period'
+import { lastDayOf, throughMonth, type Cutoff, type ProfilePeriod } from '../lib/profile-period'
 import { mapSupplierAwards, mapSupplierAwardTotals, type SupplierAwards, type SupplierAwardTotals } from '../lib/supplier-awards-model'
 
 /**
@@ -48,10 +46,30 @@ interface FirstAnswer {
   readonly records: RawSupplierAwardPage
 }
 
-/** The window of the page's period, as the API is asked it: the period's own start, which the API raises to its floor. */
-export function supplierAwardWindow(choice: PeriodChoice, latest: number, cutoff: Parameters<typeof periodOf>[2]): { readonly from: string; readonly to: string } {
-  const period = periodOf(choice, latest, cutoff)
-  return { from: `${period.from}-01`, to: period.through ? lastDayOf(period.through) : `${period.year}-12-31` }
+/**
+ * What the awards are read for: the profile's own resolved period (never the period asked, which a cutoff read in the
+ * browser could resolve otherwise), and the years the chart counts.
+ */
+export interface SupplierAwardsRequest {
+  readonly cui: string
+  readonly from: string
+  readonly to: string
+  readonly years: readonly { readonly year: number; readonly from: string; readonly to: string | null }[]
+}
+
+/**
+ * The request for the profile shown: its period's own start (the API raises it to its floor) and end. Null for a year in
+ * progress with no cutoff in it: its end is unknown, so its awards are not read — never counted through December.
+ */
+export function supplierAwardsRequestOf(profile: { readonly cui: string; readonly period: ProfilePeriod; readonly latest: number; readonly cutoff: Cutoff }): SupplierAwardsRequest | null {
+  const { period } = profile
+  if (period.through === null && period.year > profile.latest) return null
+  return {
+    cui: profile.cui,
+    from: `${period.from}-01`,
+    to: period.through ? lastDayOf(period.through) : `${period.year}-12-31`,
+    years: supplierAwardYears(profile.latest, profile.cutoff),
+  }
 }
 
 /**
@@ -70,15 +88,11 @@ export function supplierAwardYears(latest: number, cutoff: Parameters<typeof thr
 
 const snapshotOf = (field: { readonly dataAsOf: string; readonly disclosureKey: string }) => `${field.dataAsOf}|${field.disclosureKey}`
 
-export async function fetchSupplierContractAwards(cui: string, choice: PeriodChoice, signal?: AbortSignal): Promise<SupplierAwardsRead> {
+export async function fetchSupplierContractAwards(request: SupplierAwardsRequest, signal?: AbortSignal): Promise<SupplierAwardsRead> {
+  const { cui, years } = request
+  const window = { from: request.from, to: request.to }
   // Not a code the API takes for a winner: nothing is asked.
   if (!isCaWinnerCode(cui)) return { kind: 'missing' }
-  const latest = homeYear()
-  // The period and the year in progress end at SEAP's cutoff, as the profile's do; without it the profile falls back
-  // to the last complete year, and so does this read.
-  const { cutoff } = await untilAborted(readCutoffOutcome(latest), signal)
-  const window = supplierAwardWindow(choice, latest, needsCutoff(choice, latest) ? cutoff : null)
-  const years = supplierAwardYears(latest, cutoff)
   const asked = years.flatMap((entry) => (entry.to === null ? [] : [entry]))
   const variables: Record<string, unknown> = { code: cui, from: window.from, to: window.to }
   asked.forEach((entry, index) => {
@@ -110,6 +124,8 @@ export async function fetchSupplierContractAwards(cui: string, choice: PeriodCho
   const rows: RawSupplierAwardRow[] = [...first.records.items]
   for (let page = 2; page <= SUPPLIER_AWARD_PAGES && rows.length === (page - 1) * SUPPLIER_AWARD_PAGE_SIZE && first.records.hasMore; page += 1) {
     const more = await readMore(cui, window, page, signal)
+    // The code refused now (withdrawn between the reads): none for it, the first page included — never the older half.
+    if (more === 'missing') return { kind: 'missing' }
     // Another snapshot (a republish between the reads): the awards already read stand, the later page is not mixed in.
     if (more === null || snapshotOf(more) !== snapshotOf(first.records)) break
     rows.push(...more.items)
@@ -124,14 +140,17 @@ export async function fetchSupplierContractAwards(cui: string, choice: PeriodCho
   }
 }
 
-/** A later page; null when it failed (the awards already read stand, as the largest of fewer). */
-async function readMore(cui: string, window: { readonly from: string; readonly to: string }, page: number, signal?: AbortSignal): Promise<RawSupplierAwardPage | null> {
+/**
+ * A later page; null when it failed (the awards already read stand, as the largest of fewer), `missing` when the API now
+ * refuses the code (NOT_FOUND, INVALID_INPUT).
+ */
+async function readMore(cui: string, window: { readonly from: string; readonly to: string }, page: number, signal?: AbortSignal): Promise<RawSupplierAwardPage | null | 'missing'> {
   try {
     const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_MORE_QUERY, { code: cui, ...window, page }, { operationName: 'ProcurementSupplierAwardsMore', signal })
     return supplierAwardsMoreSchema.parse(raw).records
   } catch (error) {
     if (signal?.aborted) throw error
-    return null
+    return isMissingCode(error) ? 'missing' : null
   }
 }
 

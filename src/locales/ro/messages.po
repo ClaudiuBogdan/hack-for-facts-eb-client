@@ -55913,3 +55913,50 @@ msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. 
 #: src/features/procurement/lib/supplier-text.ts:261
 msgid "Unul din cele {0} din {year} a fost câștigat împreună cu alți câștigători, în asociere."
 msgstr "Unul din cele {0} din {year} a fost câștigat împreună cu alți câștigători, în asociere."
+
+#. placeholder {0}: contractsCount(profile.contracts.scanned)
+#. placeholder {1}: countyName(top.code)
+#: src/features/procurement/lib/supplier-text.ts:216
+msgid "Dintre cele mai mari {0} din {year}, cele mai multe sunt de la instituții din {1}."
+msgstr "Dintre cele mai mari {0} din {year}, cele mai multe sunt de la instituții din {1}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:73
+msgid "Instituțiile care au cumpărat direct în {period} nu sunt listate."
+msgstr "Instituțiile care au cumpărat direct în {period} nu sunt listate."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:77
+msgid "Instituțiile contractelor citite nu sunt publicate."
+msgstr "Instituțiile contractelor citite nu sunt publicate."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:73
+msgid "Județul instituțiilor nu este publicat pentru achizițiile directe din {period}."
+msgstr "Județul instituțiilor nu este publicat pentru achizițiile directe din {period}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:77
+msgid "Județul instituțiilor nu este publicat pentru contractele citite."
+msgstr "Județul instituțiilor nu este publicat pentru contractele citite."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:80
+msgid "Nicio achiziție directă în {period}."
+msgstr "Nicio achiziție directă în {period}."
+
+#: src/features/procurement/lib/supplier-text.ts:89
+msgid "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără din {floor}."
+msgstr "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără din {floor}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:80
+msgid "Nicio vânzare în {period}."
+msgstr "Nicio vânzare în {period}."
+
+#. placeholder {0}: periodText(profile.period)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:427
+msgid "Niciun contract atribuit publicat în {0}."
+msgstr "Niciun contract atribuit publicat în {0}."
+
+#: src/features/procurement/lib/supplier-text.ts:81
+msgid "Nu apare în achizițiile directe (SEAP) din {DIRECT_COMPARABLE_FROM} încoace, nici în contractele atribuite numărate din {from}."
+msgstr "Nu apare în achizițiile directe (SEAP) din {DIRECT_COMPARABLE_FROM} încoace, nici în contractele atribuite numărate din {from}."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:413
+msgid "SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
+msgstr "SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."

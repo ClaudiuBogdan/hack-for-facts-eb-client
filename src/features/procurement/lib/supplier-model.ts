@@ -1,7 +1,7 @@
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CategoryFigure } from './home-categories'
-import type { YearPoint } from './home-model'
+import { DIRECT_COMPARABLE_FROM, type YearPoint } from './home-model'
 import type { CountyFigureRow, PartyYears } from './profile-model'
 import type { ProfilePeriod } from './profile-period'
 import type { ContractPicture, SupplierAwards } from './supplier-awards-model'
@@ -106,6 +106,8 @@ export interface SupplierView extends SupplierProfile {
   /** The awards' picture; empty (count 0) unless read — see `contractsUnavailable`. */
   readonly contracts: ContractPicture
   readonly contractYears: readonly YearPoint[]
+  /** The years whose contract awards were counted: any other year's are unknown, never none (before the floor, past the six counted). */
+  readonly contractYearsCovered: ReadonlySet<number>
   /** The contract awards are not read (yet, or at all): their figures are unknown, never zero. */
   readonly contractsUnavailable: boolean
   readonly partYear: number | null
@@ -158,6 +160,7 @@ export function supplierView(profile: SupplierProfile, state: SupplierAwardsStat
     awardsFloor: state.status === 'ready' ? state.awards.window.floor : null,
     contracts,
     contractYears,
+    contractYearsCovered: new Set(contractYears.map((point) => point.year)),
     // A period wholly before the floor publishes no awards: not unknown, but not none either — said apart.
     contractsUnavailable: awards === null,
     partYear: profile.directYears.some((point) => point.year === part) || contractYears.some((point) => point.year === part) ? part : null,
@@ -173,13 +176,28 @@ export function clientName(profile: Pick<SupplierProfile, 'names'>, cui: string)
   return profile.names.get(cui) ?? cui
 }
 
-export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contractYears'>): boolean {
+/** Any record in any year counted, or in the period shown (which may lie outside the years counted). */
+export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contractYears'> & { readonly direct?: { readonly count: number | null }; readonly contracts?: { readonly count: number } }): boolean {
+  if ((profile.direct?.count ?? 0) > 0 || (profile.contracts?.count ?? 0) > 0) return true
   return profile.directYears.some((point) => (point.count ?? 0) > 0) || profile.contractYears.some((point) => (point.count ?? 0) > 0)
 }
 
+/** Whether the contract awards were counted for every year since 2019: only then can the page say a firm never won one. */
+export function contractHistoryWhole(profile: Pick<SupplierView, 'contractYearsCovered' | 'latest' | 'awardsState'>): boolean {
+  if (profile.awardsState !== 'ready') return false
+  for (let year = DIRECT_COMPARABLE_FROM; year <= profile.latest; year += 1) if (!profile.contractYearsCovered.has(year)) return false
+  return true
+}
+
+/** The first year whose contract awards were counted; null when none was. */
+export function contractHistoryFrom(profile: Pick<SupplierView, 'contractYearsCovered'>): number | null {
+  const years = [...profile.contractYearsCovered]
+  return years.length > 0 ? Math.min(...years) : null
+}
+
 export function isEmptyYear(profile: SupplierView): boolean {
-  // Contracts not read (yet, or at all) are not none: the year is not called empty.
-  return (profile.direct.count ?? 0) === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable
+  // Contracts not read (yet, or at all) are not none, nor is a period partly before the floor: the year is not called empty.
+  return (profile.direct.count ?? 0) === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable && !profile.awards?.clipped
 }
 
 /** The contract clients to show, by number of awards read: authorities only (a person buyer has no page). */

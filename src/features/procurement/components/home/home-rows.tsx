@@ -188,10 +188,23 @@ export function PendingRows({
  * their records, for a population whose money is not added up (a supplier's
  * contract awards: PROC-KB0Z step 1).
  */
-export function CategoryRows({ rows, grain, byCount = false, className }: { readonly rows: readonly CategoryFigure[]; readonly grain: HomeGrain; readonly byCount?: boolean; readonly className?: string }) {
+export function CategoryRows({
+  rows,
+  grain,
+  byCount = false,
+  total,
+  className,
+}: {
+  readonly rows: readonly CategoryFigure[]
+  readonly grain: HomeGrain
+  readonly byCount?: boolean
+  /** By count: the records the shares are of — every one read, whatever rows are shown, so a share reads the same collapsed or expanded. */
+  readonly total?: number
+  readonly className?: string
+}) {
   const { i18n } = useLingui()
   const top = Math.max(...rows.map((row) => (byCount ? row.count : (row.value ?? 0))), 1)
-  const records = rows.reduce((sum, row) => sum + row.count, 0)
+  const records = total ?? rows.reduce((sum, row) => sum + row.count, 0)
   return (
     <ol className={cn(LIST, className)}>
       {rows.map((row) => {

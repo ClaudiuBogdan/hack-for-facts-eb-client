@@ -48,11 +48,25 @@ describe('headSentence', () => {
     expect(headSentence(read({ period: yearPeriod(2024), direct: none }, { ...consortiumContracts(), together: 1 }))).toBe('În 2024 a câștigat 16 contracte, unul în asociere.')
   })
 
+  it('says a period partly before the floor with none of its published awards, never that the firm sold nothing', () => {
+    const clipped = supplierViewOf({ direct: none }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { clipped: true }) })
+    expect(headSentence(clipped)).toBe('Nicio achiziție directă în 2025 și niciun contract atribuit publicat; contractele se numără din 2021.')
+  })
+
   it('says a year with no sale, and a firm that never sold since 2019', () => {
     expect(headSentence(read({ direct: none }, supplierContracts({ count: 0 })))).toBe('Nu a vândut nimic instituțiilor publice prin SEAP în 2025.')
-    expect(headSentence(supplierViewOf({ directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { years: [] }) }))).toBe(
+    // Every year since 2019 counted, none with an award: only then never a supplier.
+    const whole = Array.from({ length: 7 }, (_, index) => ({ year: 2019 + index, value: null, count: 0 }))
+    expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { years: whole }) }))).toBe(
       'Nu apare ca furnizor în achizițiile publice (SEAP) din 2019 încoace.',
     )
+    // Awards counted from 2021 only (the floor): nothing is said of the years before.
+    const fromFloor = whole.filter((point) => point.year >= 2021)
+    expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { years: fromFloor }) }))).toBe(
+      'Nu apare în achizițiile directe (SEAP) din 2019 încoace, nici în contractele atribuite numărate din 2021.',
+    )
+    // A period with an award outside the years counted is never one without records.
+    expect(headSentence(supplierViewOf({ direct: none, directYears: [] }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 2 }), { years: [] }) }))).toBe('În 2025 a câștigat 2 contracte.')
   })
 
   it('says contract awards not read as they stand, beside the direct purchases', () => {
@@ -82,6 +96,12 @@ describe('clientsLede', () => {
   it('says a ranking of the largest awards as such', () => {
     const profile = read({ direct: none, directClients: { rankedBy: 'value', rows: [] }, weights: new Map() }, { ...consortiumContracts(), count: 400, scanned: 100, complete: false })
     expect(clientsLede(profile)).toBe('Dintre cele mai mari 100 de contracte din 2025, Compania Regională de Apă Bacău SA i-a atribuit 11 contracte.')
+  })
+
+  it('says „all" of one client only when its awards are every award of the period', () => {
+    const one = { ...consortiumContracts(), count: 3, scanned: 3, clients: [{ code: '2665900', label: 'Compania Regională de Apă Bacău SA', authority: true, count: 2, share: 2 / 3 }] }
+    const profile = read({ direct: none, directClients: { rankedBy: 'value', rows: [] }, weights: new Map() }, one)
+    expect(clientsLede(profile)).toBe('Compania Regională de Apă Bacău SA i-a atribuit 2 contracte în 2025.')
   })
 
   it('says nothing of a weight under a tenth', () => {
@@ -128,6 +148,16 @@ describe('whereLede', () => {
   it('says „all" only when the one county holds every award', () => {
     const partly = read({ directCounties: [], direct: none }, { ...consortiumContracts(), counties: [{ code: 'B', count: 20, value: null, share: 0.95 }] })
     expect(whereLede(partly)).not.toContain('Toate instituțiile')
+  })
+
+  it('says where the largest awards came from, no share, when not every award was read', () => {
+    const view = read({ registry: null, direct: none, directCounties: [] }, { ...consortiumContracts(), count: 140, scanned: 100, complete: false, counties: [{ code: 'BC', count: 100, value: null, share: 1 }] })
+    expect(whereLede(view)).toBe('Dintre cele mai mari 100 de contracte din 2025, cele mai multe sunt de la instituții din Bacău.')
+  })
+
+  it('says „all" of one county only when its awards are every award of the period', () => {
+    const view = read({ registry: null, direct: none, directCounties: [] }, { ...consortiumContracts(), count: 3, scanned: 3, counties: [{ code: 'BC', count: 2, value: null, share: 1 }] })
+    expect(whereLede(view)).not.toContain('Toate')
   })
 
   it('reads a firm with no direct purchase by its awards', () => {

@@ -86,6 +86,9 @@ function SupplierTopRow({
         recent={recentOptionOf(profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.contracts.count } : null)}
         // Contract awards not read (yet, or at all): a year without direct purchases is not one without sales.
         emptyLabel={profile?.contractsUnavailable ? t`fără achiziții directe` : t`fără vânzări`}
+        // A year whose contract awards were not counted is not one without sales.
+        uncovered={profile ? (year) => !profile.contractYearsCovered.has(year) : undefined}
+        uncoveredLabel={t`fără achiziții directe`}
         onChoice={onChoice}
       />
     </ProfileTopRow>
@@ -157,7 +160,8 @@ export function SupplierHead({
                 <Trans>Toate achizițiile directe</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
-              <Link to="/procurement/analytics" search={supplierRecordsSearch(profile.cui, null, 'contract')} className={OUT_LINK}>
+              {/* The firm's contract-award list (procurement v3), every year published. */}
+              <Link to="/procurement/contract-awards/winners/$cui" params={{ cui: profile.cui }} className={OUT_LINK}>
                 <Trans>Toate contractele</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>

@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { shouldRetryQuery } from '@/lib/queryClient'
 import { CaReadSpentError, CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError, isRepublished } from '../api/procurement-contract-award-api'
-import { fetchSupplierContractAwards, fetchSupplierContractAwardTotals } from '../api/procurement-supplier-awards'
+import { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, type SupplierAwardsRequest } from '../api/procurement-supplier-awards'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
 import { SUPPLIER_LARGEST_RECORDS, fetchProcurementSupplier, fetchProcurementSupplierDirect } from '../api/procurement-supplier-api'
 import type { RecentRecord } from '../lib/home-model'
@@ -57,18 +57,22 @@ const awardRetry = (failureCount: number, error: unknown) =>
   shouldRetryQuery(failureCount, error)
 
 /**
- * The firm's contract awards for the period (PROC-KB0Z step 1), read in the
- * browser only: the server render carries no winner code or name, and a read
- * is kept only while a page shows it (`DA_QUERY_CACHE`). No placeholder: a
- * winner is shown only from the answer that carried it, so another period
- * waits for its own read.
+ * The firm's contract awards for the profile shown (PROC-KB0Z step 1), read in
+ * the browser only: the server render carries no winner code or name, and a
+ * read is kept only while a page shows it (`DA_QUERY_CACHE`). Keyed by the
+ * profile's own resolved window, so they never stand under another period's
+ * figures. No placeholder: a winner is shown only from the answer that carried
+ * it. Null asks nothing.
  */
-export function useProcurementSupplierAwards(cui: string, choice: PeriodChoice) {
+export function useProcurementSupplierAwards(request: SupplierAwardsRequest | null) {
   return useQuery({
-    queryKey: procurementSupplierKeys.awards(cui, choice),
-    queryFn: ({ signal }) => fetchSupplierContractAwards(cui, choice, signal),
+    queryKey: request
+      ? procurementSupplierKeys.awards(request.cui, request.from, request.to, request.years.map((entry) => `${entry.year}:${entry.to ?? '-'}`).join(','))
+      : [...procurementSupplierKeys.all, 'awards', 'none'],
+    queryFn: ({ signal }) => fetchSupplierContractAwards(request!, signal),
     retry: awardRetry,
     ...DA_QUERY_CACHE,
+    enabled: request !== null,
   })
 }
 

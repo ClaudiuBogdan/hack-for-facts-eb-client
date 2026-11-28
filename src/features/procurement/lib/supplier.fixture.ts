@@ -93,10 +93,14 @@ export function supplierAwards(picture: ContractPicture = supplierContracts(), o
     clipped: false,
     depthLimited: false,
     picture,
+    // The six years counted (the 2021 floor through the year in progress); 2019 and 2020 are not.
     years: [
       { year: 2021, value: null, count: 2 },
+      { year: 2022, value: null, count: 0 },
+      { year: 2023, value: null, count: 0 },
       { year: 2024, value: null, count: 4 },
       { year: 2025, value: null, count: picture.count },
+      { year: 2026, value: null, count: 0 },
     ],
     dataAsOf: '2026-11-28T09:00:00Z',
     ...overrides,
