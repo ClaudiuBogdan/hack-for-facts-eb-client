@@ -445,6 +445,23 @@ describe('Sidebar', () => {
       expect(screen.getByRole('main')).toBeInTheDocument()
       expect(screen.getByText('Main content')).toBeInTheDocument()
     })
+
+    it('renders as its child with asChild, so a shell with its own <main> keeps one main landmark', () => {
+      render(
+        <SidebarProvider>
+          <Sidebar>Sidebar</Sidebar>
+          <SidebarInset asChild>
+            <div data-testid="inset">
+              <main>Page</main>
+            </div>
+          </SidebarInset>
+        </SidebarProvider>
+      )
+
+      expect(screen.getAllByRole('main')).toHaveLength(1)
+      expect(screen.getByTestId('inset').tagName).toBe('DIV')
+      expect(screen.getByTestId('inset').className).toContain('min-h-svh')
+    })
   })
 
   describe('SidebarInput', () => {

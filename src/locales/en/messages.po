@@ -56331,3 +56331,11 @@ msgstr "value from {sourceYear}"
 #: src/features/entities/agent/entity-markdown.ts:210
 msgid "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
 msgstr "The evolution values are the growth on the previous period, in %."
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:41
+msgid "Vezi datele graficului"
+msgstr "See the chart's data"
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:43
+msgid "Valori în {unit}."
+msgstr "Values in {unit}."
