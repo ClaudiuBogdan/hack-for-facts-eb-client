@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { cn, formatNumber } from '@/lib/utils'
 import { figuresQueryOptions, largestQueryOptions } from '../api/public-institutions-queries'
@@ -101,7 +100,7 @@ export function PublicInstitutionsFigures({ page }: { readonly page: PublicInsti
             {cells.map((cell, index) => (
               <div key={cell.key} className={cn('flex flex-col px-4 py-5 sm:px-5 sm:py-7', index % 2 === 1 && 'border-l', index >= 2 && 'border-t lg:border-t-0', index >= 1 && 'lg:border-l')}>
                 <dt className="order-2 mt-2">
-                  <MonoLabel className="block leading-relaxed text-foreground">{cell.label}</MonoLabel>
+                  <span className="block text-sm font-medium text-foreground">{cell.label}</span>
                   {/* Room for a note on every figure, so the band keeps its height as notes come and go. */}
                   <span className={cn('mt-1 block text-xs text-muted-foreground', !cell.detail && 'invisible')} aria-hidden={cell.detail ? undefined : 'true'}>
                     {cell.detail ?? '·'}

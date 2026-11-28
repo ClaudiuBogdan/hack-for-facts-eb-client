@@ -1,6 +1,6 @@
 # Feature: Public institutions page (`/public-institutions`)
 
-**Status:** built on 2026-11-25, on branch `feat/entity-analytics-20261125` (not pushed) ·
+**Status:** on dev (built on 2026-11-25 as b7e36d2bc; site-wide type rules 2026-11-28) ·
 **Prototype:** `/development/entities/analytics` (`yarn dev` only), variant `coloana` ·
 **Code:** `src/features/public-institutions/`, routes `src/routes/public-institutions.tsx` and `.lazy.tsx`
 
@@ -45,6 +45,20 @@ full filter panel.
    to the same total. It opens on „all” (owner), as the old page did.
 8. **The treemap's look** (colours, the „Categorii principale” arrow) is the
    shared component's and is left as it is (owner: „leave it for now”).
+9. **The site-wide rules of the national budget polish, and only those**
+   (owner, 2026-11-28, relayed by client-dev-polish; spec in the landing-polish
+   session's SPEC.md). The page keeps its design and takes:
+   - **a plain way home:** „Acasă / Instituții publice” in 14 px words
+     (`nav` „Ești aici”), „Acasă” a link to `/` that keeps only `lang`, the page's
+     name in the foreground colour, on a phone too. The old one was mono capitals
+     with an arrow, and the page's name was hidden on a phone;
+   - **words, not mono:** the figures band's names are 14 px medium Inter in
+     sentence case, and so are the ready questions' group captions. Mono stays
+     only for the ranking's row numbers, which line up in a column;
+   - **round commas:** `ss03` on the page's root;
+   - **the landing's headline spacing:** line height 0.96, tracking −0.04em, word
+     spacing 0.06em (was 1.02 and `tracking-tighter`), and the headline's room
+     scaled to the new line height. The page has no lede.
 
 ## Data rules
 

@@ -31,6 +31,26 @@ test.describe('Public institutions page', () => {
     await expect(page.getByRole('region', { name: /cifre-cheie|key figures/i })).toBeVisible()
   })
 
+  // The site-wide rules of the national budget polish (owner, 28 November 2026).
+  test('takes the site-wide type: a plain way home that keeps the language, words not mono, round commas', async ({ page }) => {
+    await page.goto('/public-institutions?lang=ro')
+    await waitForHydration(page)
+    const trail = page.getByRole('navigation', { name: /ești aici|you are here/i })
+    await expect(trail).toHaveText(/^Acasă\s*\/\s*Instituții publice$/)
+    await expect(trail).toHaveCSS('text-transform', 'none')
+    const home = trail.getByRole('link', { name: 'Acasă' })
+    await expect(home).toHaveAttribute('href', '/?lang=ro')
+    const figureName = page.getByRole('region', { name: /cifre-cheie|key figures/i }).locator('dt > span').first()
+    await expect(figureName).toHaveCSS('text-transform', 'none')
+    expect(await figureName.evaluate((element) => getComputedStyle(element).fontFamily)).not.toMatch(/mono/i)
+    const headline = page.getByRole('heading', HEADLINE)
+    expect(await headline.evaluate((element) => getComputedStyle(element).fontFeatureSettings)).toContain('ss03')
+    // The page's own keys stay on the page: the way home still carries only the language.
+    await page.getByRole('group', { name: /cheltuieli sau venituri|spending or revenue/i }).getByRole('button', { name: /^(venituri|revenue)$/i }).click()
+    await expect(page).toHaveURL(/account_category.*vn/)
+    await expect(home).toHaveAttribute('href', '/?lang=ro')
+  })
+
   test('changes the headline and reads again when the reader picks income', async ({ page }) => {
     await page.goto('/public-institutions')
     await waitForHydration(page)

@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import type { Currency } from '@/schemas/charts'
 import { partsOf } from '../lib/public-institutions-anchors'
 
-/** A group of a menu's entries under a quiet caption. */
-export function MonoLabelGroup({ label, children }: { readonly label: string; readonly children: ReactNode }) {
+/** A group of a menu's entries under a quiet caption, in words (mono only where it is necessary). */
+export function LabelGroup({ label, children }: { readonly label: string; readonly children: ReactNode }) {
   return (
     <div className="py-1">
-      <MonoLabel className="block px-2 py-1 text-muted-foreground">{label}</MonoLabel>
+      <span className="block px-2 py-1 text-xs font-medium text-muted-foreground">{label}</span>
       {children}
     </div>
   )
