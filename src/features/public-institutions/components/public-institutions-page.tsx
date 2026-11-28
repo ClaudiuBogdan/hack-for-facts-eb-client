@@ -83,7 +83,8 @@ export function PublicInstitutionsView({ page }: { readonly page: PublicInstitut
     jumpTo(BREAKDOWN_ID)
   }, [askedForLines, page.ranking.data, page.ranking.isError])
   return (
-    <div className="relative w-full overflow-x-clip bg-background">
+    // Round commas, „ș" and „ț" (`ss03`), as on the landing and /national-budget.
+    <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <PublicInstitutionsHead page={page} onFilters={() => page.setFiltersOpen(true)} />
       <PublicInstitutionsBar page={page} />
       <PublicInstitutionsFigures page={page} />
