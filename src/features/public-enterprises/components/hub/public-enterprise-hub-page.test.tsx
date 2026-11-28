@@ -84,7 +84,7 @@ describe('PublicEnterpriseHubPage', () => {
     expect(written({ autoritati: 'local' })).toEqual({ autoritati: undefined })
   })
 
-  it('draws the four figures and every band, numbered in the pinned bar’s order', () => {
+  it('draws the four figures and every band, in the pinned bar’s order, each after its icon there', () => {
     render(<PublicEnterpriseHubPage snapshot={SNAPSHOT} search={{}} />)
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(figures).toHaveTextContent('Întreprinderi publice')
@@ -92,7 +92,11 @@ describe('PublicEnterpriseHubPage', () => {
     expect(figures).toHaveTextContent('4 inactive')
     expect(figures).toHaveTextContent('din 25 cu rezultatul net admis')
     const order = ['control', 'judete', 'domenii', 'marime', 'stare', 'bani']
-    order.forEach((id, position) => expect(band(id)).toHaveTextContent(`0${position + 1} /`))
+    const links = within(screen.getByRole('navigation', { name: 'Secțiunile paginii' })).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(order.map((id) => `#${id}`))
+    expect(links.every((link) => link.querySelector('svg'))).toBe(true)
+    // The bands' heads carry their titles alone: no running number over them.
+    order.forEach((id) => expect(band(id)).not.toHaveTextContent(/0\d \//))
   })
 
   it('counts the kinds of authority as their budget records give them', () => {

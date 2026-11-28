@@ -100,20 +100,15 @@ describe('ProcurementHomePage', () => {
     expect(html).toContain('date până în mai 2026')
   })
 
-  it('numbers the bands in the owner’s order: the map first, the procedures after the years', () => {
+  it('lists the bands in the owner’s order, each after its icon: the map first, the procedures after the years', () => {
     render(page())
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(bar).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      '01Pe județe',
-      '02Ce se cumpără',
-      '03Cine vinde',
-      '04În timp',
-      '05Cum se cumpără',
-      '06Cele mai noi',
-    ])
-    expect(screen.getByText('01 / Pe județe')).toBeInTheDocument()
-    expect(screen.getByText('04 / În timp')).toBeInTheDocument()
-    expect(screen.getByText('05 / Cum se cumpără')).toBeInTheDocument()
+    const links = within(bar).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Pe județe', 'Ce se cumpără', 'Cine vinde', 'În timp', 'Cum se cumpără', 'Cele mai noi'])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['#judete', '#ce', '#cine-vinde', '#in-timp', '#cum', '#recente'])
+    expect(links.every((link) => link.querySelector('svg'))).toBe(true)
+    // The bands' heads carry their titles alone: no running number over them.
+    expect(screen.queryByText(/^0\d \/ /)).toBeNull()
   })
 
   it('opens a buyer’s procurement page', () => {

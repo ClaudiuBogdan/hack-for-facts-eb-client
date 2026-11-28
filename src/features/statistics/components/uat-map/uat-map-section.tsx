@@ -27,7 +27,7 @@ export function UatMapSection({ smoothZoom = false }: { readonly smoothZoom?: bo
   }, [near, queryClient])
 
   return (
-    <section ref={ref} className="border-b" aria-labelledby="uat-map-title">
+    <section ref={ref} id="localitati" className="scroll-mt-14 border-b" aria-labelledby="uat-map-title">
       <RuledFrame className="py-14 sm:py-20">
         <UatMapHead view={view} />
         {near ? (

@@ -62,17 +62,16 @@ function bandLabel(id: BandId): string {
   }
 }
 
-/** The bands in a variant's order, numbered as they come. */
+/** The bands in a variant's order (the real bands carry no running number since 28 November 2026). */
 function Bands({ order }: { readonly order: readonly BandId[] }) {
   const { choices, choose } = useChoices()
-  const index = (id: BandId) => `${String(order.indexOf(id) + 1).padStart(2, '0')} / ${bandLabel(id)}`
   const band: Record<BandId, ReactNode> = {
-    judete: <JusticeCountiesBand snapshot={snapshot} population={COUNTY_POPULATION} index={index('judete')} />,
-    materii: <JusticeMattersBand snapshot={snapshot} index={index('materii')} scope={choices.materii} onScope={(scope) => choose('materii', scope)} />,
-    trepte: <JusticeLevelsBand snapshot={snapshot} index={index('trepte')} />,
-    instante: <JusticeCourtsBand snapshot={snapshot} index={index('instante')} level={choices.nivel} onLevel={(level) => choose('nivel', level)} />,
-    timp: <JusticeYearsBand snapshot={snapshot} index={index('timp')} />,
-    decizii: <JusticeDecisionsBand snapshot={snapshot} index={index('decizii')} />,
+    judete: <JusticeCountiesBand snapshot={snapshot} population={COUNTY_POPULATION} />,
+    materii: <JusticeMattersBand snapshot={snapshot} scope={choices.materii} onScope={(scope) => choose('materii', scope)} />,
+    trepte: <JusticeLevelsBand snapshot={snapshot} />,
+    instante: <JusticeCourtsBand snapshot={snapshot} level={choices.nivel} onLevel={(level) => choose('nivel', level)} />,
+    timp: <JusticeYearsBand snapshot={snapshot} />,
+    decizii: <JusticeDecisionsBand snapshot={snapshot} />,
   }
   return (
     <>

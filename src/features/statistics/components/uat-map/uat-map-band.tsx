@@ -4,7 +4,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Button } from '@/components/ui/button'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { countyNameRo } from '@/lib/territory-counties'
@@ -305,7 +304,7 @@ function UatMapReady({ data, view, smoothZoom }: { readonly data: UatMapSnapshot
       </div>
       <div className="mt-10 grid grid-cols-1 gap-4 border-t pt-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <MonoLabel className="block text-primary">{t`Pagina localității`}</MonoLabel>
+          <p className="text-sm font-semibold text-foreground">{t`Pagina localității`}</p>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t`Pentru fiecare localitate: populația, munca și șomajul, locuințele, educația, sănătatea, utilitățile și turismul. Ultima valoare a fiecărui indicator, evoluția lui în timp și, la cifrele principale, comparația cu județul și țara.`}</p>
         </div>
         <div className="lg:col-span-6 lg:col-start-7">

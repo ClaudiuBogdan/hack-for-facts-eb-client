@@ -19,7 +19,6 @@ export function UatMapHead({ view }: { readonly view: MapView }) {
   return (
     <HubSectionHead
       titleId="uat-map-title"
-      index={t`03 / Pe localități`}
       title={t`Unde se situează localitatea ta`}
       aside={
         <IndicatorToggle

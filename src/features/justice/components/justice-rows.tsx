@@ -25,7 +25,18 @@ const LIST = 'divide-y divide-border/70 border-y border-border/70'
 const ROW = 'group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-1 py-2.5'
 const ROW_LINK = 'transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none'
 
-export function ShareRows({ rows, numbered = true, className }: { readonly rows: readonly ShareRow[]; readonly numbered?: boolean; readonly className?: string }) {
+/** `plain` sets each row's quiet line as plain text, as the justice hub does (owner's polish, 28 November 2026); the court and case pages keep mono until their turn. */
+export function ShareRows({
+  rows,
+  numbered = true,
+  plain = false,
+  className,
+}: {
+  readonly rows: readonly ShareRow[]
+  readonly numbered?: boolean
+  readonly plain?: boolean
+  readonly className?: string
+}) {
   return (
     <ol className={cn(LIST, className)}>
       {rows.map((row, index) => {
@@ -36,7 +47,13 @@ export function ShareRows({ rows, numbered = true, className }: { readonly rows:
               <span className="min-w-0">
                 <span className="block truncate text-sm text-foreground">{row.label}</span>
                 <ShareBar fraction={row.fraction} />
-                {row.meta ? <MonoLabel className="mt-1 block truncate tabular-nums text-muted-foreground">{row.meta}</MonoLabel> : null}
+                {row.meta ? (
+                  plain ? (
+                    <span className="mt-1 block truncate text-xs tabular-nums text-muted-foreground">{row.meta}</span>
+                  ) : (
+                    <MonoLabel className="mt-1 block truncate tabular-nums text-muted-foreground">{row.meta}</MonoLabel>
+                  )
+                ) : null}
               </span>
             </span>
             <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{row.value}</span>

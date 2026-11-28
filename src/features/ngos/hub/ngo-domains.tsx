@@ -93,7 +93,7 @@ export function NgoDomainRows({
           )}
         </button>
       ) : null}
-      <MonoLabel className="mt-4 block leading-relaxed text-muted-foreground">
+      <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
         {general ? (
           <Trans>
             Activitatea declarată în situațiile financiare pe {year}. Fără domeniu precis: codul general „alte organizații”, declarat de{' '}
@@ -102,7 +102,7 @@ export function NgoDomainRows({
         ) : (
           <Trans>Activitatea declarată în situațiile financiare pe {year}.</Trans>
         )}
-      </MonoLabel>
+      </p>
     </div>
   )
 }
