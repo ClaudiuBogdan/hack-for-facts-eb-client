@@ -113,6 +113,12 @@ commit; I send a pre-push note to root per milestone, not per slice.
 
 ## 5. Decisions for the owner
 
+**Carve-outs from the contract (owner, 2026-11-28, after the S0 baseline):**
+- **C12, accessibility:** SEO-027 (contrast of muted text) and SEO-028 (nested interactive accordion triggers) are out of the pilot and recorded as known issues.
+- **C13, privacy:** SEO-030 (institutional street addresses in the hydration data) stays as is. Public institutional data is not held to the "only what the page shows" rule.
+- **C14, cost:** only duplicate reads count (SEO-031). A browser read that repeats data the server already sent fails the contract; reads for client-only sections (map, expenses, subordinates, reports) do not.
+- **C10, URL state:** the expense search term is not put in the URL (SEO-032).
+
 **Answers (owner, 2026-11-28):**
 - **D1:** (a), noindex the variants. `lang` is exempt.
 - **D2:** (a), measured first and within the C14 budget.
