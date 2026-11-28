@@ -1,6 +1,6 @@
 # PROC-005: Bound the analytics server render's national contract supplier ranking reads across pods
 
-**Status:** open (2026-11-28); waiting on root for the D6 question below. **Type:** risk. **Priority:** P1, before the public
+**Status:** fix on branch, awaiting review and push (2026-11-28). **Type:** risk. **Priority:** P1, before the public
 switch (procurement-prod via procurement-da-api, 28 November 2026). **Owner:** procurement-da-client. **Related:** PROC-004,
 PROC-82X4 (server speed-up), PROC-KB0Z slice (b), D6.
 
@@ -41,3 +41,9 @@ procurement-prod accepts at the HPA's largest pod count, or it is kept per `(bui
 
 - 2026-11-28 · opened · procurement-prod via procurement-da-api, after slice (b)'s live timings. Cap needs no D6 change;
   caching waits on root.
+- 2026-11-28 · decided · root: the cap, no D6 revision; ahead of the CA floor fix.
+- 2026-11-28 · fixed on branch `fix/proc-005-national-ranking-cap-20261128` · the analytics server render sends every
+  contract-grain supplier ranking (contracts, frameworks; any scope) through a per-pod in-flight cap: 1 in production,
+  2 elsewhere (`src/lib/ssr/in-flight-cap.ts`, shared rule with PROC-004). Past the cap the read isn't sent: the render
+  goes out incomplete (`no-store`) and the browser reads the ranking. A slot frees when the read settles or its 3.5 s
+  budget aborts it; the server may keep computing past that, which PROC-82X4 addresses.

@@ -24,6 +24,8 @@ const api = vi.hoisted(() => ({
   cutoffBuild: '13',
   cutoffFails: false,
   calls: [] as { readonly op: string; readonly build: unknown }[],
+  /** While set, every ranking waits for it: the test holds the cap's slots. */
+  rankingHold: null as Promise<void> | null,
 }))
 
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
@@ -46,7 +48,10 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
       const block = { recordCount: '1', withValueCount: '0', valueAwardedSum: null, avgValueAwarded: null, meta: { answerability: null, provisional: null, caveats: null, undatedInScope: null, disclosureKey: api.key } }
       if (op === 'AnalyticsFigures') return Promise.resolve({ now: { blocks: [block] }, before: { blocks: [block] } })
       if (op === 'AnalyticsRecords') return Promise.resolve({ l: { total: '0', items: [], meta: { answerability: 'served', disclosureKey: api.key } } })
-      if (op === 'AnalyticsRanking') return Promise.resolve({ r: [{ rankedBy: 'count', valueWithheldAssociationSum: null, buckets: [], meta: { disclosureKey: api.key } }] })
+      if (op === 'AnalyticsRanking') {
+        const answer = { r: [{ rankedBy: 'count', valueWithheldAssociationSum: null, buckets: [], meta: { disclosureKey: api.key } }] }
+        return api.rankingHold ? api.rankingHold.then(() => answer) : Promise.resolve(answer)
+      }
       if (op === 'AnalyticsConcentration') return Promise.resolve({ c: [{ supplierCount: null, top1Share: null, top5Share: null, meta: { disclosureKey: api.key } }] })
       return Promise.resolve({ n: [{ points: [], meta: { disclosureKey: api.key } }], v: [{ points: [], meta: { disclosureKey: api.key } }] })
     },
@@ -64,6 +69,7 @@ beforeEach(() => {
   api.cutoffBuild = '13'
   api.cutoffFails = false
   api.calls = []
+  api.rankingHold = null
   release.disclosure = 'v1'
   forgetProcurementCutoff(homeYear())
 })
@@ -106,6 +112,33 @@ describe('readProcurementAnalyticsForSsr', () => {
     const next = await readProcurementAnalyticsForSsr({ tip: 'contracte', judet: 'IS', dupa: 'inregistrari', ordine: 'data', pagina: 4 })
     expect(next.seed.find((entry) => entry.key[2] === 'records')?.key.slice(-2)).toEqual(['date_desc', 4])
     expect(analysis().filter((call) => call.op === 'AnalyticsRecords')).toHaveLength(2)
+  })
+
+  it('asks for at most the pod’s bound of contract supplier rankings at once; past it the render does not ask and is not kept (PROC-005)', async () => {
+    const rankings = () => analysis().filter((call) => call.op === 'AnalyticsRanking').length
+    let open!: () => void
+    api.rankingHold = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    // Two in flight: the bound outside production.
+    const held = [readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma' }), readProcurementAnalyticsForSsr({ tip: 'acorduri', dupa: 'firma' })]
+    await vi.waitFor(() => expect(rankings()).toBe(2))
+    const past = await readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma', masura: 'numar' })
+    expect(rankings()).toBe(2)
+    expect(past.complete).toBe(false)
+    expect(past.seed.some((entry) => entry.key[2] === 'ranking')).toBe(false)
+    // A direct-purchase supplier ranking is not bounded, nor is a contract ranking by another dimension.
+    const direct = readProcurementAnalyticsForSsr({ tip: 'directe', dupa: 'firma' })
+    await vi.waitFor(() => expect(rankings()).toBe(3))
+    const byCategory = readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'diviziune' })
+    await vi.waitFor(() => expect(rankings()).toBe(4))
+    open()
+    for (const read of await Promise.all([...held, direct, byCategory])) expect(read.seed.some((entry) => entry.key[2] === 'ranking')).toBe(true)
+    // The slots are free again.
+    api.rankingHold = null
+    const after = await readProcurementAnalyticsForSsr({ tip: 'contracte', dupa: 'firma' })
+    expect(rankings()).toBe(5)
+    expect(after.seed.some((entry) => entry.key[2] === 'ranking')).toBe(true)
   })
 
   it('forgets the kept cutoff when a read is refused for its build: the next render starts from the new one', async () => {
