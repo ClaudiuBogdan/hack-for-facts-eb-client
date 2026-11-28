@@ -1,10 +1,10 @@
 import { memo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import type { UatMapGeometry, UatMapSeries } from '../../lib/uat-map-snapshot'
 import { cn } from '@/lib/utils'
 import { countyLabel, formatTotal, type SeriesMeta } from './uat-map-series'
+import { HUB_CAPTION_CLASS } from '../hub/hub-chrome'
 
 /**
  * The lists beside the map: the country's ten largest (and, for a balance,
@@ -98,7 +98,7 @@ export const NationalExtremes = memo(function NationalExtremes(props: ListProps 
     <div className="space-y-6" data-list="national">
       {blocks.map((block) => (
         <div key={block.title}>
-          <MonoLabel className="block text-muted-foreground">{block.title}</MonoLabel>
+          <p className={HUB_CAPTION_CLASS}>{block.title}</p>
           <div className="mt-2">
             <ListHead meta={meta} />
             <ol className="divide-y border-y">
@@ -133,9 +133,9 @@ export const CountyList = memo(function CountyList(
   const rest = geometry.county.flatMap((code, index) => (code === county && !placed.has(index) ? [index] : []))
   return (
     <div data-list="county">
-      <MonoLabel className="block text-muted-foreground">
+      <p className={HUB_CAPTION_CLASS}>
         {countyLabel(county)} · {plural(ranked.length + rest.length, { one: '# UAT', few: '# UAT-uri', other: '# de UAT-uri' })}
-      </MonoLabel>
+      </p>
       <div className="mt-2">
         <ListHead meta={meta} />
         {/* Positioned, so it clips its rows' screen-reader text too: an `sr-only` span is absolute, and one placed against an ancestor outside this scroll would lengthen the page by the list's hidden height. */}

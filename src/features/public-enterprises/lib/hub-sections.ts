@@ -1,10 +1,13 @@
 import { t } from '@lingui/core/macro'
+import { Activity, Briefcase, Coins, Landmark, MapPin, Ruler, type LucideIcon } from 'lucide-react'
 
 import type { HomeSection } from '@/features/procurement/lib/home-links'
 
 /** The hub's bands, in the pinned bar's order: the page and its pending state draw the same bar. */
 export const HUB_BAND_IDS = ['control', 'judete', 'domenii', 'marime', 'stare', 'bani'] as const
 export type HubBandId = (typeof HUB_BAND_IDS)[number]
+
+const ICON: Record<HubBandId, LucideIcon> = { control: Landmark, judete: MapPin, domenii: Briefcase, marime: Ruler, stare: Activity, bani: Coins }
 
 export function hubSections(): readonly HomeSection[] {
   const label: Record<HubBandId, string> = {
@@ -15,7 +18,7 @@ export function hubSections(): readonly HomeSection[] {
     stare: t`În ce stare`,
     bani: t`Bani publici`,
   }
-  return HUB_BAND_IDS.map((id) => ({ id, label: label[id] }))
+  return HUB_BAND_IDS.map((id) => ({ id, label: label[id], icon: ICON[id] }))
 }
 
 /** The id of the head's ranked panel: the first figure links there. */

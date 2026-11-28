@@ -1,7 +1,6 @@
 import { plural, t } from '@lingui/core/macro'
 import { withoutLeadingZeros } from './fiscal-code'
 import { i18n } from '@lingui/core'
-import { displayCompanyName } from '@/features/private-companies/lib/company-name-display'
 import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import { bigCountText, countText, lowerFirst, moneyText, monthText, percentText } from './home-format'
 import { procedureLabel, tidyName } from './home-model'
@@ -53,8 +52,9 @@ export function cpvLabel(prefix: string, namer: Namer): string {
  */
 export function buyerFilterLabel(query: Pick<Query, 'tip' | 'filters'>, key: string, namer: Namer): string {
   const code = withoutLeadingZeros(key)
-  // D6 fails closed (root): that code is the supplier's too, so it is not printed either.
-  if (query.tip === 'directe' && query.filters.furnizor?.values.some((supplier) => withoutLeadingZeros(supplier) === code)) return t`Instituție`
+  // D6 fails closed (root), on every tab (owner, 28 November 2026, for contract awards): that code is the supplier's too, so
+  // the registry's name would be the supplier's; it is not printed either.
+  if (query.filters.furnizor?.values.some((supplier) => withoutLeadingZeros(supplier) === code)) return t`Instituție`
   return keyLabel('cumparator', 'cui', key, namer)
 }
 
@@ -87,10 +87,11 @@ export function keyLabel(axis: AxisId, level: string, key: string, namer: Namer)
     return name ? tidyName(name) : t`Instituția cu CUI ${key}`
   }
   if (axis === 'furnizor') {
-    // D6: the withheld group is never named. (A ranking's row is named only when its bucket is a company's — `analytics-view`.)
+    // D6: the withheld group is never named. No supplier is named through the registry on either grain (DA-009; owner,
+    // 28 November 2026, for contract awards), even when the buyer filter read the same code's registry name: a ranking's
+    // row is named only by its own bucket (`analytics-view`), a supplier the address gives by its code.
     if (isNaturalPersonKey(key)) return naturalPersonsLabel()
-    const name = namer.names?.orgs.get(key)
-    return name ? displayCompanyName(name) : t`Firma cu CUI ${key}`
+    return t`Firma cu CUI ${key}`
   }
   if (axis === 'cpv') return cpvLabel(cpvPrefix(key, level), namer)
   if (axis === 'procedura') {

@@ -73,7 +73,11 @@ export function buyerProfile(overrides: Partial<BuyerProfile> = {}): BuyerProfil
     },
     awardSuppliers: {
       rankedBy: 'count',
-      rows: [{ cui: '16634489', count: 2, value: 12_220_000, share: 0.167 }],
+      // As slice (b) serves contract supplier buckets: a firm named by the API, and the reserved group of firms it does not name.
+      rows: [
+        { cui: '16634489', count: 2, value: 12_220_000, share: 0.167, displayKind: 'company', displayName: 'Construct & Acting SRL' },
+        { cui: 'withheld', count: 1, value: 3_000_000, share: 0.083, displayKind: 'withheld', displayName: null },
+      ],
     },
     categories: {
       contract: [figure('constructii', 9_610_000, 2, 0.64)],

@@ -31,6 +31,8 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
   // The address holds no params here: the localities' map opens on its defaults.
   useRouter: () => ({ latestLocation: { pathname: '/ins' } }),
+  // No band in the address: the search may take focus.
+  useLocation: () => ({ pathname: '/ins', hash: '' }),
   useSearch: ({ select }: { readonly select?: (search: object) => unknown }) => select?.({}),
   Link: ({
     children,

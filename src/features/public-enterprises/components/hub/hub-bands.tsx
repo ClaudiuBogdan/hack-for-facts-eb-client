@@ -3,7 +3,6 @@ import { msg, plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { HomeBand } from '@/features/procurement/components/home/home-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
@@ -37,7 +36,7 @@ import { BandColumns, BandNote, RankedRows, ShowMore, type RankedRow } from './h
 const BAND_ROWS = 8
 const BAND_ROWS_OPEN = 20
 
-type BandProps = { readonly snapshot: PublicEnterpriseHubSnapshot; readonly index: string }
+type BandProps = { readonly snapshot: PublicEnterpriseHubSnapshot }
 
 function PopulationToggle({ value, onChange }: { readonly value: PublicEnterprisePopulation; readonly onChange: (value: PublicEnterprisePopulation) => void }) {
   return (
@@ -55,7 +54,7 @@ function PopulationToggle({ value, onChange }: { readonly value: PublicEnterpris
 }
 
 /** Who controls them: by the kind of authority, as the authority's own budget record gives it. */
-export function ControlBand({ snapshot, index }: BandProps) {
+export function ControlBand({ snapshot }: BandProps) {
   const { i18n } = useLingui()
   const titleId = 'public-enterprises-control-title'
   const listed = snapshot.control.central + snapshot.control.local
@@ -65,7 +64,6 @@ export function ControlBand({ snapshot, index }: BandProps) {
     <HomeBand id="control" labelledBy={titleId}>
       <BandColumns
         titleId={titleId}
-        index={index}
         title={
           <Trans>
             Cine le{' '}
@@ -96,7 +94,7 @@ export function ControlBand({ snapshot, index }: BandProps) {
 }
 
 /** Where their seat is: the enterprises by county, on the hubs' county band. */
-export function CountiesBand({ snapshot, index, population, onPopulation }: BandProps & { readonly population: PublicEnterprisePopulation; readonly onPopulation: (value: PublicEnterprisePopulation) => void }) {
+export function CountiesBand({ snapshot, population, onPopulation }: BandProps & { readonly population: PublicEnterprisePopulation; readonly onPopulation: (value: PublicEnterprisePopulation) => void }) {
   const { i18n } = useLingui()
   const titleId = 'public-enterprises-counties-title'
   const layer = useMemo(() => countyLayer(snapshot, population), [snapshot, population])
@@ -130,7 +128,6 @@ export function CountiesBand({ snapshot, index, population, onPopulation }: Band
         <div className="lg:col-span-7">
           <HubSectionHead
             titleId={titleId}
-            index={index}
             title={
               <Trans>
                 Unde își au{' '}
@@ -158,7 +155,7 @@ export function CountiesBand({ snapshot, index, population, onPopulation }: Band
  * division name is given). No code in the record is its own count, not a
  * company without activity.
  */
-export function SectorsBand({ snapshot, index, population, onPopulation }: BandProps & { readonly population: PublicEnterprisePopulation; readonly onPopulation: (value: PublicEnterprisePopulation) => void }) {
+export function SectorsBand({ snapshot, population, onPopulation }: BandProps & { readonly population: PublicEnterprisePopulation; readonly onPopulation: (value: PublicEnterprisePopulation) => void }) {
   const { i18n } = useLingui()
   const [open, setOpen] = useState(false)
   const titleId = 'public-enterprises-sectors-title'
@@ -170,7 +167,6 @@ export function SectorsBand({ snapshot, index, population, onPopulation }: BandP
     <HomeBand id="domenii" labelledBy={titleId}>
       <BandColumns
         titleId={titleId}
-        index={index}
         title={
           <Trans>
             Ce{' '}
@@ -222,7 +218,7 @@ function SizeToggle({ value, onChange }: { readonly value: PublicEnterpriseSizeM
 }
 
 /** How large they are: the financial year's turnover, headcount or loss, as each filed it. */
-export function SizeBand({ snapshot, index, measure, onMeasure }: BandProps & { readonly measure: PublicEnterpriseSizeMeasure; readonly onMeasure: (value: PublicEnterpriseSizeMeasure) => void }) {
+export function SizeBand({ snapshot, measure, onMeasure }: BandProps & { readonly measure: PublicEnterpriseSizeMeasure; readonly onMeasure: (value: PublicEnterpriseSizeMeasure) => void }) {
   const { i18n } = useLingui()
   const [open, setOpen] = useState(false)
   const titleId = 'public-enterprises-size-title'
@@ -234,7 +230,6 @@ export function SizeBand({ snapshot, index, measure, onMeasure }: BandProps & { 
     <HomeBand id="marime" labelledBy={titleId}>
       <BandColumns
         titleId={titleId}
-        index={index}
         title={
           <Trans>
             Cât de{' '}
@@ -299,14 +294,14 @@ function StatusGroup({
   const top = Math.max(0, ...shown.map((row) => row.value))
   return (
     <div>
-      <MonoLabel className="block text-muted-foreground">{title}</MonoLabel>
+      <p className="text-sm text-muted-foreground">{title}</p>
       <RankedRows dense className="mt-2" rows={shown.map((row) => ({ key: row.key, label: row.label, value: formatCount(row.value, i18n.locale), fraction: top > 0 ? row.value / top : null }))} />
     </div>
   )
 }
 
 /** The state they are in, as each source says it: never merged into one status. */
-export function StatusBand({ snapshot, index }: BandProps) {
+export function StatusBand({ snapshot }: BandProps) {
   const { i18n } = useLingui()
   const titleId = 'public-enterprises-status-title'
   const year = snapshot.financials.year
@@ -314,7 +309,6 @@ export function StatusBand({ snapshot, index }: BandProps) {
     <HomeBand id="stare" labelledBy={titleId}>
       <BandColumns
         titleId={titleId}
-        index={index}
         title={
           <Trans>
             În ce stare{' '}
@@ -343,7 +337,7 @@ export function StatusBand({ snapshot, index }: BandProps) {
 }
 
 /** Their link to public money: as buyers and sellers in SEAP. Counts of enterprises, never sums of money. */
-export function MoneyBand({ snapshot, index }: BandProps) {
+export function MoneyBand({ snapshot }: BandProps) {
   const { i18n } = useLingui()
   const titleId = 'public-enterprises-money-title'
   const { procurement } = snapshot
@@ -354,7 +348,6 @@ export function MoneyBand({ snapshot, index }: BandProps) {
     <HomeBand id="bani" labelledBy={titleId}>
       <BandColumns
         titleId={titleId}
-        index={index}
         title={t`Banii publici`}
         lede={moneyLede(snapshot, i18n.locale)}
       >

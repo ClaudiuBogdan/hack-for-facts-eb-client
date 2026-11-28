@@ -1,3 +1,4 @@
+import { useLocation } from '@tanstack/react-router'
 import { ChartNoAxesCombined } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { DeferredLandingSearch } from '@/features/landing/components/search/deferred-landing-search'
@@ -15,13 +16,15 @@ import { useIsMobile } from '@/hooks/use-mobile'
  */
 export function HubDatasetSearch({ autoFocus, className }: { readonly autoFocus?: boolean; readonly className?: string }) {
   const isMobile = useIsMobile()
+  // A link to a band (`/ins#localitati`) lands there; a focused field would throw the reader back to the head.
+  const { hash } = useLocation()
   return (
     <DeferredLandingSearch
       className={className}
       docTypes={['ins_dataset']}
       fixedScope={{ label: t`Statistici INS`, Icon: ChartNoAxesCombined }}
       placeholder={t`Salariu, inflație, populație sau cod INS...`}
-      autoFocus={autoFocus}
+      autoFocus={autoFocus && !hash}
       scrollToTopOnFocus={isMobile}
     />
   )

@@ -7,7 +7,7 @@ import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { COMPANY_HUB_SNAPSHOT } from '@/features/private-companies/lib/hub-snapshot'
-import { HUB_BESIDE_TITLE_CLASS, HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { HUB_CAPTION_CLASS, HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
@@ -65,14 +65,12 @@ export function HomeCountiesBand({
   read,
   year,
   national,
-  index,
   indicator,
   onIndicator,
 }: {
   readonly read: NationalRead | undefined
   readonly year: number
   readonly national: NationalState
-  readonly index: string
   readonly indicator: ProcurementHomeMap
   readonly onIndicator: (indicator: ProcurementHomeMap) => void
 }) {
@@ -110,7 +108,6 @@ export function HomeCountiesBand({
     <HomeBand id="judete" labelledBy="procurement-home-counties-title">
       <HubSectionHead
         titleId="procurement-home-counties-title"
-        index={index}
         title={<Trans>Cât cumpără județul tău</Trans>}
         lede={
           sameYear && indicator === 'lei'
@@ -186,9 +183,9 @@ function CountyBandPending({ caveat, source }: { readonly caveat: ReactNode; rea
       </div>
       <div className="min-w-0 lg:col-span-5 lg:col-start-8" aria-hidden="true">
         <div className="border-b border-border/70 pb-2">
-          <MonoLabel className="block pl-1 text-muted-foreground">
+          <span className="block pl-1 text-xs leading-none text-muted-foreground">
             <Trans>Județ</Trans>
-          </MonoLabel>
+          </span>
         </div>
         {ranks(1)}
         <div className="min-h-11 border-y border-border/70" />
@@ -295,11 +292,9 @@ function YearColumnsPending() {
 export function HomeYearsBand({
   read,
   national,
-  index,
 }: {
   readonly read: NationalRead | undefined
   readonly national: NationalState
-  readonly index: string
 }) {
   const partYear = read ? partYearOf(read) : null
   return (
@@ -308,7 +303,6 @@ export function HomeYearsBand({
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="procurement-home-years-title"
-            index={index}
             title={
               <Trans>
                 Achizițiile directe,
@@ -330,10 +324,10 @@ export function HomeYearsBand({
             </p>
           ) : null}
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
+          <p className={HUB_CAPTION_CLASS}>
             <Trans>Valoarea achizițiilor directe pe an, lei, fără TVA</Trans>
-          </MonoLabel>
+          </p>
           <div className="mt-2">
             {read ? <YearColumns read={read} /> : national.isError ? <HubLoadError onRetry={national.retry} /> : <YearColumnsPending />}
           </div>
@@ -354,12 +348,10 @@ export function HomeHowBand({
   read,
   year,
   national,
-  index,
 }: {
   readonly read: NationalRead | undefined
   readonly year: number
   readonly national: NationalState
-  readonly index: string
 }) {
   const { i18n } = useLingui()
   const total = read?.contract.count ?? null
@@ -371,7 +363,6 @@ export function HomeHowBand({
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="procurement-home-how-title"
-            index={index}
             title={
               <Trans>
                 Licitație, negociere
@@ -391,10 +382,10 @@ export function HomeHowBand({
             </p>
           ) : null}
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
+          <p className={HUB_CAPTION_CLASS}>
             <Trans>Contractele atribuite în {year}, după procedură</Trans>
-          </MonoLabel>
+          </p>
           {!read ? (
             national.isError ? (
               <div className="mt-3">
@@ -461,7 +452,6 @@ export function HomeHowBand({
 export function HomeRecentBand({
   month,
   national,
-  index,
   recent,
   kind,
   onKind,
@@ -469,7 +459,6 @@ export function HomeRecentBand({
   /** The shown population's own newest complete month; null when the source has none yet, undefined until the national read says. */
   readonly month: string | null | undefined
   readonly national: NationalState
-  readonly index: string
   readonly recent: { readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
   readonly kind: ProcurementHomeRecent
   readonly onKind: (kind: ProcurementHomeRecent) => void
@@ -483,7 +472,6 @@ export function HomeRecentBand({
     <HomeBand id="recente" labelledBy="procurement-home-recent-title">
       <HubSectionHead
         titleId="procurement-home-recent-title"
-        index={index}
         title={month && !coming ? <Trans>Cele mai mari din {monthText(month)}</Trans> : <Trans>Cele mai noi</Trans>}
         lede={
           coming ? null : month ? (
@@ -511,7 +499,7 @@ export function HomeRecentBand({
           national.isError ? (
             <HubLoadError onRetry={national.retry} />
           ) : (
-            <PendingRows shape="record" rows={HOME_RECENT_RECORDS} />
+            <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
           )
         ) : month === null ? (
           <p className="border-y py-4 text-sm text-muted-foreground">
@@ -521,14 +509,14 @@ export function HomeRecentBand({
           <HubLoadError onRetry={recent.retry} />
         ) : records ? (
           records.length > 0 ? (
-            <RecordRows records={records} lead="title" fallbackTitle={categoryOf} />
+            <RecordRows plain records={records} lead="title" fallbackTitle={categoryOf} />
           ) : (
             <p className="border-y py-4 text-sm text-muted-foreground">
               <Trans>SEAP nu are încă înregistrări cu valoare pentru această lună.</Trans>
             </p>
           )
         ) : (
-          <PendingRows shape="record" rows={HOME_RECENT_RECORDS} />
+          <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
         )}
       </div>
     </HomeBand>
@@ -543,7 +531,7 @@ export function HomeStartBand({ year }: { readonly year: number }) {
   return (
     <section aria-labelledby="procurement-home-start-title">
       <RuledFrame className="py-14 sm:py-20">
-        <HubSectionHead titleId="procurement-home-start-title" index={t`Analize`} title={<Trans>De aici poți începe</Trans>} />
+        <HubSectionHead titleId="procurement-home-start-title" title={<Trans>De aici poți începe</Trans>} />
         <div className="mt-8" data-reveal>
           <ul className="grid gap-px border bg-border/70 sm:grid-cols-3">
             <StartCard

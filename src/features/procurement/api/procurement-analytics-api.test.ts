@@ -330,6 +330,52 @@ describe('D6: an unclassified supplier never enters the kept ranking', () => {
   })
 })
 
+describe('contract-award supplier buckets (owner, 28 November 2026)', () => {
+  const contract = { grain: 'contract', recordKind: 'contract_award', from: '2025-01', to: '2025-12' }
+  const answer = (buckets: readonly Record<string, unknown>[], valueWithheldAssociationSum: string | null) => ({
+    r: [{ rankedBy: 'value', valueWithheldAssociationSum, buckets: buckets.map((bucket) => ({ kind: 'top', recordCount: '1', withValueCount: '1', valueSum: '100', shareOfScope: '0.1', displayName: null, ...bucket })), meta: { disclosureKey: 'k' } }],
+  })
+
+  it('keeps a firm’s bucket and the reserved groups, and replaces an unclassified supplier’s code before the ranking is kept', async () => {
+    graphql.query.mockResolvedValueOnce(
+      answer(
+        [
+          { key: '14837428', displayKind: 'company', displayName: 'CONSTRUCT SRL' },
+          { key: 'withheld', displayKind: 'withheld' },
+          { key: 'joint', displayKind: 'joint' },
+          { key: '1234567890123', displayKind: null, displayName: 'SHOULD NOT SHOW' },
+        ],
+        null,
+      ),
+    )
+    const ranking = await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:k')
+    expect(ranking.buckets.map((bucket) => bucket.key)).toEqual(['14837428', 'withheld', 'joint', 'unnamed-3'])
+    expect(JSON.stringify(ranking)).not.toMatch(/1234567890123|SHOULD NOT SHOW/u)
+  })
+
+  it('holds a ranking that names a firm to the publication the page read under, as direct purchases; an empty or groups-only one to none', async () => {
+    const firm = answer([{ key: '14837428', displayKind: 'company', displayName: 'CONSTRUCT SRL' }], null)
+    graphql.query.mockResolvedValueOnce(firm)
+    await expect(readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:2026-11-18T03:10:00.123456Z')).rejects.toThrow()
+    graphql.query.mockResolvedValueOnce(answer([{ key: 'withheld', displayKind: 'withheld' }], null))
+    await expect(readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, null)).resolves.toMatchObject({ buckets: [{ key: 'withheld' }] })
+  })
+
+  it('keeps a contract supplier ranking under the publication as well as the build; another dimension under the build alone', () => {
+    const query = (dupa: Record<string, unknown>) => ({ ...queryOf({ tip: 'contracte' }), dupa }) as never
+    const key = (dupa: Record<string, unknown>, disclosure: string) => planAnswer(query(dupa), { ...CUTOFF, disclosure }, { topN: 25, years: false }).ranking.key
+    expect(key({ axis: 'furnizor', level: 'cui' }, 'on:t1:d6:p1')).not.toEqual(key({ axis: 'furnizor', level: 'cui' }, 'on:t1:d6:p2'))
+    expect(key({ axis: 'cumparator', level: 'cui' }, 'on:t1:d6:p1')).toEqual(key({ axis: 'cumparator', level: 'cui' }, 'on:t1:d6:p2'))
+  })
+
+  it('says the joint awards’ money once: with a `joint` group, no separate consortium sum', async () => {
+    graphql.query.mockResolvedValueOnce(answer([{ key: 'joint', displayKind: 'joint' }], '500'))
+    expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)).withheld).toBeNull()
+    graphql.query.mockResolvedValueOnce(answer([{ key: '14837428', displayKind: 'company' }], '500'))
+    expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:k')).withheld).toBe(500)
+  })
+})
+
 describe('D6: a name-bearing direct-purchase answer is kept only under the state it was served under', () => {
   const scope = { grain: 'direct_acquisition', from: '2025-01', to: '2025-12' }
   const ranking = (disclosureKey: string) => ({ r: [{ rankedBy: 'value', valueWithheldAssociationSum: null, buckets: [], meta: { disclosureKey } }] })

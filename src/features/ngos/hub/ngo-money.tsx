@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import type { NgoFinanceSize, NgoFinanceSummary } from './finance-summary-types'
 import { formatNgoMoney, formatNgoShare } from './ngo-format'
@@ -21,7 +20,7 @@ export function NgoSizeTable({ sizes, className }: { readonly sizes: readonly Ng
   const share = (part: number, whole: number) => (whole > 0 ? formatNgoShare(part / whole) : '—')
   const head = (text: ReactNode, last = false) => (
     <th scope="col" className={cn('pb-2 pl-3 text-right align-bottom font-normal', last && 'pr-1')}>
-      <MonoLabel className="text-muted-foreground">{text}</MonoLabel>
+      <span className="text-xs text-muted-foreground">{text}</span>
     </th>
   )
   return (
