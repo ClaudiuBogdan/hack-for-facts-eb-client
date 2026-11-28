@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
+import { buildEntityWebMcpTools, type EntityWebMcpContext } from './entity-webmcp-tools'
+
+const SNAPSHOT: EntitySeoSnapshot = {
+  cui: '4267117',
+  name: 'MUNICIPIUL BUCURESTI',
+  entityType: 'uat',
+  countyName: 'MUNICIPIUL BUCUREȘTI',
+  population: 2124150,
+  totalIncome: 100,
+  totalExpenses: 90,
+  budgetBalance: 10,
+  filterContext: { year: 2025, period: 'YEAR', normalization: 'total', currency: 'RON', inflationAdjusted: false, showPeriodGrowth: false },
+}
+
+const series = (points: Array<[string, number]>) => ({ seriesId: 's', xAxis: { name: 'P', type: 'STRING' as const, unit: 'YEAR' }, yAxis: { name: 'A', type: 'FLOAT' as const, unit: 'RON' }, data: points.map(([x, y]) => ({ x, y })) })
+
+function tools(overrides: Partial<EntityWebMcpContext> = {}) {
+  const navigate = vi.fn(async () => undefined)
+  const searchEntities = vi.fn(async () => ({
+    query: 'cluj',
+    degraded: false,
+    hits: [
+      { title: 'MUNICIPIUL CLUJ-NAPOCA', docType: 'organization', countyName: 'CLUJ', href: '/entities/4305857', isExternal: false },
+      { title: 'Elsewhere', docType: 'act', countyName: null, href: 'https://example.org', isExternal: true },
+    ],
+  }))
+  const list = buildEntityWebMcpTools({
+    cui: '4267117',
+    locale: 'ro',
+    siteUrl: 'https://transparenta.eu',
+    snapshot: SNAPSHOT,
+    readDetails: () => ({
+      cui: '4267117',
+      name: 'MUNICIPIUL BUCURESTI',
+      address: 'Not on the page',
+      incomeTrend: series([['2025', 100], ['2026', 70]]),
+      expenseTrend: series([['2025', 90], ['2026', 60]]),
+      balanceTrend: series([['2025', 10], ['2026', 10]]),
+    }) as never,
+    search: { year: 2025 },
+    navigate,
+    searchEntities: searchEntities as never,
+    now: new Date('2026-11-28T12:00:00Z'),
+    ...overrides,
+  })
+  const byName = (name: string) => list.find((tool) => tool.name === name)!
+  const signal = new AbortController().signal
+  return { list, byName, navigate, searchEntities, signal }
+}
+
+describe('buildEntityWebMcpTools', () => {
+  it('offers five tools with valid names, JSON Schema inputs and honest annotations', () => {
+    const { list } = tools()
+
+    expect(list.map((tool) => tool.name)).toEqual(['get_entity_summary', 'get_entity_budget_evolution', 'set_entity_view', 'search_entities', 'open_entity'])
+    for (const tool of list) {
+      expect(tool.name.length).toBeLessThanOrEqual(30)
+      expect(tool.description.length).toBeLessThanOrEqual(500)
+      expect(tool.inputSchema).toMatchObject({ type: 'object' })
+    }
+    expect(list.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name)).toEqual(['get_entity_summary', 'get_entity_budget_evolution', 'search_entities'])
+    expect(list.some((tool) => tool.annotations?.consequentialHint)).toBe(false)
+  })
+
+  it('summarises what the page shows, and nothing it does not', async () => {
+    const { byName, signal } = tools()
+    const result = await byName('get_entity_summary').execute({}, { signal })
+
+    expect(result).toMatchObject({
+      entity: { name: 'Municipiul Bucuresti', cui: '4267117', county: 'Municipiul București', population: { value: 2124150 } },
+      view: { year: 2025, period: 'YEAR', currency: 'RON' },
+      figures: { revenue: 100, spending: 90, balance: 10 },
+      partialYear: false,
+      url: 'https://transparenta.eu/entities/4267117?year=2025',
+      markdownUrl: 'https://transparenta.eu/entities/4267117.md?year=2025',
+    })
+    expect(JSON.stringify(result)).not.toContain('Not on the page')
+  })
+
+  it('gives the evolution series with the current year marked partial', async () => {
+    const { byName, signal } = tools()
+
+    expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toEqual({
+      unit: 'RON',
+      periods: [
+        { period: '2025', revenue: 100, spending: 90, balance: 10, partial: false },
+        { period: '2026', revenue: 70, spending: 60, balance: 10, partial: true },
+      ],
+    })
+  })
+
+  it('changes the view through the URL state, and refuses what the page does not accept', async () => {
+    const { byName, navigate, signal } = tools()
+
+    expect(await byName('set_entity_view').execute({ year: 2023, normalization: 'per_capita' }, { signal })).toEqual({
+      url: 'https://transparenta.eu/entities/4267117?year=2023&normalization=per_capita',
+    })
+    expect(navigate).toHaveBeenCalledWith({ cui: '4267117', search: { year: 2023, normalization: 'per_capita' } })
+    await expect(byName('set_entity_view').execute({ year: 1990 }, { signal })).rejects.toThrow(/Invalid input/u)
+    await expect(byName('set_entity_view').execute({ view: 'admin' }, { signal })).rejects.toThrow(/Invalid input/u)
+  })
+
+  it('searches the site and returns only addresses on this site', async () => {
+    const { byName, searchEntities, signal } = tools()
+
+    expect(await byName('search_entities').execute({ query: 'cluj' }, { signal })).toEqual({
+      query: 'cluj',
+      degraded: false,
+      results: [{ name: 'MUNICIPIUL CLUJ-NAPOCA', type: 'organization', county: 'CLUJ', url: 'https://transparenta.eu/entities/4305857' }],
+    })
+    expect(searchEntities).toHaveBeenCalledWith({ q: 'cluj', limit: 5 }, signal)
+  })
+
+  it('opens another entity by its canonical CUI, keeping the language', async () => {
+    const { byName, navigate, signal } = tools({ search: { year: 2023, lang: 'en' }, locale: 'en' })
+
+    expect(await byName('open_entity').execute({ cui: 'RO04305857' }, { signal })).toEqual({ url: 'https://transparenta.eu/entities/4305857?lang=en' })
+    expect(navigate).toHaveBeenCalledWith({ cui: '4305857', search: { lang: 'en' } })
+    await expect(byName('open_entity').execute({ cui: 'abc' }, { signal })).rejects.toThrow(/Not a CUI/u)
+  })
+})

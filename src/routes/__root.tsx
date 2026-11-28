@@ -140,6 +140,8 @@ function getGlobalHead() {
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, viewport-fit=cover" },
       { name: "theme-color", content: "#0f172a" },
+      // Chrome's WebMCP origin trial (agents' page tools, SEO/agent pilot S4): only where the domain's token is configured.
+      ...(env.VITE_WEBMCP_ORIGIN_TRIAL_TOKEN ? [{ httpEquiv: "origin-trial", content: env.VITE_WEBMCP_ORIGIN_TRIAL_TOKEN }] : []),
       { title },
       { name: "description", content: description },
       { property: "og:type", content: "website" },

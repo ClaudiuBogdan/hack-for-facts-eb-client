@@ -41,6 +41,7 @@ import {
   type ChallengeEntityAnalysisUrlState,
 } from '@/features/challenges/schemas/challenge-entity-analysis-route-search-schema'
 import type { EntityPageLoaderPayload } from '@/features/entities/page-core'
+import { EntityPageAgentTools } from '@/features/entities/agent/entity-page-agent-tools'
 import type { EntityRouteSsrBootstrapStatus } from './entities.$cui'
 import { normalizeEntitiesEntityRouteView } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import {
@@ -63,6 +64,7 @@ type EntitiesEntityRouteLoaderData = {
       | 'entitySeoSnapshot'
       | 'ssrEntityDetailsParams'
       | 'ssrEntityExecutionLineItemsParams'
+      | 'requestSiteUrl'
     >
   }
   readonly ssrBootstrapStatus?: EntityRouteSsrBootstrapStatus
@@ -586,6 +588,8 @@ export function EntityDetailsRoutePage() {
 
   return (
     <>
+      {/* WebMCP tools for browser agents, where the browser offers them (SEO/agent pilot, S4). */}
+      <EntityPageAgentTools cui={cui} loaderPayload={loaderData?.entityPageBootstrap?.loaderPayload} search={search} />
       <ChallengesContentFrame>
         <ChallengeEntityAnalysisPage
           entityCui={cui}
