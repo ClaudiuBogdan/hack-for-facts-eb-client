@@ -81,6 +81,8 @@ const occurrenceSchema = z.object({
   occurrenceKey: z.string(),
   eventKey: z.string(),
   ballotDate: isoDateSchema,
+  ballotEndDate: isoDateSchema.nullish(),
+  referendumValidity: z.enum(['valid_consultative', 'quorum_not_met']).nullish(),
   round: z.enum(ELECTION_ROUNDS),
   kind: z.enum(ELECTION_OCCURRENCE_KINDS),
   status: z.enum(ELECTION_STATUSES),

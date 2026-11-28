@@ -29,7 +29,7 @@ const EVENT = event()
 const RESULT = result()
 
 function renderContest(seed: { readonly initialContest?: ElectionContest; readonly initialResult?: ElectionResult | null; readonly initialEvent?: ElectionEvent } = {}) {
-  return render(<ElectionContestPage contestKey={KEY} {...seed} />, { queryClient: createTestQueryClient() })
+  return render(<ElectionContestPage contestKey={seed.initialContest?.contestKey ?? KEY} {...seed} />, { queryClient: createTestQueryClient() })
 }
 
 const factOf = (label: string) => screen.getAllByText(label, { selector: 'dt' })[0]?.nextElementSibling
@@ -104,6 +104,20 @@ describe('a contest’s page', () => {
     expect(list).toHaveTextContent('Mandatele nu sunt în date.')
     // A coverage cell's code explains a missing measure, so it is listed too.
     expect(list).toHaveTextContent('Semnalări în date: NO_ALLOCATION_EVIDENCE, OFFICIAL_TOTAL_DIFFERS, POSTAL_VOTED_ENVELOPES.')
+  })
+
+  it('shows the polling interval, invalidation and unclassified participant difference', () => {
+    const eventKey = 'ro:referendum:2018'
+    const occurrenceKey = eventKey + ':2018-10-06'
+    const day = { ...EVENT.occurrences[0]!, occurrenceKey, eventKey, ballotDate:'2018-10-06', ballotEndDate: '2018-10-07', referendumValidity: 'quorum_not_met' as const, offices:[{office:'referendum:q1',contests:1}] }
+    const ballot = contest({contestKey:occurrenceKey+':referendum:q1:national', occurrenceKey,eventKey,office:'referendum:q1', ballotQuestion:'Întrebare', race:null, jurisdiction:{placeKey:'national',placeType:'national',name:'România',countyName:null,countyCode:null,sirutaCode:null}})
+    const withPeriod = event({eventKey,family:'referendum',year:2018,occurrences:[day]})
+    const figures = result({race:null,participation:null,tallies:[],turnout:[turnout('voted','3857308'),turnout('valid','3781144'),turnout('invalid','76111')]})
+    renderContest({initialContest:ballot,initialResult:figures,initialEvent:withPeriod})
+    expect(factOf('Perioada de vot')?.querySelector('time[datetime="2018-10-06"]')).toBeInTheDocument()
+    expect(factOf('Perioada de vot')?.querySelector('time[datetime="2018-10-07"]')).toBeInTheDocument()
+    expect(factOf('Validitatea referendumului')).toHaveTextContent('Cvorumul de participare nu a fost atins')
+    expect(factOf('Participanți peste totalul voturilor valabile și nule')).toHaveTextContent('53')
   })
 
   it.each(['Este aprobată propunerea?', null])('shows referendum choices without a race or a mandate (%s)', (question) => {

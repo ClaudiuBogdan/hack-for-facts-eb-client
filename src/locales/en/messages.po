@@ -56238,3 +56238,18 @@ msgstr "General Council"
 
 msgid "Repartizarea mandatelor în Consiliul General"
 msgstr "General Council seat allocation"
+
+msgid "Validitatea referendumului"
+msgstr "Referendum validity"
+
+msgid "Nevalidat. Cvorumul de participare nu a fost atins."
+msgstr "Not validated. The turnout threshold was not met."
+
+msgid "Validat. Referendumul a fost consultativ."
+msgstr "Validated. The referendum was consultative."
+
+msgid "Participanți peste totalul voturilor valabile și nule"
+msgstr "Participants above the total of valid and invalid votes"
+
+msgid "Perioada de vot"
+msgstr "Voting period"

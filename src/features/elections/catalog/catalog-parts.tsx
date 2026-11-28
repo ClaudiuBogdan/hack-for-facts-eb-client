@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
-import { Plural, Trans } from '@lingui/react/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
@@ -10,7 +10,18 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import { ELECTIONS_PAGE_SIZE, type ElectionCompetitor } from '@/schemas/elections-catalog'
+import { ELECTIONS_PAGE_SIZE, type ElectionCompetitor, type ElectionOccurrence } from '@/schemas/elections-catalog'
+
+import { formatIsoDate } from './elections-catalog-text'
+
+export function BallotDates({ day }: { readonly day: ElectionOccurrence }) {
+  const { i18n } = useLingui()
+  return <span><time dateTime={day.ballotDate}>{formatIsoDate(i18n.locale, day.ballotDate)}</time>{day.ballotEndDate ? <> – <time dateTime={day.ballotEndDate}>{formatIsoDate(i18n.locale, day.ballotEndDate)}</time></> : null}</span>
+}
+
+export function ReferendumValidity({ validity }: { readonly validity: NonNullable<ElectionOccurrence['referendumValidity']> }) {
+  return validity === 'quorum_not_met' ? <Trans>Nevalidat. Cvorumul de participare nu a fost atins.</Trans> : <Trans>Validat. Referendumul a fost consultativ.</Trans>
+}
 
 /**
  * The pieces the three elections pages share, on the hubs' frame

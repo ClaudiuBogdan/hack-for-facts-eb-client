@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import type { ElectionContest, ElectionEvent, ElectionOccurrence, ElectionResult, ElectionTally } from '@/schemas/elections-catalog'
 import { useElectionContest, useElectionEvent, useElectionResult } from '../hooks/use-elections-catalog'
 import { ballotDaysOf } from '../lib/election-days'
-import {
+import { BallotDates, ReferendumValidity,
   CompetitorName,
   ElectionsBackLink,
   ElectionsFactList,
@@ -28,7 +28,6 @@ import {
   buildContestDocumentTitle,
   eventName,
   formatCount,
-  formatIsoDate,
   formatPercent,
   formatPoints,
   isReferendumBallot,
@@ -128,10 +127,10 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
         ]
       : []),
     {
-      label: <Trans>Ziua de vot</Trans>,
+      label: day?.ballotEndDate ? <Trans>Perioada de vot</Trans> : <Trans>Ziua de vot</Trans>,
       value: day ? (
         <>
-          <time dateTime={day.ballotDate}>{formatIsoDate(i18n.locale, day.ballotDate)}</time>, {ballotDayKindLabel(i18n, day.kind)}
+          <BallotDates day={day} />, {ballotDayKindLabel(i18n, day.kind)}
         </>
       ) : dayPending ? (
         <span className="text-muted-foreground">{t`Se încarcă`}</span>
@@ -140,6 +139,7 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
       ),
     },
     ...(day ? [{ label: <Trans>Tur</Trans>, value: roundLabel(i18n, day.round) }] : []),
+    ...(day?.referendumValidity ? [{ label: <Trans>Validitatea referendumului</Trans>, value: <ReferendumValidity validity={day.referendumValidity} /> }] : []),
     { label: <Trans>Stare</Trans>, value: contest.status === 'annulled' ? <Trans>Anulat</Trans> : <Trans>Ținut</Trans> },
     ...(contest.replacedBy !== null
       ? [
@@ -181,7 +181,7 @@ function ResultsBand({ contest, initialResult }: { readonly contest: ElectionCon
           {isReferendumBallot(contest.office) ? null : <RaceLine race={result.race} />}
           <VotesTable tallies={votesOf(result)} />
           {isReferendumBallot(contest.office) ? null : <Mandates result={result} />}
-          <TurnoutFacts result={result} />
+          <TurnoutFacts result={result} referendum={isReferendumBallot(contest.office)} />
         </>
       ) : result === null ? (
         <p role="status" className="mt-6 border-y border-border/70 py-6 text-sm text-muted-foreground">
@@ -315,7 +315,7 @@ function Mandates({ result }: { readonly result: ElectionResult }) {
   )
 }
 
-function TurnoutFacts({ result }: { readonly result: ElectionResult }) {
+function TurnoutFacts({ result, referendum }: { readonly result: ElectionResult; readonly referendum: boolean }) {
   const { i18n } = useLingui()
   const figure = (measure: Parameters<typeof turnoutOf>[1]): ReactNode => {
     const found = turnoutOf(result, measure)
@@ -328,6 +328,13 @@ function TurnoutFacts({ result }: { readonly result: ElectionResult }) {
     )
   }
   const missing = <Trans>Nu e în date</Trans>
+  const voted = turnoutOf(result, 'voted')
+  const valid = turnoutOf(result, 'valid')
+  const invalid = turnoutOf(result, 'invalid')
+  const difference = referendum && voted && valid && invalid &&
+    [voted, valid, invalid].every(row => row.finality === 'final' && row.geographicCompleteness === 'complete' && row.status !== 'SUSPECT' && row.includesDiaspora === voted.includesDiaspora)
+    ? BigInt(voted.value) - BigInt(valid.value) - BigInt(invalid.value)
+    : 0n
   const facts: readonly ElectionsFact[] = [
     { label: <Trans>Înscriși pe liste</Trans>, value: figure('registered'), missing },
     { label: <Trans>Au votat</Trans>, value: figure('voted'), missing },
@@ -339,6 +346,7 @@ function TurnoutFacts({ result }: { readonly result: ElectionResult }) {
     { label: <Trans>Voturi valabile</Trans>, value: figure('valid'), missing },
     { label: <Trans>Voturi nule</Trans>, value: figure('invalid'), missing },
     { label: <Trans>Voturi albe</Trans>, value: figure('blank'), missing },
+    ...(difference > 0n ? [{ label: <Trans>Participanți peste totalul voturilor valabile și nule</Trans>, value: formatCount(i18n.locale, difference.toString()) }] : []),
   ]
   return (
     <div className="mt-10">

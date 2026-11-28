@@ -34,7 +34,7 @@ const QUALITY = 'value finality geographicCompleteness includesDiaspora status i
 
 const EVENT_FIELDS = `
   eventKey family year publication { activatedAt }
-  occurrences { occurrenceKey eventKey ballotDate round kind status offices { office contests } }
+  occurrences { occurrenceKey eventKey ballotDate ballotEndDate referendumValidity round kind status offices { office contests } }
 `
 
 const RACE_ENTRY = `votes ${SHARE} ${COMPETITOR}`

@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils'
 import type { ElectionEvent, ElectionEventPage, ElectionsCatalogSearch } from '@/schemas/elections-catalog'
 import { useElectionEvents } from '../hooks/use-elections-catalog'
 import { ballotDaysOf } from '../lib/election-days'
-import { ElectionsCount, ElectionsListBody, ElectionsPageHead, ROW_CLASS, ROW_LINK_CLASS } from './catalog-parts'
-import { ballotDayKindLabel, eventName, formatIsoDate } from './elections-catalog-text'
+import { BallotDates,  ElectionsCount, ElectionsListBody, ElectionsPageHead, ROW_CLASS, ROW_LINK_CLASS } from './catalog-parts'
+import { ballotDayKindLabel, eventName } from './elections-catalog-text'
 
 /**
  * `/alegeri` — the elections with published figures, one row per event, in
@@ -106,7 +106,7 @@ function EventRow({ event }: { readonly event: ElectionEvent }) {
             <Fragment key={day.occurrenceKey}>
               {index > 0 ? <span aria-hidden="true">·</span> : null}
               <span>
-                <time dateTime={day.ballotDate}>{formatIsoDate(i18n.locale, day.ballotDate)}</time>, {ballotDayKindLabel(i18n, day.kind)}
+                <BallotDates day={day} />, {ballotDayKindLabel(i18n, day.kind)}
                 {day.status === 'annulled' ? (
                   <>
                     , <Trans>anulat</Trans>

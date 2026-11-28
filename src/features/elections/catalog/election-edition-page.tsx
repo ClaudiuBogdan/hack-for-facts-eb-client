@@ -23,7 +23,7 @@ import {
 } from '@/schemas/elections-catalog'
 import { useElectionContests, useElectionEvent } from '../hooks/use-elections-catalog'
 import { ballotDaysOf, selectBallotDay } from '../lib/election-days'
-import {
+import { BallotDates, ReferendumValidity,
   CompetitorName,
   ElectionsBackLink,
   ElectionsCount,
@@ -245,11 +245,10 @@ function BallotDays({ electionKey, event, selected }: { readonly electionKey: st
                   current ? 'border-foreground bg-foreground text-background' : 'border-border text-foreground hover:bg-muted/60',
                 )}
               >
-                <time dateTime={day.ballotDate} className="font-medium">
-                  {formatIsoDate(i18n.locale, day.ballotDate)}
-                </time>
+                <span className="font-medium"><BallotDates day={day} /></span>
                 <span className={cn('text-xs', current ? 'text-background/80' : 'text-muted-foreground')}>
                   {ballotDayKindLabel(i18n, day.kind)}
+                  {day.referendumValidity ? <> · <ReferendumValidity validity={day.referendumValidity} /></> : null}
                   {day.status === 'annulled' ? (
                     <>
                       , <Trans>anulat</Trans>

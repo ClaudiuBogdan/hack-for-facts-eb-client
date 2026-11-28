@@ -56243,3 +56243,18 @@ msgstr "Consiliul General"
 
 msgid "Repartizarea mandatelor în Consiliul General"
 msgstr "Repartizarea mandatelor în Consiliul General"
+
+msgid "Validitatea referendumului"
+msgstr "Validitatea referendumului"
+
+msgid "Nevalidat. Cvorumul de participare nu a fost atins."
+msgstr "Nevalidat. Cvorumul de participare nu a fost atins."
+
+msgid "Validat. Referendumul a fost consultativ."
+msgstr "Validat. Referendumul a fost consultativ."
+
+msgid "Participanți peste totalul voturilor valabile și nule"
+msgstr "Participanți peste totalul voturilor valabile și nule"
+
+msgid "Perioada de vot"
+msgstr "Perioada de vot"
