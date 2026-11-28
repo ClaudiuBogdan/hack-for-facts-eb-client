@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { PointerEvent } from 'react'
 import { Trans } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import type { StatisticsHubIndicator } from '@/schemas/statistics'
 import { formatHubNumber } from '../../lib/numbers'
@@ -87,9 +86,9 @@ export function HubThenNow({
                   <span className="sr-only">{to.period}: </span>
                   <span className="text-sm font-semibold tabular-nums text-foreground">{format(to.value)}</span>
                   {to.period !== now ? (
-                    <MonoLabel className="mt-1 block text-muted-foreground" aria-hidden="true">
+                    <span className="mt-1 block text-xs tabular-nums text-muted-foreground" aria-hidden="true">
                       {to.period}
-                    </MonoLabel>
+                    </span>
                   ) : null}
                 </span>
                 <span className="pr-1 text-right text-sm font-medium tabular-nums text-foreground">

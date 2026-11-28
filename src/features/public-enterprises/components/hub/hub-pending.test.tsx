@@ -25,8 +25,11 @@ describe('PublicEnterpriseHubPending', () => {
     expect(ranking.querySelector('[inert] [role="radiogroup"]')).not.toBeNull()
     expect(ranking.querySelectorAll('ol > li')).toHaveLength(5)
     expect(ranking.querySelector('span.min-h-11')).not.toBeNull()
-    const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(bar.querySelectorAll('a')).toHaveLength(6)
+    // The bar's six bands, inert: no anchor offers a band that has not arrived.
+    expect(screen.queryByRole('navigation', { name: 'Secțiunile paginii' })).toBeNull()
+    const bar = [...document.querySelectorAll('[inert]')].find((node) => node.textContent?.includes('Cine le controlează'))
+    expect(bar?.querySelectorAll('li')).toHaveLength(6)
+    expect(bar?.querySelectorAll('a')).toHaveLength(0)
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
   })
 })

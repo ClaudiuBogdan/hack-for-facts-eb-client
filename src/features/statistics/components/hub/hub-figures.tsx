@@ -26,6 +26,8 @@ export type HubFact = {
   readonly note: ReactNode
   /** Wraps the term in its link; the caller owns the route. */
   readonly link: (label: ReactNode, className: string) => ReactNode
+  /** This tile's own arrow, where its link goes elsewhere than the band's other tiles (another page, a part above). */
+  readonly arrow?: boolean | 'down'
 }
 
 /** A band of fewer than four figures spreads them over the width rather than leaving cells empty. */
@@ -90,7 +92,7 @@ export function HubFiguresBand({
                 <MonoLabel className="mt-auto block pt-3 leading-relaxed text-muted-foreground">{fact.note}</MonoLabel>
               )
             ) : null}
-            {arrow ? <FigureArrow down={arrow === 'down'} /> : null}
+            {(fact.arrow ?? arrow) ? <FigureArrow down={(fact.arrow ?? arrow) === 'down'} /> : null}
           </dt>
           <dd className="order-1 text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-4xl">
             <CountUpValue value={fact.value} digits={fact.digits} locale={locale} />

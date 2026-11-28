@@ -16,7 +16,7 @@ import { CategoryRows, PARTY_ROWS, PartyRows, PendingRows } from './home-rows'
 function withMark(text: string | null): ReactNode {
   return text ? (
     <>
-      {text} <ProvisionalMark />
+      {text} <ProvisionalMark plain />
     </>
   ) : null
 }
@@ -84,7 +84,7 @@ export function HomeWhatBand({
             </div>
           ) : categories.data ? (
             <>
-              <CategoryRows key={grain} className="mt-5" rows={open ? rows : rows.slice(0, CATEGORY_ROWS)} grain={grain} />
+              <CategoryRows plain key={grain} className="mt-5" rows={open ? rows : rows.slice(0, CATEGORY_ROWS)} grain={grain} />
               {rows.length > CATEGORY_ROWS ? (
                 <button
                   type="button"
@@ -98,14 +98,14 @@ export function HomeWhatBand({
             </>
           ) : (
             <>
-              <PendingRows className="mt-5" shape="category" rows={CATEGORY_ROWS} />
+              <PendingRows plain className="mt-5" shape="category" rows={CATEGORY_ROWS} />
               <ShowMorePending className="w-44" />
             </>
           )}
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
             {money === 'contracte' ? (
               <>
-                <Trans>Valoarea atribuită a contractelor din {year}.</Trans> <ProvisionalMark />
+                <Trans>Valoarea atribuită a contractelor din {year}.</Trans> <ProvisionalMark plain />
               </>
             ) : (
               <Trans>Valoarea achizițiilor directe din {year}, fără TVA.</Trans>
@@ -168,7 +168,7 @@ export function HomeSellersBand({
           {sellers === 'directe' ? (
             read ? (
               read.directSellers ? (
-                <PartyRows className="mt-5" ranking={read.directSellers} grain="direct" kind="supplier" year={year} />
+                <PartyRows plain className="mt-5" ranking={read.directSellers} grain="direct" kind="supplier" year={year} />
               ) : (
                 <p className="mt-5 border-y py-4 text-sm text-muted-foreground">{daSuppliersUnavailableText()}</p>
               )
@@ -177,7 +177,7 @@ export function HomeSellersBand({
                 <HubLoadError onRetry={national.retry} />
               </div>
             ) : (
-              <PendingRows className="mt-5" shape="party" rows={PARTY_ROWS} />
+              <PendingRows plain className="mt-5" shape="party" rows={PARTY_ROWS} />
             )
           ) : (
             <p className="mt-5 border-y py-4 text-sm text-muted-foreground">{contractListComingText()}</p>

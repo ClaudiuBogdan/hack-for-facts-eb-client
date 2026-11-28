@@ -125,7 +125,7 @@ export function JusticeTopCourtsPanel({
           onChange={onLevel}
         />
       </div>
-      <ShareRows key={level} className="mt-4" rows={courtShareRows(snapshot, level, open ? PANEL_COURTS_OPEN : PANEL_COURTS)} />
+      <ShareRows plain key={level} className="mt-4" rows={courtShareRows(snapshot, level, open ? PANEL_COURTS_OPEN : PANEL_COURTS)} />
       <button type="button" onClick={() => setOpen(!open)} className={SHOW_MORE_CLASS} aria-expanded={open}>
         {open ? <Trans>Arată mai puține</Trans> : <Trans>Arată mai multe</Trans>}
       </button>

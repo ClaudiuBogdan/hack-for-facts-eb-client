@@ -182,7 +182,8 @@ function Figures({ snapshot }: { readonly snapshot: PublicEnterpriseHubSnapshot 
   const n = (value: number) => formatCount(value, i18n.locale)
   const year = snapshot.financials.year
   const facts: HubFact[] = [
-    { key: 'members', value: snapshot.members.current, digits: 0, label: t`Întreprinderi publice`, note: t`în lista ANAF sau în registrul AMEPIP`, link: toBand(HUB_RANKING_ID) },
+    // The first tile goes up, to the head's ranking: no arrow down.
+    { key: 'members', value: snapshot.members.current, digits: 0, label: t`Întreprinderi publice`, note: t`în lista ANAF sau în registrul AMEPIP`, link: toBand(HUB_RANKING_ID), arrow: false },
     { key: 'local', value: snapshot.control.local, digits: 0, label: t`Ale autorităților locale`, note: t`${n(snapshot.control.central)} ale statului central`, link: toBand('control') },
     { key: 'active', value: s1001Count(snapshot, 'ACTIV'), digits: 0, label: t`Active în lista ANAF`, note: inactiveCount(s1001Count(snapshot, 'INACTIV'), i18n.locale), link: toBand('stare') },
     { key: 'loss', value: snapshot.financials.loss, digits: 0, label: t`Cu pierdere în ${year}`, note: t`din ${n(snapshot.financials.netReported)} cu rezultatul net admis`, link: toBand('marime') },

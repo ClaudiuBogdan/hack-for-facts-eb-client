@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { isNgoRegistryEnabled } from '@/config/env'
-import { HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
+import { HomeSectionNavPending } from '@/features/procurement/components/home/home-section-nav'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import { NgoHubHero, NgoLeaderRowsPending, NgoLeadersFrame, NgoSearchShell, PendingBar } from './ngo-hub-hero'
@@ -50,7 +50,7 @@ export function NgoHubPending() {
         }
       />
 
-      <HomeSectionNav title={t`ONG-urile din România`} sections={sections} />
+      <HomeSectionNavPending title={t`ONG-urile din România`} sections={sections} />
 
       {/* The four figures' cells, as the figures band draws them. */}
       <section className="border-b bg-muted/20" aria-hidden="true">

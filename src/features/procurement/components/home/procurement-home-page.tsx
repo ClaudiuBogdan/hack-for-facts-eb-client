@@ -293,7 +293,7 @@ function HeroBuyers({
       ) : read ? (
         <>
           {/* Five, so the hero ends near the fold; the next five a click away. */}
-          <PartyRows key={grain} className="mt-4" ranking={read.buyers[grain]} grain={grain} kind="authority" year={year} limit={open ? HERO_BUYERS_OPEN : HERO_BUYERS} dense />
+          <PartyRows plain key={grain} className="mt-4" ranking={read.buyers[grain]} grain={grain} kind="authority" year={year} limit={open ? HERO_BUYERS_OPEN : HERO_BUYERS} dense />
           {ranked > HERO_BUYERS ? (
             <button type="button" onClick={(event) => toggle(event.detail === 0)} className={SHOW_MORE_CLASS} aria-expanded={open}>
               {open ? <Trans>Arată mai puține</Trans> : <Trans>Arată mai multe</Trans>}
@@ -303,7 +303,7 @@ function HeroBuyers({
         </>
       ) : (
         <>
-          <PendingRows className="mt-4" shape="party" rows={HERO_BUYERS} dense />
+          <PendingRows plain className="mt-4" shape="party" rows={HERO_BUYERS} dense />
           <ShowMorePending className="w-32" />
           <p className="mt-3 text-xs text-muted-foreground">{caption ?? <TextPending lines={1} />}</p>
         </>

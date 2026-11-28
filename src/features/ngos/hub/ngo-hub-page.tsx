@@ -211,6 +211,8 @@ function hubFacts(summary: NgoRegistrySummary, finance: NgoFinanceSummary, regis
             )
           }
         : toBand('registru'),
+      // With the registry, the tile opens its page: an arrow out, not down.
+      arrow: registry ? true : undefined,
     },
     {
       key: 'revenue',

@@ -4,7 +4,7 @@ import { Building2, Search } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
-import { HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
+import { HomeSectionNavPending } from '@/features/procurement/components/home/home-section-nav'
 import { cn } from '@/lib/utils'
 import { HUB_HEAD_ROWS, hubSections } from '../../lib/hub-sections'
 import { HubHero } from './hub-hero'
@@ -81,7 +81,7 @@ export function PublicEnterpriseHubPending() {
           </p>
         }
       />
-      <HomeSectionNav title={t`Întreprinderi publice`} sections={hubSections()} />
+      <HomeSectionNavPending title={t`Întreprinderi publice`} sections={hubSections()} />
       {/* The four figures' cells, as the figures band draws them. */}
       <section className="border-b bg-muted/20" aria-hidden="true">
         <RuledFrame>

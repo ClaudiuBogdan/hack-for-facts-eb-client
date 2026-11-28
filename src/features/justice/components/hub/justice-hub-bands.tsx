@@ -176,7 +176,7 @@ export function JusticeMattersBand({
             value={scope}
             onChange={onScope}
           />
-          <ShareRows
+          <ShareRows plain
             key={scope}
             className="mt-4"
             numbered={false}
@@ -317,7 +317,7 @@ export function JusticeCourtsBand({
               onLevel(value)
             }}
           />
-          <ShareRows key={level} className="mt-4" rows={courtShareRows(snapshot, level, open ? courts.length : 10)} />
+          <ShareRows plain key={level} className="mt-4" rows={courtShareRows(snapshot, level, open ? courts.length : 10)} />
           {courts.length > 10 ? (
             <button type="button" onClick={() => setOpen(!open)} className={SHOW_MORE_CLASS} aria-expanded={open}>
               {open ? <Trans>Arată mai puține</Trans> : <Trans>Toate cele {courts.length}</Trans>}

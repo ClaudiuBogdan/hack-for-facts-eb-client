@@ -499,7 +499,7 @@ export function HomeRecentBand({
           national.isError ? (
             <HubLoadError onRetry={national.retry} />
           ) : (
-            <PendingRows shape="record" rows={HOME_RECENT_RECORDS} />
+            <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
           )
         ) : month === null ? (
           <p className="border-y py-4 text-sm text-muted-foreground">
@@ -509,14 +509,14 @@ export function HomeRecentBand({
           <HubLoadError onRetry={recent.retry} />
         ) : records ? (
           records.length > 0 ? (
-            <RecordRows records={records} lead="title" fallbackTitle={categoryOf} />
+            <RecordRows plain records={records} lead="title" fallbackTitle={categoryOf} />
           ) : (
             <p className="border-y py-4 text-sm text-muted-foreground">
               <Trans>SEAP nu are încă înregistrări cu valoare pentru această lună.</Trans>
             </p>
           )
         ) : (
-          <PendingRows shape="record" rows={HOME_RECENT_RECORDS} />
+          <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
         )}
       </div>
     </HomeBand>
