@@ -226,19 +226,23 @@ describe('fetchSupplierHasAwards', () => {
   beforeEach(() => graphqlQuery.mockReset())
 
   it('asks for the count over every published year, and says only yes or no', async () => {
-    graphqlQuery.mockResolvedValueOnce({ summary: { recordCount: 3 } })
-    await expect(fetchSupplierHasAwards(CUI)).resolves.toBe(true)
+    graphqlQuery.mockResolvedValueOnce({ summary: { dataAsOf: AS_OF, recordCount: 3 } })
+    await expect(fetchSupplierHasAwards(CUI)).resolves.toEqual({ awarded: true, dataAsOf: AS_OF })
     expect(graphqlQuery).toHaveBeenCalledWith(expect.stringContaining('procurementContractAwardWinnerSummary(winnerFiscalCode: $code)'), { code: CUI }, expect.objectContaining({ operationName: 'ProcurementSupplierAwardsAny' }))
-    graphqlQuery.mockResolvedValueOnce({ summary: { recordCount: 0 } })
-    await expect(fetchSupplierHasAwards(CUI)).resolves.toBe(false)
+    graphqlQuery.mockResolvedValueOnce({ summary: { dataAsOf: AS_OF, recordCount: 0 } })
+    await expect(fetchSupplierHasAwards(CUI)).resolves.toEqual({ awarded: false, dataAsOf: AS_OF })
   })
 
-  it('says no for a code the API refuses or does not take, and throws a failed read', async () => {
+  it('says no for a code the API refuses or does not take, and throws a failed or aborted read, never a no', async () => {
     graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'refused', extensions: { code: 'INVALID_INPUT' } }] }))
-    await expect(fetchSupplierHasAwards(CUI)).resolves.toBe(false)
-    await expect(fetchSupplierHasAwards('1234567890123')).resolves.toBe(false)
+    await expect(fetchSupplierHasAwards(CUI)).resolves.toEqual({ awarded: false, dataAsOf: null })
+    await expect(fetchSupplierHasAwards('1234567890123')).resolves.toEqual({ awarded: false, dataAsOf: null })
     expect(graphqlQuery).toHaveBeenCalledTimes(1)
     graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('down', { graphQLErrors: [{ message: 'down', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
     await expect(fetchSupplierHasAwards(CUI)).rejects.toThrow('down')
+    const aborted = new AbortController()
+    aborted.abort()
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'refused', extensions: { code: 'INVALID_INPUT' } }] }))
+    await expect(fetchSupplierHasAwards(CUI, aborted.signal)).rejects.toThrow('refused')
   })
 })

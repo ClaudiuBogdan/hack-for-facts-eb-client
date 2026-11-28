@@ -10,9 +10,13 @@ vi.mock('./procurement-supplier-api', () => ({
   fetchProcurementSupplierDirect: (...args: unknown[]) => direct(...args),
 }))
 
-vi.mock('./procurement-supplier-awards', () => ({ fetchSupplierHasAwards: (...args: unknown[]) => awarded(...args) }))
+vi.mock('./procurement-supplier-award-probe', async (importOriginal) => ({
+  AwardProbeBusyError: (await importOriginal<typeof import('./procurement-supplier-award-probe')>()).AwardProbeBusyError,
+  supplierHasAwards: (...args: unknown[]) => awarded(...args),
+}))
 
 import { readProcurementSupplierForSsr } from './procurement-supplier-ssr'
+import { AwardProbeBusyError } from './procurement-supplier-award-probe'
 
 const refused = (field = 'supplierCui') => new GraphQLRequestError('GraphQL errors: organization identifier is not publicly served', { graphQLErrors: [{ message: 'organization identifier is not publicly served', extensions: { code: 'INVALID_INPUT', type: 'InvalidInput', field } }] })
 const legacyOff = () => new GraphQLRequestError('GraphQL errors: legacy procurement data is not served by this API', { graphQLErrors: [{ message: 'legacy procurement data is not served by this API', extensions: { code: 'SERVICE_UNAVAILABLE' } }] })
@@ -52,10 +56,13 @@ describe('readProcurementSupplierForSsr', () => {
     direct.mockResolvedValue([])
     awarded.mockResolvedValueOnce(true)
     await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: true })
-    expect(awarded).toHaveBeenCalledWith('36744060', expect.any(AbortSignal))
+    expect(awarded).toHaveBeenCalledWith('36744060')
     awarded.mockResolvedValueOnce(false)
     await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: false })
     awarded.mockRejectedValueOnce(new Error('deadline'))
+    await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [] })
+    // Over the probe's cap: unsaid, as a failure (the route then writes noindex and serves no-store).
+    awarded.mockRejectedValueOnce(new AwardProbeBusyError())
     await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [] })
     // No profile: nothing to judge by, nothing asked.
     awarded.mockClear()

@@ -143,19 +143,27 @@ export async function fetchSupplierContractAwards(request: SupplierAwardsRequest
   }
 }
 
+/** A yes or no about a code's awards, with the snapshot it was read in; none for a refusal, which names no snapshot. */
+export interface SupplierAwardsAnswer {
+  readonly awarded: boolean
+  readonly dataAsOf: string | null
+}
+
 /**
  * Whether the code won any published award, for the server render's robots line alone (owner, D5, via root 28 November
- * 2026: a firm with awards and no direct purchase is indexed as any supplier's page). Only a yes or no is read; no award,
- * name or count reaches the render. False for a code the API refuses (a withheld or person's code): its refusal never
- * says whether the code won anything, and that page stays out of search engines. A failed read throws.
+ * 2026: a firm with awards and no direct purchase is indexed as any supplier's page). Only a yes or no and its snapshot
+ * are read; no award, name or count reaches the render. No for a code the API refuses (NOT_FOUND, INVALID_INPUT: a
+ * withheld or person's code): its refusal never says whether the code won anything, and that page stays out of search
+ * engines. A failed or timed-out read throws, and is never taken for a no.
  */
-export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal): Promise<boolean> {
-  if (!isCaWinnerCode(cui)) return false
+export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal): Promise<SupplierAwardsAnswer> {
+  if (!isCaWinnerCode(cui)) return { awarded: false, dataAsOf: null }
   try {
     const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_ANY_QUERY, { code: cui }, { operationName: 'ProcurementSupplierAwardsAny', signal })
-    return supplierAwardsAnySchema.parse(raw).summary.recordCount > 0
+    const { summary } = supplierAwardsAnySchema.parse(raw)
+    return { awarded: summary.recordCount > 0, dataAsOf: summary.dataAsOf }
   } catch (error) {
-    if (!signal?.aborted && isMissingCode(error)) return false
+    if (!signal?.aborted && isMissingCode(error)) return { awarded: false, dataAsOf: null }
     throw error
   }
 }

@@ -178,13 +178,16 @@ describe('/procurement/suppliers/$cui', () => {
     expect(route.head({ params: { cui: '9813902' }, loaderData: { choice: 2025, profile: PROFILE }, match: { context } }).meta).not.toContainEqual(noindex)
   })
 
-  it('serves once a render whose robots line could not be settled: no direct purchase, and the awards question unanswered', async () => {
+  it('serves once, as noindex, a render whose robots line could not be settled: no direct purchase, the awards question failed or over the cap', async () => {
     const route = await importRoute()
     vi.stubEnv('DEV', false)
     try {
       const empty = { ...PROFILE, directYears: [] }
-      const unsettled = route.headers({ loaderData: { choice: 2025, profile: empty, direct: [], disclosure: 'v1' } })
+      const unsettledData = { choice: 2025, profile: empty, direct: [], disclosure: 'v1' }
+      const unsettled = route.headers({ loaderData: unsettledData })
       expect(unsettled).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+      const context = { locale: 'ro', queryClient: { getQueriesData: () => [] } }
+      expect(route.head({ params: { cui: '36744060' }, loaderData: unsettledData, match: { context } }).meta).toContainEqual({ name: 'robots', content: 'noindex' })
       for (const awarded of [true, false]) {
         expect(route.headers({ loaderData: { choice: 2025, profile: empty, direct: [], disclosure: 'v1', awarded } })['Cache-Control']).not.toBe('no-store')
       }

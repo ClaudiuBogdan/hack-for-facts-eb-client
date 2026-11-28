@@ -59,11 +59,11 @@ export const SUPPLIER_AWARDS_MORE_QUERY = /* GraphQL */ `
  */
 export const SUPPLIER_AWARDS_ANY_QUERY = /* GraphQL */ `
   query ProcurementSupplierAwardsAny($code: String!) {
-    summary: procurementContractAwardWinnerSummary(winnerFiscalCode: $code) { recordCount }
+    summary: procurementContractAwardWinnerSummary(winnerFiscalCode: $code) { dataAsOf recordCount }
   }
 `
 
-export const supplierAwardsAnySchema = z.object({ summary: z.object({ recordCount: z.number() }) })
+export const supplierAwardsAnySchema = z.object({ summary: z.object({ dataAsOf: z.string(), recordCount: z.number() }) })
 
 const countsSchema = z.object({
   dataAsOf: z.string(),
