@@ -146,17 +146,20 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
 
 /*
  * The headline has a room of its own height, so the controls, the bar and the
- * table stay where they are whatever the selection says: two lines of the
+ * table stay where they are when the selection changes: two lines of the
  * widest step on a wide frame, three on a phone. The type steps down by the
  * sentence's length to fit that room, each step a share of the frame's width
  * (`cqi`, capped), as on /companies/analytics. A sentence past every step
  * grows the room, never clips. The lines are the landing's hero spacing (line
  * height 0.96), so the room is 2 × 3rem × 0.96 wide and 3 × 2rem × 0.96 on a phone.
  * That spacing sets wider than the old, so on a phone the steps end sooner and a
- * fourth holds the longest sentences (a per-inhabitant subject with a long chapter
- * and a range of months, up to 146 characters) to four lines: measured with the
- * topic's ✕ at every second pixel from 320 to 638 px, none leaves its room (under
- * the earlier limits, the first to leave it were 66 and 122 characters long).
+ * fourth holds sentences of up to 146 characters (a per-inhabitant subject with a
+ * long chapter and a range of months) to four lines: measured with the topic's ✕
+ * at every second pixel from 320 to 638 px, none of 936 leaves its room (under the
+ * earlier limits, the first to leave it were 66 and 122 characters long). Longer
+ * ones (a deep functional code, the longest economic titles, the English page)
+ * can still grow it, as before the new spacing: on a phone less often, from `sm`
+ * more often only past 203 characters.
  */
 const HEADLINE_ROOM = 'min-h-[min(5.76rem,23.04cqi)] sm:min-h-[min(5.76rem,8.45cqi)]'
 

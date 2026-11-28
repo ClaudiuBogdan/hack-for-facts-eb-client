@@ -64,8 +64,14 @@ full filter panel.
      118 characters (up to 146) to four lines. Measured 2026-11-28 with the
      topic's ✕ in place, 936 sentences at every second pixel from 320 to 638 px
      and every 16 px to 1440: none leaves its room (the old spacing left it 30
-     times, at 320–324 px). The steps from `sm` are unchanged. A phone's head is
-     also 28 px taller: the reach line keeps its own line under the trail.
+     times, at 320–324 px). The steps from `sm` are unchanged. Longer sentences
+     (a deep functional code, the longest economic titles, the English page; up
+     to 344 characters) can still grow the room, as before: measured on 648 of
+     them, a phone grows it less often than the old spacing did (13,736 times
+     against 19,700, never where the old fit), and from `sm` more often only past
+     203 characters (402 more times, against 3,133). Below `sm` the head is
+     also about 26–28 px taller, depending on the width: the reach line keeps
+     its own line under the trail.
 
 ## Data rules
 
