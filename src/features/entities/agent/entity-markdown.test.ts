@@ -1,0 +1,140 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
+import { renderEntityMarkdown, type EntityMarkdownLoaderData } from './entity-markdown'
+
+// `msg` is mocked to the interpolated Romanian source in tests; the stand-in
+// translator marks English so the tests see which language was asked for.
+const { translatorFor } = vi.hoisted(() => ({
+  translatorFor: vi.fn((locale: string) => ({ _: (message: string) => (locale === 'en' ? `[en] ${message}` : message) })),
+}))
+vi.mock('@/lib/i18n', () => ({ translatorFor }))
+vi.mock('@/lib/hooks/useEntityDetails', () => ({ entityDetailsQueryOptions: () => ({ queryKey: ['entity-details'] }) }))
+
+const NOW = new Date('2026-11-28T12:00:00Z')
+
+const SNAPSHOT: EntitySeoSnapshot = {
+  cui: '4267117',
+  name: 'MUNICIPIUL BUCURESTI',
+  entityType: 'uat',
+  countyName: 'MUNICIPIUL BUCUREȘTI',
+  population: 2124150,
+  totalIncome: 100,
+  totalExpenses: 90,
+  budgetBalance: 10,
+  filterContext: { year: 2025, period: 'YEAR', normalization: 'total', currency: 'RON', inflationAdjusted: false, showPeriodGrowth: false },
+}
+
+const series = (points: Array<[string, number]>) => ({ data: points.map(([x, y]) => ({ x, y })) })
+
+const DETAILS = {
+  cui: '4267117',
+  name: 'MUNICIPIUL BUCURESTI',
+  // Not shown on the page: must never reach the markdown (C13).
+  address: 'Bulevardul Regina Elisabeta 47',
+  is_uat: true,
+  annualPopulation: { metadata: { sourceUrl: 'http://statistici.insse.ro:8077/tempo-ins/matrix/POP107D?lang=ro' } },
+  incomeTrend: series([['2024', 80], ['2025', 100], ['2026', 70]]),
+  expenseTrend: series([['2024', 85], ['2025', 90], ['2026', 60]]),
+  balanceTrend: series([['2024', -5], ['2025', 10], ['2026', 10]]),
+}
+
+function render(overrides: { snapshot?: Partial<EntitySeoSnapshot>; details?: unknown; locale?: 'ro' | 'en'; status?: string; canonical?: string } = {}) {
+  const loaderData: EntityMarkdownLoaderData = {
+    entityPageBootstrap: {
+      executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+      exactQueryInputs: { entityDetails: {} as never },
+      loaderPayload: { entitySeoSnapshot: { ...SNAPSHOT, ...overrides.snapshot } },
+    },
+    ssrBootstrapStatus: overrides.status ?? 'complete',
+  }
+  return renderEntityMarkdown({
+    loaderData,
+    queryClient: { getQueryData: (() => ('details' in overrides ? overrides.details : DETAILS)) as never },
+    head: { title: 'Municipiul Bucuresti — Buget 2025 — Transparenta.eu', description: 'Descriere.', canonical: overrides.canonical ?? 'https://transparenta.eu/entities/4267117' },
+    locale: overrides.locale ?? 'ro',
+    siteUrl: 'https://transparenta.eu',
+    path: '/entities/4267117',
+    pageUrl: 'https://transparenta.eu/entities/4267117',
+    now: NOW,
+  })
+}
+
+describe('renderEntityMarkdown', () => {
+  it('opens with front matter from the head, then the heading the page shows', () => {
+    const markdown = render()
+
+    expect(markdown.startsWith('---\ntitle: "Municipiul Bucuresti — Buget 2025 — Transparenta.eu"\n')).toBe(true)
+    expect(markdown).toContain('url: https://transparenta.eu/entities/4267117\ncanonical: https://transparenta.eu/entities/4267117\n')
+    expect(markdown).toContain('retrieved: 2026-11-28T12:00:00.000Z')
+    expect(markdown).toContain('\n# Municipiul Bucuresti\n')
+    expect(markdown).toContain('Județ: Municipiul București · Populație: 2.124.150 (2025) · CUI: 4267117')
+  })
+
+  it('writes the KPI cards as a table with the change on the previous year', () => {
+    const markdown = render()
+
+    expect(markdown).toContain('| Indicator | Valoare | Față de anul anterior |')
+    expect(markdown).toMatch(/\| Venituri \| 100(,00)?\s?RON \| \+25 % \|/u)
+    expect(markdown).toContain('Sume în RON, la prețuri curente.')
+  })
+
+  it('writes the evolution chart as a table and marks the current year partial', () => {
+    const markdown = render()
+
+    expect(markdown).toContain('## Evoluție 2024–2026')
+    expect(markdown).toMatch(/\| 2026 \(parțial\) \| 70/u)
+    expect(markdown).toMatch(/\| 2025 \| 100/u)
+  })
+
+  it('names the per-capita unit and drops the year-on-year column for a quarter view', () => {
+    const perCapita = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, normalization: 'per_capita' } } })
+    const quarter = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, period: 'QUARTER', quarter: 'Q2' } } })
+
+    expect(perCapita).toContain('Sume în RON pe locuitor, la prețuri curente.')
+    expect(quarter).toContain('## Execuția bugetară Q2 2025')
+    expect(quarter).not.toContain('Față de anul anterior')
+  })
+
+  it('repeats the page explainer for the report type, and names the sources it shows', () => {
+    const markdown = render()
+
+    expect(markdown).toContain('agregate la nivel de ordonator principal de credite')
+    expect(markdown).toContain('[Populația, INS](http://statistici.insse.ro:8077/tempo-ins/matrix/POP107D?lang=ro)')
+  })
+
+  it('never prints a field the page does not show', () => {
+    expect(render()).not.toContain('Regina Elisabeta')
+  })
+
+  it('says a year has no budget data, with no empty sources section', () => {
+    const markdown = render({
+      snapshot: { name: 'NICULAE PAVEL AF', countyName: null, population: null, totalIncome: null, totalExpenses: null, budgetBalance: null },
+      details: { cui: '1', name: 'NICULAE PAVEL AF', is_uat: false },
+    })
+
+    expect(markdown).toContain('Nu există date de execuție bugetară pentru această perioadă.')
+    expect(markdown).not.toContain('## Surse')
+  })
+
+  it('serves no nameless page past the SSR deadline', () => {
+    const markdown = render({ snapshot: { name: undefined }, status: 'timed-out' })
+
+    expect(markdown).toContain('# CUI 4267117')
+    expect(markdown).toContain('nu au putut fi citite acum')
+    expect(markdown).not.toContain('## Execuția')
+  })
+
+  it('writes in the request language and links the other one', () => {
+    const markdown = render({ locale: 'en' })
+
+    expect(translatorFor).toHaveBeenLastCalledWith('en')
+    expect(markdown).toContain('[en] Execuția bugetară 2025')
+    expect(markdown).toContain('[Română](https://transparenta.eu/entities/4267117)')
+  })
+
+  it('keeps table rows whole whatever the data holds', () => {
+    const markdown = render({ details: { ...DETAILS, incomeTrend: series([['20|25', 1]]) } })
+
+    expect(markdown).toContain('20\\|25')
+  })
+})

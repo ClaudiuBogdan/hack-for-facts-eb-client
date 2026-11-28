@@ -55886,12 +55886,85 @@ msgstr "{subject}: no budget execution data for {year}."
 
 #: src/features/entities/seo/entity-share-seo.ts:211
 msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
-msgstr "{subject}: budget execution in {year}, with income of {income}, expenses of {expenses} and a balance of {balance}."
+msgstr "{subject}: budget execution in {year}, with revenue of {income}, spending of {expenses} and a balance of {balance}."
 
 #: src/features/entities/seo/entity-share-seo.ts:214
 msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
-msgstr "{subject}: budget execution in {year}, income, expenses and how they changed, from official data."
+msgstr "{subject}: budget execution in {year}, revenue, spending and how they changed, from official data."
 
 #: src/features/entities/seo/entity-share-seo.ts:271
 msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
-msgstr "{name}'s budget in {year}: income, expenses and balance"
+msgstr "{name}'s budget in {year}: revenue, spending and balance"
+
+#: src/features/entities/agent/entity-markdown.ts:95
+msgid "{label} (parțial)"
+msgstr "{label} (partial)"
+
+#: src/features/entities/agent/entity-markdown.ts:195
+msgid "Alte forme ale paginii"
+msgstr "Other forms of this page"
+
+#: src/features/entities/agent/entity-markdown.ts:200
+msgid "Alți ani"
+msgstr "Other years"
+
+#: src/features/entities/agent/entity-markdown.ts:84
+msgid "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
+msgstr "This entity's data could not be read just now. Try again in a few seconds."
+
+#: src/features/entities/agent/entity-markdown.ts:163
+msgid "Evoluție {first}–{last}"
+msgstr "Evolution {first}–{last}"
+
+#: src/features/entities/agent/entity-markdown.ts:128
+msgid "Execuția bugetară {periodLabel}"
+msgstr "Budget execution {periodLabel}"
+
+#: src/features/entities/agent/entity-markdown.ts:188
+msgid "Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor."
+msgstr "Budget execution reports filed by public entities, published by the Ministry of Finance."
+
+#: src/features/entities/agent/entity-markdown.ts:145
+msgid "Față de anul anterior"
+msgstr "Change on the previous year"
+
+#: src/features/entities/agent/entity-markdown.ts:203
+msgid "Ghidul site-ului pentru agenți"
+msgstr "The site's guide for agents"
+
+#: src/features/entities/agent/entity-markdown.ts:133
+msgid "Nu există date de execuție bugetară pentru această perioadă."
+msgstr "There is no budget execution data for this period."
+
+#: src/features/entities/agent/entity-markdown.ts:197
+msgid "Pagina (HTML)"
+msgstr "The page (HTML)"
+
+#: src/features/entities/agent/entity-markdown.ts:202
+msgid "Parametrii adresei"
+msgstr "URL parameters"
+
+#: src/features/entities/agent/entity-markdown.ts:190
+#: src/features/entities/agent/entity-markdown.ts:190
+msgid "Populația, INS"
+msgstr "Population, INS"
+
+#: src/features/entities/agent/entity-markdown.ts:100
+msgid "Sume în {currency} pe locuitor, la prețuri constante."
+msgstr "Amounts in {currency} per inhabitant, at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:101
+msgid "Sume în {currency} pe locuitor, la prețuri curente."
+msgstr "Amounts in {currency} per inhabitant, at current prices."
+
+#: src/features/entities/agent/entity-markdown.ts:103
+msgid "Sume în {currency}, la prețuri constante."
+msgstr "Amounts in {currency}, at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:104
+msgid "Sume în {currency}, la prețuri curente."
+msgstr "Amounts in {currency}, at current prices."
+
+#: src/features/entities/agent/entity-markdown.ts:119
+msgid "Venituri − cheltuieli"
+msgstr "Revenue − spending"

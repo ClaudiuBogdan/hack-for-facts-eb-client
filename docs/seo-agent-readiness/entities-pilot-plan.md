@@ -118,7 +118,8 @@ commit; I send a pre-push note to root per milestone, not per slice.
 - **D2:** (a), measured first and within the C14 budget.
 - **D4:** "Name — Buget YYYY — Transparenta.eu" (the stated default; not contested).
 - **D5:** (b), the same as other entities. C13 still holds: nothing beyond what the page prints.
-- **D3: open.** Before choosing, the owner wants both markdown approaches tested side by side on the same pages (slice **S1a** below):
+- **D3: (B) only** (owner, 2026-11-28, after the S1a spike, `markdown-spike.md`). Markdown comes only from a route's own renderer, written from its data. There is no HTML converter, and a page without a renderer answers markdown requests with HTML. The `@axe-core/playwright` devDependency is approved.
+- **D3 as first asked.** Before choosing, the owner wanted both markdown approaches tested side by side on the same pages (slice **S1a** below):
   - **(A) Converter over the render.** The server renders the page as today, then turns the `<main>` HTML into markdown (`node-html-markdown`). One code path serves every page, and it cannot show more than the page does. But its quality is only as good as the HTML: KPI cards come out as fragments, button text leaks in, and charts are lost unless they have a table.
   - **(B) Markdown from the route's own data.** In `src/server.ts`'s `createStartHandler` callback the loaders have already run. A route's `toMarkdown({ loaderData, queryClient, locale })` writes the document from the same data, with the client's formatters and Lingui strings, and no React render. The document is curated: summary, KPI table, trend table, top chapters, sources, parameters, links. It costs per-route code and needs a test that it prints only fields the page shows.
   - **Hybrid:** (A) as the default for every page, (B) where a page needs better.
@@ -130,7 +131,7 @@ commit; I send a pre-push note to root per milestone, not per slice.
     - lines of code per route;
     - privacy (fields);
     - how each breaks when the UI changes.
-  - The `@axe-core/playwright` devDependency is open as well; until it's settled, audits use agent-browser's axe.
+  - The `@axe-core/playwright` devDependency was open then; it is approved now (see the D3 answer above).
 
 The questions as they were asked:
 

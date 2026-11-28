@@ -12,12 +12,14 @@ import {
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
+import { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
 installRequestScopedI18n()
 installServerCatalogs()
 
 /**
- * The default TanStack Start server entry, plus three things:
+ * The default TanStack Start server entry, plus four things:
  * - each request gets its own Lingui state (`lib/i18n-request-scope.ts`), so
  *   concurrent renders keep their own language and catalogs;
  * - a status a loader set with `setResponseStatus` reaches the HTML response.
@@ -26,7 +28,13 @@ installServerCatalogs()
  *   (its headers do get merged). See `src/lib/ssr/response-status.ts`;
  * - a render that names a direct-purchase supplier goes out `no-store`, so no
  *   cache keeps the name (root ruling 2026-11-22 under API 22a47bb2). See
- *   `src/lib/ssr/da-name-scope.ts`.
+ *   `src/lib/ssr/da-name-scope.ts`;
+ * - agents: a page asked for in markdown (`Accept: text/markdown`, or a `.md`
+ *   address) answers with its route's markdown where the route has one, and any
+ *   other `Accept` an agent sends gets HTML instead of the router's 500
+ *   (`src/server/agent/`). Every page states the site's AI policy
+ *   (`Content-Signal`) and points to `/llms.txt`; a page with markdown names it
+ *   and varies on `Accept`.
  */
 const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
   const { router } = ctx
@@ -38,11 +46,35 @@ const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
     router.stores.statusCode.set(status)
   }
 
+  const markdownRequest = readMarkdownRequest(ctx.request)
+  if (markdownRequest) {
+    const markdown = respondWithMarkdown({
+      router,
+      request: ctx.request,
+      responseHeaders: ctx.responseHeaders,
+      status,
+      kind: markdownRequest,
+    })
+    if (markdown) return markdown
+  }
+
+  ctx.responseHeaders.set('content-signal', CONTENT_SIGNAL)
+  ctx.responseHeaders.append('link', '</llms.txt>; rel="describedby"; type="text/markdown"')
+  if (hasMarkdownRenderer(router)) {
+    const url = new URL(ctx.request.url)
+    ctx.responseHeaders.append('vary', 'Accept')
+    ctx.responseHeaders.append('link', `<${url.pathname}.md${url.search}>; rel="alternate"; type="text/markdown"`)
+  }
+
   return defaultStreamHandler(ctx)
 })
 
 const fetch: RequestHandler<Register> = (
   ...args: Parameters<typeof startFetch>
-) => runWithRequestI18n(() => withDaNameScope(() => startFetch(...args)))
+) => {
+  const [request, ...rest] = args
+  const routed = routeAgentRequest(request)
+  return runWithRequestI18n(() => withDaNameScope(() => startFetch(routed, ...rest)))
+}
 
 export default { fetch }

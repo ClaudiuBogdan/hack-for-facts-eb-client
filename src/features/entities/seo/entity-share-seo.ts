@@ -278,5 +278,6 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
       height: SHARE_IMAGE_HEIGHT,
     },
     jsonLd,
+    markdownAlternate: true,
   });
 }

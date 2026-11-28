@@ -138,6 +138,7 @@ describe('buildEntityRouteHead', () => {
       { rel: 'alternate', hrefLang: 'ro', href: 'https://transparenta.eu/entities/4267117' },
       { rel: 'alternate', hrefLang: 'en', href: 'https://transparenta.eu/entities/4267117?lang=en' },
       { rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/entities/4267117' },
+      { rel: 'alternate', type: 'text/markdown', href: 'https://transparenta.eu/entities/4267117.md' },
     ])
     expect(metaContent(head.meta, { property: 'og:url' })).toBe('https://transparenta.eu/entities/4267117')
   })

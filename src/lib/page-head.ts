@@ -75,6 +75,16 @@ export type RouteHeadInput = {
   readonly image?: RouteHeadImage
   /** JSON-LD objects, each written as its own `application/ld+json` script. */
   readonly jsonLd?: readonly object[]
+  /**
+   * The page answers in markdown too (`src/server/agent/`): an indexed page
+   * names its `.md` address as an alternate (llmstxt.org's convention).
+   */
+  readonly markdownAlternate?: boolean
+}
+
+/** The markdown twin of a page's address: `/entities/1.md`, `/entities/1.md?lang=en`. */
+export function markdownPageUrl({ siteUrl, path, locale }: { readonly siteUrl: string; readonly path: string; readonly locale: SeoLocale }): string {
+  return localizedPageUrl({ siteUrl, path: `${path}.md`, locale })
 }
 
 /**
@@ -88,6 +98,11 @@ export type RouteHeadInput = {
  *   `twitter:*`…) is set here too, so none of the site's defaults survives on
  *   a page that names itself.
  * - JSON-LD goes through `serializeForInlineScript`: source data can hold `</script>`.
+ * - `siteUrl` must be the same on the server and in the browser, or the
+ *   browser's head re-run adds a second canonical beside the server's: pass
+ *   the request's origin carried in loader data (as the entity page does), not
+ *   `getSiteUrl()`, whose fallback differs between the two when
+ *   `VITE_SITE_URL` is unset (CI, local).
  */
 export function buildRouteHead(input: RouteHeadInput) {
   const { siteUrl, path, locale, title, indexable, image } = input
@@ -128,6 +143,10 @@ export function buildRouteHead(input: RouteHeadInput) {
       { rel: 'alternate', hrefLang: 'en', href: localizedPageUrl({ siteUrl, path, locale: 'en' }) },
       { rel: 'alternate', hrefLang: 'x-default', href: romanianUrl },
     )
+  }
+
+  if (indexable && input.markdownAlternate) {
+    links.push({ rel: 'alternate', type: 'text/markdown', href: markdownPageUrl({ siteUrl, path, locale }) })
   }
 
   const scripts = (input.jsonLd ?? []).map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) }))
