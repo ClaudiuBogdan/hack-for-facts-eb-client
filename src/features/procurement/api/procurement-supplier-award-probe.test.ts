@@ -3,7 +3,7 @@ import type { SupplierAwardsAnswer } from './procurement-supplier-awards'
 
 vi.mock('./procurement-supplier-awards', () => ({ fetchSupplierHasAwards: vi.fn() }))
 
-const { AwardProbeBusyError, createAwardProbe } = await import('./procurement-supplier-award-probe')
+const { AwardProbeBusyError, createAwardProbe, probeInFlight } = await import('./procurement-supplier-award-probe')
 
 const S1 = '2026-11-28T09:00:00Z'
 const S2 = '2026-11-30T16:00:00Z'
@@ -141,5 +141,13 @@ describe('createAwardProbe', () => {
     await settle('1002', yes())
     await expect(b).resolves.toBe(true)
     expect(read).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('probeInFlight', () => {
+  it('runs one read at a time in production, whose pods scale to eight, and two elsewhere (PROC-004)', () => {
+    expect(probeInFlight('production')).toBe(1)
+    expect(probeInFlight('development')).toBe(2)
+    expect(probeInFlight('staging')).toBe(2)
   })
 })

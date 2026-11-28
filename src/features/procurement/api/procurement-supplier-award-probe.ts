@@ -1,3 +1,4 @@
+import { env } from '@/config/env'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { fetchSupplierHasAwards, type SupplierAwardsAnswer } from './procurement-supplier-awards'
 
@@ -15,7 +16,9 @@ import { fetchSupplierHasAwards, type SupplierAwardsAnswer } from './procurement
  *   kept under the newest seen when it came. An answer older than the newest seen is used once, not kept.
  * - Concurrent renders of one code share one read.
  * - At most `inFlight` reads run at once in a process; past that a read is not started and fails at once as busy.
- *   procurement-prod's bound is four across the client's pods: two a pod at Chronos dev's two fixed replicas.
+ *   Per environment (`probeInFlight`, PROC-004): two outside production (Chronos dev's two fixed replicas: four in
+ *   all, procurement-prod's bound there), one in production (its autoscaler runs two to eight pods: eight at most,
+ *   procurement-prod's word of 28 November 2026, to be lowered if their measurement before the switch says so).
  *
  * Nothing is served past its hour (no stale-while-revalidate, unlike `createServerMemo`).
  *
@@ -95,10 +98,18 @@ export function createAwardProbe({
 
 const PROBE_DEADLINE_MS = 6_000
 
-/** The process's probe: an hour per code at most, two reads in flight, ten thousand codes kept. */
+/**
+ * Reads in flight a process may run, by the deployment's `VITE_APP_ENVIRONMENT` (PROC-004): one in production, where
+ * the pods scale to eight; two elsewhere (Chronos dev runs two fixed replicas).
+ */
+export function probeInFlight(environment: string): number {
+  return environment === 'production' ? 1 : 2
+}
+
+/** The process's probe: an hour per code at most, the environment's reads in flight, ten thousand codes kept. */
 export const supplierHasAwards = createAwardProbe({
   read: (cui) => fetchSupplierHasAwards(cui, withDeadline(undefined, PROBE_DEADLINE_MS)),
   ttlMs: 60 * 60 * 1000,
-  inFlight: 2,
+  inFlight: probeInFlight(env.VITE_APP_ENVIRONMENT),
   maxEntries: 10_000,
 })
