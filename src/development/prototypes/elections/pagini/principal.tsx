@@ -252,7 +252,7 @@ function ParliamentBand({ days }: { readonly days: readonly DaySummary[] }) {
             <HubInfoNote>{t`Ponderile sunt cele servite de rezultate. O alianță din 2020 și un partid din 2024 sunt aceeași linie doar când au aceeași cheie de partid; listele nu au încă membri în date.`}</HubInfoNote>
           </>
         }
-        aside={<BandMore href={ANALYTICS_HREF}>{t`Partidele, 2020 → 2024`}</BandMore>}
+        aside={<BandMore href={eventHref(chamber.eventKey) + '?total=chamber#rezultate-nationale'}>{t`Rezultate naționale complete`}</BandMore>}
       />
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
         <section aria-label={t`Camera Deputaților`}>
@@ -360,37 +360,38 @@ function MapBand({ days }: { readonly days: readonly DaySummary[] }) {
 
 function TurnoutBand({ events, days }: { readonly events: readonly ElectionEvent[]; readonly days: readonly DaySummary[] }) {
   const pct = usePct()
-  const rows = daysOnce(days)
-    .filter((day) => day.turnout)
+  const rows = [...daysOnce(days.filter((day) => day.turnout))]
     .sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))
   return (
     <HomeBand id="prezenta" labelledBy="alegeri-prezenta-titlu">
       <HubSectionHead
         titleId="alegeri-prezenta-titlu"
         title={t`Cât de mulți au votat`}
-        lede={
+        lede={rows.length === 0 ? t`Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot.` : (
           <>
             {t`Prezența la alegerile prezidențiale, parlamentare, europene și locale cu o rată națională comparabilă.`}{' '}
             <HubInfoNote>{t`Rata este afișată când numărul participanților și cel al alegătorilor înscriși acoperă aceeași populație.`}</HubInfoNote>
           </>
-        }
+        )}
         aside={<BandMore href={ANALYTICS_HREF}>{t`Prezența pe județe și localități`}</BandMore>}
       />
-      <ol className="mt-10 flex h-56 items-end gap-2 sm:gap-4">
-        {rows.map((day) => {
-          const value = day.turnout?.value ?? 0
-          return (
-            <li key={day.occurrenceKey} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-center">
-              <span className="text-xs font-semibold tabular-nums sm:text-sm">{pct(value)}</span>
-              <span className={cn('block w-full bg-primary', day.status === 'annulled' && 'opacity-30')} style={{ height: `${value * 100}%` }} />
-              <span className="line-clamp-2 text-[0.6875rem] leading-tight text-muted-foreground sm:text-xs">
-                {dayName(day, roundsOf(events, day.eventKey))}
-                {day.status === 'annulled' ? ` · ${t`anulate`}` : ''}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
+      {rows.length > 0 && (
+        <ol className="mt-10 flex h-56 items-end gap-2 sm:gap-4">
+          {rows.map((day) => {
+            const value = day.turnout?.value ?? 0
+            return (
+              <li key={day.occurrenceKey} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-center">
+                <span className="text-xs font-semibold tabular-nums sm:text-sm">{pct(value)}</span>
+                <span className={cn('block w-full bg-primary', day.status === 'annulled' && 'opacity-30')} style={{ height: `${value * 100}%` }} />
+                <span className="line-clamp-2 text-[0.6875rem] leading-tight text-muted-foreground sm:text-xs">
+                  {dayName(day, roundsOf(events, day.eventKey))}
+                  {day.status === 'annulled' ? ` · ${t`anulate`}` : ''}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </HomeBand>
   )
 }

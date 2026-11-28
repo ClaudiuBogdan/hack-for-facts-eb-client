@@ -56534,3 +56534,47 @@ msgstr "Registrul cuprinde listele din țară. Participanții includ și alegăt
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
 msgstr "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot."
+msgstr "Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot."
+
+#: src/features/elections/catalog/elections-catalog-text.ts
+msgid "Mandate ale minorităților alocate la nivel național"
+msgstr "Mandate ale minorităților alocate la nivel național"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate naționale pe funcție"
+msgstr "Rezultate naționale pe funcție"
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Rezultate naționale complete"
+msgstr "Rezultate naționale complete"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile pentru această selecție nu sunt disponibile în date."
+msgstr "Totalurile pentru această selecție nu sunt disponibile în date."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile nu s-au încărcat."
+msgstr "Totalurile nu s-au încărcat."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate pe funcție și zonă"
+msgstr "Rezultate pe funcție și zonă"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Aria totalurilor"
+msgstr "Aria totalurilor"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Lista județelor nu s-a încărcat."
+msgstr "Lista județelor nu s-a încărcat."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+msgstr "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
+msgstr "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."

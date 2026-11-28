@@ -56529,3 +56529,47 @@ msgstr "The register covers domestic electoral rolls. Attendance also includes p
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
 msgstr "The form totals several lists, including a field for supplementary registrations. That total alone does not establish the pre-election electorate."
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot."
+msgstr "Comparable national turnout percentages are unavailable for the editions shown."
+
+#: src/features/elections/catalog/elections-catalog-text.ts
+msgid "Mandate ale minorităților alocate la nivel național"
+msgstr "Nationally allocated minority seats"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate naționale pe funcție"
+msgstr "National results by office"
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Rezultate naționale complete"
+msgstr "Full national results"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile pentru această selecție nu sunt disponibile în date."
+msgstr "Totals for this selection are unavailable in the data."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile nu s-au încărcat."
+msgstr "The totals could not be loaded."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate pe funcție și zonă"
+msgstr "Results by office and area"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Aria totalurilor"
+msgstr "Area for totals"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Lista județelor nu s-a încărcat."
+msgstr "The county list could not be loaded."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+msgstr "Only national totals are available here for this office."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
+msgstr "In Bucharest these results cover the sectors. The General Mayor and General Council have separate contests."

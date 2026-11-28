@@ -93,7 +93,7 @@ const resultKeyOf = (contest: ElectionResultTarget) =>
 
 export function electionResultQueryOptions(contest: ElectionResultTarget) {
   return queryOptions({
-    queryKey: resultKeyOf(contest),
+    queryKey: contest.activatedAt ? [...resultKeyOf(contest), contest.activatedAt] : resultKeyOf(contest),
     queryFn: ({ signal }) => fetchElectionResult(contest, signal),
     staleTime: STALE_TIME,
   })

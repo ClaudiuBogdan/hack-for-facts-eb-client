@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
-import { buildContestDocumentTitle, officeLabel, placeName } from '@/features/elections/catalog/elections-catalog-text'
+import { buildContestDocumentTitle, officeLabel, contestPlaceName } from '@/features/elections/catalog/elections-catalog-text'
 import { electionResultTarget, electionsCatalogKeys } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
@@ -71,7 +71,7 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
     // After a client-side navigation the loader returns no contest: the query cache may hold it.
     const contest =
       loaderData?.contest ?? match.context.queryClient.getQueryData<ElectionContest | null>(electionsCatalogKeys.contest(params.contestKey)) ?? null
-    const place = contest ? placeName(translator, contest.jurisdiction) : null
+    const place = contest ? contestPlaceName(translator, contest) : null
     const office = contest ? officeLabel(translator, contest.office) : null
     return electionsPageHead({
       title: buildContestDocumentTitle(translator, { contestKey: params.contestKey, place, office }),

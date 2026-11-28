@@ -10,7 +10,7 @@ import type {
   ElectionResult,
   ElectionsCatalogSearch,
 } from '@/schemas/elections-catalog'
-import { selectBallotDay } from '../lib/election-days'
+import { officeTotalTarget, selectBallotDay } from '../lib/election-days'
 import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { fetchElectionContest, fetchElectionContests, fetchElectionEvent, fetchElectionEvents, fetchElectionResult } from './elections-catalog-api'
 
@@ -53,7 +53,16 @@ export async function readElectionEventsForSsr(search: ElectionsCatalogSearch, s
   return settle('events', () => fetchElectionEvents(search, deadline(signal)))
 }
 
+export interface NationalResultSeed {
+  readonly activatedAt: string
+  readonly scopeKey: string
+  readonly occurrenceKey: string
+  readonly office: string
+  readonly result: ElectionResult | null
+}
+
 export interface ElectionEventServerRead {
+  readonly national?: NationalResultSeed
   /** `null`: the API has no such event. Absent: the read failed. */
   readonly event?: ElectionEvent | null
   /** The day's first contests, read for this day's key. Absent: the read failed, or the address names no day of the event. */
@@ -67,8 +76,15 @@ export async function readElectionEventForSsr(eventKey: string, search: Election
   if (!event) return event === null ? { event: null } : {}
   const day = selectBallotDay(event, search.data)
   if (!day) return { event }
-  const page = await settle('contests', () => fetchElectionContests(day.occurrenceKey, search, budget))
-  return page ? { event, contests: { occurrenceKey: day.occurrenceKey, page } } : { event }
+  const target = officeTotalTarget(event, day, search)
+  const [page, result] = await Promise.all([
+    settle('contests', () => fetchElectionContests(day.occurrenceKey, search, budget)),
+    target ? settle('result', () => fetchElectionResult(target, budget))
+      : undefined,
+  ])
+  return { event, ...(page ? { contests: { occurrenceKey: day.occurrenceKey, page } } : {}),
+    ...(target && result !== undefined ? { national: { occurrenceKey: target.occurrenceKey, office: target.office, scopeKey: target.jurisdiction.placeKey, activatedAt: target.activatedAt, result } } : {}) }
+
 }
 
 export interface ElectionContestServerRead {

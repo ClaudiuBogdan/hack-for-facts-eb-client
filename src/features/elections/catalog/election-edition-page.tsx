@@ -1,3 +1,5 @@
+import { NationalOfficeResults } from './national-office-results'
+import type { NationalResultSeed } from '../api/elections-catalog-ssr'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
@@ -50,7 +52,7 @@ import {
   formatPercent,
   isReferendumBallot,
   officeLabel,
-  placeName,
+  contestPlaceName,
   placeTypeLabel,
 } from './elections-catalog-text'
 
@@ -70,12 +72,14 @@ export function ElectionEditionPage({
   onSearchChange,
   initialEvent,
   initialContests,
+  initialNational,
 }: {
   readonly electionKey: string
   readonly search: ElectionContestsSearch
   readonly onSearchChange: (next: ElectionContestsSearch) => void
   readonly initialEvent?: ElectionEvent
   /** The server's first contests, with the day they were read for. */
+  readonly initialNational?: NationalResultSeed
   readonly initialContests?: { readonly occurrenceKey: string; readonly page: ElectionContestPage }
 }) {
   const { i18n } = useLingui()
@@ -120,6 +124,7 @@ export function ElectionEditionPage({
         )}
       </ElectionsPageHead>
 
+      {event ? <NationalOfficeResults event={event} day={selectBallotDay(event, search.data)} search={search} onSearchChange={onSearchChange} initial={initialNational} /> : null}
       {event ? (
         <ContestsBand electionKey={electionKey} event={event} search={search} onSearchChange={onSearchChange} initialContests={initialContests} />
       ) : null}
@@ -292,14 +297,14 @@ function ContestFilters({
         onApply(
           // Through the address's own parser; the day stays the one chosen.
           parseElectionContestsSearch({
-            data: search.data,
+            data: search.data, total: search.total, zona: search.zona,
             functie: office === '' ? undefined : office,
             arie: placeType === '' ? undefined : placeType,
             judet: county === '' ? undefined : county,
           }),
         )
       }
-      onClear={() => onApply(parseElectionContestsSearch({ data: search.data }))}
+      onClear={() => onApply(parseElectionContestsSearch({ data: search.data, total: search.total, zona: search.zona }))}
     >
       <div className={FILTER_FIELD_CLASS}>
         <label htmlFor="elections-filter-office" className={FILTER_LABEL_CLASS}>
@@ -374,7 +379,7 @@ function ContestRow({ contest }: { readonly contest: ElectionContest }) {
     <li className={ROW_CLASS}>
       <div className="min-w-0">
         <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} className={cn(ROW_LINK_CLASS, 'break-words')}>
-          {contest.ballotQuestion ?? placeName(i18n, place)}
+          {contest.ballotQuestion ?? contestPlaceName(i18n, contest)}
         </Link>
         <p className="mt-1 text-xs text-muted-foreground">{details.join(' · ')}</p>
       </div>

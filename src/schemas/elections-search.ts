@@ -73,6 +73,8 @@ export const electionContestsSearchSchema = lazySchema(() =>
     .object({
       data: z.string().regex(ISO_DATE).optional().catch(undefined),
       functie: z.string().refine(isElectionOffice).optional().catch(undefined),
+      total: z.string().refine(isElectionOffice).optional().catch(undefined),
+      zona: z.string().regex(COUNTY_CODE).optional().catch(undefined),
       arie: z.enum(ELECTION_PLACE_TYPES).optional().catch(undefined),
       judet: z.string().regex(COUNTY_CODE).optional().catch(undefined),
       pagina: pageParam(),

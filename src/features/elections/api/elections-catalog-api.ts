@@ -141,7 +141,9 @@ export async function fetchElectionContest(contestKey: string, signal?: AbortSig
 }
 
 /** The contest a result is read for: its day, office and own place, all from the contest's record. */
-export type ElectionResultTarget = Pick<ElectionContest, 'contestKey' | 'occurrenceKey' | 'office'> & {
+export type ElectionResultTarget = Pick<ElectionContest, 'occurrenceKey' | 'office'> & {
+  readonly contestKey: string | null
+  readonly activatedAt?: string
   readonly jurisdiction: Pick<ElectionContest['jurisdiction'], 'placeKey'>
 }
 
@@ -156,7 +158,7 @@ export async function fetchElectionResult(contest: ElectionResultTarget, signal?
 }
 
 export const electionScopePlacesQuery = (search: string) => /* GraphQL */ `
-  query ElectionScopePlaces($occurrenceKey: ID!, $office: String!, $contestKey: ID!, $scopeType: ElectionPlaceType!, ${search ? '$placeSearch: String,' : ''} $page: Int!, $pageSize: Int!) {
+  query ElectionScopePlaces($occurrenceKey: ID!, $office: String!, $contestKey: ID, $scopeType: ElectionPlaceType!, ${search ? '$placeSearch: String,' : ''} $page: Int!, $pageSize: Int!) {
     electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, contestKey: $contestKey, scopeType: $scopeType, ${search ? 'placeSearch: $placeSearch,' : ''} page: $page, pageSize: $pageSize) {
       items { place { placeKey placeType sirutaCode countyCode name countyName } }
       page pageSize total hasMore
@@ -171,6 +173,7 @@ export async function fetchElectionScopePlaces(
   page: number,
   placeSearch: string,
   signal?: AbortSignal,
+  pageSize = ELECTIONS_PAGE_SIZE,
 ) {
   const variables = {
     contestKey: contest.contestKey,
@@ -178,7 +181,7 @@ export async function fetchElectionScopePlaces(
     office: contest.office,
     scopeType,
     page,
-    pageSize: ELECTIONS_PAGE_SIZE,
+    pageSize,
     ...(placeSearch ? { placeSearch } : {}),
   }
   const data = await graphqlQuery<unknown>(electionScopePlacesQuery(placeSearch), variables, { operationName: 'ElectionScopePlaces', auth: 'none', signal })

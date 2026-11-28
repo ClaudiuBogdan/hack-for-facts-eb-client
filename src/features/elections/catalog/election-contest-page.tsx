@@ -28,13 +28,13 @@ import {
   allocationPhaseLabel,
   ballotDayKindLabel,
   buildContestDocumentTitle,
+  contestPlaceName,
   eventName,
   formatCount,
   formatPercent,
   formatPoints,
   isReferendumBallot,
   officeLabel,
-  placeName,
   placeTypeLabel,
   roundLabel,
 } from './elections-catalog-text'
@@ -68,7 +68,7 @@ export function ElectionContestPage({
   const event = eventQuery.data
   const day = event && contest ? (event.occurrences.find((entry) => entry.occurrenceKey === contest.occurrenceKey) ?? null) : null
   useClientDocumentTitle(
-    contest ? buildContestDocumentTitle(i18n, { contestKey, place: placeName(i18n, contest.jurisdiction), office: officeLabel(i18n, contest.office) }) : null,
+    contest ? buildContestDocumentTitle(i18n, { contestKey, place: contestPlaceName(i18n, contest), office: officeLabel(i18n, contest.office) }) : null,
   )
 
   const refreshError = query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null
@@ -97,7 +97,7 @@ export function ElectionContestPage({
         }
         caption={contest ? officeLabel(i18n, contest.office) : <Trans>Scrutin</Trans>}
         // The key names the page while its read is pending or has failed.
-        title={contest ? contest.ballotQuestion ?? placeName(i18n, contest.jurisdiction) : contestKey}
+        title={contest ? contest.ballotQuestion ?? contestPlaceName(i18n, contest) : contestKey}
       >
         {contest ? (
           <>
@@ -187,9 +187,7 @@ function ResultsBand({ contest, initialResult, scopeKey }: { readonly contest: E
       {result ? (
         <>
           {isReferendumBallot(contest.office) ? null : <RaceLine race={result.race} />}
-          <VotesTable tallies={votesOf(result)} />
-          {isReferendumBallot(contest.office) ? null : <Mandates result={result} />}
-          <TurnoutFacts result={result} referendum={isReferendumBallot(contest.office)} />
+          <ElectionResultFigures result={result} office={contest.office} />
         </>
       ) : result === null ? (
         <p role="status" className="mt-6 border-y border-border/70 py-6 text-sm text-muted-foreground">
@@ -204,6 +202,15 @@ function ResultsBand({ contest, initialResult, scopeKey }: { readonly contest: E
       )}
     </HomeBand>
   )
+}
+
+export function ElectionResultFigures({result, office}: {readonly result: ElectionResult; readonly office: string}) {
+  const referendum = isReferendumBallot(office)
+  return <>
+    <VotesTable tallies={votesOf(result)} />
+    {referendum ? null : <Mandates result={result} />}
+    <TurnoutFacts result={result} referendum={referendum} />
+  </>
 }
 
 /**

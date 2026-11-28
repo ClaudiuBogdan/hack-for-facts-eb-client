@@ -35,7 +35,7 @@ export const electionsCatalogKeys = {
     ] as const,
   contest: (contestKey: string) => [...ALL, 'contest', contestKey] as const,
   /** A contest's own figures: everything the read sends, all of it from the contest's record. */
-  result: (target: { readonly contestKey: string; readonly occurrenceKey: string; readonly office: string; readonly placeKey: string }) =>
+  result: (target: { readonly contestKey: string | null; readonly occurrenceKey: string; readonly office: string; readonly placeKey: string }) =>
     [...ALL, 'result', target.contestKey, { occurrenceKey: target.occurrenceKey, office: target.office, placeKey: target.placeKey }] as const,
 }
 
