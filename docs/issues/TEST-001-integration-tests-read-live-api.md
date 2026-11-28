@@ -227,6 +227,24 @@ purchases in the window, so the browser reads `ProcurementBuyerDirectCategories`
 - The earlier recordings no spec reads any more (44 analytics reads on the old build, 10 buyer reads on the old window) are
   removed. A read on a wrong window then has nothing to answer it and fails.
 
+**PROC-002 and PROC-003 fixed on the branch (2026-11-28, procurement-da-client, `fix/proc-002-003-20261128`).** The
+analytics page now sends no field the API refuses, so the five `test.fixme` tests run again, rewritten for what is served:
+- Title words are said unread on the contract tabs.
+- The headline ✕ and the sheet tests use the direct tab's county and value range.
+- The place search asserts that no firm's place is offered on any tab, then searches the buyer's place on the direct tab.
+- A switch to Contracte keeps an unused county in the address, and the notes say it.
+- The mocked supplier-place refusals (`tests/fixtures/procurement-analytics-flow`) are removed, since no test reads them.
+
+Notes:
+- **Fixture keys:** AnalyticsRanking, AnalyticsConcentration and AnalyticsRecords pass every argument as a variable. Before,
+  `dimension`, `basis`, `sort` and `page` were inlined in the document, which the store's key (operation + variables) doesn't
+  see, so two rankings of one scope shared a recording.
+- **Waiting:** the place-search test now waits for the new question's ranking before `graphqlSettled`. Nothing is in flight
+  the moment the address changes, so the page closed before the browser read the new question.
+- **Results:** both procurement specs re-recorded in one snapshot. Strict and passthrough, one worker, no retries: 18 passed,
+  1 skipped, 0 missing.
+- **Pruned:** 37 analytics recordings on the old keys, which no spec reads.
+
 ## Closure criterion
 
 1. A full integration run as CI does it (both steps, one worker, no retries) with zero browser requests caught by the guard, and

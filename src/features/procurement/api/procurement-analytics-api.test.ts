@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { queryOf } from '../lib/analytics-model'
+import { whileServed } from '../lib/analytics-served.fixture'
 import { DisclosureMismatchError, resetDaReleaseForTests } from './procurement-da-release-status'
 import { isStaleBuild, planAnswer, planRecords, readConcentration, readFigures, readNames, readRanking, readRecords, scopeOf, type AnalyticsCutoff } from './procurement-analytics-api'
 /** The publication with D6 off, as the release's status names it. */
@@ -43,14 +44,16 @@ describe('scopeOf', () => {
     expect(scopeOf(queryOf({ tip: 'directe' }), PERIOD)).toEqual({ grain: 'direct_acquisition', ...PERIOD })
   })
 
-  it('carries the institution’s place and the firm’s place together', () => {
-    const scope = scopeOf(queryOf({ tip: 'contracte', judet: 'SB', regiune_firma: 'Bucuresti-Ilfov' }), PERIOD)
-    expect(scope).toMatchObject({ buyerCounty: 'SB', supplierRegion: 'Bucuresti-Ilfov' })
-    // Direct purchases have no firm's place (release 1, D6): the institution's stands, the firm's is not read.
+  it('sends no place field the API refuses: no firm’s place anywhere (PROC-002), no buyer place on the contract grain (PROC-003)', () => {
     const direct = scopeOf(queryOf({ tip: 'directe', judet: 'SB', regiune_firma: 'Bucuresti-Ilfov' }), PERIOD)
     expect(direct).toMatchObject({ buyerCounty: 'SB' })
     expect(direct).not.toHaveProperty('supplierRegion')
-    expect(scopeOf(queryOf({ tip: 'contracte', localitate: '179132', localitate_firma: '179141' }), PERIOD)).toMatchObject({ buyerSiruta: '179132', supplierSiruta: '179141' })
+    const contract = scopeOf(queryOf({ tip: 'contracte', judet: 'SB', regiune_firma: 'Bucuresti-Ilfov', localitate_firma: '179141' }), PERIOD)
+    for (const field of ['buyerCounty', 'buyerRegion', 'buyerSiruta', 'supplierRegion', 'supplierCounty', 'supplierSiruta']) expect(contract).not.toHaveProperty(field)
+    // Once the API serves them again, both places go together.
+    whileServed(['loc', 'loc_firma'], () => {
+      expect(scopeOf(queryOf({ tip: 'contracte', localitate: '179132', localitate_firma: '179141' }), PERIOD)).toMatchObject({ buyerSiruta: '179132', supplierSiruta: '179141' })
+    })
   })
 })
 
@@ -115,8 +118,9 @@ describe('planRecords', () => {
     ])
     expect(page.rows[0]!.href).toBe('/procurement/contracts/1')
     const [document, variables] = graphql.query.mock.calls[0]!
-    expect(document).toContain('procurementRecords(scope: $s, build: $build, sort: date_desc, page: 2, pageSize: 25)')
-    expect(variables).toEqual({ s: scopeOf(query, { from: '2025-01', to: '2025-12' }), build: '13' })
+    expect(document).toContain('procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize)')
+    // Every argument a variable, so two pages or two orders are two reads to the test store too (TEST-001).
+    expect(variables).toEqual({ s: scopeOf(query, { from: '2025-01', to: '2025-12' }), build: '13', sort: 'date_desc', page: 2, pageSize: 25 })
   })
 
   it('says when the figures abstain instead of listing nothing', async () => {
@@ -135,10 +139,10 @@ describe('a value order the spend gate refuses (DA-008)', () => {
     graphql.query.mockRejectedValueOnce(refusal('sort')).mockResolvedValueOnce({ l: { total: '3', items: [], meta: { answerability: 'degraded' } } })
     const records = await readRecords(scope, '16', 'value_desc', 2, new AbortController().signal)
     expect(records).toMatchObject({ total: 3, valueOrderWithheld: true })
-    const queries = graphql.query.mock.calls.map(([query]) => query as string)
-    expect(queries).toHaveLength(2)
-    expect(queries[0]).toContain('sort: value_desc, page: 2')
-    expect(queries[1]).toContain('sort: date_desc, page: 2')
+    const variables = graphql.query.mock.calls.map(([, vars]) => vars as Record<string, unknown>)
+    expect(variables).toHaveLength(2)
+    expect(variables[0]).toMatchObject({ sort: 'value_desc', page: 2 })
+    expect(variables[1]).toMatchObject({ sort: 'date_desc', page: 2 })
   })
 
   it('does not fall back on any other refusal, nor from the date order', async () => {

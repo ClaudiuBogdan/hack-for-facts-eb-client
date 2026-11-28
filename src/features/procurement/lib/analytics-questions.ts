@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
-import { DEFAULT_QUERY, POPULATIONS, repaired, type PopulationId, type Query } from './analytics-model'
+import { DEFAULT_QUERY, POPULATIONS, repaired, takesFilter, type FilterKey, type PopulationId, type Query } from './analytics-model'
 
 /**
  * Ready questions: each a query on the same engine, so a question is a link
@@ -16,6 +16,8 @@ export interface Question {
   readonly group: QuestionGroup
   readonly text: MessageDescriptor
   readonly query: Query
+  /** The filters the question is about: without one it would be another, wider question (PROC-003). */
+  readonly asks: readonly FilterKey[]
   readonly trap?: MessageDescriptor
 }
 
@@ -25,8 +27,24 @@ const THROUGH = `${new Date().getFullYear()}-12`
 
 function question(id: string, group: QuestionGroup, text: MessageDescriptor, patch: Partial<Query> & { readonly tip?: PopulationId }, trap?: MessageDescriptor): Question {
   const tip = patch.tip ?? DEFAULT_QUERY.tip
-  const query = repaired({ ...DEFAULT_QUERY, masura: POPULATIONS[tip].defaultMeasure, ...patch, tip })
-  return { id, group, text, query, ...(trap ? { trap } : {}) }
+  const raw: Query = { ...DEFAULT_QUERY, masura: POPULATIONS[tip].defaultMeasure, ...patch, tip }
+  const asks: FilterKey[] = [...(Object.keys(patch.filters ?? {}) as FilterKey[]), ...(patch.titlu ? (['titlu'] as const) : []), ...(patch.valoare ? (['valoare'] as const) : [])]
+  // Repaired when read, against what the API serves then.
+  return {
+    id,
+    group,
+    text,
+    get query() {
+      return repaired(raw)
+    },
+    asks,
+    ...(trap ? { trap } : {}),
+  }
+}
+
+/** Whether the question's population takes every filter it is about: one it cannot take is not offered (PROC-003). */
+export function questionServed(question: Question): boolean {
+  return question.asks.every((key) => takesFilter(question.query.tip, key))
 }
 
 export const QUESTION_GROUPS: readonly { readonly id: QuestionGroup; readonly title: MessageDescriptor }[] = [
