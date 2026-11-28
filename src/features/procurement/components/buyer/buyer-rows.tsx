@@ -1,7 +1,9 @@
+import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
 import { type BuyerProfile, type SupplierRanking } from '../../lib/buyer-model'
 import { supplierBucketName } from '../../lib/withheld-party'
+import { contractsCount } from '../../lib/home-format'
 import type { HomeGrain, Ranking } from '../../lib/home-model'
 import { PartyRows } from '../home/home-rows'
 import { periodText } from '../../lib/profile-period-text'
@@ -46,5 +48,12 @@ export function SupplierRows({
       displayName: row.displayName ?? null,
     })),
   }
-  return <PartyRows className={className} ranking={named} grain={grain} kind="supplier" year={periodYear(profile.period)} limit={8} />
+  const rest = grain === 'contract' ? ranking.rest : null
+  return (
+    <>
+      <PartyRows className={className} ranking={named} grain={grain} kind="supplier" year={periodYear(profile.period)} limit={8} />
+      {/* The firms past the listed ones, together: the list's shares add up with them. */}
+      {rest ? <p className="mt-2 text-xs text-muted-foreground">{t`Alte firme, împreună: ${contractsCount(rest.count)}.`}</p> : null}
+    </>
+  )
 }

@@ -1,9 +1,8 @@
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { isNgoRegistryEnabled } from '@/config/env'
-import { HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
+import { HomeSectionNavPending } from '@/features/procurement/components/home/home-section-nav'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import { NgoHubHero, NgoLeaderRowsPending, NgoLeadersFrame, NgoSearchShell, PendingBar } from './ngo-hub-hero'
@@ -20,7 +19,7 @@ export function NgoHubPending() {
   const registry = isNgoRegistryEnabled()
   const sections = ngoHubSections()
   return (
-    <div className="relative w-full overflow-x-clip bg-background" aria-busy="true">
+    <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']" aria-busy="true">
       <NgoHubHero
         registry={registry}
         search={<NgoSearchShell />}
@@ -51,7 +50,7 @@ export function NgoHubPending() {
         }
       />
 
-      <HomeSectionNav title={t`ONG-urile din România`} sections={sections} />
+      <HomeSectionNavPending title={t`ONG-urile din România`} sections={sections} />
 
       {/* The four figures' cells, as the figures band draws them. */}
       <section className="border-b bg-muted/20" aria-hidden="true">
@@ -70,15 +69,15 @@ export function NgoHubPending() {
                 <span className="text-2xl font-semibold sm:text-4xl">
                   <PendingBar className="w-28" />
                 </span>
-                <MonoLabel className="mt-2.5 block leading-relaxed">
+                <span className="mt-2.5 block text-sm leading-snug">
                   <PendingBar className="block w-32" />
                   <PendingBar className={cn('block w-16', WRAPS_WHERE_NARROW)} />
-                </MonoLabel>
-                <MonoLabel className="block pt-3 leading-relaxed">
+                </span>
+                <span className="block pt-3 text-xs leading-relaxed">
                   <PendingBar className="block w-24" />
                   {/* The first row's notes (a publication date) wrap on a phone too; the second row's are short. */}
                   <PendingBar className={cn('block w-12', index < 2 ? WRAPS_WHERE_NARROW : 'max-lg:hidden xl:hidden')} />
-                </MonoLabel>
+                </span>
               </div>
             ))}
           </div>
@@ -89,7 +88,6 @@ export function NgoHubPending() {
         <RuledFrame className="py-14 sm:py-20">
           <HubSectionHead
             titleId="ngo-hub-pending-counties"
-            index={`01 / ${sections[0]?.label ?? ''}`}
             title={<Trans>Câte ONG-uri are județul tău</Trans>}
             aside={
               // The map's switch, its place held: the labels are the page's, the year is the summary's.

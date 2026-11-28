@@ -245,9 +245,10 @@ export function AnswerTable({
           {rows.map((row, index) => {
             const bucket = bucketOf(row)
             const top = row.kind === 'top' && row.key !== null
-            // D6: the group of suppliers the platform does not name ranks like any row, but opens nothing.
-            // A drill adds the row's filter: none where the population cannot take it (PROC-003), or it would widen the question.
-            const drillable = top && !row.unnamed && !isNaturalPersonKey(row.key) && drillTakes(query, group)
+            // D6: the group of suppliers the platform does not name ranks like any row, but opens nothing. On the contract tabs a
+            // masked or code-only supplier opens nothing either, not even a drill that writes its code into the address (owner,
+            // 28 November 2026). A drill adds the row's filter: none where the population cannot take it (PROC-003).
+            const drillable = top && !row.unnamed && !isNaturalPersonKey(row.key) && !(row.unlinked && population.grain !== 'direct_acquisition') && drillTakes(query, group)
             const link = drillable && !row.unlinked ? profileLink(group.axis, row.key!) : null
             const count = bucket?.count ?? null
             const lei = row.kind === 'withheld' ? row.figure : (bucket?.money ?? null)

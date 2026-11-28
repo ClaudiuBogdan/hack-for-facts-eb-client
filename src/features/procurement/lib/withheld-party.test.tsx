@@ -174,14 +174,13 @@ describe('PartyRows (front door, buyer page)', () => {
     expect(html(<PartyRows ranking={ranking(['joint'], { joint: null })} grain="direct" kind="supplier" year={2025} />)).toContain('Furnizor nenumit')
   })
 
-  it('never cuts a reserved group by the row limit: it keeps its own rank past it', () => {
+  it('never cuts a reserved group by the row limit, and gives it no rank: it ranks no firm', () => {
     const keys = ['1001', '1002', '1003', 'withheld', 'joint']
     const out = html(<PartyRows ranking={ranking(keys, { withheld: 'withheld', joint: 'joint' })} grain="contract" kind="supplier" year={2025} limit={2} />)
     expect(out).toContain('Furnizori nenumiți')
     expect(out).toContain('Contracte în asociere, neatribuite unei firme')
     expect(out).not.toContain('Firma cu CUI 1003')
-    expect(out).toContain('04')
-    expect(out).toContain('05')
+    expect(out).not.toMatch(/>0[345]</u)
   })
 
   it('an authority ranking is untouched', () => {

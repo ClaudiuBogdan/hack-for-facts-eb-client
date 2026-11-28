@@ -6,7 +6,7 @@ import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HomeBand, SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
-import { HUB_BESIDE_TITLE_CLASS, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { HUB_CAPTION_CLASS, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { cn } from '@/lib/utils'
@@ -97,13 +97,13 @@ export function JusticeHubFigures({ snapshot }: { readonly snapshot: JusticeHubS
   return (
     <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
       <RuledFrame>
-        <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+        <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow="down" />
       </RuledFrame>
     </section>
   )
 }
 
-export function JusticeCountiesBand({ snapshot, population, index }: { readonly snapshot: JusticeHubSnapshot; readonly population: CountyPopulation; readonly index: string }) {
+export function JusticeCountiesBand({ snapshot, population }: { readonly snapshot: JusticeHubSnapshot; readonly population: CountyPopulation }) {
   const { year } = snapshot
   const layer = judecatoriiPerThousand(snapshot, population)
   const definition: HubCountyBandDefinition = {
@@ -118,7 +118,6 @@ export function JusticeCountiesBand({ snapshot, population, index }: { readonly 
     <HomeBand id="judete" labelledBy="justice-hub-counties-title">
       <HubSectionHead
         titleId="justice-hub-counties-title"
-        index={index}
         title={<Trans>Cât se judecă în județul tău</Trans>}
         lede={
           layer && top && layer.national !== null ? (
@@ -142,12 +141,10 @@ export function JusticeCountiesBand({ snapshot, population, index }: { readonly 
 
 export function JusticeMattersBand({
   snapshot,
-  index,
   scope,
   onScope,
 }: {
   readonly snapshot: JusticeHubSnapshot
-  readonly index: string
   readonly scope: MatterScope
   readonly onScope: (scope: MatterScope) => void
 }) {
@@ -161,7 +158,6 @@ export function JusticeMattersBand({
         <div className="min-w-0 lg:col-span-5">
           <HubSectionHead
             titleId="justice-hub-matters-title"
-            index={index}
             title={<Trans>Ce se judecă</Trans>}
             lede={
               first && second ? (
@@ -173,14 +169,14 @@ export function JusticeMattersBand({
             }
           />
         </div>
-        <div className={cn('min-w-0 lg:col-span-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+        <div className="min-w-0 lg:col-span-7" data-reveal>
           <IndicatorToggle
             label={t`Instanțele`}
             options={[{ key: 'toate' as MatterScope, label: t`Toate` }, ...MAIN_LEVELS.map((key) => ({ key: key as MatterScope, label: courtLevelPlural(key) }))]}
             value={scope}
             onChange={onScope}
           />
-          <ShareRows
+          <ShareRows plain
             key={scope}
             className="mt-4"
             numbered={false}
@@ -198,7 +194,7 @@ export function JusticeMattersBand({
   )
 }
 
-export function JusticeLevelsBand({ snapshot, index }: { readonly snapshot: JusticeHubSnapshot; readonly index: string }) {
+export function JusticeLevelsBand({ snapshot }: { readonly snapshot: JusticeHubSnapshot }) {
   const matrix = stageMatrix(snapshot)
   const levels = ['judecatorie', 'tribunal', 'curte_de_apel', 'inalta_curte'] as const
   const military = levelCount(snapshot, 'tribunal_militar') + levelCount(snapshot, 'curte_militara_apel')
@@ -209,7 +205,6 @@ export function JusticeLevelsBand({ snapshot, index }: { readonly snapshot: Just
     <HomeBand id="trepte" labelledBy="justice-hub-levels-title">
       <HubSectionHead
         titleId="justice-hub-levels-title"
-        index={index}
         title={<Trans>Pe ce treaptă sunt dosarele</Trans>}
         lede={
           <Trans>
@@ -226,19 +221,19 @@ export function JusticeLevelsBand({ snapshot, index }: { readonly snapshot: Just
           <thead>
             <tr className="border-b border-border/70">
               <th scope="col" className="py-2 pr-4 text-left font-normal">
-                <MonoLabel className="text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   <Trans>Instanța</Trans>
-                </MonoLabel>
+                </span>
               </th>
               {columns.map((column) => (
                 <th key={column} scope="col" className="px-2 py-2 text-right font-normal">
-                  <MonoLabel className="text-muted-foreground">{stageLabel(column)}</MonoLabel>
+                  <span className="text-xs text-muted-foreground">{stageLabel(column)}</span>
                 </th>
               ))}
               <th scope="col" className="py-2 pl-4 text-right font-normal">
-                <MonoLabel className="text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   <Trans>Total</Trans>
-                </MonoLabel>
+                </span>
               </th>
             </tr>
           </thead>
@@ -284,12 +279,10 @@ export function JusticeLevelsBand({ snapshot, index }: { readonly snapshot: Just
 
 export function JusticeCourtsBand({
   snapshot,
-  index,
   level,
   onLevel,
 }: {
   readonly snapshot: JusticeHubSnapshot
-  readonly index: string
   readonly level: MainLevel
   readonly onLevel: (level: MainLevel) => void
 }) {
@@ -303,7 +296,6 @@ export function JusticeCourtsBand({
         <div className="min-w-0 lg:col-span-5">
           <HubSectionHead
             titleId="justice-hub-courts-band-title"
-            index={index}
             title={<Trans>Instanțele</Trans>}
             lede={
               first ? (
@@ -315,7 +307,7 @@ export function JusticeCourtsBand({
             }
           />
         </div>
-        <div className={cn('min-w-0 lg:col-span-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+        <div className="min-w-0 lg:col-span-7" data-reveal>
           <IndicatorToggle
             label={t`Nivelul instanțelor`}
             options={MAIN_LEVELS.map((key) => ({ key, label: courtLevelPlural(key) }))}
@@ -325,7 +317,7 @@ export function JusticeCourtsBand({
               onLevel(value)
             }}
           />
-          <ShareRows key={level} className="mt-4" rows={courtShareRows(snapshot, level, open ? courts.length : 10)} />
+          <ShareRows plain key={level} className="mt-4" rows={courtShareRows(snapshot, level, open ? courts.length : 10)} />
           {courts.length > 10 ? (
             <button type="button" onClick={() => setOpen(!open)} className={SHOW_MORE_CLASS} aria-expanded={open}>
               {open ? <Trans>Arată mai puține</Trans> : <Trans>Toate cele {courts.length}</Trans>}
@@ -337,7 +329,7 @@ export function JusticeCourtsBand({
   )
 }
 
-export function JusticeYearsBand({ snapshot, index }: { readonly snapshot: JusticeHubSnapshot; readonly index: string }) {
+export function JusticeYearsBand({ snapshot }: { readonly snapshot: JusticeHubSnapshot }) {
   const lastMonth = snapshot.asOf.portalModifiedAt.slice(0, 7)
   // The years count the ÎCCJ archive's cases too: its last year runs a month further.
   const archiveMonth = snapshot.asOf.iccjArchiveDate.slice(0, 7)
@@ -347,7 +339,6 @@ export function JusticeYearsBand({ snapshot, index }: { readonly snapshot: Justi
         <div className="min-w-0 lg:col-span-5">
           <HubSectionHead
             titleId="justice-hub-years-title"
-            index={index}
             title={<Trans>Dosarele, an de an</Trans>}
             lede={
               <Trans>
@@ -359,10 +350,10 @@ export function JusticeYearsBand({ snapshot, index }: { readonly snapshot: Justi
             }
           />
         </div>
-        <div className={cn('min-w-0 lg:col-span-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
+        <div className="min-w-0 lg:col-span-7" data-reveal>
+          <p className={HUB_CAPTION_CLASS}>
             <Trans>Dosare după anul din portal sau din arhiva ÎCCJ</Trans>
-          </MonoLabel>
+          </p>
           <JusticeYearsChart className="mt-4" bars={hubYearBars(snapshot)} lastMonth={lastMonth} archiveMonth={archiveMonth} />
           <Link to="/justice/analytics" className={cn('mt-4 inline-flex', SHOW_MORE_CLASS)}>
             <Trans>Toți anii preluați, din {firstCaseYear(snapshot)}, în analiză</Trans>
@@ -417,7 +408,7 @@ function SeriesBars({
   return (
     <figure className="min-w-0" data-reveal>
       <div className="flex items-baseline justify-between gap-4 border-b border-border/70 pb-2">
-        <MonoLabel className="text-primary">{title}</MonoLabel>
+        <span className="text-sm font-semibold text-foreground">{title}</span>
         <span className="text-sm font-semibold tabular-nums text-foreground">{countText(total)}</span>
       </div>
       <ol className="mt-3 flex h-28 items-end gap-0.5">
@@ -479,7 +470,7 @@ function echrStates(series: readonly { readonly key: string; readonly count: num
   }
 }
 
-export function JusticeDecisionsBand({ snapshot, index }: { readonly snapshot: JusticeHubSnapshot; readonly index: string }) {
+export function JusticeDecisionsBand({ snapshot }: { readonly snapshot: JusticeHubSnapshot }) {
   const echr = sortedSeries(snapshot.decisions.echrJudgments)
   // CCR's captured decisions are dense from 2013; the one earlier captured decision keeps its year, the years between drawn empty.
   const ccr = filledYears(sortedSeries(snapshot.decisions.ccrByYear))
@@ -489,7 +480,6 @@ export function JusticeDecisionsBand({ snapshot, index }: { readonly snapshot: J
     <HomeBand id="decizii" labelledBy="justice-hub-decisions-title">
       <HubSectionHead
         titleId="justice-hub-decisions-title"
-        index={index}
         title={<Trans>Alte instanțe și autorități</Trans>}
         lede={
           <Trans>

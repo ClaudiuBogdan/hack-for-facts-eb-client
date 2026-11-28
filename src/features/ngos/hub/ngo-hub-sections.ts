@@ -1,15 +1,16 @@
 import { t } from '@lingui/core/macro'
+import { BookText, Coins, HandHeart, MapPin } from 'lucide-react'
 import type { HomeSection } from '@/features/procurement/lib/home-links'
 
 /** The hub's layout constants, shared by the page and its loading state so the two draw the same head. */
 
-/** The page's bands, in order: the pinned bar's links and each band's number. */
+/** The page's bands, in order: the pinned bar's links, each after its icon. */
 export function ngoHubSections(): readonly HomeSection[] {
   return [
-    { id: 'judete', label: t`Pe județe` },
-    { id: 'ce-fac', label: t`Ce fac` },
-    { id: 'bani', label: t`Banii` },
-    { id: 'registru', label: t`În registru` },
+    { id: 'judete', label: t`Pe județe`, icon: MapPin },
+    { id: 'ce-fac', label: t`Ce fac`, icon: HandHeart },
+    { id: 'bani', label: t`Banii`, icon: Coins },
+    { id: 'registru', label: t`În registru`, icon: BookText },
   ]
 }
 

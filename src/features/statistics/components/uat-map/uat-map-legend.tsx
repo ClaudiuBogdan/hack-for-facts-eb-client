@@ -1,7 +1,6 @@
 import { memo, useId } from 'react'
 import type { ReactNode } from 'react'
 import { plural, t } from '@lingui/core/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import type { UatMapFigures } from '../../lib/uat-map-snapshot'
 import { cn } from '@/lib/utils'
 import { formatSourceDate } from '../../lib/format'
@@ -73,7 +72,7 @@ export function ColourLegend({
 
   return (
     <div className="space-y-3" data-legend="colour">
-      <MonoLabel className="block leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         {title}
         {figures.national !== null && !reference ? (
           <>
@@ -89,33 +88,33 @@ export function ColourLegend({
             {countyLabel(county)} <span className="text-foreground">{withUnit(countyValue)}</span>
           </>
         ) : null}
-      </MonoLabel>
+      </p>
       <div className="max-w-lg">
         {reference?.sides && referenceAt !== null ? (
           // The two sides named at the ends, the figure between them, over the middle class it
           // always falls in — sharing the row, so no label runs into another on a phone.
           <div className="mb-1.5 flex items-end gap-3">
-            <MonoLabel className="shrink-0 text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground">
               <span aria-hidden="true">← </span>
               {reference.sides.below}
-            </MonoLabel>
-            <MonoLabel className="min-w-0 flex-1 text-center text-foreground">{reference.label}</MonoLabel>
-            <MonoLabel className="shrink-0 text-muted-foreground">
+            </span>
+            <span className="min-w-0 flex-1 text-center text-xs text-foreground">{reference.label}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
               {reference.sides.above}
               <span aria-hidden="true"> →</span>
-            </MonoLabel>
+            </span>
           </div>
         ) : reference && referenceAt !== null ? (
           <div className="relative mb-1.5 h-3">
-            <MonoLabel
+            <span
               className={cn(
-                'absolute top-0 whitespace-nowrap text-foreground',
+                'absolute top-0 whitespace-nowrap text-xs leading-none text-foreground',
                 referenceAt < 0.25 ? 'translate-x-0' : referenceAt > 0.75 ? '-translate-x-full' : '-translate-x-1/2',
               )}
               style={at(referenceAt)}
             >
               {reference.label}
-            </MonoLabel>
+            </span>
           </div>
         ) : null}
         <div className="relative" aria-hidden="true">
@@ -175,7 +174,7 @@ function LegendKey({ children }: { readonly children: ReactNode }) {
         </defs>
         <rect width="16" height="10" fill={`url(#${id}-hatch)`} />
       </svg>
-      <MonoLabel className="leading-relaxed text-muted-foreground">{children}</MonoLabel>
+      <span className="text-xs leading-relaxed text-muted-foreground">{children}</span>
     </span>
   )
 }

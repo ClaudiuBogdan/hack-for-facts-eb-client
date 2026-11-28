@@ -57,6 +57,8 @@ export interface SupplierRanking {
   /** What the server actually ranked by — value only where the spend gate allowed it. */
   readonly rankedBy: 'value' | 'count'
   readonly rows: readonly SupplierFigure[]
+  /** The records of every firm past the ranked ones (the API's `other` bucket), when any: said under the list, so its shares add up. */
+  readonly rest?: { readonly count: number; readonly value: number | null } | null
 }
 
 export interface CountyShare {

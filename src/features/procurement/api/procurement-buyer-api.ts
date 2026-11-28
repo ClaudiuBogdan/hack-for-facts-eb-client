@@ -141,6 +141,13 @@ function topBuckets(raw: RawBuyerBreakdown | undefined) {
   return (raw?.[0]?.buckets ?? []).flatMap((bucket) => (bucket.kind === 'top' && bucket.key ? [{ ...bucket, key: bucket.key }] : []))
 }
 
+/** The `other` bucket's records, when it holds any. */
+function restOf(raw: RawBuyerBreakdown | undefined): SupplierRanking['rest'] {
+  const other = (raw?.[0]?.buckets ?? []).find((bucket) => bucket.kind === 'other')
+  const count = other?.recordCount ?? 0
+  return other && count > 0 ? { count, value: other.valueSum ?? null } : null
+}
+
 function supplierRanking(raw: RawBuyerBreakdown | undefined): SupplierRanking {
   return {
     rankedBy: raw?.[0]?.rankedBy === 'value' ? 'value' : 'count',
@@ -192,7 +199,8 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
     { alias: 'directMonthsValue', kind: 'series', scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directMonthsCount', kind: 'series', scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
     ...(reads.figures ? [{ alias: 'directSuppliers', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplier, topN: 10, rankBy: value' }] : []),
-    { alias: 'awardSuppliers', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: supplier, topN: 10, rankBy: count' },
+    // As many firms as the page lists (eight); the reserved groups come beside them, and the rest in `other`.
+    { alias: 'awardSuppliers', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: supplier, topN: 8, rankBy: count' },
     // Where the firms are — not with direct acquisitions release 1, which serves no supplier place (D6: a place can name a person).
     ...(reads.places ? [{ alias: 'directCounties', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplierCounty, topN: 42, rankBy: value' }] : []),
     { alias: 'procedures', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: procedureType, topN: 8, rankBy: count' },
@@ -342,7 +350,10 @@ export function mapBuyerProfile(
         : supplierRanking(breakdown('directSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubDaSupplierBucket) ?? null }))),
     // Contract awards (owner, 28 November 2026): as the API serves each bucket — a firm's, or a reserved group — kept as the
     // direct purchases' are; never named through the registry.
-    awardSuppliers: supplierRanking(breakdown('awardSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubSupplierBucket('contract')) ?? null }))),
+    awardSuppliers: {
+      ...supplierRanking(breakdown('awardSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubSupplierBucket('contract')) ?? null }))),
+      rest: restOf(breakdown('awardSuppliers')),
+    },
     // DA-009: the years' sellers are said as their own buckets of that ranking were served; the period's ranking
     // rows carry theirs. One ranking never names another's row: each is read on its own.
     daNames: new Map(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isShownDaSupplierBucket(bucket) ? [[bucket.key, daSupplierBucketName(bucket)] as const] : []))),

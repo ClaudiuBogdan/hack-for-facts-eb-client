@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
+import { CalendarDays, Gavel, Landmark, Layers, MapPin, Scale } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
@@ -73,21 +74,18 @@ export function JusticeHub({
   useEffect(() => () => stopCounting(), [])
 
   const sections = [
-    { id: 'judete', label: t`Pe județe` },
-    { id: 'materii', label: t`Ce se judecă` },
-    { id: 'trepte', label: t`Pe trepte` },
-    { id: 'instante', label: t`Instanțele` },
-    { id: 'timp', label: t`În timp` },
-    { id: 'decizii', label: t`Alte instanțe` },
-  ] as const
-  const indexOf = (id: (typeof sections)[number]['id']) => {
-    const position = sections.findIndex((section) => section.id === id)
-    return `${String(position + 1).padStart(2, '0')} / ${sections[position]?.label ?? ''}`
-  }
+    { id: 'judete', label: t`Pe județe`, icon: MapPin },
+    { id: 'materii', label: t`Ce se judecă`, icon: Scale },
+    { id: 'trepte', label: t`Pe trepte`, icon: Layers },
+    { id: 'instante', label: t`Instanțele`, icon: Landmark },
+    { id: 'timp', label: t`În timp`, icon: CalendarDays },
+    { id: 'decizii', label: t`Alte instanțe`, icon: Gavel },
+  ]
   const courtsWithCases = snapshot.courts.filter((court) => court.cases > 0).length
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <RevealStyles />
       <SmearFilters />
       <JusticeHubHero
@@ -109,12 +107,12 @@ export function JusticeHub({
       />
       <HomeSectionNav title={t`Justiție`} sections={sections} />
       <JusticeHubFigures snapshot={snapshot} />
-      <JusticeCountiesBand snapshot={snapshot} population={COUNTY_POPULATION} index={indexOf('judete')} />
-      <JusticeMattersBand snapshot={snapshot} index={indexOf('materii')} scope={choices.materii} onScope={(scope) => onChoose('materii', scope)} />
-      <JusticeLevelsBand snapshot={snapshot} index={indexOf('trepte')} />
-      <JusticeCourtsBand snapshot={snapshot} index={indexOf('instante')} level={choices.nivel} onLevel={(level) => onChoose('nivel', level)} />
-      <JusticeYearsBand snapshot={snapshot} index={indexOf('timp')} />
-      <JusticeDecisionsBand snapshot={snapshot} index={indexOf('decizii')} />
+      <JusticeCountiesBand snapshot={snapshot} population={COUNTY_POPULATION} />
+      <JusticeMattersBand snapshot={snapshot} scope={choices.materii} onScope={(scope) => onChoose('materii', scope)} />
+      <JusticeLevelsBand snapshot={snapshot} />
+      <JusticeCourtsBand snapshot={snapshot} level={choices.nivel} onLevel={(level) => onChoose('nivel', level)} />
+      <JusticeYearsBand snapshot={snapshot} />
+      <JusticeDecisionsBand snapshot={snapshot} />
     </div>
   )
 }

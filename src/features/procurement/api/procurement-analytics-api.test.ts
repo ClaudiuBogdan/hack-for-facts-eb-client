@@ -365,6 +365,13 @@ describe('contract-award supplier buckets (owner, 28 November 2026)', () => {
     await expect(readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, null)).resolves.toMatchObject({ buckets: [{ key: 'withheld' }] })
   })
 
+  it('keeps a contract supplier ranking under the publication as well as the build; another dimension under the build alone', () => {
+    const query = (dupa: Record<string, unknown>) => ({ ...queryOf({ tip: 'contracte' }), dupa }) as never
+    const key = (dupa: Record<string, unknown>, disclosure: string) => planAnswer(query(dupa), { ...CUTOFF, disclosure }, { topN: 25, years: false }).ranking.key
+    expect(key({ axis: 'furnizor', level: 'cui' }, 'on:t1:d6:p1')).not.toEqual(key({ axis: 'furnizor', level: 'cui' }, 'on:t1:d6:p2'))
+    expect(key({ axis: 'cumparator', level: 'cui' }, 'on:t1:d6:p1')).toEqual(key({ axis: 'cumparator', level: 'cui' }, 'on:t1:d6:p2'))
+  })
+
   it('says the joint awards’ money once: with a `joint` group, no separate consortium sum', async () => {
     graphql.query.mockResolvedValueOnce(answer([{ key: 'joint', displayKind: 'joint' }], '500'))
     expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)).withheld).toBeNull()
