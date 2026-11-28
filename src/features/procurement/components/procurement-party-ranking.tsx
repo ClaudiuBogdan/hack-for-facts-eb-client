@@ -267,6 +267,9 @@ function resolvePartyRowLink(
   | { readonly mode: 'party'; readonly link: NonNullable<ReturnType<typeof partyProcurementLink>> }
   | null {
   const party = kind === 'authority' ? row.authority : row.supplier
+  // Root, 24 November 2026 (PROC-KR9T), and for contract awards too (owner, 28 November 2026): a supplier opens
+  // nothing — neither its page nor a pair view — unless the API names it as a company; its pages name a sole trader in full.
+  if (kind === 'supplier' && party?.linked !== true) return null
   if (pairScope) {
     const pair = partyPairSearchLink({
       pairScope,
@@ -276,9 +279,7 @@ function resolvePartyRowLink(
     })
     if (pair) return { mode: 'pair', link: pair }
   }
-  // Root, 24 November 2026 (PROC-KR9T): a direct-purchase supplier's page only for a company the API names — the page names a sole trader in full.
-  const unlinked = kind === 'supplier' && grain === 'direct_acquisition' && party?.linked !== true
-  const profile = unlinked ? null : partyProcurementLink(party, kind)
+  const profile = partyProcurementLink(party, kind)
   if (profile) return { mode: 'party', link: profile }
   return null
 }

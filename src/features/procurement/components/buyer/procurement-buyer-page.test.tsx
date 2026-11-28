@@ -436,6 +436,14 @@ describe('ProcurementBuyerPage', () => {
     expect(screen.getAllByText(/YEARS NAME/iu).length).toBeGreaterThan(0)
   })
 
+  it('never says no awards when the awards are counted but their suppliers not ranked (the API abstaining)', () => {
+    const base = buyerProfile()
+    render(page({}, { choice: 2025, profile: buyerProfile({ awards: { ...base.awards, count: 12 }, awardSuppliers: { rankedBy: 'count', rows: [] } }) }))
+    const who = document.getElementById('de-la-cine')!
+    expect(who.textContent).toContain('Firmele care au câștigat contractele atribuite nu sunt disponibile încă.')
+    expect(who.textContent).not.toContain('Niciun contract atribuit')
+  })
+
   it('shows the contract awards’ reserved groups as plain rows, never linked (owner, 28 November 2026)', () => {
     const base = buyerProfile()
     const profile = buyerProfile({

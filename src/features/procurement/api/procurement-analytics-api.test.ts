@@ -348,16 +348,24 @@ describe('contract-award supplier buckets (owner, 28 November 2026)', () => {
         null,
       ),
     )
-    const ranking = await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)
+    const ranking = await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:k')
     expect(ranking.buckets.map((bucket) => bucket.key)).toEqual(['14837428', 'withheld', 'joint', 'unnamed-3'])
     expect(JSON.stringify(ranking)).not.toMatch(/1234567890123|SHOULD NOT SHOW/u)
+  })
+
+  it('holds a ranking that names a firm to the publication the page read under, as direct purchases; an empty or groups-only one to none', async () => {
+    const firm = answer([{ key: '14837428', displayKind: 'company', displayName: 'CONSTRUCT SRL' }], null)
+    graphql.query.mockResolvedValueOnce(firm)
+    await expect(readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:2026-11-18T03:10:00.123456Z')).rejects.toThrow()
+    graphql.query.mockResolvedValueOnce(answer([{ key: 'withheld', displayKind: 'withheld' }], null))
+    await expect(readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, null)).resolves.toMatchObject({ buckets: [{ key: 'withheld' }] })
   })
 
   it('says the joint awards’ money once: with a `joint` group, no separate consortium sum', async () => {
     graphql.query.mockResolvedValueOnce(answer([{ key: 'joint', displayKind: 'joint' }], '500'))
     expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)).withheld).toBeNull()
     graphql.query.mockResolvedValueOnce(answer([{ key: '14837428', displayKind: 'company' }], '500'))
-    expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)).withheld).toBe(500)
+    expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:k')).withheld).toBe(500)
   })
 })
 

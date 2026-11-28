@@ -174,6 +174,16 @@ describe('PartyRows (front door, buyer page)', () => {
     expect(html(<PartyRows ranking={ranking(['joint'], { joint: null })} grain="direct" kind="supplier" year={2025} />)).toContain('Furnizor nenumit')
   })
 
+  it('never cuts a reserved group by the row limit: it keeps its own rank past it', () => {
+    const keys = ['1001', '1002', '1003', 'withheld', 'joint']
+    const out = html(<PartyRows ranking={ranking(keys, { withheld: 'withheld', joint: 'joint' })} grain="contract" kind="supplier" year={2025} limit={2} />)
+    expect(out).toContain('Furnizori nenumiți')
+    expect(out).toContain('Contracte în asociere, neatribuite unei firme')
+    expect(out).not.toContain('Firma cu CUI 1003')
+    expect(out).toContain('04')
+    expect(out).toContain('05')
+  })
+
   it('an authority ranking is untouched', () => {
     expect(html(<PartyRows ranking={ranking(['361684'])} grain="direct" kind="authority" year={2025} />)).toContain('href="/procurement/institutions/361684"')
   })
@@ -252,6 +262,13 @@ describe('analytics', () => {
     expect(nameKeys({ tip: 'contracte', filters: {} } as never, [ranking as never]).orgs).toEqual([])
   })
 
+  it('a contract supplier filter is said by its code, even when the buyer filter read the same code’s registry name (owner, 28 November 2026)', () => {
+    const namer = { names: { orgs: new Map([['30111222', 'POPESCU ION PFA']]), cpv: new Map(), daSuppliers: new Map() } } as never
+    expect(supplierFilterLabel({ tip: 'contracte' }, '30111222', namer)).toBe('Firma cu CUI 30111222')
+    expect(supplierFilterLabel({ tip: 'acorduri' }, '30111222', namer)).toBe('Firma cu CUI 30111222')
+    expect(keyLabel('furnizor', 'cui', '30111222', namer)).toBe('Firma cu CUI 30111222')
+  })
+
   it('a buyer code that is also the direct purchases\' supplier asked for is not named from the registry', () => {
     const filters = { cumparator: { level: 'cui', values: ['9446547', '4267117'] }, furnizor: { level: 'cui', values: ['9446547'] } }
     expect(nameKeys({ tip: 'directe', filters } as never, [], 'on:t1:d6:p1').orgs).toEqual(['4267117'])
@@ -264,7 +281,8 @@ describe('analytics', () => {
     expect(sameAs('14399840', '0000014399840')).toBe(false)
     expect(sameAs('RO14399840', '14399840')).toBe(false)
     expect(sameAs('14399840', 'RO14399840')).toBe(false)
-    expect(nameKeys({ tip: 'contracte', filters } as never, []).orgs).toEqual(['4267117', '9446547'])
+    // On a contract tab too since 28 November 2026 (owner): the registry's name for that code would be a contract supplier's.
+    expect(nameKeys({ tip: 'contracte', filters } as never, []).orgs).toEqual(['4267117'])
   })
 })
 
@@ -368,7 +386,8 @@ describe('the supplier the analytics address gives, under D6', () => {
   it('for direct purchases is never named, by the registry or otherwise: a company by its code (DA-009)', () => {
     expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map())).toUpperCase()).not.toContain('REGISTRY')
     expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map([['14837428', '14837428']])))).toBe('Firma cu CUI 14837428')
-    expect(supplierFilterLabel({ tip: 'contracte' }, '14837428', namer(new Map())).toUpperCase()).toContain('REGISTRY')
+    // Nor, since 28 November 2026, a contract award's (owner): its code alone.
+    expect(supplierFilterLabel({ tip: 'contracte' }, '14837428', namer(new Map())).toUpperCase()).not.toContain('REGISTRY')
   })
 })
 
@@ -379,6 +398,8 @@ describe('a buyer the analytics address gives the supplier’s code, under D6', 
     const filters = { furnizor: { level: 'cui', values: ['14837428'] } } as never
     expect(buyerFilterLabel({ tip: 'directe', filters }, '14837428', namer).toUpperCase()).not.toContain('REGISTRY')
     expect(buyerFilterLabel({ tip: 'directe', filters: {} }, '14837428', namer).toUpperCase()).toContain('REGISTRY')
+    // The same on a contract tab (owner, 28 November 2026): that name would be a contract supplier's.
+    expect(buyerFilterLabel({ tip: 'contracte', filters }, '14837428', namer).toUpperCase()).not.toContain('REGISTRY')
   })
 
   it('compares the codes as the API does: a zero-padded CUI is the same, a longer or RO-prefixed one is not', () => {

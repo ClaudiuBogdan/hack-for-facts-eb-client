@@ -8,7 +8,7 @@ import type { CategoryFigure } from '../../lib/home-categories'
 import { countText, dayText, firmsCount, moneyText, percentText, unitCount } from '../../lib/home-format'
 import type { HomeGrain, RankedRow, Ranking, RecentRecord } from '../../lib/home-model'
 import { Bone } from './home-chrome'
-import { isLinkedSupplierBucket, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
+import { caReservedSupplierBucket, isLinkedSupplierBucket, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
 
 /**
  * The front door's rows. A row keeps its name on the left with what it
@@ -58,12 +58,14 @@ export function PartyRows({
   readonly dense?: boolean
   readonly className?: string
 }) {
-  const rows = ranking.rows.slice(0, limit)
+  // A contract award's reserved groups (`withheld`, `joint`) are never cut by the limit: shown, at their own rank (owner, 28 November 2026).
+  const reserved = (row: RankedRow) => kind === 'supplier' && grain === 'contract' && caReservedSupplierBucket({ key: row.key, displayKind: row.displayKind }) !== null
+  const listed = ranking.rows.flatMap((row, rank) => (rank < limit || reserved(row) ? [{ row, rank }] : []))
   const measure = (row: RankedRow) => (ranking.rankedBy === 'value' ? row.value : row.count)
-  const top = Math.max(...rows.map((row) => measure(row) ?? 0), 1)
+  const top = Math.max(...listed.map(({ row }) => measure(row) ?? 0), 1)
   return (
     <ol className={cn(LIST, className)}>
-      {rows.map((row, index) => {
+      {listed.map(({ row, rank: index }) => {
         // D6, on both grains: a supplier the API withholds — a group, or one — is never named or linked; a contract award's
         // reserved groups (`withheld`, `joint`) are plain rows said by what they hold (owner, 28 November 2026).
         const bucket = { key: row.key, displayKind: row.displayKind, displayName: row.displayName }
