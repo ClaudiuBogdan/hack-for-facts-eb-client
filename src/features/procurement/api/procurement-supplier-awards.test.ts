@@ -170,6 +170,18 @@ describe('fetchSupplierContractAwards', () => {
     expect((await fetchSupplierContractAwards(request())).kind).toBe('found')
     expect(reads).toBe(2)
   })
+
+  it('compares the snapshot date on its own: a field of another date, same disclosure key, is read again', async () => {
+    let reads = 0
+    graphqlQuery.mockImplementation(async (_query: string, variables: Raw) => {
+      reads += 1
+      const raw = first(variables, page(ids(1), 1, false))
+      if (reads === 1) raw.records = { ...(raw.records as Raw), dataAsOf: '2026-11-28T10:00:00Z' }
+      return raw
+    })
+    expect((await fetchSupplierContractAwards(request())).kind).toBe('found')
+    expect(reads).toBe(2)
+  })
 })
 
 describe('fetchSupplierContractAwardTotals', () => {

@@ -50,7 +50,7 @@ describe('headSentence', () => {
 
   it('says a period partly before the floor with none of its published awards, never that the firm sold nothing', () => {
     const clipped = supplierViewOf({ direct: none }, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { clipped: true }) })
-    expect(headSentence(clipped)).toBe('Nicio achiziție directă în 2025 și niciun contract atribuit publicat; contractele se numără din 2021.')
+    expect(headSentence(clipped)).toBe('Nicio achiziție directă în 2025 și niciun contract atribuit publicat; contractele se numără de la 1 ianuarie 2021.')
   })
 
   it('says a year with no sale, and a firm that never sold since 2019', () => {
@@ -164,12 +164,36 @@ describe('whereLede', () => {
     const view = read({ registry: null, direct: none, directCounties: [] }, consortiumContracts())
     expect(whereLede(view)).toBe('A câștigat contracte de la instituții din 2 județe; cele mai multe, din Bacău.')
   })
+
+  it('names no leading county on a tie (Sol review, step 1)', () => {
+    const tie = [
+      { code: 'BC', count: 2, value: null, share: 0.5 },
+      { code: 'CJ', count: 2, value: null, share: 0.5 },
+    ]
+    const whole = read({ registry: null, direct: none, directCounties: [] }, { ...consortiumContracts(), count: 4, scanned: 4, counties: tie })
+    expect(whereLede(whole)).toBe('A câștigat contracte de la instituții din 2 județe.')
+    const largest = read({ registry: null, direct: none, directCounties: [] }, { ...consortiumContracts(), count: 140, scanned: 100, complete: false, counties: tie })
+    expect(whereLede(largest)).not.toContain('cele mai multe')
+  })
+
+  it('says the home county’s share, and nothing of „the rest", when some awards have no county (Sol review, step 1)', () => {
+    const view = read(
+      { direct: none, directCounties: [] },
+      { ...consortiumContracts(), count: 10, scanned: 10, counties: [{ code: 'IF', count: 6, value: null, share: 0.6 }, { code: 'BC', count: 2, value: null, share: 0.2 }] },
+    )
+    expect(whereLede(view)).toBe('60% din contracte au venit de la instituții din județul Ilfov, județul firmei.')
+  })
 })
 
 describe('howLede', () => {
   it('says contract awards not read as they stand, never that the firm sold only directly', () => {
     expect(howLede(unread({}, { status: 'off' }))).toBe('În 2025, 11 achiziții directe, adică vânzări fără licitație. Contractele câștigate printr-o procedură nu pot fi citite acum.')
     expect(howLede(unread({ direct: none }, { status: 'off' }))).toBe('Contractele câștigate printr-o procedură nu pot fi citite acum.')
+  })
+
+  it('never says „only direct" for a period the floor cuts (Sol review, step 1)', () => {
+    const clipped = supplierViewOf({}, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { clipped: true }) })
+    expect(howLede(clipped)).toBe('În 2025, 11 achiziții directe, adică vânzări fără licitație. Contractele se numără de la 1 ianuarie 2021; cele de dinainte nu sunt încă publicate.')
   })
 
   it('names both routes in plain words', () => {

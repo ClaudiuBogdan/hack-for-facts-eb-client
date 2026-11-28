@@ -4,6 +4,7 @@ import { countyName, inCounty } from './buyer-text'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
 import { contractsCount, directPurchasesCount, firmsCount, institutionsCount, lowerFirst, moneyText, percentText } from './home-format'
 import { DIRECT_COMPARABLE_FROM } from './home-model'
+import { hubNumberLocale } from '@/features/private-companies/lib/hub-format'
 import { periodLongText, periodText } from './profile-period-text'
 import type { PartyYears } from './profile-model'
 import { contractClients, contractHistoryFrom, contractHistoryWhole, hasAnyRecord, knownClientName, scanIsWhole, steadyClients, type SupplierView } from './supplier-model'
@@ -55,6 +56,21 @@ export function contractsStateText(profile: Pick<SupplierView, 'awardsState' | '
   }
 }
 
+/** A day with its year, as the page says the awards' floor: „1 ianuarie 2021". */
+function floorDayText(day: string): string {
+  return new Intl.DateTimeFormat(hubNumberLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`))
+}
+
+/**
+ * A period the awards' floor cuts: the awards count only from the floor, and nothing before it is published. Null when the
+ * period is whole. Said wherever the page would otherwise say „none" or „only" of the contract awards.
+ */
+export function contractsClippedText(profile: Pick<SupplierView, 'awards'>): string | null {
+  if (!profile.awards?.clipped) return null
+  const day = floorDayText(profile.awards.window.floor)
+  return t`Contractele se numără de la ${day}; cele de dinainte nu sunt încă publicate.`
+}
+
 /**
  * What the firm sold to the state in the page's period (the last twelve months
  * said with their months), in one sentence: the head's, after the registry's.
@@ -85,8 +101,8 @@ function soldSentence(profile: SupplierView): string {
   if (directCount === 0 && contracts === 0) {
     // A period partly before the floor: none of its published awards, and nothing said of the rest.
     if (profile.awards?.clipped) {
-      const floor = profile.awards.window.floor.slice(0, 4)
-      return t`Nicio achiziție directă în ${year} și niciun contract atribuit publicat; contractele se numără din ${floor}.`
+      const floor = floorDayText(profile.awards.window.floor)
+      return t`Nicio achiziție directă în ${year} și niciun contract atribuit publicat; contractele se numără de la ${floor}.`
     }
     return t`Nu a vândut nimic instituțiilor publice prin SEAP în ${year}.`
   }
@@ -212,8 +228,14 @@ export function whereLede(profile: SupplierView): string | null {
   if (!top) return null
   const year = periodText(profile.period)
   const direct = profile.countiesOf === 'direct'
+  // Two counties tied for the most name no leader.
+  const tied = rows[1] !== undefined && rows[1].count === top.count && (!direct || profile.countiesRankedBy === 'count')
   // The largest awards only: where most of those came from, no share of the period's.
-  if (!direct && !profile.contracts.complete) return t`Dintre cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year}, cele mai multe sunt de la instituții din ${countyName(top.code)}.`
+  if (!direct && !profile.contracts.complete) {
+    return tied
+      ? t`Cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year} sunt de la instituții din ${countiesCount(rows.length)}.`
+      : t`Dintre cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year}, cele mai multe sunt de la instituții din ${countyName(top.code)}.`
+  }
   // „All" of the awards only when their counties account for every one.
   const whole = direct || rows.reduce((sum, row) => sum + row.count, 0) === profile.contracts.count
   if (whole && rows.length === 1 && (top.share ?? 0) >= 0.995) {
@@ -232,16 +254,19 @@ export function whereLede(profile: SupplierView): string | null {
     const share = percentText(home.share, 0)
     const where = inCounty(home.code)
     const others = otherCounties(rows.length - 1)
-    if (!direct) return t`${share} din contracte au venit de la instituții din ${where}, județul firmei; restul, din ${others}.`
+    // „The rest" only when every award's county is known: else the share is said, and nothing of the others.
+    if (!direct) return whole ? t`${share} din contracte au venit de la instituții din ${where}, județul firmei; restul, din ${others}.` : t`${share} din contracte au venit de la instituții din ${where}, județul firmei.`
     return profile.countiesRankedBy === 'value'
       ? t`Instituțiile din ${where}, județul firmei, au cumpărat ${share} din valoarea vânzărilor ei directe; restul, cele din ${others}.`
       : t`${share} din achizițiile directe au venit de la instituții din ${where}, județul firmei; restul, din ${others}.`
   }
   if (top.share === null) return null
-  if (!direct) return t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}; cele mai multe, din ${countyName(top.code)}.`
+  if (!direct) return tied ? t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}.` : t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}; cele mai multe, din ${countyName(top.code)}.`
   return profile.countiesRankedBy === 'value'
     ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele din ${countyName(top.code)} au cumpărat cel mai mult (${percentText(top.share, 0)} din valoare).`
-    : t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele mai multe achiziții, din ${countyName(top.code)}.`
+    : tied
+      ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}.`
+      : t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele mai multe achiziții, din ${countyName(top.code)}.`
 }
 
 /** The two routes, in plain words. */
@@ -257,6 +282,9 @@ export function howLede(profile: SupplierView): string | null {
   if (direct > 0 && contracts > 0) {
     return t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație, și ${contractsWon(contracts)} printr-o procedură: licitație, negociere sau alta.`
   }
+  // A period the floor cuts: no award counted from the floor, never „only direct".
+  const clipped = contracts === 0 ? contractsClippedText(profile) : null
+  if (direct > 0 && clipped !== null) return `${t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație.`} ${clipped}`
   if (direct > 0) return t`În ${year} a vândut doar prin achiziții directe: instituția alege firma fără licitație, pentru sume sub pragurile legii.`
   if (contracts > 0) return t`În ${year} n-a vândut nimic prin achiziții directe; a câștigat ${contractsCount(contracts)} printr-o procedură.`
   return null

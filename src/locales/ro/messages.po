@@ -55851,11 +55851,6 @@ msgstr "Contractele câștigate printr-o procedură se încarcă."
 msgid "Contractele cu cea mai mare valoare, fiecare cu toți câștigătorii lui, așa cum îi arată sursa."
 msgstr "Contractele cu cea mai mare valoare, fiecare cu toți câștigătorii lui, așa cum îi arată sursa."
 
-#. placeholder {0}: awards.window.floor.slice(0, 4)
-#: src/features/procurement/components/supplier/supplier-bands.tsx:421
-msgid "Contractele se numără din {0}, primul an publicat."
-msgstr "Contractele se numără din {0}, primul an publicat."
-
 #. placeholder {0}: contractsCount(profile.contracts.scanned)
 #. placeholder {1}: contractsCount(first.count)
 #: src/features/procurement/lib/supplier-text.ts:134
@@ -55940,10 +55935,6 @@ msgstr "Județul instituțiilor nu este publicat pentru contractele citite."
 msgid "Nicio achiziție directă în {period}."
 msgstr "Nicio achiziție directă în {period}."
 
-#: src/features/procurement/lib/supplier-text.ts:89
-msgid "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără din {floor}."
-msgstr "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără din {floor}."
-
 #: src/features/procurement/components/supplier/supplier-bands.tsx:80
 msgid "Nicio vânzare în {period}."
 msgstr "Nicio vânzare în {period}."
@@ -55960,3 +55951,39 @@ msgstr "Nu apare în achizițiile directe (SEAP) din {DIRECT_COMPARABLE_FROM} î
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:413
 msgid "SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:481
+msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt în lista completă, la legătura de mai jos."
+msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt în lista completă, la legătura de mai jos."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:483
+msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
+msgstr "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
+
+#: src/features/procurement/lib/supplier-text.ts:71
+msgid "Contractele se numără de la {day}; cele de dinainte nu sunt încă publicate."
+msgstr "Contractele se numără de la {day}; cele de dinainte nu sunt încă publicate."
+
+#. placeholder {0}: contractsCount(profile.contracts.scanned)
+#. placeholder {1}: countiesCount(rows.length)
+#: src/features/procurement/lib/supplier-text.ts:236
+msgid "Cele mai mari {0} din {year} sunt de la instituții din {1}."
+msgstr "Cele mai mari {0} din {year} sunt de la instituții din {1}."
+
+#: src/features/procurement/lib/supplier-text.ts:258
+msgid "{share} din contracte au venit de la instituții din {where}, județul firmei."
+msgstr "{share} din contracte au venit de la instituții din {where}, județul firmei."
+
+#. placeholder {0}: countiesCount(rows.length)
+#: src/features/procurement/lib/supplier-text.ts:264
+msgid "A câștigat contracte de la instituții din {0}."
+msgstr "A câștigat contracte de la instituții din {0}."
+
+#. placeholder {0}: countiesCount(rows.length)
+#: src/features/procurement/lib/supplier-text.ts:268
+msgid "A vândut direct instituțiilor din {0}."
+msgstr "A vândut direct instituțiilor din {0}."
+
+#: src/features/procurement/lib/supplier-text.ts:105
+msgid "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără de la {floor}."
+msgstr "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără de la {floor}."

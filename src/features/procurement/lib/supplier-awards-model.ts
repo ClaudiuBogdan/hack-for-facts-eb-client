@@ -202,7 +202,13 @@ export function mapSupplierAwards(input: SupplierAwardsInput): SupplierAwards {
     ),
   ].sort((a, b) => b.count - a.count)
 
-  const years = input.years.map(({ year, counts }): YearPoint => ({ year, value: null, count: counts && !beforeFloorOf(counts.window) ? counts.recordCount : null }))
+  // A year the floor cuts (its count starts after 1 January) is counted only in part: a zero there is not a year with none.
+  const partOfYear = (year: number, window: RawSupplierAwardCounts['window']) => window.from > `${year}-01-01`
+  const years = input.years.map(({ year, counts }): YearPoint => ({
+    year,
+    value: null,
+    count: counts && !beforeFloorOf(counts.window) && !(partOfYear(year, counts.window) && counts.recordCount === 0) ? counts.recordCount : null,
+  }))
 
   return {
     window: summary.window,

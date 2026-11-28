@@ -26,7 +26,7 @@ import { sectionIndex, supplierRecordsSearch, type HomeSection } from '../../lib
 import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
 import { buildSupplierDocumentTitle } from '../../lib/procurement-page-titles'
 import { newestYearWithRecords } from '../../lib/profile-model'
-import { RECENT, periodYear, type PeriodChoice } from '../../lib/profile-period'
+import { RECENT, answersChoice, periodYear, type PeriodChoice } from '../../lib/profile-period'
 import { periodBeforeText, periodText } from '../../lib/profile-period-text'
 import { clientName, contractClients, contractHistoryWhole, hasAnyRecord, isEmptyYear, scanIsWhole, supplierView, type SupplierAwardsState, type SupplierProfile, type SupplierView } from '../../lib/supplier-model'
 import { HomeBand, HomeSectionNav } from '../home/home-chrome'
@@ -195,6 +195,9 @@ function ProcurementSupplierPageBody({ cui, search, initial }: { readonly cui: s
   // The last twelve months could not be told when the profile was read: it shows the last complete year, and says so. The largest
   // purchases, read for the period asked, never fall back — they wait; once they land, the cutoff reads again, and so is the profile.
   const fellBack = read !== undefined && !profileQuery.isPlaceholderData && choice === RECENT && read.period.kind !== 'recent'
+  // The largest purchases stand only under the profile of the period they were read for: never under the previous period's
+  // figures while the next one loads, nor under a fallback year.
+  const directShown = read !== undefined && !profileQuery.isPlaceholderData && !fellBack && answersChoice(read.period, choice) ? directQuery.data : undefined
   const { refetch: refetchProfile } = profileQuery
   useEffect(() => {
     if (fellBack && directQuery.dataUpdatedAt > profileQuery.dataUpdatedAt) void refetchProfile()
@@ -238,7 +241,7 @@ function ProcurementSupplierPageBody({ cui, search, initial }: { readonly cui: s
           view={supplierView(profile, awardsState)}
           choice={choice}
           busy={profileQuery.isPlaceholderData}
-          direct={{ data: fellBack ? undefined : directQuery.data, isError: directQuery.isError, retry: () => void directQuery.refetch() }}
+          direct={{ data: directShown, isError: directQuery.isError, retry: () => void directQuery.refetch() }}
           fellBack={fellBack}
           search={search}
           choose={choose}
@@ -390,7 +393,8 @@ function EmptyYearBand({ profile }: { readonly profile: SupplierView }) {
   return (
     <HomeBand id="an-fara-vanzari" labelledBy="supplier-empty-title">
       <h2 id="supplier-empty-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        {anyYear ? <Trans>Nicio vânzare către stat în {periodText(profile.period)}</Trans> : <Trans>Nicio vânzare către stat în SEAP</Trans>}
+        {/* All of SEAP only when every year's awards were counted: else the period shown, and nothing said of the rest. */}
+        {anyYear || !contractHistoryWhole(profile) ? <Trans>Nicio vânzare către stat în {periodText(profile.period)}</Trans> : <Trans>Nicio vânzare către stat în SEAP</Trans>}
       </h2>
       <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
         {anyYear ? (

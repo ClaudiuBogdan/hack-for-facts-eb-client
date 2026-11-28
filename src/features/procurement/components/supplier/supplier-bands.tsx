@@ -19,7 +19,7 @@ import { useProcurementSupplierAwardTotals } from '../../hooks/use-procurement-s
 import type { CaServedText } from '../../lib/contract-award-model'
 import { caTotalText } from '../../lib/contract-award-text'
 import { clientName, contractClients, type SupplierView } from '../../lib/supplier-model'
-import { clientsLede, contractsStateText, howLede, partnersLede, steadyLede, whatLede, whereLede } from '../../lib/supplier-text'
+import { clientsLede, contractsClippedText, contractsStateText, howLede, partnersLede, steadyLede, whatLede, whereLede } from '../../lib/supplier-text'
 import { HomeBand, ProvisionalMark } from '../home/home-chrome'
 import { CategoryRows } from '../home/home-rows'
 import { PartyYearsMatrix } from '../profile/party-years-matrix'
@@ -76,7 +76,8 @@ function noRowsText(profile: SupplierView, list: 'clients' | 'counties'): string
   if (profile.contracts.count > 0) {
     return list === 'clients' ? t`Instituțiile contractelor citite nu sunt publicate.` : t`Județul instituțiilor nu este publicat pentru contractele citite.`
   }
-  const awards = contractsStateText(profile)
+  // Awards unread, or counted only from the floor: never „no sale".
+  const awards = contractsStateText(profile) ?? contractsClippedText(profile)
   return awards !== null ? `${t`Nicio achiziție directă în ${period}.`} ${awards}` : t`Nicio vânzare în ${period}.`
 }
 
@@ -185,7 +186,7 @@ export function SupplierWhatBand({
             {grain === 'direct' ? (
               <Trans>Nicio achiziție directă în {periodText(profile.period)}.</Trans>
             ) : (
-              (contractsStateText(profile) ?? <Trans>Niciun contract în {periodText(profile.period)}.</Trans>)
+              (contractsStateText(profile) ?? contractsClippedText(profile) ?? <Trans>Niciun contract în {periodText(profile.period)}.</Trans>)
             )}
           </p>
         ) : (
@@ -416,7 +417,7 @@ function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierV
   const listYear = profile.period.kind === 'year' && year !== null && year >= floorYear && year >= PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR ? year : undefined
   return (
     <>
-      <SupplierAwardTotals cui={profile.cui} window={awards.window} />
+      <SupplierAwardTotals cui={profile.cui} window={awards.window} listed={profile.contracts.largest.length > 0 ? 'rows' : profile.contracts.count > 0 ? 'link' : 'none'} />
       {profile.contracts.largest.length > 0 ? (
         <AwardRecordList records={profile.contracts.largest} fallbackTitle={fallbackTitle} className={COLUMNS} />
       ) : (
@@ -433,7 +434,7 @@ function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierV
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="max-w-[70ch] text-xs leading-relaxed text-muted-foreground">
           {[
-            awards.clipped ? t`Contractele se numără din ${awards.window.floor.slice(0, 4)}, primul an publicat.` : null,
+            contractsClippedText(profile),
             profile.contracts.undated > 0 ? t`${countText(profile.contracts.undated)} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă.` : null,
             t`Valoarea e a întregului contract, atribuită, nu plătită; la un acord-cadru, cea maximă.`,
           ]
@@ -458,7 +459,7 @@ function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierV
  * Withheld for a firm the money build gives no id: said as the totals only —
  * its awards are listed below. A failure leaves the counts and the list.
  */
-function SupplierAwardTotals({ cui, window }: { readonly cui: string; readonly window: { readonly from: string; readonly to: string | null } }) {
+function SupplierAwardTotals({ cui, window, listed }: { readonly cui: string; readonly window: { readonly from: string; readonly to: string | null }; readonly listed: 'rows' | 'link' | 'none' }) {
   const query = useProcurementSupplierAwardTotals(window.to !== null ? { cui, from: window.from, to: window.to } : null)
   const served = (text: CaServedText) => (getUserLocale() === 'en' ? text.en : text.ro)
   if (window.to === null) return null
@@ -473,7 +474,14 @@ function SupplierAwardTotals({ cui, window }: { readonly cui: string; readonly w
   if (query.data.kind === 'withheld') {
     return (
       <p className="mb-6 border-y py-4 text-sm text-muted-foreground" data-testid="supplier-award-totals-withheld">
-        <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos.</Trans>
+        {listed === 'rows' ? (
+          <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos.</Trans>
+        ) : listed === 'link' ? (
+          // No award with a value to list here: the way to them is the full list's link.
+          <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt în lista completă, la legătura de mai jos.</Trans>
+        ) : (
+          <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor.</Trans>
+        )}
       </p>
     )
   }

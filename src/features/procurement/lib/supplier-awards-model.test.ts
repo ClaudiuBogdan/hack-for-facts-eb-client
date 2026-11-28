@@ -87,6 +87,20 @@ describe('mapSupplierAwards', () => {
     expect(largest.some((record) => record.recordId === 'none')).toBe(false)
   })
 
+  it('counts no zero for a year a mid-year floor cuts: it is not a year with none (Sol review, step 1)', () => {
+    const years = [
+      { year: 2021, counts: counts(0, { floor: '2021-07-01', from: '2021-07-01', to: '2021-12-31' }) },
+      { year: 2022, counts: counts(0, { floor: '2021-07-01', from: '2022-01-01', to: '2022-12-31' }) },
+      { year: 2023, counts: counts(2, { floor: '2023-04-01', from: '2023-04-01', to: '2023-12-31' }) },
+    ]
+    expect(input([], { years }).years).toEqual([
+      { year: 2021, value: null, count: null },
+      { year: 2022, value: null, count: 0 },
+      // A count found in part of a year is still found.
+      { year: 2023, value: null, count: 2 },
+    ])
+  })
+
   it('takes the floor from the API: a year before it is not counted, a period before it is said apart, one across it clipped', () => {
     const years = [
       { year: 2020, counts: counts(0, { from: '2021-01-01', to: '2020-12-31' }) },

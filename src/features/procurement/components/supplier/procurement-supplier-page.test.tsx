@@ -237,6 +237,8 @@ describe('ProcurementSupplierPage', () => {
     expect(within(largest).queryByRole('definition')).toBeNull()
     // Each award opens its own page; the list of all opens the firm's contract-award list for the year.
     expect(within(largest).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/procurement/contract-awards/ca-1', '/procurement/contract-awards/winners/9813902'])
+    // The list opens on the page's year.
+    expect(JSON.parse(within(largest).getByRole('link', { name: /Toate contractele/u }).getAttribute('data-search') ?? '{}')).toEqual({ year: 2025 })
     expect(awards.totals).toHaveBeenCalledWith({ cui: '9813902', from: '2025-01-01', to: '2025-12-31' }, expect.anything())
   })
 
