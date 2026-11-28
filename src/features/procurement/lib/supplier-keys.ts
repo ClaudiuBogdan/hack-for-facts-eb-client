@@ -11,4 +11,8 @@ export const procurementSupplierKeys = {
   profiles: (cui: string) => [...procurementSupplierKeys.all, 'profile', cui] as const,
   profile: (cui: string, choice: PeriodChoice) => [...procurementSupplierKeys.profiles(cui), choice] as const,
   direct: (cui: string, choice: PeriodChoice, limit: number) => [...procurementSupplierKeys.all, 'direct', cui, choice, limit] as const,
+  /** The firm's contract awards for a period (browser only, PROC-KB0Z step 1). */
+  awards: (cui: string, choice: PeriodChoice) => [...procurementSupplierKeys.all, 'awards', cui, choice] as const,
+  /** The firm's contract-award money for a window. */
+  awardTotals: (cui: string, from: string, to: string) => [...procurementSupplierKeys.all, 'award-totals', cui, from, to] as const,
 }

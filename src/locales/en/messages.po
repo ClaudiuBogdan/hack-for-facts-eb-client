@@ -55767,3 +55767,144 @@ msgstr "A value is published for {0} of {awards}."
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "The national list of contract awards is coming soon."
+
+#. placeholder {0}: contracts.valued
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:83
+msgid "{0} cu valoare publicată"
+msgstr "{0} with a published value"
+
+#. placeholder {0}: countText(profile.contracts.undated)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:422
+msgid "{0} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă."
+msgstr "{0} of the firm’s contracts have no award date and appear in no period."
+
+#. placeholder {0}: contracts.together
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:82
+msgid "{0} în asociere"
+msgstr "{0} in a consortium"
+
+#. placeholder {0}: contractsCount(count)
+#: src/features/procurement/lib/supplier-text.ts:262
+msgid "{together} din cele {0} din {year} au fost câștigate împreună cu alți câștigători, în asociere."
+msgstr "{together} of the {0} in {year} were won together with other winners, in a consortium."
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:92
+msgid "a câștigat {0}, {together} în asociere"
+msgstr "won {0}, {together} in a consortium"
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:88
+msgid "a câștigat {0}, în asociere"
+msgstr "won {0}, in a consortium"
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:89
+msgid "a câștigat {0}, toate în asociere"
+msgstr "won {0}, all in a consortium"
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:91
+msgid "a câștigat {0}, unul în asociere"
+msgstr "won {0}, one in a consortium"
+
+#. placeholder {0}: profile.contracts.scanned
+#: src/features/procurement/components/supplier/supplier-bands.tsx:201
+msgid "Categoriile numără cele mai mari {0} contracte ale perioadei după codul lor CPV, și pe cele câștigate în asociere."
+msgstr "The categories count the period’s {0} largest contracts by their CPV code, including those won in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:199
+msgid "Categoriile numără contractele după codul lor CPV, și pe cele câștigate în asociere."
+msgstr "The categories count the contracts by their CPV code, including those won in a consortium."
+
+#. placeholder {0}: contracts.together
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:82
+msgid "cel puțin {0} în asociere"
+msgstr "at least {0} in a consortium"
+
+#. placeholder {0}: profile.contracts.scanned
+#. placeholder {1}: periodText(profile.period)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:95
+msgid "Cele mai mari {0} contracte câștigate, după număr, {1}"
+msgstr "The {0} largest contracts won, by number, {1}"
+
+#. placeholder {0}: profile.contracts.scanned
+#. placeholder {1}: periodText(profile.period)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:229
+msgid "Cele mai mari {0} contracte, după județul instituției, {1}"
+msgstr "The {0} largest contracts, by the institution’s county, {1}"
+
+#: src/features/procurement/lib/supplier-text.ts:50
+msgid "Contractele atribuite înainte de {year} nu sunt încă publicate."
+msgstr "Contracts awarded before {year} are not published yet."
+
+#: src/features/procurement/lib/supplier-text.ts:45
+msgid "Contractele câștigate printr-o procedură se încarcă."
+msgstr "The contracts won through a procedure are loading."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:355
+msgid "Contractele cu cea mai mare valoare, fiecare cu toți câștigătorii lui, așa cum îi arată sursa."
+msgstr "The contracts with the largest value, each with all its winners, as the source shows them."
+
+#. placeholder {0}: awards.window.floor.slice(0, 4)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:421
+msgid "Contractele se numără din {0}, primul an publicat."
+msgstr "Contracts are counted from {0}, the first year published."
+
+#. placeholder {0}: contractsCount(profile.contracts.scanned)
+#. placeholder {1}: contractsCount(first.count)
+#: src/features/procurement/lib/supplier-text.ts:134
+msgid "Dintre cele mai mari {0} din {year}, {firstName} i-a atribuit {1}."
+msgstr "Of the {0} largest in {year}, {firstName} awarded it {1}."
+
+#. placeholder {0}: contractsCount(scanned)
+#: src/features/procurement/lib/supplier-text.ts:255
+msgid "Dintre cele mai mari {0} din {year}, {together} au fost câștigate împreună cu alți câștigători, în asociere."
+msgstr "Of the {0} largest in {year}, {together} were won together with other winners, in a consortium."
+
+#. placeholder {0}: contractsCount(scanned)
+#: src/features/procurement/lib/supplier-text.ts:254
+msgid "Dintre cele mai mari {0} din {year}, unul a fost câștigat împreună cu alți câștigători, în asociere."
+msgstr "Of the {0} largest in {year}, one was won together with other winners, in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:311
+msgid "Într-o asociere, câțiva câștigători semnează împreună un singur contract. SEAP publică valoarea întregului contract, nu partea fiecăruia, așa că totalurile în lei ale firmei lasă aceste contracte deoparte."
+msgstr "In a consortium, several winners sign a single contract together. SEAP publishes the whole contract’s value, not each one’s share, so the firm’s totals in lei leave these contracts aside."
+
+#. placeholder {0}: firmsCount(contracts.partners.length)
+#: src/features/procurement/lib/supplier-text.ts:267
+msgid "Partenerii cu cod fiscal sunt {0}, fiecare într-un singur contract."
+msgstr "The partners with a fiscal code are {0}, each in a single contract."
+
+#: src/features/procurement/lib/supplier-text.ts:47
+msgid "Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură."
+msgstr "No contracts awarded through a procedure are listed for this fiscal code."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:285
+msgid "Procedura prin care a fost atribuit fiecare contract nu este servită încă."
+msgstr "The procedure each contract was awarded through is not served yet."
+
+#: src/features/procurement/lib/supplier-text.ts:258
+msgid "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
+msgstr "The only contract in {year} was won together with other winners, in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:430
+msgid "Toate contractele câștigate"
+msgstr "All contracts won"
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:430
+msgid "Toate contractele din {listYear}"
+msgstr "All contracts in {listYear}"
+
+#: src/features/procurement/lib/supplier-text.ts:259
+msgid "Toate contractele din {year} au fost câștigate împreună cu alți câștigători, în asociere."
+msgstr "All the contracts in {year} were won together with other winners, in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:461
+msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos."
+msgstr "Totals in lei are not published for this supplier yet. Its contracts are listed below."
+
+#. placeholder {0}: contractsCount(count)
+#: src/features/procurement/lib/supplier-text.ts:261
+msgid "Unul din cele {0} din {year} a fost câștigat împreună cu alți câștigători, în asociere."
+msgstr "One of the {0} in {year} was won together with other winners, in a consortium."

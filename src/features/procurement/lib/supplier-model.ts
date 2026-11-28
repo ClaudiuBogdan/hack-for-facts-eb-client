@@ -1,21 +1,24 @@
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CategoryFigure } from './home-categories'
-import type { RecentRecord, YearPoint } from './home-model'
-import type { CountyFigureRow, PartyYears, ProcedureCountRow } from './profile-model'
+import type { YearPoint } from './home-model'
+import type { CountyFigureRow, PartyYears } from './profile-model'
 import type { ProfilePeriod } from './profile-period'
+import type { ContractPicture, SupplierAwards } from './supplier-awards-model'
+
+export type { AwardPartner, ContractPicture } from './supplier-awards-model'
 
 /**
- * One firm's procurement page (`/procurement/suppliers/$cui`) as read. Two
+ * One firm's procurement page (`/procurement/suppliers/$cui`). Two
  * populations, never summed: direct purchases (clean money, without VAT,
- * comparable from 2019) and contracts won through a procedure (counted; their
- * money is provisional).
+ * comparable from 2019) and contract awards (PROC-KB0Z step 1: counted from
+ * procurement v3; their money is the money build's, per value kind).
  *
- * Contracts are counted from the record list, where a consortium member keeps
- * its row. The analysis withholds a consortium's money from each member's
- * figures (SEAP never publishes the split) and, for some firms, its rows too
- * (a foreign member's: Hydrostroy, 2 of 16). So the page reads the firm's
- * contract rows and finds, for each, the other firms on the same award.
+ * The profile is the direct purchases and the registry, read on the server.
+ * The contract awards are read in the browser only (every answer is
+ * no-store: a winner's code or name can be withdrawn), and joined to the
+ * profile in the page's view, with their state: until they are read, or
+ * when they cannot be, the page says so and never counts them as none.
  */
 
 export interface GrainFigures {
@@ -44,46 +47,6 @@ export interface ClientWeight {
   readonly first: boolean
 }
 
-/** A firm the page's firm won contracts with. */
-export interface Partner {
-  /** The partner's CUI, or its name for a firm with none (a foreign one). */
-  readonly key: string
-  readonly cui: string | null
-  readonly name: string
-  readonly contracts: number
-  /** The institutions of the contracts won together, by name. */
-  readonly buyers: readonly string[]
-}
-
-/** The period's contracts as the record list holds them, consortia included. */
-export interface ContractPicture {
-  /** The award rows, as SEAP publishes them and the explorer lists them (a contract's lots are rows of their own). */
-  readonly count: number
-  /** Rows read for the consortium scan: the largest by value, at most a hundred. */
-  readonly scanned: number
-  /** Among the rows read, the ones won together with other firms. */
-  readonly together: number
-  /** Those rows as awards (one per buyer, notice and contract number). */
-  readonly togetherContracts: number
-  /** The awards among them whose rows agree on a value. */
-  readonly togetherValued: number
-  /** Their whole value, each award once: SEAP never publishes a member's part. */
-  readonly togetherValue: number | null
-  /** Rows the scan could not tell: no buyer, day, notice or contract number, or a day fuller than one read. */
-  readonly unresolved: number
-  readonly partners: readonly Partner[]
-  /** Clients by number of contracts when every row was read (consortia included); null when the list was longer. */
-  readonly clients: ClientRanking | null
-  /** How many institutions those rows came from, when every row was read. */
-  readonly buyers: number | null
-  /** The period's largest contracts, every winner named. */
-  readonly largest: readonly RecentRecord[]
-  /** The contracts' reader categories, consortia included at their whole value, when every row was read. */
-  readonly categories: readonly CategoryFigure[] | null
-  /** The contracts by their buyer's county, consortia included, when every row was read and its buyers placed. */
-  readonly counties: readonly CountyFigureRow[] | null
-}
-
 export interface SupplierProfile {
   readonly cui: string
   /** What the page describes: the last twelve months through SEAP's cutoff, or a calendar year. */
@@ -104,68 +67,127 @@ export interface SupplierProfile {
   readonly direct: GrainFigures & { readonly clients: number | null; readonly clientsAtLeast: boolean }
   /** What the change compares with — the twelve months before, the year before; null for 2019 (legacy SEAP before it) and the year in progress. */
   readonly directPrev: GrainFigures | null
-  /** The analysis's figures for the contract awards: every row counted (for most firms), the money without consortium awards. */
-  readonly awards: GrainFigures
-  readonly contracts: ContractPicture
   readonly directYears: readonly YearPoint[]
-  /** Contract award rows per year, consortia included. */
-  readonly contractYears: readonly YearPoint[]
-  readonly partYear: number | null
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
   readonly directClients: ClientRanking
-  /** Contract clients from the analysis, for a period with too many rows to read. */
-  readonly analysisClients: ClientRanking
   readonly weights: ReadonlyMap<string, ClientWeight>
   readonly clientYears: readonly PartyYears[]
-  readonly categories: { readonly direct: readonly CategoryFigure[]; readonly contract: readonly CategoryFigure[] }
-  /** The buyers' counties: by direct-purchase money, or — for a firm with none — by contracts. */
-  readonly counties: readonly CountyFigureRow[]
-  readonly countiesRankedBy: 'value' | 'count'
-  /** What the counties count: the period's direct purchases, or — for a firm with none — its contracts. */
-  readonly countiesOf: 'direct' | 'contracts'
-  /** The contract awards by procedure, as the analysis counts them. */
-  readonly procedures: readonly ProcedureCountRow[]
-  readonly proceduresUnlisted: number
-  /** The first year with any record since 2019. */
-  readonly firstYear: number | null
+  readonly directCategories: readonly CategoryFigure[]
+  /** The direct purchases' buyers' counties. */
+  readonly directCounties: readonly CountyFigureRow[]
+  readonly directCountiesRankedBy: 'value' | 'count'
   readonly names: ReadonlyMap<string, string>
-  /**
-   * The API serves no contract rows now (legacy procurement switched off,
-   * PROC-001): the contract figures are unknown, never zero, and the page says
-   * they cannot be read. The direct purchases stand.
-   */
-  readonly contractsUnavailable: boolean
-  /** Some part could not be read (the registry, names, the matrix, the weights, the partners): served once, never kept. */
+  /** Some part could not be read (the registry, names, the matrix, the weights, the cutoff): served once, never kept. */
   readonly partial: boolean
 }
 
-/** The page's view of a profile: the registry's model, and the county the firm sits in. */
+/**
+ * The contract awards' state on the page: being read; read; none for the
+ * code (the API lists awards only for a code it shows and gates, and its
+ * refusal never says whether the code won anything); the API serving none
+ * now; or a failed read.
+ */
+export type SupplierAwardsState =
+  | { readonly status: 'pending' }
+  | { readonly status: 'ready'; readonly awards: SupplierAwards }
+  | { readonly status: 'missing' }
+  | { readonly status: 'off' }
+  | { readonly status: 'failed' }
+
+/** The page's view: the profile, the registry's model, the county the firm sits in, and the contract awards joined. */
 export interface SupplierView extends SupplierProfile {
   readonly company: CompanyProfileModel | null
   readonly county: string | null
+  readonly awardsState: SupplierAwardsState['status'] | 'before-floor'
+  /** The read awards; null until then, and for a period wholly before the floor. */
+  readonly awards: SupplierAwards | null
+  /** The first award day the API publishes, once read (`YYYY-MM-DD`). */
+  readonly awardsFloor: string | null
+  /** The awards' picture; empty (count 0) unless read — see `contractsUnavailable`. */
+  readonly contracts: ContractPicture
+  readonly contractYears: readonly YearPoint[]
+  /** The contract awards are not read (yet, or at all): their figures are unknown, never zero. */
+  readonly contractsUnavailable: boolean
+  readonly partYear: number | null
+  /** The buyers' counties: by direct-purchase money, or — for a firm with none — by its awards read. */
+  readonly counties: readonly CountyFigureRow[]
+  readonly countiesRankedBy: 'value' | 'count'
+  readonly countiesOf: 'direct' | 'contracts'
+  readonly categories: { readonly direct: readonly CategoryFigure[]; readonly contract: readonly CategoryFigure[] }
+  /** The first year with any record since 2019. */
+  readonly firstYear: number | null
 }
 
-export function supplierView(profile: SupplierProfile): SupplierView {
+export const EMPTY_PICTURE: ContractPicture = {
+  count: 0,
+  valued: 0,
+  identityReview: 0,
+  undated: 0,
+  scanned: 0,
+  complete: true,
+  together: 0,
+  partners: [],
+  clients: [],
+  buyers: 0,
+  largest: [],
+  categories: [],
+  counties: [],
+}
+
+export function supplierView(profile: SupplierProfile, state: SupplierAwardsState = { status: 'pending' }): SupplierView {
   const company = profile.registry ? buildCompanyProfileModel(profile.registry) : null
-  return { ...profile, company, county: company?.place.countyCode ?? null }
+  const awards = state.status === 'ready' && !state.awards.beforeFloor ? state.awards : null
+  const awardsState = state.status === 'ready' && state.awards.beforeFloor ? 'before-floor' : state.status
+  const contracts = awards?.picture ?? EMPTY_PICTURE
+  const contractYears = state.status === 'ready' ? state.awards.years.filter((point) => point.count !== null) : []
+  // The buyers' names the awards give, where the spine's labels have none.
+  const names = new Map(profile.names)
+  for (const client of contracts.clients) if (client.authority && !names.has(client.code)) names.set(client.code, client.label)
+  const part = profile.latest + 1
+  const directCounties = profile.directCounties
+  // A period with direct purchases is placed by them, even with no county named: never by the awards instead (PROC-001).
+  const byDirect = directCounties.length > 0 || (profile.direct.count ?? 0) > 0
+  const firstYear = [...profile.directYears, ...contractYears].filter((point) => (point.count ?? 0) > 0).reduce<number | null>((first, point) => (first === null || point.year < first ? point.year : first), null)
+  return {
+    ...profile,
+    names,
+    company,
+    county: company?.place.countyCode ?? null,
+    awardsState,
+    awards,
+    awardsFloor: state.status === 'ready' ? state.awards.window.floor : null,
+    contracts,
+    contractYears,
+    // A period wholly before the floor publishes no awards: not unknown, but not none either — said apart.
+    contractsUnavailable: awards === null,
+    partYear: profile.directYears.some((point) => point.year === part) || contractYears.some((point) => point.year === part) ? part : null,
+    counties: byDirect ? directCounties : contracts.counties,
+    countiesRankedBy: byDirect ? profile.directCountiesRankedBy : 'count',
+    countiesOf: byDirect ? 'direct' : 'contracts',
+    categories: { direct: profile.directCategories, contract: contracts.categories },
+    firstYear,
+  }
 }
 
 export function clientName(profile: Pick<SupplierProfile, 'names'>, cui: string): string {
   return profile.names.get(cui) ?? cui
 }
 
-export function hasAnyRecord(profile: Pick<SupplierProfile, 'directYears' | 'contractYears'>): boolean {
+export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contractYears'>): boolean {
   return profile.directYears.some((point) => (point.count ?? 0) > 0) || profile.contractYears.some((point) => (point.count ?? 0) > 0)
 }
 
-export function isEmptyYear(profile: SupplierProfile): boolean {
-  // Contracts that cannot be read are not none: the year is not called empty.
+export function isEmptyYear(profile: SupplierView): boolean {
+  // Contracts not read (yet, or at all) are not none: the year is not called empty.
   return (profile.direct.count ?? 0) === 0 && profile.contracts.count === 0 && !profile.contractsUnavailable
 }
 
-/** The contract clients to show: every row's when all were read, else the analysis's. */
-export function contractClients(profile: SupplierProfile): ClientRanking {
-  return profile.contracts.clients ?? profile.analysisClients
+/** The contract clients to show, by number of awards read: authorities only (a person buyer has no page). */
+export function contractClients(profile: Pick<SupplierView, 'contracts'>): ClientRanking {
+  return {
+    rankedBy: 'count',
+    rows: profile.contracts.clients.filter((client) => client.authority).map((client) => ({ cui: client.code, count: client.count, value: null, share: client.share })),
+  }
 }
 
 /** An institution's name, when one is known: a bare CUI is not a name to put in a sentence. */
@@ -173,9 +195,9 @@ export function knownClientName(profile: Pick<SupplierProfile, 'names'>, cui: st
   return profile.names.get(cui) ?? null
 }
 
-/** Whether the consortium scan covered every row: its counts are then whole, not a floor. */
-export function scanIsWhole(profile: SupplierProfile): boolean {
-  return profile.contracts.scanned >= profile.contracts.count && profile.contracts.unresolved === 0
+/** Whether every award of the period was read: the lists and the joint count are then the period's, not its largest. */
+export function scanIsWhole(profile: Pick<SupplierView, 'contracts'>): boolean {
+  return profile.contracts.complete
 }
 
 /** The clients that bought from the firm in all years but one at most, from its first year through the last complete one. */

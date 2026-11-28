@@ -17,16 +17,17 @@ import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { cn } from '@/lib/utils'
 import type { ProcurementSupplierGrain, ProcurementSupplierSearch } from '@/schemas/procurement-supplier'
-import { useProcurementSupplier, useProcurementSupplierDirect } from '../../hooks/use-procurement-supplier'
+import { useProcurementSupplier, useProcurementSupplierAwards, useProcurementSupplierDirect } from '../../hooks/use-procurement-supplier'
+import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
 import { changeText } from '../../lib/buyer-text'
-import { directPurchasesCount, moneyText } from '../../lib/home-format'
+import { directPurchasesCount } from '../../lib/home-format'
 import { sectionIndex, supplierRecordsSearch, type HomeSection } from '../../lib/home-links'
 import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
 import { buildSupplierDocumentTitle } from '../../lib/procurement-page-titles'
 import { newestYearWithRecords } from '../../lib/profile-model'
 import { RECENT, periodYear, type PeriodChoice } from '../../lib/profile-period'
 import { periodBeforeText, periodText } from '../../lib/profile-period-text'
-import { clientName, contractClients, hasAnyRecord, isEmptyYear, scanIsWhole, supplierView, type SupplierProfile, type SupplierView } from '../../lib/supplier-model'
+import { clientName, contractClients, hasAnyRecord, isEmptyYear, scanIsWhole, supplierView, type SupplierAwardsState, type SupplierProfile, type SupplierView } from '../../lib/supplier-model'
 import { HomeBand, HomeSectionNav } from '../home/home-chrome'
 import { ProfileFallbackNotice } from '../profile/profile-fallback-notice'
 import { moneyFact } from '../profile/profile-facts'
@@ -72,25 +73,29 @@ function startArrivalEffects(block: Element, delay: number) {
 }
 
 /**
- * The contracts' figure's note: how many were won with other firms (a floor
- * unless every row was scanned), or their money. The totals count a contract's
- * value only once checked, so a sum they lack is not a value SEAP lacks.
+ * The contract awards' figure's note: how many were won with other winners (a
+ * floor unless every award was read), or how many carry a value. Their money
+ * is the money build's, in the largest band, never added up here.
  */
-function contractsNote(profile: SupplierProfile): string {
-  const { contracts, awards } = profile
-  if (contracts.together > 0) return scanIsWhole(profile) ? t`${contracts.together} în asociere cu alte firme` : t`cel puțin ${contracts.together} în asociere cu alte firme`
-  if (awards.value !== null && awards.value > 0) return t`${moneyText(awards.value)}, provizoriu`
-  return t`fără valoare în totaluri`
+function contractsNote(profile: SupplierView): string {
+  const { contracts } = profile
+  if (contracts.together > 0) return scanIsWhole(profile) ? t`${contracts.together} în asociere` : t`cel puțin ${contracts.together} în asociere`
+  return t`${contracts.valued} cu valoare publicată`
 }
 
 /** Up to four figures: the period's direct sales and contracts, the institutions, the largest client's share. */
-function supplierFacts(profile: SupplierProfile): HubFact[] {
+function supplierFacts(profile: SupplierView): HubFact[] {
   const { cui, period } = profile
   const year = periodText(period)
-  const records = (grain: 'direct' | 'contract') => (label: ReactNode, className: string) => (
+  const records = (grain: 'direct') => (label: ReactNode, className: string) => (
     <Link to="/procurement/analytics" search={supplierRecordsSearch(cui, period, grain)} className={className}>
       {label}
     </Link>
+  )
+  const toLargest = (label: ReactNode, className: string) => (
+    <a href="#cele-mai-mari" className={className}>
+      {label}
+    </a>
   )
   const toClients = (label: ReactNode, className: string) => (
     <a href="#clienti" className={className}>
@@ -110,13 +115,14 @@ function supplierFacts(profile: SupplierProfile): HubFact[] {
     })
   }
   if (profile.contracts.count > 0) {
-    facts.push({ key: 'contracts', value: profile.contracts.count, digits: 0, label: t`Contracte câștigate, ${year}`, note: contractsNote(profile), link: records('contract') })
+    facts.push({ key: 'contracts', value: profile.contracts.count, digits: 0, label: t`Contracte câștigate, ${year}`, note: contractsNote(profile), link: toLargest })
   }
   const contractRanking = contractClients(profile)
   // Past the ranking's hundred the count is a floor: the head says „peste", a figure would not.
   if (profile.direct.clients && !profile.direct.clientsAtLeast) {
     facts.push({ key: 'clients', value: profile.direct.clients, digits: 0, label: t`Instituții cliente`, note: t`achiziții directe, ${year}`, link: toClients })
-  } else if (!profile.direct.clients && profile.contracts.buyers) {
+  } else if (!profile.direct.clients && profile.contracts.complete && profile.contracts.buyers > 0) {
+    // Every award read: its buyers are the period's.
     facts.push({ key: 'clients', value: profile.contracts.buyers, digits: 0, label: t`Instituții cliente`, note: t`contracte, ${year}`, link: toClients })
   }
   const top = profile.directClients.rows[0]
@@ -169,6 +175,15 @@ function ProcurementSupplierPageBody({ cui, search, initial }: { readonly cui: s
   const { choice } = initial
   const profileQuery = useProcurementSupplier(cui, choice, initial.profile)
   const directQuery = useProcurementSupplierDirect(cui, choice, initial.direct)
+  // The contract awards, read in the browser only (PROC-KB0Z step 1): the server render carries no winner.
+  const awardsQuery = useProcurementSupplierAwards(cui, choice)
+  const awardsState: SupplierAwardsState = awardsQuery.isError
+    ? { status: awardsQuery.error instanceof CaRecordsOffError ? 'off' : 'failed' }
+    : awardsQuery.data === undefined
+      ? { status: 'pending' }
+      : awardsQuery.data.kind === 'missing'
+        ? { status: 'missing' }
+        : { status: 'ready', awards: awardsQuery.data.awards }
   const read = profileQuery.data
   // The last twelve months could not be told when the profile was read: it shows the last complete year, and says so. The largest
   // purchases, read for the period asked, never fall back — they wait; once they land, the cutoff reads again, and so is the profile.
@@ -213,7 +228,7 @@ function ProcurementSupplierPageBody({ cui, search, initial }: { readonly cui: s
       <SmearFilters />
       {profile ? (
         <SupplierBody
-          view={supplierView(profile)}
+          view={supplierView(profile, awardsState)}
           choice={choice}
           busy={profileQuery.isPlaceholderData}
           direct={{ data: fellBack ? undefined : directQuery.data, isError: directQuery.isError, retry: () => void directQuery.refetch() }}
@@ -274,8 +289,9 @@ function SupplierBody({
   const empty = isEmptyYear(view)
   const hasFirm = view.company !== null
   // Each band's default follows the year: a choice equal to it stays out of the URL, and a year with one population ignores it (its toggle is hidden).
-  const whatDefault: ProcurementSupplierGrain = (view.direct.count ?? 0) === 0 && view.contracts.count > 0 ? 'contracte' : 'directe'
-  const largestDefault: ProcurementSupplierGrain = view.contracts.largest.length > 0 ? 'contracte' : 'directe'
+  // A firm with no direct purchase in the period opens on its contract awards, read or not.
+  const whatDefault: ProcurementSupplierGrain = (view.direct.count ?? 0) === 0 ? 'contracte' : 'directe'
+  const largestDefault: ProcurementSupplierGrain = view.contracts.largest.length > 0 || (view.direct.count ?? 0) === 0 ? 'contracte' : 'directe'
   const whatBoth = (view.direct.count ?? 0) > 0 && view.contracts.count > 0
   const largestBoth = view.contracts.largest.length > 0 && (view.direct.count ?? 0) > 0
   const sections: HomeSection[] = empty

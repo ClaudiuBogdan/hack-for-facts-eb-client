@@ -89,8 +89,9 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
           .find(([, data]) => data !== undefined)?.[1]
     const found = profile?.name ?? cached?.name ?? null
     const name = found && found !== params.cui ? found : null
-    // A CUI with no sale since 2019 (a buyer's, a mistyped one) is not a page for a search engine.
-    const noRecords = profile ? ![...profile.directYears, ...profile.contractYears].some((point) => (point.count ?? 0) > 0) : false
+    // A CUI with no direct purchase since 2019 (a buyer's, a mistyped one) is not a page for a search engine. The contract
+    // awards are read in the browser only (PROC-KB0Z step 1), so the server cannot tell a firm with awards alone: it stays out too.
+    const noRecords = profile ? !profile.directYears.some((point) => (point.count ?? 0) > 0) : false
     const title = buildSupplierDocumentTitle(translator, { cui: params.cui, supplierName: name })
     const description = name
       ? translator._(msg`${name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP.`)

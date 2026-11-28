@@ -184,27 +184,35 @@ export function PendingRows({
 /**
  * The reader's categories. Not links: a category gathers several CPV codes,
  * and the explorer filters by one, so any list it opened would count a
- * different population than the row.
+ * different population than the row. `byCount` ranks and measures them by
+ * their records, for a population whose money is not added up (a supplier's
+ * contract awards: PROC-KB0Z step 1).
  */
-export function CategoryRows({ rows, grain, className }: { readonly rows: readonly CategoryFigure[]; readonly grain: HomeGrain; readonly className?: string }) {
+export function CategoryRows({ rows, grain, byCount = false, className }: { readonly rows: readonly CategoryFigure[]; readonly grain: HomeGrain; readonly byCount?: boolean; readonly className?: string }) {
   const { i18n } = useLingui()
-  const top = Math.max(...rows.map((row) => row.value ?? 0), 1)
+  const top = Math.max(...rows.map((row) => (byCount ? row.count : (row.value ?? 0))), 1)
+  const records = rows.reduce((sum, row) => sum + row.count, 0)
   return (
     <ol className={cn(LIST, className)}>
-      {rows.map((row) => (
-        <li key={row.category.key} className={cn(ROW, 'py-2.5')}>
-          <span className="min-w-0">
-            <span className="block text-sm leading-snug text-foreground">{i18n._(row.category.label)}</span>
-            <Bar fraction={fractionOf(row.value, top)} />
-            <MonoLabel className="mt-1 block tabular-nums text-muted-foreground">
-              {row.share !== null ? `${percentText(row.share)} · ` : ''}
-              {unitCount(grain, row.count)}
-            </MonoLabel>
-          </span>
-          {/* No published money is unknown, never 0 lei. */}
-          <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{row.value !== null ? moneyText(row.value) : '—'}</span>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const share = byCount ? (records > 0 ? row.count / records : null) : row.share
+        return (
+          <li key={row.category.key} className={cn(ROW, 'py-2.5')}>
+            <span className="min-w-0">
+              <span className="block text-sm leading-snug text-foreground">{i18n._(row.category.label)}</span>
+              <Bar fraction={byCount ? row.count / top : fractionOf(row.value, top)} />
+              <MonoLabel className="mt-1 block tabular-nums text-muted-foreground">
+                {share !== null ? `${percentText(share)}${byCount ? '' : ' · '}` : ''}
+                {byCount ? '' : unitCount(grain, row.count)}
+              </MonoLabel>
+            </span>
+            {/* No published money is unknown, never 0 lei. */}
+            <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">
+              {byCount ? unitCount(grain, row.count) : row.value !== null ? moneyText(row.value) : '—'}
+            </span>
+          </li>
+        )
+      })}
     </ol>
   )
 }

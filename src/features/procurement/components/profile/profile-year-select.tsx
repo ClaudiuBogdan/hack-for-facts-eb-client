@@ -22,8 +22,8 @@ export interface RecentOption {
 }
 
 function yearFigures(points: ProfileYearPoints, year: number): string | null {
-  const direct = points.direct.find((point) => point.year === year)?.value ?? null
-  return periodFiguresText(direct, points.contracts.find((point) => point.year === year)?.count ?? 0)
+  const direct = points.direct.find((point) => point.year === year)
+  return periodFiguresText(direct?.value ?? null, points.contracts.find((point) => point.year === year)?.count ?? 0, direct?.count ?? 0)
 }
 
 /**
