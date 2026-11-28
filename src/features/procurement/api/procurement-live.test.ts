@@ -157,18 +157,25 @@ describe('live procurement adapter', () => {
     }
   })
 
-  it('names ranking rows through the identity spine', async () => {
-    answerByOperation({
-      suppliers: [{ cui: '222', canonicalName: 'Furnizor Exemplu SRL', status: 'named' }],
+  it('names a contract supplier by its bucket alone, never through the identity spine (owner, 28 November 2026)', async () => {
+    answerByOperation({ suppliers: [{ cui: '222', canonicalName: 'SPINE NAME', status: 'named' }] })
+    const answered = graphqlQueryMock.getMockImplementation()
+    graphqlQueryMock.mockImplementation(async (query, variables, options) => {
+      if ((options as { operationName?: string } | undefined)?.operationName !== 'ProcurementAggregates') return answered?.(query, variables, options)
+      const response = aggregateResponse()
+      return {
+        ...response,
+        suppliers: response.suppliers.map((block) => ({ ...block, buckets: (block.buckets ?? []).map((bucket) => ({ ...bucket, displayKind: 'company', displayName: 'Furnizor Exemplu SRL' })) })),
+      }
     })
 
     const slice = await fetchAuthorityProcurementSliceLive('111')
 
-    expect(slice.analysisByGrain.contract.topSuppliers[0]?.supplier?.name).toBe('Furnizor Exemplu SRL')
-    // Through the identity spine: a role registry cannot name a party that is a state company.
-    const names = callsOf('ProcurementPartyNames').map((call) => String(call[0]))
-    expect(names.some((query) => query.includes('suppliers: organizationLabels'))).toBe(true)
-    for (const query of names) {
+    expect(slice.analysisByGrain.contract.topSuppliers[0]?.supplier).toMatchObject({ cui: '222', name: 'Furnizor Exemplu SRL', linked: true })
+    const supplierCuis = callsOf('ProcurementPartyNames').flatMap((call) => (call[1] as { supplierCuis?: readonly string[] }).supplierCuis ?? [])
+    expect(supplierCuis).toEqual([])
+    // The institutions are still named through the identity spine: a role registry cannot name a party that is a state company.
+    for (const query of callsOf('ProcurementPartyNames').map((call) => String(call[0]))) {
       expect(query).not.toContain('entity(cui:')
       expect(query).not.toContain('company(cui:')
     }
@@ -240,7 +247,7 @@ describe('live procurement reference caches', () => {
     expect(callsOf('ProcurementCpvDivisions')).toHaveLength(2)
   })
 
-  it('never looks a direct-purchase supplier’s name up: its bucket carries the gated name (DA-009); a contract supplier’s stays kept', async () => {
+  it('never looks a supplier’s name up, on either grain: its bucket carries the gated name (DA-009; owner, 28 November 2026)', async () => {
     const withDaCompany = () => {
       const response = aggregateResponse()
       return {
@@ -269,8 +276,8 @@ describe('live procurement reference caches', () => {
     await fetchAuthorityProcurementSliceLive('111')
     await fetchAuthorityProcurementSliceLive('111')
     expect(asked().filter((cui) => cui === '333')).toHaveLength(0)
-    // A contract supplier's name is kept as before.
-    expect(asked().filter((cui) => cui === '222')).toHaveLength(1)
+    // Nor a contract supplier's (owner, 28 November 2026).
+    expect(asked().filter((cui) => cui === '222')).toHaveLength(0)
   })
 
   it('holds at most 5 000 parties’ names: past it, the oldest go', async () => {

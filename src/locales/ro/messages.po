@@ -15955,10 +15955,6 @@ msgstr "Contractele de sine stătătoare din anunțurile de atribuire, fără ac
 #~ msgid "Contractele din anunțurile de atribuire. Numărăm rânduri: o asociere are un rând pe firmă. Banii sunt provizorii."
 #~ msgstr "Contractele din anunțurile de atribuire. Numărăm rânduri: o asociere are un rând pe firmă. Banii sunt provizorii."
 
-#: src/features/private-companies/components/profile/company-money-band.tsx:331
-msgid "Contractele firmei din {from} →"
-msgstr "Contractele firmei din {from} →"
-
 #: src/features/procurement/components/procedure/procedure-block.tsx:615
 msgid "Contractele subsecvente"
 msgstr "Contractele subsecvente"
@@ -55880,6 +55876,23 @@ msgstr "cheltuieli raportate de Ministerul Finanțelor pentru planul SAFE"
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "Lista națională a contractelor atribuite vine în curând."
+
+#: src/features/procurement/lib/withheld-party.ts:220
+msgid "Contracte în asociere, neatribuite unei firme"
+msgstr "Contracte în asociere, neatribuite unei firme"
+
+#: src/features/procurement/lib/withheld-party.ts:219
+msgid "Furnizori nenumiți"
+msgstr "Furnizori nenumiți"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:205
+msgid "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
+msgstr "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
+
+#. placeholder {0}: contractsCount(rest.count)
+#: src/features/procurement/components/buyer/buyer-rows.tsx:56
+msgid "Alte firme, împreună: {0}."
+msgstr "Alte firme, împreună: {0}."
 
 #. placeholder {0}: countyName(judet ?? '')
 #: src/features/elections/analytics/components/mandate-view.tsx:54

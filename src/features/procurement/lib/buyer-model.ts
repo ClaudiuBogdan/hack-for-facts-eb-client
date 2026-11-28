@@ -57,6 +57,8 @@ export interface SupplierRanking {
   /** What the server actually ranked by — value only where the spend gate allowed it. */
   readonly rankedBy: 'value' | 'count'
   readonly rows: readonly SupplierFigure[]
+  /** The records of every firm past the ranked ones (the API's `other` bucket), when any: said under the list, so its shares add up. */
+  readonly rest?: { readonly count: number; readonly value: number | null } | null
 }
 
 export interface CountyShare {
@@ -240,11 +242,6 @@ export function steadySellers(rows: readonly SupplierYears[], through: number): 
   const span = through - DIRECT_COMPARABLE_FROM + 1
   if (span < 3) return []
   return rows.filter((row) => row.years.filter((point) => point.year <= through && point.value !== null && point.value > 0).length >= span - 1)
-}
-
-/** A contract supplier's name, or its CUI when the identity spine cannot name it. */
-export function supplierName(profile: Pick<BuyerProfile, 'names'>, cui: string): string {
-  return profile.names.get(cui) ?? cui
 }
 
 /** A year-by-year seller's label: only as its bucket was shown (`daNames`, DA-009); its code, said as missing from the registry, without one. */
