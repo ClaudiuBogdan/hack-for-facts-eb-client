@@ -1,6 +1,6 @@
 # PROC-002: Hide the analytics page's firm-place filter, which the API refuses
 
-**Status:** open (2026-11-28). **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client
+**Status:** fix on branch, awaiting review and push (2026-11-28). **Type:** defect. **Priority:** P2, before the public switch. **Owner:** procurement-da-client
 (root, 28 November 2026: PROC-KB0Z's next small step after step 1). **Related:** PROC-KB0Z (scrapper), TEST-001.
 
 ## Problem
@@ -49,3 +49,11 @@ with the note. The served capability flag comes after the launch.
 
 Closed when, on Chronos dev, the analytics page offers no firm-place filter and sends no `supplierRegion`, `supplierCounty` or
 `supplierSiruta` read.
+
+## Log
+
+- 2026-11-28 · opened · found in the TEST-001 recording of the place-search test.
+- 2026-11-28 · fixed on branch `fix/proc-002-003-20261128` (with PROC-003) · "Locul firmei" is hidden on every tab, with its
+  one-line reason. An address carrying `localitate_firma` (or its county or region) drops it and says so. The place-search
+  integration test asserts the absence. Its five recorded refusals (`tests/fixtures/procurement-analytics-flow`) are removed.
+

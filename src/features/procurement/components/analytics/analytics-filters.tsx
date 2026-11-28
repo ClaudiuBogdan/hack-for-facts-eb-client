@@ -11,9 +11,9 @@ import { MIN_QUERY_CHARS, useSearchResults } from '@/features/landing/hooks/use-
 import { procurementHrefOf } from '@/features/procurement/lib/home-links'
 import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
-import { AXES, cpvKey, cpvPath, FIRST_MONTH, POPULATIONS, withCategory, repaired, withFilter, withoutFilter, withTitle, type PopulationId, type Query } from '../../lib/analytics-model'
+import { cpvKey, cpvPath, FIRST_MONTH, POPULATIONS, takesFilter, withCategory, repaired, withFilter, withoutFilter, withTitle, type PopulationId, type Query } from '../../lib/analytics-model'
 import { CPV_SEARCH_MIN, useCpvSearch, useNames, type Answer } from '../../hooks/use-procurement-analytics'
-import { countText, cpvLabel, headlineParts, keyLabel, recordsTab, buyerFilterLabel, supplierFilterLabel, type Namer } from '../../lib/analytics-text'
+import { countText, cpvLabel, firmPlaceWithheldText, headlineParts, keyLabel, recordsTab, refusedForContractsText, buyerFilterLabel, supplierFilterLabel, type Namer } from '../../lib/analytics-text'
 import { SHOW_MORE_CLASS } from '../home/home-chrome'
 import { MonthField } from './analytics-month-field'
 import { PlaceField } from './analytics-place-field'
@@ -422,6 +422,7 @@ export function FilterPanel({
   namer,
   phone,
   onChange,
+  onSwitch,
   className,
 }: {
   readonly query: Query
@@ -430,6 +431,8 @@ export function FilterPanel({
   /** In a phone's bottom sheet: a search focused moves to the top, above the keyboard. */
   readonly phone: boolean
   readonly onChange: (query: Query) => void
+  /** A move to another population: the filters it cannot take stay in the address, said unread (PROC-003). */
+  readonly onSwitch?: (query: Query) => void
   readonly className?: string
 }) {
   const contract = POPULATIONS[query.tip].grain === 'contract'
@@ -454,7 +457,7 @@ export function FilterPanel({
         <IndicatorToggle<PopulationId>
           label={t`Ce înregistrări`}
           value={query.tip}
-          onChange={(tip) => onChange(repaired({ ...query, tip, masura: POPULATIONS[tip].defaultMeasure }))}
+          onChange={(tip) => (onSwitch ?? onChange)(repaired({ ...query, tip, masura: POPULATIONS[tip].defaultMeasure }))}
           options={(['directe', 'contracte', 'acorduri'] as const).map((key) => ({ key, label: recordsTab(key) }))}
           // The toggle's own `sm:flex` leaves a fourth, empty cell at the sheet's width; three tight columns hold the three words, at the sheet's tap height.
           className="grid w-full grid-cols-3 sm:grid [&>button]:min-h-11 [&>button]:px-1 sm:[&>button]:min-h-10"
@@ -463,21 +466,23 @@ export function FilterPanel({
       <Group title={t`Perioada`}>
         <PeriodRows query={query} answer={answer} onChange={onChange} />
       </Group>
+      {/* Fields the API refuses for this population now (PROC-003): not offered, and said why, once. */}
+      {contract ? <p className="text-xs leading-relaxed text-muted-foreground">{refusedForContractsText()}</p> : null}
       <Group title={t`Cine cumpără`}>
         <OrgField axis="cumparator" label={t`Instituția`} query={query} namer={namer} onChange={onChange} />
-        <PlaceField axis="loc" query={query} onChange={onChange} />
+        {takesFilter(query.tip, 'loc') ? <PlaceField axis="loc" query={query} onChange={onChange} /> : null}
       </Group>
       <Group title={t`Cine vinde`}>
         <OrgField axis="furnizor" label={t`Firma`} query={query} namer={namer} onChange={onChange} />
-        {/* No firm's place for direct purchases (D6: a place can name a person). */}
-        {AXES.loc_firma.populations.includes(query.tip) ? <PlaceField axis="loc_firma" query={query} onChange={onChange} /> : null}
+        {/* No firm's place on any tab (PROC-002): no source the API serves gives one. */}
+        {takesFilter(query.tip, 'loc_firma') ? <PlaceField axis="loc_firma" query={query} onChange={onChange} /> : <p className="text-xs leading-relaxed text-muted-foreground">{firmPlaceWithheldText()}</p>}
       </Group>
       <Group title={t`Ce cumpără`}>
         <CpvField query={query} namer={namer} onChange={onChange} />
-        {contract ? <ProcedureField query={query} namer={namer} onChange={onChange} /> : null}
-        {/* No title search for direct purchases: their titles are withheld until reviewed (D6). */}
-        {query.tip !== 'directe' ? <TitleField query={query} onChange={onChange} /> : null}
-        <ValueField query={query} namer={namer} onChange={onChange} />
+        {takesFilter(query.tip, 'procedura') ? <ProcedureField query={query} namer={namer} onChange={onChange} /> : null}
+        {/* No title search for direct purchases (their titles are withheld, D6), nor where the API refuses one (PROC-003). */}
+        {takesFilter(query.tip, 'titlu') ? <TitleField query={query} onChange={onChange} /> : null}
+        {takesFilter(query.tip, 'valoare') ? <ValueField query={query} namer={namer} onChange={onChange} /> : null}
       </Group>
     </div>
   )
@@ -501,6 +506,7 @@ export function FilterSheet({
   answer,
   namer,
   onChange,
+  onSwitch,
   open,
   onOpenChange,
 }: {
@@ -508,6 +514,7 @@ export function FilterSheet({
   readonly answer: Answer
   readonly namer: Namer
   readonly onChange: (query: Query) => void
+  readonly onSwitch?: (query: Query) => void
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
 }) {
@@ -529,7 +536,7 @@ export function FilterSheet({
           {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <FilterPanel query={query} answer={answer} namer={namer} phone={phone} onChange={onChange} />
+          <FilterPanel query={query} answer={answer} namer={namer} phone={phone} onChange={onChange} onSwitch={onSwitch} />
         </div>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
           <button type="button" onClick={() => onChange(cleared(query))} disabled={count === 0} className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}>

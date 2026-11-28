@@ -4,7 +4,7 @@ import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { createServerMemo } from '@/lib/ssr/server-memo'
 import type { AnalyticsSeed } from '../hooks/use-procurement-analytics'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
-import { analyticsSearchOf, cpvKey, dropsFilters, POPULATION_ORDER, queryOf, recordsViewOf, recordsViewSearch, repaired, urlSearchOf, withPopulation } from '../lib/analytics-model'
+import { analyticsSearchOf, cpvKey, POPULATION_ORDER, populationQuestion, queryOf, recordsViewOf, recordsViewSearch, repaired, urlSearchOf } from '../lib/analytics-model'
 import { homeYear } from '../lib/home-model'
 import {
   isStaleBuild,
@@ -100,8 +100,11 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
     const answer: PlannedRead<unknown>[] = [plan.figures, plan.concentration, plan.ranking, plan.series, plan.years].filter((read) => read.enabled)
     const records = query.dupa.axis === 'inregistrari' ? planRecords(query, cutoff.value, view.sort, view.page) : null
     // The other populations' figures, for the counts on their tabs (and their answer, should a tab be clicked): a failure there is the browser's to read.
-    const others = POPULATION_ORDER.filter((tip) => tip !== query.tip && !dropsFilters(query, tip))
-      .map((tip) => planAnswer(withPopulation(query, tip), cutoff.value, { topN: 25, years: false }).figures)
+    // Each the question a click on its tab lands on, as the browser counts it (PROC-003).
+    const others = POPULATION_ORDER.filter((tip) => tip !== query.tip)
+      .map((tip) => populationQuestion(strings, tip))
+      .filter(({ drops }) => !drops)
+      .map((other) => planAnswer(other.query, cutoff.value, { topN: 25, years: false }).figures)
       .filter((read) => read.enabled)
     // Not waited for with the answer: a slow count must not spend the names' budget.
     const counting = Promise.allSettled(others.map((read) => seeded(read)))

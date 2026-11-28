@@ -56099,6 +56099,18 @@ msgstr "Suppliers not named"
 msgid "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
 msgstr "The firms that won the awarded contracts are not available yet."
 
+#: src/features/procurement/lib/analytics-text.ts:398
+msgid "Locul firmei nu se poate alege: sursele servite nu îl dau."
+msgstr "The firm’s place cannot be chosen: the sources served do not give it."
+
+#: src/features/procurement/lib/analytics-text.ts:403
+msgid "Numărul nu se arată: aici nu se pot aplica toate filtrele întrebării."
+msgstr "The number is not shown: not all of the question’s filters can be applied here."
+
+#: src/features/procurement/lib/analytics-text.ts:393
+msgid "Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea: sursa nu le servește deocamdată."
+msgstr "For contracts, the institution’s place, the procedure, title words and the value cannot be chosen yet: the source does not serve them for now."
+
 #. placeholder {0}: contractsCount(rest.count)
 #: src/features/procurement/components/buyer/buyer-rows.tsx:56
 msgid "Alte firme, împreună: {0}."

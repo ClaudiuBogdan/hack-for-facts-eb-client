@@ -30,13 +30,13 @@ function useExpanded(query: Query): readonly [boolean, (expanded: boolean) => vo
  * writes the address: a question is a link.
  */
 export function ProcurementAnalyticsPage() {
-  const [query, move, strings] = useAnalyticsQuery()
+  const [query, move, strings, switchTo] = useAnalyticsQuery()
   const [recordsView, moveRecords] = useRecordsView(query, strings)
   const [expanded, setExpanded] = useExpanded(query)
   const [filters, setFilters] = useState(false)
   const answer = useAnswer(query, { topN: expanded ? 100 : 25, years: true })
   const namer = useNamer(query, answer)
-  const counts = usePopulationCounts(query)
+  const counts = usePopulationCounts(strings)
   // The browser tab says the question, as the route's head would with every name read: its own title stays on a client navigation.
   const { i18n } = useLingui()
   useClientDocumentTitle(documentTitleOf(i18n, strings, query, namer))
@@ -44,7 +44,7 @@ export function ProcurementAnalyticsPage() {
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.
     <div className="relative w-full overflow-x-clip bg-background">
       <AnalyticsHead query={query} answer={answer} namer={namer} onChange={move} onFilters={() => setFilters(true)} />
-      <PopulationNav query={query} namer={namer} counts={counts} onChange={move} />
+      <PopulationNav query={query} namer={namer} counts={counts} onChange={switchTo} />
       <AnalyticsFigures query={query} answer={answer} />
       <section className="border-b" aria-label={t`Răspunsul`}>
         <RuledFrame className="py-12 sm:py-16">
@@ -62,7 +62,7 @@ export function ProcurementAnalyticsPage() {
       <RuledFrame className="py-8">
         <SourceLine query={query} answer={answer} />
       </RuledFrame>
-      <FilterSheet query={query} answer={answer} namer={namer} onChange={move} open={filters} onOpenChange={setFilters} />
+      <FilterSheet query={query} answer={answer} namer={namer} onChange={move} onSwitch={switchTo} open={filters} onOpenChange={setFilters} />
     </div>
   )
 }

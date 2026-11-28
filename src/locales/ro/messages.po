@@ -56104,6 +56104,18 @@ msgstr "Furnizori nenumiți"
 msgid "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
 msgstr "Firmele care au câștigat contractele atribuite nu sunt disponibile încă."
 
+#: src/features/procurement/lib/analytics-text.ts:398
+msgid "Locul firmei nu se poate alege: sursele servite nu îl dau."
+msgstr "Locul firmei nu se poate alege: sursele servite nu îl dau."
+
+#: src/features/procurement/lib/analytics-text.ts:403
+msgid "Numărul nu se arată: aici nu se pot aplica toate filtrele întrebării."
+msgstr "Numărul nu se arată: aici nu se pot aplica toate filtrele întrebării."
+
+#: src/features/procurement/lib/analytics-text.ts:393
+msgid "Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea: sursa nu le servește deocamdată."
+msgstr "Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea: sursa nu le servește deocamdată."
+
 #. placeholder {0}: contractsCount(rest.count)
 #: src/features/procurement/components/buyer/buyer-rows.tsx:56
 msgid "Alte firme, împreună: {0}."

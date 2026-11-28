@@ -18,7 +18,7 @@ import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analy
 import { AddFilter, PeriodMenu, QuestionsMenu } from './analytics-controls'
 import { NotesMarker, ShareIcon } from './analytics-answer'
 import { FiltersButton } from './analytics-filters'
-import { cpvLabel, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
+import { cpvLabel, droppedCountText, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
 import { figuresOf, filterChipLabel, type Figure } from './analytics-view'
 
 /**
@@ -242,6 +242,12 @@ function TabCount({ tip, count }: { readonly tip: PopulationId; readonly count: 
     <span className="flex h-4 items-center text-xs tabular-nums text-muted-foreground" title={count.value != null ? [months, note].filter(Boolean).join(' · ') : undefined}>
       {count.value === undefined ? (
         <Bone className="w-12" />
+      ) : count.drops ? (
+        // A count that would answer a wider question is not drawn: a dash, and why (PROC-003).
+        <span title={droppedCountText()}>
+          <span aria-hidden="true">—</span>
+          <span className="sr-only">{droppedCountText()}</span>
+        </span>
       ) : count.value !== null ? (
         <>
           {countText(count.value)}
