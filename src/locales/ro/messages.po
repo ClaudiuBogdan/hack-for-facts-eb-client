@@ -56315,3 +56315,7 @@ msgstr "Mandatele pentru Parlamentul European se repartizează la nivel naționa
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
 msgstr "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
+msgstr "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."

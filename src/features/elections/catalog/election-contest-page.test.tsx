@@ -205,6 +205,16 @@ describe('a contest’s page', () => {
     expect(screen.queryByText(/540 voturi/u)).not.toBeInTheDocument()
   })
 
+  it('explains an election-day list total and keeps the published counts visible', () => {
+    renderContest({ initialContest: CONTEST, initialEvent: EVENT, initialResult: result({
+      participation: null,
+      turnout: [turnout('registered', '63246', {issues: ['PROTOCOL_LIST_TOTAL']}), turnout('voted', '21770')],
+    }) })
+    expect(factOf('Înscriși pe liste')).toHaveTextContent('63,246')
+    expect(factOf('Au votat')).toHaveTextContent('21,770')
+    expect(factOf('Prezență')).toHaveTextContent('Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare.')
+  })
+
   it('names the measures on each side when the national figures disagree on the diaspora', async () => {
     const mixed = result({
       participation: null,

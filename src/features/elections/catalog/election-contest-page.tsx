@@ -346,15 +346,19 @@ function TurnoutFacts({ result, referendum }: { readonly result: ElectionResult;
     [voted, valid, invalid].every(row => row.finality === 'final' && row.geographicCompleteness === 'complete' && row.status !== 'SUSPECT' && row.includesDiaspora === voted.includesDiaspora)
     ? BigInt(voted.value) - BigInt(valid.value) - BigInt(invalid.value)
     : 0n
+  const registered = turnoutOf(result, 'registered')
+  const missingParticipation = registered?.issues.includes('PROTOCOL_LIST_TOTAL')
+    ? <Trans>Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării.</Trans>
+    : registered?.includesDiaspora === false && voted?.includesDiaspora === true
+      ? <Trans>Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.</Trans>
+      : <Trans>Nu se calculează din aceste cifre</Trans>
   const facts: readonly ElectionsFact[] = [
     { label: <Trans>Înscriși pe liste</Trans>, value: figure('registered'), missing },
     { label: <Trans>Au votat</Trans>, value: figure('voted'), missing },
     {
       label: <Trans>Prezență</Trans>,
       value: result.participation ? <span className="tabular-nums">{formatPercent(i18n.locale, result.participation.percent)} ({formatCount(i18n.locale, result.participation.numerator)} / {formatCount(i18n.locale, result.participation.denominator)})</span> : null,
-      missing: turnoutOf(result, 'registered')?.includesDiaspora === false && voted?.includesDiaspora === true
-        ? <Trans>Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.</Trans>
-        : <Trans>Nu se calculează din aceste cifre</Trans>,
+      missing: missingParticipation,
     },
     { label: <Trans>Voturi valabile</Trans>, value: figure('valid'), missing },
     { label: <Trans>Voturi nule</Trans>, value: figure('invalid'), missing },

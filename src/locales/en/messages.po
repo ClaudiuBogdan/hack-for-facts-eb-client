@@ -56310,3 +56310,7 @@ msgstr "European Parliament seats are allocated nationally."
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
 msgstr "The register covers domestic electoral rolls. Attendance also includes people who voted abroad."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
+msgstr "The form totals several lists, including a field for supplementary registrations. That total alone does not establish the pre-election electorate."
