@@ -182,8 +182,9 @@ async function loadPartyNames(
     for (const block of blocks) {
       for (const bucket of block.buckets ?? []) {
         if (bucket.key === null || isNaturalPersonKey(bucket.key)) continue
-        // DA-009: a direct-purchase supplier is never looked up — a company's bucket carries the API's gated name.
-        if (dimension === 'supplier' && block.grain === 'direct_acquisition') continue
+        // DA-009, and for contract awards too (owner, 28 November 2026): no supplier is looked up — a company's bucket
+        // carries the API's gated name.
+        if (dimension === 'supplier') continue
         const cacheKey = `${dimension}:${bucket.key}`
         const kept = cachedPartyName(cacheKey, now)
         if (kept === undefined) {

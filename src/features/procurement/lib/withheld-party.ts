@@ -172,3 +172,62 @@ export function daCompanyBucketName(bucket: { readonly key: string | null; reado
 export function unnamedSupplierLabel(key: string | null): string {
   return isNaturalPersonKey(key) ? naturalPersonsLabel() : t`Furnizor nenumit`
 }
+
+// ─────────────────────────────────────────────── contract-award suppliers ──
+
+/**
+ * Contract-award supplier buckets (procurement-da-api, slice (b) of the
+ * contract grain, 28 November 2026; owner, the same day: named only by the
+ * API's privacy rule, never by the organization registry). A firm's bucket is
+ * served as a direct purchase's is (`company`, `person_masked`, `code_only`
+ * with its code and the names view's name) and holds only the awards it won
+ * alone. Two reserved buckets group the rest, each ranked like any other and
+ * shown as a plain row — never linked, never hidden:
+ * - `withheld`: every supplier the API does not name (D6, or no public id in
+ *   the money build);
+ * - `joint`: every award won by two or more firms together, not attributed.
+ */
+export const CA_WITHHELD_SUPPLIERS_KEY = 'withheld'
+export const CA_JOINT_AWARDS_KEY = 'joint'
+
+export type SupplierGrain = 'direct' | 'contract'
+
+type SupplierBucket = { readonly key: string | null; readonly displayKind?: string | null; readonly displayName?: string | null }
+
+/** A contract-award bucket's reserved group, by its key or its kind; null for a firm's own bucket. */
+export function caReservedSupplierBucket(bucket: SupplierBucket): 'withheld' | 'joint' | null {
+  if (bucket.key === CA_WITHHELD_SUPPLIERS_KEY || bucket.displayKind === 'withheld') return 'withheld'
+  if (bucket.key === CA_JOINT_AWARDS_KEY || bucket.displayKind === 'joint') return 'joint'
+  return null
+}
+
+/** Whether a supplier bucket is shown by its own name and code (a reserved group or a withheld supplier is not). */
+export function isShownSupplierBucket(grain: SupplierGrain, bucket: SupplierBucket): boolean {
+  if (grain === 'contract' && caReservedSupplierBucket(bucket) !== null) return false
+  return isShownDaSupplierBucket(bucket)
+}
+
+/** Whether a supplier bucket's row links to the firm's pages: a company the API names, on either grain (PROC-KR9T). */
+export function isLinkedSupplierBucket(grain: SupplierGrain, bucket: SupplierBucket): boolean {
+  if (grain === 'contract' && caReservedSupplierBucket(bucket) !== null) return false
+  return isLinkedDaSupplierBucket(bucket)
+}
+
+/** A supplier bucket's label, from the API's bucket alone: a reserved group by what it holds; any other as `daSupplierBucketName`. */
+export function supplierBucketName(grain: SupplierGrain, bucket: SupplierBucket): string {
+  const reserved = grain === 'contract' ? caReservedSupplierBucket(bucket) : null
+  if (reserved === 'withheld') return t`Furnizori nenumiți`
+  if (reserved === 'joint') return t`Contracte în asociere, neatribuite unei firme`
+  return daSupplierBucketName(bucket)
+}
+
+/**
+ * A supplier bucket as the page may keep it (`scrubDaSupplierBucket`): on the
+ * contract grain a reserved group keeps its key, with no name.
+ */
+export function scrubSupplierBucket(grain: SupplierGrain) {
+  return <B extends SupplierBucket>(bucket: B, index: number): B => {
+    if (grain === 'contract' && caReservedSupplierBucket(bucket) !== null) return bucket.displayName == null ? bucket : ({ ...bucket, displayName: null } as B)
+    return scrubDaSupplierBucket(bucket, index)
+  }
+}

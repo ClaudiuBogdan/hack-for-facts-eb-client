@@ -8,7 +8,7 @@ import type { CategoryFigure } from '../../lib/home-categories'
 import { countText, dayText, firmsCount, moneyText, percentText, unitCount } from '../../lib/home-format'
 import type { HomeGrain, RankedRow, Ranking, RecentRecord } from '../../lib/home-model'
 import { Bone } from './home-chrome'
-import { isLinkedDaSupplierBucket, isShownDaSupplierBucket, unnamedSupplierLabel } from '../../lib/withheld-party'
+import { caReservedSupplierBucket, isLinkedSupplierBucket, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
 
 /**
  * The front door's rows. A row keeps its name on the left with what it
@@ -69,21 +69,26 @@ export function PartyRows({
   readonly plain?: boolean
   readonly className?: string
 }) {
-  const rows = ranking.rows.slice(0, limit)
+  // A contract award's reserved groups (`withheld`, `joint`) are never cut by the limit: shown, at their own rank (owner, 28 November 2026).
+  const reserved = (row: RankedRow) => kind === 'supplier' && grain === 'contract' && caReservedSupplierBucket({ key: row.key, displayKind: row.displayKind }) !== null
+  const listed = ranking.rows.flatMap((row, rank) => (rank < limit || reserved(row) ? [{ row, rank }] : []))
   const measure = (row: RankedRow) => (ranking.rankedBy === 'value' ? row.value : row.count)
-  const top = Math.max(...rows.map((row) => measure(row) ?? 0), 1)
+  const top = Math.max(...listed.map(({ row }) => measure(row) ?? 0), 1)
   return (
     <ol className={cn(LIST, className)}>
-      {rows.map((row, index) => {
-        // D6: a direct-purchase supplier the API withholds — the group, or one — is never named or linked.
-        const withheld = kind === 'supplier' && grain === 'direct' && !isShownDaSupplierBucket({ key: row.key, displayKind: row.displayKind })
-        const label = withheld ? unnamedSupplierLabel(row.key) : row.label
+      {listed.map(({ row, rank: index }) => {
+        // D6, on both grains: a supplier the API withholds — a group, or one — is never named or linked; a contract award's
+        // reserved groups (`withheld`, `joint`) are plain rows said by what they hold (owner, 28 November 2026).
+        const bucket = { key: row.key, displayKind: row.displayKind, displayName: row.displayName }
+        const withheld = kind === 'supplier' && !isShownSupplierBucket(grain, bucket)
+        const label = withheld ? supplierBucketName(grain, bucket) : row.label
         // Root, 24 November 2026 (PROC-KR9T): a masked or code-only supplier is shown, never linked — its pages name a sole trader in full.
-        const unlinked = withheld || (kind === 'supplier' && grain === 'direct' && !isLinkedDaSupplierBucket({ key: row.key, displayKind: row.displayKind, displayName: row.displayName }))
+        const unlinked = kind === 'supplier' && !isLinkedSupplierBucket(grain, bucket)
         const body = (
           <>
             <span className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">
-              <MonoLabel className="pt-0.5 tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</MonoLabel>
+              {/* A reserved group ranks no firm: no number. */}
+              <MonoLabel className="pt-0.5 tabular-nums text-muted-foreground">{reserved(row) ? '' : String(index + 1).padStart(2, '0')}</MonoLabel>
               <span className="min-w-0">
                 <span className="block truncate text-sm text-foreground">{label}</span>
                 <Bar fraction={fractionOf(measure(row), top)} />

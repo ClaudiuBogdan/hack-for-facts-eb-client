@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buyerName, isEmptyYear, perResident, steadySellers, supplierName, tidyAddress } from './buyer-model'
+import { buyerName, isEmptyYear, perResident, steadySellers, tidyAddress } from './buyer-model'
 import { buyerProfile } from './buyer.fixture'
 
 describe('buyerName', () => {
@@ -49,11 +49,5 @@ describe('the profile helpers', () => {
   it('finds the firms that sold in all years but one at most', () => {
     const profile = buyerProfile()
     expect(steadySellers(profile.supplierYears, 2025).map((row) => row.cui)).toEqual(['9813902'])
-  })
-
-  it('names a supplier, or shows its CUI when the spine cannot', () => {
-    const profile = buyerProfile()
-    expect(supplierName(profile, '30153499')).toBe('Upper Level SRL')
-    expect(supplierName(profile, '00041200627')).toBe('00041200627')
   })
 })

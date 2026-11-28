@@ -1,4 +1,4 @@
-import { unnamedSupplierLabel } from '../lib/withheld-party'
+import { CA_JOINT_AWARDS_KEY, CA_WITHHELD_SUPPLIERS_KEY, supplierBucketName, unnamedSupplierLabel } from '../lib/withheld-party'
 import { useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
@@ -54,6 +54,8 @@ function rankingLabel(row: TopPartyRow, kind: PartyKind): string {
     return kind === 'authority' ? t`Unknown authority` : t`Unknown supplier`
   }
   if (row.bucketKind === 'natural_person' || row.bucketKind === 'unnamed_supplier') return unnamedSupplierLabel(row.bucketKind === 'natural_person' ? 'natural_person' : null)
+  if (row.bucketKind === 'withheld_suppliers') return supplierBucketName('contract', { key: CA_WITHHELD_SUPPLIERS_KEY })
+  if (row.bucketKind === 'joint_awards') return supplierBucketName('contract', { key: CA_JOINT_AWARDS_KEY })
   return partyLabel(kind === 'authority' ? row.authority : row.supplier)
 }
 
@@ -116,9 +118,12 @@ export function ProcurementPartyRanking({
     measure === 'value_awarded' && rankedBy === 'value'
       ? 'value_awarded'
       : 'record_count'
-  const hasMore = rows.length > CARD_LIMIT
-  const displayRows =
-    expanded || !hasMore ? rows : rows.slice(0, CARD_LIMIT)
+  // A contract award's reserved groups are never behind „more": the card's limit counts firms (owner, 28 November 2026).
+  const reserved = (row: TopPartyRow) => row.bucketKind === 'withheld_suppliers' || row.bucketKind === 'joint_awards'
+  const firms = rows.filter((row) => !reserved(row))
+  const hasMore = firms.length > CARD_LIMIT
+  const shownFirms = new Set(firms.slice(0, CARD_LIMIT))
+  const displayRows = expanded || !hasMore ? rows : rows.filter((row) => reserved(row) || shownFirms.has(row))
 
   return (
     <section
@@ -168,7 +173,7 @@ export function ProcurementPartyRanking({
                     ? row.authority?.cui
                     : row.supplier?.cui) ?? `${rankingLabel(row, kind)}-${index}`
                 }
-                rank={index + 1}
+                rank={reserved(row) ? null : firms.indexOf(row) + 1}
                 row={row}
                 kind={kind}
                 measure={effectiveMeasure}
@@ -265,6 +270,9 @@ function resolvePartyRowLink(
   | { readonly mode: 'party'; readonly link: NonNullable<ReturnType<typeof partyProcurementLink>> }
   | null {
   const party = kind === 'authority' ? row.authority : row.supplier
+  // Root, 24 November 2026 (PROC-KR9T), and for contract awards too (owner, 28 November 2026): a supplier opens
+  // nothing — neither its page nor a pair view — unless the API names it as a company; its pages name a sole trader in full.
+  if (kind === 'supplier' && party?.linked !== true) return null
   if (pairScope) {
     const pair = partyPairSearchLink({
       pairScope,
@@ -274,9 +282,7 @@ function resolvePartyRowLink(
     })
     if (pair) return { mode: 'pair', link: pair }
   }
-  // Root, 24 November 2026 (PROC-KR9T): a direct-purchase supplier's page only for a company the API names — the page names a sole trader in full.
-  const unlinked = kind === 'supplier' && grain === 'direct_acquisition' && party?.linked !== true
-  const profile = unlinked ? null : partyProcurementLink(party, kind)
+  const profile = partyProcurementLink(party, kind)
   if (profile) return { mode: 'party', link: profile }
   return null
 }
@@ -289,7 +295,8 @@ function PartyRankingRow({
   pairScope,
   grain,
 }: {
-  readonly rank: number
+  /** None for a reserved group: it ranks no firm. */
+  readonly rank: number | null
   readonly row: TopPartyRow
   readonly kind: PartyKind
   readonly measure: ProcurementHubMeasure

@@ -48,7 +48,7 @@ import {
   type PeriodScope,
   type ProfilePeriod,
 } from '../lib/profile-period'
-import { daSupplierBucketName, isLinkedDaSupplierBucket, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
+import { daSupplierBucketName, isLinkedDaSupplierBucket, isShownDaSupplierBucket, scrubDaSupplierBucket, scrubSupplierBucket } from '../lib/withheld-party'
 
 /**
  * One buyer's page, read as:
@@ -141,6 +141,13 @@ function topBuckets(raw: RawBuyerBreakdown | undefined) {
   return (raw?.[0]?.buckets ?? []).flatMap((bucket) => (bucket.kind === 'top' && bucket.key ? [{ ...bucket, key: bucket.key }] : []))
 }
 
+/** The `other` bucket's records, when it holds any. */
+function restOf(raw: RawBuyerBreakdown | undefined): SupplierRanking['rest'] {
+  const other = (raw?.[0]?.buckets ?? []).find((bucket) => bucket.kind === 'other')
+  const count = other?.recordCount ?? 0
+  return other && count > 0 ? { count, value: other.valueSum ?? null } : null
+}
+
 function supplierRanking(raw: RawBuyerBreakdown | undefined): SupplierRanking {
   return {
     rankedBy: raw?.[0]?.rankedBy === 'value' ? 'value' : 'count',
@@ -192,7 +199,8 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
     { alias: 'directMonthsValue', kind: 'series', scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directMonthsCount', kind: 'series', scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
     ...(reads.figures ? [{ alias: 'directSuppliers', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplier, topN: 10, rankBy: value' }] : []),
-    { alias: 'awardSuppliers', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: supplier, topN: 10, rankBy: count' },
+    // As many firms as the page lists (eight); the reserved groups come beside them, and the rest in `other`.
+    { alias: 'awardSuppliers', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: supplier, topN: 8, rankBy: count' },
     // Where the firms are — not with direct acquisitions release 1, which serves no supplier place (D6: a place can name a person).
     ...(reads.places ? [{ alias: 'directCounties', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplierCounty, topN: 42, rankBy: value' }] : []),
     { alias: 'procedures', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: procedureType, topN: 8, rankBy: count' },
@@ -340,7 +348,12 @@ export function mapBuyerProfile(
       raw.directSuppliers === undefined
         ? null
         : supplierRanking(breakdown('directSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubDaSupplierBucket) ?? null }))),
-    awardSuppliers: supplierRanking(breakdown('awardSuppliers')),
+    // Contract awards (owner, 28 November 2026): as the API serves each bucket — a firm's, or a reserved group — kept as the
+    // direct purchases' are; never named through the registry.
+    awardSuppliers: {
+      ...supplierRanking(breakdown('awardSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubSupplierBucket('contract')) ?? null }))),
+      rest: restOf(breakdown('awardSuppliers')),
+    },
     // DA-009: the years' sellers are said as their own buckets of that ranking were served; the period's ranking
     // rows carry theirs. One ranking never names another's row: each is read on its own.
     daNames: new Map(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isShownDaSupplierBucket(bucket) ? [[bucket.key, daSupplierBucketName(bucket)] as const] : []))),
@@ -377,17 +390,15 @@ export function buyerExtrasFields(cui: string, period: Period, latest: number, s
   return fields
 }
 
-/** What the follow-up needs from the keys and the identity: the firms to name, the top sellers' CUIs, the buyer's county. */
-export function buyerKeysOf(raw: RawBuyerProfile): { readonly cuis: readonly string[]; readonly spanSuppliers: readonly string[]; readonly county: string | null } {
+/** What the follow-up needs from the keys and the identity: the top sellers' CUIs, the buyer's county. No supplier is named through the registry. */
+export function buyerKeysOf(raw: RawBuyerProfile): { readonly spanSuppliers: readonly string[]; readonly county: string | null } {
   // A read the switch state left out (D6 enforced, the release off) is absent, not malformed; one asked for parses strictly.
   const breakdown = (alias: string) => (raw[alias] === undefined ? [] : buyerBreakdownSchema.parse(raw[alias]))
-  // D6: only a direct-purchase supplier the API shows has years of its own to read. DA-009: none is looked up by
-  // name — its bucket carries the API's own; only contract suppliers are named by the spine.
+  // D6: only a direct-purchase supplier the API shows has years of its own to read. DA-009, and for contract awards
+  // too (owner, 28 November 2026): no supplier is looked up by name — each bucket carries the API's own.
   const spanSuppliers = topBuckets(breakdown('spanSuppliers')).filter(isShownDaSupplierBucket).map((bucket) => bucket.key)
-  const listed = topBuckets(breakdown('awardSuppliers')).map((bucket) => bucket.key)
   const territory = buyerEntitySchema.parse(raw.entity ?? null)?.territory ?? null
   return {
-    cuis: [...new Set(listed)],
     spanSuppliers,
     county: territory?.countyCode ?? topBuckets(breakdown('buyerCounty'))[0]?.key ?? null,
   }
@@ -521,7 +532,8 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   const extrasRead = Promise.all([keysSeen, identityRead]).then(async ([{ raw: keysRaw, seen: seenWithKeys }, identity]): Promise<BuyerExtras | null> => {
     const found = buyerKeysOf({ ...keysRaw, ...identity.raw })
     // The buyer's own label rides along: it names the page when the budget platform has no record of the buyer.
-    const keys = { ...found, cuis: [cui, ...found.cuis.filter((key) => key !== cui)] }
+    // The registry names the buyer itself only (its identity's fallback): no supplier, on either grain.
+    const keys = { ...found, cuis: [cui] }
     const extraFields = buyerExtrasFields(cui, period, latest, keys.spanSuppliers, keys.county)
     const readExtras = async () => {
       const variables: Record<string, unknown> = Object.fromEntries(extraFields.map((field) => [field.alias, field.scope]))
