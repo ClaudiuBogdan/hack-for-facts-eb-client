@@ -688,6 +688,8 @@ describe('a year not yet over', () => {
   const years = (type: 'income' | 'expense', labels: readonly string[]) =>
     createMockTrendSeries(type, { data: labels.map((x, index) => ({ x, y: 100 + index })) })
   const dashes = (bar: string) => Array.from(screen.getByTestId(bar).querySelectorAll('[data-testid="cell"]')).map((cell) => cell.getAttribute('data-dash'))
+  // The tick's lines, as drawn (one <tspan> a line).
+  const tickLines = (label: string) => Array.from(screen.getByTestId(`tick-${label}`).querySelectorAll('tspan')).map((line) => line.textContent)
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -710,22 +712,38 @@ describe('a year not yet over', () => {
 
   it('says „(parțial)” under its tick and in the tooltip, and dashes its bars', () => {
     render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} expenseTrend={years('expense', ['2024', '2025', '2026'])} />)
-    expect(screen.getByTestId('tick-2026')).toHaveTextContent(/^2026\s*\(parțial\)$/)
-    expect(screen.getByTestId('tick-2025')).toHaveTextContent(/^2025$/)
+    expect(tickLines('2026')).toEqual(['2026', '(parțial)'])
+    expect(tickLines('2025')).toEqual(['2025'])
+    // Recharts reads the tick's font size from the default tick's class to decide which ticks fit.
+    expect(screen.getByTestId('tick-2026').querySelector('text')).toHaveClass('recharts-cartesian-axis-tick-value')
     expect(screen.getByTestId('x-axis')).toHaveAttribute('data-height', '44')
     expect(screen.getByTestId('tooltip')).toHaveTextContent('Year: 2026 (parțial)')
     expect(dashes('bar-income')).toEqual(['', '', '5 3'])
     expect(dashes('bar-expense')).toEqual(['', '', '5 3'])
   })
 
-  it('leaves whole years and other period views as they were', () => {
-    const { unmount } = render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2023', '2024', '2025'])} />)
-    expect(screen.getByTestId('x-axis')).toHaveAttribute('data-height', '30')
-    expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
+  it('leaves whole years and the quarter and month views as they were', () => {
+    const views = [
+      { periodType: 'YEAR', labels: ['2023', '2024', '2025'] },
+      { periodType: 'QUARTER', labels: ['2026-Q1', '2026-Q2', '2026-Q3'] },
+      { periodType: 'MONTH', labels: ['2026-09', '2026-10', '2026-11'] },
+    ] as const
+    for (const { periodType, labels } of views) {
+      const { unmount } = render(<EntityFinancialTrends {...props} periodType={periodType} incomeTrend={years('income', labels)} />)
+      for (const label of labels) expect(tickLines(label)).toEqual([label])
+      expect(screen.getByTestId('x-axis')).toHaveAttribute('data-height', '30')
+      expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
+      expect(dashes('bar-income')).toEqual(['', '', ''])
+      unmount()
+    }
+  })
+
+  it('is whole again from 1 January, in the bars, the tick and the tooltip alike', () => {
+    vi.setSystemTime(new Date('2027-01-01T00:00:00Z'))
+    render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} />)
+    expect(tickLines('2026')).toEqual(['2026'])
     expect(dashes('bar-income')).toEqual(['', '', ''])
-    unmount()
-    render(<EntityFinancialTrends {...props} periodType="QUARTER" incomeTrend={years('income', ['2026-Q1', '2026-Q2', '2026-Q3'])} />)
+    expect(screen.getByTestId('tooltip')).toHaveTextContent(/^Year: 2026/)
     expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
-    expect(dashes('bar-income')).toEqual(['', '', ''])
   })
 })
