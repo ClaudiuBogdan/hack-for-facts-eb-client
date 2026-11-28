@@ -3,10 +3,11 @@ import { plural, t } from '@lingui/core/macro'
 import { countyName, inCounty } from './buyer-text'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
 import { contractsCount, directPurchasesCount, firmsCount, institutionsCount, lowerFirst, moneyText, percentText } from './home-format'
-import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure } from './home-model'
+import { DIRECT_COMPARABLE_FROM } from './home-model'
+import { hubNumberLocale } from '@/features/private-companies/lib/hub-format'
 import { periodLongText, periodText } from './profile-period-text'
 import type { PartyYears } from './profile-model'
-import { contractClients, hasAnyRecord, knownClientName, scanIsWhole, steadyClients, type SupplierProfile, type SupplierView } from './supplier-model'
+import { contractClients, contractHistoryFrom, contractHistoryWhole, hasAnyRecord, knownClientName, scanIsWhole, steadyClients, type SupplierView } from './supplier-model'
 
 /**
  * A firm's page's sentences. Each states a fact computed from the read and
@@ -32,13 +33,52 @@ function contractsWon(value: number): string {
 }
 
 /**
+ * Why the page shows no contract awards, when it does not (PROC-KB0Z step 1):
+ * still being read, none listed for the code (the API never says whether a
+ * code it does not list won anything), not served now, a failed read, or a
+ * period before the first published award day. Never „none".
+ */
+export function contractsStateText(profile: Pick<SupplierView, 'awardsState' | 'awardsFloor'>): string | null {
+  switch (profile.awardsState) {
+    case 'ready':
+      return null
+    case 'pending':
+      return t`Contractele câștigate printr-o procedură se încarcă.`
+    case 'missing':
+      return t`Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură.`
+    case 'before-floor': {
+      const year = profile.awardsFloor?.slice(0, 4) ?? ''
+      return t`Contractele atribuite înainte de ${year} nu sunt încă publicate.`
+    }
+    case 'off':
+    case 'failed':
+      return t`Contractele câștigate printr-o procedură nu pot fi citite acum.`
+  }
+}
+
+/** A day with its year, as the page says the awards' floor: „1 ianuarie 2021". */
+function floorDayText(day: string): string {
+  return new Intl.DateTimeFormat(hubNumberLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`))
+}
+
+/**
+ * A period the awards' floor cuts: the awards count only from the floor, and nothing before it is published. Null when the
+ * period is whole. Said wherever the page would otherwise say „none" or „only" of the contract awards.
+ */
+export function contractsClippedText(profile: Pick<SupplierView, 'awards'>): string | null {
+  if (!profile.awards?.clipped) return null
+  const day = floorDayText(profile.awards.window.floor)
+  return t`Contractele se numără de la ${day}; cele de dinainte nu sunt încă publicate.`
+}
+
+/**
  * What the firm sold to the state in the page's period (the last twelve months
  * said with their months), in one sentence: the head's, after the registry's.
- * Contracts that cannot be read (PROC-001) are said so, never counted as none.
+ * Contract awards not read (yet, or at all) are said so, never counted as none.
  */
-export function headSentence(profile: SupplierProfile): string {
-  if (!profile.contractsUnavailable) return soldSentence(profile)
-  const unreadable = t`Contractele câștigate printr-o procedură nu pot fi citite acum.`
+export function headSentence(profile: SupplierView): string {
+  const unreadable = contractsStateText(profile)
+  if (unreadable === null) return soldSentence(profile)
   if ((profile.direct.count ?? 0) > 0) return `${soldSentence(profile)} ${unreadable}`
   const none = profile.directYears.some((point) => (point.count ?? 0) > 0)
     ? t`Nicio achiziție directă în ${periodLongText(profile.period)}.`
@@ -46,14 +86,28 @@ export function headSentence(profile: SupplierProfile): string {
   return `${none} ${unreadable}`
 }
 
-function soldSentence(profile: SupplierProfile): string {
+function soldSentence(profile: SupplierView): string {
   const year = periodLongText(profile.period)
-  if (!hasAnyRecord(profile)) return t`Nu apare ca furnizor în achizițiile publice (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace.`
+  if (!hasAnyRecord(profile)) {
+    // Never a firm with no award where the awards of some year were not counted (before the floor, past the years counted).
+    if (contractHistoryWhole(profile)) return t`Nu apare ca furnizor în achizițiile publice (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace.`
+    const from = contractHistoryFrom(profile)
+    return from === null
+      ? t`Nu apare în achizițiile directe (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace.`
+      : t`Nu apare în achizițiile directe (SEAP) din ${DIRECT_COMPARABLE_FROM} încoace, nici în contractele atribuite numărate din ${from}.`
+  }
   const directCount = profile.direct.count ?? 0
   const contracts = profile.contracts.count
-  if (directCount === 0 && contracts === 0) return t`Nu a vândut nimic instituțiilor publice prin SEAP în ${year}.`
+  if (directCount === 0 && contracts === 0) {
+    // A period partly before the floor: none of its published awards, and nothing said of the rest.
+    if (profile.awards?.clipped) {
+      const floor = floorDayText(profile.awards.window.floor)
+      return t`Nicio achiziție directă în ${year} și niciun contract atribuit publicat; contractele se numără de la ${floor}.`
+    }
+    return t`Nu a vândut nimic instituțiilor publice prin SEAP în ${year}.`
+  }
   const together = profile.contracts.together
-  // How many were won with others is said only when the scan covered every row: else it is a floor.
+  // How many were won with others is said only when every award was read: else it is a floor.
   const won =
     contracts === 0
       ? null
@@ -61,11 +115,11 @@ function soldSentence(profile: SupplierProfile): string {
         ? t`a câștigat ${contractsCount(contracts)}`
         : together === contracts
           ? contracts === 1
-            ? t`a câștigat ${contractsCount(contracts)}, împreună cu alte firme`
-            : t`a câștigat ${contractsCount(contracts)}, toate împreună cu alte firme`
+            ? t`a câștigat ${contractsCount(contracts)}, în asociere`
+            : t`a câștigat ${contractsCount(contracts)}, toate în asociere`
           : together === 1
-            ? t`a câștigat ${contractsCount(contracts)}, unul împreună cu alte firme`
-            : t`a câștigat ${contractsCount(contracts)}, ${together} împreună cu alte firme`
+            ? t`a câștigat ${contractsCount(contracts)}, unul în asociere`
+            : t`a câștigat ${contractsCount(contracts)}, ${together} în asociere`
   if (directCount === 0) return t`În ${year} ${won ?? ''}.`
   const money = profile.direct.value !== null ? moneyText(profile.direct.value) : null
   const clients = profile.direct.clients
@@ -85,7 +139,7 @@ function soldSentence(profile: SupplierProfile): string {
  * side: the institution the firm weighed most for, its share of that
  * institution's own direct purchases, and whether it led them.
  */
-export function clientsLede(profile: SupplierProfile): string | null {
+export function clientsLede(profile: SupplierView): string | null {
   const year = periodText(profile.period)
   const rows = profile.directClients.rows
   const [top] = rows
@@ -105,8 +159,13 @@ export function clientsLede(profile: SupplierProfile): string | null {
     const ranking = contractClients(profile)
     const [first, second] = ranking.rows
     const firstName = first ? knownClientName(profile, first.cui) : null
-    if (first && firstName) {
-      if (!second) parts.push(t`Toate contractele din ${year} au venit de la ${firstName}.`)
+    if (first && firstName && !scanIsWhole(profile)) {
+      // The largest awards only: who gave the most of those, not of the period's.
+      parts.push(t`Dintre cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year}, ${firstName} i-a atribuit ${contractsCount(first.count)}.`)
+    } else if (first && firstName) {
+      // „All" only when its awards are every award of the period: one with no buyer given leaves it out.
+      if (!second && first.count === profile.contracts.count) parts.push(t`Toate contractele din ${year} au venit de la ${firstName}.`)
+      else if (!second) parts.push(t`${firstName} i-a atribuit ${contractsCount(first.count)} în ${year}.`)
       // „The most" only when no other institution matched it.
       else if (second.count < first.count) parts.push(t`${firstName} i-a atribuit ${contractsCount(first.count)} în ${year}, cele mai multe.`)
       else parts.push(t`${firstName} i-a atribuit ${contractsCount(first.count)} în ${year}.`)
@@ -129,7 +188,7 @@ export function clientsLede(profile: SupplierProfile): string | null {
 }
 
 /** The institutions that bought from the firm every year, or all but one, since its first. */
-export function steadyLede(profile: SupplierProfile, rows: readonly PartyYears[]): string | null {
+export function steadyLede(profile: SupplierView, rows: readonly PartyYears[]): string | null {
   const from = Math.max(profile.firstYear ?? DIRECT_COMPARABLE_FROM, DIRECT_COMPARABLE_FROM)
   const steady = steadyClients(rows, from, profile.latest)
   const [first, second] = steady.map((row) => knownClientName(profile, row.cui))
@@ -169,7 +228,17 @@ export function whereLede(profile: SupplierView): string | null {
   if (!top) return null
   const year = periodText(profile.period)
   const direct = profile.countiesOf === 'direct'
-  if (rows.length === 1 && (top.share ?? 0) >= 0.995) {
+  // Two counties tied for the most name no leader.
+  const tied = rows[1] !== undefined && rows[1].count === top.count && (!direct || profile.countiesRankedBy === 'count')
+  // The largest awards only: where most of those came from, no share of the period's.
+  if (!direct && !profile.contracts.complete) {
+    return tied
+      ? t`Cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year} sunt de la instituții din ${countiesCount(rows.length)}.`
+      : t`Dintre cele mai mari ${contractsCount(profile.contracts.scanned)} din ${year}, cele mai multe sunt de la instituții din ${countyName(top.code)}.`
+  }
+  // „All" of the awards only when their counties account for every one.
+  const whole = direct || rows.reduce((sum, row) => sum + row.count, 0) === profile.contracts.count
+  if (whole && rows.length === 1 && (top.share ?? 0) >= 0.995) {
     const where = inCounty(top.code)
     if (top.code === profile.county) {
       return direct
@@ -185,87 +254,65 @@ export function whereLede(profile: SupplierView): string | null {
     const share = percentText(home.share, 0)
     const where = inCounty(home.code)
     const others = otherCounties(rows.length - 1)
-    if (!direct) return t`${share} din contracte au venit de la instituții din ${where}, județul firmei; restul, din ${others}.`
+    // „The rest" only when every award's county is known: else the share is said, and nothing of the others.
+    if (!direct) return whole ? t`${share} din contracte au venit de la instituții din ${where}, județul firmei; restul, din ${others}.` : t`${share} din contracte au venit de la instituții din ${where}, județul firmei.`
     return profile.countiesRankedBy === 'value'
       ? t`Instituțiile din ${where}, județul firmei, au cumpărat ${share} din valoarea vânzărilor ei directe; restul, cele din ${others}.`
       : t`${share} din achizițiile directe au venit de la instituții din ${where}, județul firmei; restul, din ${others}.`
   }
   if (top.share === null) return null
-  if (!direct) return t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}; cele mai multe, din ${countyName(top.code)}.`
+  if (!direct) return tied ? t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}.` : t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}; cele mai multe, din ${countyName(top.code)}.`
   return profile.countiesRankedBy === 'value'
     ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele din ${countyName(top.code)} au cumpărat cel mai mult (${percentText(top.share, 0)} din valoare).`
-    : t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele mai multe achiziții, din ${countyName(top.code)}.`
+    : tied
+      ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}.`
+      : t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele mai multe achiziții, din ${countyName(top.code)}.`
 }
 
-/**
- * The contracts negotiated without a public notice, out of those whose
- * procedure SEAP gives. When that count differs from the page's contracts
- * (the analysis counts a few rows otherwise), no second total is written.
- */
-function unpublishedText(unpublished: number, listed: number, contracts: number): string {
-  if (listed !== contracts) return unpublished === 1 ? t`Unul dintre ele a fost negociat fără anunț public.` : t`${unpublished} dintre ele au fost negociate fără anunț public.`
-  if (unpublished === listed) return listed === 1 ? t`A fost negociat fără anunț public.` : t`Toate au fost negociate fără anunț public.`
-  return unpublished === 1
-    ? t`Unul din ${contractsCount(listed)} a fost negociat fără anunț public.`
-    : t`${unpublished} din ${contractsCount(listed)} au fost negociate fără anunț public.`
-}
-
-/** The two routes, in plain words, and the contracts negotiated without a public notice. */
-export function howLede(profile: SupplierProfile): string | null {
+/** The two routes, in plain words. */
+export function howLede(profile: SupplierView): string | null {
   const year = periodText(profile.period)
   const direct = profile.direct.count ?? 0
   const contracts = profile.contracts.count
-  const parts: string[] = []
-  if (profile.contractsUnavailable) {
-    // Unknown, never none: the direct purchases said, the contracts said unreadable (PROC-001).
-    if (direct > 0) parts.push(t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație.`)
-    parts.push(t`Contractele câștigate printr-o procedură nu pot fi citite acum.`)
-    return parts.join(' ')
+  const unreadable = contractsStateText(profile)
+  if (unreadable !== null) {
+    // Unknown, never none: the direct purchases said, the contract awards said as they stand.
+    return direct > 0 ? `${t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație.`} ${unreadable}` : unreadable
   }
   if (direct > 0 && contracts > 0) {
-    parts.push(t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație, și ${contractsWon(contracts)} printr-o procedură: licitație, negociere sau alta.`)
-  } else if (direct > 0) {
-    parts.push(t`În ${year} a vândut doar prin achiziții directe: instituția alege firma fără licitație, pentru sume sub pragurile legii.`)
-  } else if (contracts > 0) {
-    parts.push(t`În ${year} n-a vândut nimic prin achiziții directe; a câștigat ${contractsCount(contracts)} printr-o procedură.`)
+    return t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație, și ${contractsWon(contracts)} printr-o procedură: licitație, negociere sau alta.`
   }
-  const unpublished = profile.procedures.filter((row) => isUnpublishedProcedure(row.key)).reduce((sum, row) => sum + row.count, 0)
-  const listed = profile.procedures.reduce((sum, row) => sum + row.count, 0) + profile.proceduresUnlisted
-  if (unpublished > 0) parts.push(unpublishedText(unpublished, listed, contracts))
-  return parts.length > 0 ? parts.join(' ') : null
+  // A period the floor cuts: no award counted from the floor, never „only direct".
+  const clipped = contracts === 0 ? contractsClippedText(profile) : null
+  if (direct > 0 && clipped !== null) return `${t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație.`} ${clipped}`
+  if (direct > 0) return t`În ${year} a vândut doar prin achiziții directe: instituția alege firma fără licitație, pentru sume sub pragurile legii.`
+  if (contracts > 0) return t`În ${year} n-a vândut nimic prin achiziții directe; a câștigat ${contractsCount(contracts)} printr-o procedură.`
+  return null
 }
 
-/** The contracts won together with other firms, and the partner seen most often. */
-export function partnersLede(profile: SupplierProfile): string | null {
+/** The awards won together with other winners, and the partner seen most often. */
+export function partnersLede(profile: SupplierView): string | null {
   const { contracts } = profile
   const year = periodText(profile.period)
   const { count, scanned, together } = contracts
   if (together === 0) return null
   const first = contracts.partners[0]
-  const opening =
-    scanned < count
-      ? together === 1
-        ? t`Dintre cele mai mari ${contractsCount(scanned)} din ${year}, unul a fost câștigat împreună cu alte firme, în asociere.`
-        : t`Dintre cele mai mari ${contractsCount(scanned)} din ${year}, ${together} au fost câștigate împreună cu alte firme, în asociere.`
-      : together === count
-        ? count === 1
-          ? t`Singurul contract din ${year} a fost câștigat împreună cu alte firme, în asociere.`
-          : t`Toate contractele din ${year} au fost câștigate împreună cu alte firme, în asociere.`
-        : together === 1
-          ? t`Unul din cele ${contractsCount(count)} din ${year} a fost câștigat împreună cu alte firme, în asociere.`
-          : t`${together} din cele ${contractsCount(count)} din ${year} au fost câștigate împreună cu alte firme, în asociere.`
+  const opening = !contracts.complete
+    ? together === 1
+      ? t`Dintre cele mai mari ${contractsCount(scanned)} din ${year}, unul a fost câștigat împreună cu alți câștigători, în asociere.`
+      : t`Dintre cele mai mari ${contractsCount(scanned)} din ${year}, ${together} au fost câștigate împreună cu alți câștigători, în asociere.`
+    : together === count
+      ? count === 1
+        ? t`Singurul contract din ${year} a fost câștigat împreună cu alți câștigători, în asociere.`
+        : t`Toate contractele din ${year} au fost câștigate împreună cu alți câștigători, în asociere.`
+      : together === 1
+        ? t`Unul din cele ${contractsCount(count)} din ${year} a fost câștigat împreună cu alți câștigători, în asociere.`
+        : t`${together} din cele ${contractsCount(count)} din ${year} au fost câștigate împreună cu alți câștigători, în asociere.`
   const partner =
     first && first.contracts > 1
-      ? t`Cel mai des, cu ${first.name}: ${contractsCount(first.contracts)}.`
+      ? t`Cel mai des, cu ${first.label}: ${contractsCount(first.contracts)}.`
       : contracts.partners.length > 1
-        ? t`Partenerii sunt ${firmsCount(contracts.partners.length)}, fiecare într-un singur contract.`
+        ? t`Partenerii cu cod fiscal sunt ${firmsCount(contracts.partners.length)}, fiecare într-un singur contract.`
         : null
-  // Rows SEAP publishes without a notice or contract number cannot be matched: the count is then a floor.
-  const unknown =
-    contracts.unresolved === 0
-      ? null
-      : contracts.unresolved === 1
-        ? t`Pentru un contract, datele SEAP nu arată dacă a avut parteneri.`
-        : t`Pentru ${contractsCount(contracts.unresolved)}, datele SEAP nu arată dacă au avut parteneri.`
-  return [opening, partner, unknown].filter(Boolean).join(' ')
+  return [opening, partner].filter(Boolean).join(' ')
 }

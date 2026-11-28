@@ -22,8 +22,8 @@ export interface RecentOption {
 }
 
 function yearFigures(points: ProfileYearPoints, year: number): string | null {
-  const direct = points.direct.find((point) => point.year === year)?.value ?? null
-  return periodFiguresText(direct, points.contracts.find((point) => point.year === year)?.count ?? 0)
+  const direct = points.direct.find((point) => point.year === year)
+  return periodFiguresText(direct?.value ?? null, points.contracts.find((point) => point.year === year)?.count ?? 0, direct?.count ?? 0)
 }
 
 /**
@@ -40,6 +40,8 @@ export function ProfileYearSelect({
   latest,
   recent,
   emptyLabel,
+  uncovered,
+  uncoveredLabel,
   onChoice,
   className,
 }: {
@@ -52,6 +54,9 @@ export function ProfileYearSelect({
   readonly recent: RecentOption | null
   /** A year with nothing: „fără vânzări" on a firm's page, „fără achiziții" on a buyer's. */
   readonly emptyLabel: string
+  /** A year whose figures are not all counted (a supplier's contract awards before the floor): said with `uncoveredLabel`, never as empty. */
+  readonly uncovered?: (year: number) => boolean
+  readonly uncoveredLabel?: string
   readonly onChoice: (choice: PeriodChoice) => void
   readonly className?: string
 }) {
@@ -103,7 +108,7 @@ export function ProfileYearSelect({
                   {points ? (
                     <span className={figures ? 'text-xs tabular-nums text-muted-foreground' : 'text-xs text-muted-foreground/70'}>
                       <span className="sr-only">, </span>
-                      {figures ?? emptyLabel}
+                      {figures ?? (uncovered?.(option) && uncoveredLabel ? uncoveredLabel : emptyLabel)}
                     </span>
                   ) : null}
                 </span>

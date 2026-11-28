@@ -1,0 +1,47 @@
+# PROC-004: Keep the supplier page's award probe within procurement-prod's bound of four when the client scales
+
+**Status:** open (2026-11-28). **Type:** risk. **Priority:** P1, before the public switch (root, 28 November 2026: a launch
+blocker, on the launch checklist). **Owner:** procurement-da-client. **Related:** PROC-KB0Z (scrapper), D5, CACHE-002.
+
+## Problem
+
+The supplier page's server render asks the API one yes/no question for a firm with no direct purchase since 2019: has the
+code won any published contract award? The answer sets the robots line (owner, D5, via root, 28 November 2026: award-only
+firms are indexed like any supplier page). The code is `src/features/procurement/api/procurement-supplier-award-probe.ts`,
+which landed on dev in 1c5113de.
+
+The API answers from `procurementContractAwardWinnerSummary`. That field scans the winners view on the production Postgres:
+procurement-prod measured the scan at 0.56–0.66 s whatever the code, and procurement-da-api expects about 0.7 s of database
+time per call. On 28 November 2026 procurement-prod set three limits, relayed by procurement-da-api:
+- only an answer is cached;
+- a cached answer lasts at most 1 h and is keyed on its `dataAsOf`;
+- **at most four probes run in flight across all client pods.**
+
+The cap is enforced per process: `inFlight: 2`. That holds the bound only at two pods:
+- Chronos dev: `k8s/overlays/chronos-dev/workload-patch.yaml` fixes two replicas and removes the HPA, so 2 × 2 = 4.
+- Base and prod: `k8s/base/hpa.yaml` scales from `minReplicas: 2` to `maxReplicas: 8`. At eight pods the probes could reach
+  16 in flight, four times procurement-prod's bound, and a crawler burst is exactly what scales the pods up.
+
+## Impact
+
+Under load on production, the probe could stack up to 16 scans at once on procurement-prod's database, which also hosts the
+workshop. The render itself stays safe: a busy or failed probe writes noindex and serves no-store. The risk is the
+database.
+
+## Fix
+
+Pick one before the public switch:
+1. **A lower cap with a fixed replica count.** Fix the production replicas (or the HPA max) and set the per-pod cap so that
+   cap × max pods ≤ 4. For example, cap 1 with at most 4 pods, or cap 2 with exactly 2 pods. The cap would need to come
+   from the environment, not the constant it is now.
+2. **A cheap server field.** procurement-da-api serves award presence per code without the winners scan, for example from
+   the money build once award-only firms carry a supplier id (money build 3, about 30 Nov – 1 Dec, PROC-KPZ4), or a
+   precomputed set. The probe then reads that instead, and the cap can rise.
+
+Closure criterion: in the production overlay, per-pod cap × the largest replica count the HPA allows is ≤ 4. Or the probe
+reads a field that procurement-prod agrees needs no such bound.
+
+## Log
+
+- 2026-11-28 · opened · root: a launch blocker, P1 before the public switch. Found while applying procurement-prod's limits
+  to the award probe (e23a8df3, on dev in 1c5113de).
