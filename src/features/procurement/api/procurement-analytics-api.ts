@@ -219,8 +219,9 @@ export async function readConcentration(scope: Scope, basis: 'count' | 'value', 
   // Direct purchases' supplier concentration is refused while D6 is enforced and the release is off: none, not a failure.
   if (scope.grain === 'direct_acquisition' && !(await daSupplierReads()).figures) return { firms: null, top1: null, top5: null, unavailable: true }
   const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsConcentration($s: ProcurementAnalysisScopeInput, $build: String) { c: procurementConcentration(scope: $s, basis: ${basis}, build: $build) { supplierCount top1Share top5Share meta { disclosureKey } } }`,
-    { s: scope, build },
+    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+    `query AnalyticsConcentration($s: ProcurementAnalysisScopeInput, $basis: ProcurementConcentrationBasis, $build: String) { c: procurementConcentration(scope: $s, basis: $basis, build: $build) { supplierCount top1Share top5Share meta { disclosureKey } } }`,
+    { s: scope, basis, build },
     { operationName: 'AnalyticsConcentration', signal },
   )
   const block = concentrationSchema.parse(raw.c)[0]
@@ -289,8 +290,9 @@ export async function readRanking(
     return { dimension, rankedBy: rankBy, buckets: [], withheld: null, unavailable: true }
   }
   const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsRanking($s: ProcurementAnalysisScopeInput, $build: String) { r: procurementBreakdown(scope: $s, dimension: ${dimension}, topN: ${topN}, rankBy: ${rankBy}, build: $build) { rankedBy valueWithheldAssociationSum buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey } } }`,
-    { s: scope, build },
+    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+    `query AnalyticsRanking($s: ProcurementAnalysisScopeInput, $dimension: ProcurementBreakdownDimension!, $topN: Int, $rankBy: ProcurementRankBy, $build: String) { r: procurementBreakdown(scope: $s, dimension: $dimension, topN: $topN, rankBy: $rankBy, build: $build) { rankedBy valueWithheldAssociationSum buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey } } }`,
+    { s: scope, dimension, topN, rankBy, build },
     { operationName: 'AnalyticsRanking', signal },
   )
   const block = breakdownSchema.parse(raw.r)[0]
@@ -510,8 +512,9 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
   // Its own deadline: a list the API cannot answer in time fails here, as a read, with the reason said.
   const deadline = withDeadline(signal, 9_000)
   const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String) { l: procurementRecords(scope: $s, build: $build, sort: ${sort}, page: ${page}, pageSize: ${RECORDS_PAGE}) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon } meta { answerability disclosureKey } } }`,
-    { s: scope, build },
+    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+    `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon } meta { answerability disclosureKey } } }`,
+    { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
     { operationName: 'AnalyticsRecords', signal: deadline },
   )
   const list = recordsSchema.parse(raw.l)

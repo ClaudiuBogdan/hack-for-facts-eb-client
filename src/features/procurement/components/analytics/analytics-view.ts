@@ -5,7 +5,7 @@ import { t } from '@lingui/core/macro'
 import { monthText } from '../../lib/home-format'
 import { clippedBucket, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
 import type { Ranking } from '../../api/procurement-analytics-api'
-import { QUESTIONS } from '../../lib/analytics-questions'
+import { QUESTIONS, questionServed } from '../../lib/analytics-questions'
 import { COUNTY_POPULATION, type Answer } from '../../hooks/use-procurement-analytics'
 import {
   beforeComparableNote,
@@ -139,7 +139,7 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const unread = unreadParams(search)
   const population = POPULATIONS[query.tip]
   // A question's warning belongs to its own address, never to a default an unread address fell back to.
-  const question = unread.length === 0 ? QUESTIONS.find((item) => JSON.stringify(searchOf(item.query)) === JSON.stringify(searchOf(query))) : undefined
+  const question = unread.length === 0 ? QUESTIONS.find((item) => questionServed(item) && JSON.stringify(searchOf(item.query)) === JSON.stringify(searchOf(query))) : undefined
   const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []

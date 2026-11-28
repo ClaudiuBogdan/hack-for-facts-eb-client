@@ -35,15 +35,15 @@ import { procurementAnalyticsKeys } from '../lib/analytics-keys'
 import { siteSearchOf } from '../lib/analytics-legacy'
 import {
   analyticsSearchOf,
-  dropsFilters,
+  carriedOnSwitch,
   POPULATION_ORDER,
+  populationQuestion,
   queryOf,
   recordsViewOf,
   recordsViewSearch,
   repaired,
   urlSearchOf,
   withoutRecordsView,
-  withPopulation,
   type AnalyticsSearch,
   type PopulationId,
   type Query,
@@ -100,15 +100,26 @@ export function useSearchStrings(): AnalyticsSearch {
   return analyticsSearchOf(useSearch({ from: '/procurement/analytics' }))
 }
 
-/** The query the address holds, and a way to move to another (pushed: Back undoes a drill). */
-export function useAnalyticsQuery(): readonly [Query, (next: Query) => void, AnalyticsSearch] {
+/** The query the address holds, a way to move to another (pushed: Back undoes a drill), and a move to another population. */
+export function useAnalyticsQuery(): readonly [Query, (next: Query) => void, AnalyticsSearch, (next: Query) => void] {
   const strings = useSearchStrings()
   const query = queryOf(strings)
   const navigate = useNavigate({ from: '/procurement/analytics' })
   // A change of question stays where the reader is: the page answers in place, it is not a new page.
   // The site's own keys stay with it: without `?lang=en` the next render would be in Romanian.
-  const move = (next: Query) => void navigate({ search: (previous) => ({ ...siteSearchOf(previous), ...urlSearchOf(repaired(next)) }), resetScroll: false })
-  return [query, move, strings] as const
+  const go = (next: Query, carry: boolean) =>
+    void navigate({
+      search: (previous) => {
+        const query = repaired(next)
+        return { ...siteSearchOf(previous), ...(carry ? carriedOnSwitch(analyticsSearchOf(previous), query) : {}), ...urlSearchOf(query) }
+      },
+      resetScroll: false,
+    })
+  const move = (next: Query) => go(next, false)
+  // Only a population control's move keeps the filters the new population cannot take in the address, said unread
+  // (PROC-003): a ready question or a cleared sheet is a question of its own.
+  const switchTo = (next: Query) => go(next, true)
+  return [query, move, strings, switchTo] as const
 }
 
 /** The records list's order and page, from the address, and a way to move them (pushed: Back returns to the page before, and to it from a record). */
@@ -483,12 +494,14 @@ export function populationCountOf(
  * filters — a procedure has no direct purchases), so a click on a tab is
  * answered at once.
  */
-export function usePopulationCounts(query: Query): PopulationCounts {
+export function usePopulationCounts(strings: AnalyticsSearch): PopulationCounts {
   const cutoffRead = useCutoff()
   const seeded = useSeeded()
+  // Each tab counts the question a click on it lands on, the filters it carries unread included (PROC-003).
   const plans = POPULATION_ORDER.map((tip) => {
-    const plan = planAnswer(withPopulation(query, tip), cutoffRead.data ?? null, { topN: 25, years: false })
-    return { period: plan.period, figures: plan.figures, drops: dropsFilters(query, tip) }
+    const { query, drops } = populationQuestion(strings, tip)
+    const plan = planAnswer(query, cutoffRead.data ?? null, { topN: 25, years: false })
+    return { period: plan.period, figures: plan.figures, drops }
   })
   const reads = useQueries({
     queries: plans.map(({ figures, drops }) => ({ queryKey: figures.key, queryFn: ({ signal }: { signal: AbortSignal }) => figures.read(signal), enabled: figures.enabled && !drops, ...DA_QUERY_CACHE, ...seeded(figures) })),

@@ -24,7 +24,7 @@ import {
   type Query,
 } from '../../lib/analytics-model'
 import { useCpvSearch, type Answer } from '../../hooks/use-procurement-analytics'
-import { QUESTION_GROUPS, QUESTIONS, type Question } from '../../lib/analytics-questions'
+import { QUESTION_GROUPS, QUESTIONS, questionServed, type Question } from '../../lib/analytics-questions'
 import {
   groupTab,
   keyLabel,
@@ -416,7 +416,8 @@ export function QuestionList({ onPick, columns = false }: { readonly onPick: (qu
         <div key={group.id}>
           <MonoLabel className={LABEL}>{i18n._(group.title)}</MonoLabel>
           <ul className="mt-2 space-y-1.5">
-            {QUESTIONS.filter((item) => item.group === group.id).map((item) => (
+            {/* A question about a filter its population cannot take now is not offered (PROC-003). */}
+            {QUESTIONS.filter((item) => item.group === group.id && questionServed(item)).map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onPick(item)} className="text-left text-sm leading-snug text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
                   {i18n._(item.text)}

@@ -29,7 +29,7 @@ describe('/procurement', () => {
     }
     expect(thrown).toEqual({
       kind: 'redirect',
-      options: { to: '/procurement/analytics', search: { lang: 'en', tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital' }, replace: true },
+      options: { to: '/procurement/analytics', search: { lang: 'en', tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital', dupa: 'inregistrari' }, replace: true },
     })
   })
 

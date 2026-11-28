@@ -118,8 +118,9 @@ describe('planRecords', () => {
     ])
     expect(page.rows[0]!.href).toBe('/procurement/contracts/1')
     const [document, variables] = graphql.query.mock.calls[0]!
-    expect(document).toContain('procurementRecords(scope: $s, build: $build, sort: date_desc, page: 2, pageSize: 25)')
-    expect(variables).toEqual({ s: scopeOf(query, { from: '2025-01', to: '2025-12' }), build: '13' })
+    expect(document).toContain('procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize)')
+    // Every argument a variable, so two pages or two orders are two reads to the test store too (TEST-001).
+    expect(variables).toEqual({ s: scopeOf(query, { from: '2025-01', to: '2025-12' }), build: '13', sort: 'date_desc', page: 2, pageSize: 25 })
   })
 
   it('says when the figures abstain instead of listing nothing', async () => {
@@ -138,10 +139,10 @@ describe('a value order the spend gate refuses (DA-008)', () => {
     graphql.query.mockRejectedValueOnce(refusal('sort')).mockResolvedValueOnce({ l: { total: '3', items: [], meta: { answerability: 'degraded' } } })
     const records = await readRecords(scope, '16', 'value_desc', 2, new AbortController().signal)
     expect(records).toMatchObject({ total: 3, valueOrderWithheld: true })
-    const queries = graphql.query.mock.calls.map(([query]) => query as string)
-    expect(queries).toHaveLength(2)
-    expect(queries[0]).toContain('sort: value_desc, page: 2')
-    expect(queries[1]).toContain('sort: date_desc, page: 2')
+    const variables = graphql.query.mock.calls.map(([, vars]) => vars as Record<string, unknown>)
+    expect(variables).toHaveLength(2)
+    expect(variables[0]).toMatchObject({ sort: 'value_desc', page: 2 })
+    expect(variables[1]).toMatchObject({ sort: 'date_desc', page: 2 })
   })
 
   it('does not fall back on any other refusal, nor from the date order', async () => {

@@ -422,6 +422,7 @@ export function FilterPanel({
   namer,
   phone,
   onChange,
+  onSwitch,
   className,
 }: {
   readonly query: Query
@@ -430,6 +431,8 @@ export function FilterPanel({
   /** In a phone's bottom sheet: a search focused moves to the top, above the keyboard. */
   readonly phone: boolean
   readonly onChange: (query: Query) => void
+  /** A move to another population: the filters it cannot take stay in the address, said unread (PROC-003). */
+  readonly onSwitch?: (query: Query) => void
   readonly className?: string
 }) {
   const contract = POPULATIONS[query.tip].grain === 'contract'
@@ -454,7 +457,7 @@ export function FilterPanel({
         <IndicatorToggle<PopulationId>
           label={t`Ce înregistrări`}
           value={query.tip}
-          onChange={(tip) => onChange(repaired({ ...query, tip, masura: POPULATIONS[tip].defaultMeasure }))}
+          onChange={(tip) => (onSwitch ?? onChange)(repaired({ ...query, tip, masura: POPULATIONS[tip].defaultMeasure }))}
           options={(['directe', 'contracte', 'acorduri'] as const).map((key) => ({ key, label: recordsTab(key) }))}
           // The toggle's own `sm:flex` leaves a fourth, empty cell at the sheet's width; three tight columns hold the three words, at the sheet's tap height.
           className="grid w-full grid-cols-3 sm:grid [&>button]:min-h-11 [&>button]:px-1 sm:[&>button]:min-h-10"
@@ -503,6 +506,7 @@ export function FilterSheet({
   answer,
   namer,
   onChange,
+  onSwitch,
   open,
   onOpenChange,
 }: {
@@ -510,6 +514,7 @@ export function FilterSheet({
   readonly answer: Answer
   readonly namer: Namer
   readonly onChange: (query: Query) => void
+  readonly onSwitch?: (query: Query) => void
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
 }) {
@@ -531,7 +536,7 @@ export function FilterSheet({
           {count > 0 ? <span className="bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{count}</span> : null}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <FilterPanel query={query} answer={answer} namer={namer} phone={phone} onChange={onChange} />
+          <FilterPanel query={query} answer={answer} namer={namer} phone={phone} onChange={onChange} onSwitch={onSwitch} />
         </div>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t px-4 py-3">
           <button type="button" onClick={() => onChange(cleared(query))} disabled={count === 0} className={cn(TALL, 'border px-3 text-sm hover:bg-muted disabled:opacity-40')}>

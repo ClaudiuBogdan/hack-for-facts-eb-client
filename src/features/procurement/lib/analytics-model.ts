@@ -216,6 +216,49 @@ export function filterParams(key: FilterKey): readonly string[] {
   return key === 'titlu' || key === 'valoare' ? [key] : AXES[key].levels.map((level) => level.param)
 }
 
+const FILTER_KEYS: readonly FilterKey[] = [...AXIS_ORDER, 'titlu', 'valoare']
+/** A party's code is never carried: every population takes the parties, so one the address could not read was malformed (D6: never echoed). */
+const CARRIED_KEYS: readonly FilterKey[] = FILTER_KEYS.filter((key) => key !== 'cumparator' && key !== 'furnizor')
+
+/**
+ * A move to another population keeps, as the address had them, the filters the new one cannot take (PROC-003): the page
+ * then says it could not use them, rather than answer a wider question unsaid, and a move back reads them again.
+ */
+export function carriedOnSwitch(previous: AnalyticsSearch, next: Query): AnalyticsSearch {
+  if (queryOf(previous).tip === next.tip) return {}
+  const written = searchOf(next)
+  const carried: Record<string, string> = {}
+  for (const key of CARRIED_KEYS) {
+    const params = filterParams(key)
+    if (params.some((param) => written[param] !== undefined)) continue
+    for (const param of params) {
+      const value = previous[param]
+      if (value !== undefined) carried[param] = value
+    }
+  }
+  return carried
+}
+
+/**
+ * The question a move to `tip` lands on, as `move` writes it (the carried filters included), and whether it cannot use one of
+ * the address's filters: a tab's count is that question's, or a dash when it would answer a wider one (PROC-003).
+ */
+export function populationQuestion(strings: AnalyticsSearch, tip: PopulationId): { readonly query: Query; readonly drops: boolean } {
+  const current = queryOf(strings)
+  const next = withPopulation(current, tip)
+  const search: AnalyticsSearch = { ...carriedOnSwitch(strings, next), ...searchOf(next) }
+  const filterParamNames = FILTER_KEYS.flatMap(filterParams)
+  const drops = tip !== current.tip && unreadParams(search).some((item) => filterParamNames.includes(item.param))
+  return { query: queryOf(search), drops }
+}
+
+/** Whether a row of this group opens its drill: a drill adds the row's filter, which the population must take (PROC-003). */
+export function drillTakes(query: Query, group: GroupBy): boolean {
+  if (group.axis === 'timp') return true
+  if (group.axis === 'inregistrari') return false
+  return takesFilter(query.tip, group.axis)
+}
+
 export function levelOf(axis: AxisId, level: string): Level | null {
   return AXES[axis].levels.find((item) => item.id === level) ?? null
 }
@@ -369,7 +412,9 @@ export function queryOf(search: AnalyticsSearch): Query {
   const titlu = takesFilter(tip, 'titlu') && search.titlu && search.titlu.trim().length >= 3 ? search.titlu.trim().slice(0, 100) : null
   const [min, max] = (search.valoare ?? '').split('..').map((part) => (part.trim() === '' ? null : Number(part)))
   // A value range the population's API refuses (PROC-003) is dropped, and said unread.
-  const valoare = takesFilter(tip, 'valoare') && (min != null || max != null) ? { min: Number.isFinite(min) ? (min ?? null) : null, max: Number.isFinite(max) ? (max ?? null) : null } : null
+  // So is a range whose ends are reversed: the API refuses `valueMin > valueMax`.
+  const reversed = min != null && max != null && Number.isFinite(min) && Number.isFinite(max) && min > max
+  const valoare = takesFilter(tip, 'valoare') && !reversed && (min != null || max != null) ? { min: Number.isFinite(min) ? (min ?? null) : null, max: Number.isFinite(max) ? (max ?? null) : null } : null
   const measure = (['numar', 'lei', 'locuitor'] as const).find((item) => item === search.masura) ?? POPULATIONS[tip].defaultMeasure
   // No `dupa` means the filters' own next question — the one `searchOf` leaves out.
   const dupa = (search.dupa && ownKey(GROUP_PARAMS, search.dupa) ? GROUP_PARAMS[search.dupa] : undefined) ?? defaultGroupOf({ tip, filters, titlu })
@@ -418,7 +463,11 @@ export function unreadParams(search: AnalyticsSearch): readonly UnreadParam[] {
     const unreadEnd = ends.length !== 2 || ends.some((end) => end.trim() !== '' && !Number.isFinite(Number(end)))
     if (unreadEnd || query.valoare === null) add('valoare')
   }
-  if (search.dupa !== undefined && !ownKey(GROUP_PARAMS, search.dupa)) add('dupa')
+  // A grouping by an axis the population's API refuses (the firm's place, PROC-002) is said too; one that gives way to the
+  // filters' own next question is not.
+  const asked = search.dupa !== undefined && ownKey(GROUP_PARAMS, search.dupa) ? GROUP_PARAMS[search.dupa]! : null
+  const refusedGroup = asked !== null && asked.axis !== 'timp' && asked.axis !== 'inregistrari' && REFUSED_FILTERS[query.tip].includes(asked.axis) && !sameGroup(asked, query.dupa)
+  if (search.dupa !== undefined && (asked === null || refusedGroup)) add('dupa')
   if (search.masura !== undefined && !MEASURES.includes(search.masura)) add('masura')
   // The records' keys hold only for the records, and only a value they take.
   const records = query.dupa.axis === 'inregistrari'
