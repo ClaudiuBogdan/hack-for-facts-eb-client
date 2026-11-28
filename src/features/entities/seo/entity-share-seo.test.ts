@@ -53,6 +53,7 @@ function headFor(params: {
   readonly cui?: string
   readonly locale?: string
   readonly isStateVariant?: boolean
+  readonly showsBudget?: boolean
   readonly routeId?: 'entities' | 'primarie'
 }) {
   return buildEntityRouteHead({
@@ -65,6 +66,8 @@ function headFor(params: {
     }),
     locale: params.locale ?? 'ro',
     isStateVariant: params.isStateVariant ?? false,
+    showsBudget: params.showsBudget,
+    now: new Date('2026-11-28T12:00:00Z'),
   })
 }
 
@@ -80,10 +83,32 @@ describe('buildEntityRouteHead', () => {
   it('gives the year figures in the description, without repeating a county the name already carries', () => {
     const description = metaContent(headFor({ snapshot: BUCHAREST }).meta, { name: 'description' }) ?? ''
 
-    expect(description).toMatch(/^Municipiul Bucuresti: execuția bugetară în 2025, cu venituri de 10,3\s?mld\. RON/u)
+    expect(description).toMatch(/^Municipiul Bucuresti: execuția bugetară în 2025, cu venituri de 10,3\s?mld\.\s?RON/u)
     expect(description).toContain('sold de 77,6')
     expect(description).not.toContain('(Municipiul')
     expect(description.length).toBeLessThanOrEqual(160)
+  })
+
+  it('never cuts a figure: a long name drops the county, then the figures', () => {
+    const longName = 'SPITALUL CLINIC JUDETEAN DE URGENTA PENTRU COPII SI ADULTI DIN MUNICIPIUL TARGU SECUIESC'
+    const description = metaContent(
+      headFor({ snapshot: { ...BUCHAREST, cui: '4288080', name: longName, countyName: 'COVASNA', totalIncome: 6_660_000, totalExpenses: 6_500_000, budgetBalance: 160_000 } }).meta,
+      { name: 'description' },
+    ) ?? ''
+
+    // Too long even without the county: the figure-free sentence, cut at a word if need be, never mid-figure.
+    expect(description.length).toBeLessThanOrEqual(160)
+    expect(description).not.toMatch(/RON/u)
+    expect(description).not.toContain('(Covasna)')
+
+    const mid = metaContent(
+      headFor({ snapshot: { ...BUCHAREST, cui: '4288081', name: 'SPITALUL MUNICIPAL DE URGENTA TARGU SECUIESC', countyName: 'COVASNA', totalIncome: 6_660_000, totalExpenses: 6_500_000, budgetBalance: 160_000 } }).meta,
+      { name: 'description' },
+    ) ?? ''
+    // Fits once the county goes: every figure whole, with its unit.
+    expect(mid.length).toBeLessThanOrEqual(160)
+    expect(mid).not.toContain('(Covasna)')
+    expect(mid).toMatch(/sold de 160\s?mii\s?RON\.$/u)
   })
 
   it('names the county when the entity name does not', () => {
@@ -104,6 +129,23 @@ describe('buildEntityRouteHead', () => {
       const description = metaContent(headFor({ snapshot: { ...BUCHAREST, filterContext } }).meta, { name: 'description' })
       expect(description).not.toMatch(/RON|lei/u)
     }
+  })
+
+  it('never quotes the current, partial year as the year (2026 covers the months reported so far)', () => {
+    const description = metaContent(
+      headFor({ snapshot: { ...BUCHAREST, filterContext: { ...BUCHAREST.filterContext, year: 2026 } } }).meta,
+      { name: 'description' },
+    )
+
+    expect(description).not.toMatch(/RON/u)
+    expect(description).toContain('2026')
+  })
+
+  it('quotes no budget figures on a view that shows other data (contracts, INS, profile)', () => {
+    const description = metaContent(headFor({ snapshot: BUCHAREST, showsBudget: false }).meta, { name: 'description' })
+
+    expect(description).not.toMatch(/RON/u)
+    expect(description).not.toContain('fără date')
   })
 
   it('says the year has no budget data when the page shows none, never implying figures', () => {
@@ -201,6 +243,11 @@ describe('buildEntityRouteHead', () => {
 describe('schemaOrgTypeForEntity', () => {
   it('types public authorities, schools, hospitals and everything else', () => {
     expect(schemaOrgTypeForEntity('uat')).toBe('GovernmentOrganization')
+    expect(schemaOrgTypeForEntity('central_authority')).toBe('GovernmentOrganization')
+    expect(schemaOrgTypeForEntity('public_entity')).toBe('GovernmentOrganization')
+    expect(schemaOrgTypeForEntity('education')).toBe('EducationalOrganization')
+    expect(schemaOrgTypeForEntity('health')).toBe('MedicalOrganization')
+    expect(schemaOrgTypeForEntity('utilities')).toBe('Organization')
     expect(schemaOrgTypeForEntity('admin_commune_hall')).toBe('GovernmentOrganization')
     expect(schemaOrgTypeForEntity('edu_secondary_school')).toBe('EducationalOrganization')
     expect(schemaOrgTypeForEntity('health_general_hospital')).toBe('Hospital')

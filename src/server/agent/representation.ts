@@ -50,17 +50,45 @@ export function passesRouterHtmlCheck(accept: string | null): boolean {
   return ['*/*', 'text/html'].some((mime) => parts.some((part) => part.trim().startsWith(mime)))
 }
 
+/**
+ * The pages that have a markdown form, by path (kept in step with the
+ * renderers in `markdown-response.ts`). Only these take a `.md` address: on
+ * any other path a `.md` suffix is left alone, so it can never alias a JSON or
+ * image route (`/ai/entities-parameters.json.md`).
+ */
+const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u]
+
 /** `/entities/4267117.md` → `/entities/4267117`; null for any other path. Static `.md` files never reach the app. */
 export function stripMarkdownSuffix(pathname: string): string | null {
   if (!pathname.endsWith('.md')) return null
   const stripped = pathname.slice(0, -3)
-  return stripped.length > 1 && !stripped.endsWith('/') ? stripped : null
+  return MARKDOWN_PAGE_PATHS.some((pattern) => pattern.test(stripped)) ? stripped : null
 }
 
-function rebuild(request: Request, url: string, headers: Headers): Request {
+/**
+ * A path that is a page, as far as the address tells: not an API or a server
+ * function, and no file extension (images, JSON, feeds). Only pages get the
+ * HTML fallback: a server route keeps the `Accept` its client sent.
+ */
+function looksLikePage(pathname: string): boolean {
+  if (/^\/(api|_serverFn|_build|assets)(\/|$)/u.test(pathname)) return false
+  const last = pathname.slice(pathname.lastIndexOf('/') + 1)
+  return !last.includes('.')
+}
+
+/** What the runtime hangs on its request besides the Fetch API's own fields (Nitro/srvx: the client IP, the runtime). */
+const REQUEST_EXTENSIONS = ['ip', 'runtime', 'waitUntil', 'context'] as const
+
+function withHeaders(request: Request, url: string, headers: Headers): Request {
   // The server's request is the runtime's own class, not undici's: rebuilt from
-  // its parts. Only GET and HEAD come here, so there is no body to carry.
-  return new Request(url, { method: request.method, headers, signal: request.signal })
+  // its parts. Only GET and HEAD come here, so there is no body to carry; the
+  // runtime's extensions are carried over, so nothing downstream loses them.
+  const rebuilt = new Request(url, { method: request.method, headers, signal: request.signal })
+  for (const key of REQUEST_EXTENSIONS) {
+    const value = (request as unknown as Record<string, unknown>)[key]
+    if (value !== undefined) Object.defineProperty(rebuilt, key, { value, configurable: true, enumerable: true })
+  }
+  return rebuilt
 }
 
 /** The request the router should see. Leaves every non-GET/HEAD request (server functions, GraphQL POSTs) alone. */
@@ -68,23 +96,25 @@ export function routeAgentRequest(request: Request): Request {
   if (request.method !== 'GET' && request.method !== 'HEAD') return request
   const accept = request.headers.get('accept')
   const url = new URL(request.url)
+  const page = looksLikePage(url.pathname)
   const strippedPath = stripMarkdownSuffix(url.pathname)
-  const markdown: MarkdownRequest | null = strippedPath !== null ? 'suffix' : prefersMarkdown(accept) ? 'accept' : null
+  const markdown: MarkdownRequest | null = strippedPath !== null ? 'suffix' : page && prefersMarkdown(accept) ? 'accept' : null
 
   if (markdown) {
     const headers = new Headers(request.headers)
     headers.set('accept', 'text/html')
     headers.set(REPRESENTATION_HEADER, markdown)
     if (strippedPath !== null) url.pathname = strippedPath
-    return rebuild(request, url.toString(), headers)
+    return withHeaders(request, url.toString(), headers)
   }
 
   // A client may not set the marker itself: it only ever comes from here.
-  if (request.headers.has(REPRESENTATION_HEADER) || !passesRouterHtmlCheck(accept)) {
+  const fallback = page && !passesRouterHtmlCheck(accept)
+  if (request.headers.has(REPRESENTATION_HEADER) || fallback) {
     const headers = new Headers(request.headers)
     headers.delete(REPRESENTATION_HEADER)
-    if (!passesRouterHtmlCheck(accept)) headers.set('accept', `${accept}, text/html;q=0.01`)
-    return rebuild(request, request.url, headers)
+    if (fallback) headers.set('accept', `${accept}, text/html;q=0.01`)
+    return withHeaders(request, request.url, headers)
   }
   return request
 }

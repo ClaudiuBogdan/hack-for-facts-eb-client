@@ -1,6 +1,7 @@
 import {
   createStartHandler,
   defaultStreamHandler,
+  getRequestUrl,
   getResponseStatus,
 } from '@tanstack/react-start/server'
 import type { Register } from '@tanstack/react-router'
@@ -12,7 +13,7 @@ import {
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
-import { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, respondWithMarkdown } from '@/server/agent/markdown-response'
 import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
 installRequestScopedI18n()
@@ -46,7 +47,9 @@ const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
     router.stores.statusCode.set(status)
   }
 
-  const markdownRequest = readMarkdownRequest(ctx.request)
+  // Only a GET or HEAD this entry marked itself (`routeAgentRequest` drops a client's own marker on those).
+  const isRead = ctx.request.method === 'GET' || ctx.request.method === 'HEAD'
+  const markdownRequest = isRead ? readMarkdownRequest(ctx.request) : null
   if (markdownRequest) {
     const markdown = respondWithMarkdown({
       router,
@@ -54,16 +57,19 @@ const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
       responseHeaders: ctx.responseHeaders,
       status,
       kind: markdownRequest,
+      // The origin the head uses (h3 honours x-forwarded-proto), so markdown links never say http:// where the head says https://.
+      siteUrl: getRequestUrl().origin,
     })
     if (markdown) return markdown
   }
 
   ctx.responseHeaders.set('content-signal', CONTENT_SIGNAL)
-  ctx.responseHeaders.append('link', '</llms.txt>; rel="describedby"; type="text/markdown"')
+  ctx.responseHeaders.append('link', DESCRIBEDBY_LINK)
   if (hasMarkdownRenderer(router)) {
     const url = new URL(ctx.request.url)
+    const search = new URLSearchParams(url.searchParams).toString()
     ctx.responseHeaders.append('vary', 'Accept')
-    ctx.responseHeaders.append('link', `<${url.pathname}.md${url.search}>; rel="alternate"; type="text/markdown"`)
+    ctx.responseHeaders.append('link', `<${url.pathname}.md${search ? `?${search}` : ''}>; rel="alternate"; type="text/markdown"`)
   }
 
   return defaultStreamHandler(ctx)

@@ -56323,3 +56323,11 @@ msgstr "The vote abroad, against the vote at home."
 #: src/features/elections/analytics/lib/analytics-views.ts:48
 msgid "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 msgstr "The ballot days of 2020–2025; the years 1992–2019 appear when they are published."
+
+#: src/features/entities/agent/entity-markdown.ts:139
+msgid "valoare din {sourceYear}"
+msgstr "value from {sourceYear}"
+
+#: src/features/entities/agent/entity-markdown.ts:210
+msgid "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
+msgstr "The evolution values are the growth on the previous period, in %."

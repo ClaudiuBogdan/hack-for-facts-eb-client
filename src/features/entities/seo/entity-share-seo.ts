@@ -8,7 +8,7 @@ import {
 import type { EntityPageRouteId } from "@/features/entities/page-core/types";
 import { formatEntityDisplayName } from "@/features/entities/lib/entity-display-name";
 import { translatorFor } from "@/lib/i18n";
-import { buildRouteHead, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
+import { buildRouteHead, DESCRIPTION_MAX_LENGTH, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
 
 export type ShareLocale = "ro" | "en";
 
@@ -104,13 +104,15 @@ function nameWithPlace(name: string, countyName: string | null | undefined, loca
 }
 
 function formatCompactAmount(value: number, currency: Currency, locale: SeoLocale): string {
-  return new Intl.NumberFormat(locale === "en" ? "en-GB" : "ro-RO", {
+  const formatted = new Intl.NumberFormat(locale === "en" ? "en-GB" : "ro-RO", {
     style: "currency",
     currency,
     notation: "compact",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value);
+  // ro-RO's compact thousands are "K": "mii", as the site's own `formatCurrency` writes them.
+  return locale === "ro" ? formatted.replace(/\sK(?=\s|$)/u, "\u00a0mii") : formatted;
 }
 
 /**
@@ -121,17 +123,30 @@ function formatCompactAmount(value: number, currency: Currency, locale: SeoLocal
  */
 export function schemaOrgTypeForEntity(entityType: string | null | undefined): string {
   const type = entityType ?? "";
+  // The API's own vocabulary (server REFERENCE_ENTITY_TYPES, 14 live values).
+  const API_TYPES: Readonly<Record<string, string>> = {
+    uat: "GovernmentOrganization",
+    central_authority: "GovernmentOrganization",
+    public_entity: "GovernmentOrganization",
+    public_order: "GovernmentOrganization",
+    justice: "GovernmentOrganization",
+    penitentiary: "GovernmentOrganization",
+    social: "GovernmentOrganization",
+    education: "EducationalOrganization",
+    research: "ResearchOrganization",
+    health: "MedicalOrganization",
+  };
+  if (API_TYPES[type]) return API_TYPES[type];
+  // The client's finer categories (entity-categories-*.json).
   if (type.startsWith("edu_")) return "EducationalOrganization";
   if (type === "health_general_hospital" || type === "health_special_hospital") return "Hospital";
   if (type.startsWith("health_")) return "MedicalOrganization";
   if (type === "culture_library") return "Library";
   if (type === "culture_museum") return "Museum";
-  if (
-    type === "uat" ||
-    ["admin_", "finance_", "public_order_", "justice_", "defence_", "social_", "environment_"].some((prefix) => type.startsWith(prefix))
-  ) {
+  if (["admin_", "finance_", "public_order_", "justice_", "defence_", "social_", "environment_"].some((prefix) => type.startsWith(prefix))) {
     return "GovernmentOrganization";
   }
+  // culture, sports, utilities, transport, uncategorised: an organisation, no more is claimed.
   return "Organization";
 }
 
@@ -168,6 +183,13 @@ export type EntityRouteHeadInput = {
    * page is a variant of the bare one and is not indexed (owner, D1, 2026-11-28).
    */
   readonly isStateVariant: boolean;
+  /**
+   * The view shows the budget (the default view). On contracts, commitments,
+   * INS or profile the head quotes no budget figures and claims nothing about
+   * a budget the view does not show. Defaults to true.
+   */
+  readonly showsBudget?: boolean;
+  readonly now?: Date;
 };
 
 /**
@@ -180,7 +202,7 @@ export type EntityRouteHeadInput = {
  * indexed. Variants, `/primarie/$cui` (not indexed by its route policy) and the
  * placeholder served past the SSR deadline (a 503) get `noindex,follow`.
  */
-export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant }: EntityRouteHeadInput) {
+export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget = true, now = new Date() }: EntityRouteHeadInput) {
   const locale: SeoLocale = (requestLocale ?? contract.localeSearchContext.lang) === "en" ? "en" : "ro";
   const translator = translatorFor(locale);
   const siteUrl = contract.requestOrigin ?? getSiteUrl();
@@ -203,20 +225,29 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
   const name = formatEntityDisplayName(sourceName, locale);
   const { year, currency } = snapshot.filterContext;
   const title = `${name} — ${translator._(msg`Buget ${year}`)} — ${SITE_NAME}`;
-  const subject = nameWithPlace(name, snapshot.countyName, locale);
+  const subjectWithPlace = nameWithPlace(name, snapshot.countyName, locale);
+  // The placeholders keep the name `subject`: it is part of each message's catalogue id.
+  const genericSentence = (subject: string) =>
+    translator._(msg`${subject}: execuția bugetară în ${year}, veniturile, cheltuielile și evoluția lor, din datele oficiale.`);
+  // The current calendar year covers only the months reported so far: its totals are never quoted as the year's.
+  const quotable = showsBudget && isPlainYearView(snapshot) && year < now.getUTCFullYear();
   let description: string;
-  if (isPlainYearView(snapshot) && hasReadNoYearFigures(snapshot)) {
+  if (quotable && hasReadNoYearFigures(snapshot)) {
     // The page shows "N/A" for the year: say so, never imply figures it does not have.
+    const subject = subjectWithPlace;
     description = translator._(msg`${subject}: fără date de execuție bugetară pentru ${year}.`);
-  } else if (isPlainYearView(snapshot) && hasYearFigures(snapshot)) {
+  } else if (quotable && hasYearFigures(snapshot)) {
     const income = formatCompactAmount(snapshot.totalIncome ?? 0, currency, locale);
     const expenses = formatCompactAmount(snapshot.totalExpenses ?? 0, currency, locale);
     const balance = formatCompactAmount(snapshot.budgetBalance ?? 0, currency, locale);
-    description = translator._(
-      msg`${subject}: execuția bugetară în ${year}, cu venituri de ${income}, cheltuieli de ${expenses} și un sold de ${balance}.`,
-    );
+    const withFigures = (subject: string) =>
+      translator._(msg`${subject}: execuția bugetară în ${year}, cu venituri de ${income}, cheltuieli de ${expenses} și un sold de ${balance}.`);
+    // A search engine cuts at 160 characters: rather than lose a figure's unit, drop the county, then the figures.
+    description = withFigures(subjectWithPlace);
+    if (description.length > DESCRIPTION_MAX_LENGTH) description = withFigures(name);
+    if (description.length > DESCRIPTION_MAX_LENGTH) description = genericSentence(name);
   } else {
-    description = translator._(msg`${subject}: execuția bugetară în ${year}, veniturile, cheltuielile și evoluția lor, din datele oficiale.`);
+    description = genericSentence(subjectWithPlace);
   }
 
   const indexable = contract.routePolicy.isIndexable && !isStateVariant;

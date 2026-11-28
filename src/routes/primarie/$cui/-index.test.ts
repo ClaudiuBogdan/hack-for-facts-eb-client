@@ -51,6 +51,7 @@ const readClientInflationAdjustedPreferenceMock = vi.fn(() => {
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
   redirect: redirectMock,
+  notFound: () => Object.assign(new Error('NotFound'), { isNotFound: true }),
 }))
 
 vi.mock('@tanstack/react-start', () => ({
@@ -320,6 +321,15 @@ describe('primarie index route', () => {
       locale: 'en',
       isStateVariant: false,
     })
+  })
+
+  it('answers 404 for no CUI at all and for an entity the API does not know', async () => {
+    const route = await importRoute()
+    const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), prefetchQuery: vi.fn(), getQueryData: vi.fn().mockReturnValue(null) }
+
+    await expect(route.loader({ context: { queryClient }, params: { cui: 'abc' }, location: { search: {} } })).rejects.toMatchObject({ isNotFound: true })
+    expect(queryClient.ensureQueryData).not.toHaveBeenCalled()
+    await expect(route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: {} } })).rejects.toMatchObject({ isNotFound: true })
   })
 
   it('warms blocking queries without starting cancellable background work on the server', async () => {

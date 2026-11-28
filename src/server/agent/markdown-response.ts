@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
-import { renderEntityMarkdown, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
+import { hasEntityMarkdown, renderEntityMarkdown, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
 import type { SeoLocale } from '@/lib/page-head'
 import type { MarkdownRequest } from './representation'
 
@@ -32,10 +32,28 @@ type RendererInput = {
   readonly search: string
 }
 
-/** Route id → its markdown. Adding a domain's page is one line here and its renderer beside its head. */
-const MARKDOWN_RENDERERS: Readonly<Record<string, (input: RendererInput) => string>> = {
-  '/entities/$cui': (input) => renderEntityMarkdown({ ...input, loaderData: input.loaderData as EntityMarkdownLoaderData }),
+type MarkdownRenderer = {
+  /** Whether this match's view has a markdown form (a page's other tabs may answer in HTML only). */
+  readonly covers: (loaderData: unknown) => boolean
+  readonly render: (input: RendererInput) => string
 }
+
+/** Route id → its markdown. Adding a domain's page is one entry here and its renderer beside its head. */
+const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
+  '/entities/$cui': {
+    covers: (loaderData) => hasEntityMarkdown(loaderData as EntityMarkdownLoaderData),
+    render: (input) => renderEntityMarkdown({ ...input, loaderData: input.loaderData as EntityMarkdownLoaderData }),
+  },
+}
+
+/** The renderer for the deepest match, if it covers that match's view. */
+function rendererFor(leaf: MatchLike | undefined): MarkdownRenderer | undefined {
+  const entry = leaf ? MARKDOWN_RENDERERS[leaf.routeId] : undefined
+  return entry && leaf?.loaderData !== undefined && entry.covers(leaf.loaderData) ? entry : undefined
+}
+
+/** The site's guide for agents, named on every page and markdown answer. */
+export const DESCRIBEDBY_LINK = '</llms.txt>; rel="describedby"; type="text/markdown"'
 
 type HeadEntry = Readonly<Record<string, string | undefined>>
 type MatchLike = {
@@ -49,8 +67,7 @@ type MatchLike = {
 /** Whether the deepest matched route can answer in markdown (the HTML answer then names its alternate). */
 export function hasMarkdownRenderer(router: AnyRouter): boolean {
   const matches = router.state.matches as unknown as readonly MatchLike[]
-  const leaf = matches[matches.length - 1]
-  return Boolean(leaf && MARKDOWN_RENDERERS[leaf.routeId])
+  return rendererFor(matches[matches.length - 1]) !== undefined
 }
 
 function decodeURISafe(path: string): string {
@@ -61,18 +78,20 @@ function decodeURISafe(path: string): string {
   }
 }
 
-function readHead(matches: readonly MatchLike[]): RendererInput['head'] {
+function readHead(matches: readonly MatchLike[]): RendererInput['head'] & { readonly robots?: string } {
   let title: string | undefined
   let description: string | undefined
   let canonical: string | undefined
+  let robots: string | undefined
   for (const match of matches) {
     for (const entry of match.meta ?? []) {
       if (entry.title) title = entry.title
       if (entry.name === 'description') description = entry.content
+      if (entry.name === 'robots') robots = entry.content
     }
     for (const link of match.links ?? []) if (link.rel === 'canonical') canonical = link.href
   }
-  return { title, description, canonical }
+  return { title, description, canonical, robots }
 }
 
 /** The query, re-encoded: brackets, parentheses and angle brackets cannot reach a markdown link or a header. */
@@ -87,17 +106,33 @@ function safeSearch(url: URL): string {
  * it is never kept. The `.md` address is its own URL and keeps the route's
  * cache headers; a 404 is never kept either.
  */
-function markdownHeaders(base: Headers, body: string, htmlUrl: string, keepable: boolean): Headers {
+function markdownHeaders({
+  base,
+  body,
+  html,
+  keepable,
+  indexable,
+}: {
+  readonly base: Headers
+  readonly body: string
+  /** The HTML page: its canonical when it has one, else this view's own address; none for a 404. */
+  readonly html: { readonly url: string; readonly canonical: boolean } | null
+  readonly keepable: boolean
+  /** The HTML page's robots policy, carried over: a noindex variant's markdown is noindex too (D1). */
+  readonly indexable: boolean
+}): Headers {
   const headers = new Headers(base)
   if (!keepable) {
     headers.set('cache-control', 'private, no-store')
     headers.set('cdn-cache-control', 'no-store')
   }
+  if (!indexable) headers.set('x-robots-tag', 'noindex')
   headers.set('content-type', 'text/markdown; charset=utf-8')
   headers.set('vary', 'Accept')
   headers.set('content-signal', CONTENT_SIGNAL)
   headers.set('x-markdown-tokens', String(Math.floor(new TextEncoder().encode(body).length / 4)))
-  headers.append('link', `<${htmlUrl}>; rel="canonical"`)
+  if (html) headers.append('link', html.canonical ? `<${html.url}>; rel="canonical"` : `<${html.url}>; rel="alternate"; type="text/html"`)
+  headers.append('link', DESCRIBEDBY_LINK)
   return headers
 }
 
@@ -113,20 +148,25 @@ export function respondWithMarkdown({
   responseHeaders,
   status,
   kind,
+  siteUrl,
 }: {
   readonly router: AnyRouter
   readonly request: Request
   readonly responseHeaders: Headers
   readonly status: number
   readonly kind: MarkdownRequest
+  /** The public origin, as the head computes it (`getRequestUrl()`), not the socket's. */
+  readonly siteUrl?: string
 }): Response | null {
   const matches = router.state.matches as unknown as readonly MatchLike[]
   const leaf = matches[matches.length - 1]
   const url = new URL(request.url)
+  const origin = siteUrl ?? url.origin
   const locale: SeoLocale = matches[0]?.context?.locale === 'en' ? 'en' : 'ro'
   const search = safeSearch(url)
-  const htmlUrl = `${url.origin}${encodeURI(decodeURISafe(url.pathname))}${search}`
-  const renderer = leaf ? MARKDOWN_RENDERERS[leaf.routeId] : undefined
+  const htmlUrl = `${origin}${encodeURI(decodeURISafe(url.pathname))}${search}`
+  const renderer = rendererFor(leaf)
+  const bodyFor = (body: string) => (request.method === 'HEAD' ? null : body)
 
   if (status === 404 || (kind === 'suffix' && !renderer && status < 400)) {
     // Never echoes the requested path: brackets and parentheses survive in a
@@ -135,23 +175,33 @@ export function respondWithMarkdown({
     const noMarkdown = kind === 'suffix' && status !== 404
     const body =
       locale === 'en'
-        ? `# Not found\n\nThere is no ${noMarkdown ? 'markdown version of this page' : 'page at this address'}. See ${url.origin}/llms.txt for what the site offers.\n`
-        : `# Pagina nu există\n\nNu există ${noMarkdown ? 'o versiune markdown a acestei pagini' : 'o pagină la această adresă'}. Vezi ${url.origin}/llms.txt pentru ce oferă site-ul.\n`
-    return new Response(body, { status: 404, headers: markdownHeaders(responseHeaders, body, htmlUrl, false) })
+        ? `# Not found\n\nThere is no ${noMarkdown ? 'markdown version of this page' : 'page at this address'}. See ${origin}/llms.txt for what the site offers.\n`
+        : `# Pagina nu există\n\nNu există ${noMarkdown ? 'o versiune markdown a acestei pagini' : 'o pagină la această adresă'}. Vezi ${origin}/llms.txt pentru ce oferă site-ul.\n`
+    return new Response(bodyFor(body), {
+      status: 404,
+      // A missing page names no HTML twin: there is none.
+      headers: markdownHeaders({ base: responseHeaders, body, html: null, keepable: false, indexable: false }),
+    })
   }
   if (!renderer || !leaf?.loaderData || (status >= 500 && status !== 503)) return null
 
   const head = readHead(matches)
-  const body = renderer({
+  const body = renderer.render({
     loaderData: leaf.loaderData,
     queryClient: (router.options.context as { queryClient: QueryClient }).queryClient,
     head,
     locale,
-    siteUrl: url.origin,
+    siteUrl: origin,
     search,
   })
-  return new Response(request.method === 'HEAD' ? null : body, {
+  return new Response(bodyFor(body), {
     status,
-    headers: markdownHeaders(responseHeaders, body, head.canonical ?? htmlUrl, kind === 'suffix'),
+    headers: markdownHeaders({
+      base: responseHeaders,
+      body,
+      html: head.canonical ? { url: head.canonical, canonical: true } : { url: htmlUrl, canonical: false },
+      keepable: kind === 'suffix' && status === 200,
+      indexable: status === 200 && head.robots !== undefined && !head.robots.includes('noindex'),
+    }),
   })
 }

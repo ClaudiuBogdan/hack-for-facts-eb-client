@@ -249,7 +249,8 @@ test.describe('Entity Details - SSR Metadata and Share Image', () => {
 
     const descriptionMatch = html.match(/<meta\s+name="description"\s+content="([^"]+)"/i)
     expect(descriptionMatch?.[1]).toBeTruthy()
-    expect(descriptionMatch?.[1]).toContain('MUNICIPIUL CLUJ-NAPOCA')
+    // The head names the entity as its heading does (word case), not in the source's capitals.
+    expect(descriptionMatch?.[1]).toContain('Municipiul Cluj-Napoca')
 
     const ogTitleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i)
     expect(ogTitleMatch?.[1]).toContain('Transparenta.eu')

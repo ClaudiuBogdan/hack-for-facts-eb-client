@@ -25,6 +25,7 @@ import {
 } from '@/features/entities/page-core/seo/entity-page-route-policy'
 import { resolveEntitiesEntityRouteAdapter } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import { buildEntityRouteHead } from '@/features/entities/seo/entity-share-seo'
+import { canonicalEntityCui, isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import {
   parseBooleanParam,
   parseCurrencyParam,
@@ -179,6 +180,24 @@ function resolveAdapterWithEffectiveReportType(
 export const Route = createFileRoute('/entities/$cui')({
   validateSearch: entitySearchSchema,
   beforeLoad: ({ params, search, location }) => {
+    // One address per entity: no CUI at all is a 404 before any read, and
+    // "RO4267117" or "04267117" move to /entities/4267117 (the API reads them as
+    // the same entity). The CUI that reaches the loader, the head and the
+    // markdown is digits only.
+    const canonicalCui = canonicalEntityCui(params.cui)
+    if (canonicalCui === null) {
+      throw notFound()
+    }
+    if (canonicalCui !== params.cui) {
+      throw redirect({
+        to: '/entities/$cui',
+        params: { cui: canonicalCui },
+        search: location.search,
+        hash: location.hash,
+        replace: true,
+        statusCode: 301,
+      })
+    }
     if (search.normalization === 'percent_gdp') {
       // The entity view supports total and per-capita values.
       throw redirect({
@@ -234,10 +253,6 @@ export const Route = createFileRoute('/entities/$cui')({
 
     try {
       if (isRedesignOnlyApiDeployment() && adapter.normalizedSearch.view === 'ins') {
-        // Not a CUI at all: the identity read refuses it, and the page does not exist.
-        if (!/^[0-9]{1,10}$/.test(params.cui)) {
-          throw notFound()
-        }
         const identityOptions = entityIdentityQueryOptions(
           params.cui,
           adapter.normalizedSearch.year,
@@ -250,16 +265,16 @@ export const Route = createFileRoute('/entities/$cui')({
           await abandonServerQuery(queryClient, identityOptions.queryKey)
           return timedOut(adapter)
         }
-        // The API answered that there is no such entity: a 404. A failed read
-        // throws instead (the error page). An echoed CUI with no identity stays
-        // a page here (the identity read keeps it on purpose); `view=ins` is a
-        // view-state variant, so it is not indexed either way (D1).
-        if (identity.value === null) {
+        // The API answered that there is no such entity: a 404, as on the
+        // default view. A failed read throws instead (the error page). The
+        // identity read echoes any CUI back, its name falling back to the CUI:
+        // one with neither an organisation nor a territory is no entity here
+        // either (`fetchRedesignEntityDetails` applies the same rule).
+        if (identity.value === null || (identity.value.name === params.cui && identity.value.uat === null)) {
           throw notFound()
         }
 
-        // The head names the entity from its identity (the budget is not read
-        // on this view); an echoed CUI's "name" is the CUI itself, so it stays nameless.
+        // The head names the entity from its identity (the budget is not read on this view).
         const insPayload = withoutEntityDetails(adapter, 'complete')
         const identityName = identity.value.name !== params.cui ? identity.value.name : undefined
         if (!identityName) {
@@ -404,7 +419,13 @@ export const Route = createFileRoute('/entities/$cui')({
     })
   },
   head: ({ params, match }) => {
-    const loaderPayload = match.loaderData?.entityPageBootstrap.loaderPayload
+    // A not-found match has no loader data. The server runs heads only up to the
+    // not-found boundary (the root), so the browser must not add one here
+    // either: a second title would not match the server's.
+    if (!match.loaderData) {
+      return {}
+    }
+    const loaderPayload = match.loaderData.entityPageBootstrap.loaderPayload
 
     return buildEntityRouteHead({
       contract: resolveEntityPageRouteHeadContract({
@@ -417,6 +438,7 @@ export const Route = createFileRoute('/entities/$cui')({
         },
       }),
       locale: match.context.locale,
+      showsBudget: isEntityBudgetView(match.search.view),
       isStateVariant: isEntityPageStateVariant(
         match.search,
         Object.keys(entitySearchSchema.schema().shape),

@@ -521,7 +521,9 @@ export async function fetchRedesignEntityDetails(
     metadata.reference === null &&
     metadata.organization === null &&
     metadata.territory === null &&
-    metadata.budget?.presence !== true
+    metadata.budget?.presence !== true &&
+    // `presence` counts completed annual rows only: a report type still says the entity reports (e.g. this year only).
+    (metadata.budget?.reportType ?? null) === null
   ) {
     return null;
   }

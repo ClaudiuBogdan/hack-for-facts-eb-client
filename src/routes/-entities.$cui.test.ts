@@ -291,6 +291,7 @@ describe('entities route', () => {
         localeSearchContext: { lang: 'en' },
       },
       locale: 'en',
+      showsBudget: true,
       // `lang` alone is the page itself, not a view-state variant (D1).
       isStateVariant: false,
     })
@@ -300,6 +301,13 @@ describe('entities route', () => {
       match: { search: { lang: 'en', year: 2023 }, context: { locale: 'en' }, loaderData },
     })
     expect(buildEntityRouteHeadMock).toHaveBeenLastCalledWith(expect.objectContaining({ isStateVariant: true }))
+  })
+
+  it('adds no head of its own to a not-found match, as the server renders it', async () => {
+    const route = await importRoute()
+
+    expect(route.head({ params: { cui: '999999991' }, match: { search: {}, context: { locale: 'ro' }, loaderData: undefined } })).toEqual({})
+    expect(buildEntityRouteHeadMock).not.toHaveBeenCalled()
   })
 
   it('returns the shared bootstrap payload without old map warmups', async () => {
@@ -811,23 +819,29 @@ describe('entities route', () => {
       await expect(outcome).rejects.not.toMatchObject({ isNotFound: true })
     })
 
-    it('answers 404 on the native INS view only for a malformed CUI or the API null', async () => {
+    it('answers 404 on the native INS view for the API null', async () => {
       deployment.native = true
       const route = await importRoute()
-      const ensureQueryData = vi.fn().mockResolvedValue(null)
-      const queryClient = { ensureQueryData, getQueryData: vi.fn(), getQueryState: () => undefined }
-
-      await expect(
-        route.loader({ context: { queryClient }, params: { cui: 'abc' }, location: { search: { view: 'ins' } } }),
-      ).rejects.toMatchObject({ isNotFound: true })
-      expect(ensureQueryData).not.toHaveBeenCalled()
+      const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), getQueryData: vi.fn(), getQueryState: () => undefined }
 
       await expect(
         route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: { view: 'ins' } } }),
       ).rejects.toMatchObject({ isNotFound: true })
     })
 
-    it('names the native INS view from the entity identity, and leaves an echoed CUI nameless', async () => {
+    it('gives each entity one address: no CUI is a 404 before any read, other spellings move to the digits', async () => {
+      const route = await importRoute()
+      const search = { year: 2023 }
+
+      expect(() => route.beforeLoad({ params: { cui: 'abc' }, search, location: { search, hash: '' } })).toThrow(expect.objectContaining({ isNotFound: true }))
+      expect(() => route.beforeLoad({ params: { cui: '1<b>' }, search, location: { search, hash: '' } })).toThrow(expect.objectContaining({ isNotFound: true }))
+      expect(() => route.beforeLoad({ params: { cui: 'RO04267117' }, search, location: { search, hash: '' } })).toThrow(expect.objectContaining({
+        options: expect.objectContaining({ params: { cui: '4267117' }, search, statusCode: 301 }),
+      }))
+      expect(() => route.beforeLoad({ params: { cui: '4267117' }, search, location: { search, hash: '' } })).not.toThrow()
+    })
+
+    it('names the native INS view from the entity identity, and answers 404 for an echoed CUI', async () => {
       deployment.native = true
       const route = await importRoute()
       const loaderFor = (identity: Record<string, unknown>, cui: string) =>
@@ -840,8 +854,7 @@ describe('entities route', () => {
       const named = await loaderFor({ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', uat: { county_name: 'CLUJ' } }, '4305857')
       expect(named.entityPageBootstrap.loaderPayload.entitySeoSnapshot).toMatchObject({ name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ' })
 
-      const echoed = await loaderFor({ cui: '999999991', name: '999999991', uat: null }, '999999991')
-      expect(echoed.entityPageBootstrap.loaderPayload.entitySeoSnapshot).not.toHaveProperty('name')
+      await expect(loaderFor({ cui: '999999991', name: '999999991', uat: null }, '999999991')).rejects.toMatchObject({ isNotFound: true })
     })
 
     it('opts an errored match (no loader data) out of caching', async () => {

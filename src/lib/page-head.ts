@@ -41,9 +41,10 @@ export function localizedPageUrl({ siteUrl, path, locale }: { readonly siteUrl: 
 
 /** A description cut at a word boundary, with an ellipsis, when it runs past what a search engine shows. */
 export function clampDescription(text: string, maxLength: number = DESCRIPTION_MAX_LENGTH): string {
-  const clean = text.replace(/\s+/gu, ' ').trim()
+  // Only ordinary whitespace collapses or breaks: a no-break space (Intl puts one in "6,66 mil. RON") keeps a figure whole.
+  const clean = text.replace(/[ \t\r\n]+/gu, ' ').trim()
   if (clean.length <= maxLength) return clean
-  const cut = clean.slice(0, maxLength - 1).replace(/\s+\S*$/u, '').replace(/[\s,;:.–—-]+$/u, '')
+  const cut = clean.slice(0, maxLength - 1).replace(/ [^ ]*$/u, '').replace(/[ ,;:.–—-]+$/u, '')
   return `${cut}…`
 }
 

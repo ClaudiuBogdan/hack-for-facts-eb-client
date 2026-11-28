@@ -44,6 +44,12 @@ describe('stripMarkdownSuffix', () => {
     expect(stripMarkdownSuffix('/.md')).toBeNull()
     expect(stripMarkdownSuffix('/x/.md')).toBeNull()
   })
+
+  it('never aliases a server route or a page without markdown', () => {
+    expect(stripMarkdownSuffix('/ai/entities-parameters.json.md')).toBeNull()
+    expect(stripMarkdownSuffix('/entities/4267117/share-image.png.md')).toBeNull()
+    expect(stripMarkdownSuffix('/national-budget.md')).toBeNull()
+  })
 })
 
 const request = (url: string, init: RequestInit = {}) => new Request(`https://transparenta.eu${url}`, init)
@@ -72,6 +78,20 @@ describe('routeAgentRequest', () => {
     expect(routed.headers.get('accept')).toBe('application/json, text/html;q=0.01')
     expect(passesRouterHtmlCheck(routed.headers.get('accept'))).toBe(true)
     expect(readMarkdownRequest(routed)).toBeNull()
+  })
+
+  it('leaves server routes their own Accept: APIs, server functions, files', () => {
+    for (const url of ['/api/v1/graphql?x=1', '/_serverFn/abc', '/entities/1/share-image.png', '/ai/entities-parameters.json']) {
+      const original = request(url, { headers: { accept: 'application/json' } })
+      expect(routeAgentRequest(original)).toBe(original)
+    }
+  })
+
+  it('carries the runtime extensions (client IP, runtime) onto a rebuilt request', () => {
+    const original = request('/entities/1', { headers: { accept: 'text/markdown' } })
+    Object.defineProperty(original, 'ip', { value: '203.0.113.7' })
+
+    expect((routeAgentRequest(original) as Request & { ip?: string }).ip).toBe('203.0.113.7')
   })
 
   it('leaves a browser request and every POST untouched', () => {
