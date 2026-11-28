@@ -13,7 +13,8 @@ describe('NgoHubPending', () => {
     expect(screen.getByText('Numele organizației, CUI sau nr. registru…')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Scurtături' })).toHaveTextContent('Tot registrul')
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(bar).toHaveTextContent('01Pe județe02Ce fac03Banii04În registru')
+    expect(bar).toHaveTextContent('Pe județeCe facBaniiÎn registru')
+    expect(bar.querySelectorAll('svg')).toHaveLength(4)
     expect(screen.getByRole('heading', { level: 2, name: 'Câte ONG-uri are județul tău' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: /^Cele mai mari ONG-uri din registru/ })).toBeInTheDocument()
     // Nothing a summary says: no figure, no money, no year is drawn before the page's own (the switch's unit is a label).

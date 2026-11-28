@@ -3,15 +3,13 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
-import { cn } from '@/lib/utils'
 import type { StatisticsHubData, StatisticsHubIndicatorKey, StatisticsHubSearch } from '@/schemas/statistics'
 import { HubTwoLineChart } from '../components/hub/hub-charts'
-import { HUB_BESIDE_TITLE_CLASS, HUB_SHORTCUT_LINK_CLASS, HubLoadError, HubPending, HubSectionHead } from '../components/hub/hub-chrome'
+import { HUB_CAPTION_CLASS, HUB_SHORTCUT_LINK_CLASS, HubLoadError, HubPending, HubSectionHead, HubWayHome } from '../components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '../components/hub/hub-county-band'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
@@ -136,7 +134,8 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
   const countiesFailed = hub?.failures.includes('counties') ?? true
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <RevealStyles />
       <SmearFilters />
 
@@ -146,29 +145,27 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
           <CornerTicks />
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
             <div className="min-w-0 lg:col-span-7">
-              <MonoLabel className="text-muted-foreground">
-                <Trans>Statistici / INS</Trans>
-              </MonoLabel>
+              <HubWayHome here={t`Statistici INS`} />
               {/* Two lines at every width, never a word alone on a third: the size
                   follows the longer line (the second, 8em) — with the phone's width
                   below `sm`, and 72px only once the column holds it. */}
-              <h1 className="mt-5 text-[clamp(2rem,12.2vw_-_0.4rem,2.75rem)] font-extrabold leading-[0.92] tracking-tighter text-foreground sm:text-6xl xl:text-7xl">
+              <h1 className="mt-5 text-[clamp(2rem,12.2vw_-_0.4rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl xl:text-7xl">
                 <Trans>
                   Statistica oficială,
                   <br />
                   pe înțelesul tuturor
                 </Trans>
               </h1>
-              <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              <p className="mt-5 max-w-[46ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
                 <Trans>Datele Institutului Național de Statistică, pentru țară, județe și fiecare localitate.</Trans>
               </p>
               <div className="mt-6 sm:mt-7">
                 <HubDatasetSearch autoFocus />
               </div>
               <nav aria-label={t`Scurtături`} className="mt-4">
-                <MonoLabel className="block text-muted-foreground/70 sm:inline sm:align-middle">
+                <span className="block text-sm text-muted-foreground sm:inline sm:align-middle">
                   <Trans>Sau mergi direct la</Trans>
-                </MonoLabel>
+                </span>
                 <span className="flex flex-wrap gap-x-4 sm:ml-4 sm:inline-flex sm:gap-y-1.5 sm:align-middle">
                   <Link to="/ins/seturi" preload="intent" className={HUB_SHORTCUT_LINK_CLASS}>
                     <Trans>Toate seturile de date</Trans>
@@ -182,12 +179,12 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
             <div className="min-w-0 lg:col-span-5">
               {/* The domains are the catalog's own map: the way in for a reader
                   who does not yet know what to search for. */}
-              <div className="border bg-card/80 p-5 backdrop-blur-[2px] sm:p-6">
-                <MonoLabel className="text-primary">
+              <section className="border bg-background p-5 shadow-sm sm:p-6" aria-labelledby="hub-themes-title">
+                <h2 id="hub-themes-title" className="text-sm font-semibold text-foreground">
                   <Trans>Pe domenii</Trans>
-                </MonoLabel>
+                </h2>
                 <HubThemePanel className="mt-3" />
-              </div>
+              </section>
             </div>
           </div>
         </RuledFrame>
@@ -197,7 +194,7 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
         <RuledFrame>
           <CruxMarks />
           {facts.length > 0 ? (
-            <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+            <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow />
           ) : (
             <div className="px-5 py-7">
               {pending ? (
@@ -220,7 +217,6 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
             <div className="lg:col-span-5">
               <HubSectionHead
                 titleId="hub-national-title"
-                index={t`01 / Indicatori naționali`}
                 title={
                   <Trans>
                     România,
@@ -256,7 +252,6 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
         <RuledFrame className="py-14 sm:py-20">
           <HubSectionHead
             titleId="hub-counties-title"
-            index={t`02 / Pe județe`}
             title={<Trans>Unde se situează județul tău</Trans>}
             aside={
               <IndicatorToggle
@@ -305,7 +300,6 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
             <div className="lg:col-span-5">
               <HubSectionHead
                 titleId="hub-change-title"
-                index={t`04 / Din ${since} până azi`}
                 title={
                   <Trans>
                     Ce s-a schimbat
@@ -327,12 +321,12 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
                 ) : null}
               </div>
             </div>
-            <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+            <div className="lg:col-span-6 lg:col-start-7" data-reveal>
               {births && deaths && births.series.length > 1 && deaths.series.length > 1 ? (
                 <>
-                  <MonoLabel className="block text-muted-foreground">
+                  <p className={HUB_CAPTION_CLASS}>
                     <Trans>Născuți vii și decedați, pe an</Trans>
-                  </MonoLabel>
+                  </p>
                   <div className="mt-3">
                     <HubTwoLineChart
                       a={{ label: labelOf(births), points: births.series }}
@@ -358,7 +352,7 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
 
       <section aria-labelledby="hub-analyses-title">
         <RuledFrame className="py-14 sm:py-20">
-          <HubSectionHead titleId="hub-analyses-title" index={t`05 / Analize`} title={<Trans>De aici poți începe</Trans>} />
+          <HubSectionHead titleId="hub-analyses-title" title={<Trans>De aici poți începe</Trans>} />
           <div className="mt-8" data-reveal>
             <ul className="grid gap-px border bg-border/70 sm:grid-cols-3">
               <li>

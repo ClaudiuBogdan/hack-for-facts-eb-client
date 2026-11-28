@@ -4,7 +4,6 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
@@ -20,7 +19,7 @@ import {
 import { hasPortfolio } from '../../lib/authority-portfolio-links'
 import { displayName, formatCount, formatDate, s1001ListDate } from '../../lib/hub-format'
 import { authorityRanking, s1001Count, sourceOf } from '../../lib/hub-model'
-import { HUB_BAND_IDS, HUB_HEAD_ROWS, HUB_HEAD_ROWS_OPEN, HUB_RANKING_ID, hubSections, type HubBandId } from '../../lib/hub-sections'
+import { HUB_HEAD_ROWS, HUB_HEAD_ROWS_OPEN, HUB_RANKING_ID, hubSections } from '../../lib/hub-sections'
 import type { PublicEnterpriseHubSnapshot } from '../../lib/hub-snapshot-types'
 import { hubCaveats, hubLede, inactiveCount, statementsSource } from '../../lib/hub-text'
 import { ControlBand, CountiesBand, MoneyBand, SectorsBand, SizeBand, StatusBand } from './hub-bands'
@@ -56,10 +55,9 @@ export function PublicEnterpriseHubPage({ snapshot, search }: { readonly snapsho
       resetScroll: false,
     })
 
-  const sections = hubSections()
-  const indexOf = (id: HubBandId) => `${String(HUB_BAND_IDS.indexOf(id) + 1).padStart(2, '0')} / ${sections.find((section) => section.id === id)?.label ?? ''}`
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <RevealStyles />
       <SmearFilters />
       <HubHero
@@ -70,14 +68,14 @@ export function PublicEnterpriseHubPage({ snapshot, search }: { readonly snapsho
         ranking={<HeadRanking snapshot={snapshot} group={state.autoritati} onGroup={(autoritati) => set({ autoritati })} />}
         source={<SourceLine snapshot={snapshot} />}
       />
-      <HomeSectionNav title={t`Întreprinderi publice`} sections={sections} />
+      <HomeSectionNav title={t`Întreprinderi publice`} sections={hubSections()} />
       <Figures snapshot={snapshot} />
-      <ControlBand snapshot={snapshot} index={indexOf('control')} />
-      <CountiesBand snapshot={snapshot} index={indexOf('judete')} population={state.judete} onPopulation={(judete) => set({ judete })} />
-      <SectorsBand snapshot={snapshot} index={indexOf('domenii')} population={state.domenii} onPopulation={(domenii) => set({ domenii })} />
-      <SizeBand snapshot={snapshot} index={indexOf('marime')} measure={state.marime} onMeasure={(marime) => set({ marime })} />
-      <StatusBand snapshot={snapshot} index={indexOf('stare')} />
-      <MoneyBand snapshot={snapshot} index={indexOf('bani')} />
+      <ControlBand snapshot={snapshot} />
+      <CountiesBand snapshot={snapshot} population={state.judete} onPopulation={(judete) => set({ judete })} />
+      <SectorsBand snapshot={snapshot} population={state.domenii} onPopulation={(domenii) => set({ domenii })} />
+      <SizeBand snapshot={snapshot} measure={state.marime} onMeasure={(marime) => set({ marime })} />
+      <StatusBand snapshot={snapshot} />
+      <MoneyBand snapshot={snapshot} />
     </div>
   )
 }
@@ -91,9 +89,9 @@ function HeadRanking({ snapshot, group, onGroup }: { readonly snapshot: PublicEn
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <MonoLabel id="public-enterprises-ranking-title" className="text-primary">
+        <h2 id="public-enterprises-ranking-title" className="text-sm font-semibold text-foreground">
           {t`Cine controlează cele mai multe`}
-        </MonoLabel>
+        </h2>
         <IndicatorToggle
           label={t`Autoritățile`}
           options={[
@@ -192,7 +190,7 @@ function Figures({ snapshot }: { readonly snapshot: PublicEnterpriseHubSnapshot 
   return (
     <section className={cn('border-b bg-muted/20')} aria-label={t`Cifre-cheie`}>
       <RuledFrame>
-        <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+        <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow="down" />
       </RuledFrame>
     </section>
   )

@@ -3,7 +3,6 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Search } from 'lucide-react'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import { COURT_SEARCH_RESULTS, matchCourts } from '../../lib/court-search'
 import { casesCount, courtLevelLabel, courtName, courtsCount } from '../../lib/judicial-labels'
@@ -77,7 +76,7 @@ export function JusticeCourtSearch({ courts, year, className }: { readonly court
               >
                 <span className="min-w-0">
                   <span className="block truncate text-foreground">{courtName(court.code)}</span>
-                  <MonoLabel className="block text-muted-foreground">{courtLevelLabel(court.level)}</MonoLabel>
+                  <span className="block text-xs text-muted-foreground">{courtLevelLabel(court.level)}</span>
                 </span>
                 <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                   <Trans>

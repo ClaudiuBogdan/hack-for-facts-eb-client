@@ -18,7 +18,7 @@ import { HubHero } from './hub-hero'
  */
 export function PublicEnterpriseHubPending() {
   return (
-    <div className="relative w-full overflow-x-clip bg-background" aria-busy="true">
+    <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']" aria-busy="true">
       <HubHero
         lede={
           <>
@@ -31,9 +31,9 @@ export function PublicEnterpriseHubPending() {
         ranking={
           <>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              <MonoLabel id="public-enterprises-pending-ranking-title" className="text-primary">
+              <h2 id="public-enterprises-pending-ranking-title" className="text-sm font-semibold text-foreground">
                 {t`Cine controlează cele mai multe`}
-              </MonoLabel>
+              </h2>
               {/* The toggle's place, its words fixed text: inert until the page lands. */}
               <div inert aria-hidden="true">
                 <IndicatorToggle
@@ -56,9 +56,9 @@ export function PublicEnterpriseHubPending() {
                     <span className="min-w-0">
                       <Pulse className="block w-3/4 text-sm" />
                       <span className="mt-1 block h-1 bg-muted" />
-                      <MonoLabel className="mt-1 block">
+                      <span className="mt-1 block text-xs">
                         <Pulse className="w-1/3" />
-                      </MonoLabel>
+                      </span>
                     </span>
                   </span>
                   <Pulse className="w-8 text-sm" />
@@ -91,12 +91,12 @@ export function PublicEnterpriseHubPending() {
                 <span className="text-2xl font-semibold sm:text-4xl">
                   <Pulse className="w-28" />
                 </span>
-                <MonoLabel className="mt-2.5 block leading-relaxed">
+                <span className="mt-2.5 block text-sm leading-snug">
                   <Pulse className="block w-32" />
-                </MonoLabel>
-                <MonoLabel className="block pt-3 leading-relaxed">
+                </span>
+                <span className="block pt-3 text-xs leading-relaxed">
                   <Pulse className="block w-24" />
-                </MonoLabel>
+                </span>
               </div>
             ))}
           </div>

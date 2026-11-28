@@ -36,7 +36,7 @@ export function ShareRows({ rows, numbered = true, className }: { readonly rows:
               <span className="min-w-0">
                 <span className="block truncate text-sm text-foreground">{row.label}</span>
                 <ShareBar fraction={row.fraction} />
-                {row.meta ? <MonoLabel className="mt-1 block truncate tabular-nums text-muted-foreground">{row.meta}</MonoLabel> : null}
+                {row.meta ? <span className="mt-1 block truncate text-xs tabular-nums text-muted-foreground">{row.meta}</span> : null}
               </span>
             </span>
             <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{row.value}</span>

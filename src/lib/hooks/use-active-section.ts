@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
  * The section whose top has passed a line a quarter of the way down the
  * window: the one a reader is in. Null until the browser says (the server
  * marks none). Pass only the ids the page renders. The same rule as the
- * national budget page's bar (copied, not shared: owner's ask, 25 November 2026).
+ * national budget page's bar, which keeps its own copy (owner, 25 November
+ * 2026); the hubs' and the companies pages' bar (`HomeSectionNav`) share this one.
  */
 export function useActiveSection(ids: readonly string[]): string | null {
   const [active, setActive] = useState<string | null>(null)

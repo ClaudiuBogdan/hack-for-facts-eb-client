@@ -55,7 +55,7 @@ export function NgoLeaderRows({
               {/* Two lines kept for it there, long name or short, so the loading state's rows are this height. */}
               <span className="line-clamp-2 text-sm font-medium text-foreground max-sm:min-h-10 sm:line-clamp-none sm:block sm:truncate">{leader.name}</span>
               <RevenueBar fraction={leader.revenue / top} />
-              <MonoLabel className="mt-1 block truncate text-muted-foreground">
+              <span className="mt-1 block truncate text-xs text-muted-foreground">
                 {meta}
                 {leader.status ? (
                   <>
@@ -63,7 +63,7 @@ export function NgoLeaderRows({
                     <span className="text-foreground">{i18n._(LEADER_STATUS_LABEL[leader.status])}</span>
                   </>
                 ) : null}
-              </MonoLabel>
+              </span>
             </span>
             <span className="text-right">
               <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">

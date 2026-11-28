@@ -3,11 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { SHOW_MORE_CLASS } from '@/features/procurement/components/home/home-chrome'
-import { HUB_SHORTCUT_LINK_CLASS } from '@/features/statistics/components/hub/hub-chrome'
+import { HUB_SHORTCUT_LINK_CLASS, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
 import { courtShareRows } from '../../lib/hub-rows'
 import { dayText } from '../../lib/judicial-format'
 import { courtLevelPlural } from '../../lib/judicial-labels'
@@ -40,18 +39,16 @@ export function JusticeHubHero({
         <CornerTicks />
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 lg:col-span-7">
-            <MonoLabel className="text-muted-foreground">
-              <Trans>Justiție / Portalul instanțelor</Trans>
-            </MonoLabel>
-            <h1 className="mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.92] tracking-tighter text-foreground sm:text-6xl lg:text-7xl">
+            <HubWayHome here={t`Justiție`} />
+            <h1 className="mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
               {headline}
             </h1>
-            <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground sm:text-xl">{lede}</p>
+            <p className="mt-5 max-w-[46ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">{lede}</p>
             <JusticeCourtSearch courts={snapshot.courts} year={snapshot.year} className="mt-6 sm:mt-7" />
             <nav aria-label={t`Scurtături`} className="mt-4">
-              <MonoLabel className="block text-muted-foreground/70 sm:inline sm:align-middle">
+              <span className="block text-sm text-muted-foreground sm:inline sm:align-middle">
                 <Trans>Sau mergi direct la</Trans>
-              </MonoLabel>
+              </span>
               <span className="flex flex-wrap gap-x-4 sm:ml-4 sm:inline-flex sm:gap-y-1.5 sm:align-middle">
                 <Link to="/justice/analytics" className={HUB_SHORTCUT_LINK_CLASS}>
                   <Trans>Analize</Trans>
@@ -116,11 +113,11 @@ export function JusticeTopCourtsPanel({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="border bg-card/80 p-5 backdrop-blur-[2px] sm:p-6" aria-labelledby="justice-hub-courts-title">
+    <section className="border bg-background p-5 shadow-sm sm:p-6" aria-labelledby="justice-hub-courts-title">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <MonoLabel id="justice-hub-courts-title" className="text-primary">
+        <h2 id="justice-hub-courts-title" className="text-sm font-semibold text-foreground">
           <Trans>Cele mai încărcate instanțe, {snapshot.year}</Trans>
-        </MonoLabel>
+        </h2>
         <IndicatorToggle
           label={t`Nivelul instanțelor`}
           options={MAIN_LEVELS.map((key) => ({ key, label: courtLevelPlural(key) }))}

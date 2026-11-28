@@ -4,14 +4,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
 import { HomeBand, HomeSectionNav } from '@/features/procurement/components/home/home-chrome'
-import { HUB_BESIDE_TITLE_CLASS, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { HUB_CAPTION_CLASS, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
-import { cn } from '@/lib/utils'
 import type { NgoHubDomainMetric, NgoHubLayerKey, NgoLandingSearch } from '@/schemas/ngos'
 import { comparableRevenue, firstReleaseYears, leadingDomains, sizeClass } from './finance-figures'
 import type { NgoFinanceExcluded, NgoFinanceSummary } from './finance-summary-types'
@@ -74,13 +72,10 @@ export function NgoHubPage({
 
   const year = summary.year
   const sections = ngoHubSections()
-  const indexOf = (id: string) => {
-    const position = sections.findIndex((section) => section.id === id)
-    return `${String(position + 1).padStart(2, '0')} / ${sections[position]?.label ?? ''}`
-  }
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <RevealStyles />
       <SmearFilters />
 
@@ -95,14 +90,13 @@ export function NgoHubPage({
 
       <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
         <RuledFrame>
-          <HubFiguresBand facts={hubFacts(summary, finance, registry)} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+          <HubFiguresBand facts={hubFacts(summary, finance, registry)} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow="down" />
         </RuledFrame>
       </section>
 
       <HomeBand id="judete" labelledBy="ngo-hub-counties-title">
         <HubSectionHead
           titleId="ngo-hub-counties-title"
-          index={indexOf('judete')}
           title={<Trans>Câte ONG-uri are județul tău</Trans>}
           aside={
             <IndicatorToggle
@@ -120,15 +114,15 @@ export function NgoHubPage({
         <NgoCountyBand summary={summary} layerKey={layer} registry={registry} />
       </HomeBand>
 
-      <DomainsBand finance={finance} index={indexOf('ce-fac')} metric={metric} onMetric={(value) => choose('domenii', value, DEFAULT_METRIC)} />
-      <MoneyBand finance={finance} index={indexOf('bani')} registry={registry} />
+      <DomainsBand finance={finance} metric={metric} onMetric={(value) => choose('domenii', value, DEFAULT_METRIC)} />
+      <MoneyBand finance={finance} registry={registry} />
 
-      <RegistryBand summary={summary} index={indexOf('registru')} registry={registry} />
+      <RegistryBand summary={summary} registry={registry} />
 
       {registry ? (
         <section aria-labelledby="ngo-hub-start-title" className="border-b">
           <RuledFrame className="py-14 sm:py-20">
-            <HubSectionHead titleId="ngo-hub-start-title" index={t`Registrul`} title={<Trans>De aici poți începe</Trans>} />
+            <HubSectionHead titleId="ngo-hub-start-title" title={<Trans>De aici poți începe</Trans>} />
             <div className="mt-8" data-reveal>
               <NgoStartCards summary={summary} />
             </div>
@@ -259,12 +253,10 @@ function hubFacts(summary: NgoRegistrySummary, finance: NgoFinanceSummary, regis
 
 function DomainsBand({
   finance,
-  index,
   metric,
   onMetric,
 }: {
   readonly finance: NgoFinanceSummary
-  readonly index: string
   readonly metric: NgoHubDomainMetric
   readonly onMetric: (metric: NgoHubDomainMetric) => void
 }) {
@@ -282,7 +274,6 @@ function DomainsBand({
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="ngo-hub-domains-title"
-            index={index}
             title={<Trans>Ce fac organizațiile non-profit</Trans>}
             lede={
               most && richest ? (
@@ -294,7 +285,7 @@ function DomainsBand({
             }
           />
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
           <div className="w-fit max-w-full">
             <IndicatorToggle
               label={t`Domeniile după`}
@@ -313,7 +304,7 @@ function DomainsBand({
   )
 }
 
-function MoneyBand({ finance, index, registry }: { readonly finance: NgoFinanceSummary; readonly index: string; readonly registry: boolean }) {
+function MoneyBand({ finance, registry }: { readonly finance: NgoFinanceSummary; readonly registry: boolean }) {
   const year = finance.year
   const large = sizeClass(finance, 'over1m')
   const none = sizeClass(finance, 'none')
@@ -333,7 +324,6 @@ function MoneyBand({ finance, index, registry }: { readonly finance: NgoFinanceS
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="ngo-hub-money-title"
-            index={index}
             title={
               <Trans>
                 Banii sectorului{' '}
@@ -351,24 +341,24 @@ function MoneyBand({ finance, index, registry }: { readonly finance: NgoFinanceS
             }
           />
           <div className="mt-8" data-reveal>
-            <MonoLabel className="block text-muted-foreground">
+            <p className={HUB_CAPTION_CLASS}>
               <Trans>Situațiile pe {year}, după venituri, în lei</Trans>
-            </MonoLabel>
+            </p>
             <NgoSizeTable sizes={finance.sizes} className="mt-3" />
           </div>
           <div className="mt-8" data-reveal>
-            <MonoLabel className="block text-muted-foreground">
+            <p className={HUB_CAPTION_CLASS}>
               <Trans>De unde vin banii, {year}</Trans>
-            </MonoLabel>
+            </p>
             <NgoSourceSplit summary={finance} className="mt-3" />
           </div>
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
+          <p className={HUB_CAPTION_CLASS}>
             <Trans>
               Veniturile sectorului non-profit, {firstYear}–{year}
             </Trans>
-          </MonoLabel>
+          </p>
           <div className="mt-4">
             <NgoYearChart
               points={finance.years.map((point) => ({ year: point.year, value: point.revenue }))}
@@ -466,7 +456,7 @@ function ExcludedNote({
   )
 }
 
-function RegistryBand({ summary, index, registry }: { readonly summary: NgoRegistrySummary; readonly index: string; readonly registry: boolean }) {
+function RegistryBand({ summary, registry }: { readonly summary: NgoRegistrySummary; readonly registry: boolean }) {
   const year = summary.year
   const added = registrationsIn(summary, year)
   const daily = formatNgoNumber(perDay(added, year), 1)
@@ -477,7 +467,6 @@ function RegistryBand({ summary, index, registry }: { readonly summary: NgoRegis
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="ngo-hub-registry-title"
-            index={index}
             title={
               <Trans>
                 Câte ONG-uri{' '}
@@ -493,20 +482,20 @@ function RegistryBand({ summary, index, registry }: { readonly summary: NgoRegis
             }
           />
           <div className="mt-8" data-reveal>
-            <MonoLabel className="block text-muted-foreground">
+            <p className={HUB_CAPTION_CLASS}>
               <Trans>Starea în registru</Trans>
-            </MonoLabel>
+            </p>
             <div className="mt-3">
               <NgoStatusRows summary={summary} registry={registry} />
             </div>
           </div>
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
+          <p className={HUB_CAPTION_CLASS}>
             <Trans>
               ONG-uri noi în registru, {firstYear}–{year}
             </Trans>
-          </MonoLabel>
+          </p>
           <div className="mt-4">
             <NgoYearChart
               points={summary.registrations.map((point) => ({ year: point.year, value: point.count }))}
@@ -518,9 +507,9 @@ function RegistryBand({ summary, index, registry }: { readonly summary: NgoRegis
             <Trans>După anul din numărul de registru. Registrul există din 2000; organizațiile mai vechi au fost preluate atunci.</Trans>
           </p>
           <div className="mt-10">
-            <MonoLabel className="block text-muted-foreground">
+            <p className={HUB_CAPTION_CLASS}>
               <Trans>ONG-urile înregistrate, după forma juridică</Trans>
-            </MonoLabel>
+            </p>
             <div className="mt-1">
               <NgoFormRows summary={summary} registry={registry} />
             </div>
@@ -574,9 +563,9 @@ function SourcesLine({ summary, finance }: { readonly summary: NgoRegistrySummar
     <footer className="border-b bg-muted/20">
       <RuledFrame className="py-6">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          <MonoLabel className="mr-3 text-foreground">
+          <span className="mr-2 font-medium text-foreground">
             <Trans>Surse</Trans>
-          </MonoLabel>
+          </span>
           <Trans>
             <a href={registryUrl} target="_blank" rel="noreferrer" className={link}>
               Registrul național ONG

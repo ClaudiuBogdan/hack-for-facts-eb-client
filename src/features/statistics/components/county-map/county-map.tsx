@@ -344,7 +344,7 @@ function CountyReadout({
 
   return (
     <div id={id} className="flex min-h-20 flex-col justify-start">
-      {caption ? <MonoLabel className="block leading-relaxed text-muted-foreground">{caption}</MonoLabel> : null}
+      {caption ? <p className="text-sm leading-relaxed text-muted-foreground">{caption}</p> : null}
       {formatted ? (
         <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-3xl">
           {formatted.value}
@@ -419,14 +419,14 @@ function CountyLegend({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <MonoLabel className="leading-relaxed text-muted-foreground">{title}</MonoLabel>
+        <span className="text-xs leading-relaxed text-muted-foreground">{title}</span>
         {layer.missingCounties.length > 0 ? (
           <span className="flex items-center gap-2">
             <svg width="16" height="10" className="block shrink-0" aria-hidden="true">
               <rect width="16" height="10" fill="url(#hub-county-no-data)" />
             </svg>
             {/* Named, not only counted: a hatched county cannot be focused or tapped. */}
-            <MonoLabel className="leading-relaxed text-muted-foreground">
+            <span className="text-xs leading-relaxed text-muted-foreground">
               {plural(layer.missingCounties.length, {
                 one: 'un județ fără valoare',
                 few: '# județe fără valoare',
@@ -437,7 +437,7 @@ function CountyLegend({
                 .map((code) => countyNameRo(code) ?? code)
                 .sort((a, b) => a.localeCompare(b, 'ro'))
                 .join(', ')}
-            </MonoLabel>
+            </span>
           </span>
         ) : null}
       </div>
