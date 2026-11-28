@@ -42,6 +42,7 @@ export const COUNTY_MAYOR_RACES_QUERY = /* GraphQL */ `
     electionContests(occurrenceKey: $occurrenceKey, filter: $filter, page: $page, pageSize: 100) {
       total hasMore
       items {
+        status
         jurisdiction { sirutaCode name }
         race { competitorCount tied marginVotes marginPoints leader { ${RACE_SIDE} } runnerUp { ${RACE_SIDE} } }
       }
@@ -54,7 +55,9 @@ const MAX_RACE_PAGES = 4
 
 /**
  * One county's mayor races, local 2024: one request per 100 races, read one after another (never fanned out:
- * the API refuses bursts). A county with more pages than this is a read that failed, not a shorter list.
+ * the API refuses bursts). A county with more pages than this is a read that failed, not a shorter list. The pages
+ * are offset pages read one by one, so a publication landing between two of them could repeat or skip a contest:
+ * the pages must add up to the first page's total, each place once, or the read fails and is tried again.
  */
 export async function fetchCountyMayorRaces(county: string, signal?: AbortSignal): Promise<CountyRaces> {
   const pages: CountyMayorRacesResponse[] = []
@@ -66,9 +69,22 @@ export async function fetchCountyMayorRaces(county: string, signal?: AbortSignal
     )
     const parsed = countyMayorRacesResponseSchema.parse(data)
     pages.push(parsed)
-    if (!parsed.electionContests.hasMore) return countyRacesOf(pages)
+    if (!parsed.electionContests.hasMore) {
+      assertWholeList(pages, county)
+      return countyRacesOf(pages)
+    }
   }
   throw new Error(`More than ${MAX_RACE_PAGES} pages of mayor races in county ${county}`)
+}
+
+/** The pages read add up to one list: the first page's total, every place once. */
+export function assertWholeList(pages: readonly CountyMayorRacesResponse[], county: string): void {
+  const items = pages.flatMap((page) => page.electionContests.items)
+  const total = pages[0]?.electionContests.total ?? 0
+  const places = new Set(items.map((item) => item.jurisdiction.sirutaCode ?? item.jurisdiction.name))
+  if (items.length !== total || places.size !== items.length || pages.some((page) => page.electionContests.total !== total)) {
+    throw new Error(`The mayor races of county ${county} changed while they were read (${items.length} of ${total})`)
+  }
 }
 
 export async function fetchLocalMandates(signal?: AbortSignal): Promise<LocalMandates> {

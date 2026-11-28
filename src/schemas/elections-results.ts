@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ELECTION_ALLOCATION_PHASES, ELECTION_COMPETITOR_KINDS } from './elections-catalog'
+import { ELECTION_ALLOCATION_PHASES, ELECTION_COMPETITOR_KINDS, ELECTION_STATUSES } from './elections-catalog'
 
 /**
  * The analysis page's reads as the API serves them (server
@@ -56,6 +56,7 @@ export const countyMayorRacesResponseSchema = z.object({
     hasMore: z.boolean(),
     items: z.array(
       z.object({
+        status: z.enum(ELECTION_STATUSES),
         jurisdiction: z.object({ sirutaCode: z.string().nullable(), name: z.string() }),
         race: z
           .object({

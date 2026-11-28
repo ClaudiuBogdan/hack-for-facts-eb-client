@@ -56216,11 +56216,6 @@ msgstr "Votul din străinătate, față de cel din țară."
 msgid "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 msgstr "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 
-#. placeholder {0}: format.n(unknown)
-#: src/features/elections/analytics/components/curse-view.tsx:232
-msgid "{0} fără un fel în nomenclator (sectoarele Bucureștiului)."
-msgstr "{0} fără un fel în nomenclator (sectoarele Bucureștiului)."
-
 #. placeholder {0}: format.n(ties)
 #: src/features/elections/analytics/components/curse-view.tsx:133
 msgid "{0} la egalitate."
@@ -56306,10 +56301,6 @@ msgstr "Cursele, după diferența dintre primii doi, în pași de {BIN_POINTS} p
 msgid "Cursele, după numărul de candidați"
 msgstr "Cursele, după numărul de candidați"
 
-#: src/features/elections/analytics/components/curse-view.tsx:49
-msgid "Decise la sub {BIN_POINTS} puncte"
-msgstr "Decise la sub {BIN_POINTS} puncte"
-
 #: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Diferența dintre primii doi, în fiecare localitate"
 msgstr "Diferența dintre primii doi, în fiecare localitate"
@@ -56355,14 +56346,6 @@ msgstr "într-un județ"
 msgid "între primii doi"
 msgstr "între primii doi"
 
-#: src/features/elections/analytics/components/curse-view.tsx:207
-msgid "Localitățile acestui județ nu au un fel în nomenclatorul INS de azi."
-msgstr "Localitățile acestui județ nu au un fel în nomenclatorul INS de azi."
-
-#: src/features/elections/analytics/components/curse-view.tsx:158
-msgid "Nicio cursă cu doi candidați"
-msgstr "Nicio cursă cu doi candidați"
-
 #: src/features/elections/analytics/components/curse-view.tsx:68
 msgid "Nu am putut citi cursele."
 msgstr "Nu am putut citi cursele."
@@ -56370,10 +56353,6 @@ msgstr "Nu am putut citi cursele."
 #: src/features/elections/analytics/components/curse-view.tsx:80
 msgid "Nu am putut citi felul localităților."
 msgstr "Nu am putut citi felul localităților."
-
-#: src/features/elections/analytics/components/curse-view.tsx:70
-msgid "Nu e nicio cursă pentru primărie în date."
-msgstr "Nu e nicio cursă pentru primărie în date."
 
 #: src/features/elections/analytics/components/curse-view.tsx:202
 msgid "Orașe"
@@ -56398,3 +56377,70 @@ msgstr "Un independent apare ca „independent\", fără nume; un partid din afa
 #: src/features/elections/analytics/lib/curse-notes.ts:6
 msgid "Voturile numărate pe secții, nu rezultatul final validat: cel mai votat nu e numit „ales\"."
 msgstr "Voturile numărate pe secții, nu rezultatul final validat: cel mai votat nu e numit „ales\"."
+
+#. placeholder {0}: format.n(annulled)
+#: src/features/elections/analytics/components/curse-view.tsx:52
+msgid "{0} anulate"
+msgstr "{0} anulate"
+
+#. placeholder {0}: format.n(withoutRace)
+#: src/features/elections/analytics/components/curse-view.tsx:52
+msgid "{0} fără cifre"
+msgstr "{0} fără cifre"
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:163
+msgid "{0} fără diferență în date."
+msgstr "{0} fără diferență în date."
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:240
+msgid "{0} fără un fel în nomenclator"
+msgstr "{0} fără un fel în nomenclator"
+
+#. placeholder {0}: format.n(ties)
+#: src/features/elections/analytics/components/curse-view.tsx:239
+msgid "{0} la egalitate"
+msgstr "{0} la egalitate"
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:240
+msgid "{0} sectoare, fără un fel în nomenclator"
+msgstr "{0} sectoare, fără un fel în nomenclator"
+
+#: src/features/elections/analytics/components/curse-view.tsx:74
+msgid "{county}: nicio cursă cu cifre; {withoutRace} fără cifre."
+msgstr "{county}: nicio cursă cu cifre; {withoutRace} fără cifre."
+
+#: src/features/elections/analytics/components/curse-view.tsx:73
+msgid "{county}: nicio cursă de numărat; {annulled} anulate, {withoutRace} fără cifre."
+msgstr "{county}: nicio cursă de numărat; {annulled} anulate, {withoutRace} fără cifre."
+
+#: src/features/elections/analytics/components/curse-view.tsx:75
+msgid "{county}: nu e nicio cursă pentru primărie în date."
+msgstr "{county}: nu e nicio cursă pentru primărie în date."
+
+#: src/features/elections/analytics/components/curse-view.tsx:59
+msgid "Diferență sub {BIN_POINTS} puncte"
+msgstr "Diferență sub {BIN_POINTS} puncte"
+
+#: src/features/elections/analytics/components/curse-view.tsx:269
+msgid "În afara barelor: {apart}."
+msgstr "În afara barelor: {apart}."
+
+#. placeholder {0}: format.n(summary.gapUnknown)
+#: src/features/elections/analytics/components/curse-view.tsx:60
+msgid "între primii doi; {0} fără diferență în date"
+msgstr "între primii doi; {0} fără diferență în date"
+
+#: src/features/elections/analytics/components/curse-view.tsx:188
+msgid "Nicio cursă cu o diferență în date"
+msgstr "Nicio cursă cu o diferență în date"
+
+#: src/features/elections/analytics/components/curse-view.tsx:244
+msgid "Nicio localitate de împărțit după fel: {apart}."
+msgstr "Nicio localitate de împărțit după fel: {apart}."
+
+#: src/features/elections/analytics/components/curse-view.tsx:244
+msgid "Nicio localitate de împărțit după fel."
+msgstr "Nicio localitate de împărțit după fel."

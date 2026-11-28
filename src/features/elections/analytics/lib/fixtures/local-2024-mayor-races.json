@@ -5,6 +5,7 @@
    "hasMore": false,
    "items": [
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "54975",
       "name": "MUNICIPIUL CLUJ-NAPOCA"
@@ -33,6 +34,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55008",
       "name": "MUNICIPIUL DEJ"
@@ -61,6 +63,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55062",
       "name": "CUZDRIOARA"
@@ -89,6 +92,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55106",
       "name": "JICHIȘU DE JOS"
@@ -117,6 +121,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55160",
       "name": "MICA"
@@ -145,6 +150,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55259",
       "name": "MUNICIPIUL TURDA"
@@ -173,6 +179,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55277",
       "name": "MIHAI VITEAZU"
@@ -201,6 +208,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55311",
       "name": "SĂNDULEȘTI"
@@ -229,6 +237,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55357",
       "name": "MUNICIPIUL CÂMPIA TURZII"
@@ -257,6 +266,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55384",
       "name": "MUNICIPIUL GHERLA"
@@ -285,6 +295,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55446",
       "name": "ORAȘ HUEDIN"
@@ -313,6 +324,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55473",
       "name": "AGHIREȘU"
@@ -341,6 +353,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55598",
       "name": "AITON"
@@ -369,6 +382,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55623",
       "name": "ALUNIȘ"
@@ -397,6 +411,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55687",
       "name": "APAHIDA"
@@ -425,6 +440,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55776",
       "name": "AȘCHILEU"
@@ -453,6 +469,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55838",
       "name": "BACIU"
@@ -481,6 +498,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "55918",
       "name": "BĂIȘOARA"
@@ -509,6 +527,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56014",
       "name": "BELIȘ"
@@ -537,6 +556,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56096",
       "name": "BOBÂLNA"
@@ -565,6 +585,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56210",
       "name": "BONȚIDA"
@@ -593,6 +614,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56265",
       "name": "BORȘA"
@@ -621,6 +643,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56327",
       "name": "BUZA"
@@ -649,6 +672,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56354",
       "name": "CĂIANU"
@@ -677,6 +701,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56425",
       "name": "CĂLĂRAȘI"
@@ -705,6 +730,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56461",
       "name": "CĂLĂȚELE"
@@ -733,6 +759,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56522",
       "name": "CĂMĂRAȘU"
@@ -761,6 +788,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56568",
       "name": "CĂPUȘU MARE"
@@ -789,6 +817,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56666",
       "name": "CĂȘEIU"
@@ -817,6 +846,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56773",
       "name": "CĂTINA"
@@ -845,6 +875,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56844",
       "name": "CEANU MARE"
@@ -873,6 +904,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "56988",
       "name": "CHINTENI"
@@ -901,6 +933,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57083",
       "name": "CHIUIEȘTI"
@@ -929,6 +962,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57163",
       "name": "CIUCEA"
@@ -950,6 +984,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57225",
       "name": "CIURILA"
@@ -978,6 +1013,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57314",
       "name": "CÂȚCĂU"
@@ -1006,6 +1042,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57350",
       "name": "COJOCNA"
@@ -1034,6 +1071,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57449",
       "name": "CORNEȘTI"
@@ -1062,6 +1100,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57546",
       "name": "DĂBÂCA"
@@ -1090,6 +1129,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57582",
       "name": "FELEACU"
@@ -1118,6 +1158,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57644",
       "name": "FIZEȘU GHERLII"
@@ -1146,6 +1187,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57706",
       "name": "FLOREȘTI"
@@ -1174,6 +1216,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57742",
       "name": "FRATA"
@@ -1202,6 +1245,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57831",
       "name": "GEACA"
@@ -1230,6 +1274,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57902",
       "name": "GILĂU"
@@ -1258,6 +1303,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "57948",
       "name": "GÂRBĂU"
@@ -1286,6 +1332,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58008",
       "name": "IARA"
@@ -1314,6 +1361,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58142",
       "name": "ICLOD"
@@ -1342,6 +1390,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58204",
       "name": "IZVORU CRIȘULUI"
@@ -1370,6 +1419,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58259",
       "name": "JUCU"
@@ -1398,6 +1448,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58311",
       "name": "LUNA"
@@ -1426,6 +1477,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58357",
       "name": "MĂGURI-RĂCĂTĂU"
@@ -1454,6 +1506,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58393",
       "name": "MĂNĂSTIRENI"
@@ -1482,6 +1535,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58464",
       "name": "MĂRGĂU"
@@ -1510,6 +1564,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58534",
       "name": "MĂRIȘEL"
@@ -1538,6 +1593,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58552",
       "name": "MINTIU GHERLII"
@@ -1566,6 +1622,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58623",
       "name": "MOCIU"
@@ -1594,6 +1651,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58721",
       "name": "MOLDOVENEȘTI"
@@ -1622,6 +1680,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58794",
       "name": "PĂLATCA"
@@ -1643,6 +1702,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58856",
       "name": "PANTICEU"
@@ -1671,6 +1731,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58918",
       "name": "PETREȘTII DE JOS"
@@ -1699,6 +1760,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "58990",
       "name": "PLOSCOȘ"
@@ -1727,6 +1789,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59041",
       "name": "POIENI"
@@ -1755,6 +1818,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59130",
       "name": "RECEA-CRISTUR"
@@ -1776,6 +1840,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59238",
       "name": "RÂȘCA"
@@ -1804,6 +1869,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59283",
       "name": "SĂCUIEU"
@@ -1832,6 +1898,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59327",
       "name": "SĂVĂDISLA"
@@ -1860,6 +1927,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59416",
       "name": "SIC"
@@ -1888,6 +1956,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59434",
       "name": "SÂNCRAIU"
@@ -1916,6 +1985,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59498",
       "name": "SÂNMĂRTIN"
@@ -1944,6 +2014,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59586",
       "name": "SÂNPAUL"
@@ -1972,6 +2043,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59657",
       "name": "SUATU"
@@ -2000,6 +2072,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59693",
       "name": "TRITENII DE JOS"
@@ -2028,6 +2101,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59764",
       "name": "TURENI"
@@ -2056,6 +2130,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59826",
       "name": "ȚAGA"
@@ -2084,6 +2159,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59880",
       "name": "UNGURAȘ"
@@ -2112,6 +2188,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "59942",
       "name": "VAD"
@@ -2140,6 +2217,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "60026",
       "name": "VALEA IERII"
@@ -2168,6 +2246,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "60062",
       "name": "VIIȘOARA"
@@ -2196,6 +2275,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "60099",
       "name": "VULTURENI"
@@ -2224,6 +2304,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "60169",
       "name": "NEGRENI"
@@ -2260,6 +2341,7 @@
    "hasMore": false,
    "items": [
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "179141",
       "name": "SECTORUL 1"
@@ -2288,6 +2370,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "179150",
       "name": "SECTORUL 2"
@@ -2316,6 +2399,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "179169",
       "name": "SECTORUL 3"
@@ -2344,6 +2428,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "179178",
       "name": "SECTORUL 4"
@@ -2372,6 +2457,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "179187",
       "name": "SECTORUL 5"
@@ -2400,6 +2486,7 @@
      }
     },
     {
+     "status": "held",
      "jurisdiction": {
       "sirutaCode": "179196",
       "name": "SECTORUL 6"

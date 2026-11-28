@@ -22,7 +22,8 @@ describe('countyRacesOf', () => {
   it('reads every race of the county, with its place and the two most voted by line', () => {
     expect(cluj.races).toHaveLength(81)
     expect(cluj.withoutRace).toBe(0)
-    expect(raceSummary(cluj.races)).toEqual({ races: 81, close: 8, solo: 3, meanCandidates: 296 / 81 })
+    expect(raceSummary(cluj.races)).toEqual({ races: 81, close: 8, gapUnknown: 0, solo: 3, meanCandidates: 296 / 81 })
+    expect(cluj).toMatchObject({ withoutRace: 0, annulled: 0 })
   })
 
   it('keeps an independent as „independent" only, and a party outside the named lines by its ballot label', () => {
@@ -34,15 +35,32 @@ describe('countyRacesOf', () => {
 
   it('reads the pages of a county in order, as one list', () => {
     const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
-    expect(countyRacesOf([page, page]).races).toHaveLength(162)
+    const [first, second] = [page.electionContests.items.slice(0, 50), page.electionContests.items.slice(50)]
+    const races = countyRacesOf([
+      { electionContests: { ...page.electionContests, items: first, hasMore: true } },
+      { electionContests: { ...page.electionContests, items: second, hasMore: false } },
+    ]).races
+    expect(races).toHaveLength(81)
+    expect(races.map((item) => item.siruta)).toEqual(page.electionContests.items.map((item) => item.jurisdiction.sirutaCode))
   })
 
-  it('counts a contest without a race apart, never as a race of zero votes', () => {
+  it('counts a contest without a race, and an annulled count, apart: never a race of zero votes, never a decided race', () => {
     const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
-    const first = page.electionContests.items[0]
-    if (!first) throw new Error('fixture has no races')
-    const withEmpty = { electionContests: { ...page.electionContests, items: [{ ...first, race: null }] } }
-    expect(countyRacesOf([withEmpty])).toEqual({ races: [], withoutRace: 1 })
+    const [first, second] = page.electionContests.items
+    if (!first || !second) throw new Error('fixture has no races')
+    const result = countyRacesOf([{ electionContests: { ...page.electionContests, items: [{ ...first, race: null }, { ...second, status: 'annulled' }] } }])
+    expect(result).toEqual({ races: [], withoutRace: 1, annulled: 1 })
+  })
+
+  it('keeps nothing of a named independent: neither the name nor the key', () => {
+    const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
+    const first = page.electionContests.items.find((item) => item.race?.runnerUp)
+    if (!first?.race?.runnerUp) throw new Error('fixture has no contested race')
+    const named = { kind: 'independent' as const, actorKey: 'ion-popescu-synthetic', label: 'ION POPESCU SYNTHETIC' }
+    const item = { ...first, race: { ...first.race, leader: { ...first.race.leader, competitor: named }, runnerUp: { ...first.race.runnerUp, competitor: { ...named, kind: 'independents_bucket' as const } } } }
+    const result = countyRacesOf([{ electionContests: { ...page.electionContests, items: [item] } }])
+    expect(result.races[0]?.leader).toMatchObject({ line: 'ind', label: null })
+    expect(JSON.stringify(result)).not.toMatch(/POPESCU|popescu/u)
   })
 })
 
@@ -62,6 +80,12 @@ describe('the sections’ figures', () => {
     ])
     expect(bins[19]).toEqual([{ line: 'psd', value: 1, suspect: false }])
     expect({ solo, ties }).toEqual({ solo: 1, ties: 1 })
+    // A runner-up without a gap in points: unknown, never a small gap.
+    const unknownGap = [race({ marginPoints: null, marginVotes: 1 })]
+    expect(marginBins(unknownGap).unknown).toBe(1)
+    expect(marginBins(unknownGap).bins.flat()).toEqual([])
+    expect(raceSummary(unknownGap)).toMatchObject({ close: 0, gapUnknown: 1 })
+    expect(closestRaces(unknownGap, 10)).toEqual([])
     expect(marginBins(cluj.races).bins.flat().reduce((sum, row) => sum + row.value, 0)).toBe(78)
   })
 
@@ -83,7 +107,11 @@ describe('the sections’ figures', () => {
       ['1', 'comuna'],
       ['2', 'resedinta'],
     ])
-    const result = leadersByKind([race({ siruta: '1' }), race({ siruta: '1', leader: { line: 'pnl', label: null, votes: 1 } }), race({ siruta: '2' }), race({ siruta: '9' })], kinds)
+    const result = leadersByKind(
+      [race({ siruta: '1' }), race({ siruta: '1', leader: { line: 'pnl', label: null, votes: 1 } }), race({ siruta: '2' }), race({ siruta: '9' }), race({ siruta: '1', tied: true, marginPoints: 0 })],
+      kinds,
+    )
+    expect(result.ties).toBe(1)
     expect(result.kinds).toEqual([
       { kind: 'resedinta', rows: [{ line: 'psd', value: 1, suspect: false }] },
       { kind: 'comuna', rows: [{ line: 'psd', value: 1, suspect: false }, { line: 'pnl', value: 1, suspect: false }] },

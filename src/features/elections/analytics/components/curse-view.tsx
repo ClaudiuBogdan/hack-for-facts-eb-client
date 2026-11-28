@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { countyNameRo } from '@/lib/territory-counties'
+import { reloadForFreshCode } from '@/lib/chunk-recovery'
 import { cn } from '@/lib/utils'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useCountyMayorRaces, usePlaceKinds } from '../hooks/use-elections-analytics'
@@ -42,17 +43,36 @@ export function CurseFigures({
   }
   if (races.isPending) return <div className="h-36 animate-pulse bg-muted/30" aria-hidden="true" />
   if (races.isError) return null
+  const { withoutRace, annulled } = races.data
+  // No race to count: said, never a band of zeros.
+  if (races.data.races.length === 0) return <p className="py-8 text-sm text-muted-foreground">{apartText(countyName(judet), withoutRace, annulled)}</p>
   const summary = raceSummary(races.data.races)
   const where = judet === 'B' ? t`sectoarele Bucureștiului` : t`în județul ${countyName(judet)}`
+  // The counts the figures leave out, said under them: contests without figures, annulled counts, unknown gaps.
+  const apart = [withoutRace ? t`${format.n(withoutRace)} fără cifre` : null, annulled ? t`${format.n(annulled)} anulate` : null].filter(Boolean).join(', ')
   const facts: HubFact[] = [
-    { key: 'curse', value: summary.races, digits: 0, label: t`Curse pentru primărie`, note: where, link: sectionLink('diferente') },
-    { key: 'stranse', value: summary.close, digits: 0, label: t`Decise la sub ${BIN_POINTS} puncte`, note: t`între primii doi`, link: sectionLink('stranse') },
+    { key: 'curse', value: summary.races, digits: 0, label: t`Curse pentru primărie`, note: apart ? `${where}; ${apart}` : where, link: sectionLink('diferente') },
+    {
+      key: 'stranse',
+      value: summary.close,
+      digits: 0,
+      label: t`Diferență sub ${BIN_POINTS} puncte`,
+      note: summary.gapUnknown ? t`între primii doi; ${format.n(summary.gapUnknown)} fără diferență în date` : t`între primii doi`,
+      link: sectionLink('stranse'),
+    },
     { key: 'singur', value: summary.solo, digits: 0, label: t`Cu un singur candidat`, note: t`fără al doilea`, link: sectionLink('candidati') },
     ...(summary.meanCandidates !== null
       ? [{ key: 'medie', value: Math.round(summary.meanCandidates * 10) / 10, digits: 1, label: t`Candidați pe cursă, în medie`, note: where, link: sectionLink('candidati') }]
       : []),
   ]
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow />
+}
+
+/** A county without a race to draw: what the API lists instead. */
+function apartText(county: string, withoutRace: number, annulled: number): string {
+  if (annulled) return t`${county}: nicio cursă de numărat; ${annulled} anulate, ${withoutRace} fără cifre.`
+  if (withoutRace) return t`${county}: nicio cursă cu cifre; ${withoutRace} fără cifre.`
+  return t`${county}: nu e nicio cursă pentru primărie în date.`
 }
 
 /** A section before a county is chosen: one quiet line, the picker is above. */
@@ -67,7 +87,7 @@ export function CurseSection({ section, judet }: { readonly section: string; rea
   if (races.isPending) return <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
   if (races.isError) return <ElectionsLoadError onRetry={() => void races.refetch()}>{t`Nu am putut citi cursele.`}</ElectionsLoadError>
   const list = races.data.races
-  if (list.length === 0) return <Absent label={countyName(judet)}>{t`Nu e nicio cursă pentru primărie în date.`}</Absent>
+  if (list.length === 0) return <Absent label={countyName(judet)}>{apartText(countyName(judet), races.data.withoutRace, races.data.annulled)}</Absent>
   switch (section) {
     case 'diferente':
       return <MarginHistogram races={list} />
@@ -77,8 +97,18 @@ export function CurseSection({ section, judet }: { readonly section: string; rea
       return <CandidateBars races={list} />
     case 'tip':
       if (kinds.isPending) return <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
-      if (kinds.isError) return <ElectionsLoadError onRetry={() => void kinds.refetch()}>{t`Nu am putut citi felul localităților.`}</ElectionsLoadError>
-      return <KindBars races={list} kinds={kinds.data} />
+      // A chunk that failed stays failed in this document: a retry loads fresh code, or (offline, already tried) reads again.
+      if (kinds.isError)
+        return (
+          <ElectionsLoadError
+            onRetry={() => {
+              if (!reloadForFreshCode()) void kinds.refetch()
+            }}
+          >
+            {t`Nu am putut citi felul localităților.`}
+          </ElectionsLoadError>
+        )
+      return <KindBars races={list} kinds={kinds.data} sectors={judet === 'B'} />
     default:
       return null
   }
@@ -87,7 +117,7 @@ export function CurseSection({ section, judet }: { readonly section: string; rea
 /** Twenty columns of 5 points each, stacked by the most voted's line; single candidates and ties said under it. */
 function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
   const format = useAnalyticsFormat()
-  const { bins, solo, ties } = marginBins(races)
+  const { bins, solo, ties, unknown } = marginBins(races)
   const tallest = Math.max(1, ...bins.map((bin) => bin.reduce((sum, row) => sum + row.value, 0)))
   const lines = new Map<string, LineCount>()
   for (const row of bins.flat()) {
@@ -130,7 +160,7 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
         </ul>
         <p className="text-xs text-muted-foreground">
           {t`Fiecare coloană: ${BIN_POINTS} puncte de diferență, în culoarea celui mai votat.`} {solo ? t`În afara graficului: ${format.n(solo)} cu un singur candidat.` : null}{' '}
-          {ties ? t`${format.n(ties)} la egalitate.` : null}
+          {ties ? t`${format.n(ties)} la egalitate.` : null} {unknown ? t`${format.n(unknown)} fără diferență în date.` : null}
         </p>
       </figcaption>
     </figure>
@@ -155,7 +185,7 @@ const CLOSEST = 10
 function ClosestList({ races }: { readonly races: readonly Race[] }) {
   const format = useAnalyticsFormat()
   const rows = closestRaces(races, CLOSEST)
-  if (rows.length === 0) return <Absent label={t`Nicio cursă cu doi candidați`} />
+  if (rows.length === 0) return <Absent label={t`Nicio cursă cu o diferență în date`} />
   const points = new Intl.NumberFormat(format.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return (
     <ol className="max-w-3xl divide-y border-y">
@@ -201,10 +231,17 @@ function CandidateBars({ races }: { readonly races: readonly Race[] }) {
 const kindLabel = (kind: PlaceKind): string =>
   ({ resedinta: t`Reședința de județ`, municipiu: t`Alte municipii`, oras: t`Orașe`, comuna: t`Comune` })[kind]
 
-function KindBars({ races, kinds }: { readonly races: readonly Race[]; readonly kinds: ReadonlyMap<string, string> }) {
+function KindBars({ races, kinds, sectors }: { readonly races: readonly Race[]; readonly kinds: ReadonlyMap<string, string>; readonly sectors: boolean }) {
   const format = useAnalyticsFormat()
-  const { kinds: rows, unknown } = leadersByKind(races, kinds)
-  if (rows.length === 0) return <Absent label={t`Felul localităților`}>{t`Localitățile acestui județ nu au un fel în nomenclatorul INS de azi.`}</Absent>
+  const { kinds: rows, unknown, ties } = leadersByKind(races, kinds)
+  // What the bars leave out: ties (no single most voted) and places the INS map has no type for (București's sectors are not localities there).
+  const apart = [
+    ties ? t`${format.n(ties)} la egalitate` : null,
+    unknown ? (sectors ? t`${format.n(unknown)} sectoare, fără un fel în nomenclator` : t`${format.n(unknown)} fără un fel în nomenclator`) : null,
+  ]
+    .filter(Boolean)
+    .join('; ')
+  if (rows.length === 0) return <Absent label={t`Felul localităților`}>{apart ? t`Nicio localitate de împărțit după fel: ${apart}.` : t`Nicio localitate de împărțit după fel.`}</Absent>
   return (
     <div className="max-w-3xl space-y-6">
       {rows.map(({ kind, rows: lines }) => {
@@ -229,7 +266,7 @@ function KindBars({ races, kinds }: { readonly races: readonly Race[]; readonly 
         )
       })}
       <p className="text-xs text-muted-foreground">
-        {t`Câte primării a avut fiecare partid pe primul loc, după felul localității.`} {unknown ? t`${format.n(unknown)} fără un fel în nomenclator (sectoarele Bucureștiului).` : null}
+        {t`Câte primării a avut fiecare partid pe primul loc, după felul localității.`} {apart ? t`În afara barelor: ${apart}.` : null}
       </p>
     </div>
   )
