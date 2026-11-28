@@ -182,11 +182,6 @@ export function hasAnyRecord(profile: Pick<SupplierView, 'directYears' | 'contra
   return profile.directYears.some((point) => (point.count ?? 0) > 0) || profile.contractYears.some((point) => (point.count ?? 0) > 0)
 }
 
-/** A direct purchase in any year counted since 2019. */
-export function soldDirectly(profile: Pick<SupplierProfile, 'directYears'>): boolean {
-  return profile.directYears.some((point) => (point.count ?? 0) > 0)
-}
-
 /** Whether the contract awards were counted for every year since 2019: only then can the page say a firm never won one. */
 export function contractHistoryWhole(profile: Pick<SupplierView, 'contractYearsCovered' | 'latest' | 'awardsState'>): boolean {
   if (profile.awardsState !== 'ready') return false
