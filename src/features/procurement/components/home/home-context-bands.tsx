@@ -22,6 +22,7 @@ import { countyRecordsSearch, startSearches } from '../../lib/home-links'
 import { HOME_RECENT_RECORDS } from '../../hooks/use-procurement-home'
 import { Bone, HomeBand, RULED_NOTE_CLASS, TextPending, type NationalState } from './home-chrome'
 import { PendingRows, RecordRows } from './home-rows'
+import { takesFilter } from '../../lib/analytics-model'
 
 /** A lede the national read writes, until it lands: two lines, three on a phone. */
 const NATIONAL_LEDE_PENDING = <TextPending lines={2} narrow={3} />
@@ -102,8 +103,10 @@ export function HomeCountiesBand({
           },
     [indicator, year, i18n],
   )
-  // A county opens exactly the population it counts: its direct purchases, or its contract awards (frameworks apart).
-  const countyLink = (code: string): LinkOptions => ({ to: '/procurement/analytics', search: countyRecordsSearch(indicator, code, year) })
+  // A county opens exactly the population it counts: its direct purchases, or its contract awards (frameworks apart) — none
+  // while the contract tabs cannot take a county (PROC-003): a link without it would answer a wider question.
+  const countyLink =
+    indicator === 'contracte' && !takesFilter('contracte', 'loc') ? null : (code: string): LinkOptions => ({ to: '/procurement/analytics', search: countyRecordsSearch(indicator, code, year) })
   // A rate needs its denominator from the same year (DESIGN.md log, 2026-09-25): until the population read catches up, no map.
   const sameYear = POPULATION_YEAR === year
   return (

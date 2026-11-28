@@ -3,7 +3,7 @@ import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import { monthText } from '../../lib/home-format'
-import { clippedBucket, cpvLevelOf, cpvPrefix, POPULATIONS, recordsViewSearch, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
+import { clippedBucket, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
 import type { Ranking } from '../../api/procurement-analytics-api'
 import { QUESTIONS } from '../../lib/analytics-questions'
 import { COUNTY_POPULATION, type Answer } from '../../hooks/use-procurement-analytics'
@@ -12,11 +12,13 @@ import {
   changeText,
   countText,
   degradedNote,
+  firmPlaceWithheldText,
   keyLabel,
   kindSplitNote,
   moneyText,
   percentText,
   recordsCount,
+  refusedForContractsText,
   residentsText,
   unknownLabel,
   type Namer,
@@ -27,6 +29,14 @@ import {
  * link to share, the caveats, the ranked rows and where each opens, a
  * bucket's label. The components draw them.
  */
+
+/** Why the address's keys the population's API refuses were dropped, once; null when none was. */
+function refusedReasonOf(tip: Query['tip'], unread: readonly { readonly param: string }[]): string | null {
+  const refused = REFUSED_FILTERS[tip].filter((key) => filterParams(key).some((param) => unread.some((item) => item.param === param)))
+  if (refused.length === 0) return null
+  const parts = [refused.some((key) => key !== 'loc_firma') ? refusedForContractsText() : null, refused.includes('loc_firma') ? firmPlaceWithheldText() : null]
+  return parts.filter(Boolean).join(' ')
+}
 
 // ──────────────────────────────────────────────────────────── figures ──
 
@@ -141,7 +151,13 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
     // D6 (root): a direct-purchase question names a refused party filter, never echoes its code.
     unread:
       unread.length > 0
-        ? t`Din adresă n-am putut folosi: ${unread.map((item) => (query.tip === 'directe' && (item.param === 'furnizor' || item.param === 'cumparator') ? item.param : `${item.param}=${item.value}`)).join(', ')}. Răspunsul de mai jos nu ține seama de ele.`
+        ? [
+            t`Din adresă n-am putut folosi: ${unread.map((item) => (query.tip === 'directe' && (item.param === 'furnizor' || item.param === 'cumparator') ? item.param : `${item.param}=${item.value}`)).join(', ')}. Răspunsul de mai jos nu ține seama de ele.`,
+            // A key the API refuses for this population now says why (PROC-002, PROC-003).
+            refusedReasonOf(query.tip, unread),
+          ]
+            .filter(Boolean)
+            .join(' ')
         : null,
     warnings,
     trap: question?.trap ? i18n._(question.trap) : null,

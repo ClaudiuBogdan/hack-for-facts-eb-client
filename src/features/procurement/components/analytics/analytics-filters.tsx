@@ -11,9 +11,9 @@ import { MIN_QUERY_CHARS, useSearchResults } from '@/features/landing/hooks/use-
 import { procurementHrefOf } from '@/features/procurement/lib/home-links'
 import { useWindowSize } from '@/hooks/useWindowSize'
 import { cn } from '@/lib/utils'
-import { AXES, cpvKey, cpvPath, FIRST_MONTH, POPULATIONS, withCategory, repaired, withFilter, withoutFilter, withTitle, type PopulationId, type Query } from '../../lib/analytics-model'
+import { cpvKey, cpvPath, FIRST_MONTH, POPULATIONS, takesFilter, withCategory, repaired, withFilter, withoutFilter, withTitle, type PopulationId, type Query } from '../../lib/analytics-model'
 import { CPV_SEARCH_MIN, useCpvSearch, useNames, type Answer } from '../../hooks/use-procurement-analytics'
-import { countText, cpvLabel, headlineParts, keyLabel, recordsTab, buyerFilterLabel, supplierFilterLabel, type Namer } from '../../lib/analytics-text'
+import { countText, cpvLabel, firmPlaceWithheldText, headlineParts, keyLabel, recordsTab, refusedForContractsText, buyerFilterLabel, supplierFilterLabel, type Namer } from '../../lib/analytics-text'
 import { SHOW_MORE_CLASS } from '../home/home-chrome'
 import { MonthField } from './analytics-month-field'
 import { PlaceField } from './analytics-place-field'
@@ -463,21 +463,23 @@ export function FilterPanel({
       <Group title={t`Perioada`}>
         <PeriodRows query={query} answer={answer} onChange={onChange} />
       </Group>
+      {/* Fields the API refuses for this population now (PROC-003): not offered, and said why, once. */}
+      {contract ? <p className="text-xs leading-relaxed text-muted-foreground">{refusedForContractsText()}</p> : null}
       <Group title={t`Cine cumpără`}>
         <OrgField axis="cumparator" label={t`Instituția`} query={query} namer={namer} onChange={onChange} />
-        <PlaceField axis="loc" query={query} onChange={onChange} />
+        {takesFilter(query.tip, 'loc') ? <PlaceField axis="loc" query={query} onChange={onChange} /> : null}
       </Group>
       <Group title={t`Cine vinde`}>
         <OrgField axis="furnizor" label={t`Firma`} query={query} namer={namer} onChange={onChange} />
-        {/* No firm's place for direct purchases (D6: a place can name a person). */}
-        {AXES.loc_firma.populations.includes(query.tip) ? <PlaceField axis="loc_firma" query={query} onChange={onChange} /> : null}
+        {/* No firm's place on any tab (PROC-002): no source the API serves gives one. */}
+        {takesFilter(query.tip, 'loc_firma') ? <PlaceField axis="loc_firma" query={query} onChange={onChange} /> : <p className="text-xs leading-relaxed text-muted-foreground">{firmPlaceWithheldText()}</p>}
       </Group>
       <Group title={t`Ce cumpără`}>
         <CpvField query={query} namer={namer} onChange={onChange} />
-        {contract ? <ProcedureField query={query} namer={namer} onChange={onChange} /> : null}
-        {/* No title search for direct purchases: their titles are withheld until reviewed (D6). */}
-        {query.tip !== 'directe' ? <TitleField query={query} onChange={onChange} /> : null}
-        <ValueField query={query} namer={namer} onChange={onChange} />
+        {takesFilter(query.tip, 'procedura') ? <ProcedureField query={query} namer={namer} onChange={onChange} /> : null}
+        {/* No title search for direct purchases (their titles are withheld, D6), nor where the API refuses one (PROC-003). */}
+        {takesFilter(query.tip, 'titlu') ? <TitleField query={query} onChange={onChange} /> : null}
+        {takesFilter(query.tip, 'valoare') ? <ValueField query={query} namer={namer} onChange={onChange} /> : null}
       </Group>
     </div>
   )

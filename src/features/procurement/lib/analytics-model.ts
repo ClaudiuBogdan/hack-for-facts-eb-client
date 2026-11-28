@@ -185,6 +185,37 @@ export const AXES: Readonly<Record<AxisId, Axis>> = {
 
 export const AXIS_ORDER: readonly AxisId[] = ['cumparator', 'furnizor', 'cpv', 'loc', 'loc_firma', 'procedura']
 
+/** A filter a question can carry: an axis's, the title words, or the value range. */
+export type FilterKey = AxisId | 'titlu' | 'valoare'
+
+/**
+ * The filters the API refuses for a population now (`INVALID_INPUT` on every read that carries one), so the page neither
+ * offers them nor sends them; an address that carries one drops it and says so. The one list to edit when the API serves a
+ * field again.
+ * - PROC-002: no source the API serves gives a firm's place, on any grain (procurement-da-api, 28 November 2026: design
+ *   D4/M3, not a D6 gate), and no field says so.
+ * - PROC-003: the contract grain answered from the money build (since 28 November 2026) refuses the buyer's place, the
+ *   procedure, the title words and the value range, for now.
+ */
+export const REFUSED_FILTERS: Readonly<Record<PopulationId, readonly FilterKey[]>> = {
+  directe: ['loc_firma'],
+  contracte: ['loc', 'loc_firma', 'procedura', 'titlu', 'valoare'],
+  acorduri: ['loc', 'loc_firma', 'procedura', 'titlu', 'valoare'],
+}
+
+/** Whether a population takes a filter: the axis applies to it (no procedure for direct purchases, no title search on their withheld titles), and the API serves it. */
+export function takesFilter(tip: PopulationId, key: FilterKey): boolean {
+  if (REFUSED_FILTERS[tip].includes(key)) return false
+  if (key === 'titlu') return tip !== 'directe'
+  if (key === 'valoare') return true
+  return AXES[key].populations.includes(tip)
+}
+
+/** The address keys of a filter (an axis's levels, or the key itself). */
+export function filterParams(key: FilterKey): readonly string[] {
+  return key === 'titlu' || key === 'valoare' ? [key] : AXES[key].levels.map((level) => level.param)
+}
+
 export function levelOf(axis: AxisId, level: string): Level | null {
   return AXES[axis].levels.find((item) => item.id === level) ?? null
 }
@@ -313,7 +344,7 @@ export function queryOf(search: AnalyticsSearch): Query {
   const filters: Partial<Record<AxisId, Filter>> = {}
   for (const axisId of AXIS_ORDER) {
     const axis = AXES[axisId]
-    if (!axis.populations.includes(tip)) continue
+    if (!takesFilter(tip, axisId)) continue
     // The finest level given wins: a county under a region names the narrower place.
     for (const level of [...axis.levels].reverse()) {
       const raw = search[level.param]
@@ -335,9 +366,10 @@ export function queryOf(search: AnalyticsSearch): Query {
     }
   }
   // No title search for direct purchases: their titles are withheld until reviewed (D6) and the API refuses one; the address's is said unread.
-  const titlu = tip !== 'directe' && search.titlu && search.titlu.trim().length >= 3 ? search.titlu.trim().slice(0, 100) : null
+  const titlu = takesFilter(tip, 'titlu') && search.titlu && search.titlu.trim().length >= 3 ? search.titlu.trim().slice(0, 100) : null
   const [min, max] = (search.valoare ?? '').split('..').map((part) => (part.trim() === '' ? null : Number(part)))
-  const valoare = min != null || max != null ? { min: Number.isFinite(min) ? (min ?? null) : null, max: Number.isFinite(max) ? (max ?? null) : null } : null
+  // A value range the population's API refuses (PROC-003) is dropped, and said unread.
+  const valoare = takesFilter(tip, 'valoare') && (min != null || max != null) ? { min: Number.isFinite(min) ? (min ?? null) : null, max: Number.isFinite(max) ? (max ?? null) : null } : null
   const measure = (['numar', 'lei', 'locuitor'] as const).find((item) => item === search.masura) ?? POPULATIONS[tip].defaultMeasure
   // No `dupa` means the filters' own next question — the one `searchOf` leaves out.
   const dupa = (search.dupa && ownKey(GROUP_PARAMS, search.dupa) ? GROUP_PARAMS[search.dupa] : undefined) ?? defaultGroupOf({ tip, filters, titlu })
@@ -534,7 +566,8 @@ export function nextCpvLevel(level: string | undefined): string | null {
 export function groupProblem(query: Pick<Query, 'filters' | 'tip' | 'masura'>, group: GroupBy): 'fixed' | 'population' | null {
   if (group.axis === 'timp' || group.axis === 'inregistrari') return null
   const axis = AXES[group.axis]
-  if (!axis.populations.includes(query.tip)) return 'population'
+  // A firm's place is served by no source, as a filter or a grouping (PROC-002).
+  if (!axis.populations.includes(query.tip) || group.axis === 'loc_firma') return 'population'
   const filter = query.filters[group.axis]
   if (!filter) return null
   // A fixed value cannot be grouped by (one bucket is the figures' answer); a finer level of the same axis can.
@@ -557,7 +590,7 @@ export function repaired(query: Query): Query {
   const filters: Partial<Record<AxisId, Filter>> = {}
   for (const axisId of AXIS_ORDER) {
     const filter = query.filters[axisId]
-    if (filter && AXES[axisId].populations.includes(query.tip)) filters[axisId] = filter
+    if (filter && takesFilter(query.tip, axisId)) filters[axisId] = filter
   }
   let dupa = query.dupa
   if (groupProblem({ ...query, filters }, dupa)) dupa = defaultGroupOf({ tip: query.tip, filters, titlu: query.titlu })
@@ -565,9 +598,10 @@ export function repaired(query: Query): Query {
   let masura = query.masura
   if (masura === 'lei' && population.money === 'none') masura = 'numar'
   if (masura === 'locuitor' && !perResidentAllowed(dupa)) masura = population.money === 'clean' ? 'lei' : 'numar'
-  // No title search for direct purchases (their titles are withheld, D6): a move to them drops it.
-  const titlu = query.tip === 'directe' ? null : query.titlu
-  return { ...query, filters, titlu, dupa, masura }
+  // No title search for direct purchases (their titles are withheld, D6), nor a title or value range the API refuses (PROC-003): a move drops them.
+  const titlu = takesFilter(query.tip, 'titlu') ? query.titlu : null
+  const valoare = takesFilter(query.tip, 'valoare') ? query.valoare : null
+  return { ...query, filters, titlu, valoare, dupa, masura }
 }
 
 /** A row's drill: its filter added, the group-by moved to the next natural axis. */
@@ -658,7 +692,8 @@ export function withPopulation(query: Query, tip: PopulationId): Query {
 /** Whether another population would drop one of the question's filters (a procedure has no direct purchases): its answer would be a wider question's. */
 export function dropsFilters(query: Query, tip: PopulationId): boolean {
   const next = withPopulation(query, tip)
-  return AXIS_ORDER.some((axis) => query.filters[axis] !== undefined && next.filters[axis] === undefined)
+  // Title words and a value range dropped are a wider question too (PROC-003).
+  return AXIS_ORDER.some((axis) => query.filters[axis] !== undefined && next.filters[axis] === undefined) || (query.titlu !== null && next.titlu === null) || (query.valoare !== null && next.valoare === null)
 }
 
 /** A CPV pick from its path: division › group › class › category › code, each step a click back up. */

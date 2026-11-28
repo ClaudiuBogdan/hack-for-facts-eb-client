@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { queryOf } from '../lib/analytics-model'
+import { whileServed } from '../lib/analytics-served.fixture'
 import { DisclosureMismatchError, resetDaReleaseForTests } from './procurement-da-release-status'
 import { isStaleBuild, planAnswer, planRecords, readConcentration, readFigures, readNames, readRanking, readRecords, scopeOf, type AnalyticsCutoff } from './procurement-analytics-api'
 /** The publication with D6 off, as the release's status names it. */
@@ -43,14 +44,16 @@ describe('scopeOf', () => {
     expect(scopeOf(queryOf({ tip: 'directe' }), PERIOD)).toEqual({ grain: 'direct_acquisition', ...PERIOD })
   })
 
-  it('carries the institution’s place and the firm’s place together', () => {
-    const scope = scopeOf(queryOf({ tip: 'contracte', judet: 'SB', regiune_firma: 'Bucuresti-Ilfov' }), PERIOD)
-    expect(scope).toMatchObject({ buyerCounty: 'SB', supplierRegion: 'Bucuresti-Ilfov' })
-    // Direct purchases have no firm's place (release 1, D6): the institution's stands, the firm's is not read.
+  it('sends no place field the API refuses: no firm’s place anywhere (PROC-002), no buyer place on the contract grain (PROC-003)', () => {
     const direct = scopeOf(queryOf({ tip: 'directe', judet: 'SB', regiune_firma: 'Bucuresti-Ilfov' }), PERIOD)
     expect(direct).toMatchObject({ buyerCounty: 'SB' })
     expect(direct).not.toHaveProperty('supplierRegion')
-    expect(scopeOf(queryOf({ tip: 'contracte', localitate: '179132', localitate_firma: '179141' }), PERIOD)).toMatchObject({ buyerSiruta: '179132', supplierSiruta: '179141' })
+    const contract = scopeOf(queryOf({ tip: 'contracte', judet: 'SB', regiune_firma: 'Bucuresti-Ilfov', localitate_firma: '179141' }), PERIOD)
+    for (const field of ['buyerCounty', 'buyerRegion', 'buyerSiruta', 'supplierRegion', 'supplierCounty', 'supplierSiruta']) expect(contract).not.toHaveProperty(field)
+    // Once the API serves them again, both places go together.
+    whileServed(['loc', 'loc_firma'], () => {
+      expect(scopeOf(queryOf({ tip: 'contracte', localitate: '179132', localitate_firma: '179141' }), PERIOD)).toMatchObject({ buyerSiruta: '179132', supplierSiruta: '179141' })
+    })
   })
 })
 

@@ -1,5 +1,6 @@
 // The analytics query's contract with its address: every question and drill survives the round trip, an address it cannot read is said, never widened, and periods compare like with like.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { serveForTest, whileServed } from './analytics-served.fixture'
 import { QUESTIONS } from './analytics-questions'
 import {
   AXES,
@@ -51,10 +52,24 @@ describe('analytics URL round trip', () => {
 
 describe('another population’s count', () => {
   it('is a wider question’s when that population cannot take one of the filters', () => {
-    const procedure = queryOf({ tip: 'contracte', cpv: '45', procedura: 'Licitatie deschisa' })
-    expect(dropsFilters(procedure, 'directe')).toBe(true)
-    expect(dropsFilters(procedure, 'acorduri')).toBe(false)
-    expect(dropsFilters(queryOf({ cpv: '45', judet: 'SB' }), 'contracte')).toBe(false)
+    // A buyer place: the contract tabs refuse it for now (PROC-003), so their counts would answer a wider question.
+    const place = queryOf({ cpv: '45', judet: 'SB' })
+    expect(dropsFilters(place, 'contracte')).toBe(true)
+    expect(dropsFilters(place, 'acorduri')).toBe(true)
+    expect(dropsFilters(queryOf({ cpv: '45' }), 'contracte')).toBe(false)
+    // As it works once the API serves them again: a procedure has no direct purchases; a place every population takes.
+    whileServed(['loc', 'procedura'], () => {
+      const procedure = queryOf({ tip: 'contracte', cpv: '45', procedura: 'Licitatie deschisa' })
+      expect(dropsFilters(procedure, 'directe')).toBe(true)
+      expect(dropsFilters(procedure, 'acorduri')).toBe(false)
+      expect(dropsFilters(queryOf({ cpv: '45', judet: 'SB' }), 'contracte')).toBe(false)
+    })
+  })
+
+  it('is a wider question’s when another population would drop the title words or the value range', () => {
+    whileServed(['titlu'], () => expect(dropsFilters(queryOf({ tip: 'contracte', titlu: 'laptop' }), 'directe')).toBe(true))
+    expect(dropsFilters(queryOf({ valoare: '1000..' }), 'contracte')).toBe(true)
+    expect(dropsFilters(queryOf({ valoare: '1000..' }), 'directe')).toBe(false)
   })
 })
 
@@ -93,7 +108,12 @@ describe('analytics URL it cannot read', () => {
   })
   it('says what it dropped', () => {
     expect(unreadParams({ cumparator: 'abc', titlu: 'ab', procedura: 'Licitatie deschisa', perioada: '9999', valoare: 'x..y' }).map((item) => item.param)).toEqual(['perioada', 'cumparator', 'procedura', 'titlu', 'valoare'])
-    expect(unreadParams({ tip: 'contracte', procedura: 'Licitatie deschisa', judet: 'CJ', perioada: '2025' })).toEqual([])
+    // The contract tabs refuse a buyer place and a procedure for now (PROC-003), a firm's place on every tab (PROC-002): said unread.
+    expect(unreadParams({ tip: 'contracte', procedura: 'Licitatie deschisa', judet: 'CJ', perioada: '2025' }).map((item) => item.param)).toEqual(['judet', 'procedura'])
+    expect(unreadParams({ tip: 'contracte', titlu: 'laptop', valoare: '1000..' }).map((item) => item.param)).toEqual(['titlu', 'valoare'])
+    expect(unreadParams({ judet_firma: 'CJ' }).map((item) => item.param)).toEqual(['judet_firma'])
+    expect(unreadParams({ tip: 'contracte', localitate_firma: '54975' }).map((item) => item.param)).toEqual(['localitate_firma'])
+    whileServed(['loc', 'procedura'], () => expect(unreadParams({ tip: 'contracte', procedura: 'Licitatie deschisa', judet: 'CJ', perioada: '2025' })).toEqual([]))
   })
 })
 
@@ -123,9 +143,13 @@ describe('analytics records', () => {
     expect(searchOf(query).dupa).toBe('inregistrari')
     expect(roundTrip(query)).toEqual(query)
   })
-  it('opens a title search on its records', () => {
-    expect(queryOf({ tip: 'contracte', titlu: 'laptop' }).dupa).toEqual({ axis: 'inregistrari' })
-    expect(searchOf(queryOf({ tip: 'contracte', titlu: 'laptop' })).dupa).toBeUndefined()
+  it('opens a title search on its records (once the API serves it again: PROC-003)', () => {
+    whileServed(['titlu'], () => {
+      expect(queryOf({ tip: 'contracte', titlu: 'laptop' }).dupa).toEqual({ axis: 'inregistrari' })
+      expect(searchOf(queryOf({ tip: 'contracte', titlu: 'laptop' })).dupa).toBeUndefined()
+    })
+    // Refused now: dropped, never a wider answer under the title.
+    expect(queryOf({ tip: 'contracte', titlu: 'laptop' }).titlu).toBeNull()
   })
   it('has no title search for direct purchases: their titles are withheld (D6), the address’s is said unread', () => {
     expect(queryOf({ titlu: 'laptop' }).titlu).toBeNull()
@@ -133,6 +157,8 @@ describe('analytics records', () => {
     expect(repaired({ ...queryOf({ tip: 'contracte', titlu: 'laptop' }), tip: 'directe' }).titlu).toBeNull()
   })
   it('lets an unchosen group-by follow the title, and keeps a chosen one', () => {
+    const restore = serveForTest(['titlu'])
+    onTestFinished(restore)
     const fresh = queryOf({ tip: 'contracte' })
     expect(withTitle(fresh, 'laptop').dupa).toEqual({ axis: 'inregistrari' })
     expect(withTitle(withTitle(fresh, 'laptop'), null).dupa).toEqual(fresh.dupa)

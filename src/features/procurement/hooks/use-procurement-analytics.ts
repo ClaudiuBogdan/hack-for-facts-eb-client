@@ -455,6 +455,8 @@ export interface PopulationCount {
   readonly value: number | null | undefined
   /** The months it counts: each population its own, through its own cutoff. */
   readonly period: ResolvedPeriod | null
+  /** The population would drop one of the question's filters: its count is not drawn, never a wider question's. */
+  readonly drops: boolean
 }
 
 export type PopulationCounts = Readonly<Record<PopulationId, PopulationCount>>
@@ -494,7 +496,7 @@ export function usePopulationCounts(query: Query): PopulationCounts {
   usePinGuard(reads)
   const countOf = (index: number): PopulationCount => {
     const { period, figures, drops } = plans[index]!
-    return { value: populationCountOf(reads[index]!, { drops, enabled: figures.enabled, cutoffPending: cutoffRead.isPending }), period }
+    return { value: populationCountOf(reads[index]!, { drops, enabled: figures.enabled, cutoffPending: cutoffRead.isPending }), period, drops }
   }
   return { directe: countOf(0), contracte: countOf(1), acorduri: countOf(2) }
 }
