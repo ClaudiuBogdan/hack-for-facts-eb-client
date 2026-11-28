@@ -166,6 +166,30 @@ export function CountyTiles({
   )
 }
 
+/** The counties as a plain picker: the same tile grid, every tile alike, each naming its county. */
+export function CountyPickerTiles({ onChoose }: { readonly onChoose: (code: string) => void }) {
+  return (
+    <ul className="grid max-w-sm grid-cols-7 gap-1" aria-label={t`Alege un județ`}>
+      {Object.entries(COUNTY_TILES).map(([code, [column, row]]) => {
+        const name = code === 'B' ? 'București' : (countyNameRo(code) ?? code)
+        return (
+          <li key={code} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
+            <button
+              type="button"
+              title={name}
+              aria-label={name}
+              onClick={() => onChoose(code)}
+              className="grid aspect-square w-full place-items-center rounded-[2px] border bg-background font-mono text-[10px] font-medium text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+            >
+              {code}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** A section not drawn yet: served and coming in its own change, or waiting on figures the API does not serve. */
 export function SectionPending({ state, children }: { readonly state: Exclude<SectionState, 'drawn'>; readonly children: ReactNode }) {
   return (

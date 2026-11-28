@@ -1,6 +1,7 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { countyCouncilResponseSchema, localMandatesResponseSchema } from '@/schemas/elections-results'
+import { countyCouncilResponseSchema, countyMayorRacesResponseSchema, localMandatesResponseSchema, type CountyMayorRacesResponse } from '@/schemas/elections-results'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
+import { countyRacesOf, type CountyRaces } from '../lib/races'
 
 /**
  * The analysis page's reads. Each is one request, parsed and folded into
@@ -33,6 +34,42 @@ export const COUNTY_COUNCIL_QUERY = /* GraphQL */ `
     electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: $scopeKey, contestKey: $contestKey) { tallies { ${TALLY} } }
   }
 `
+
+const RACE_SIDE = 'votes competitor { kind actorKey label }'
+
+export const COUNTY_MAYOR_RACES_QUERY = /* GraphQL */ `
+  query ElectionsCountyMayorRaces($occurrenceKey: ID!, $filter: ElectionContestsFilter, $page: Int) {
+    electionContests(occurrenceKey: $occurrenceKey, filter: $filter, page: $page, pageSize: 100) {
+      total hasMore
+      items {
+        jurisdiction { sirutaCode name }
+        race { competitorCount tied marginVotes marginPoints leader { ${RACE_SIDE} } runnerUp { ${RACE_SIDE} } }
+      }
+    }
+  }
+`
+
+/** The most pages one county's mayor races can take (Suceava, the largest, has 114 races). */
+const MAX_RACE_PAGES = 4
+
+/**
+ * One county's mayor races, local 2024: one request per 100 races, read one after another (never fanned out:
+ * the API refuses bursts). A county with more pages than this is a read that failed, not a shorter list.
+ */
+export async function fetchCountyMayorRaces(county: string, signal?: AbortSignal): Promise<CountyRaces> {
+  const pages: CountyMayorRacesResponse[] = []
+  for (let page = 1; page <= MAX_RACE_PAGES; page += 1) {
+    const data = await graphqlQuery<unknown>(
+      COUNTY_MAYOR_RACES_QUERY,
+      { occurrenceKey: LOCAL_2024, filter: { offices: { in: ['mayor'] }, countyCodes: { in: [county] } }, page },
+      { operationName: 'ElectionsCountyMayorRaces', signal, auth: 'none' },
+    )
+    const parsed = countyMayorRacesResponseSchema.parse(data)
+    pages.push(parsed)
+    if (!parsed.electionContests.hasMore) return countyRacesOf(pages)
+  }
+  throw new Error(`More than ${MAX_RACE_PAGES} pages of mayor races in county ${county}`)
+}
 
 export async function fetchLocalMandates(signal?: AbortSignal): Promise<LocalMandates> {
   const data = await graphqlQuery<unknown>(LOCAL_MANDATES_QUERY, { occurrenceKey: LOCAL_2024 }, { operationName: 'ElectionsLocalMandates', signal, auth: 'none' })

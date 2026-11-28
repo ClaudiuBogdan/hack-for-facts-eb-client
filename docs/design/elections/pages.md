@@ -22,6 +22,9 @@ All of these were taken by the owner in the session on 28 November 2026.
 | Independents in lists across places | „independent", without the name; the race's own page keeps the ballot name |
 | Presidential band | Ballot names, as served: an independent by name, a party candidate by the party's short name |
 | Comparison | 2020 → 2024 now; earlier elections join when they are published |
+| Curse view | **County first** (owner, 28 November 2026): the view opens on a county picker; a chosen county draws its four sections from one read of that county's mayor races. The whole country joins when the server cache lands with the map and the front door |
+| ADU line | **Only the full alliance** (owner, 28 November 2026): the list „USR - PMP - Forța Dreptei" is ADU; the Dreapta Unită lists with fewer parties stay in „Alte partide", and the notes say so |
+| Known defects | **Mark every affected line** „defect cunoscut" (owner, 28 November 2026), and the county tiles |
 | Order | Analytics first, with all five views in the bar from the first push, filled view by view (Mandate, Curse, Partide, Prezență, Hartă); then the front door; then the place page |
 
 ## Page shapes

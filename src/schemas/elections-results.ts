@@ -44,6 +44,35 @@ export const localMandatesResponseSchema = z.object({
 })
 export type LocalMandatesResponse = z.infer<typeof localMandatesResponseSchema>
 
+const raceSideSchema = z.object({
+  votes: z.string().regex(/^\d+$/u),
+  competitor: electionResultTallySchema.shape.competitor,
+})
+
+/** One page of a county's mayor races: each contest's place and its race (the two most voted, the gap, how many ran). */
+export const countyMayorRacesResponseSchema = z.object({
+  electionContests: z.object({
+    total: z.number().int(),
+    hasMore: z.boolean(),
+    items: z.array(
+      z.object({
+        jurisdiction: z.object({ sirutaCode: z.string().nullable(), name: z.string() }),
+        race: z
+          .object({
+            competitorCount: z.number().int(),
+            tied: z.boolean(),
+            marginVotes: z.string().nullable(),
+            marginPoints: z.string().nullable(),
+            leader: raceSideSchema,
+            runnerUp: raceSideSchema.nullable(),
+          })
+          .nullable(),
+      }),
+    ),
+  }),
+})
+export type CountyMayorRacesResponse = z.infer<typeof countyMayorRacesResponseSchema>
+
 /** One county's council, read from its own contest. */
 export const countyCouncilResponseSchema = z.object({ electionResult: talliesSchema.nullable() })
 export type CountyCouncilResponse = z.infer<typeof countyCouncilResponseSchema>
