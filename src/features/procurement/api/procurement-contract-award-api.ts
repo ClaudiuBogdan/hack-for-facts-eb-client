@@ -129,7 +129,17 @@ export async function fetchBuyerContractAwards(request: BuyerContractAwardsReque
  * more on a mismatch, then failed. Two reads at most, whatever made the
  * first one repeat: a republish already spent the second read.
  */
-async function readPair<T extends { readonly summary: { readonly dataAsOf: string }; readonly records: { readonly dataAsOf: string } }>(read: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+function readPair<T extends { readonly summary: { readonly dataAsOf: string }; readonly records: { readonly dataAsOf: string } }>(read: () => Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  return readConsistent(read, (answer) => answer.summary.dataAsOf === answer.records.dataAsOf, signal)
+}
+
+/**
+ * Several contract-award fields read in one request, each on its own snapshot: kept only when `sameSnapshot` says
+ * they agree, else read once more, and a second disagreement fails the read (`CaSnapshotMismatchError`). Two reads
+ * at most, whatever made the first one repeat: a republish already spent the second read. The switch off is said
+ * as `CaRecordsOffError`; any other failure is the request's own.
+ */
+export async function readConsistent<T>(read: () => Promise<T>, sameSnapshot: (answer: T) => boolean, signal: AbortSignal | undefined): Promise<T> {
   let reads = 0
   const counted = () => {
     reads += 1
@@ -141,12 +151,18 @@ async function readPair<T extends { readonly summary: { readonly dataAsOf: strin
   } catch (error) {
     throw error instanceof CaReadSpentError ? error : offOr(error, signal)
   }
-  if (first.summary.dataAsOf === first.records.dataAsOf) return first
+  if (sameSnapshot(first)) return first
   if (reads > 1) throw new CaSnapshotMismatchError()
   // A mismatch: read once more, and that read is the last the adapter makes.
   const second = await secondRead(read, signal)
-  if (second.summary.dataAsOf === second.records.dataAsOf) return second
+  if (sameSnapshot(second)) return second
   throw new CaSnapshotMismatchError()
+}
+
+/** Whether a failed read is the API's „none for this code" (NOT_FOUND or INVALID_INPUT), on its first or second read. */
+export function isMissingCode(error: unknown): boolean {
+  const cause = error instanceof CaReadSpentError ? error.cause : error
+  return hasCode(cause, 'NOT_FOUND') || hasCode(cause, 'INVALID_INPUT')
 }
 
 export interface WinnerContractAwardsRequest {
@@ -176,8 +192,7 @@ export async function fetchWinnerContractAwards(request: WinnerContractAwardsReq
     return { kind: 'found', awards: mapWinnerContractAwards(await readPair(read, signal)) }
   } catch (error) {
     // A refusal on the second read too (the gate moved between them): none, never the older half.
-    const cause = error instanceof CaReadSpentError ? error.cause : error
-    if (!signal?.aborted && (hasCode(cause, 'NOT_FOUND') || hasCode(cause, 'INVALID_INPUT'))) return { kind: 'missing' }
+    if (!signal?.aborted && isMissingCode(error)) return { kind: 'missing' }
     throw error
   }
 }

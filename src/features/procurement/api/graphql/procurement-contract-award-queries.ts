@@ -14,9 +14,12 @@ import { z } from 'zod'
  */
 
 const BUYER_FIELDS = 'fiscalCode displayKind name'
-const WINNER_FIELDS = 'order displayKind fiscalCode name disclosed'
-const ROW_FIELDS = `recordId contractKind valueKind additive status amountLei nativeAmount currency flags awardDay title cpvCode winnerCount winners { ${WINNER_FIELDS} }`
-const WINDOW_FIELDS = 'floor from to'
+export const CA_WINNER_FIELDS = 'order displayKind fiscalCode name disclosed'
+const WINNER_FIELDS = CA_WINNER_FIELDS
+export const CA_ROW_FIELDS = `recordId contractKind valueKind additive status amountLei nativeAmount currency flags awardDay title cpvCode winnerCount winners { ${WINNER_FIELDS} }`
+const ROW_FIELDS = CA_ROW_FIELDS
+export const CA_WINDOW_FIELDS = 'floor from to'
+const WINDOW_FIELDS = CA_WINDOW_FIELDS
 
 export const PROCUREMENT_CONTRACT_AWARDS_QUERY = /* GraphQL */ `
   query ProcurementContractAwards($buyerFiscalCode: String!, $from: Date, $to: Date, $sort: ProcurementCaListSort, $page: Int, $pageSize: Int) {
@@ -102,11 +105,11 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
   }
 `
 
-const windowSchema = z.object({ floor: z.string(), from: z.string(), to: z.string().nullable() })
+export const caWindowSchema = z.object({ floor: z.string(), from: z.string(), to: z.string().nullable() })
 
-const buyerSchema = z.object({ fiscalCode: z.string(), displayKind: z.string(), name: z.string().nullable() })
+export const caBuyerSchema = z.object({ fiscalCode: z.string(), displayKind: z.string(), name: z.string().nullable() })
 
-const winnerSchema = z.object({
+export const caWinnerSchema = z.object({
   order: z.number().nullable(),
   displayKind: z.string(),
   fiscalCode: z.string().nullable(),
@@ -114,7 +117,7 @@ const winnerSchema = z.object({
   disclosed: z.boolean().nullable(),
 })
 
-const rowSchema = z.object({
+export const caRowSchema = z.object({
   recordId: z.string(),
   contractKind: z.string().nullable(),
   valueKind: z.string(),
@@ -128,15 +131,15 @@ const rowSchema = z.object({
   title: z.string().nullable(),
   cpvCode: z.string().nullable(),
   winnerCount: z.number(),
-  winners: z.array(winnerSchema),
+  winners: z.array(caWinnerSchema),
 })
 
 export const contractAwardsResponseSchema = z.object({
   summary: z.object({
     dataAsOf: z.string(),
     disclosureKey: z.string(),
-    window: windowSchema,
-    buyer: buyerSchema,
+    window: caWindowSchema,
+    buyer: caBuyerSchema,
     recordCount: z.number(),
     valuedCount: z.number(),
     identityReviewCount: z.number(),
@@ -145,8 +148,8 @@ export const contractAwardsResponseSchema = z.object({
   records: z.object({
     dataAsOf: z.string(),
     disclosureKey: z.string(),
-    window: windowSchema,
-    items: z.array(rowSchema),
+    window: caWindowSchema,
+    items: z.array(caRowSchema),
     page: z.number(),
     pageSize: z.number(),
     total: z.number(),
@@ -158,7 +161,7 @@ export const contractAwardsResponseSchema = z.object({
 const countsSchema = {
   dataAsOf: z.string(),
   disclosureKey: z.string(),
-  window: windowSchema,
+  window: caWindowSchema,
   recordCount: z.number(),
   valuedCount: z.number(),
   identityReviewCount: z.number(),
@@ -169,7 +172,7 @@ const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   z.object({
     dataAsOf: z.string(),
     disclosureKey: z.string(),
-    window: windowSchema,
+    window: caWindowSchema,
     items: z.array(item),
     page: z.number(),
     pageSize: z.number(),
@@ -179,8 +182,8 @@ const pageSchema = <T extends z.ZodTypeAny>(item: T) =>
   })
 
 export const winnerContractAwardsResponseSchema = z.object({
-  summary: z.object({ ...countsSchema, winner: winnerSchema }),
-  records: pageSchema(rowSchema.extend({ buyer: buyerSchema.nullable() })),
+  summary: z.object({ ...countsSchema, winner: caWinnerSchema }),
+  records: pageSchema(caRowSchema.extend({ buyer: caBuyerSchema.nullable() })),
 })
 
 export const contractAwardResponseSchema = z.object({
@@ -188,7 +191,7 @@ export const contractAwardResponseSchema = z.object({
     dataAsOf: z.string(),
     disclosureKey: z.string(),
     reanchored: z.boolean(),
-    record: rowSchema.extend({
+    record: caRowSchema.extend({
       headStatus: z.string().nullable(),
       fxSource: z.string().nullable(),
       vatBasis: z.string(),
@@ -196,7 +199,7 @@ export const contractAwardResponseSchema = z.object({
       changeLei: z.string().nullable(),
       changePublicationDay: z.string().nullable(),
       publicationDay: z.string().nullable(),
-      buyer: buyerSchema.nullable(),
+      buyer: caBuyerSchema.nullable(),
       cpvDivision: z.string().nullable(),
       procedureId: z.string().nullable(),
       noticeNo: z.string().nullable(),
@@ -218,9 +221,9 @@ export const contractAwardResponseSchema = z.object({
   }),
 })
 
-export type RawCaBuyer = z.infer<typeof buyerSchema>
-export type RawCaWinner = z.infer<typeof winnerSchema>
-export type RawCaRow = z.infer<typeof rowSchema>
+export type RawCaBuyer = z.infer<typeof caBuyerSchema>
+export type RawCaWinner = z.infer<typeof caWinnerSchema>
+export type RawCaRow = z.infer<typeof caRowSchema>
 export type RawContractAwards = z.infer<typeof contractAwardsResponseSchema>
 export type RawWinnerContractAwards = z.infer<typeof winnerContractAwardsResponseSchema>
 export type RawContractAward = z.infer<typeof contractAwardResponseSchema>['award']

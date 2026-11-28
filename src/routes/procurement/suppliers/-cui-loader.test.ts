@@ -167,11 +167,32 @@ describe('/procurement/suppliers/$cui', () => {
     expect(unnamed.meta).toContainEqual({ title: 'Furnizor CUI 9813902 — Achiziții publice — Transparenta.eu' })
   })
 
-  it('keeps a page with no sale since 2019 out of search engines', async () => {
+  it('keeps a page with neither a direct purchase since 2019 nor a contract award out of search engines, and indexes one with awards alone (D5)', async () => {
     const route = await importRoute()
     const context = { locale: 'ro', queryClient: { getQueriesData: () => [] } }
     const empty = { ...PROFILE, directYears: [], contractYears: [{ year: 2025, value: null, count: 0 }] }
-    expect(route.head({ params: { cui: '36744060' }, loaderData: { choice: 2025, profile: empty }, match: { context } }).meta).toContainEqual({ name: 'robots', content: 'noindex' })
-    expect(route.head({ params: { cui: '9813902' }, loaderData: { choice: 2025, profile: PROFILE }, match: { context } }).meta).not.toContainEqual({ name: 'robots', content: 'noindex' })
+    const noindex = { name: 'robots', content: 'noindex' }
+    expect(route.head({ params: { cui: '36744060' }, loaderData: { choice: 2025, profile: empty }, match: { context } }).meta).toContainEqual(noindex)
+    expect(route.head({ params: { cui: '36744060' }, loaderData: { choice: 2025, profile: empty, awarded: false }, match: { context } }).meta).toContainEqual(noindex)
+    expect(route.head({ params: { cui: '36744060' }, loaderData: { choice: 2025, profile: empty, awarded: true }, match: { context } }).meta).not.toContainEqual(noindex)
+    expect(route.head({ params: { cui: '9813902' }, loaderData: { choice: 2025, profile: PROFILE }, match: { context } }).meta).not.toContainEqual(noindex)
+  })
+
+  it('serves once, as noindex, a render whose robots line could not be settled: no direct purchase, the awards question failed or over the cap', async () => {
+    const route = await importRoute()
+    vi.stubEnv('DEV', false)
+    try {
+      const empty = { ...PROFILE, directYears: [] }
+      const unsettledData = { choice: 2025, profile: empty, direct: [], disclosure: 'v1' }
+      const unsettled = route.headers({ loaderData: unsettledData })
+      expect(unsettled).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+      const context = { locale: 'ro', queryClient: { getQueriesData: () => [] } }
+      expect(route.head({ params: { cui: '36744060' }, loaderData: unsettledData, match: { context } }).meta).toContainEqual({ name: 'robots', content: 'noindex' })
+      for (const awarded of [true, false]) {
+        expect(route.headers({ loaderData: { choice: 2025, profile: empty, direct: [], disclosure: 'v1', awarded } })['Cache-Control']).not.toBe('no-store')
+      }
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
