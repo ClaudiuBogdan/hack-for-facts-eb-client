@@ -3244,6 +3244,10 @@ msgstr "{label} — înregistrări comune după valoare"
 #~ msgid "{label} · posibil neactualizat"
 #~ msgstr "{label} · posibil neactualizat"
 
+#: src/components/entities/EntityFinancialTrends.tsx:107
+msgid "{label} (parțial)"
+msgstr "{label} (parțial)"
+
 #: src/features/ngos/hub/ngo-year-chart.tsx:120
 msgid "{label}, {firstYear}–{lastYear}"
 msgstr "{label}, {firstYear}–{lastYear}"
