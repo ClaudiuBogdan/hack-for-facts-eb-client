@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import { monthText } from '../../lib/home-format'
 
@@ -15,14 +15,23 @@ export { HomeBand, HomeSectionNav } from './home-section-nav'
  * a phone, where a tooltip never would. Its name starts with the word it
  * shows.
  */
-export function ProvisionalMark({ className }: { readonly className?: string }) {
+const PROVISIONAL_CLASS = 'rounded-[2px] border border-amber-700/40 px-1 py-px text-amber-800 dark:border-amber-300/40 dark:text-amber-300'
+
+export function ProvisionalMark({ plain = false, className }: { readonly plain?: boolean; readonly className?: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" className={cn('inline-flex cursor-help align-middle', className)}>
-          <MonoLabel className="rounded-[2px] border border-amber-700/40 px-1 py-px text-amber-800 dark:border-amber-300/40 dark:text-amber-300">
-            <Trans>provizoriu</Trans>
-          </MonoLabel>
+          {/* Plain text on the hubs (owner's polish, 28 November 2026); mono capitals on the detail pages until their turn. */}
+          {plain ? (
+            <span className={cn(PROVISIONAL_CLASS, 'text-xs leading-none')}>
+              <Trans>provizoriu</Trans>
+            </span>
+          ) : (
+            <MonoLabel className={PROVISIONAL_CLASS}>
+              <Trans>provizoriu</Trans>
+            </MonoLabel>
+          )}
           <span className="sr-only">{t`: de ce`}</span>
         </button>
       </PopoverTrigger>
