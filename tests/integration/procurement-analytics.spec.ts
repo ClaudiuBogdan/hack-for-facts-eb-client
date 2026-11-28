@@ -159,10 +159,7 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await graphqlSettled(page)
   })
 
-  // PROC-003: since 28 November 2026 the dev API refuses this test's contract-grain filters (buyer place, title words, value range,
-  // supplier place: INVALID_INPUT), and the ssr-api store keeps no error answer, so the page's reads can't be recorded. Back on with
-  // PROC-003's fix.
-  test.fixme('the filters sheet’s place search takes the keys', async ({ page, mockApi }) => {
+  test('the filters sheet’s place search takes the keys', async ({ page, mockApi }) => {
     // Picking a firm's place asks the contracts by supplier geography, which the API refuses while D6 withholds it
     // (INVALID_INPUT). A refusal is never recorded on the ssr-api store, so these five answer from the API's own,
     // recorded on 28 November 2026 (tests/fixtures/procurement-analytics-flow).

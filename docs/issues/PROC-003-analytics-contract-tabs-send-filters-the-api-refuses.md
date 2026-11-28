@@ -34,8 +34,11 @@ The recorder keeps no error answer, so these reads have no fixture.
 ## Impact
 
 Every reader of the contract and framework tabs who uses one of those filters, on Chronos dev now and in production if launched
-as is. The spec passes in CI's passthrough mode (the refusals come through and the page shows its error state), but it can't run
-strict, so the TEST-001 guard can't come back for it until this is fixed.
+as is. The direct purchases' tab is hit too: its tabs' counts read the contract populations with the same filters.
+
+For the tests: the refused reads can't be recorded, and a read with no fixture fails in every mode. So the six affected tests
+failed strict and in CI's passthrough alike (run of 28 November 2026). Five are now `test.fixme`. The sixth, the place search,
+answers its supplier-place refusals from recorded refusals through `mockApi`. The TEST-001 guard stays off until this is fixed.
 
 ## Fix (to agree with root; the tabs are the owner's "decide at launch")
 

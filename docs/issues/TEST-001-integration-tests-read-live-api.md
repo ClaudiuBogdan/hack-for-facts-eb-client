@@ -215,16 +215,17 @@ purchases in the window, so the browser reads `ProcurementBuyerDirectCategories`
 23 November that it is never read on the server.
 - `public-enterprise-page.spec.ts`: "the browser reads nothing" now allows that one read, at most once, beside the status check.
   Client dev CI 46157269782 saw it twice: a mock miss fell through to the network, failed, and the app retried once.
-- Both procurement specs were re-recorded in one snapshot. The two public-enterprise tests that skipped on a partial render now
-  run.
-- Strict afterwards, every spec on the ssr-api store, one worker: 167 passed, 5 skipped, 6 failed. All six fail in
+- Both procurement specs were re-recorded in one snapshot. The public enterprise page's links and AMEPIP tests had skipped on a
+  partial render (the buyer's contract figures abstained, `awards.count` null). They now run, with the buyer's award stats served.
+- Strict, every spec on the ssr-api store, one worker, before the next step: 167 passed, 5 skipped, 6 failed, all six in
   `procurement-analytics.spec.ts`. They filter the contract tabs by fields the money build refuses for now (buyer place, title
-  words, value range, supplier place). The recorder keeps no error answer, so those reads have no fixture. That spec runs in
-  passthrough only until PROC-003 is fixed, and the guard stays off for it. `public-enterprise-page.spec.ts` passes strict and
-  passthrough.
-- **Still skipping:** public-enterprise-page's links test and AMEPIP test, while the buyer read is partial. That's every time
-  legacy is off: the buyer's contract figures abstain (`awards.count` null). They run again when the buyer profile's contract
-  figures come from procurement v3 (PROC-KB0Z).
+  words, value range, supplier place), and the recorder keeps no error answer, so those reads have no fixture. A read with no
+  fixture fails the test in every mode, CI's passthrough included.
+- So those tests are `test.fixme` (PROC-003), except the place search. Its five supplier-place refusals answer from the API's
+  recorded refusals through `mockApi`, re-pinned to the new build and window. With that: strict and passthrough, both specs, 13
+  passed, 6 skipped (5 fixme), 0 missing, 0 passed through. The guard stays off until PROC-003 is fixed.
+- The earlier recordings no spec reads any more (44 analytics reads on the old build, 10 buyer reads on the old window) are
+  removed. A read on a wrong window then has nothing to answer it and fails.
 
 ## Closure criterion
 
