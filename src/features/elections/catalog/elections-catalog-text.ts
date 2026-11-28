@@ -40,14 +40,26 @@ export function familyLabel(i18n: I18n, family: ElectionFamily): string {
 }
 
 /** An event by its family and year, both parts of its key: „Alegeri locale 2024". */
-export function eventName(i18n: I18n, event: { readonly family: ElectionFamily; readonly year: number }): string {
+type EventNameFields = {
+  readonly family: ElectionFamily
+  readonly year: number
+  readonly occurrences?: readonly { readonly ballotDate: string; readonly ballotEndDate?: string | null; readonly kind: string }[]
+}
+
+export function eventName(i18n: I18n, event: EventNameFields): string {
+  const first = event.occurrences?.slice().sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))[0]
+  if (first && (event.family === 'referendum' || first.kind === 'partial')) {
+    const start = formatIsoDate(i18n.locale, first.ballotDate)
+    const period = first.ballotEndDate ? `${start} – ${formatIsoDate(i18n.locale, first.ballotEndDate)}` : start
+    return `${familyLabel(i18n, event.family)} · ${period}`
+  }
   return `${familyLabel(i18n, event.family)} ${String(event.year)}`
 }
 
 /** An event is named by its family and year once read, else by its key. */
 export function buildEventDocumentTitle(
   i18n: I18n,
-  options: { readonly eventKey: string; readonly event?: { readonly family: ElectionFamily; readonly year: number } | null },
+  options: { readonly eventKey: string; readonly event?: EventNameFields | null },
 ): string {
   const eventKey = options.eventKey
   return `${options.event ? eventName(i18n, options.event) : i18n._(msg`Alegerea ${eventKey}`)} — ${SITE}`

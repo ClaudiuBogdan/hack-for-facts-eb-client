@@ -42,7 +42,7 @@ export function ElectionsCatalogPage({
     <div className="bg-background">
       <ElectionsPageHead caption={<Trans>Alegeri / România</Trans>} title={<Trans>Alegeri</Trans>}>
         <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground">
-          <Trans>Alegerile cu rezultate publicate pe platformă, la nivel de partid: fiecare cu zilele ei de vot și scrutinele lor.</Trans>
+          <Trans>Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate.</Trans>
         </p>
         <Link
           to="/alegeri/analize"

@@ -95,6 +95,20 @@ createServer(async (request, response) => {
     if (request.method === 'POST') judged = Math.max(judged, Number(url.searchParams.get('upTo') ?? 0) || 0)
     return send(response, 200, JSON.stringify({ judged }))
   }
+  if (request.method === 'GET' && (url.pathname === '/api/v1/elections/events' || url.pathname === '/api/v1/elections/events/lookup')) {
+    const from = request.headers['x-ssr-api-from'] === 'browser' ? 'browser' : 'server'
+    const recorded = fixtures.get(keyOf('ElectionEvents', { page: 1, pageSize: 20 }))?.data?.electionEvents
+    if (!recorded || recorded.total !== recorded.items.length) return send(response, 500, '{"error":"Incomplete election catalog fixture"}')
+    note('fixture', 'ElectionEventMetadata', url.pathname + url.search, from, false)
+    if (url.pathname.endsWith('/lookup')) {
+      const event = recorded.items.find((item) => item.eventKey === url.searchParams.get('eventKey'))
+      return event ? send(response, 200, JSON.stringify({ ok: true, data: event })) : send(response, 404, '{"ok":false,"error":"NotFound","resource":"event"}')
+    }
+    const page = Number(url.searchParams.get('page') ?? 1)
+    const pageSize = Number(url.searchParams.get('pageSize') ?? 20)
+    const total = recorded.total
+    return send(response, 200, JSON.stringify({ ok: true, data: recorded.items.slice((page - 1) * pageSize, page * pageSize), meta: { page: { page, pageSize, total }, hasMore: page * pageSize < total, totalCounts: 'events' } }))
+  }
   if (request.method !== 'POST' || !url.pathname.endsWith('/graphql')) return send(response, 404, '{"errors":[{"message":"[ssr-api] not a GraphQL read"}]}')
 
   let raw = ''

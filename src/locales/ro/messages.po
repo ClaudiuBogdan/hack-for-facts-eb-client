@@ -3598,8 +3598,8 @@ msgid "{name}: întreprinderile publice"
 msgstr "{name}: întreprinderile publice"
 
 #: src/routes/alegeri/$electionKey.tsx:75
-msgid "{name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot."
-msgstr "{name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot."
+msgid "Rezultatele și prezența la vot pentru {name}."
+msgstr "Rezultatele și prezența la vot pentru {name}."
 
 #: src/features/procurement/lib/contract-award-text.ts:33
 msgid "{native}, fără echivalent în lei"
@@ -7231,16 +7231,16 @@ msgid "Alegeri prezidențiale"
 msgstr "Alegeri prezidențiale"
 
 #: src/features/elections/catalog/elections-catalog-page.tsx:45
-msgid "Alegerile cu rezultate publicate pe platformă, la nivel de partid: fiecare cu zilele ei de vot și scrutinele lor."
-msgstr "Alegerile cu rezultate publicate pe platformă, la nivel de partid: fiecare cu zilele ei de vot și scrutinele lor."
+msgid "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
+msgstr "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
 
 #: src/features/elections/catalog/elections-catalog-page.tsx:53
 msgid "Alegerile din date"
 msgstr "Alegerile din date"
 
 #: src/routes/alegeri/index.tsx:47
-msgid "Alegerile din România cu rezultate publicate pe platformă, la nivel de partid: zilele de vot, scrutinele, voturile și prezența la vot."
-msgstr "Alegerile din România cu rezultate publicate pe platformă, la nivel de partid: zilele de vot, scrutinele, voturile și prezența la vot."
+msgid "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
+msgstr "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
 
 #: src/features/privacy/components/cookie-settings-page.tsx:159
 msgid "Alegerile tale"

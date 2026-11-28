@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchElectionEventsPage } from '@/features/elections/api/elections-catalog-api'
+import type { ElectionEvent } from '@/schemas/elections-catalog'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { lineOf, type Line } from '../componente-fable/model'
 
@@ -84,16 +86,21 @@ export const total = (rows: readonly LineCount[] | null) => (rows ?? []).reduce(
 
 // ───────────────────────────────────────────────────────────── events ──
 
-export type Occurrence = { readonly occurrenceKey: string; readonly ballotDate: string; readonly round: string; readonly kind: string; readonly status: string; readonly offices: readonly { readonly office: string; readonly contests: number }[] }
-export type ElectionEvent = { readonly eventKey: string; readonly family: string; readonly year: number; readonly publication: { readonly activatedAt: string } | null; readonly occurrences: readonly Occurrence[] }
+export type { ElectionEvent }
+export type Occurrence = ElectionEvent['occurrences'][number]
 
-async function readEvents(signal: AbortSignal): Promise<readonly ElectionEvent[]> {
-  const data = await graphqlQuery<{ electionEvents: { items: ElectionEvent[] } }>(
-    `query PagesEvents { electionEvents(page: 1, pageSize: 100) { items { eventKey family year publication { activatedAt } occurrences { occurrenceKey ballotDate round kind status offices { office contests } } } } }`,
-    {},
-    { operationName: 'PagesEvents', signal, auth: 'none' },
-  )
-  return data.electionEvents.items.slice().sort((a, b) => (latestDay(b) ?? '').localeCompare(latestDay(a) ?? ''))
+export async function readEvents(signal: AbortSignal): Promise<readonly ElectionEvent[]> {
+  const events: ElectionEvent[] = []
+  for (let page = 1; ; page += 1) {
+    const result = await fetchElectionEventsPage(page, 100, signal)
+    if (result.page !== page || (result.hasMore && result.items.length === 0)) throw new Error('Election catalog returned an invalid page')
+    events.push(...result.items)
+    if (!result.hasMore) {
+      if (events.length !== result.total || new Set(events.map((event) => event.eventKey)).size !== events.length) throw new Error('Election catalog changed during pagination')
+      break
+    }
+  }
+  return events.sort((a, b) => (latestDay(b) ?? '').localeCompare(latestDay(a) ?? '') || a.eventKey.localeCompare(b.eventKey))
 }
 
 export const latestDay = (event: ElectionEvent) => event.occurrences.map((occurrence) => occurrence.ballotDate).sort().reverse()[0] ?? null
@@ -128,23 +135,17 @@ export type DaySummary = {
   readonly round: string
   readonly status: string
   readonly office: string
-  /** Served participation, else voted ÷ registered from the served counts (`computed`). */
-  readonly turnout: { readonly value: number; readonly computed: boolean; readonly diaspora: boolean } | null
+  readonly turnout: { readonly value: number } | null
   readonly votes: readonly Vote[]
   readonly seats: readonly LineCount[] | null
 }
 
-function turnoutOf(result: NonNullable<RawResult>): DaySummary['turnout'] {
-  const served = result.participation?.percent
-  const registered = result.turnout?.find((row) => row.measure === 'registered')
-  const voted = result.turnout?.find((row) => row.measure === 'voted')
-  const diaspora = Boolean(voted?.includesDiaspora)
-  if (served) return { value: Number(served) / 100, computed: false, diaspora }
-  if (registered && voted && Number(registered.value) > 0) return { value: Number(voted.value) / Number(registered.value), computed: true, diaspora }
-  return null
+export function turnoutOf(result: NonNullable<RawResult>): DaySummary['turnout'] {
+  const percent = result.participation?.percent
+  return percent == null ? null : { value: Number(percent) / 100 }
 }
 
-async function readDays(events: readonly ElectionEvent[], signal: AbortSignal): Promise<readonly DaySummary[]> {
+export async function readDays(events: readonly ElectionEvent[], signal: AbortSignal): Promise<readonly DaySummary[]> {
   const asks: { alias: string; event: ElectionEvent; occurrence: Occurrence; office: string; contest: boolean }[] = []
   for (const event of events) {
     for (const occurrence of event.occurrences) {
@@ -157,13 +158,19 @@ async function readDays(events: readonly ElectionEvent[], signal: AbortSignal): 
     }
   }
   const fields = `tallies { measure allocationPhase value status issues competitor { kind actorKey label } share { percent } } turnout { measure value includesDiaspora } participation { percent }`
-  const query = `query PagesDays {\n${asks
-    .map((ask) => {
+  const data: Record<string, RawResult> = {}
+  // Each result includes nested quality and ballot fields. Bound both document
+  // size and concurrent database reads as the published catalog grows.
+  const batchSize = 10
+  for (let start = 0; start < asks.length; start += batchSize) {
+    const selections = asks.slice(start, start + batchSize).map((ask) => {
       const contest = ask.contest ? `, contestKey: ${JSON.stringify(`${ask.occurrence.occurrenceKey}:${ask.office}:national`)}` : ''
       return `  ${ask.alias}: electionResult(occurrenceKey: ${JSON.stringify(ask.occurrence.occurrenceKey)}, office: ${JSON.stringify(ask.office)}, scopeKey: "national"${contest}) { ${fields} }`
     })
-    .join('\n')}\n}`
-  const data = await graphqlQuery<Record<string, RawResult>>(query, {}, { operationName: 'PagesDays', signal, auth: 'none' })
+    Object.assign(data, await graphqlQuery<Record<string, RawResult>>(`query PagesDays {
+${selections.join('\n')}
+}`, {}, { operationName: 'PagesDays', signal, auth: 'none' }))
+  }
   return asks.flatMap((ask) => {
     const result = data[ask.alias]
     if (!result) return []
@@ -199,7 +206,7 @@ async function readDays(events: readonly ElectionEvent[], signal: AbortSignal): 
 export function useBallotDays() {
   const events = useElectionEvents()
   const days = useQuery({
-    queryKey: ['prototype', 'elections-pages', 'days', events.data?.map((event) => event.eventKey).join(',')],
+    queryKey: ['prototype', 'elections-pages', 'days', events.data?.map((event) => [event.eventKey, event.publication.activatedAt])],
     queryFn: ({ signal }) => readDays(events.data ?? [], signal),
     enabled: Boolean(events.data),
     staleTime: 10 * 60 * 1000,
@@ -209,7 +216,7 @@ export function useBallotDays() {
 
 // ───────────────────────────────────────────────────────────── a ballot day by county ──
 
-export type CountyVotes = { readonly code: string; readonly votes: readonly Vote[]; readonly turnout: number | null }
+export type CountyVotes = { readonly code: string; readonly race: { readonly tied: boolean } | null; readonly votes: readonly Vote[]; readonly turnout: number | null }
 
 /**
  * A ballot day with one national contest (the president, the European list) by county: one request, 41 counties
@@ -222,9 +229,9 @@ export function useContestByCounty(occurrenceKey: string | null, office: 'presid
     enabled: occurrenceKey !== null,
     staleTime: 10 * 60 * 1000,
     queryFn: async ({ signal }): Promise<readonly CountyVotes[]> => {
-      const data = await graphqlQuery<{ electionResultScopes: { items: { place: { countyCode: string | null }; tallies: RawTally[]; turnout: RawTurnout[]; participation: { percent: string | null } | null }[] } }>(
+      const data = await graphqlQuery<{ electionResultScopes: { items: { place: { countyCode: string | null }; tallies: RawTally[]; turnout: RawTurnout[]; race: { tied: boolean } | null; participation: { percent: string | null } | null }[] } }>(
         `query PagesContestCounties($o: ID!, $f: String!, $c: ID!) { electionResultScopes(occurrenceKey: $o, office: $f, scopeType: county, contestKey: $c, page: 1, pageSize: 100) {
-          items { place { countyCode } tallies { measure allocationPhase value status issues competitor { kind actorKey label } share { percent } } turnout { measure value includesDiaspora } participation { percent } } } }`,
+          items { place { countyCode } race { tied } tallies { measure allocationPhase value status issues competitor { kind actorKey label } share { percent } } turnout { measure value includesDiaspora } participation { percent } } } }`,
         { o: occurrenceKey, f: office, c: `${occurrenceKey}:${office}:national` },
         { operationName: 'PagesContestCounties', signal, auth: 'none' },
       )
@@ -235,8 +242,8 @@ export function useContestByCounty(occurrenceKey: string | null, office: 'presid
           .filter((tally) => tally.measure === 'votes')
           .slice()
           .sort((a, b) => Number(b.value) - Number(a.value))
-          .map((tally) => ({ line: lineOfCompetitor(tally.competitor), label: tally.competitor.label, kind: tally.competitor.kind, percent: tally.share?.percent ? Number(tally.share.percent) : null, suspect: tally.status === 'SUSPECT' }))
-        return [{ code: item.place.countyCode, votes, turnout: turnoutOf(result)?.value ?? null }]
+          .map((tally) => ({ line: lineOfCompetitor(tally.competitor), label: tally.competitor.kind === 'independent' && office !== 'president' ? 'independent' : tally.competitor.label, kind: tally.competitor.kind, percent: tally.share?.percent ? Number(tally.share.percent) : null, suspect: tally.status === 'SUSPECT' }))
+        return [{ code: item.place.countyCode, race: item.race, votes, turnout: turnoutOf(result)?.value ?? null }]
       })
     },
   })
@@ -246,7 +253,23 @@ export function useContestByCounty(occurrenceKey: string | null, office: 'presid
 
 export const LOCAL_2024 = 'ro:local:2024:2024-06-09'
 
-export type CountyMandates = { readonly code: string; readonly mayors: readonly LineCount[] | null; readonly councillors: readonly LineCount[] | null }
+export function countyMayorLeader(tallies: readonly RawTally[]) {
+  const ranked = tallies
+    .filter((row) => row.measure === 'mandates' && row.allocationPhase === 'final' && Number(row.value) > 0)
+    .sort((a, b) => Number(b.value) - Number(a.value))
+  const [first, second] = ranked
+  if (!first) return null
+  const line = lineOfCompetitor(first.competitor)
+  return {
+    label: line === 'other' ? first.competitor.label : null,
+    line,
+    value: Number(first.value),
+    tied: second?.value === first.value,
+    suspect: ranked.some((row) => row.value === first.value && row.status === 'SUSPECT'),
+  }
+}
+
+export type CountyMandates = { readonly code: string; readonly leader: ReturnType<typeof countyMayorLeader>; readonly mayors: readonly LineCount[] | null; readonly councillors: readonly LineCount[] | null }
 export type LocalMandates = {
   readonly mayors: readonly LineCount[] | null
   readonly councillors: readonly LineCount[] | null
@@ -285,7 +308,7 @@ async function readLocalMandates(signal: AbortSignal): Promise<LocalMandates> {
   )
   const councilsByCounty = new Map(data.councilCounties.items.map((item) => [item.place.countyCode ?? '', item.tallies]))
   const counties = data.mayorCounties.items.flatMap((item) =>
-    item.place.countyCode ? [{ code: item.place.countyCode, mayors: foldLines(item.tallies, 'mandates', 'final'), councillors: foldLines(councilsByCounty.get(item.place.countyCode) ?? [], 'mandates', 'final') }] : [],
+    item.place.countyCode ? [{ code: item.place.countyCode, leader: countyMayorLeader(item.tallies), mayors: foldLines(item.tallies, 'mandates', 'final'), councillors: foldLines(councilsByCounty.get(item.place.countyCode) ?? [], 'mandates', 'final') }] : [],
   )
   const mayors = data.mayor ? foldLines(data.mayor.tallies, 'mandates', 'final') : null
   return {

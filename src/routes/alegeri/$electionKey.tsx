@@ -72,7 +72,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
     const name = event ? eventName(translator, event) : params.electionKey
     return electionsPageHead({
       title: buildEventDocumentTitle(translator, { eventKey: params.electionKey, event }),
-      description: translator._(msg`${name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot.`),
+      description: translator._(msg`Rezultatele și prezența la vot pentru ${name}.`),
       canonical: `${getSiteUrl()}/alegeri/${encodeURIComponent(params.electionKey)}`,
     })
   },

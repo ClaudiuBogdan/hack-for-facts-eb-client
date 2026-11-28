@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { getApiBaseUrl } from '@/config/env'
+import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   ELECTIONS_PAGE_SIZE,
@@ -34,15 +36,10 @@ const COMPETITOR = 'competitor { kind label }'
 const SHARE = 'share { percent }'
 const QUALITY = 'value finality geographicCompleteness includesDiaspora status issues'
 
-const EVENT_FIELDS = `
-  eventKey family year publication { activatedAt }
-  occurrences { occurrenceKey eventKey ballotDate ballotEndDate referendumValidity round kind status offices { office contests } }
-`
-
 const RACE_ENTRY = `votes ${SHARE} ${COMPETITOR}`
 
-const CONTEST_FIELDS = `
-  contestKey occurrenceKey eventKey office status replacedBy ballotQuestion
+const contestFields = (referendum: boolean) => `
+  contestKey occurrenceKey eventKey office status replacedBy ${referendum ? 'ballotQuestion' : ''}
   jurisdiction { placeKey placeType sirutaCode countyCode name countyName }
   race {
     competitorCount status geographicCompleteness finality issues tied marginVotes marginPoints
@@ -50,33 +47,18 @@ const CONTEST_FIELDS = `
   }
 `
 
-export const ELECTION_EVENTS_QUERY = /* GraphQL */ `
-  query ElectionEvents($page: Int, $pageSize: Int) {
-    electionEvents(page: $page, pageSize: $pageSize) {
-      items { ${EVENT_FIELDS} }
-      page pageSize total hasMore
-    }
-  }
-`
-
-export const ELECTION_EVENT_QUERY = /* GraphQL */ `
-  query ElectionEvent($eventKey: ID!) {
-    electionEvent(eventKey: $eventKey) { ${EVENT_FIELDS} }
-  }
-`
-
-export const ELECTION_CONTESTS_QUERY = /* GraphQL */ `
+export const electionContestsQuery = (key: string) => /* GraphQL */ `
   query ElectionContests($occurrenceKey: ID!, $filter: ElectionContestsFilter, $page: Int, $pageSize: Int) {
     electionContests(occurrenceKey: $occurrenceKey, filter: $filter, page: $page, pageSize: $pageSize) {
-      items { ${CONTEST_FIELDS} }
+      items { ${contestFields(key.startsWith('ro:referendum:'))} }
       page pageSize total hasMore
     }
   }
 `
 
-export const ELECTION_CONTEST_QUERY = /* GraphQL */ `
+export const electionContestQuery = (key: string) => /* GraphQL */ `
   query ElectionContest($contestKey: ID!) {
-    electionContest(contestKey: $contestKey) { ${CONTEST_FIELDS} }
+    electionContest(contestKey: $contestKey) { ${contestFields(key.startsWith('ro:referendum:'))} }
   }
 `
 
@@ -104,25 +86,38 @@ export function contestsFilterOf(search: ElectionContestsSearch): Record<string,
   }
 }
 
-const eventsResponseSchema = z.object({ electionEvents: electionEventPageSchema })
-const eventResponseSchema = z.object({ electionEvent: electionEventSchema.nullable() })
+const eventsResponseSchema = z.object({
+  ok: z.literal(true),
+  data: electionEventSchema.array(),
+  meta: z.object({ page: electionEventPageSchema.pick({ page: true, pageSize: true, total: true }), hasMore: z.boolean() }),
+})
+const eventResponseSchema = z.object({ ok: z.literal(true), data: electionEventSchema })
 const contestsResponseSchema = z.object({ electionContests: electionContestPageSchema })
 const contestResponseSchema = z.object({ electionContest: electionContestSchema.nullable() })
 const resultResponseSchema = z.object({ electionResult: electionResultSchema.nullable() })
 
-export async function fetchElectionEvents(search: ElectionsCatalogSearch, signal?: AbortSignal): Promise<ElectionEventPage> {
-  const data = await graphqlQuery<unknown>(
-    ELECTION_EVENTS_QUERY,
-    { page: search.pagina ?? 1, pageSize: ELECTIONS_PAGE_SIZE },
-    { operationName: 'ElectionEvents', signal, auth: 'none' },
-  )
-  return eventsResponseSchema.parse(data).electionEvents
+// Event metadata has no competitor records. The REST envelope can carry new
+// optional ballot fields without changing the request on older deployments.
+export async function fetchElectionEventsPage(page: number, pageSize: number, signal?: AbortSignal): Promise<ElectionEventPage> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/elections/events?page=${page}&pageSize=${pageSize}`, { signal, referrerPolicy: API_FETCH_REFERRER_POLICY })
+  if (!response.ok) throw new Error(`Election catalog request failed (${response.status})`)
+  const { data, meta } = eventsResponseSchema.parse(await response.json())
+  return { items: data, ...meta.page, hasMore: meta.hasMore }
 }
 
-/** `null`: the API has no event with published figures under this key. */
+export function fetchElectionEvents(search: ElectionsCatalogSearch, signal?: AbortSignal): Promise<ElectionEventPage> {
+  return fetchElectionEventsPage(search.pagina ?? 1, ELECTIONS_PAGE_SIZE, signal)
+}
+
 export async function fetchElectionEvent(eventKey: string, signal?: AbortSignal): Promise<ElectionEvent | null> {
-  const data = await graphqlQuery<unknown>(ELECTION_EVENT_QUERY, { eventKey }, { operationName: 'ElectionEvent', signal, auth: 'none' })
-  return eventResponseSchema.parse(data).electionEvent
+  const params = new URLSearchParams({ eventKey })
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/elections/events/lookup?${params.toString()}`, { signal, referrerPolicy: API_FETCH_REFERRER_POLICY })
+  if (response.status === 404) {
+    const missing = z.object({ ok: z.literal(false), error: z.literal('NotFound'), resource: z.literal('event') })
+    if (missing.safeParse(await response.json()).success) return null
+  }
+  if (!response.ok) throw new Error(`Election lookup failed (${response.status})`)
+  return eventResponseSchema.parse(await response.json()).data
 }
 
 /** A ballot day the API does not have answers NOT_FOUND here, as an error: the event's own read says which days exist. */
@@ -132,7 +127,7 @@ export async function fetchElectionContests(
   signal?: AbortSignal,
 ): Promise<ElectionContestPage> {
   const data = await graphqlQuery<unknown>(
-    ELECTION_CONTESTS_QUERY,
+    electionContestsQuery(occurrenceKey),
     { occurrenceKey, filter: contestsFilterOf(search), page: search.pagina ?? 1, pageSize: ELECTIONS_PAGE_SIZE },
     { operationName: 'ElectionContests', signal, auth: 'none' },
   )
@@ -141,7 +136,7 @@ export async function fetchElectionContests(
 
 /** `null`: the API has no contest under this key. */
 export async function fetchElectionContest(contestKey: string, signal?: AbortSignal): Promise<ElectionContest | null> {
-  const data = await graphqlQuery<unknown>(ELECTION_CONTEST_QUERY, { contestKey }, { operationName: 'ElectionContest', signal, auth: 'none' })
+  const data = await graphqlQuery<unknown>(electionContestQuery(contestKey), { contestKey }, { operationName: 'ElectionContest', signal, auth: 'none' })
   return contestResponseSchema.parse(data).electionContest
 }
 
@@ -160,9 +155,9 @@ export async function fetchElectionResult(contest: ElectionResultTarget, signal?
   return resultResponseSchema.parse(data).electionResult
 }
 
-const SCOPE_PLACES = /* GraphQL */ `
-  query ElectionScopePlaces($occurrenceKey: ID!, $office: String!, $contestKey: ID!, $scopeType: ElectionPlaceType!, $placeSearch: String, $page: Int!, $pageSize: Int!) {
-    electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, contestKey: $contestKey, scopeType: $scopeType, placeSearch: $placeSearch, page: $page, pageSize: $pageSize) {
+export const electionScopePlacesQuery = (search: string) => /* GraphQL */ `
+  query ElectionScopePlaces($occurrenceKey: ID!, $office: String!, $contestKey: ID!, $scopeType: ElectionPlaceType!, ${search ? '$placeSearch: String,' : ''} $page: Int!, $pageSize: Int!) {
+    electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, contestKey: $contestKey, scopeType: $scopeType, ${search ? 'placeSearch: $placeSearch,' : ''} page: $page, pageSize: $pageSize) {
       items { place { placeKey placeType sirutaCode countyCode name countyName } }
       page pageSize total hasMore
     }
@@ -186,6 +181,6 @@ export async function fetchElectionScopePlaces(
     pageSize: ELECTIONS_PAGE_SIZE,
     ...(placeSearch ? { placeSearch } : {}),
   }
-  const data = await graphqlQuery<unknown>(SCOPE_PLACES, variables, { operationName: 'ElectionScopePlaces', auth: 'none', signal })
+  const data = await graphqlQuery<unknown>(electionScopePlacesQuery(placeSearch), variables, { operationName: 'ElectionScopePlaces', auth: 'none', signal })
   return scopePlacesResponse.parse(data).electionResultScopes
 }

@@ -44,7 +44,7 @@ export const Route = createFileRoute('/alegeri/')({
     const translator = translatorFor(match.context.locale)
     return electionsPageHead({
       title: buildCatalogDocumentTitle(translator),
-      description: translator._(msg`Alegerile din România cu rezultate publicate pe platformă, la nivel de partid: zilele de vot, scrutinele, voturile și prezența la vot.`),
+      description: translator._(msg`Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate.`),
       canonical: `${getSiteUrl()}/alegeri`,
     })
   },
