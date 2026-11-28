@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { linkSearchOf, type AnalyticsUrlSearch } from './analytics-model'
 import { DIRECT_COMPARABLE_FROM } from './home-model'
 import type { ProfilePeriod } from './profile-period'
@@ -7,6 +8,8 @@ import type { ProfilePeriod } from './profile-period'
 export interface HomeSection {
   readonly id: string
   readonly label: string
+  /** The band's icon in the pinned bar; a page whose bands have none shows their running numbers there. */
+  readonly icon?: LucideIcon
 }
 
 /** `01 / Ce se cumpără`: a band's number follows its place in the pinned bar. */

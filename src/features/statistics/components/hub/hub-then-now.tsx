@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { PointerEvent } from 'react'
 import { Trans } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import type { StatisticsHubIndicator } from '@/schemas/statistics'
 import { formatHubNumber } from '../../lib/numbers'
@@ -48,11 +47,11 @@ export function HubThenNow({
     <div className={cn('grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3 sm:gap-x-6', className)}>
       <div className="col-span-4 grid grid-cols-subgrid border-b border-border/70 pb-2" aria-hidden="true">
         <span />
-        <MonoLabel className="text-right text-muted-foreground">{since}</MonoLabel>
-        <MonoLabel className="text-right text-muted-foreground">{now}</MonoLabel>
-        <MonoLabel className="pr-1 text-right text-muted-foreground">
+        <span className="text-right text-xs tabular-nums text-muted-foreground">{since}</span>
+        <span className="text-right text-xs tabular-nums text-muted-foreground">{now}</span>
+        <span className="pr-1 text-right text-xs text-muted-foreground">
           <Trans>Schimbare</Trans>
-        </MonoLabel>
+        </span>
       </div>
       <ul className="col-span-4 grid grid-cols-subgrid divide-y divide-border/70">
         {compared.map(({ indicator, label, from, to }) => {
@@ -77,7 +76,7 @@ export function HubThenNow({
               >
                 <span className="min-w-0 pl-1">
                   <span className="block text-pretty text-sm leading-snug text-foreground">{label}</span>
-                  {unit ? <MonoLabel className="mt-1 block text-muted-foreground">{unit}</MonoLabel> : null}
+                  {unit ? <span className="mt-1 block text-xs text-muted-foreground">{unit}</span> : null}
                 </span>
                 <span className="text-right text-sm tabular-nums text-muted-foreground">
                   <span className="sr-only">{from.period}: </span>
@@ -87,9 +86,9 @@ export function HubThenNow({
                   <span className="sr-only">{to.period}: </span>
                   <span className="text-sm font-semibold tabular-nums text-foreground">{format(to.value)}</span>
                   {to.period !== now ? (
-                    <MonoLabel className="mt-1 block text-muted-foreground" aria-hidden="true">
+                    <span className="mt-1 block text-xs tabular-nums text-muted-foreground" aria-hidden="true">
                       {to.period}
-                    </MonoLabel>
+                    </span>
                   ) : null}
                 </span>
                 <span className="pr-1 text-right text-sm font-medium tabular-nums text-foreground">

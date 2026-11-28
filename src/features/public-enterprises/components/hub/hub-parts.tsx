@@ -72,7 +72,7 @@ export function RankedRows({ rows, numbered = false, dense = false, className }:
               {row.label}
             </span>
             <Bar fraction={row.fraction} />
-            {row.caption ? <MonoLabel className="mt-1 block truncate tabular-nums text-muted-foreground">{row.caption}</MonoLabel> : null}
+            {row.caption ? <span className="mt-1 block truncate text-xs text-muted-foreground">{row.caption}</span> : null}
           </span>
         )
         const body = (
@@ -119,7 +119,7 @@ export function BandNote({ children }: { readonly children: ReactNode }) {
   return <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{children}</p>
 }
 
-/** A band's two columns: the numbered title and its lede at the left, the rows at the right, their tops aligned. */
+/** A band's two columns: the title and its lede at the left, the rows at the right, their tops aligned (a detail page's running number, `index`, over the title). */
 export function BandColumns({
   titleId,
   index,
@@ -128,7 +128,7 @@ export function BandColumns({
   children,
 }: {
   readonly titleId: string
-  readonly index: string
+  readonly index?: string
   readonly title: ReactNode
   readonly lede: ReactNode
   readonly children: ReactNode
@@ -138,7 +138,7 @@ export function BandColumns({
       <div className="lg:col-span-5">
         <HubSectionHead titleId={titleId} index={index} title={title} lede={lede} />
       </div>
-      <div className={cn('min-w-0 lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+      <div className={cn('min-w-0 lg:col-span-6 lg:col-start-7', index && HUB_BESIDE_TITLE_CLASS)} data-reveal>
         {children}
       </div>
     </div>

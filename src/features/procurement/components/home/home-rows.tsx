@@ -39,6 +39,14 @@ function Bar({ fraction }: { readonly fraction: number | null }) {
 /** The rows a party ranking shows unless told otherwise. */
 export const PARTY_ROWS = 10
 
+/**
+ * A row's quiet line: plain text on the hubs (`plain`, owner's polish, 28 November 2026), mono capitals on the
+ * detail pages until they take the same polish.
+ */
+function RowCaption({ plain, className, children }: { readonly plain: boolean; readonly className?: string; readonly children: ReactNode }) {
+  return plain ? <span className={cn('text-xs', className)}>{children}</span> : <MonoLabel className={className}>{children}</MonoLabel>
+}
+
 /** A party ranking: the value by money where the server ranked by it, the count where it did not. */
 export function PartyRows({
   ranking,
@@ -47,6 +55,7 @@ export function PartyRows({
   year,
   limit = PARTY_ROWS,
   dense = false,
+  plain = false,
   className,
 }: {
   readonly ranking: Ranking
@@ -56,6 +65,8 @@ export function PartyRows({
   readonly year: number | null
   readonly limit?: number
   readonly dense?: boolean
+  /** Its quiet lines in plain text, as the hubs set them. */
+  readonly plain?: boolean
   readonly className?: string
 }) {
   // A contract award's reserved groups (`withheld`, `joint`) are never cut by the limit: shown, at their own rank (owner, 28 November 2026).
@@ -81,9 +92,9 @@ export function PartyRows({
               <span className="min-w-0">
                 <span className="block truncate text-sm text-foreground">{label}</span>
                 <Bar fraction={fractionOf(measure(row), top)} />
-                <MonoLabel className="mt-1 block truncate tabular-nums text-muted-foreground">
+                <RowCaption plain={plain} className="mt-1 block truncate tabular-nums text-muted-foreground">
                   {ranking.rankedBy === 'value' ? unitCount(grain, row.count) : row.share !== null ? percentText(row.share) : ''}
-                </MonoLabel>
+                </RowCaption>
               </span>
             </span>
             <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">
@@ -123,11 +134,14 @@ export function PendingRows({
   shape,
   rows,
   dense = false,
+  plain = false,
   className,
 }: {
   readonly shape: 'party' | 'category' | 'record'
   readonly rows: number
   readonly dense?: boolean
+  /** The quiet lines' places at the size the hubs' plain text takes. */
+  readonly plain?: boolean
   readonly className?: string
 }) {
   return (
@@ -142,9 +156,9 @@ export function PendingRows({
                   <Bone className={index % 2 === 0 ? 'w-4/5' : 'w-3/5'} />
                 </span>
                 <span className="mt-1 block h-1 bg-muted" />
-                <MonoLabel className="mt-1 block">
+                <RowCaption plain={plain} className="mt-1 block">
                   <Bone className="w-32" />
-                </MonoLabel>
+                </RowCaption>
               </span>
             </span>
           ) : shape === 'category' ? (
@@ -153,9 +167,9 @@ export function PendingRows({
                 <Bone className={index % 2 === 0 ? 'w-3/4' : 'w-1/2'} />
               </span>
               <span className="mt-1 block h-1 bg-muted" />
-              <MonoLabel className="mt-1 block">
+              <RowCaption plain={plain} className="mt-1 block">
                 <Bone className="w-36" />
-              </MonoLabel>
+              </RowCaption>
             </span>
           ) : (
             <span className="min-w-0">
@@ -175,9 +189,9 @@ export function PendingRows({
           <span className="text-right text-sm">
             <Bone className="w-20" />
             {shape === 'record' ? (
-              <MonoLabel className="block">
+              <RowCaption plain={plain} className="block">
                 <Bone className="w-14" />
-              </MonoLabel>
+              </RowCaption>
             ) : null}
           </span>
         </li>
@@ -191,7 +205,7 @@ export function PendingRows({
  * and the explorer filters by one, so any list it opened would count a
  * different population than the row.
  */
-export function CategoryRows({ rows, grain, className }: { readonly rows: readonly CategoryFigure[]; readonly grain: HomeGrain; readonly className?: string }) {
+export function CategoryRows({ rows, grain, plain = false, className }: { readonly rows: readonly CategoryFigure[]; readonly grain: HomeGrain; readonly plain?: boolean; readonly className?: string }) {
   const { i18n } = useLingui()
   const top = Math.max(...rows.map((row) => row.value ?? 0), 1)
   return (
@@ -201,10 +215,10 @@ export function CategoryRows({ rows, grain, className }: { readonly rows: readon
           <span className="min-w-0">
             <span className="block text-sm leading-snug text-foreground">{i18n._(row.category.label)}</span>
             <Bar fraction={fractionOf(row.value, top)} />
-            <MonoLabel className="mt-1 block tabular-nums text-muted-foreground">
+            <RowCaption plain={plain} className="mt-1 block tabular-nums text-muted-foreground">
               {row.share !== null ? `${percentText(row.share)} · ` : ''}
               {unitCount(grain, row.count)}
-            </MonoLabel>
+            </RowCaption>
           </span>
           {/* No published money is unknown, never 0 lei. */}
           <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{row.value !== null ? moneyText(row.value) : '—'}</span>
@@ -236,6 +250,7 @@ export function RecordRows({
   lead,
   fallbackTitle,
   showBuyer = true,
+  plain = false,
   className,
 }: {
   readonly records: readonly RecentRecord[]
@@ -244,6 +259,7 @@ export function RecordRows({
   readonly fallbackTitle?: (record: RecentRecord) => string | null
   /** Off on a buyer's own page, where every row would name it. */
   readonly showBuyer?: boolean
+  readonly plain?: boolean
   readonly className?: string
 }) {
   return (
@@ -271,9 +287,9 @@ export function RecordRows({
               </span>
               <span className="text-right">
                 <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{moneyText(record.value)}</span>
-                <MonoLabel className="block whitespace-nowrap text-muted-foreground">
+                <RowCaption plain={plain} className="block whitespace-nowrap text-muted-foreground">
                   {record.winners.length > 1 ? firmsCount(record.winners.length) : record.date ? dayText(record.date) : ''}
-                </MonoLabel>
+                </RowCaption>
               </span>
             </RecordLink>
           </li>

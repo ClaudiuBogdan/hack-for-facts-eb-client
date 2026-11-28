@@ -6,7 +6,6 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import logo from '@/assets/logo/logo-mark.webp'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useSentryConsent } from '@/hooks/useSentryConsent'
 import { openSentryFeedback } from '@/lib/sentry'
@@ -142,7 +141,7 @@ export function AppFooter(): ReactElement {
             <nav aria-label={t`Navigare footer`} className="contents">
               {COLUMNS.map((column) => (
                 <div key={column.key}>
-                  <MonoLabel className="text-muted-foreground">{i18n._(column.title)}</MonoLabel>
+                  <p className="text-sm font-medium text-foreground">{i18n._(column.title)}</p>
                   <ul className="mt-1 space-y-0 sm:mt-4 sm:space-y-2.5">
                     {column.links.map((link) => (
                       <li key={'to' in link ? link.to : link.href}>
