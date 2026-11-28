@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { countyNameRo } from '@/lib/territory-counties'
 import { reloadForFreshCode } from '@/lib/chunk-recovery'
@@ -49,7 +49,7 @@ export function CurseFigures({
   const summary = raceSummary(races.data.races)
   const where = judet === 'B' ? t`sectoarele Bucureștiului` : t`în județul ${countyName(judet)}`
   // The counts the figures leave out, said under them: contests without figures, annulled counts, unknown gaps.
-  const apart = [withoutRace ? t`${format.n(withoutRace)} fără cifre` : null, annulled ? t`${format.n(annulled)} anulate` : null].filter(Boolean).join(', ')
+  const apart = [withoutRace ? t`${format.n(withoutRace)} fără cifre` : null, annulled ? annulledText(annulled) : null].filter(Boolean).join(', ')
   const facts: HubFact[] = [
     { key: 'curse', value: summary.races, digits: 0, label: t`Curse pentru primărie`, note: apart ? `${where}; ${apart}` : where, link: sectionLink('diferente') },
     {
@@ -68,9 +68,12 @@ export function CurseFigures({
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow />
 }
 
+/** Annulled contests, counted in Romanian's three plural forms. */
+const annulledText = (count: number): string => plural(count, { one: '# anulată', few: '# anulate', other: '# de anulate' })
+
 /** A county without a race to draw: what the API lists instead. */
 function apartText(county: string, withoutRace: number, annulled: number): string {
-  if (annulled) return t`${county}: nicio cursă de numărat; ${annulled} anulate, ${withoutRace} fără cifre.`
+  if (annulled) return t`${county}: nicio cursă de numărat; ${annulledText(annulled)}, ${withoutRace} fără cifre.`
   if (withoutRace) return t`${county}: nicio cursă cu cifre; ${withoutRace} fără cifre.`
   return t`${county}: nu e nicio cursă pentru primărie în date.`
 }
@@ -173,8 +176,9 @@ function Side({ side }: { readonly side: RaceSide }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <span className={cn('size-2.5 shrink-0 rounded-[2px]', lineStyle(side.line).swatch)} aria-hidden="true" />
-      <span className={cn('truncate', side.line === 'other' && 'text-xs first-letter:uppercase')} title={name}>
-        {side.line === 'other' ? name.toLocaleLowerCase('ro') : name}
+      {/* As the API spells it, as the contest pages show it. */}
+      <span className={cn('truncate', side.line === 'other' && 'text-xs')} title={name}>
+        {name}
       </span>
     </span>
   )
@@ -192,7 +196,7 @@ function ClosestList({ races }: { readonly races: readonly Race[] }) {
       {rows.map((race, index) => (
         <li key={race.siruta} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-3 text-sm sm:grid-cols-[1.5rem_minmax(0,14rem)_minmax(0,1fr)_auto]">
           <span className="tabular-nums text-muted-foreground">{index + 1}</span>
-          <span className="font-medium capitalize text-foreground">{race.place.toLocaleLowerCase('ro')}</span>
+          <span className="font-medium text-foreground">{race.place}</span>
           <span className="col-start-2 flex min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground sm:col-start-auto">
             <Side side={race.leader} />
             <span aria-hidden="true">·</span>

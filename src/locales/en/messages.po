@@ -56304,10 +56304,6 @@ msgstr "The gap between the top two, in each locality"
 msgid "Diferența: punctele dintre primii doi, din aceleași voturi valabile, cum le calculează API-ul."
 msgstr "The gap: the points between the top two, out of the same valid votes, as the API computes them."
 
-#: src/features/elections/analytics/lib/curse-notes.ts:8
-msgid "Doar ziua de vot din 9 iunie 2024; votul repetat din câteva localități nu e cuprins."
-msgstr "Only the 9 June 2024 ballot day; the repeat vote in a few localities is not included."
-
 #: src/features/elections/analytics/components/curse-view.tsx:172
 msgid "egalitate"
 msgstr "tie"
@@ -56369,15 +56365,6 @@ msgstr "Bucharest’s sectors"
 msgid "Un independent apare ca „independent\", fără nume; un partid din afara liniilor numite, cu numele de pe buletin."
 msgstr "An independent appears as “independent”, without a name; a party outside the named lines, by its ballot name."
 
-#: src/features/elections/analytics/lib/curse-notes.ts:6
-msgid "Voturile numărate pe secții, nu rezultatul final validat: cel mai votat nu e numit „ales\"."
-msgstr "The votes counted at polling stations, not the final validated result: the most voted is not called “elected”."
-
-#. placeholder {0}: format.n(annulled)
-#: src/features/elections/analytics/components/curse-view.tsx:52
-msgid "{0} anulate"
-msgstr "{0} annulled"
-
 #. placeholder {0}: format.n(withoutRace)
 #: src/features/elections/analytics/components/curse-view.tsx:52
 msgid "{0} fără cifre"
@@ -56407,10 +56394,6 @@ msgstr "{0} sectors, without a type in the nomenclature"
 msgid "{county}: nicio cursă cu cifre; {withoutRace} fără cifre."
 msgstr "{county}: no race with figures; {withoutRace} without figures."
 
-#: src/features/elections/analytics/components/curse-view.tsx:73
-msgid "{county}: nicio cursă de numărat; {annulled} anulate, {withoutRace} fără cifre."
-msgstr "{county}: no race to count; {annulled} annulled, {withoutRace} without figures."
-
 #: src/features/elections/analytics/components/curse-view.tsx:75
 msgid "{county}: nu e nicio cursă pentru primărie în date."
 msgstr "{county}: there is no mayoral race in the data."
@@ -56439,3 +56422,20 @@ msgstr "No locality to split by type: {apart}."
 #: src/features/elections/analytics/components/curse-view.tsx:244
 msgid "Nicio localitate de împărțit după fel."
 msgstr "No locality to split by type."
+
+#: src/features/elections/analytics/components/curse-view.tsx:72
+msgid "{count, plural, one {# anulată} few {# anulate} other {# de anulate}}"
+msgstr "{count, plural, one {# annulled} other {# annulled}}"
+
+#. placeholder {0}: annulledText(annulled)
+#: src/features/elections/analytics/components/curse-view.tsx:76
+msgid "{county}: nicio cursă de numărat; {0}, {withoutRace} fără cifre."
+msgstr "{county}: no race to count; {0}, {withoutRace} without figures."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:10
+msgid "Cifrele sunt finale, dar încă neverificate de platformă; cel mai votat nu e numit „ales\"."
+msgstr "The figures are final but not yet verified by the platform; the most voted is not called “elected”."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:12
+msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
+msgstr "Only the 9 June 2024 ballot day: the 2 mayoral races of 23 June and the one of 7 July are not included."

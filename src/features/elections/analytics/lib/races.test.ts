@@ -48,8 +48,10 @@ describe('countyRacesOf', () => {
     const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
     const [first, second] = page.electionContests.items
     if (!first || !second) throw new Error('fixture has no races')
-    const result = countyRacesOf([{ electionContests: { ...page.electionContests, items: [{ ...first, race: null }, { ...second, status: 'annulled' }] } }])
-    expect(result).toEqual({ races: [], withoutRace: 1, annulled: 1 })
+    const result = countyRacesOf([
+      { electionContests: { ...page.electionContests, items: [{ ...first, race: null }, { ...second, status: 'annulled' }, { ...second, status: 'annulled', race: null }] } },
+    ])
+    expect(result).toEqual({ races: [], withoutRace: 1, annulled: 2 })
   })
 
   it('keeps nothing of a named independent: neither the name nor the key', () => {

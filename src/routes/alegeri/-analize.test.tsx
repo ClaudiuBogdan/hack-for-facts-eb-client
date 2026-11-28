@@ -15,6 +15,7 @@ const { Route } = await import('./analize')
 
 type LoaderInput = {
   readonly context: { readonly queryClient: { readonly prefetchQuery: ReturnType<typeof vi.fn> } }
+  readonly deps: { readonly mandates: boolean }
   readonly abortController: AbortController
 }
 const route = Route as unknown as {
@@ -27,8 +28,9 @@ const route = Route as unknown as {
   }
 }
 
-const input = (): LoaderInput => ({
+const input = (mandates = true): LoaderInput => ({
   context: { queryClient: { prefetchQuery: vi.fn(() => new Promise(() => undefined)) } },
+  deps: { mandates },
   abortController: new AbortController(),
 })
 
@@ -74,6 +76,18 @@ describe('/alegeri/analize', () => {
     expect(readMandatesForSsr).toHaveBeenCalledWith(loaderInput.abortController.signal)
     readMandatesForSsr.mockResolvedValue(undefined)
     await expect(asServerRender(() => route.loader(input()))).resolves.toEqual({})
+  })
+
+  it('reads the mandates only for the Mandate view, the default; another view reads nothing', async () => {
+    const deps = (route as unknown as { readonly loaderDeps: (input: { readonly search: Record<string, unknown> }) => { readonly mandates: boolean } }).loaderDeps
+    expect(deps({ search: { tip: undefined, judet: 'CJ', dupa: 'consiliu' } })).toEqual({ mandates: true })
+    expect(deps({ search: { tip: 'mandate' } })).toEqual({ mandates: true })
+    expect(deps({ search: { tip: 'curse', judet: 'CJ' } })).toEqual({ mandates: false })
+    const loaderInput = input(false)
+    await expect(asServerRender(() => route.loader(loaderInput))).resolves.toEqual({})
+    await expect(route.loader(loaderInput)).resolves.toEqual({})
+    expect(readMandatesForSsr).not.toHaveBeenCalled()
+    expect(loaderInput.context.queryClient.prefetchQuery).not.toHaveBeenCalled()
   })
 
   it('indexes the bare page under its canonical address, and a reader’s question not at all', () => {

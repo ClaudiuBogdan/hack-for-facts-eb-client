@@ -55,12 +55,13 @@ export function countyRacesOf(pages: readonly CountyMayorRacesResponse[]): Count
   let annulled = 0
   for (const item of items) {
     const race = item.race
-    if (!race || !item.jurisdiction.sirutaCode) {
-      withoutRace += 1
-      continue
-    }
+    // An annulled contest is said as annulled, with or without the count it kept (Constanța has one without).
     if (item.status === 'annulled') {
       annulled += 1
+      continue
+    }
+    if (!race || !item.jurisdiction.sirutaCode) {
+      withoutRace += 1
       continue
     }
     races.push({
