@@ -3,10 +3,13 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { Activity, ChartColumn, History, Map as MapIcon, MapPin } from 'lucide-react'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
+import { HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
+import type { HomeSection } from '@/features/procurement/lib/home-links'
 import type { StatisticsHubData, StatisticsHubIndicatorKey, StatisticsHubSearch } from '@/schemas/statistics'
 import { HubTwoLineChart } from '../components/hub/hub-charts'
 import { HUB_CAPTION_CLASS, HUB_SHORTCUT_LINK_CLASS, HubLoadError, HubPending, HubSectionHead, HubWayHome } from '../components/hub/hub-chrome'
@@ -24,6 +27,17 @@ import { useStatisticsHub } from '../hooks/use-statistics-hub'
 import { deathsExceedBirthsSince, nationalLedeHolds } from '../lib/hub-indicators'
 import { HUB_COUNTY_LAYERS, HUB_FIGURE_CODES } from '../lib/landing-constants'
 import { hubInLocale } from '../lib/units'
+
+/** The page's bands in the pinned bar, each after its icon, as the other hubs draw theirs; their words resolved at render. */
+function hubSections(): readonly HomeSection[] {
+  return [
+    { id: 'national', label: t`Național`, icon: Activity },
+    { id: 'judete', label: t`Pe județe`, icon: MapPin },
+    { id: 'localitati', label: t`Pe localități`, icon: MapIcon },
+    { id: 'timp', label: t`În timp`, icon: History },
+    { id: 'analize', label: t`Analize`, icon: ChartColumn },
+  ]
+}
 
 /**
  * `/ins` — the statistics hub, in the landing's visual language, one
@@ -187,12 +201,17 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
               </section>
             </div>
           </div>
+          {/* The crux on the head's bottom rule, where the pinned bar begins; above the bar, which would cover its lower half. */}
+          <span className="absolute inset-x-0 top-full z-30 mt-px" aria-hidden="true">
+            <CruxMarks />
+          </span>
         </RuledFrame>
       </section>
 
+      <HomeSectionNav title={t`Statistici INS`} sections={hubSections()} />
+
       <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
         <RuledFrame>
-          <CruxMarks />
           {facts.length > 0 ? (
             <HubFiguresBand facts={facts} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow />
           ) : (
@@ -211,7 +230,7 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
         </RuledFrame>
       </section>
 
-      <section className="border-b" aria-labelledby="hub-national-title">
+      <section id="national" className="scroll-mt-14 border-b" aria-labelledby="hub-national-title">
         <RuledFrame className="py-14 sm:py-20">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
@@ -248,7 +267,7 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
         </RuledFrame>
       </section>
 
-      <section className="border-b" aria-labelledby="hub-counties-title">
+      <section id="judete" className="scroll-mt-14 border-b" aria-labelledby="hub-counties-title">
         <RuledFrame className="py-14 sm:py-20">
           <HubSectionHead
             titleId="hub-counties-title"
@@ -294,7 +313,7 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
 
       <UatMapSection smoothZoom />
 
-      <section className="border-b" aria-labelledby="hub-change-title">
+      <section id="timp" className="scroll-mt-14 border-b" aria-labelledby="hub-change-title">
         <RuledFrame className="py-14 sm:py-20">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
@@ -350,7 +369,7 @@ export function StatisticsHubPage({ search, initialHub }: StatisticsHubPageProps
         </RuledFrame>
       </section>
 
-      <section aria-labelledby="hub-analyses-title">
+      <section id="analize" className="scroll-mt-14" aria-labelledby="hub-analyses-title">
         <RuledFrame className="py-14 sm:py-20">
           <HubSectionHead titleId="hub-analyses-title" title={<Trans>De aici poți începe</Trans>} />
           <div className="mt-8" data-reveal>
