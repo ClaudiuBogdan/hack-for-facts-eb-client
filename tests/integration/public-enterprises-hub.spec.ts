@@ -72,7 +72,7 @@ test.describe('Public enterprises — in English', () => {
     await waitForPageReady(page)
 
     await expect(page).toHaveTitle(/^Romania’s public enterprises/u)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('The companies of the state')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Public enterprises')
     await expect(page.locator('section#stare h2').first()).toContainText('Their status')
     await expect(page.getByRole('navigation', { name: 'Page sections' }).getByRole('link').nth(4)).toContainText('Status')
   })
