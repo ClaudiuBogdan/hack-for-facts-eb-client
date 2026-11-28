@@ -55871,3 +55871,27 @@ msgstr "All have a published value."
 #: src/features/private-companies/components/profile/company-money-band.tsx:360
 msgid "Valoarea e publicată pentru {0} din {awards}."
 msgstr "A value is published for {0} of {awards}."
+
+#: src/features/entities/seo/entity-share-seo.ts:193
+msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
+msgstr "Budget execution of the public entity with CUI {cui}, from official data."
+
+#: src/features/entities/seo/entity-share-seo.ts:200
+msgid "Buget {year}"
+msgstr "Budget {year}"
+
+#: src/features/entities/seo/entity-share-seo.ts:205
+msgid "{subject}: fără date de execuție bugetară pentru {year}."
+msgstr "{subject}: no budget execution data for {year}."
+
+#: src/features/entities/seo/entity-share-seo.ts:211
+msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
+msgstr "{subject}: budget execution in {year}, with income of {income}, expenses of {expenses} and a balance of {balance}."
+
+#: src/features/entities/seo/entity-share-seo.ts:214
+msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
+msgstr "{subject}: budget execution in {year}, income, expenses and how they changed, from official data."
+
+#: src/features/entities/seo/entity-share-seo.ts:271
+msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+msgstr "{name}'s budget in {year}: income, expenses and balance"

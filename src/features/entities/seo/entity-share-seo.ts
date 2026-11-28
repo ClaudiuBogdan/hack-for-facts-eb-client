@@ -1,15 +1,14 @@
-import entityCategoriesEn from "@/assets/entity-categories-en.json";
-import entityCategoriesRo from "@/assets/entity-categories-ro.json";
+import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
-import { DEFAULT_SELECTED_YEAR } from "@/schemas/chart-defaults";
 import type { Currency, Normalization } from "@/schemas/charts";
 import {
-  resolveEntityPageRouteHeadContract,
   resolveEntityPageRoutePolicy,
   type EntityPageRouteHeadContract,
 } from "@/features/entities/page-core/seo/entity-page-route-policy";
 import type { EntityPageRouteId } from "@/features/entities/page-core/types";
-import { serializeForInlineScript } from "@/lib/inline-script-json";
+import { formatEntityDisplayName } from "@/features/entities/lib/entity-display-name";
+import { translatorFor } from "@/lib/i18n";
+import { buildRouteHead, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
 
 export type ShareLocale = "ro" | "en";
 
@@ -42,126 +41,11 @@ export type EntitySeoSnapshot = {
 
 export type EntityRouteHeadContract = EntityPageRouteHeadContract<EntitySeoSnapshot>;
 
-type LegacyEntityRouteHeadInput = {
-  readonly cui: string;
-  readonly snapshot?: EntitySeoSnapshot | null;
-  readonly searchLang?: string;
-  readonly siteUrl?: string;
-  readonly routeId?: EntityPageRouteId;
-};
+const SITE_NAME = "Transparenta.eu";
+const SHARE_IMAGE_WIDTH = 1200;
+const SHARE_IMAGE_HEIGHT = 630;
 
-const ENTITY_TYPE_MAP = {
-  ro: entityCategoriesRo.categories,
-  en: entityCategoriesEn.categories,
-} as const;
-
-function normalizeShareLocale(locale: unknown): ShareLocale {
-  return locale === "en" ? "en" : "ro";
-}
-
-function getEntityTypeLabel(
-  entityType: string | null | undefined,
-  locale: ShareLocale,
-): string | undefined {
-  if (!entityType) return undefined;
-  const mapped = ENTITY_TYPE_MAP[locale][entityType as keyof typeof ENTITY_TYPE_MAP.ro];
-  if (mapped) return mapped;
-  return entityType.split("_").join(" ");
-}
-
-function formatCompactCurrency(
-  value: number,
-  currency: Currency,
-  locale: ShareLocale,
-): string {
-  const numberLocale = locale === "en" ? "en-US" : "ro-RO";
-  return new Intl.NumberFormat(numberLocale, {
-    style: "currency",
-    currency,
-    notation: "compact",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
-function formatCompactNumber(value: number, locale: ShareLocale): string {
-  const numberLocale = locale === "en" ? "en-US" : "ro-RO";
-  return new Intl.NumberFormat(numberLocale, {
-    notation: "compact",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
-function buildEntityDescription(
-  snapshot: EntitySeoSnapshot | null | undefined,
-  locale: ShareLocale,
-  fallbackCui: string,
-): string {
-  if (!snapshot) {
-    if (locale === "en") {
-      return `Explore budget trends and reports for entity ${fallbackCui}.`;
-    }
-    return `Explorează evoluția bugetară și rapoartele pentru entitatea ${fallbackCui}.`;
-  }
-
-  const name = snapshot.name ?? `Entity ${snapshot.cui}`;
-  const year = snapshot.filterContext.year;
-  const countyPart = snapshot.countyName
-    ? locale === "en"
-      ? ` in ${snapshot.countyName} county`
-      : ` din județul ${snapshot.countyName}`
-    : "";
-
-  const incomePart =
-    typeof snapshot.totalIncome === "number"
-      ? locale === "en"
-        ? `Income ${formatCompactCurrency(snapshot.totalIncome, snapshot.filterContext.currency, locale)}`
-        : `Venituri ${formatCompactCurrency(snapshot.totalIncome, snapshot.filterContext.currency, locale)}`
-      : undefined;
-
-  const expensesPart =
-    typeof snapshot.totalExpenses === "number"
-      ? locale === "en"
-        ? `Expenses ${formatCompactCurrency(snapshot.totalExpenses, snapshot.filterContext.currency, locale)}`
-        : `Cheltuieli ${formatCompactCurrency(snapshot.totalExpenses, snapshot.filterContext.currency, locale)}`
-      : undefined;
-
-  const balancePart =
-    typeof snapshot.budgetBalance === "number"
-      ? locale === "en"
-        ? `Balance ${formatCompactCurrency(snapshot.budgetBalance, snapshot.filterContext.currency, locale)}`
-        : `Balanta ${formatCompactCurrency(snapshot.budgetBalance, snapshot.filterContext.currency, locale)}`
-      : undefined;
-
-  const financialSummary = [incomePart, expensesPart, balancePart]
-    .filter(Boolean)
-    .join(", ");
-
-  if (locale === "en") {
-    if (!financialSummary) return `${name}${countyPart}. Budget overview for ${year}.`;
-    return `${name}${countyPart}. ${financialSummary} for ${year}.`;
-  }
-
-  if (!financialSummary) return `${name}${countyPart}. Prezentare bugetară pentru ${year}.`;
-  return `${name}${countyPart}. ${financialSummary} pentru ${year}.`;
-}
-
-function buildEntityTitle(
-  snapshot: EntitySeoSnapshot | null | undefined,
-  locale: ShareLocale,
-  fallbackCui: string,
-): string {
-  const year = snapshot?.filterContext.year ?? DEFAULT_SELECTED_YEAR;
-  const entityName = snapshot?.name?.trim() || `Entity ${fallbackCui}`;
-
-  if (locale === "en") {
-    return `${entityName} - ${year} Budget Overview | Transparenta.eu`;
-  }
-
-  return `${entityName} - Buget ${year} | Transparenta.eu`;
-}
-
+/** The share image keeps the page's view in its query, so the preview shows the figures the link shows. */
 function buildEntityShareImageUrlFromPath(params: {
   readonly siteUrl: string;
   readonly shareImagePathname: string;
@@ -207,100 +91,192 @@ export function buildEntityShareImageUrl(params: {
   });
 }
 
-function getDefaultFilterContext(locale: ShareLocale): EntityShareFilterContext {
-  return {
-    year: DEFAULT_SELECTED_YEAR,
-    period: "YEAR",
-    normalization: "total",
-    currency: "RON",
-    inflationAdjusted: false,
-    showPeriodGrowth: false,
-    lang: locale,
-  };
+/** Folded for comparison only: case and diacritics ignored ("BUCUREȘTI" = "Bucuresti"). */
+function foldName(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("ro-RO");
 }
 
-function isEntityRouteHeadContract(
-  params: EntityRouteHeadContract | LegacyEntityRouteHeadInput,
-): params is EntityRouteHeadContract {
-  return "routePolicy" in params;
+/** "Comuna Ciugud (Alba)": the county, unless the name already carries it ("Municipiul Bucuresti"). */
+function nameWithPlace(name: string, countyName: string | null | undefined, locale: SeoLocale): string {
+  const county = countyName?.trim() ? formatEntityDisplayName(countyName, locale) : null;
+  if (!county || foldName(name).includes(foldName(county))) return name;
+  return `${name} (${county})`;
 }
 
-function resolveEntityRouteHeadInput(
-  params: EntityRouteHeadContract | LegacyEntityRouteHeadInput,
-): EntityRouteHeadContract {
-  if (isEntityRouteHeadContract(params)) {
-    return params;
+function formatCompactAmount(value: number, currency: Currency, locale: SeoLocale): string {
+  return new Intl.NumberFormat(locale === "en" ? "en-GB" : "ro-RO", {
+    style: "currency",
+    currency,
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+/**
+ * The schema.org type the entity really is. Public authorities and the
+ * institutions they run are `GovernmentOrganization`; schools, hospitals and
+ * libraries have their own types; anything else (a utility company, an
+ * association, an uncategorised entity) is a plain `Organization`.
+ */
+export function schemaOrgTypeForEntity(entityType: string | null | undefined): string {
+  const type = entityType ?? "";
+  if (type.startsWith("edu_")) return "EducationalOrganization";
+  if (type === "health_general_hospital" || type === "health_special_hospital") return "Hospital";
+  if (type.startsWith("health_")) return "MedicalOrganization";
+  if (type === "culture_library") return "Library";
+  if (type === "culture_museum") return "Museum";
+  if (
+    type === "uat" ||
+    ["admin_", "finance_", "public_order_", "justice_", "defence_", "social_", "environment_"].some((prefix) => type.startsWith(prefix))
+  ) {
+    return "GovernmentOrganization";
+  }
+  return "Organization";
+}
+
+/**
+ * The figures go into the description only when they mean what the sentence
+ * says: a whole year, in amounts as reported. Per-capita, inflation-adjusted
+ * or part-year figures would need their own wording, and those views are not
+ * indexed anyway (`isStateVariant`).
+ */
+function isPlainYearView(snapshot: EntitySeoSnapshot): boolean {
+  const { filterContext } = snapshot;
+  return filterContext.period === "YEAR" && filterContext.normalization === "total" && !filterContext.inflationAdjusted;
+}
+
+function hasYearFigures(snapshot: EntitySeoSnapshot): boolean {
+  return (
+    typeof snapshot.totalIncome === "number" &&
+    typeof snapshot.totalExpenses === "number" &&
+    typeof snapshot.budgetBalance === "number"
+  );
+}
+
+/** The budget was read and has nothing for the year (`null`), as opposed to not read at all (`undefined`, e.g. the INS view). */
+function hasReadNoYearFigures(snapshot: EntitySeoSnapshot): boolean {
+  return snapshot.totalIncome === null && snapshot.totalExpenses === null && snapshot.budgetBalance === null;
+}
+
+export type EntityRouteHeadInput = {
+  readonly contract: EntityRouteHeadContract;
+  /** The language this request renders in (`match.context.locale`). */
+  readonly locale: string | undefined;
+  /**
+   * The URL carries view state beyond `lang` (`?year=2023`, `?view=…`): such a
+   * page is a variant of the bare one and is not indexed (owner, D1, 2026-11-28).
+   */
+  readonly isStateVariant: boolean;
+};
+
+/**
+ * The entity page's head, in the request's language: "Name — Buget 2025 —
+ * Transparenta.eu", a description with the year's income, expenses and balance
+ * as the page's KPI cards show them, the bare page's canonical with its
+ * `?lang=en` twin, and JSON-LD for the page and the entity.
+ *
+ * Only the bare page of an entity that exists, on the canonical route, is
+ * indexed. Variants, `/primarie/$cui` (not indexed by its route policy) and the
+ * placeholder served past the SSR deadline (a 503) get `noindex,follow`.
+ */
+export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant }: EntityRouteHeadInput) {
+  const locale: SeoLocale = (requestLocale ?? contract.localeSearchContext.lang) === "en" ? "en" : "ro";
+  const translator = translatorFor(locale);
+  const siteUrl = contract.requestOrigin ?? getSiteUrl();
+  const snapshot = contract.seoSnapshot ?? null;
+  const sourceName = snapshot?.name?.trim() || null;
+  const path = contract.routePolicy.canonicalPathname;
+
+  if (!snapshot || !sourceName) {
+    const cui = contract.cui;
+    return buildRouteHead({
+      siteUrl,
+      path,
+      locale,
+      title: `CUI ${cui} — ${SITE_NAME}`,
+      description: translator._(msg`Execuția bugetară a entității publice cu CUI ${cui}, din datele oficiale.`),
+      indexable: false,
+    });
   }
 
-  return resolveEntityPageRouteHeadContract({
-    routeId: params.routeId ?? "entities",
-    cui: params.cui,
-    requestOrigin: params.siteUrl,
-    localeSearchContext: { lang: params.searchLang },
-    seoSnapshot: params.snapshot,
+  const name = formatEntityDisplayName(sourceName, locale);
+  const { year, currency } = snapshot.filterContext;
+  const title = `${name} — ${translator._(msg`Buget ${year}`)} — ${SITE_NAME}`;
+  const subject = nameWithPlace(name, snapshot.countyName, locale);
+  let description: string;
+  if (isPlainYearView(snapshot) && hasReadNoYearFigures(snapshot)) {
+    // The page shows "N/A" for the year: say so, never imply figures it does not have.
+    description = translator._(msg`${subject}: fără date de execuție bugetară pentru ${year}.`);
+  } else if (isPlainYearView(snapshot) && hasYearFigures(snapshot)) {
+    const income = formatCompactAmount(snapshot.totalIncome ?? 0, currency, locale);
+    const expenses = formatCompactAmount(snapshot.totalExpenses ?? 0, currency, locale);
+    const balance = formatCompactAmount(snapshot.budgetBalance ?? 0, currency, locale);
+    description = translator._(
+      msg`${subject}: execuția bugetară în ${year}, cu venituri de ${income}, cheltuieli de ${expenses} și un sold de ${balance}.`,
+    );
+  } else {
+    description = translator._(msg`${subject}: execuția bugetară în ${year}, veniturile, cheltuielile și evoluția lor, din datele oficiale.`);
+  }
+
+  const indexable = contract.routePolicy.isIndexable && !isStateVariant;
+  const canonical = localizedPageUrl({ siteUrl, path, locale });
+  const entityId = `${localizedPageUrl({ siteUrl, path, locale: "ro" })}#entity`;
+  const county = snapshot.countyName?.trim() ? formatEntityDisplayName(snapshot.countyName, locale) : null;
+
+  const jsonLd = indexable
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebPage",
+              "@id": canonical,
+              url: canonical,
+              name: title,
+              description,
+              inLanguage: locale,
+              isPartOf: { "@type": "WebSite", name: SITE_NAME, url: siteUrl },
+              about: { "@id": entityId },
+              breadcrumb: {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: translator._(msg`Acasă`), item: localizedPageUrl({ siteUrl, path: "/", locale }) },
+                  { "@type": "ListItem", position: 2, name, item: canonical },
+                ],
+              },
+            },
+            {
+              "@type": schemaOrgTypeForEntity(snapshot.entityType),
+              "@id": entityId,
+              name,
+              legalName: sourceName,
+              taxID: contract.cui,
+              identifier: { "@type": "PropertyValue", propertyID: "CUI", value: contract.cui },
+              ...(county ? { address: { "@type": "PostalAddress", addressRegion: county, addressCountry: "RO" } } : {}),
+            },
+          ],
+        },
+      ]
+    : [];
+
+  return buildRouteHead({
+    siteUrl,
+    path,
+    locale,
+    title,
+    description,
+    indexable,
+    image: {
+      url: buildEntityShareImageUrlFromPath({
+        siteUrl,
+        shareImagePathname: contract.routePolicy.shareImagePathname,
+        context: { ...snapshot.filterContext, lang: locale },
+      }),
+      alt: translator._(msg`Bugetul ${name} în ${year}: venituri, cheltuieli și sold`),
+      width: SHARE_IMAGE_WIDTH,
+      height: SHARE_IMAGE_HEIGHT,
+    },
+    jsonLd,
   });
-}
-
-export function buildEntityRouteHead(
-  params: EntityRouteHeadContract | LegacyEntityRouteHeadInput,
-) {
-  const headInput = resolveEntityRouteHeadInput(params);
-  const locale = normalizeShareLocale(
-    headInput.seoSnapshot?.filterContext.lang ?? headInput.localeSearchContext.lang,
-  );
-  const site = headInput.requestOrigin ?? getSiteUrl();
-  const context = headInput.seoSnapshot?.filterContext ?? getDefaultFilterContext(locale);
-  const canonical = `${site}${headInput.routePolicy.canonicalPathname}`;
-  const title = buildEntityTitle(headInput.seoSnapshot, locale, headInput.cui);
-  const description = buildEntityDescription(headInput.seoSnapshot, locale, headInput.cui);
-  const shareImageUrl = buildEntityShareImageUrlFromPath({
-    siteUrl: site,
-    shareImagePathname: headInput.routePolicy.shareImagePathname,
-    context: { ...context, lang: locale },
-  });
-
-  const entityName = headInput.seoSnapshot?.name ?? `Entity ${headInput.cui}`;
-  const entityType = getEntityTypeLabel(headInput.seoSnapshot?.entityType, locale);
-  const population =
-    typeof headInput.seoSnapshot?.population === "number"
-      ? formatCompactNumber(headInput.seoSnapshot.population, locale)
-      : undefined;
-
-  const imageAlt = locale === "en"
-    ? `Share preview for ${entityName}`
-    : `Previzualizare partajare pentru ${entityName}`;
-
-  const thing = {
-    "@context": "https://schema.org",
-    "@type": "Thing",
-    identifier: headInput.cui,
-    url: canonical,
-    name: entityName,
-    additionalType: entityType,
-    ...(population ? { additionalProperty: [{ "@type": "PropertyValue", name: "population", value: population }] } : {}),
-  };
-
-  return {
-    meta: [
-      { title },
-      { name: "description", content: description },
-      { name: "robots", content: headInput.routePolicy.isIndexable ? "index,follow" : "noindex,follow" },
-      { name: "canonical", content: canonical },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: title },
-      { property: "og:description", content: description },
-      { property: "og:url", content: canonical },
-      { property: "og:image", content: shareImageUrl },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: imageAlt },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: title },
-      { name: "twitter:description", content: description },
-      { name: "twitter:image", content: shareImageUrl },
-      { name: "twitter:image:alt", content: imageAlt },
-    ],
-    links: [{ rel: "canonical", href: canonical }],
-    scripts: [{ type: "application/ld+json", children: serializeForInlineScript(thing) }],
-  };
 }

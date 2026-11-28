@@ -7,6 +7,7 @@ import { ResponsivePopover } from '@/components/ui/ResponsivePopover'
 import { EntityNotificationBell } from '@/features/notifications/components/EntityNotificationBell'
 import { FUNKY_NOTIFICATION_ENTITY_UPDATES } from '@/features/notifications/campaign-notification-keys'
 import type { EntityDetailsData } from '@/lib/api/entities'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import {
   ChallengeEntityViewMenu,
   type ChallengeEntityViewOption,
@@ -54,19 +55,9 @@ const NOTIFICATION_TRIGGER_BASE =
 
 const HERO_NOTIFICATION_TRIGGER = `!h-9 !w-9 ${NOTIFICATION_TRIGGER_BASE}`
 
-function normalizeDisplayText(
-  value: string,
-  locale: ChallengeLocale | undefined,
-): string {
-  return value
-    .trim()
-    .toLocaleLowerCase(locale === 'en' ? 'en-US' : 'ro-RO')
-    .replace(
-      /(^|[\s-])(\p{L})/gu,
-      (_match, prefix: string, character: string) =>
-        `${prefix}${character.toLocaleUpperCase(locale === 'en' ? 'en-US' : 'ro-RO')}`,
-    )
-}
+// The head writes the same name (`entity-share-seo.ts`): one formatter for both.
+const normalizeDisplayText = (value: string, locale: ChallengeLocale | undefined): string =>
+  formatEntityDisplayName(value, locale)
 
 export function ChallengeEntityAnalysisHeader({
   entity,

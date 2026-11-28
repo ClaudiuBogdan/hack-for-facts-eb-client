@@ -1,3 +1,5 @@
+import { serializeForInlineScript } from '@/lib/inline-script-json'
+
 /**
  * A page's own title, description and canonical URL, for its route `head`.
  *
@@ -20,4 +22,115 @@ export function buildPageHead({ title, description, canonical }: { readonly titl
     ],
     links: [{ rel: 'canonical', href: canonical }],
   }
+}
+
+export type SeoLocale = 'ro' | 'en'
+
+/** Where a search engine cuts a description. */
+export const DESCRIPTION_MAX_LENGTH = 160
+
+/**
+ * The page's address in one language: Romanian is the bare path, English the
+ * same path with `?lang=en`, the pattern the NGO, companies-hub and
+ * public-enterprise heads already use. Never any other search parameter.
+ */
+export function localizedPageUrl({ siteUrl, path, locale }: { readonly siteUrl: string; readonly path: string; readonly locale: SeoLocale }): string {
+  const url = `${siteUrl.replace(/\/+$/u, '')}${path}`
+  return locale === 'en' ? `${url}?lang=en` : url
+}
+
+/** A description cut at a word boundary, with an ellipsis, when it runs past what a search engine shows. */
+export function clampDescription(text: string, maxLength: number = DESCRIPTION_MAX_LENGTH): string {
+  const clean = text.replace(/\s+/gu, ' ').trim()
+  if (clean.length <= maxLength) return clean
+  const cut = clean.slice(0, maxLength - 1).replace(/\s+\S*$/u, '').replace(/[\s,;:.–—-]+$/u, '')
+  return `${cut}…`
+}
+
+export type RouteHeadImage = {
+  readonly url: string
+  readonly alt: string
+  readonly width?: number
+  readonly height?: number
+}
+
+export type RouteHeadInput = {
+  /** The site's origin, e.g. `https://transparenta.eu`. */
+  readonly siteUrl: string
+  /** The page's path without a query, e.g. `/entities/4267117`. */
+  readonly path: string
+  /** The language this response is rendered in. */
+  readonly locale: SeoLocale
+  readonly title: string
+  readonly description: string
+  /**
+   * False for a page search engines should not keep: a view-state variant
+   * (`?year=2023`), a page kept out of the index by policy, a placeholder.
+   * Such a page gets `noindex,follow` and names no canonical, `og:url` or
+   * language alternates, so it never claims another URL's place.
+   */
+  readonly indexable: boolean
+  /** The page exists in both languages under `?lang=en` (default true). */
+  readonly languageAlternates?: boolean
+  readonly image?: RouteHeadImage
+  /** JSON-LD objects, each written as its own `application/ld+json` script. */
+  readonly jsonLd?: readonly object[]
+}
+
+/**
+ * The full head for a public page: title, description, robots, canonical,
+ * language alternates, Open Graph and Twitter tags, and JSON-LD. One builder,
+ * so every domain answers crawlers, link unfurlers and agents the same way.
+ *
+ * - The canonical is the page's own address in the response's language
+ *   (`localizedPageUrl`), with `hreflang` ro / en / x-default beside it.
+ * - Every tag the root route sets generically (`og:title`, `og:image:alt`,
+ *   `twitter:*`…) is set here too, so none of the site's defaults survives on
+ *   a page that names itself.
+ * - JSON-LD goes through `serializeForInlineScript`: source data can hold `</script>`.
+ */
+export function buildRouteHead(input: RouteHeadInput) {
+  const { siteUrl, path, locale, title, indexable, image } = input
+  const description = clampDescription(input.description)
+  const canonical = localizedPageUrl({ siteUrl, path, locale })
+  const alternates = indexable && input.languageAlternates !== false
+
+  const meta: Array<Record<string, string>> = [
+    { title },
+    { name: 'description', content: description },
+    { name: 'robots', content: indexable ? 'index,follow' : 'noindex,follow' },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: title },
+    { property: 'og:description', content: description },
+    { property: 'og:locale', content: locale === 'en' ? 'en_US' : 'ro_RO' },
+    ...(alternates ? [{ property: 'og:locale:alternate', content: locale === 'en' ? 'ro_RO' : 'en_US' }] : []),
+    ...(indexable ? [{ property: 'og:url', content: canonical }] : []),
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: title },
+    { name: 'twitter:description', content: description },
+  ]
+  if (image) {
+    meta.push(
+      { property: 'og:image', content: image.url },
+      { property: 'og:image:alt', content: image.alt },
+      ...(image.width ? [{ property: 'og:image:width', content: String(image.width) }] : []),
+      ...(image.height ? [{ property: 'og:image:height', content: String(image.height) }] : []),
+      { name: 'twitter:image', content: image.url },
+      { name: 'twitter:image:alt', content: image.alt },
+    )
+  }
+
+  const links: Array<Record<string, string>> = indexable ? [{ rel: 'canonical', href: canonical }] : []
+  if (alternates) {
+    const romanianUrl = localizedPageUrl({ siteUrl, path, locale: 'ro' })
+    links.push(
+      { rel: 'alternate', hrefLang: 'ro', href: romanianUrl },
+      { rel: 'alternate', hrefLang: 'en', href: localizedPageUrl({ siteUrl, path, locale: 'en' }) },
+      { rel: 'alternate', hrefLang: 'x-default', href: romanianUrl },
+    )
+  }
+
+  const scripts = (input.jsonLd ?? []).map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) }))
+
+  return { meta, links, scripts }
 }

@@ -301,19 +301,24 @@ describe('primarie index route', () => {
       params: { cui: '4305857' },
       match: {
         search: { lang: 'en' },
+        context: { locale: 'en' },
         loaderData,
       },
     })
 
     expect(buildEntityRouteHeadMock).toHaveBeenCalledWith({
-      cui: '4305857',
-      routePolicy: expect.objectContaining({
-        routeId: 'primarie',
-        canonicalPathname: '/entities/4305857',
-      }),
-      seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
-      requestOrigin: loaderData.entityPageBootstrap.loaderPayload.requestSiteUrl,
-      localeSearchContext: { lang: 'en' },
+      contract: {
+        cui: '4305857',
+        routePolicy: expect.objectContaining({
+          routeId: 'primarie',
+          canonicalPathname: '/entities/4305857',
+        }),
+        seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
+        requestOrigin: loaderData.entityPageBootstrap.loaderPayload.requestSiteUrl,
+        localeSearchContext: { lang: 'en' },
+      },
+      locale: 'en',
+      isStateVariant: false,
     })
   })
 

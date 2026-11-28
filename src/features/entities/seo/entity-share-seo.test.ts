@@ -1,112 +1,215 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { resolveEntityPageRouteHeadContract } from '../page-core/seo/entity-page-route-policy'
-import { buildEntityRouteHead, buildEntityShareImageUrl, type EntitySeoSnapshot } from './entity-share-seo'
 
-type HeadMetaEntry = {
-  readonly title?: string
-  readonly name?: string
-  readonly property?: string
-  readonly content?: string
+// The catalogues are compiled at build time and `msg` is mocked to the
+// interpolated Romanian source here (`src/test/mocks/lingui-core-macro.ts`), so
+// the stand-in translator marks what it translates for `en`: the tests pin
+// which strings go through Lingui, and in which language.
+const { translatorFor } = vi.hoisted(() => ({
+  translatorFor: vi.fn((locale: string) => ({
+    _: (message: string) => (locale === 'en' ? `[en] ${message}` : message),
+  })),
+}))
+vi.mock('@/lib/i18n', () => ({ translatorFor }))
+import {
+  buildEntityRouteHead,
+  buildEntityShareImageUrl,
+  schemaOrgTypeForEntity,
+  type EntitySeoSnapshot,
+} from './entity-share-seo'
+
+type HeadMetaEntry = Record<string, string | undefined>
+
+function metaContent(meta: readonly HeadMetaEntry[], key: { readonly name?: string; readonly property?: string }) {
+  return meta.find((item) => (key.name ? item.name === key.name : item.property === key.property))?.content
 }
 
-function getMetaContent(
-  meta: readonly HeadMetaEntry[],
-  key: { readonly name?: string; readonly property?: string },
-): string | undefined {
-  const entry = meta.find((item) => {
-    if (key.name) return item.name === key.name
-    if (key.property) return item.property === key.property
-    return false
-  })
-  return entry?.content
+function titleOf(meta: readonly HeadMetaEntry[]) {
+  return meta.find((entry) => typeof entry.title === 'string')?.title
 }
 
-function createEntityRouteHeadContract(params: {
-  readonly cui: string
+const BUCHAREST: EntitySeoSnapshot = {
+  cui: '4267117',
+  name: 'MUNICIPIUL BUCURESTI',
+  entityType: 'uat',
+  countyName: 'MUNICIPIUL BUCUREȘTI',
+  population: 2124150,
+  totalIncome: 10_300_000_000,
+  totalExpenses: 10_220_000_000,
+  budgetBalance: 77_600_000,
+  filterContext: {
+    year: 2025,
+    period: 'YEAR',
+    normalization: 'total',
+    currency: 'RON',
+    inflationAdjusted: false,
+    showPeriodGrowth: false,
+    lang: 'ro',
+  },
+}
+
+function headFor(params: {
   readonly snapshot?: EntitySeoSnapshot | null
-  readonly searchLang?: string
-  readonly requestOrigin?: string
+  readonly cui?: string
+  readonly locale?: string
+  readonly isStateVariant?: boolean
   readonly routeId?: 'entities' | 'primarie'
 }) {
-  return resolveEntityPageRouteHeadContract({
-    routeId: params.routeId ?? 'entities',
-    cui: params.cui,
-    requestOrigin: params.requestOrigin,
-    localeSearchContext: { lang: params.searchLang },
-    seoSnapshot: params.snapshot,
+  return buildEntityRouteHead({
+    contract: resolveEntityPageRouteHeadContract({
+      routeId: params.routeId ?? 'entities',
+      cui: params.cui ?? params.snapshot?.cui ?? '4267117',
+      requestOrigin: 'https://transparenta.eu',
+      localeSearchContext: {},
+      seoSnapshot: params.snapshot,
+    }),
+    locale: params.locale ?? 'ro',
+    isStateVariant: params.isStateVariant ?? false,
   })
 }
 
-describe('entity-share-seo', () => {
-  it('builds title and description from entity snapshot', () => {
-    const snapshot: EntitySeoSnapshot = {
-      cui: '4305857',
-      name: 'MUNICIPIUL CLUJ-NAPOCA',
-      entityType: 'city_hall',
-      countyName: 'Cluj',
-      population: 286598,
-      totalIncome: 1320000000,
-      totalExpenses: 1210000000,
-      budgetBalance: 110000000,
-      filterContext: {
-        year: 2025,
-        period: 'YEAR',
-        normalization: 'total',
-        currency: 'RON',
-        inflationAdjusted: false,
-        showPeriodGrowth: false,
-        lang: 'ro',
-      },
+describe('buildEntityRouteHead', () => {
+  it('names the entity as the page heading does, with the year and the site', () => {
+    const head = headFor({ snapshot: BUCHAREST })
+
+    expect(titleOf(head.meta)).toBe('Municipiul Bucuresti — Buget 2025 — Transparenta.eu')
+    expect(metaContent(head.meta, { property: 'og:title' })).toBe(titleOf(head.meta))
+    expect(metaContent(head.meta, { name: 'twitter:title' })).toBe(titleOf(head.meta))
+  })
+
+  it('gives the year figures in the description, without repeating a county the name already carries', () => {
+    const description = metaContent(headFor({ snapshot: BUCHAREST }).meta, { name: 'description' }) ?? ''
+
+    expect(description).toMatch(/^Municipiul Bucuresti: execuția bugetară în 2025, cu venituri de 10,3\s?mld\. RON/u)
+    expect(description).toContain('sold de 77,6')
+    expect(description).not.toContain('(Municipiul')
+    expect(description.length).toBeLessThanOrEqual(160)
+  })
+
+  it('names the county when the entity name does not', () => {
+    const description = metaContent(
+      headFor({ snapshot: { ...BUCHAREST, cui: '4562915', name: 'COMUNA CIUGUD', countyName: 'ALBA' } }).meta,
+      { name: 'description' },
+    )
+
+    expect(description).toMatch(/^Comuna Ciugud \(Alba\): /u)
+  })
+
+  it('leaves the figures out when they are not a plain year in reported amounts', () => {
+    for (const filterContext of [
+      { ...BUCHAREST.filterContext, normalization: 'per_capita' as const },
+      { ...BUCHAREST.filterContext, period: 'QUARTER' as const, quarter: 'Q2' },
+      { ...BUCHAREST.filterContext, inflationAdjusted: true },
+    ]) {
+      const description = metaContent(headFor({ snapshot: { ...BUCHAREST, filterContext } }).meta, { name: 'description' })
+      expect(description).not.toMatch(/RON|lei/u)
     }
-
-    const head = buildEntityRouteHead(createEntityRouteHeadContract({
-      cui: snapshot.cui,
-      snapshot,
-      searchLang: 'ro',
-    }))
-    const legacyHead = buildEntityRouteHead({
-      cui: snapshot.cui,
-      snapshot,
-      searchLang: 'ro',
-    })
-
-    const titleTag = head.meta.find((entry) => typeof entry.title === 'string')
-    expect(titleTag?.title).toContain('MUNICIPIUL CLUJ-NAPOCA')
-    expect(titleTag?.title).toContain('Buget 2025')
-
-    const description = getMetaContent(head.meta, { name: 'description' })
-    expect(description).toContain('MUNICIPIUL CLUJ-NAPOCA')
-    expect(description).toContain('Venituri')
-    expect(head).toEqual(legacyHead)
   })
 
-  it('keeps a name from the source data inside its JSON-LD script', () => {
+  it('says the year has no budget data when the page shows none, never implying figures', () => {
+    const description = metaContent(
+      headFor({
+        snapshot: { ...BUCHAREST, cui: '1', name: 'NICULAE PAVEL AF', entityType: null, countyName: null, totalIncome: null, totalExpenses: null, budgetBalance: null },
+      }).meta,
+      { name: 'description' },
+    )
+
+    expect(description).toBe('Niculae Pavel Af: fără date de execuție bugetară pentru 2025.')
+  })
+
+  it('makes no claim about the budget when it was not read (the INS view names the entity from its identity)', () => {
+    const description = metaContent(
+      headFor({
+        snapshot: { ...BUCHAREST, totalIncome: undefined, totalExpenses: undefined, budgetBalance: undefined },
+      }).meta,
+      { name: 'description' },
+    )
+
+    expect(description).toBe('Municipiul Bucuresti: execuția bugetară în 2025, veniturile, cheltuielile și evoluția lor, din datele oficiale.')
+  })
+
+  it('indexes the bare page with one canonical and its English twin', () => {
+    const head = headFor({ snapshot: BUCHAREST })
+
+    expect(metaContent(head.meta, { name: 'robots' })).toBe('index,follow')
+    expect(head.meta.some((entry) => entry.name === 'canonical')).toBe(false)
+    expect(head.links).toEqual([
+      { rel: 'canonical', href: 'https://transparenta.eu/entities/4267117' },
+      { rel: 'alternate', hrefLang: 'ro', href: 'https://transparenta.eu/entities/4267117' },
+      { rel: 'alternate', hrefLang: 'en', href: 'https://transparenta.eu/entities/4267117?lang=en' },
+      { rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/entities/4267117' },
+    ])
+    expect(metaContent(head.meta, { property: 'og:url' })).toBe('https://transparenta.eu/entities/4267117')
+  })
+
+  it('writes the English page in English, under its own canonical', () => {
+    const head = headFor({ snapshot: BUCHAREST, locale: 'en' })
+
+    expect(titleOf(head.meta)).toBe('Municipiul Bucuresti — [en] Buget 2025 — Transparenta.eu')
+    expect(metaContent(head.meta, { name: 'description' })).toMatch(/^\[en\] Municipiul Bucuresti: /u)
+    expect(translatorFor).toHaveBeenLastCalledWith('en')
+    expect(head.links[0]).toEqual({ rel: 'canonical', href: 'https://transparenta.eu/entities/4267117?lang=en' })
+    expect(metaContent(head.meta, { property: 'og:locale' })).toBe('en_US')
+  })
+
+  it('keeps view-state variants out of the index, with no canonical, og:url or alternates (D1)', () => {
+    const head = headFor({ snapshot: BUCHAREST, isStateVariant: true })
+
+    expect(metaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
+    expect(head.links).toEqual([])
+    expect(metaContent(head.meta, { property: 'og:url' })).toBeUndefined()
+    expect(head.scripts).toEqual([])
+  })
+
+  it('never indexes /primarie, which shares the builder', () => {
+    const head = headFor({ snapshot: BUCHAREST, routeId: 'primarie' })
+
+    expect(metaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
+    expect(head.links).toEqual([])
+    expect(metaContent(head.meta, { property: 'og:image' })).toContain('/entities/4267117/share-image.png?')
+  })
+
+  it('serves a nameless placeholder as noindex (the shell past the SSR deadline)', () => {
+    const head = headFor({ snapshot: null, cui: '9999999' })
+
+    expect(titleOf(head.meta)).toBe('CUI 9999999 — Transparenta.eu')
+    expect(metaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
+    expect(head.links).toEqual([])
+  })
+
+  it('describes the page and the entity in JSON-LD, escaping names from the source', () => {
     const name = 'PRIMARIA X</script><script>alert(1)</script>'
-    const head = buildEntityRouteHead(createEntityRouteHeadContract({
-      cui: '4305857',
-      snapshot: {
-        cui: '4305857',
-        name,
-        entityType: 'city_hall',
-        countyName: 'Cluj',
-        filterContext: {
-          year: 2025,
-          period: 'YEAR',
-          normalization: 'total',
-          currency: 'RON',
-          inflationAdjusted: false,
-          showPeriodGrowth: false,
-          lang: 'ro',
-        },
-      },
-      searchLang: 'ro',
-    }))
+    const head = headFor({ snapshot: { ...BUCHAREST, name } })
+    const [script] = head.scripts
 
-    const [jsonLd] = head.scripts
-    expect(jsonLd?.children).not.toContain('<')
-    expect(JSON.parse(jsonLd?.children ?? '{}')).toMatchObject({ name })
+    expect(script?.type).toBe('application/ld+json')
+    expect(script?.children).not.toContain('<')
+    const graph = (JSON.parse(script?.children ?? '{}') as { '@graph': Array<Record<string, unknown>> })['@graph']
+    const page = graph.find((node) => node['@type'] === 'WebPage')
+    const entity = graph.find((node) => node['@type'] === 'GovernmentOrganization')
+    expect(page).toMatchObject({ url: 'https://transparenta.eu/entities/4267117', inLanguage: 'ro', about: { '@id': entity?.['@id'] } })
+    expect(entity).toMatchObject({
+      legalName: name,
+      taxID: '4267117',
+      identifier: { '@type': 'PropertyValue', propertyID: 'CUI', value: '4267117' },
+      address: { addressRegion: 'Municipiul București', addressCountry: 'RO' },
+    })
   })
+})
 
+describe('schemaOrgTypeForEntity', () => {
+  it('types public authorities, schools, hospitals and everything else', () => {
+    expect(schemaOrgTypeForEntity('uat')).toBe('GovernmentOrganization')
+    expect(schemaOrgTypeForEntity('admin_commune_hall')).toBe('GovernmentOrganization')
+    expect(schemaOrgTypeForEntity('edu_secondary_school')).toBe('EducationalOrganization')
+    expect(schemaOrgTypeForEntity('health_general_hospital')).toBe('Hospital')
+    expect(schemaOrgTypeForEntity('health_clinic')).toBe('MedicalOrganization')
+    expect(schemaOrgTypeForEntity('utilities_water')).toBe('Organization')
+    expect(schemaOrgTypeForEntity(null)).toBe('Organization')
+  })
+})
+
+describe('buildEntityShareImageUrl', () => {
   it('builds dynamic image URL with preserved context query', () => {
     const imageUrl = buildEntityShareImageUrl({
       siteUrl: 'https://transparenta.eu',
@@ -144,71 +247,10 @@ describe('entity-share-seo', () => {
     const imageUrl = buildEntityShareImageUrl({
       siteUrl: 'https://transparenta.eu',
       cui: '4305857',
-      context: {
-        year: 2024,
-        period: 'YEAR',
-        normalization: 'total',
-        currency: 'RON',
-        inflationAdjusted: false,
-        showPeriodGrowth: false,
-        lang: 'ro',
-      },
+      context: { ...BUCHAREST.filterContext, year: 2024 },
       routeId: 'primarie',
     })
 
-    const parsedUrl = new URL(imageUrl)
-    expect(parsedUrl.pathname).toBe('/entities/4305857/share-image.png')
-  })
-
-  it('falls back to generic text when entity snapshot is missing', () => {
-    const head = buildEntityRouteHead(createEntityRouteHeadContract({
-      cui: '9999999',
-      snapshot: null,
-      searchLang: 'en',
-    }))
-
-    const titleTag = head.meta.find((entry) => typeof entry.title === 'string')
-    expect(titleTag?.title).toContain('Entity 9999999')
-
-    const description = getMetaContent(head.meta, { name: 'description' })
-    expect(description).toContain('entity 9999999')
-
-    const ogImage = getMetaContent(head.meta, { property: 'og:image' })
-    expect(ogImage).toContain('/entities/9999999/share-image.png?')
-  })
-
-  it('uses transitional route policy for primarie metadata', () => {
-    const head = buildEntityRouteHead(createEntityRouteHeadContract({
-      cui: '4305857',
-      snapshot: null,
-      searchLang: 'ro',
-      routeId: 'primarie',
-      requestOrigin: 'https://transparenta.eu',
-    }))
-    const legacyHead = buildEntityRouteHead({
-      cui: '4305857',
-      snapshot: null,
-      searchLang: 'ro',
-      routeId: 'primarie',
-      siteUrl: 'https://transparenta.eu',
-    })
-
-    expect(getMetaContent(head.meta, { name: 'robots' })).toBe('noindex,follow')
-    expect(getMetaContent(head.meta, { name: 'canonical' })).toBe(
-      'https://transparenta.eu/entities/4305857',
-    )
-    expect(getMetaContent(head.meta, { property: 'og:url' })).toBe(
-      'https://transparenta.eu/entities/4305857',
-    )
-    expect(getMetaContent(head.meta, { property: 'og:image' })).toContain(
-      '/entities/4305857/share-image.png?',
-    )
-    expect(getMetaContent(head.meta, { name: 'twitter:image' })).toContain(
-      '/entities/4305857/share-image.png?',
-    )
-    expect(head.links).toEqual([
-      { rel: 'canonical', href: 'https://transparenta.eu/entities/4305857' },
-    ])
-    expect(head).toEqual(legacyHead)
+    expect(new URL(imageUrl).pathname).toBe('/entities/4305857/share-image.png')
   })
 })

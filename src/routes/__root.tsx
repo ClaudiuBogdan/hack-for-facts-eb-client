@@ -169,29 +169,12 @@ function getGlobalHead() {
         content:
           "execuții bugetare, extranet anaf, anaf, executii bugetare, bugetul statului, transparență bugetară, transparenta bugetara, analiză bugetară, analiza bugetara, cheltuieli publice, venituri publice, buget local, buget județean, UAT, hartă cheltuieli, harta cheltuieli, vizualizare buget, vizualizare date, finanțe publice, finante publice, România, Romania",
       },
-      {
-        name: "ai:site:instructions",
-        content:
-          "Use /entities/{cui} for single-entity analytics; /public-institutions for cross-entity analytics; /budget-explorer for multi-filter budget exploration.",
-      },
-      {
-        name: "ai:routes",
-        content: JSON.stringify({
-          "/entities/{cui}":
-            "Entity details and analytics (views, period, normalization).",
-          "/public-institutions":
-            "Cross-entity analytics (filter by years, categories, geography).",
-          "/budget-explorer":
-            "Explore and slice budget across years and categories.",
-        }),
-      },
-      {
-        name: "ai:parameters:index",
-        content: "https://transparenta.eu/ai/index.json",
-      },
     ],
     links: [
       { rel: "icon", type: "image/png", sizes: "48x48", href: "/favicon.png" },
+      // The agents' guide to the site (llmstxt.org): the standard discovery link,
+      // in place of the made-up `ai:*` meta tags this head used to carry.
+      { rel: "describedby", type: "text/markdown", href: "/llms.txt" },
       ...fontPreloads,
       { rel: "stylesheet", href: appCss },
     ],

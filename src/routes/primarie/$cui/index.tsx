@@ -129,20 +129,25 @@ export const Route = createFileRoute('/primarie/$cui/')({
       replace: true,
     })
   },
-  head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown> } }) => {
+  head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown>; context?: { locale?: string } } }) => {
     const loaderPayload = resolvePrimarieHeadLoaderPayload(
       match.loaderData as PrimarieLoaderData | undefined,
     )
 
-    return buildEntityRouteHead(resolveEntityPageRouteHeadContract({
-      routeId: 'primarie',
-      cui: params.cui,
-      seoSnapshot: loaderPayload?.entitySeoSnapshot,
-      requestOrigin: loaderPayload?.requestSiteUrl,
-      localeSearchContext: {
-        lang: (match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.lang,
-      },
-    }))
+    // Never indexed (its route policy): the variant question does not arise.
+    return buildEntityRouteHead({
+      contract: resolveEntityPageRouteHeadContract({
+        routeId: 'primarie',
+        cui: params.cui,
+        seoSnapshot: loaderPayload?.entitySeoSnapshot,
+        requestOrigin: loaderPayload?.requestSiteUrl,
+        localeSearchContext: {
+          lang: (match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.lang,
+        },
+      }),
+      locale: match.context?.locale,
+      isStateVariant: false,
+    })
   },
   loader: async ({ context, params, location }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown } }) => {
     const queryClient = context.queryClient

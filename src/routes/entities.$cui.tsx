@@ -2,7 +2,7 @@ import { isRedesignOnlyApiDeployment } from '@/lib/api/api-mode'
 import { entityDetailsQueryOptions } from '@/lib/hooks/useEntityDetails'
 import { entityIdentityQueryOptions } from '@/lib/queries/entity-identity'
 import { isCancelledError } from '@tanstack/react-query'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, isNotFound, notFound, redirect } from '@tanstack/react-router'
 import { entitySearchSchema, type EntitySearchSchema } from '@/components/entities/validation'
 import {
   abandonServerQuery,
@@ -19,7 +19,10 @@ import {
   type EntityPageLoaderPayload,
 } from '@/features/entities/page-core'
 import { EntityPagePending } from '@/features/entities/components/entity-page-pending'
-import { resolveEntityPageRouteHeadContract } from '@/features/entities/page-core/seo/entity-page-route-policy'
+import {
+  isEntityPageStateVariant,
+  resolveEntityPageRouteHeadContract,
+} from '@/features/entities/page-core/seo/entity-page-route-policy'
 import { resolveEntitiesEntityRouteAdapter } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import { buildEntityRouteHead } from '@/features/entities/seo/entity-share-seo'
 import {
@@ -231,6 +234,10 @@ export const Route = createFileRoute('/entities/$cui')({
 
     try {
       if (isRedesignOnlyApiDeployment() && adapter.normalizedSearch.view === 'ins') {
+        // Not a CUI at all: the identity read refuses it, and the page does not exist.
+        if (!/^[0-9]{1,10}$/.test(params.cui)) {
+          throw notFound()
+        }
         const identityOptions = entityIdentityQueryOptions(
           params.cui,
           adapter.normalizedSearch.year,
@@ -243,8 +250,36 @@ export const Route = createFileRoute('/entities/$cui')({
           await abandonServerQuery(queryClient, identityOptions.queryKey)
           return timedOut(adapter)
         }
+        // The API answered that there is no such entity: a 404. A failed read
+        // throws instead (the error page). An echoed CUI with no identity stays
+        // a page here (the identity read keeps it on purpose); `view=ins` is a
+        // view-state variant, so it is not indexed either way (D1).
+        if (identity.value === null) {
+          throw notFound()
+        }
 
-        return withoutEntityDetails(adapter, 'complete')
+        // The head names the entity from its identity (the budget is not read
+        // on this view); an echoed CUI's "name" is the CUI itself, so it stays nameless.
+        const insPayload = withoutEntityDetails(adapter, 'complete')
+        const identityName = identity.value.name !== params.cui ? identity.value.name : undefined
+        if (!identityName) {
+          return insPayload
+        }
+        const { loaderPayload } = insPayload.entityPageBootstrap
+        return {
+          ...insPayload,
+          entityPageBootstrap: {
+            ...insPayload.entityPageBootstrap,
+            loaderPayload: {
+              ...loaderPayload,
+              entitySeoSnapshot: {
+                ...loaderPayload.entitySeoSnapshot,
+                name: identityName,
+                countyName: identity.value.uat?.county_name ?? undefined,
+              },
+            },
+          },
+        }
       }
 
       let activeAdapter = adapter
@@ -260,6 +295,10 @@ export const Route = createFileRoute('/entities/$cui')({
       }
 
       let bootstrapResult = bootstrapOutcome.result
+      // Same rule on the default path: `null` is the API's "no such entity".
+      if (bootstrapResult.entityDetails === null) {
+        throw notFound()
+      }
       const defaultExecutionReportType = toExecutionReportType(
         bootstrapResult.entityDetails?.default_report_type,
       )
@@ -322,6 +361,10 @@ export const Route = createFileRoute('/entities/$cui')({
         ssrBootstrapStatus: 'complete',
       }
     } catch (error) {
+      // A missing entity is the answer, not a failed prefetch: never swallowed below.
+      if (isNotFound(error)) {
+        throw error
+      }
       // Now that the entity query consumes its abort signal, the cache cancels
       // an in-flight fetch when its last observer leaves (the reader changed
       // year or navigated while a client-side reload — the SSR recovery, or a
@@ -363,15 +406,22 @@ export const Route = createFileRoute('/entities/$cui')({
   head: ({ params, match }) => {
     const loaderPayload = match.loaderData?.entityPageBootstrap.loaderPayload
 
-    return buildEntityRouteHead(resolveEntityPageRouteHeadContract({
-      routeId: 'entities',
-      cui: params.cui,
-      seoSnapshot: loaderPayload?.entitySeoSnapshot,
-      requestOrigin: loaderPayload?.requestSiteUrl,
-      localeSearchContext: {
-        lang: match.search.lang,
-      },
-    }))
+    return buildEntityRouteHead({
+      contract: resolveEntityPageRouteHeadContract({
+        routeId: 'entities',
+        cui: params.cui,
+        seoSnapshot: loaderPayload?.entitySeoSnapshot,
+        requestOrigin: loaderPayload?.requestSiteUrl,
+        localeSearchContext: {
+          lang: match.search.lang,
+        },
+      }),
+      locale: match.context.locale,
+      isStateVariant: isEntityPageStateVariant(
+        match.search,
+        Object.keys(entitySearchSchema.schema().shape),
+      ),
+    })
   },
   pendingComponent: EntityPagePending,
   component: () => null,

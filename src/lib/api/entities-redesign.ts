@@ -512,6 +512,19 @@ export async function fetchRedesignEntityDetails(
     )),
   );
   if (metadata === null) return null;
+  // The API echoes any well-formed CUI back: one with no registry record, no
+  // organisation, no territory and no budget is an entity nobody knows
+  // (`/entities/999999991`), not a nameless page titled with its number. The
+  // page and its route treat it as `null`, the same as a CUI the API rejects
+  // (a 404).
+  if (
+    metadata.reference === null &&
+    metadata.organization === null &&
+    metadata.territory === null &&
+    metadata.budget?.presence !== true
+  ) {
+    return null;
+  }
 
   const reportType =
     params.reportType !== undefined
