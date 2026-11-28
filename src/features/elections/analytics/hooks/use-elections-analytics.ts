@@ -19,12 +19,12 @@ export function useLocalMandates(initialData?: LocalMandates) {
   return useQuery({ ...localMandatesQueryOptions(), ...(initialData ? { initialData } : {}) })
 }
 
-/** One county's council; idle without a county, and for București, whose General Council is not in the figures. */
+/** The county council or Bucharest General Council at its own jurisdiction. */
 export function useCountyCouncil(county: string | undefined) {
   return useQuery({
     queryKey: electionsAnalyticsKeys.countyCouncil(LOCAL_2024, county ?? ''),
     queryFn: ({ signal }) => fetchCountyCouncil(county ?? '', signal),
-    enabled: county !== undefined && county !== 'B',
+    enabled: county !== undefined,
     staleTime: STALE_TIME,
   })
 }

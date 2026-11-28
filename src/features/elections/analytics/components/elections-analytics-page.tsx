@@ -102,7 +102,7 @@ function Head({
   readonly onJudet: (code: string | undefined) => void
 }) {
   const pickerId = useId()
-  const spec = viewSpec(view)
+  const spec = viewSpec(view, judet)
   const byCounty = COUNTY_VIEWS.includes(view)
   return (
     <section className="relative border-b" aria-labelledby="alegeri-analize-titlu">
@@ -157,7 +157,7 @@ function Bar({
   readonly onView: (view: ElectionsAnalyticsView) => void
   readonly onSection: (section: string) => void
 }) {
-  const spec = viewSpec(view)
+  const spec = viewSpec(view, search.judet)
   // Under the sidebar (z-40), which widens over the page on hover.
   return (
     <div className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
@@ -284,7 +284,7 @@ export function ElectionsAnalyticsPage({
 }) {
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
-  const spec = viewSpec(view)
+  const spec = viewSpec(view, judet)
   const mandates = useLocalMandates(initialMandates)
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
@@ -309,7 +309,7 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} judet={judet} notes={view === 'mandate' ? mandateNotes(mandates.data) : null} onJudet={onJudet} />
+      <Head view={view} judet={judet} notes={view === 'mandate' ? mandateNotes(mandates.data, judet) : null} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onView={(next) => onSearchChange({ tip: next, dupa: undefined, judet: search.judet })} onSection={onSection} />
       {view === 'mandate' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>

@@ -94,7 +94,7 @@ describe('the analysis page', () => {
     expect(within(council).getByText('77')).toBeInTheDocument()
   })
 
-  it('reads one county’s council on its own, and București as missing, never zero', async () => {
+  it('reads county and city councils and preserves the missing-data state', async () => {
     fetchCountyCouncil.mockResolvedValue(CJ_COUNCIL)
     const { unmount } = renderPage({ judet: 'CJ' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('în județul Cluj')
@@ -103,12 +103,24 @@ describe('the analysis page', () => {
     expect(fetchCountyCouncil).toHaveBeenCalledWith('CJ', expect.any(AbortSignal))
     unmount()
 
+    fetchCountyCouncil.mockResolvedValue({ first:null,second:null })
     renderPage({ judet: 'B' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('în București')
-    expect(within(document.getElementById('mandate-primarii') as HTMLElement).getByText('Nu e încă în date.')).toBeInTheDocument()
-    expect(within(document.getElementById('mandate-consiliu') as HTMLElement).getByText('Consiliul General al Municipiului București')).toBeInTheDocument()
+    expect(await within(document.getElementById('mandate-primarii') as HTMLElement).findByText('Nu e încă în date.')).toBeInTheDocument()
+    expect(await within(document.getElementById('mandate-consiliu') as HTMLElement).findByText('Consiliul General al Municipiului București')).toBeInTheDocument()
     expect(screen.getByText('București: mandatele nu sunt încă în date.')).toBeInTheDocument()
-    expect(fetchCountyCouncil).toHaveBeenCalledTimes(1)
+    expect(fetchCountyCouncil).toHaveBeenCalledWith('B',expect.any(AbortSignal))
+  })
+
+  it('shows the separately published General Council phases and final seats', async () => {
+    const line = (value:number) => [{line:'psd',value,suspect:false}]
+    fetchCountyCouncil.mockResolvedValue({first:line(51),second:line(4),final:line(55)})
+    renderPage({judet:'B'})
+    const council=within(document.getElementById('mandate-consiliu') as HTMLElement)
+    expect(await council.findByText('Mandate în repartizarea finală')).toBeInTheDocument()
+    expect(council.getAllByText('55').length).toBeGreaterThan(0)
+    expect(council.getAllByText('51').length).toBeGreaterThan(0)
+    expect(council.getAllByText('4').length).toBeGreaterThan(0)
   })
 
   it('names a tie and a county without figures on the tiles, and a tile chooses its county', () => {

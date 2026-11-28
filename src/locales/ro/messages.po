@@ -56215,3 +56215,18 @@ msgstr "Opțiune"
 
 msgid "Alege o întrebare pentru a vedea voturile și prezența."
 msgstr "Alege o întrebare pentru a vedea voturile și prezența."
+
+msgid "Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3."
+msgstr "Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3."
+
+msgid "Consilieri generali, prima repartizare"
+msgstr "Consilieri generali, prima repartizare"
+
+msgid "Mandate în repartizarea finală"
+msgstr "Mandate în repartizarea finală"
+
+msgid "Consiliul General"
+msgstr "Consiliul General"
+
+msgid "Repartizarea mandatelor în Consiliul General"
+msgstr "Repartizarea mandatelor în Consiliul General"

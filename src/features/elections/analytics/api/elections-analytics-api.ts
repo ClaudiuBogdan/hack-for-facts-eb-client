@@ -29,8 +29,8 @@ export const LOCAL_MANDATES_QUERY = /* GraphQL */ `
 `
 
 export const COUNTY_COUNCIL_QUERY = /* GraphQL */ `
-  query ElectionsCountyCouncil($occurrenceKey: ID!, $scopeKey: ID!, $contestKey: ID!) {
-    electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: $scopeKey, contestKey: $contestKey) { tallies { ${TALLY} } }
+  query ElectionsCountyCouncil($occurrenceKey: ID!, $office: String!, $scopeKey: ID!, $contestKey: ID!) {
+    electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: $scopeKey, contestKey: $contestKey) { tallies { ${TALLY} } }
   }
 `
 
@@ -41,9 +41,12 @@ export async function fetchLocalMandates(signal?: AbortSignal): Promise<LocalMan
 
 /** One county's council, read from its own contest: the county aggregate serves nothing for this office. */
 export async function fetchCountyCouncil(county: string, signal?: AbortSignal): Promise<PhasePair> {
+  const capital = county === 'B'
+  const office = capital ? 'general_council' : 'county_council'
+  const scopeKey = capital ? 'uat:179132' : `county:${county}`
   const data = await graphqlQuery<unknown>(
     COUNTY_COUNCIL_QUERY,
-    { occurrenceKey: LOCAL_2024, scopeKey: `county:${county}`, contestKey: `${LOCAL_2024}:county_council:county:${county}` },
+    { occurrenceKey: LOCAL_2024, office, scopeKey, contestKey: `${LOCAL_2024}:${office}:${scopeKey}` },
     { operationName: 'ElectionsCountyCouncil', signal, auth: 'none' },
   )
   return countyCouncilOf(countyCouncilResponseSchema.parse(data))

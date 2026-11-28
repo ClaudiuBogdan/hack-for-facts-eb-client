@@ -56210,3 +56210,18 @@ msgstr "Option"
 
 msgid "Alege o întrebare pentru a vedea voturile și prezența."
 msgstr "Choose a question to see its votes and turnout."
+
+msgid "Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3."
+msgstr "The national report omits three local council seats. The total shown includes them on the evidence of the Sector 3 protocol."
+
+msgid "Consilieri generali, prima repartizare"
+msgstr "General councillors, first allocation"
+
+msgid "Mandate în repartizarea finală"
+msgstr "Seats in the final allocation"
+
+msgid "Consiliul General"
+msgstr "General Council"
+
+msgid "Repartizarea mandatelor în Consiliul General"
+msgstr "General Council seat allocation"
