@@ -79,7 +79,7 @@ export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status'
   if (withDiaspora && withoutDiaspora) {
     const included = measuresWith(i18n, figures, true)
     const excluded = measuresWith(i18n, figures, false)
-    notes.push(i18n._(msg`Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în ${included} și nu e inclusă în ${excluded}.`))
+    notes.push(i18n._(msg`Secțiile din străinătate contribuie la ${included}. Pentru ${excluded} se folosesc evidențele din țară.`))
   } else if (withDiaspora) notes.push(i18n._(msg`Cifrele naționale includ diaspora.`))
   else if (withoutDiaspora) notes.push(i18n._(msg`Cifrele naționale nu includ diaspora.`))
   // The API leaves a share out for more than one reason (no valid votes to divide by, or votes that count other voters).

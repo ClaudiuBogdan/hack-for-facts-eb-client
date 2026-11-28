@@ -13717,8 +13717,8 @@ msgid "Cifrele naționale nu includ diaspora."
 msgstr "Cifrele naționale nu includ diaspora."
 
 #: src/features/elections/catalog/contest-figures.ts:81
-msgid "Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în {included} și nu e inclusă în {excluded}."
-msgstr "Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în {included} și nu e inclusă în {excluded}."
+msgid "Secțiile din străinătate contribuie la {included}. Pentru {excluded} se folosesc evidențele din țară."
+msgstr "Secțiile din străinătate contribuie la {included}. Pentru {excluded} se folosesc evidențele din țară."
 
 #: src/features/statistics/components/landing/landing-hero.tsx:167
 #~ msgid "Cifrele naționale rămân disponibile mai jos."
@@ -56299,3 +56299,7 @@ msgstr "BEC a repartizat 33 de mandate. La ședința constitutivă, România ave
 #: src/features/elections/catalog/contest-figures.ts
 msgid "Mandatele pentru Parlamentul European se repartizează la nivel național."
 msgstr "Mandatele pentru Parlamentul European se repartizează la nivel național."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
+msgstr "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."

@@ -213,10 +213,10 @@ describe('a contest’s page', () => {
     })
     renderContest({ initialContest: CONTEST, initialResult: mixed, initialEvent: EVENT })
     expect(factOf('Au votat')).toHaveTextContent('1,912')
-    expect(factOf('Prezență')).toHaveTextContent('Nu se calculează din aceste cifre')
+    expect(factOf('Prezență')).toHaveTextContent('Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.')
     fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
     const notes = (await screen.findByText('De știut')).parentElement
-    expect(notes).toHaveTextContent('Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în voturile competitorilor, votanții și nu e inclusă în înscrișii pe liste.')
+    expect(notes).toHaveTextContent('Secțiile din străinătate contribuie la voturile competitorilor, votanții. Pentru înscrișii pe liste se folosesc evidențele din țară.')
     expect(notes).not.toHaveTextContent('Cifrele naționale includ diaspora.')
     expect(notes).not.toHaveTextContent('Cifrele naționale nu includ diaspora.')
   })
