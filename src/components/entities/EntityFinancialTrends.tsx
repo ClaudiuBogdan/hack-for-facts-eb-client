@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useMemo, useRef, useEffect, useCallback, useId } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   ComposedChart,
@@ -169,6 +169,8 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   showChartEditorLink = true,
 }) => {
   const isMobile = useMediaQuery('(max-width: 768px)');
+  // The chart is named by the card's title: recharts gives its surface role="application", which needs a name.
+  const titleId = useId();
   const normalized = normalizeNormalizationOptions(normalizationOptions)
   const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
   const showPeriodGrowth = normalized.show_period_growth
@@ -363,7 +365,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 w-full">
           <CardTitle className="flex items-center gap-2">
-            <span><Trans>Financial Trends</Trans></span>
+            <span id={titleId}><Trans>Financial Trends</Trans></span>
             {showChartEditorLink && incomeExpenseChartLink ? (
               <Button asChild variant="ghost" size="icon" className="h-7 w-7 ml-1" aria-label={t`Open in chart editor`}>
                 <Link to={incomeExpenseChartLink.to} params={incomeExpenseChartLink.params as unknown as { chartId: string }} search={incomeExpenseChartLink.search as unknown as Record<string, string>} preload="intent">
@@ -416,6 +418,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
         ) : (
           <SafeResponsiveContainer width="100%" height={ENTITY_FINANCIAL_TRENDS_CHART_HEIGHT}>
             <ComposedChart
+              aria-labelledby={titleId}
               data={mergedData}
               margin={isMobile
                 ? { top: 30, right: 8, left: 0, bottom: 5 }

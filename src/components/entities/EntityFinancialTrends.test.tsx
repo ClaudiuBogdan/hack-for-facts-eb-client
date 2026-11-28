@@ -117,9 +117,10 @@ vi.mock('recharts', async () => {
     ResponsiveContainer: ({ children }: any) => (
       <div data-testid="responsive-container">{children}</div>
     ),
-    ComposedChart: ({ children, data, onClick, onMouseMove }: any) => (
+    ComposedChart: ({ children, data, onClick, onMouseMove, 'aria-labelledby': labelledBy }: any) => (
       <div
         data-testid="composed-chart"
+        aria-labelledby={labelledBy}
         data-points={data?.length}
         data-values={JSON.stringify(data)}
         onClick={() => onClick?.({ activeLabel: '2024' })}
@@ -623,6 +624,22 @@ describe('EntityFinancialTrends', () => {
       )
 
       expect(screen.getByLabelText('Open in chart editor')).toBeInTheDocument()
+    })
+
+    it('names the chart by its title (its surface is role="application")', () => {
+      render(
+        <EntityFinancialTrends
+          incomeTrend={createMockTrendSeries('income')}
+          currentYear={2024}
+          entityName="Test Entity"
+          normalizationOptions={createDefaultNormalizationOptions()}
+          onNormalizationChange={mockOnNormalizationChange}
+        />
+      )
+
+      const id = screen.getByTestId('composed-chart').getAttribute('aria-labelledby')
+      expect(id).toBeTruthy()
+      expect(document.getElementById(id ?? '')).toHaveTextContent('Financial Trends')
     })
 
     it('growth checkbox has associated label', () => {
