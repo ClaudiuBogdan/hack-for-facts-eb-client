@@ -1,4 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { shouldRetryQuery } from '@/lib/queryClient'
+import { CaReadSpentError, CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError, isRepublished } from '../api/procurement-contract-award-api'
+import { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, type SupplierAwardsRequest } from '../api/procurement-supplier-awards'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
 import { SUPPLIER_LARGEST_RECORDS, fetchProcurementSupplier, fetchProcurementSupplierDirect } from '../api/procurement-supplier-api'
 import type { RecentRecord } from '../lib/home-model'
@@ -46,4 +49,40 @@ export function useProcurementSupplier(cui: string, choice: PeriodChoice, initia
 /** No placeholder: another period's largest purchases would be the wrong list, so the band waits for its own. */
 export function useProcurementSupplierDirect(cui: string, choice: PeriodChoice, initialData?: readonly RecentRecord[]) {
   return useQuery(procurementSupplierDirectQueryOptions(cui, choice, initialData))
+}
+
+/** The switch off is the API's current state; a snapshot mismatch or republish was already read twice by the adapter. */
+const awardRetry = (failureCount: number, error: unknown) =>
+  !(error instanceof CaRecordsOffError || error instanceof CaTotalsOffError || error instanceof CaSnapshotMismatchError || error instanceof CaReadSpentError || isRepublished(error)) &&
+  shouldRetryQuery(failureCount, error)
+
+/**
+ * The firm's contract awards for the profile shown (PROC-KB0Z step 1), read in
+ * the browser only: the server render carries no winner code or name, and a
+ * read is kept only while a page shows it (`DA_QUERY_CACHE`). Keyed by the
+ * profile's own resolved window, so they never stand under another period's
+ * figures. No placeholder: a winner is shown only from the answer that carried
+ * it. Null asks nothing.
+ */
+export function useProcurementSupplierAwards(request: SupplierAwardsRequest | null) {
+  return useQuery({
+    queryKey: request
+      ? procurementSupplierKeys.awards(request.cui, request.from, request.to, request.years.map((entry) => `${entry.year}:${entry.to ?? '-'}`).join(','))
+      : [...procurementSupplierKeys.all, 'awards', 'none'],
+    queryFn: ({ signal }) => fetchSupplierContractAwards(request!, signal),
+    retry: awardRetry,
+    ...DA_QUERY_CACHE,
+    enabled: request !== null,
+  })
+}
+
+/** The firm's contract-award money for the window the awards answered; null asks nothing. */
+export function useProcurementSupplierAwardTotals(request: { readonly cui: string; readonly from: string; readonly to: string } | null) {
+  return useQuery({
+    queryKey: request ? procurementSupplierKeys.awardTotals(request.cui, request.from, request.to) : [...procurementSupplierKeys.all, 'award-totals', 'none'],
+    queryFn: ({ signal }) => fetchSupplierContractAwardTotals(request!, signal),
+    retry: awardRetry,
+    ...DA_QUERY_CACHE,
+    enabled: request !== null,
+  })
 }

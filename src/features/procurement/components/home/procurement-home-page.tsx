@@ -134,8 +134,9 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
             <div className="min-w-0 lg:col-span-7">
               <HubWayHome here={t`Achiziții publice`} />
-              {/* Two lines at every width, each fitting its line on a phone. */}
-              <h1 className="mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
+              {/* Two lines at every width, each fitting its line on a phone: below `sm` the size follows the longer line,
+                  the English „What the state buys" (about 9em at the polish's spacing; the Romanian is 8.2em). */}
+              <h1 className="mt-5 text-[clamp(1.75rem,10.9vw_-_0.3rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
                 <Trans>
                   Ce cumpără statul
                   <br />

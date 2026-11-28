@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils'
 import { contractsCount, countText, dayText, directPurchasesCount, moneyText, percentText } from '../../lib/home-format'
 import type { RecentRecord } from '../../lib/home-model'
 import { periodLinkSearch, type ProfilePeriod } from '../../lib/profile-period'
-import { clientName, type ClientRanking, type Partner, type SupplierProfile } from '../../lib/supplier-model'
+import { clientName, type AwardPartner, type ClientRanking, type SupplierProfile } from '../../lib/supplier-model'
+import type { SupplierAwardRecord } from '../../lib/supplier-awards-model'
 
 /**
  * A firm's page's own lists, in the buyer page's row rhythm: the name on the
@@ -88,8 +89,12 @@ export function ClientRows({
   )
 }
 
-/** The firms the page's firm won contracts with, by the number of contracts together; each opens its own page on the same period. */
-export function PartnerRows({ partners, period, className }: { readonly partners: readonly Partner[]; readonly period: ProfilePeriod; readonly className?: string }) {
+/**
+ * The winners the page's firm won awards with, by the number of awards together. One opens its page as the API's
+ * display rules allow: a supplier in the direct purchases' gate its supplier page, a company named from the register
+ * its contract-award list, anyone else none.
+ */
+export function PartnerRows({ partners, period, className }: { readonly partners: readonly AwardPartner[]; readonly period: ProfilePeriod; readonly className?: string }) {
   const top = Math.max(1, ...partners.map((partner) => partner.contracts))
   return (
     <ol className={cn(LIST, className)}>
@@ -97,7 +102,7 @@ export function PartnerRows({ partners, period, className }: { readonly partners
         const body = (
           <>
             <span className="min-w-0">
-              <span className="block truncate text-sm text-foreground">{partner.name}</span>
+              <span className="block truncate text-sm text-foreground">{partner.label}</span>
               <Bar fraction={partner.contracts / top} />
               <span className="mt-1 block truncate text-xs text-muted-foreground">{partner.buyers.slice(0, 2).join(' · ')}</span>
             </span>
@@ -106,9 +111,12 @@ export function PartnerRows({ partners, period, className }: { readonly partners
         )
         return (
           <li key={partner.key}>
-            {/* A firm with no CUI (a foreign one) has no page to open. */}
-            {partner.cui ? (
-              <Link to="/procurement/suppliers/$cui" params={{ cui: partner.cui }} search={periodLinkSearch(period)} className={cn(ROW, ROW_LINK, 'py-2.5')}>
+            {partner.link?.to === 'supplier' ? (
+              <Link to="/procurement/suppliers/$cui" params={{ cui: partner.link.code }} search={periodLinkSearch(period)} className={cn(ROW, ROW_LINK, 'py-2.5')}>
+                {body}
+              </Link>
+            ) : partner.link?.to === 'winner' ? (
+              <Link to="/procurement/contract-awards/winners/$cui" params={{ cui: partner.link.code }} className={cn(ROW, ROW_LINK, 'py-2.5')}>
                 {body}
               </Link>
             ) : (
@@ -170,6 +178,53 @@ export function RecordList({
                 {body}
               </Link>
             )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/**
+ * The largest contract awards read, one per row, the whole row the award's
+ * page (`/procurement/contract-awards/$recordId`): what was bought, from
+ * whom, and — on a joint award — with whom, as the API shows each winner.
+ * The firm itself is never named: the page is its.
+ */
+export function AwardRecordList({
+  records,
+  fallbackTitle,
+  className,
+}: {
+  readonly records: readonly SupplierAwardRecord[]
+  /** What a record with no title is called: its category. */
+  readonly fallbackTitle: (record: SupplierAwardRecord) => string | null
+  readonly className?: string
+}) {
+  return (
+    <ol className={cn(LIST, className)}>
+      {records.map((record) => {
+        const title = record.title ?? fallbackTitle(record) ?? t`Fără titlu publicat`
+        const partners = record.partners.map((partner) => partner.label)
+        return (
+          <li key={record.recordId}>
+            <Link to="/procurement/contract-awards/$id" params={{ id: record.recordId }} className={cn(ROW, ROW_LINK, 'py-3')}>
+              <span className="min-w-0">
+                <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:underline group-hover:underline-offset-4">{title}</span>
+                {record.buyer ? (
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">
+                    <span className="sr-only">{t`Cumpărător:`} </span>
+                    {record.buyer.label}
+                  </span>
+                ) : null}
+                {partners.length > 0 ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{t`cu ${partners.join(', ')}`}</span> : null}
+              </span>
+              <span className="text-right">
+                <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{record.amountLei === null ? '—' : moneyText(record.amountLei)}</span>
+                {record.valueKind === 'framework_ceiling' ? <MonoLabel className="block whitespace-nowrap text-muted-foreground">{t`valoare maximă`}</MonoLabel> : null}
+                <MonoLabel className="block whitespace-nowrap text-muted-foreground">{record.day ? dayText(record.day) : ''}</MonoLabel>
+              </span>
+            </Link>
           </li>
         )
       })}

@@ -2,8 +2,9 @@ import type { PeriodChoice } from '../lib/profile-period'
 import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { RecentRecord } from '../lib/home-model'
-import type { SupplierProfile } from '../lib/supplier-model'
+import { soldDirectly, type SupplierProfile } from '../lib/supplier-model'
 import { SUPPLIER_LARGEST_RECORDS, fetchProcurementSupplier, fetchProcurementSupplierDirect } from './procurement-supplier-api'
+import { supplierHasAwards } from './procurement-supplier-award-probe'
 
 /**
  * A firm's page's server reads, for the route loader only — as the buyer
@@ -22,6 +23,12 @@ export interface ProcurementSupplierServerRead {
   readonly choice: PeriodChoice
   readonly profile?: SupplierProfile
   readonly direct?: readonly RecentRecord[]
+  /**
+   * Whether a firm with no direct purchase since 2019 won any published contract award: read for the robots line only
+   * (owner, D5, via root 28 November 2026), after the profile and only for such a firm, kept an hour per code and capped
+   * in flight (`procurement-supplier-award-probe.ts`). Absent when not read, when the read failed or when it was busy.
+   */
+  readonly awarded?: boolean
   /** The API refused the identifier as an organisation's: the route answers 404. */
   readonly notFound?: true
 }
@@ -39,9 +46,12 @@ export async function readProcurementSupplierForSsr(cui: string, choice: PeriodC
   ])
   // The profile can fail first on another part (legacy procurement switched off): the direct read's refusal of the code itself is the same verdict.
   if ((profileRead.status === 'rejected' && isGraphQLInvalidInput(profileRead.reason)) || (directRead.status === 'rejected' && refusesCode(directRead.reason))) return { choice, notFound: true }
+  const profile = profileRead.status === 'fulfilled' ? profileRead.value : undefined
+  const awarded = profile && !soldDirectly(profile) ? await supplierHasAwards(cui).catch(() => undefined) : undefined
   return {
     choice,
-    ...(profileRead.status === 'fulfilled' ? { profile: profileRead.value } : {}),
+    ...(profile ? { profile } : {}),
     ...(directRead.status === 'fulfilled' ? { direct: directRead.value } : {}),
+    ...(awarded === undefined ? {} : { awarded }),
   }
 }
