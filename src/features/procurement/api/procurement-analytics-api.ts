@@ -18,7 +18,7 @@ import {
   type ResolvedPeriod,
 } from '../lib/analytics-model'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
-import { daSupplierLabel, daSupplierShown, isNaturalPersonKey, scrubDaSupplierBucket } from '../lib/withheld-party'
+import { caReservedSupplierBucket, daSupplierLabel, daSupplierShown, scrubSupplierBucket } from '../lib/withheld-party'
 
 /**
  * The analytics page's reads. A query compiles to independent reads, each
@@ -296,10 +296,13 @@ export async function readRanking(
   const block = breakdownSchema.parse(raw.r)[0]
   // D6: a direct-purchase answer is kept only under the state it was served under.
   if (scope.grain === 'direct_acquisition') assertServedUnder(disclosure, block?.meta?.disclosureKey)
-  // D6: an unclassified direct-purchase supplier's CUI never enters the ranking the page keeps and serialises.
-  const scrub = scope.grain === 'direct_acquisition' && dimension === 'supplier'
+  // D6, on both grains (owner, 28 November 2026, for contract awards): an unclassified supplier's CUI never enters the
+  // ranking the page keeps and serialises; a contract award's reserved groups keep their keys.
   const buckets = block ? bucketsOf(block) : []
-  return { dimension, rankedBy: block?.rankedBy === 'value' ? 'value' : 'count', buckets: scrub ? buckets.map(scrubDaSupplierBucket) : buckets, withheld: block?.valueWithheldAssociationSum ?? null }
+  const scrubbed = dimension === 'supplier' ? buckets.map(scrubSupplierBucket(scope.grain === 'direct_acquisition' ? 'direct' : 'contract')) : buckets
+  // The joint awards' money said once: a ranking that carries the `joint` group needs no separate consortium row.
+  const joint = scope.grain !== 'direct_acquisition' && dimension === 'supplier' && scrubbed.some((bucket) => caReservedSupplierBucket(bucket) === 'joint')
+  return { dimension, rankedBy: block?.rankedBy === 'value' ? 'value' : 'count', buckets: scrubbed, withheld: joint ? null : (block?.valueWithheldAssociationSum ?? null) }
 }
 
 const seriesSchema = z.array(z.object({ points: z.array(z.object({ bucket: z.string(), value: decimal })).nullable(), meta: z.object({ disclosureKey: z.string().nullish() }).nullish() }))
@@ -629,18 +632,18 @@ export function nameKeys(query: Query, rankings: readonly (Ranking | undefined)[
   const suppliers = new Set(furnizor.map(withoutLeadingZeros))
   // D6: a buyer code that is also the direct purchases' supplier asked for — as the API compares codes (`withoutLeadingZeros`) — is not named from the registry (the chip says „Instituția cu CUI").
   if (query.filters.cumparator) orgs.push(...query.filters.cumparator.values.filter((cui) => !(direct && suppliers.has(withoutLeadingZeros(cui)))))
-  // D6: a supplier the address names is named, for direct purchases, only by its own direct purchases — and only under a known publication, which the names are kept under.
-  if (direct) {
-    if (disclosure !== null) daSuppliers.push(...furnizor)
-  } else orgs.push(...furnizor)
+  // D6: a supplier the address names is named, for direct purchases, only by its own direct purchases — and only under a known
+  // publication, which the names are kept under. A contract award's supplier is never named through the registry (owner,
+  // 28 November 2026): its chip says its code.
+  if (direct && disclosure !== null) daSuppliers.push(...furnizor)
   // The category and each step of its path, which the head shows over the headline.
   if (query.filters.cpv) cpv.push(...query.filters.cpv.values.flatMap((value) => cpvPath(value).map((step) => step.padEnd(8, '0'))))
   for (const ranking of rankings) {
     if (!ranking) continue
     for (const bucket of ranking.buckets) {
       if (!bucket.key || bucket.kind !== 'top') continue
-      // DA-009: a direct-purchase supplier is never looked up — a company's bucket carries the API's gated name.
-      if (ranking.dimension === 'authority' || (ranking.dimension === 'supplier' && !direct && !isNaturalPersonKey(bucket.key))) orgs.push(bucket.key)
+      // DA-009, and for contract awards too (owner, 28 November 2026): no supplier is looked up — its bucket carries the API's gated name.
+      if (ranking.dimension === 'authority') orgs.push(bucket.key)
       if (ranking.dimension.startsWith('cpv')) cpv.push(bucket.key)
     }
   }

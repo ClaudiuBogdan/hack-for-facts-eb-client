@@ -242,11 +242,6 @@ export function steadySellers(rows: readonly SupplierYears[], through: number): 
   return rows.filter((row) => row.years.filter((point) => point.year <= through && point.value !== null && point.value > 0).length >= span - 1)
 }
 
-/** A contract supplier's name, or its CUI when the identity spine cannot name it. */
-export function supplierName(profile: Pick<BuyerProfile, 'names'>, cui: string): string {
-  return profile.names.get(cui) ?? cui
-}
-
 /** A year-by-year seller's label: only as its bucket was shown (`daNames`, DA-009); its code, said as missing from the registry, without one. */
 export function daSupplierName(profile: Pick<BuyerProfile, 'daNames'>, cui: string): string {
   return daCompanyBucketName({ key: cui, displayName: profile.daNames.get(cui) ?? null })

@@ -1,4 +1,4 @@
-import { unnamedSupplierLabel } from '../lib/withheld-party'
+import { CA_JOINT_AWARDS_KEY, CA_WITHHELD_SUPPLIERS_KEY, supplierBucketName, unnamedSupplierLabel } from '../lib/withheld-party'
 import { useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
@@ -54,6 +54,8 @@ function rankingLabel(row: TopPartyRow, kind: PartyKind): string {
     return kind === 'authority' ? t`Unknown authority` : t`Unknown supplier`
   }
   if (row.bucketKind === 'natural_person' || row.bucketKind === 'unnamed_supplier') return unnamedSupplierLabel(row.bucketKind === 'natural_person' ? 'natural_person' : null)
+  if (row.bucketKind === 'withheld_suppliers') return supplierBucketName('contract', { key: CA_WITHHELD_SUPPLIERS_KEY })
+  if (row.bucketKind === 'joint_awards') return supplierBucketName('contract', { key: CA_JOINT_AWARDS_KEY })
   return partyLabel(kind === 'authority' ? row.authority : row.supplier)
 }
 

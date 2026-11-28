@@ -406,9 +406,12 @@ export const topPartyRowSchema = z.object({
   /**
    * D6, direct purchases: `natural_person` is the one group of suppliers the
    * platform does not name; `unnamed_supplier` one supplier the API did not
-   * serve as a company. Neither has a party or a link.
+   * serve as a company. Contract awards (owner, 28 November 2026):
+   * `withheld_suppliers` groups every supplier the API does not name,
+   * `joint_awards` every award won jointly, not attributed. None has a party
+   * or a link.
    */
-  bucketKind: z.enum(['top', 'other', 'unknown', 'natural_person', 'unnamed_supplier']),
+  bucketKind: z.enum(['top', 'other', 'unknown', 'natural_person', 'unnamed_supplier', 'withheld_suppliers', 'joint_awards']),
   flowCount: bigintStringSchema,
   amountRonSum: decimalStringSchema.nullable(),
   amountPresentCount: bigintStringSchema,

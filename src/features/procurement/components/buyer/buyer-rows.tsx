@@ -1,6 +1,7 @@
 import { Trans } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
-import { daRowName, supplierName, type BuyerProfile, type SupplierRanking } from '../../lib/buyer-model'
+import { type BuyerProfile, type SupplierRanking } from '../../lib/buyer-model'
+import { supplierBucketName } from '../../lib/withheld-party'
 import type { HomeGrain, Ranking } from '../../lib/home-model'
 import { PartyRows } from '../home/home-rows'
 import { periodText } from '../../lib/profile-period-text'
@@ -34,8 +35,16 @@ export function SupplierRows({
   }
   const named: Ranking = {
     rankedBy: ranking.rankedBy,
-    // DA-009: a direct-purchase supplier is named by the API's gated name alone.
-    rows: ranking.rows.map((row) => ({ key: row.cui, label: grain === 'direct' ? daRowName(row) : supplierName(profile, row.cui), count: row.count, value: row.value, share: row.share, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })),
+    // DA-009, and for contract awards too (owner, 28 November 2026): a supplier is named by the API's gated name alone, never the registry's.
+    rows: ranking.rows.map((row) => ({
+      key: row.cui,
+      label: supplierBucketName(grain, { key: row.cui, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null }),
+      count: row.count,
+      value: row.value,
+      share: row.share,
+      displayKind: row.displayKind ?? null,
+      displayName: row.displayName ?? null,
+    })),
   }
   return <PartyRows className={className} ranking={named} grain={grain} kind="supplier" year={periodYear(profile.period)} limit={8} />
 }

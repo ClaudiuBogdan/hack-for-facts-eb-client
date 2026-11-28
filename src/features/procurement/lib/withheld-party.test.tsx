@@ -152,8 +152,26 @@ describe('PartyRows (front door, buyer page)', () => {
     expect(page).not.toMatch(/14837428|9446547/u)
   })
 
-  it('a contract supplier ranking is untouched by D6', () => {
-    expect(html(<PartyRows ranking={ranking(['14837428'], { '14837428': null })} grain="contract" kind="supplier" year={2025} />)).toContain('href="/procurement/suppliers/14837428"')
+  it('a contract supplier is shown and linked as a direct purchase’s is: a named company only (owner, 28 November 2026)', () => {
+    expect(html(<PartyRows ranking={ranking(['14837428'])} grain="contract" kind="supplier" year={2025} />)).toContain('href="/procurement/suppliers/14837428"')
+    // No kind: not known to be shown, so neither named nor linked (fail closed).
+    const unkinded = html(<PartyRows ranking={ranking(['14837428'], { '14837428': null })} grain="contract" kind="supplier" year={2025} />)
+    expect(unkinded).not.toContain('href=')
+    expect(unkinded).not.toContain('Firma cu CUI 14837428')
+    // A masked or code-only firm: shown, never linked.
+    expect(html(<PartyRows ranking={ranking(['30111222'], { '30111222': 'person_masked' })} grain="contract" kind="supplier" year={2025} />)).not.toContain('href=')
+  })
+
+  it('the contract grain’s reserved groups are plain rows said by what they hold, never linked, never hidden', () => {
+    const rows = ranking(['withheld', 'joint', '14837428'], { withheld: 'withheld', joint: 'joint' })
+    const out = html(<PartyRows ranking={rows} grain="contract" kind="supplier" year={2025} />)
+    expect(out).toContain('Furnizori nenumiți')
+    expect(out).toContain('Contracte în asociere, neatribuite unei firme')
+    expect(out).not.toContain('/procurement/suppliers/withheld')
+    expect(out).not.toContain('/procurement/suppliers/joint')
+    expect(out).toContain('href="/procurement/suppliers/14837428"')
+    // On the direct grain the same keys are no group: a key without a kind there is one unnamed supplier.
+    expect(html(<PartyRows ranking={ranking(['joint'], { joint: null })} grain="direct" kind="supplier" year={2025} />)).toContain('Furnizor nenumit')
   })
 
   it('an authority ranking is untouched', () => {
@@ -184,6 +202,29 @@ describe('analytics', () => {
     expect(JSON.stringify(rows)).not.toContain('SPINE NAME')
   })
 
+  it('a contract tab’s supplier rows: a firm by its bucket’s name, the reserved groups as plain unlinked rows (owner, 28 November 2026)', () => {
+    const spine = { names: { orgs: new Map([['14837428', 'SPINE NAME']]), cpv: new Map(), daSuppliers: new Map() } } as never
+    const ranking = {
+      dimension: 'supplier',
+      rankedBy: 'count',
+      withheld: null,
+      buckets: [
+        { key: 'withheld', kind: 'top', displayKind: 'withheld', displayName: null, count: 9, valued: null, money: null, share: null },
+        { key: '14837428', kind: 'top', displayKind: 'company', displayName: 'CONSTRUCT SRL', count: 3, valued: null, money: null, share: null },
+        { key: 'joint', kind: 'top', displayKind: 'joint', displayName: null, count: 2, valued: null, money: null, share: null },
+        { key: '30111222', kind: 'top', displayKind: 'person_masked', displayName: 'Ion P*** PFA', count: 1, valued: null, money: null, share: null },
+      ],
+    } as never
+    const { rows } = rowsOf({ tip: 'contracte', filters: {}, dupa: { axis: 'furnizor', level: 'cui' }, masura: 'numar' } as never, ranking, spine)
+    expect(rows.map((row) => [row.label, Boolean(row.unnamed), Boolean(row.unlinked)])).toEqual([
+      ['Furnizori nenumiți', true, false],
+      ['CONSTRUCT SRL', false, false],
+      ['Contracte în asociere, neatribuite unei firme', true, false],
+      ['Ion P*** PFA (CUI 30111222)', false, true],
+    ])
+    expect(JSON.stringify(rows)).not.toContain('SPINE NAME')
+  })
+
   it('the names read asks for no direct-purchase supplier: a company’s bucket carries its gated name (DA-009)', () => {
     const keys = nameKeys({ tip: 'directe', filters: {} } as never, [
       {
@@ -204,8 +245,11 @@ describe('analytics', () => {
     expect(keys.daSuppliers).toEqual(['9446547'])
     // Unknown, nothing is asked: a name read then could be kept past the publish that withholds it.
     expect(nameKeys({ tip: 'directe', filters: { furnizor: { level: 'cui', values: ['9446547'] } } } as never, [], null).daSuppliers).toEqual([])
-    // Contracts are not D6's: their supplier is named from the registry as before.
-    expect(nameKeys({ tip: 'contracte', filters: { furnizor: { level: 'cui', values: ['9446547'] } } } as never, []).orgs).toEqual(['9446547'])
+    // Nor is a contract award's supplier named from the registry (owner, 28 November 2026): its chip says its code.
+    expect(nameKeys({ tip: 'contracte', filters: { furnizor: { level: 'cui', values: ['9446547'] } } } as never, []).orgs).toEqual([])
+    // And a contract supplier ranking asks no names either; its buckets carry the API's.
+    const ranking = { dimension: 'supplier', buckets: [{ key: '14837428', kind: 'top', displayKind: 'company' }, { key: 'withheld', kind: 'top', displayKind: 'withheld' }] }
+    expect(nameKeys({ tip: 'contracte', filters: {} } as never, [ranking as never]).orgs).toEqual([])
   })
 
   it('a buyer code that is also the direct purchases\' supplier asked for is not named from the registry', () => {
@@ -246,11 +290,21 @@ describe('mapPartyBucket (entity and company slices)', () => {
     expect(JSON.stringify(row)).not.toContain('SHOULD NOT SHOW')
   })
 
-  it('a direct-purchase supplier with no kind has no party (fail closed); a contract supplier keeps its own', () => {
-    const unnamed = mapPartyBucket(bucket('14837428', null) as never, 'direct_acquisition', 'supplier', new Map([['supplier:14837428', 'SHOULD NOT SHOW']]))
-    expect(unnamed.bucketKind).toBe('unnamed_supplier')
-    expect(unnamed.supplier).toBeNull()
-    expect(mapPartyBucket(bucket('14837428', null) as never, 'contract', 'supplier').supplier).toMatchObject({ cui: '14837428' })
+  it('a supplier with no kind has no party on either grain (fail closed), and the spine never names one', () => {
+    for (const grain of ['direct_acquisition', 'contract'] as const) {
+      const unnamed = mapPartyBucket(bucket('14837428', null) as never, grain, 'supplier', new Map([['supplier:14837428', 'SHOULD NOT SHOW']]))
+      expect(unnamed.bucketKind).toBe('unnamed_supplier')
+      expect(unnamed.supplier).toBeNull()
+    }
+    const company = mapPartyBucket({ ...bucket('14837428'), displayName: 'CONSTRUCT SRL' } as never, 'contract', 'supplier', new Map([['supplier:14837428', 'SPINE NAME']]))
+    expect(company.supplier).toEqual({ cui: '14837428', name: 'CONSTRUCT SRL', displayName: null, displayKind: 'company', linked: true })
+  })
+
+  it('a contract award’s reserved groups are rows of their own, with no party', () => {
+    const withheld = mapPartyBucket(bucket('withheld', 'withheld') as never, 'contract', 'supplier', new Map([['supplier:withheld', 'SHOULD NOT SHOW']]))
+    expect(withheld).toMatchObject({ bucketKind: 'withheld_suppliers', supplier: null })
+    expect(mapPartyBucket(bucket('joint', 'joint') as never, 'contract', 'supplier')).toMatchObject({ bucketKind: 'joint_awards', supplier: null })
+    expect(JSON.stringify(withheld)).not.toContain('SHOULD NOT SHOW')
   })
 
   it('a company keeps its CUI and is named by its bucket’s gated name alone, never the spine (DA-009)', () => {

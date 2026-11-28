@@ -330,6 +330,37 @@ describe('D6: an unclassified supplier never enters the kept ranking', () => {
   })
 })
 
+describe('contract-award supplier buckets (owner, 28 November 2026)', () => {
+  const contract = { grain: 'contract', recordKind: 'contract_award', from: '2025-01', to: '2025-12' }
+  const answer = (buckets: readonly Record<string, unknown>[], valueWithheldAssociationSum: string | null) => ({
+    r: [{ rankedBy: 'value', valueWithheldAssociationSum, buckets: buckets.map((bucket) => ({ kind: 'top', recordCount: '1', withValueCount: '1', valueSum: '100', shareOfScope: '0.1', displayName: null, ...bucket })), meta: { disclosureKey: 'k' } }],
+  })
+
+  it('keeps a firm’s bucket and the reserved groups, and replaces an unclassified supplier’s code before the ranking is kept', async () => {
+    graphql.query.mockResolvedValueOnce(
+      answer(
+        [
+          { key: '14837428', displayKind: 'company', displayName: 'CONSTRUCT SRL' },
+          { key: 'withheld', displayKind: 'withheld' },
+          { key: 'joint', displayKind: 'joint' },
+          { key: '1234567890123', displayKind: null, displayName: 'SHOULD NOT SHOW' },
+        ],
+        null,
+      ),
+    )
+    const ranking = await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)
+    expect(ranking.buckets.map((bucket) => bucket.key)).toEqual(['14837428', 'withheld', 'joint', 'unnamed-3'])
+    expect(JSON.stringify(ranking)).not.toMatch(/1234567890123|SHOULD NOT SHOW/u)
+  })
+
+  it('says the joint awards’ money once: with a `joint` group, no separate consortium sum', async () => {
+    graphql.query.mockResolvedValueOnce(answer([{ key: 'joint', displayKind: 'joint' }], '500'))
+    expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)).withheld).toBeNull()
+    graphql.query.mockResolvedValueOnce(answer([{ key: '14837428', displayKind: 'company' }], '500'))
+    expect((await readRanking(contract, 'supplier', 25, 'value', null, new AbortController().signal)).withheld).toBe(500)
+  })
+})
+
 describe('D6: a name-bearing direct-purchase answer is kept only under the state it was served under', () => {
   const scope = { grain: 'direct_acquisition', from: '2025-01', to: '2025-12' }
   const ranking = (disclosureKey: string) => ({ r: [{ rankedBy: 'value', valueWithheldAssociationSum: null, buckets: [], meta: { disclosureKey } }] })

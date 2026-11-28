@@ -1,4 +1,4 @@
-import { daSupplierBucketName, isLinkedDaSupplierBucket, isNaturalPersonKey, isShownDaSupplierBucket, unnamedSupplierLabel } from '../../lib/withheld-party'
+import { daSupplierBucketName, isLinkedSupplierBucket, isNaturalPersonKey, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
 import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
@@ -178,12 +178,15 @@ export function rowsOf(query: Query, ranking: Ranking, namer: Namer): { readonly
     // An empty „Restul" or unknown bucket is no row: nothing is left out.
     .filter((bucket) => bucket.kind === 'top' || bucket.count > 0)
     .map((bucket) => {
-      const unnamed = bucket.kind === 'top' && group.axis === 'furnizor' && population.grain === 'direct_acquisition' && !isShownDaSupplierBucket(bucket)
-      const daCompany = bucket.kind === 'top' && group.axis === 'furnizor' && population.grain === 'direct_acquisition' && !unnamed
+      // D6 on both grains (owner, 28 November 2026, for contract awards): a supplier is said as the API serves it on its bucket
+      // alone; one it withholds, and a contract award's reserved groups (`withheld`, `joint`), are plain rows.
+      const supplierGrain = population.grain === 'direct_acquisition' ? 'direct' : 'contract'
+      const supplierRow = bucket.kind === 'top' && group.axis === 'furnizor'
+      const unnamed = supplierRow && !isShownSupplierBucket(supplierGrain, bucket)
+      const daCompany = supplierRow && !unnamed
       // Root, 24 November 2026 (PROC-KR9T): a masked or code-only supplier's pages name a sole trader in full.
-      const unlinked = daCompany && !isLinkedDaSupplierBucket(bucket)
-      // DA-009: a direct-purchase supplier is said as the API serves it on its bucket alone.
-      const label = bucket.kind === 'other' ? t`Restul` : bucket.kind === 'unknown' ? unknownLabel(group.axis) : unnamed ? unnamedSupplierLabel(bucket.key) : daCompany ? daSupplierBucketName(bucket) : keyLabel(group.axis, group.level, bucket.key ?? '', namer)
+      const unlinked = daCompany && !isLinkedSupplierBucket(supplierGrain, bucket)
+      const label = bucket.kind === 'other' ? t`Restul` : bucket.kind === 'unknown' ? unknownLabel(group.axis) : unnamed ? supplierBucketName(supplierGrain, bucket) : daCompany ? daSupplierBucketName(bucket) : keyLabel(group.axis, group.level, bucket.key ?? '', namer)
       const sub = bucket.kind !== 'top' || !bucket.key || unnamed || isNaturalPersonKey(bucket.key) ? null : group.axis === 'cumparator' || group.axis === 'furnizor' ? `CUI ${bucket.key}` : group.axis === 'cpv' ? `CPV ${cpvPrefix(bucket.key, group.level)}` : null
       if (perResident && !bucket.key) {
         // No county, so no residents: the total, said as a total, never beside the rates.

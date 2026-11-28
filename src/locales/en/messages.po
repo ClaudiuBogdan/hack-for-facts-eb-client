@@ -55875,3 +55875,11 @@ msgstr "A value is published for {0} of {awards}."
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "The national list of contract awards is coming soon."
+
+#: src/features/procurement/lib/withheld-party.ts:220
+msgid "Contracte în asociere, neatribuite unei firme"
+msgstr "Joint contracts, not attributed to a firm"
+
+#: src/features/procurement/lib/withheld-party.ts:219
+msgid "Furnizori nenumiți"
+msgstr "Suppliers not named"

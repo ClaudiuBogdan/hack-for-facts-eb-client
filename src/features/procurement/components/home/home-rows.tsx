@@ -8,7 +8,7 @@ import type { CategoryFigure } from '../../lib/home-categories'
 import { countText, dayText, firmsCount, moneyText, percentText, unitCount } from '../../lib/home-format'
 import type { HomeGrain, RankedRow, Ranking, RecentRecord } from '../../lib/home-model'
 import { Bone } from './home-chrome'
-import { isLinkedDaSupplierBucket, isShownDaSupplierBucket, unnamedSupplierLabel } from '../../lib/withheld-party'
+import { isLinkedSupplierBucket, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
 
 /**
  * The front door's rows. A row keeps its name on the left with what it
@@ -64,11 +64,13 @@ export function PartyRows({
   return (
     <ol className={cn(LIST, className)}>
       {rows.map((row, index) => {
-        // D6: a direct-purchase supplier the API withholds — the group, or one — is never named or linked.
-        const withheld = kind === 'supplier' && grain === 'direct' && !isShownDaSupplierBucket({ key: row.key, displayKind: row.displayKind })
-        const label = withheld ? unnamedSupplierLabel(row.key) : row.label
+        // D6, on both grains: a supplier the API withholds — a group, or one — is never named or linked; a contract award's
+        // reserved groups (`withheld`, `joint`) are plain rows said by what they hold (owner, 28 November 2026).
+        const bucket = { key: row.key, displayKind: row.displayKind, displayName: row.displayName }
+        const withheld = kind === 'supplier' && !isShownSupplierBucket(grain, bucket)
+        const label = withheld ? supplierBucketName(grain, bucket) : row.label
         // Root, 24 November 2026 (PROC-KR9T): a masked or code-only supplier is shown, never linked — its pages name a sole trader in full.
-        const unlinked = withheld || (kind === 'supplier' && grain === 'direct' && !isLinkedDaSupplierBucket({ key: row.key, displayKind: row.displayKind, displayName: row.displayName }))
+        const unlinked = kind === 'supplier' && !isLinkedSupplierBucket(grain, bucket)
         const body = (
           <>
             <span className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2">

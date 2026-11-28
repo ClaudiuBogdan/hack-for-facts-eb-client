@@ -406,9 +406,9 @@ describe('ProcurementBuyerPage', () => {
   it('shows CUIs and says why when the names could not be read', () => {
     render(page({}, { choice: 2025, profile: buyerProfile({ partial: true, namesUnread: true, names: new Map(), supplierYears: [] }) }))
     expect(screen.getByText(/firmele apar cu codul fiscal/)).toBeInTheDocument()
-    // A contract firm the spine could not name shows its code; a direct-purchase firm keeps its bucket's gated name (DA-009).
+    // No supplier is named by the spine: a contract firm and a direct-purchase firm both keep their bucket's gated name (DA-009).
     const who = within(document.getElementById('de-la-cine')!)
-    expect(who.getAllByText('16634489').length).toBeGreaterThan(0)
+    expect(who.getAllByText('Construct & Acting SRL').length).toBeGreaterThan(0)
     expect(who.getAllByText('Upper Level SRL').length).toBeGreaterThan(0)
   })
 
@@ -419,7 +419,7 @@ describe('ProcurementBuyerPage', () => {
       names: new Map([['30153499', 'SPINE NAME SRL']]),
       daNames: new Map([['30153499', 'YEARS NAME SRL']]),
       directSuppliers: { rankedBy: 'value', rows: base.directSuppliers!.rows.map((row) => (row.cui === '30153499' ? { ...row, displayName: null } : row)) },
-      awardSuppliers: { rankedBy: 'count', rows: [{ cui: '30153499', count: 2, value: 12_220_000, share: 0.167 }] },
+      awardSuppliers: { rankedBy: 'count', rows: [{ cui: '30153499', count: 2, value: 12_220_000, share: 0.167, displayKind: 'company', displayName: 'CONTRACT BUCKET SRL' }] },
       supplierYears: [{ ...years, cui: '30153499' }, ...base.supplierYears.slice(1)],
     })
     render(page({}, { choice: 2025, profile }))
@@ -430,9 +430,32 @@ describe('ProcurementBuyerPage', () => {
     expect(text(direct)).toContain('CUI 30153499 (denumire indisponibilă în registrul firmelor)')
     expect(text(direct)).not.toContain('SPINE NAME')
     expect(text(direct)).not.toContain('YEARS NAME')
-    // The contract row keeps the spine's name; the years' seller keeps its own ranking's.
-    expect(lists.some((list) => text(list).includes('SPINE NAME SRL'))).toBe(true)
+    // The contract row keeps its own bucket's name, never the spine's (owner, 28 November 2026); the years' seller keeps its own ranking's.
+    expect(lists.some((list) => text(list).includes('CONTRACT BUCKET SRL'))).toBe(true)
+    expect(document.getElementById('de-la-cine')!.textContent).not.toContain('SPINE NAME')
     expect(screen.getAllByText(/YEARS NAME/iu).length).toBeGreaterThan(0)
+  })
+
+  it('shows the contract awards’ reserved groups as plain rows, never linked (owner, 28 November 2026)', () => {
+    const base = buyerProfile()
+    const profile = buyerProfile({
+      awardSuppliers: {
+        rankedBy: 'count',
+        rows: [
+          ...base.awardSuppliers.rows,
+          { cui: 'joint', count: 1, value: 2_000_000, share: 0.05, displayKind: 'joint', displayName: null },
+          { cui: '30111222', count: 1, value: 1_000_000, share: 0.03, displayKind: 'person_masked', displayName: 'Ion P*** PFA' },
+        ],
+      },
+    })
+    render(page({}, { choice: 2025, profile }))
+    const who = document.getElementById('de-la-cine')!
+    expect(who.textContent).toContain('Furnizori nenumiți')
+    expect(who.textContent).toContain('Contracte în asociere, neatribuite unei firme')
+    expect(who.textContent).toContain('Ion P*** PFA (CUI 30111222)')
+    const hrefs = [...who.querySelectorAll('a')].map((link) => link.getAttribute('href') ?? '')
+    expect(hrefs.some((href) => /\/procurement\/suppliers\/(withheld|joint|30111222)/u.test(href))).toBe(false)
+    expect(hrefs.some((href) => href.startsWith('/procurement/suppliers/16634489'))).toBe(true)
   })
 
   it('links a year-by-year seller to its page only when it was served as a company (root, 24 November 2026; PROC-KR9T)', () => {

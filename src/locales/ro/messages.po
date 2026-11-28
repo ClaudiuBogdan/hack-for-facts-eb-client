@@ -55880,3 +55880,11 @@ msgstr "cheltuieli raportate de Ministerul Finanțelor pentru planul SAFE"
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "Lista națională a contractelor atribuite vine în curând."
+
+#: src/features/procurement/lib/withheld-party.ts:220
+msgid "Contracte în asociere, neatribuite unei firme"
+msgstr "Contracte în asociere, neatribuite unei firme"
+
+#: src/features/procurement/lib/withheld-party.ts:219
+msgid "Furnizori nenumiți"
+msgstr "Furnizori nenumiți"
