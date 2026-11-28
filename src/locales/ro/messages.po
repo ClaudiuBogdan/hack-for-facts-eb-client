@@ -56291,3 +56291,11 @@ msgstr "Nu există zone cu rezultate pentru selecția curentă."
 
 msgid "Zona selectată nu are rezultate pentru acest scrutin."
 msgstr "Zona selectată nu are rezultate pentru acest scrutin."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană."
+msgstr "BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană."
+
+#: src/features/elections/catalog/contest-figures.ts
+msgid "Mandatele pentru Parlamentul European se repartizează la nivel național."
+msgstr "Mandatele pentru Parlamentul European se repartizează la nivel național."

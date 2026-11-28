@@ -300,6 +300,9 @@ function Mandates({ result }: { readonly result: ElectionResult }) {
   if (phases.length === 0) return null
   return (
     <div className="mt-6 space-y-3">
+      {result.tallies.some((row) => row.measure === 'mandates' && row.issues.includes('EUROPEAN_SEAT_EFFECTIVE_2020')) ? (
+        <p className="text-sm text-muted-foreground"><Trans>BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană.</Trans></p>
+      ) : null}
       {phases.map((group) => {
         const phase = allocationPhaseLabel(i18n, group.phase)
         return (

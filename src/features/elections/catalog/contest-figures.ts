@@ -87,7 +87,10 @@ export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status'
   // The API computes the race only where every vote tally counts the same voters and none is suspect.
   if (!isReferendumBallot(contest.office) && result.race === null && votesOf(result).length > 0)
     notes.push(i18n._(msg`Diferența dintre primii doi nu e calculată: voturile locului nu numără aceiași votanți sau au un defect cunoscut.`))
-  if (!isReferendumBallot(contest.office) && !result.tallies.some((tally) => tally.measure === 'mandates')) notes.push(i18n._(msg`Mandatele nu sunt în date.`))
+  if (!isReferendumBallot(contest.office) && !result.tallies.some((tally) => tally.measure === 'mandates')) {
+    const localEuropeanResult = contest.office === 'european_parliament' && result.place !== undefined && result.place.placeType !== 'national'
+    notes.push(localEuropeanResult ? i18n._(msg`Mandatele pentru Parlamentul European se repartizează la nivel național.`) : i18n._(msg`Mandatele nu sunt în date.`))
+  }
   if (result.coverage.some((cell) => cell.state === 'links_missing' || cell.state === 'links_wrong'))
     notes.push(i18n._(msg`La unele măsuri, legăturile dintre secții și locuri lipsesc sau sunt greșite.`))
   // The coverage cells' codes too: they are the API's only explanation for a measure the data lacks.

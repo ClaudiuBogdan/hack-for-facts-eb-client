@@ -106,6 +106,20 @@ describe('a contest’s page', () => {
     expect(list).toHaveTextContent('Semnalări în date: NO_ALLOCATION_EVIDENCE, OFFICIAL_TOTAL_DIFFERS, POSTAL_VOTED_ENVELOPES.')
   })
 
+  it.each([true, false])('explains the deferred European seat only for the flagged final award (%s)', (deferred) => {
+    const award = votes('PARTIDUL SOCIAL DEMOCRAT', '9', null, { measure: 'mandates', allocationPhase: 'final', issues: deferred ? ['EUROPEAN_SEAT_EFFECTIVE_2020'] : [] })
+    renderContest({ initialContest: contest({ office: 'european_parliament' }), initialResult: result({ tallies: [award] }), initialEvent: EVENT })
+    expect(screen.queryByText(/Victor Negrescu/u) !== null).toBe(deferred)
+    expect(screen.getByText('PARTIDUL SOCIAL DEMOCRAT').closest('li')).toHaveTextContent('9')
+  })
+
+  it('explains where European Parliament seats are allocated on a local result', async () => {
+    renderContest({ initialContest: contest({ office: 'european_parliament' }), initialResult: result({ place: CONTEST.jurisdiction }), initialEvent: EVENT })
+    fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
+    expect(await screen.findByText('Mandatele pentru Parlamentul European se repartizează la nivel național.')).toBeInTheDocument()
+    expect(screen.queryByText(/Victor Negrescu/u)).not.toBeInTheDocument()
+  })
+
   it('shows the polling interval, invalidation and unclassified participant difference', () => {
     const eventKey = 'ro:referendum:2018'
     const occurrenceKey = eventKey + ':2018-10-06'
