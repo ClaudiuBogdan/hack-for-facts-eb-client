@@ -4,8 +4,7 @@ import type { ReactNode } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { HUB_BESIDE_TITLE_CLASS, HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
-import { cn } from '@/lib/utils'
+import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import type { ProcurementHomeMoney, ProcurementHomeSellers } from '@/schemas/procurement-home'
 import type { HomeCategoriesRead } from '../../api/procurement-home-api'
 import type { NationalRead } from '../../lib/home-model'
@@ -38,13 +37,11 @@ interface ReadState<T> {
 
 export function HomeWhatBand({
   year,
-  index,
   categories,
   money,
   onMoney,
 }: {
   readonly year: number
-  readonly index: string
   readonly categories: ReadState<HomeCategoriesRead>
   readonly money: ProcurementHomeMoney
   readonly onMoney: (money: ProcurementHomeMoney) => void
@@ -59,7 +56,6 @@ export function HomeWhatBand({
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="procurement-home-what-title"
-            index={index}
             title={
               <Trans>
                 Pe ce se duc
@@ -70,7 +66,7 @@ export function HomeWhatBand({
             lede={categories.data ? withMark(whatLede(categories.data, year, i18n)) : categories.isError ? null : MONEY_LEDE_PENDING}
           />
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
           <div className="sm:w-fit">
             <IndicatorToggle
               label={t`Banii din`}
@@ -128,7 +124,6 @@ export function HomeSellersBand({
   year,
   read,
   national,
-  index,
   roadsConsortium,
   sellers,
   onSellers,
@@ -138,7 +133,6 @@ export function HomeSellersBand({
   readonly read: NationalRead | undefined
   /** The national read failed: the direct sellers come from it. */
   readonly national: NationalState
-  readonly index: string
   readonly roadsConsortium: HomeCategoriesRead['roadsConsortium']
   readonly sellers: ProcurementHomeSellers
   readonly onSellers: (sellers: ProcurementHomeSellers) => void
@@ -149,7 +143,6 @@ export function HomeSellersBand({
         <div className="lg:col-span-5">
           <HubSectionHead
             titleId="procurement-home-sellers-title"
-            index={index}
             title={
               <Trans>
                 Firmele care
@@ -160,7 +153,7 @@ export function HomeSellersBand({
             lede={read ? withMark(consortiumLede(read, roadsConsortium)) : national.isError ? null : MONEY_LEDE_PENDING}
           />
         </div>
-        <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
+        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
           <div className="sm:w-fit">
             <IndicatorToggle
               label={t`Arată`}

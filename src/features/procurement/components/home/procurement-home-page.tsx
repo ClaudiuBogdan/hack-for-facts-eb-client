@@ -3,13 +3,13 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { Building2, FileText, Gavel, History, MapPin, ShoppingCart } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
-import { HUB_SHORTCUT_LINK_CLASS, HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
+import { HUB_SHORTCUT_LINK_CLASS, HubLoadError, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { cn } from '@/lib/utils'
@@ -28,7 +28,7 @@ import {
 import { countText } from '../../lib/home-format'
 import type { NationalRead } from '../../lib/home-model'
 import { directPurchasesNote, frameworksNote } from '../../lib/home-text'
-import { sectionIndex, type HomeSection } from '../../lib/home-links'
+import type { HomeSection } from '../../lib/home-links'
 import {
   Bone,
   HomeSectionNav,
@@ -104,12 +104,12 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
 
   // The map first (design.md §12.5).
   const sections: readonly HomeSection[] = [
-    { id: 'judete', label: t`Pe județe` },
-    { id: 'ce', label: t`Ce se cumpără` },
-    { id: 'cine-vinde', label: t`Cine vinde` },
-    { id: 'in-timp', label: t`În timp` },
-    { id: 'cum', label: t`Cum se cumpără` },
-    { id: 'recente', label: t`Cele mai noi` },
+    { id: 'judete', label: t`Pe județe`, icon: MapPin },
+    { id: 'ce', label: t`Ce se cumpără`, icon: ShoppingCart },
+    { id: 'cine-vinde', label: t`Cine vinde`, icon: Building2 },
+    { id: 'in-timp', label: t`În timp`, icon: History },
+    { id: 'cum', label: t`Cum se cumpără`, icon: Gavel },
+    { id: 'recente', label: t`Cele mai noi`, icon: FileText },
   ]
   const retry = (query: { readonly refetch: () => unknown }) => () => void query.refetch()
   const nationalState: NationalState = { isError: national.isError, retry: retry(national) }
@@ -121,7 +121,8 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
       : undefined
 
   return (
-    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
+    // `ss03` is Inter's round commas and quotes, as on the landing and the national budget page.
+    <div ref={rootRef} className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <RevealStyles />
       <SmearFilters />
 
@@ -132,27 +133,25 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
           {/* The source closes the hero: under the buyers on a phone; from a wide screen, at the hero's foot, just above its bottom rule, however tall the buyers panel is. */}
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
             <div className="min-w-0 lg:col-span-7">
-              <MonoLabel className="text-muted-foreground">
-                <Trans>Achiziții publice / SEAP</Trans>
-              </MonoLabel>
+              <HubWayHome here={t`Achiziții publice`} />
               {/* Two lines at every width, each fitting its line on a phone. */}
-              <h1 className="mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.92] tracking-tighter text-foreground sm:text-6xl lg:text-7xl">
+              <h1 className="mt-5 text-[clamp(2.2rem,8vw+0.6rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
                 <Trans>
                   Ce cumpără statul
                   <br />
                   și de la cine
                 </Trans>
               </h1>
-              <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              <p className="mt-5 max-w-[46ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
                 <Trans>Fiecare contract și fiecare achiziție directă a instituțiilor publice, cu firma care a câștigat și suma atribuită.</Trans>
               </p>
               <div className="mt-6 sm:mt-7">
                 <ProcurementHomeSearchField autoFocus />
               </div>
               <nav aria-label={t`Scurtături`} className="mt-4">
-                <MonoLabel className="block text-muted-foreground/70 sm:inline sm:align-middle">
+                <span className="block text-sm text-muted-foreground sm:inline sm:align-middle">
                   <Trans>Sau mergi direct la</Trans>
-                </MonoLabel>
+                </span>
                 <span className="flex flex-wrap gap-x-4 sm:ml-4 sm:inline-flex sm:gap-y-1.5 sm:align-middle">
                   <Link to="/procurement/analytics" search={{ tip: 'contracte', dupa: 'inregistrari' }} className={HUB_SHORTCUT_LINK_CLASS}>
                     <Trans>Toate contractele</Trans>
@@ -186,7 +185,7 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
       <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
         <RuledFrame>
           {read ? (
-            <HubFiguresBand facts={homeFacts(read)} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+            <HubFiguresBand facts={homeFacts(read)} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow="down" />
           ) : national.isError ? (
             <div className="py-8">
               <HubLoadError onRetry={nationalState.retry} />
@@ -200,14 +199,12 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
         read={read}
         year={year}
         national={nationalState}
-        index={sectionIndex(sections, 'judete')}
         indicator={pick.indicator}
         onIndicator={(value) => choose('indicator', value)}
       />
       {/* The categories are a read of their own: they stand whatever the national read does. */}
       <HomeWhatBand
         year={year}
-        index={sectionIndex(sections, 'ce')}
         categories={{ data: categories.data, isError: categories.isError, retry: retry(categories) }}
         money={pick.bani}
         onMoney={(value) => choose('bani', value)}
@@ -216,18 +213,16 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
         year={year}
         read={read}
         national={nationalState}
-        index={sectionIndex(sections, 'cine-vinde')}
         roadsConsortium={categories.data?.roadsConsortium ?? null}
         sellers={pick.firme}
         onSellers={(value) => choose('firme', value)}
       />
       {/* The bands that read the national picture stand without it too: their heads, and their figures' shapes until they land. */}
-      <HomeYearsBand read={read} national={nationalState} index={sectionIndex(sections, 'in-timp')} />
-      <HomeHowBand read={read} year={year} national={nationalState} index={sectionIndex(sections, 'cum')} />
+      <HomeYearsBand read={read} national={nationalState} />
+      <HomeHowBand read={read} year={year} national={nationalState} />
       <HomeRecentBand
         month={read ? recentMonth : undefined}
         national={nationalState}
-        index={sectionIndex(sections, 'recente')}
         recent={{ data: recent.data, isError: recent.isError, retry: retry(recent) }}
         kind={pick.recente}
         onKind={(value) => choose('recente', value)}
@@ -276,11 +271,11 @@ function HeroBuyers({
       <Trans>După numărul de achiziții directe.</Trans>
     )
   return (
-    <section ref={panelRef} className="border bg-card/80 p-5 backdrop-blur-[2px] sm:p-6" aria-labelledby="procurement-home-buyers-title">
+    <section ref={panelRef} className="border bg-background p-5 shadow-sm sm:p-6" aria-labelledby="procurement-home-buyers-title">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <MonoLabel id="procurement-home-buyers-title" className="text-primary">
+        <h2 id="procurement-home-buyers-title" className="text-sm font-semibold text-foreground">
           <Trans>Cine cumpără cel mai mult, {year}</Trans>
-        </MonoLabel>
+        </h2>
         <IndicatorToggle
           label={t`Clasamentul după`}
           options={[
@@ -348,10 +343,10 @@ function HomeFiguresPending({ year }: { readonly year: number }) {
             )}
           >
             <span className="order-2 mt-2.5 flex flex-1 flex-col">
-              <MonoLabel className="block leading-relaxed text-foreground">{term}</MonoLabel>
-              <MonoLabel className="mt-auto block pt-3 leading-relaxed">
+              <span className="block text-sm font-medium leading-snug text-foreground">{term}</span>
+              <span className="mt-auto block pt-3 text-xs leading-relaxed">
                 <TextPending lines={1} narrow={2} />
-              </MonoLabel>
+              </span>
             </span>
             <span className="order-1 block text-2xl sm:text-4xl" aria-hidden="true">
               <Bone className="w-24 sm:w-32" />

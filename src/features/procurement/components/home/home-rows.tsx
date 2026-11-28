@@ -76,9 +76,9 @@ export function PartyRows({
               <span className="min-w-0">
                 <span className="block truncate text-sm text-foreground">{label}</span>
                 <Bar fraction={fractionOf(measure(row), top)} />
-                <MonoLabel className="mt-1 block truncate tabular-nums text-muted-foreground">
+                <span className="mt-1 block truncate text-xs tabular-nums text-muted-foreground">
                   {ranking.rankedBy === 'value' ? unitCount(grain, row.count) : row.share !== null ? percentText(row.share) : ''}
-                </MonoLabel>
+                </span>
               </span>
             </span>
             <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">
@@ -137,9 +137,9 @@ export function PendingRows({
                   <Bone className={index % 2 === 0 ? 'w-4/5' : 'w-3/5'} />
                 </span>
                 <span className="mt-1 block h-1 bg-muted" />
-                <MonoLabel className="mt-1 block">
+                <span className="mt-1 block text-xs">
                   <Bone className="w-32" />
-                </MonoLabel>
+                </span>
               </span>
             </span>
           ) : shape === 'category' ? (
@@ -148,9 +148,9 @@ export function PendingRows({
                 <Bone className={index % 2 === 0 ? 'w-3/4' : 'w-1/2'} />
               </span>
               <span className="mt-1 block h-1 bg-muted" />
-              <MonoLabel className="mt-1 block">
+              <span className="mt-1 block text-xs">
                 <Bone className="w-36" />
-              </MonoLabel>
+              </span>
             </span>
           ) : (
             <span className="min-w-0">
@@ -170,9 +170,9 @@ export function PendingRows({
           <span className="text-right text-sm">
             <Bone className="w-20" />
             {shape === 'record' ? (
-              <MonoLabel className="block">
+              <span className="block text-xs">
                 <Bone className="w-14" />
-              </MonoLabel>
+              </span>
             ) : null}
           </span>
         </li>
@@ -196,10 +196,10 @@ export function CategoryRows({ rows, grain, className }: { readonly rows: readon
           <span className="min-w-0">
             <span className="block text-sm leading-snug text-foreground">{i18n._(row.category.label)}</span>
             <Bar fraction={fractionOf(row.value, top)} />
-            <MonoLabel className="mt-1 block tabular-nums text-muted-foreground">
+            <span className="mt-1 block text-xs tabular-nums text-muted-foreground">
               {row.share !== null ? `${percentText(row.share)} · ` : ''}
               {unitCount(grain, row.count)}
-            </MonoLabel>
+            </span>
           </span>
           {/* No published money is unknown, never 0 lei. */}
           <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-foreground">{row.value !== null ? moneyText(row.value) : '—'}</span>
@@ -266,9 +266,9 @@ export function RecordRows({
               </span>
               <span className="text-right">
                 <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{moneyText(record.value)}</span>
-                <MonoLabel className="block whitespace-nowrap text-muted-foreground">
+                <span className="block whitespace-nowrap text-xs text-muted-foreground">
                   {record.winners.length > 1 ? firmsCount(record.winners.length) : record.date ? dayText(record.date) : ''}
-                </MonoLabel>
+                </span>
               </span>
             </RecordLink>
           </li>

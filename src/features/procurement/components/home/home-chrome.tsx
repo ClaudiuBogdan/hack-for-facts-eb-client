@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { monthText } from '../../lib/home-format'
@@ -20,9 +19,9 @@ export function ProvisionalMark({ className }: { readonly className?: string }) 
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" className={cn('inline-flex cursor-help align-middle', className)}>
-          <MonoLabel className="rounded-[2px] border border-amber-700/40 px-1 py-px text-amber-800 dark:border-amber-300/40 dark:text-amber-300">
+          <span className="rounded-[2px] border border-amber-700/40 px-1 py-px text-xs leading-none text-amber-800 dark:border-amber-300/40 dark:text-amber-300">
             <Trans>provizoriu</Trans>
-          </MonoLabel>
+          </span>
           <span className="sr-only">{t`: de ce`}</span>
         </button>
       </PopoverTrigger>
