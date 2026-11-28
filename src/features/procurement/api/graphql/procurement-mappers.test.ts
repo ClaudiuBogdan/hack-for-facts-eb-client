@@ -90,7 +90,7 @@ describe('unified procurement mapper honesty', () => {
     expect(addDecimalStrings(null, '5.00')).toBeNull()
   })
 
-  it('adds resolved names to authority and supplier ranking rows', () => {
+  it('adds resolved names to authority ranking rows; a supplier row takes its bucket’s own name alone (owner, 28 November 2026)', () => {
     const input = aggregates('10.00', '5.00')
     const bucket = {
       key: '123',
@@ -102,7 +102,7 @@ describe('unified procurement mapper honesty', () => {
       shareOfScope: '0.5000',
     }
     input.authorities[1]!.buckets = [bucket]
-    input.suppliers[1]!.buckets = [bucket]
+    input.suppliers[1]!.buckets = [{ ...bucket, displayKind: 'company', displayName: 'Bucket Supplier SRL' } as typeof bucket]
 
     const { analysisByGrain } = slice(
       input,
@@ -118,7 +118,7 @@ describe('unified procurement mapper honesty', () => {
       displayName: null,
     })
     expect(analysisByGrain.contract.topSuppliers[0]?.supplier?.name).toBe(
-      'Private Supplier',
+      'Bucket Supplier SRL',
     )
   })
 

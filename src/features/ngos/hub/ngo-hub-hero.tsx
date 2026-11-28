@@ -6,7 +6,7 @@ import { Trans } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
-import { HUB_SHORTCUT_LINK_CLASS } from '@/features/statistics/components/hub/hub-chrome'
+import { HUB_SHORTCUT_LINK_CLASS, HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import { LEADER_ROW_CLASS } from './ngo-hub-sections'
 import { REGISTRY_STATUS_VALUE, registrySearch } from './registry-figures'
@@ -39,10 +39,8 @@ export function NgoHubHero({
         <CornerTicks />
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 lg:col-span-7">
-            <MonoLabel className="text-muted-foreground">
-              <Trans>ONG-uri / România</Trans>
-            </MonoLabel>
-            <h1 className="mt-5 text-[clamp(2.35rem,8.4vw+0.75rem,2.75rem)] font-extrabold leading-[0.92] tracking-tighter text-foreground sm:text-6xl lg:text-7xl">
+            <HubWayHome here={t`ONG-uri`} />
+            <h1 className="mt-5 text-[clamp(2.35rem,8.4vw+0.75rem,2.75rem)] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em] sm:text-6xl lg:text-7xl">
               {/* The space keeps the heading's text „ONG-urile din România" for search engines and screen readers. */}
               <Trans>
                 ONG-urile{' '}
@@ -51,16 +49,16 @@ export function NgoHubHero({
               </Trans>
             </h1>
             {/* A width in rem, not ch: `ch` is the font's own, so the fallback's narrower box broke the lede a line longer until Inter arrived. */}
-            <p className="mt-5 max-w-[37.5rem] text-lg leading-relaxed text-muted-foreground sm:text-xl">
+            <p className="mt-5 max-w-[37.5rem] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
               <Trans>Asociațiile și fundațiile din registrul Ministerului Justiției, și banii sectorului non-profit din situațiile financiare.</Trans>
             </p>
             {registry ? (
               <>
                 <div className="mt-6 sm:mt-7">{search}</div>
                 <nav aria-label={t`Scurtături`} className="mt-4">
-                  <MonoLabel className="block text-muted-foreground/70 sm:inline sm:align-middle">
+                  <span className="block text-sm text-muted-foreground sm:inline sm:align-middle">
                     <Trans>Sau mergi direct la</Trans>
-                  </MonoLabel>
+                  </span>
                   <span className="flex flex-wrap gap-x-4 sm:ml-4 sm:inline-flex sm:gap-y-1.5 sm:align-middle">
                     <Link to="/ngos/registry" search={registrySearch()} className={HUB_SHORTCUT_LINK_CLASS}>
                       <Trans>Tot registrul</Trans>
@@ -93,10 +91,10 @@ export function NgoHubHero({
 /** The year's largest NGOs in their card: the title, the rows, then what follows them. */
 export function NgoLeadersFrame({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }) {
   return (
-    <section className="border bg-card/80 p-5 backdrop-blur-[2px] sm:p-6" aria-labelledby="ngo-hub-leaders-title">
-      <MonoLabel id="ngo-hub-leaders-title" className="text-primary">
+    <section className="border bg-background p-5 shadow-sm sm:p-6" aria-labelledby="ngo-hub-leaders-title">
+      <h2 id="ngo-hub-leaders-title" className="text-sm font-semibold text-foreground">
         {title}
-      </MonoLabel>
+      </h2>
       {children}
     </section>
   )
@@ -148,9 +146,9 @@ export function NgoLeaderRowsPending({ rows, className }: { readonly rows: numbe
             </span>
             {/* The revenue bar's track, its length not known yet. */}
             <span className="mt-1 block h-1 bg-muted" />
-            <MonoLabel className="mt-1 block">
+            <span className="mt-1 block text-xs">
               <PendingBar className="w-1/3" />
-            </MonoLabel>
+            </span>
           </span>
           <span className="text-right">
             <span className="block text-sm font-semibold">

@@ -1,22 +1,24 @@
-import { daSupplierBucketName, isLinkedDaSupplierBucket, isNaturalPersonKey, isShownDaSupplierBucket, unnamedSupplierLabel } from '../../lib/withheld-party'
+import { daSupplierBucketName, isLinkedSupplierBucket, isNaturalPersonKey, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
 import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import { monthText } from '../../lib/home-format'
-import { clippedBucket, cpvLevelOf, cpvPrefix, POPULATIONS, recordsViewSearch, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
+import { clippedBucket, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
 import type { Ranking } from '../../api/procurement-analytics-api'
-import { QUESTIONS } from '../../lib/analytics-questions'
+import { QUESTIONS, questionServed } from '../../lib/analytics-questions'
 import { COUNTY_POPULATION, type Answer } from '../../hooks/use-procurement-analytics'
 import {
   beforeComparableNote,
   changeText,
   countText,
   degradedNote,
+  firmPlaceWithheldText,
   keyLabel,
   kindSplitNote,
   moneyText,
   percentText,
   recordsCount,
+  refusedForContractsText,
   residentsText,
   unknownLabel,
   type Namer,
@@ -27,6 +29,14 @@ import {
  * link to share, the caveats, the ranked rows and where each opens, a
  * bucket's label. The components draw them.
  */
+
+/** Why the address's keys the population's API refuses were dropped, once; null when none was. */
+function refusedReasonOf(tip: Query['tip'], unread: readonly { readonly param: string }[]): string | null {
+  const refused = REFUSED_FILTERS[tip].filter((key) => filterParams(key).some((param) => unread.some((item) => item.param === param)))
+  if (refused.length === 0) return null
+  const parts = [refused.some((key) => key !== 'loc_firma') ? refusedForContractsText() : null, refused.includes('loc_firma') ? firmPlaceWithheldText() : null]
+  return parts.filter(Boolean).join(' ')
+}
 
 // ──────────────────────────────────────────────────────────── figures ──
 
@@ -129,7 +139,7 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const unread = unreadParams(search)
   const population = POPULATIONS[query.tip]
   // A question's warning belongs to its own address, never to a default an unread address fell back to.
-  const question = unread.length === 0 ? QUESTIONS.find((item) => JSON.stringify(searchOf(item.query)) === JSON.stringify(searchOf(query))) : undefined
+  const question = unread.length === 0 ? QUESTIONS.find((item) => questionServed(item) && JSON.stringify(searchOf(item.query)) === JSON.stringify(searchOf(query))) : undefined
   const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []
@@ -141,7 +151,13 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
     // D6 (root): a direct-purchase question names a refused party filter, never echoes its code.
     unread:
       unread.length > 0
-        ? t`Din adresă n-am putut folosi: ${unread.map((item) => (query.tip === 'directe' && (item.param === 'furnizor' || item.param === 'cumparator') ? item.param : `${item.param}=${item.value}`)).join(', ')}. Răspunsul de mai jos nu ține seama de ele.`
+        ? [
+            t`Din adresă n-am putut folosi: ${unread.map((item) => (query.tip === 'directe' && (item.param === 'furnizor' || item.param === 'cumparator') ? item.param : `${item.param}=${item.value}`)).join(', ')}. Răspunsul de mai jos nu ține seama de ele.`,
+            // A key the API refuses for this population now says why (PROC-002, PROC-003).
+            refusedReasonOf(query.tip, unread),
+          ]
+            .filter(Boolean)
+            .join(' ')
         : null,
     warnings,
     trap: question?.trap ? i18n._(question.trap) : null,
@@ -178,12 +194,15 @@ export function rowsOf(query: Query, ranking: Ranking, namer: Namer): { readonly
     // An empty „Restul" or unknown bucket is no row: nothing is left out.
     .filter((bucket) => bucket.kind === 'top' || bucket.count > 0)
     .map((bucket) => {
-      const unnamed = bucket.kind === 'top' && group.axis === 'furnizor' && population.grain === 'direct_acquisition' && !isShownDaSupplierBucket(bucket)
-      const daCompany = bucket.kind === 'top' && group.axis === 'furnizor' && population.grain === 'direct_acquisition' && !unnamed
+      // D6 on both grains (owner, 28 November 2026, for contract awards): a supplier is said as the API serves it on its bucket
+      // alone; one it withholds, and a contract award's reserved groups (`withheld`, `joint`), are plain rows.
+      const supplierGrain = population.grain === 'direct_acquisition' ? 'direct' : 'contract'
+      const supplierRow = bucket.kind === 'top' && group.axis === 'furnizor'
+      const unnamed = supplierRow && !isShownSupplierBucket(supplierGrain, bucket)
+      const daCompany = supplierRow && !unnamed
       // Root, 24 November 2026 (PROC-KR9T): a masked or code-only supplier's pages name a sole trader in full.
-      const unlinked = daCompany && !isLinkedDaSupplierBucket(bucket)
-      // DA-009: a direct-purchase supplier is said as the API serves it on its bucket alone.
-      const label = bucket.kind === 'other' ? t`Restul` : bucket.kind === 'unknown' ? unknownLabel(group.axis) : unnamed ? unnamedSupplierLabel(bucket.key) : daCompany ? daSupplierBucketName(bucket) : keyLabel(group.axis, group.level, bucket.key ?? '', namer)
+      const unlinked = daCompany && !isLinkedSupplierBucket(supplierGrain, bucket)
+      const label = bucket.kind === 'other' ? t`Restul` : bucket.kind === 'unknown' ? unknownLabel(group.axis) : unnamed ? supplierBucketName(supplierGrain, bucket) : daCompany ? daSupplierBucketName(bucket) : keyLabel(group.axis, group.level, bucket.key ?? '', namer)
       const sub = bucket.kind !== 'top' || !bucket.key || unnamed || isNaturalPersonKey(bucket.key) ? null : group.axis === 'cumparator' || group.axis === 'furnizor' ? `CUI ${bucket.key}` : group.axis === 'cpv' ? `CPV ${cpvPrefix(bucket.key, group.level)}` : null
       if (perResident && !bucket.key) {
         // No county, so no residents: the total, said as a total, never beside the rates.

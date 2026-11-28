@@ -14,6 +14,7 @@ import {
   supplierRecordsSearch,
 } from './home-links'
 import { recentPeriod, yearPeriod } from './profile-period.fixture'
+import { whileServed } from './analytics-served.fixture'
 
 describe('procurementHrefOf', () => {
   it('opens an institution’s buyer page and a company’s supplier page', () => {
@@ -91,7 +92,8 @@ describe('the analytics answers the front door opens', () => {
     expect(read(awards)).toEqual({ tip: 'contracte', perioada: '2025', dupa: 'inregistrari' })
     expect(read(frameworks)).toEqual({ tip: 'acorduri', perioada: '2025', dupa: 'inregistrari' })
     expect(rankings).toEqual({})
-    expect(read(countyRecordsSearch('contracte', 'CJ', 2025))).toEqual({ tip: 'contracte', judet: 'CJ', perioada: '2025', dupa: 'inregistrari' })
+    // A county on the contract tab once the API serves it again (PROC-003); the home offers no such link meanwhile.
+    whileServed(['loc'], () => expect(read(countyRecordsSearch('contracte', 'CJ', 2025))).toEqual({ tip: 'contracte', judet: 'CJ', perioada: '2025', dupa: 'inregistrari' }))
     expect(read(countyRecordsSearch('lei', 'CJ', 2025))).toEqual({ judet: 'CJ', perioada: '2025', dupa: 'inregistrari' })
   })
 })

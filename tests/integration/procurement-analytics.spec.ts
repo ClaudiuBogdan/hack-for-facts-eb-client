@@ -6,26 +6,33 @@
  * The page's controls write the address: a question is a link.
  */
 
-import { test, expect } from '../utils/integration-base'
+import { test, expect } from '../utils/ssr-api/test'
 import { waitForPageReady } from '../utils/test-helpers'
 import { LEGACY_PROCUREMENT_OFF, legacyProcurementOff } from '../utils/legacy-procurement'
 import type { Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
 
 /**
- * Every GraphQL read the page's browser makes, answered from fixtures (TEST-001: no integration test reads the live API).
- * Recorded on 25 November 2026 from the dev API through the app's own queries, one fixture per read and its variables;
- * the list says which: `tests/fixtures/procurement-analytics-flow/browser-reads.json`.
+ * TEST-001: every GraphQL read the page makes, the server render's and the browser's, is answered from
+ * tests/fixtures/ssr-api (recorded from the dev API with SSR_API_MODE=record, one snapshot, so the browser asks
+ * with the build the server read), and an unrecorded read fails the test.
  */
-const BROWSER_READS = JSON.parse(readFileSync(new URL('../fixtures/procurement-analytics-flow/browser-reads.json', import.meta.url), 'utf8')) as readonly {
-  readonly operation: string
-  readonly variables: Readonly<Record<string, unknown>>
-  readonly fixture: string
-}[]
 
-test.beforeEach(async ({ mockApi }) => {
-  for (const read of BROWSER_READS) await mockApi.mockGraphQL(read.operation, read.fixture, { variables: read.variables })
+/**
+ * The GraphQL reads each page has in flight. A test that ends on a change of question waits for them
+ * (`graphqlSettled`): `networkidle` was reached at load and does not wait for later reads, so the page would
+ * close with the new question's reads unanswered, and a recording would never hold them (TEST-001).
+ */
+const inFlight = new WeakMap<Page, Set<unknown>>()
+test.beforeEach(async ({ page }) => {
+  const reads = new Set<unknown>()
+  inFlight.set(page, reads)
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/graphql')) reads.add(request)
+  })
+  page.on('requestfinished', (request) => reads.delete(request))
+  page.on('requestfailed', (request) => reads.delete(request))
 })
+const graphqlSettled = (page: Page) => expect.poll(() => inFlight.get(page)?.size ?? 0, { timeout: 30_000 }).toBe(0)
 
 const ROUTE = '/procurement/analytics'
 
@@ -49,9 +56,16 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await waitForPageReady(page)
 
     await expect.poll(() => pathname(page)).toBe(ROUTE)
-    expect(params(page)).toEqual({ tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital' })
-    // The title's words are said in the headline.
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('spital')
+    // The list stays a list; with the title unread it is no longer the title's own default, so the address says it.
+    expect(params(page)).toEqual({ tip: 'contracte', perioada: LAST_YEAR, titlu: 'spital', dupa: 'inregistrari' })
+    // The contract grain refuses title words for now (PROC-003): the page says it could not use them, and why, rather than
+    // answer a wider question under them.
+    // The notes marker turns amber with its count; its popover holds the note.
+    await page.getByRole('button', { name: /atenționări$/u }).first().click()
+    const notes = page.getByRole('dialog')
+    await expect(notes.getByText(/Din adresă n-am putut folosi: titlu=spital/u)).toBeVisible()
+    await expect(notes.getByText(/Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea/u)).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).not.toContainText('spital')
   })
 
   test('the old category page asks the analytics page about its category', async ({ page }) => {
@@ -103,13 +117,13 @@ test.describe('Procurement analytics — addresses and controls', () => {
 
   // Direct purchases, the page's default, have no title search and no firm's place (D6): these ask about contracts.
   test('a filter’s ✕ in the headline drops it from the address', async ({ page }) => {
-    await page.goto(`${ROUTE}?tip=contracte&titlu=laptop`)
+    await page.goto(`${ROUTE}?judet=SB`)
     await waitForPageReady(page)
 
     // From `sm` the ✕ shows, and takes a click, once its phrase is under the pointer — the way a reader reaches it.
-    await page.getByRole('heading', { level: 1 }).getByText(/laptop/).first().hover()
-    await page.getByRole('button', { name: /Scoate „.*laptop/ }).first().click()
-    await expect.poll(() => params(page).titlu).toBeUndefined()
+    await page.getByRole('heading', { level: 1 }).getByText(/Sibiu/).first().hover()
+    await page.getByRole('button', { name: /Scoate „.*Sibiu/ }).first().click()
+    await expect.poll(() => params(page).judet).toBeUndefined()
   })
 
   test('the filters sheet picks a place from its region down, and a step of its path widens it', async ({ page }) => {
@@ -127,19 +141,52 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await sheet.getByRole('option', { name: /^Sibiu/ }).first().click()
     await expect.poll(() => params(page).localitate).toBe('143450')
     await expect(sheet.getByText('Municipiul Sibiu', { exact: true })).toBeVisible()
+    // The contract tabs cannot take a buyer place for now (PROC-003): their counts are a dash, never a wider question's number.
+    // (The open sheet hides the page behind it from the accessibility tree, so the text is found by itself.)
+    await expect(page.getByText('Numărul nu se arată: aici nu se pot aplica toate filtrele întrebării.').first()).toBeAttached()
 
     await sheet.getByRole('button', { name: 'Jud. Sibiu', exact: true }).click()
     await expect.poll(() => params(page).judet).toBe('SB')
     expect(params(page).localitate).toBeUndefined()
+
+    // Each contract tab's count is a dash with its reason, and no number.
+    // (The place field takes the first Escape for its own list; the next closes the sheet.)
+    await expect(async () => {
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden({ timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
+    const tabs = page.getByRole('navigation', { name: 'Ce înregistrări' })
+    for (const name of [/^Contracte/u, /^Acorduri-cadru/u]) {
+      const tab = tabs.getByRole('button', { name })
+      await expect(tab).toContainText('—')
+      await expect(tab).toContainText('Numărul nu se arată: aici nu se pot aplica toate filtrele întrebării.')
+      await expect(tab).not.toContainText(/\d/u)
+    }
+    // A move to the contracts keeps the county in the address, said unread rather than dropped unsaid.
+    await tabs.getByRole('button', { name: /^Contracte/u }).click()
+    await expect.poll(() => params(page).tip).toBe('contracte')
+    expect(params(page).judet).toBe('SB')
+    await page.getByRole('button', { name: /atenționări$/u }).first().click()
+    await expect(page.getByRole('dialog').getByText(/Din adresă n-am putut folosi: judet=SB/u)).toBeVisible()
+    // The new question's reads answer before the page closes, so a recording holds them (TEST-001).
+    await graphqlSettled(page)
   })
 
-  test('the filters sheet’s place search takes the keys', async ({ page }) => {
+  test('the filters sheet’s place search takes the keys, and offers no firm’s place on any tab (PROC-002)', async ({ page }) => {
     await page.goto(`${ROUTE}?tip=contracte`)
     await waitForPageReady(page)
 
     await page.getByRole('button', { name: /^Filtre/ }).first().click()
     const sheet = page.getByRole('dialog')
-    const field = sheet.getByRole('combobox', { name: 'Locul firmei', exact: true })
+    // No firm's place: no source the API serves gives one, and the sheet says so. No buyer place on the contract tabs either,
+    // for now (PROC-003), said once.
+    await expect(sheet.getByRole('combobox', { name: 'Locul firmei', exact: true })).toHaveCount(0)
+    await expect(sheet.getByText('Locul firmei nu se poate alege: sursele servite nu îl dau.')).toBeVisible()
+    await expect(sheet.getByRole('combobox', { name: 'Locul instituției', exact: true })).toHaveCount(0)
+    await sheet.getByRole('radio', { name: 'Achiziții', exact: true }).click()
+    await expect.poll(() => params(page).tip).toBeUndefined()
+
+    const field = sheet.getByRole('combobox', { name: 'Locul instituției', exact: true })
     await field.click()
     await field.pressSequentially('cluj napoca')
     await expect(sheet.getByRole('option', { name: /^Cluj-Napoca/ })).toBeVisible()
@@ -152,14 +199,22 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await field.pressSequentially('cluj napoca')
     await field.press('ArrowDown')
     await expect(field).toHaveAttribute('aria-activedescendant', /option-0$/)
+    // The new question's ranking, its last read to start: nothing is in flight the moment the address changes (TEST-001).
+    const ranked = page.waitForResponse((response) => {
+      const body = response.request().postData() ?? ''
+      return response.url().includes('/graphql') && body.includes('AnalyticsRanking') && body.includes('"buyerSiruta":"54975"')
+    })
     await field.press('Enter')
-    await expect.poll(() => params(page).localitate_firma).toBe('54975')
+    await expect.poll(() => params(page).localitate).toBe('54975')
+    await ranked
     // The field gave way to the chip: the focus goes to its ✕, not to the top of the sheet.
     await expect(sheet.getByRole('button', { name: 'Scoate Municipiul Cluj-Napoca' })).toBeFocused()
+    // The new question's reads answer before the page closes, so a recording holds them (TEST-001).
+    await graphqlSettled(page)
   })
 
   test('the filters sheet lets the focus move on from a field its leaving changes', async ({ page }) => {
-    await page.goto(`${ROUTE}?tip=contracte`)
+    await page.goto(ROUTE)
     await waitForPageReady(page)
 
     await page.getByRole('button', { name: /^Filtre/ }).first().click()
@@ -171,27 +226,18 @@ test.describe('Procurement analytics — addresses and controls', () => {
     await place.press('Tab')
     await expect(sheet.getByRole('combobox', { name: 'Firma', exact: true })).toBeFocused()
     await expect(place).toHaveAttribute('aria-expanded', 'false')
-
-    // A title typed becomes its chip as the focus leaves.
-    const title = sheet.getByRole('textbox', { name: 'Titlul conține' })
-    await title.fill('laptop')
-    await title.press('Tab')
-    await expect.poll(() => params(page).titlu).toBe('laptop')
-    await expect(sheet.getByRole('textbox', { name: 'Valoarea de la, lei', exact: true })).toBeFocused()
+    // No tab takes title words now (direct purchases' titles are withheld, D6; the contract tabs' are refused, PROC-003), so the
+    // title field is nowhere to leave: its leave, chip and focus come back here with PROC-003's server side.
+    await expect(sheet.getByRole('textbox', { name: 'Titlul conține' })).toHaveCount(0)
   })
 
-  test('the filters sheet applies what was typed and what was clicked next, neither undoing the other', async ({ page }) => {
-    await page.goto(`${ROUTE}?tip=contracte&judet=SB`)
+  test('the filters sheet clears everything at once, and nothing typed comes back', async ({ page }) => {
+    await page.goto(`${ROUTE}?judet=SB`)
     await waitForPageReady(page)
 
     await page.getByRole('button', { name: /^Filtre/ }).first().click()
     const sheet = page.getByRole('dialog')
-    // The click's blur applies the title; the click's own change comes after it and stands.
-    await sheet.getByRole('textbox', { name: 'Titlul conține' }).fill('laptop')
-    await sheet.getByRole('radio', { name: 'Acorduri-cadru' }).click()
-    await expect.poll(() => params(page).tip).toBe('acorduri')
-    expect(params(page)).toMatchObject({ judet: 'SB', titlu: 'laptop' })
-
+    // (A title typed, then a click elsewhere, comes back here with PROC-003's server side: no tab takes title words now.)
     // A value typed, then „Șterge tot": everything goes, nothing comes back.
     await sheet.getByRole('textbox', { name: 'Valoarea de la, lei', exact: true }).fill('1000')
     await sheet.getByRole('button', { name: 'Șterge tot' }).click()

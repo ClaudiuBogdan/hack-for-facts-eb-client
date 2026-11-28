@@ -18,7 +18,7 @@ import {
   type ResolvedPeriod,
 } from '../lib/analytics-model'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
-import { daSupplierLabel, daSupplierShown, isNaturalPersonKey, scrubDaSupplierBucket } from '../lib/withheld-party'
+import { caReservedSupplierBucket, daSupplierLabel, daSupplierShown, scrubSupplierBucket } from '../lib/withheld-party'
 
 /**
  * The analytics page's reads. A query compiles to independent reads, each
@@ -219,8 +219,9 @@ export async function readConcentration(scope: Scope, basis: 'count' | 'value', 
   // Direct purchases' supplier concentration is refused while D6 is enforced and the release is off: none, not a failure.
   if (scope.grain === 'direct_acquisition' && !(await daSupplierReads()).figures) return { firms: null, top1: null, top5: null, unavailable: true }
   const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsConcentration($s: ProcurementAnalysisScopeInput, $build: String) { c: procurementConcentration(scope: $s, basis: ${basis}, build: $build) { supplierCount top1Share top5Share meta { disclosureKey } } }`,
-    { s: scope, build },
+    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+    `query AnalyticsConcentration($s: ProcurementAnalysisScopeInput, $basis: ProcurementConcentrationBasis, $build: String) { c: procurementConcentration(scope: $s, basis: $basis, build: $build) { supplierCount top1Share top5Share meta { disclosureKey } } }`,
+    { s: scope, basis, build },
     { operationName: 'AnalyticsConcentration', signal },
   )
   const block = concentrationSchema.parse(raw.c)[0]
@@ -289,17 +290,23 @@ export async function readRanking(
     return { dimension, rankedBy: rankBy, buckets: [], withheld: null, unavailable: true }
   }
   const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsRanking($s: ProcurementAnalysisScopeInput, $build: String) { r: procurementBreakdown(scope: $s, dimension: ${dimension}, topN: ${topN}, rankBy: ${rankBy}, build: $build) { rankedBy valueWithheldAssociationSum buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey } } }`,
-    { s: scope, build },
+    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+    `query AnalyticsRanking($s: ProcurementAnalysisScopeInput, $dimension: ProcurementBreakdownDimension!, $topN: Int, $rankBy: ProcurementRankBy, $build: String) { r: procurementBreakdown(scope: $s, dimension: $dimension, topN: $topN, rankBy: $rankBy, build: $build) { rankedBy valueWithheldAssociationSum buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey } } }`,
+    { s: scope, dimension, topN, rankBy, build },
     { operationName: 'AnalyticsRanking', signal },
   )
   const block = breakdownSchema.parse(raw.r)[0]
-  // D6: a direct-purchase answer is kept only under the state it was served under.
-  if (scope.grain === 'direct_acquisition') assertServedUnder(disclosure, block?.meta?.disclosureKey)
-  // D6: an unclassified direct-purchase supplier's CUI never enters the ranking the page keeps and serialises.
-  const scrub = scope.grain === 'direct_acquisition' && dimension === 'supplier'
+  // D6: a direct-purchase answer is kept only under the state it was served under; so is a contract supplier ranking that
+  // names a firm (owner, 28 November 2026). An empty or groups-only one (an abstention, the reserved groups) names no one.
+  const namesFirms = scope.grain !== 'direct_acquisition' && dimension === 'supplier' && (block?.buckets ?? []).some((bucket) => bucket.kind === 'top' && bucket.key !== null && caReservedSupplierBucket(bucket) === null)
+  if (scope.grain === 'direct_acquisition' || namesFirms) assertServedUnder(disclosure, block?.meta?.disclosureKey)
+  // D6, on both grains (owner, 28 November 2026, for contract awards): an unclassified supplier's CUI never enters the
+  // ranking the page keeps and serialises; a contract award's reserved groups keep their keys.
   const buckets = block ? bucketsOf(block) : []
-  return { dimension, rankedBy: block?.rankedBy === 'value' ? 'value' : 'count', buckets: scrub ? buckets.map(scrubDaSupplierBucket) : buckets, withheld: block?.valueWithheldAssociationSum ?? null }
+  const scrubbed = dimension === 'supplier' ? buckets.map(scrubSupplierBucket(scope.grain === 'direct_acquisition' ? 'direct' : 'contract')) : buckets
+  // The joint awards' money said once: a ranking that carries the `joint` group needs no separate consortium row.
+  const joint = scope.grain !== 'direct_acquisition' && dimension === 'supplier' && scrubbed.some((bucket) => caReservedSupplierBucket(bucket) === 'joint')
+  return { dimension, rankedBy: block?.rankedBy === 'value' ? 'value' : 'count', buckets: scrubbed, withheld: joint ? null : (block?.valueWithheldAssociationSum ?? null) }
 }
 
 const seriesSchema = z.array(z.object({ points: z.array(z.object({ bucket: z.string(), value: decimal })).nullable(), meta: z.object({ disclosureKey: z.string().nullish() }).nullish() }))
@@ -505,8 +512,9 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
   // Its own deadline: a list the API cannot answer in time fails here, as a read, with the reason said.
   const deadline = withDeadline(signal, 9_000)
   const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String) { l: procurementRecords(scope: $s, build: $build, sort: ${sort}, page: ${page}, pageSize: ${RECORDS_PAGE}) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon } meta { answerability disclosureKey } } }`,
-    { s: scope, build },
+    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+    `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon } meta { answerability disclosureKey } } }`,
+    { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
     { operationName: 'AnalyticsRecords', signal: deadline },
   )
   const list = recordsSchema.parse(raw.l)
@@ -589,7 +597,8 @@ export function planAnswer(query: Query, cutoffs: AnalyticsCutoff | null, option
     dimension,
     figures: { key: procurementAnalyticsKeys.figures(now!, before, kept), enabled: now !== null, read: (signal) => readFigures(now!, before, build, signal, cutoffs?.disclosure ?? null) },
     concentration: { key: procurementAnalyticsKeys.concentration(now!, rankBy, kept), enabled: now !== null && !supplierFixed, read: (signal) => readConcentration(now!, rankBy, build, signal, cutoffs?.disclosure ?? null) },
-    ranking: { key: procurementAnalyticsKeys.ranking(now!, dimension, topN, rankBy, kept), enabled: now !== null && dimension !== null, read: (signal) => readRanking(now!, dimension!, topN, rankBy, build, signal, cutoffs?.disclosure ?? null) },
+    // A contract supplier ranking names firms under D6 too (owner, 28 November 2026): kept under the publication as well as the build.
+    ranking: { key: procurementAnalyticsKeys.ranking(now!, dimension, topN, rankBy, dimension === 'supplier' && population.cutoff !== 'direct' && kept !== null ? `${kept}|${cutoffs?.disclosure ?? 'unknown'}` : kept), enabled: now !== null && dimension !== null, read: (signal) => readRanking(now!, dimension!, topN, rankBy, build, signal, cutoffs?.disclosure ?? null) },
     series: { key: procurementAnalyticsKeys.series(now!, bucket, moneyAllowed, kept), enabled: now !== null && bucket !== null, read: (signal) => readSeries(now!, bucket ?? 'month', moneyAllowed, build, signal, cutoffs?.disclosure ?? null) },
     years: { key: procurementAnalyticsKeys.years(yearsScope, moneyAllowed, kept), enabled: yearsScope !== null && options.years, read: (signal) => readSeries(yearsScope!, 'year', moneyAllowed, build, signal, cutoffs?.disclosure ?? null) },
   }
@@ -628,19 +637,20 @@ export function nameKeys(query: Query, rankings: readonly (Ranking | undefined)[
   const furnizor = query.filters.furnizor?.values ?? []
   const suppliers = new Set(furnizor.map(withoutLeadingZeros))
   // D6: a buyer code that is also the direct purchases' supplier asked for — as the API compares codes (`withoutLeadingZeros`) — is not named from the registry (the chip says „Instituția cu CUI").
-  if (query.filters.cumparator) orgs.push(...query.filters.cumparator.values.filter((cui) => !(direct && suppliers.has(withoutLeadingZeros(cui)))))
-  // D6: a supplier the address names is named, for direct purchases, only by its own direct purchases — and only under a known publication, which the names are kept under.
-  if (direct) {
-    if (disclosure !== null) daSuppliers.push(...furnizor)
-  } else orgs.push(...furnizor)
+  // On every tab since contract suppliers follow the same rule (owner, 28 November 2026).
+  if (query.filters.cumparator) orgs.push(...query.filters.cumparator.values.filter((cui) => !suppliers.has(withoutLeadingZeros(cui))))
+  // D6: a supplier the address names is named, for direct purchases, only by its own direct purchases — and only under a known
+  // publication, which the names are kept under. A contract award's supplier is never named through the registry (owner,
+  // 28 November 2026): its chip says its code.
+  if (direct && disclosure !== null) daSuppliers.push(...furnizor)
   // The category and each step of its path, which the head shows over the headline.
   if (query.filters.cpv) cpv.push(...query.filters.cpv.values.flatMap((value) => cpvPath(value).map((step) => step.padEnd(8, '0'))))
   for (const ranking of rankings) {
     if (!ranking) continue
     for (const bucket of ranking.buckets) {
       if (!bucket.key || bucket.kind !== 'top') continue
-      // DA-009: a direct-purchase supplier is never looked up — a company's bucket carries the API's gated name.
-      if (ranking.dimension === 'authority' || (ranking.dimension === 'supplier' && !direct && !isNaturalPersonKey(bucket.key))) orgs.push(bucket.key)
+      // DA-009, and for contract awards too (owner, 28 November 2026): no supplier is looked up — its bucket carries the API's gated name.
+      if (ranking.dimension === 'authority') orgs.push(bucket.key)
       if (ranking.dimension.startsWith('cpv')) cpv.push(bucket.key)
     }
   }

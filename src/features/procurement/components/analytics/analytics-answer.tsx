@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { dayText, monthText } from '@/features/procurement/lib/home-format'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import { bucketStart, clippedBucket, drilled, POPULATIONS, recordsViewOf, type Query, type RecordsView } from '../../lib/analytics-model'
+import { bucketStart, clippedBucket, drilled, drillTakes, POPULATIONS, recordsViewOf, type Query, type RecordsView } from '../../lib/analytics-model'
 import { RECORDS_PAGE, RECORDS_WINDOW, type Point, type Ranking, type RecordsSort } from '../../api/procurement-analytics-api'
 import { COUNTY_POPULATION, countyPopulationNote, useRecords, type Answer } from '../../hooks/use-procurement-analytics'
 import { useSearchStrings } from '../../hooks/use-procurement-analytics'
@@ -245,8 +245,10 @@ export function AnswerTable({
           {rows.map((row, index) => {
             const bucket = bucketOf(row)
             const top = row.kind === 'top' && row.key !== null
-            // D6: the group of suppliers the platform does not name ranks like any row, but opens nothing.
-            const drillable = top && !row.unnamed && !isNaturalPersonKey(row.key)
+            // D6: the group of suppliers the platform does not name ranks like any row, but opens nothing. On the contract tabs a
+            // masked or code-only supplier opens nothing either, not even a drill that writes its code into the address (owner,
+            // 28 November 2026). A drill adds the row's filter: none where the population cannot take it (PROC-003).
+            const drillable = top && !row.unnamed && !isNaturalPersonKey(row.key) && !(row.unlinked && population.grain !== 'direct_acquisition') && drillTakes(query, group)
             const link = drillable && !row.unlinked ? profileLink(group.axis, row.key!) : null
             const count = bucket?.count ?? null
             const lei = row.kind === 'withheld' ? row.figure : (bucket?.money ?? null)

@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
-import { ArrowLeft, Check, ChevronDown, Link2, SlidersHorizontal, X } from 'lucide-react'
+import { Check, ChevronDown, Link2, SlidersHorizontal, X } from 'lucide-react'
 import { HeadlinePhrase } from '@/components/filters/filter-sheet/headline-phrase'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -15,7 +14,10 @@ import type { PublicInstitutionsState } from '../hooks/use-public-institutions-p
 import { DETAILED_REPORT, PRINCIPAL_REPORT, yearPeriod } from '../lib/public-institutions-selection'
 import { coverageText, readyQuestions } from '../lib/public-institutions-text'
 import { FILTERS_BUTTON_ID } from '../lib/public-institutions-anchors'
-import { MonoLabelGroup } from './public-institutions-parts'
+import { LabelGroup } from './public-institutions-parts'
+
+/** The way home keeps the site's language and drops the page's own keys. */
+const keepLanguage = (previous: Record<string, unknown>) => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
 
 /**
  * The head, in the analysis pages' language (`/companies/analytics`): the
@@ -114,7 +116,7 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
       </PopoverTrigger>
       <PopoverContent align="start" className="max-h-[min(70vh,var(--radix-popover-content-available-height))] w-[min(92vw,22rem)] overflow-y-auto p-2">
         {groups.map((group) => (
-          <MonoLabelGroup key={group} label={group}>
+          <LabelGroup key={group} label={group}>
             {questions
               .filter((question) => question.group === group)
               .map((question) => (
@@ -135,7 +137,7 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
                   {question.text}
                 </button>
               ))}
-          </MonoLabelGroup>
+          </LabelGroup>
         ))}
       </PopoverContent>
     </Popover>
@@ -144,16 +146,26 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
 
 /*
  * The headline has a room of its own height, so the controls, the bar and the
- * table stay where they are whatever the selection says: two lines of the
+ * table stay where they are when the selection changes: two lines of the
  * widest step on a wide frame, three on a phone. The type steps down by the
  * sentence's length to fit that room, each step a share of the frame's width
  * (`cqi`, capped), as on /companies/analytics. A sentence past every step
- * grows the room, never clips.
+ * grows the room, never clips. The lines are the landing's hero spacing (line
+ * height 0.96), so the room is 2 × 3rem × 0.96 wide and 3 × 2rem × 0.96 on a phone.
+ * That spacing sets wider than the old, so on a phone the steps end sooner and a
+ * fourth holds sentences of up to 146 characters (a per-inhabitant subject with a
+ * long chapter and a range of months) to four lines. Measured with the topic's ✕
+ * from 320 to 638 px, no sentence the old spacing kept in its room leaves it: 936
+ * Romanian ones and 3,144 English ones (every chapter); the first to leave it
+ * under limits of 64 and 118 were English, 63 and 118 characters long. Longer
+ * ones (a deep functional code, the longest economic titles) can still grow it,
+ * as before the new spacing: on a phone less often, from `sm` more often only
+ * past 203 characters.
  */
-const HEADLINE_ROOM = 'min-h-[min(6.12rem,24.5cqi)] sm:min-h-[min(6.12rem,8.98cqi)]'
+const HEADLINE_ROOM = 'min-h-[min(5.76rem,23.04cqi)] sm:min-h-[min(5.76rem,8.45cqi)]'
 
 function headlineSize(length: number): string {
-  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 66 ? 'text-[length:min(2rem,8cqi)]' : 'text-[length:min(1.5rem,6cqi)]'
+  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 60 ? 'text-[length:min(2rem,8cqi)]' : length <= 114 ? 'text-[length:min(1.5rem,6cqi)]' : 'text-[length:min(1.25rem,5cqi)]'
   const wide = length <= 36 ? 'sm:text-[length:min(3.75rem,5.5cqi)]' : length <= 76 ? 'sm:text-[length:min(3rem,4.4cqi)]' : length <= 100 ? 'sm:text-[length:min(2.5rem,3.67cqi)]' : 'sm:text-[length:min(2rem,2.93cqi)]'
   return `${phone} ${wide}`
 }
@@ -168,27 +180,33 @@ export function PublicInstitutionsHead({ page, onFilters }: { readonly page: Pub
       <TwoLayerLattice idPrefix="public-institutions" />
       <RuledFrame className="py-6 sm:py-10 lg:py-12">
         <CornerTicks />
-        <div className="flex min-h-4 items-start justify-between gap-4">
-          <MonoLabel className="flex shrink-0 items-center gap-2 text-muted-foreground">
-            <Link to="/" className="group inline-flex items-center gap-1.5 hover:text-foreground">
-              <ArrowLeft className="size-3" aria-hidden="true" />
-              <span>{t`Acasă`}</span>
+        {/* The reach arrives after the ranking: its line is kept from the start (under the trail on a phone, at the right on a wider screen), so nothing moves when it comes.
+            On a phone it starts where the 44 px target of „Acasă" ends (`gap-3` = the link's `py-3`). */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          {/* Where the reader is, in plain words (the site-wide rule, as on /national-budget); „Acasă" keeps only the language. */}
+          <nav aria-label={t`Ești aici`} className="shrink-0 text-sm text-muted-foreground">
+            <Link to="/" search={keepLanguage as never} className="-my-3 inline-block py-3 transition-colors hover:text-foreground">
+              {t`Acasă`}
             </Link>
-            <span aria-hidden="true" className="hidden sm:inline">
+            <span aria-hidden="true" className="mx-2 text-muted-foreground/50">
               /
             </span>
-            <span className="hidden sm:inline">{t`Instituții publice`}</span>
-          </MonoLabel>
-          {reach ? (
-            <p className="text-right text-xs leading-4 text-muted-foreground">
-              <span className="inline-block first-letter:uppercase">{reach}</span>
-              <span className="whitespace-nowrap"> · {t`ANAF`}</span>
-            </p>
-          ) : null}
+            <span aria-current="page" className="text-foreground">
+              {t`Instituții publice`}
+            </span>
+          </nav>
+          <p className="min-h-4 text-xs leading-4 text-muted-foreground sm:text-right">
+            {reach ? (
+              <>
+                <span className="inline-block first-letter:uppercase">{reach}</span>
+                <span className="whitespace-nowrap"> · {t`ANAF`}</span>
+              </>
+            ) : null}
+          </p>
         </div>
         <div className="mt-3 @container sm:mt-6">
           <div className={cn('flex flex-col justify-end', HEADLINE_ROOM)}>
-            <h1 id="public-institutions-title" aria-label={page.sentence} className={cn(headlineSize(page.sentence.length), 'text-balance break-words font-extrabold leading-[1.02] tracking-tighter text-foreground')}>
+            <h1 id="public-institutions-title" aria-label={page.sentence} className={cn(headlineSize(page.sentence.length), 'text-balance break-words font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground [word-spacing:0.06em]')}>
               {page.subject}
               {topic ? (
                 <>

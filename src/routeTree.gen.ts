@@ -42,6 +42,7 @@ import { Route as AchizitiiMetodologieRouteImport } from './routes/achizitii/met
 import { Route as AiEntitiesParametersDotjsonRouteImport } from './routes/ai/entities-parameters[.]json'
 import { Route as AlegeriIndexRouteImport } from './routes/alegeri/index'
 import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electionKey'
+import { Route as AlegeriAnalizeRouteImport } from './routes/alegeri/analize'
 import { Route as AlertsAlertIdRouteRouteImport } from './routes/alerts/$alertId/route'
 import { Route as AlertsNewRouteImport } from './routes/alerts/new'
 import { Route as BugeteLocale2026TermeniSiConditiiRouteImport } from './routes/bugete-locale-2026.termeni-si-conditii'
@@ -385,6 +386,13 @@ const AlegeriElectionKeyRoute = AlegeriElectionKeyRouteImport.update({
   getParentRoute: () => AlegeriRouteRoute,
 } as any).lazy(() =>
   import('./routes/alegeri/$electionKey.lazy').then((d) => d.Route),
+)
+const AlegeriAnalizeRoute = AlegeriAnalizeRouteImport.update({
+  id: '/analize',
+  path: '/analize',
+  getParentRoute: () => AlegeriRouteRoute,
+} as any).lazy(() =>
+  import('./routes/alegeri/analize.lazy').then((d) => d.Route),
 )
 const AlertsAlertIdRouteRoute = AlertsAlertIdRouteRouteImport.update({
   id: '/alerts/$alertId',
@@ -1603,6 +1611,7 @@ export interface FileRoutesByFullPath {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
+  '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
@@ -1791,6 +1800,7 @@ export interface FileRoutesByTo {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
+  '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
@@ -1987,6 +1997,7 @@ export interface FileRoutesById {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
+  '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
@@ -2189,6 +2200,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
+    | '/alegeri/analize'
     | '/alerts/new'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
@@ -2377,6 +2389,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
+    | '/alegeri/analize'
     | '/alerts/new'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
@@ -2572,6 +2585,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
+    | '/alegeri/analize'
     | '/alerts/new'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
@@ -3081,6 +3095,13 @@ declare module '@tanstack/react-router' {
       path: '/$electionKey'
       fullPath: '/alegeri/$electionKey'
       preLoaderRoute: typeof AlegeriElectionKeyRouteImport
+      parentRoute: typeof AlegeriRouteRoute
+    }
+    '/alegeri/analize': {
+      id: '/alegeri/analize'
+      path: '/analize'
+      fullPath: '/alegeri/analize'
+      preLoaderRoute: typeof AlegeriAnalizeRouteImport
       parentRoute: typeof AlegeriRouteRoute
     }
     '/alerts/$alertId': {
@@ -4274,12 +4295,14 @@ const AchizitiiRouteRouteWithChildren = AchizitiiRouteRoute._addFileChildren(
 
 interface AlegeriRouteRouteChildren {
   AlegeriElectionKeyRoute: typeof AlegeriElectionKeyRoute
+  AlegeriAnalizeRoute: typeof AlegeriAnalizeRoute
   AlegeriIndexRoute: typeof AlegeriIndexRoute
   AlegeriContestContestKeyRoute: typeof AlegeriContestContestKeyRoute
 }
 
 const AlegeriRouteRouteChildren: AlegeriRouteRouteChildren = {
   AlegeriElectionKeyRoute: AlegeriElectionKeyRoute,
+  AlegeriAnalizeRoute: AlegeriAnalizeRoute,
   AlegeriIndexRoute: AlegeriIndexRoute,
   AlegeriContestContestKeyRoute: AlegeriContestContestKeyRoute,
 }

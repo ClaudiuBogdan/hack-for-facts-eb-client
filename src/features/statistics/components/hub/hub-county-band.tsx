@@ -188,7 +188,7 @@ export function HubCountyBand({
         ref={figureRef}
         className={
           list
-            ? 'min-w-0 lg:top-6 lg:col-span-7 lg:self-start lg:[@media(min-height:42rem)]:sticky'
+            ? 'min-w-0 lg:top-16 lg:col-span-7 lg:self-start lg:[@media(min-height:42rem)]:sticky'
             : // Alone, the map as tall as a window holds; its legend in the room beside it.
               'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,52rem)_minmax(16rem,1fr)] lg:gap-10'
         }
