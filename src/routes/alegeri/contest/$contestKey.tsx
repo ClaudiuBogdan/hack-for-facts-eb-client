@@ -70,10 +70,10 @@ export const Route = createFileRoute('/alegeri/contest/$contestKey')({
     const office = contest ? officeLabel(translator, contest.office) : null
     return electionsPageHead({
       title: buildContestDocumentTitle(translator, { contestKey: params.contestKey, place, office }),
-      description:
+      description: contest?.ballotQuestion ?? (
         place && office
           ? translator._(msg`Scrutinul pentru funcția ${office} în ${place}: voturile la nivel de partid și prezența la vot.`)
-          : translator._(msg`Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot.`),
+          : translator._(msg`Un scrutin dintr-o alegere: voturile la nivel de partid și prezența la vot.`)),
       canonical: `${getSiteUrl()}/alegeri/contest/${encodeURIComponent(params.contestKey)}`,
     })
   },

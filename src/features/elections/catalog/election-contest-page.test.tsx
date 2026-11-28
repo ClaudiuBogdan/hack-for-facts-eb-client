@@ -67,7 +67,7 @@ describe('a contest’s page', () => {
     expect(rows.map((row) => row.textContent)).toEqual(['PARTIDUL NAȚIONAL LIBERAL1,12461.62%', 'PARTIDUL SOCIAL DEMOCRAT58432.02%'])
     expect(screen.getByText('Diferența dintre primii doi: 540 voturi, 29.61 puncte procentuale.')).toBeInTheDocument()
     expect(factOf('Înscriși pe liste')).toHaveTextContent('3,624')
-    expect(factOf('Prezență')).toHaveTextContent('52.76%')
+    expect(factOf('Prezență')).toHaveTextContent('52.76% (1,912 / 3,624)')
     // Blank votes are not in the data: said, never 0.
     expect(factOf('Voturi albe')).toHaveTextContent('Nu e în date')
     expect(document.body).not.toHaveTextContent(/câștig|ales\b/iu)
@@ -86,21 +86,34 @@ describe('a contest’s page', () => {
 
   it('puts what to know behind one marker: unchecked figures, missing mandates and the issue codes', async () => {
     const flagged = result({
+      participation: null,
       tallies: [votes('PARTIDUL NAȚIONAL LIBERAL', '1124', null, { status: 'SUSPECT', issues: ['OFFICIAL_TOTAL_DIFFERS'] })],
       turnout: [turnout('voted', '1912', { issues: ['POSTAL_VOTED_ENVELOPES'] })],
     })
     renderContest({ initialContest: CONTEST, initialResult: flagged, initialEvent: EVENT })
+    expect(factOf('Au votat')).toHaveTextContent('1,912')
+    expect(factOf('Prezență')).toHaveTextContent('Nu se calculează din aceste cifre')
 
     expect(screen.getByText('defect cunoscut')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
     const notes = await screen.findByText('De știut')
     const list = notes.parentElement
     expect(list).toHaveTextContent('Unele cifre au un defect cunoscut; sunt marcate acolo unde apar.')
-    expect(list).toHaveTextContent('Unele cifre nu au un total publicat separat cu care să fie comparate.')
+    expect(list).toHaveTextContent('Verificarea unora dintre cifre este incompletă.')
     expect(list).toHaveTextContent('Unele procente lipsesc')
     expect(list).toHaveTextContent('Mandatele nu sunt în date.')
     // A coverage cell's code explains a missing measure, so it is listed too.
     expect(list).toHaveTextContent('Semnalări în date: NO_ALLOCATION_EVIDENCE, OFFICIAL_TOTAL_DIFFERS, POSTAL_VOTED_ENVELOPES.')
+  })
+
+  it.each(['Este aprobată propunerea?', null])('shows referendum choices without a race or a mandate (%s)', (question) => {
+    const ballot = { ...CONTEST, office: 'referendum:q1', ballotQuestion: question }
+    const answers = result({ race: null, tallies: [votes({kind: 'ballot_option', label: 'Da'}, '10', '62.50'), votes({kind: 'ballot_option', label: 'Nu'}, '6', '37.50')] })
+    renderContest({ initialContest: ballot, initialResult: answers, initialEvent: EVENT })
+    if (question) expect(screen.getByRole('heading', { name: question })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Opțiune' })).toBeInTheDocument()
+    expect(screen.getByText('Da')).toBeInTheDocument()
+    expect(screen.queryByText('Mandatele nu sunt în date.')).not.toBeInTheDocument()
   })
 
   it('shows mandates per phase, never summed', () => {
@@ -166,10 +179,13 @@ describe('a contest’s page', () => {
 
   it('names the measures on each side when the national figures disagree on the diaspora', async () => {
     const mixed = result({
+      participation: null,
       tallies: [votes('PARTIDUL NAȚIONAL LIBERAL', '1124', '61.62', { includesDiaspora: true })],
       turnout: [turnout('registered', '3624', { includesDiaspora: false }), turnout('voted', '1912', { includesDiaspora: true })],
     })
     renderContest({ initialContest: CONTEST, initialResult: mixed, initialEvent: EVENT })
+    expect(factOf('Au votat')).toHaveTextContent('1,912')
+    expect(factOf('Prezență')).toHaveTextContent('Nu se calculează din aceste cifre')
     fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
     const notes = (await screen.findByText('De știut')).parentElement
     expect(notes).toHaveTextContent('Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în voturile competitorilor, votanții și nu e inclusă în înscrișii pe liste.')

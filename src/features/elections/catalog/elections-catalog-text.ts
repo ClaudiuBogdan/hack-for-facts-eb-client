@@ -77,7 +77,11 @@ const OFFICE_LABEL: ReadonlyMap<string, MessageDescriptor> = new Map([
   ['european_parliament', msg`Parlamentul European`],
 ])
 
+export const isReferendumBallot = (office: string): boolean => /^referendum:q[1-9]\d*$/u.test(office)
+
 export function officeLabel(i18n: I18n, office: string): string {
+  const question = /^referendum:q([1-9]\d*)$/u.exec(office)?.[1]
+  if (question) return i18n._(msg`Întrebarea ${question}`)
   const label = OFFICE_LABEL.get(office)
   return label ? i18n._(label) : office
 }

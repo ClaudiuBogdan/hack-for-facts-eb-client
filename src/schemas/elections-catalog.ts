@@ -48,7 +48,7 @@ export const ELECTION_STATUSES = ['held', 'annulled'] as const
 export type ElectionStatus = (typeof ELECTION_STATUSES)[number]
 
 
-export const ELECTION_COMPETITOR_KINDS = ['party', 'minority_org', 'list', 'independent', 'independents_bucket'] as const
+export const ELECTION_COMPETITOR_KINDS = ['party', 'minority_org', 'list', 'independent', 'independents_bucket', 'ballot_option'] as const
 export type ElectionCompetitorKind = (typeof ELECTION_COMPETITOR_KINDS)[number]
 
 /** Mandates per allocation phase are separate and never summed; votes carry `none`. */
@@ -145,6 +145,7 @@ export const electionContestSchema = z.object({
   jurisdiction: placeSchema,
   status: z.enum(ELECTION_STATUSES),
   replacedBy: z.string().nullable(),
+  ballotQuestion: z.string().nullish(),
   /**
    * Null without votes at the jurisdiction (mandates only, or annulled without
    * figures), and also where its vote tallies do not count the same voters or
@@ -194,7 +195,7 @@ export const electionResultSchema = z.object({
   tallies: z.array(tallySchema),
   turnout: z.array(turnoutSchema),
   /** Voted of registered, only when both are complete and unflagged; never for the diaspora. */
-  participation: shareSchema.nullable(),
+  participation: shareSchema.extend({ numerator: countSchema, denominator: countSchema, basis: z.literal('registered_same_scope') }).nullable(),
   /** The same read's race, so the gap shown always matches the votes shown; null where the votes are not comparable. */
   race: z
     .object({ tied: z.boolean(), marginVotes: countSchema.nullable(), marginPoints: z.string().nullable(), issues: issuesSchema })

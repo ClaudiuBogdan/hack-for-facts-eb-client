@@ -30847,8 +30847,8 @@ msgid "la media națională"
 msgstr "la media națională"
 
 #: src/features/elections/catalog/election-contest-page.tsx:173
-msgid "La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc."
-msgstr "La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc."
+msgid "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
+msgstr "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:91
 #: src/features/procurement/lib/procedure-text.ts:88
@@ -53134,8 +53134,8 @@ msgid "Unele cifre nu acoperă tot locul scrutinului."
 msgstr "Unele cifre nu acoperă tot locul scrutinului."
 
 #: src/features/elections/catalog/contest-figures.ts:70
-msgid "Unele cifre nu au un total publicat separat cu care să fie comparate."
-msgstr "Unele cifre nu au un total publicat separat cu care să fie comparate."
+msgid "Verificarea unora dintre cifre este incompletă."
+msgstr "Verificarea unora dintre cifre este incompletă."
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:54
 msgid "Unele cifre nu sunt disponibile."
@@ -55876,3 +55876,12 @@ msgstr "Programul SAFE"
 #: src/features/national-budget/home/lib/home-format.ts:38
 msgid "spending reported by the Ministry of Finance for the SAFE programme"
 msgstr "cheltuieli raportate de Ministerul Finanțelor pentru planul SAFE"
+
+msgid "Întrebarea {question}"
+msgstr "Întrebarea {question}"
+
+msgid "Opțiune"
+msgstr "Opțiune"
+
+msgid "Alege o întrebare pentru a vedea voturile și prezența."
+msgstr "Alege o întrebare pentru a vedea voturile și prezența."

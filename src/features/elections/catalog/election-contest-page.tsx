@@ -31,6 +31,7 @@ import {
   formatIsoDate,
   formatPercent,
   formatPoints,
+  isReferendumBallot,
   officeLabel,
   placeName,
   placeTypeLabel,
@@ -93,7 +94,7 @@ export function ElectionContestPage({
         }
         caption={contest ? officeLabel(i18n, contest.office) : <Trans>Scrutin</Trans>}
         // The key names the page while its read is pending or has failed.
-        title={contest ? placeName(i18n, contest.jurisdiction) : contestKey}
+        title={contest ? contest.ballotQuestion ?? placeName(i18n, contest.jurisdiction) : contestKey}
       >
         {contest ? (
           <>
@@ -170,16 +171,16 @@ function ResultsBand({ contest, initialResult }: { readonly contest: ElectionCon
         titleId="elections-results-title"
         index={t`Rezultate`}
         title={<Trans>Voturile și prezența</Trans>}
-        lede={<Trans>La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc.</Trans>}
+        lede={<Trans>Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile.</Trans>}
         aside={<CaveatsMarker notes={notes} />}
       />
       {/* A refresh that failed keeps the last answer, figures or none, under its notice. */}
       {result !== undefined && query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null}
       {result ? (
         <>
-          <RaceLine race={result.race} />
+          {isReferendumBallot(contest.office) ? null : <RaceLine race={result.race} />}
           <VotesTable tallies={votesOf(result)} />
-          <Mandates result={result} />
+          {isReferendumBallot(contest.office) ? null : <Mandates result={result} />}
           <TurnoutFacts result={result} />
         </>
       ) : result === null ? (
@@ -255,7 +256,7 @@ function VotesTable({ tallies }: { readonly tallies: readonly ElectionTally[] })
         <thead>
           <tr className="border-b border-border/70 text-left text-xs text-muted-foreground">
             <th scope="col" className={cn(CELL, 'font-medium')}>
-              <Trans>Competitor</Trans>
+              {tallies.some(tally => tally.competitor.kind === 'ballot_option') ? <Trans>Opțiune</Trans> : <Trans>Competitor</Trans>}
             </th>
             <th scope="col" className={cn(CELL, 'text-right font-medium')}>
               <Trans>Voturi</Trans>
@@ -332,7 +333,7 @@ function TurnoutFacts({ result }: { readonly result: ElectionResult }) {
     { label: <Trans>Au votat</Trans>, value: figure('voted'), missing },
     {
       label: <Trans>Prezență</Trans>,
-      value: result.participation ? <span className="tabular-nums">{formatPercent(i18n.locale, result.participation.percent)}</span> : null,
+      value: result.participation ? <span className="tabular-nums">{formatPercent(i18n.locale, result.participation.percent)} ({formatCount(i18n.locale, result.participation.numerator)} / {formatCount(i18n.locale, result.participation.denominator)})</span> : null,
       missing: <Trans>Nu se calculează din aceste cifre</Trans>,
     },
     { label: <Trans>Voturi valabile</Trans>, value: figure('valid'), missing },

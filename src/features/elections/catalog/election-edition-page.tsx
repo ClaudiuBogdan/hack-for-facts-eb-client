@@ -48,6 +48,7 @@ import {
   formatCount,
   formatIsoDate,
   formatPercent,
+  isReferendumBallot,
   officeLabel,
   placeName,
   placeTypeLabel,
@@ -170,7 +171,7 @@ function ContestsBand({
         titleId="elections-contests-title"
         index={t`Scrutine`}
         title={<Trans>Scrutinele alegerii</Trans>}
-        lede={<Trans>Fiecare scrutin al zilei de vot alese: o funcție într-un loc, cu primul la voturi. Primul la voturi nu este un mandat.</Trans>}
+        lede={event.family === 'referendum' ? <Trans>Alege o întrebare pentru a vedea voturile și prezența.</Trans> : <Trans>Fiecare scrutin al zilei de vot alese: o funcție într-un loc, cu primul la voturi. Primul la voturi nu este un mandat.</Trans>}
         // A failed read, or a day the event does not have, has no count to hold a place for.
         aside={
           !day || (!data && query.isError) ? null : (
@@ -374,11 +375,11 @@ function ContestRow({ contest }: { readonly contest: ElectionContest }) {
     <li className={ROW_CLASS}>
       <div className="min-w-0">
         <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} className={cn(ROW_LINK_CLASS, 'break-words')}>
-          {placeName(i18n, place)}
+          {contest.ballotQuestion ?? placeName(i18n, place)}
         </Link>
         <p className="mt-1 text-xs text-muted-foreground">{details.join(' · ')}</p>
       </div>
-      <RaceSummary contest={contest} />
+      {isReferendumBallot(contest.office) ? null : <RaceSummary contest={contest} />}
     </li>
   )
 }

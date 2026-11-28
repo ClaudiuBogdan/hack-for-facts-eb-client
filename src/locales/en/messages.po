@@ -30851,8 +30851,8 @@ msgid "la media națională"
 msgstr "at the national average"
 
 #: src/features/elections/catalog/election-contest-page.tsx:173
-msgid "La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc."
-msgstr "At party level, in the contest’s place. Shares are of the same place’s valid votes."
+msgid "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
+msgstr "Each competitor’s share uses the valid votes. Turnout shows how many registered voters voted when the counts are comparable."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:91
 #: src/features/procurement/lib/procedure-text.ts:88
@@ -53138,8 +53138,8 @@ msgid "Unele cifre nu acoperă tot locul scrutinului."
 msgstr "Some figures do not cover the whole place of the contest."
 
 #: src/features/elections/catalog/contest-figures.ts:70
-msgid "Unele cifre nu au un total publicat separat cu care să fie comparate."
-msgstr "Some figures have no separately published total to be checked against."
+msgid "Verificarea unora dintre cifre este incompletă."
+msgstr "Verification is incomplete for some figures."
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:54
 msgid "Unele cifre nu sunt disponibile."
@@ -55871,3 +55871,12 @@ msgstr "All have a published value."
 #: src/features/private-companies/components/profile/company-money-band.tsx:360
 msgid "Valoarea e publicată pentru {0} din {awards}."
 msgstr "A value is published for {0} of {awards}."
+
+msgid "Întrebarea {question}"
+msgstr "Question {question}"
+
+msgid "Opțiune"
+msgstr "Option"
+
+msgid "Alege o întrebare pentru a vedea voturile și prezența."
+msgstr "Choose a question to see its votes and turnout."

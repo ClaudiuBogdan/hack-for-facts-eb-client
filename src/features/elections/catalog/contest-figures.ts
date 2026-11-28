@@ -1,3 +1,4 @@
+import { isReferendumBallot } from './elections-catalog-text'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import {
@@ -61,13 +62,13 @@ function measuresWith(i18n: I18n, figures: readonly (ElectionTally | ElectionTur
  * Issue codes are the API's public codes, listed as they come. The race is
  * the result's own, read with the figures it describes.
  */
-export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status'>, result: ElectionResult | null | undefined): readonly string[] {
+export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status' | 'office'>, result: ElectionResult | null | undefined): readonly string[] {
   const notes: string[] = []
   if (contest.status === 'annulled') notes.push(i18n._(msg`Scrutinul a fost anulat; cifrele lui, unde există, sunt cele numărate înainte de anulare.`))
   if (!result) return notes
   const figures = [...result.tallies, ...result.turnout]
   if (figures.some((figure) => figure.status === 'SUSPECT')) notes.push(i18n._(msg`Unele cifre au un defect cunoscut; sunt marcate acolo unde apar.`))
-  if (figures.some((figure) => figure.status === 'UNCHECKED')) notes.push(i18n._(msg`Unele cifre nu au un total publicat separat cu care să fie comparate.`))
+  if (figures.some((figure) => figure.status === 'UNCHECKED')) notes.push(i18n._(msg`Verificarea unora dintre cifre este incompletă.`))
   if (figures.some((figure) => figure.finality === 'provisional')) notes.push(i18n._(msg`Unele cifre sunt provizorii.`))
   if (figures.some((figure) => figure.finality === 'unknown')) notes.push(i18n._(msg`Pentru unele cifre nu se știe dacă sunt finale.`))
   if (figures.some((figure) => figure.geographicCompleteness === 'partial')) notes.push(i18n._(msg`Unele cifre nu acoperă tot locul scrutinului.`))
@@ -84,9 +85,9 @@ export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status'
   // The API leaves a share out for more than one reason (no valid votes to divide by, or votes that count other voters).
   if (votesOf(result).some((tally) => tally.share === null)) notes.push(i18n._(msg`Unele procente lipsesc: API-ul nu le calculează din voturile valabile ale locului.`))
   // The API computes the race only where every vote tally counts the same voters and none is suspect.
-  if (result.race === null && votesOf(result).length > 0)
+  if (!isReferendumBallot(contest.office) && result.race === null && votesOf(result).length > 0)
     notes.push(i18n._(msg`Diferența dintre primii doi nu e calculată: voturile locului nu numără aceiași votanți sau au un defect cunoscut.`))
-  if (!result.tallies.some((tally) => tally.measure === 'mandates')) notes.push(i18n._(msg`Mandatele nu sunt în date.`))
+  if (!isReferendumBallot(contest.office) && !result.tallies.some((tally) => tally.measure === 'mandates')) notes.push(i18n._(msg`Mandatele nu sunt în date.`))
   if (result.coverage.some((cell) => cell.state === 'links_missing' || cell.state === 'links_wrong'))
     notes.push(i18n._(msg`La unele măsuri, legăturile dintre secții și locuri lipsesc sau sunt greșite.`))
   // The coverage cells' codes too: they are the API's only explanation for a measure the data lacks.

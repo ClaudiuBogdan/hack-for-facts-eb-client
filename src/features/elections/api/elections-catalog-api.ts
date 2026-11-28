@@ -40,7 +40,7 @@ const EVENT_FIELDS = `
 const RACE_ENTRY = `votes ${SHARE} ${COMPETITOR}`
 
 const CONTEST_FIELDS = `
-  contestKey occurrenceKey eventKey office status replacedBy
+  contestKey occurrenceKey eventKey office status replacedBy ballotQuestion
   jurisdiction { placeKey placeType sirutaCode countyCode name countyName }
   race {
     competitorCount status geographicCompleteness finality issues tied marginVotes marginPoints
@@ -83,7 +83,7 @@ export const ELECTION_RESULT_QUERY = /* GraphQL */ `
     electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: $scopeKey, contestKey: $contestKey) {
       tallies { measure allocationPhase countedPopulation ${SHARE} ${COMPETITOR} ${QUALITY} }
       turnout { measure ${QUALITY} }
-      participation { percent }
+      participation { percent numerator denominator basis }
       race { tied marginVotes marginPoints issues }
       coverage { measure allocationPhase placeSpecific state issues }
     }
