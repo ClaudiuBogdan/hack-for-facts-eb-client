@@ -11,6 +11,13 @@ import type { Page } from '@playwright/test'
 
 const ROUTE = '/alegeri/analize'
 
+/**
+ * The canonical links of the server's document: the ones a crawler reads. (Without VITE_SITE_URL, as in CI, the
+ * browser's head re-run adds its own origin's; deployed builds set the variable, so the two agree there. The same
+ * check as public-enterprise-page.spec.ts.)
+ */
+const serverCanonicals = async (page: Page, path: string) => (await (await page.request.get(path)).text()).match(/<link rel="canonical" href="[^"]*"/gu) ?? []
+
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams)
 const views = (page: Page) => page.getByRole('navigation', { name: 'Ce citești' })
 
@@ -20,7 +27,9 @@ test.describe('Elections analysis — the server render', () => {
     await waitForPageReady(page)
 
     await expect(page).toHaveTitle(/^Analiza alegerilor/u)
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/alegeri\/analize$/u)
+    const canonicals = await serverCanonicals(page, ROUTE)
+    expect(canonicals).toHaveLength(1)
+    expect(canonicals[0]).toMatch(/\/alegeri\/analize"$/u)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cine a obținut mandatele la alegerile locale din 2024, în toată țara')
     await expect(views(page).getByRole('button')).toHaveText(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
     await expect(views(page).getByRole('button', { name: 'Mandate' })).toHaveAttribute('aria-pressed', 'true')
@@ -63,8 +72,10 @@ test.describe('Elections analysis — the server render', () => {
 
     await expect(views(page).getByRole('button', { name: 'Mandate' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('în toată țara')
-    // Nothing readable was asked: it is the bare page, under its canonical address.
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/alegeri\/analize$/u)
+    // Nothing readable was asked: it is the bare page, under its one canonical address.
+    const canonicals = await serverCanonicals(page, `${ROUTE}?tip=nimic&dupa=nimic&judet=XX`)
+    expect(canonicals).toHaveLength(1)
+    expect(canonicals[0]).toMatch(/\/alegeri\/analize"$/u)
     expect(params(page)).not.toMatchObject({ tip: 'nimic' })
     expect(params(page)).not.toMatchObject({ judet: 'XX' })
   })
@@ -76,6 +87,7 @@ test.describe('Elections analysis — the server render', () => {
     // The address names a section: the page opens on it.
     await expect(page.locator('#mandate-judete h2')).toBeInViewport()
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow')
+    expect(await serverCanonicals(page, `${ROUTE}?dupa=judete`)).toEqual([])
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
   })
 
