@@ -53,6 +53,18 @@ export const SUPPLIER_AWARDS_MORE_QUERY = /* GraphQL */ `
   }
 `
 
+/**
+ * Whether the code won any published award, over every year the API publishes: for the server render's robots line only
+ * (`procurement-supplier-ssr.ts`), never shown.
+ */
+export const SUPPLIER_AWARDS_ANY_QUERY = /* GraphQL */ `
+  query ProcurementSupplierAwardsAny($code: String!) {
+    summary: procurementContractAwardWinnerSummary(winnerFiscalCode: $code) { recordCount }
+  }
+`
+
+export const supplierAwardsAnySchema = z.object({ summary: z.object({ recordCount: z.number() }) })
+
 const countsSchema = z.object({
   dataAsOf: z.string(),
   disclosureKey: z.string(),

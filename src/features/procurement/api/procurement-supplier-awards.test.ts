@@ -7,7 +7,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
   graphqlQuery: (...args: unknown[]) => graphqlQuery(...args),
 }))
-const { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, supplierAwardsRequestOf, supplierAwardYears } = await import('./procurement-supplier-awards')
+const { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, fetchSupplierHasAwards, supplierAwardsRequestOf, supplierAwardYears } = await import('./procurement-supplier-awards')
 const { recentPeriod, yearPeriod } = await import('../lib/profile-period.fixture')
 const { CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError } = await import('./procurement-contract-award-api')
 
@@ -219,5 +219,26 @@ describe('fetchSupplierContractAwardTotals', () => {
   it('says the money not served now as such, a null field included', async () => {
     graphqlQuery.mockResolvedValue({ totals: null })
     await expect(fetchSupplierContractAwardTotals({ cui: CUI, from: '2025-01-01', to: '2025-12-31' })).rejects.toBeInstanceOf(CaTotalsOffError)
+  })
+})
+
+describe('fetchSupplierHasAwards', () => {
+  beforeEach(() => graphqlQuery.mockReset())
+
+  it('asks for the count over every published year, and says only yes or no', async () => {
+    graphqlQuery.mockResolvedValueOnce({ summary: { recordCount: 3 } })
+    await expect(fetchSupplierHasAwards(CUI)).resolves.toBe(true)
+    expect(graphqlQuery).toHaveBeenCalledWith(expect.stringContaining('procurementContractAwardWinnerSummary(winnerFiscalCode: $code)'), { code: CUI }, expect.objectContaining({ operationName: 'ProcurementSupplierAwardsAny' }))
+    graphqlQuery.mockResolvedValueOnce({ summary: { recordCount: 0 } })
+    await expect(fetchSupplierHasAwards(CUI)).resolves.toBe(false)
+  })
+
+  it('says no for a code the API refuses or does not take, and throws a failed read', async () => {
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'refused', extensions: { code: 'INVALID_INPUT' } }] }))
+    await expect(fetchSupplierHasAwards(CUI)).resolves.toBe(false)
+    await expect(fetchSupplierHasAwards('1234567890123')).resolves.toBe(false)
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('down', { graphQLErrors: [{ message: 'down', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
+    await expect(fetchSupplierHasAwards(CUI)).rejects.toThrow('down')
   })
 })

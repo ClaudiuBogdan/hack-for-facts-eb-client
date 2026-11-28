@@ -3,11 +3,14 @@ import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 
 const profile = vi.hoisted(() => vi.fn())
 const direct = vi.hoisted(() => vi.fn())
+const awarded = vi.hoisted(() => vi.fn())
 vi.mock('./procurement-supplier-api', () => ({
   SUPPLIER_LARGEST_RECORDS: 5,
   fetchProcurementSupplier: (...args: unknown[]) => profile(...args),
   fetchProcurementSupplierDirect: (...args: unknown[]) => direct(...args),
 }))
+
+vi.mock('./procurement-supplier-awards', () => ({ fetchSupplierHasAwards: (...args: unknown[]) => awarded(...args) }))
 
 import { readProcurementSupplierForSsr } from './procurement-supplier-ssr'
 
@@ -18,6 +21,7 @@ describe('readProcurementSupplierForSsr', () => {
   beforeEach(() => {
     profile.mockReset()
     direct.mockReset()
+    awarded.mockReset()
   })
 
   it('answers 404 when the API refuses the code, in whichever read the refusal comes', async () => {
@@ -35,9 +39,28 @@ describe('readProcurementSupplierForSsr', () => {
     direct.mockResolvedValueOnce([])
     await expect(readProcurementSupplierForSsr('14837428', 2025)).resolves.toEqual({ choice: 2025, direct: [] })
     // The direct read refusing another part (a sort the API withholds) is no verdict on the code: the profile stands.
-    const shown = { identity: { cui: '14837428' } }
+    const shown = { identity: { cui: '14837428' }, directYears: [{ year: 2025, value: 10, count: 1 }] }
     profile.mockResolvedValueOnce(shown)
     direct.mockRejectedValueOnce(refused('sort'))
     await expect(readProcurementSupplierForSsr('14837428', 2025)).resolves.toEqual({ choice: 2025, profile: shown })
+    expect(awarded).not.toHaveBeenCalled()
+  })
+
+  it('asks whether a firm with no direct purchase won an award, for its robots line, and leaves it unsaid when that read fails', async () => {
+    const none = { identity: { cui: '36744060' }, directYears: [{ year: 2025, value: null, count: 0 }] }
+    profile.mockResolvedValue(none)
+    direct.mockResolvedValue([])
+    awarded.mockResolvedValueOnce(true)
+    await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: true })
+    expect(awarded).toHaveBeenCalledWith('36744060', expect.any(AbortSignal))
+    awarded.mockResolvedValueOnce(false)
+    await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [], awarded: false })
+    awarded.mockRejectedValueOnce(new Error('deadline'))
+    await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, profile: none, direct: [] })
+    // No profile: nothing to judge by, nothing asked.
+    awarded.mockClear()
+    profile.mockRejectedValueOnce(legacyOff())
+    await expect(readProcurementSupplierForSsr('36744060', 2025)).resolves.toEqual({ choice: 2025, direct: [] })
+    expect(awarded).not.toHaveBeenCalled()
   })
 })

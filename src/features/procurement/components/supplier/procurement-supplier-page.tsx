@@ -67,6 +67,8 @@ export interface ProcurementSupplierInitialData {
   readonly choice: PeriodChoice
   readonly profile?: SupplierProfile
   readonly direct?: readonly RecentRecord[]
+  /** A server render's: whether a firm with no direct purchase won a contract award, for the robots line (`procurement-supplier-ssr.ts`). */
+  readonly awarded?: boolean
 }
 
 function startArrivalEffects(block: Element, delay: number) {

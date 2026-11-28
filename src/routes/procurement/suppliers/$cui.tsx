@@ -10,7 +10,7 @@ import { parseProcurementSupplierSearch } from '@/schemas/procurement-supplier'
 import type { ProcurementSupplierInitialData } from '@/features/procurement/components/supplier/procurement-supplier-page'
 import { buildSupplierDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 import { procurementSupplierKeys } from '@/features/procurement/lib/supplier-keys'
-import type { SupplierProfile } from '@/features/procurement/lib/supplier-model'
+import { soldDirectly, type SupplierProfile } from '@/features/procurement/lib/supplier-model'
 
 const cuiSchema = z
   .string()
@@ -66,8 +66,9 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   // A render with a failed or partial read is served once and read again, never
   // cached for everyone. The document follows the locale and theme cookies.
   headers: ({ loaderData }) =>
-    // D6: a render whose publication is unknown is kept nowhere.
-    !loaderData?.profile || loaderData.profile.partial || !loaderData.direct || !loaderData.disclosure
+    // D6: a render whose publication is unknown is kept nowhere. A firm with no direct purchase whose awards could not
+    // be asked about carries a robots line that may be wrong: served once, read again.
+    !loaderData?.profile || loaderData.profile.partial || !loaderData.direct || !loaderData.disclosure || (!soldDirectly(loaderData.profile) && loaderData.awarded === undefined)
       ? // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
         { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
       : createPublicPageCacheHeaders({
@@ -89,9 +90,10 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
           .find(([, data]) => data !== undefined)?.[1]
     const found = profile?.name ?? cached?.name ?? null
     const name = found && found !== params.cui ? found : null
-    // A CUI with no direct purchase since 2019 (a buyer's, a mistyped one) is not a page for a search engine. The contract
-    // awards are read in the browser only (PROC-KB0Z step 1), so the server cannot tell a firm with awards alone: it stays out too.
-    const noRecords = profile ? !profile.directYears.some((point) => (point.count ?? 0) > 0) : false
+    // A CUI with neither a direct purchase since 2019 nor a published contract award (a buyer's, a mistyped one) is not a
+    // page for a search engine. A firm with awards alone is indexed as any supplier's page (owner, D5, via root 28 November
+    // 2026); the server asks only whether it has any (`awarded`), and a code the API refuses (withheld, a person's) has none.
+    const noRecords = profile ? !soldDirectly(profile) && loaderData?.awarded !== true : false
     const title = buildSupplierDocumentTitle(translator, { cui: params.cui, supplierName: name })
     const description = name
       ? translator._(msg`${name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP.`)

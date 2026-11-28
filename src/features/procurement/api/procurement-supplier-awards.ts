@@ -4,7 +4,9 @@ import {
   SUPPLIER_AWARD_PAGES,
   SUPPLIER_AWARD_TOTALS_QUERY,
   SUPPLIER_AWARD_YEARS,
+  SUPPLIER_AWARDS_ANY_QUERY,
   SUPPLIER_AWARDS_MORE_QUERY,
+  supplierAwardsAnySchema,
   supplierAwardCountsSchema,
   supplierAwardPageSchema,
   supplierAwardsMoreSchema,
@@ -27,7 +29,8 @@ import { mapSupplierAwards, mapSupplierAwardTotals, type SupplierAwards, type Su
  * browser only, as the buyer's are: every answer is no-store at the API (a
  * winner's code or name can be withdrawn without its date moving), so the
  * server render of the page carries none, and nothing is kept past the page
- * that shows it.
+ * that shows it. The server asks only whether a firm with no direct purchase
+ * has any award, for its robots line (`fetchSupplierHasAwards`).
  *
  * One request carries the period's counts, the years' counts and the first
  * page of the largest awards; a second page follows only when there is one.
@@ -137,6 +140,23 @@ export async function fetchSupplierContractAwards(request: SupplierAwardsRequest
   return {
     kind: 'found',
     awards: mapSupplierAwards({ cui, summary: first.summary, years: counted, rows, total: first.records.total, depthLimited: first.records.depthLimited, askedFrom: window.from }),
+  }
+}
+
+/**
+ * Whether the code won any published award, for the server render's robots line alone (owner, D5, via root 28 November
+ * 2026: a firm with awards and no direct purchase is indexed as any supplier's page). Only a yes or no is read; no award,
+ * name or count reaches the render. False for a code the API refuses (a withheld or person's code): its refusal never
+ * says whether the code won anything, and that page stays out of search engines. A failed read throws.
+ */
+export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal): Promise<boolean> {
+  if (!isCaWinnerCode(cui)) return false
+  try {
+    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_ANY_QUERY, { code: cui }, { operationName: 'ProcurementSupplierAwardsAny', signal })
+    return supplierAwardsAnySchema.parse(raw).summary.recordCount > 0
+  } catch (error) {
+    if (!signal?.aborted && isMissingCode(error)) return false
+    throw error
   }
 }
 
