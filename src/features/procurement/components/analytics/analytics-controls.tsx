@@ -11,10 +11,10 @@ import { humanizeProcurementCaveat, isSourceDisclosure } from '../../lib/caveat-
 import { procurementHrefOf } from '../../lib/home-links'
 import { cn } from '@/lib/utils'
 import {
-  AXES,
   groupProblem,
   perResidentAllowed,
   POPULATIONS,
+  takesFilter,
   withCategory,
   withFilter,
   withTitle,
@@ -24,7 +24,7 @@ import {
   type Query,
 } from '../../lib/analytics-model'
 import { useCpvSearch, type Answer } from '../../hooks/use-procurement-analytics'
-import { QUESTION_GROUPS, QUESTIONS, type Question } from '../../lib/analytics-questions'
+import { QUESTION_GROUPS, QUESTIONS, questionServed, type Question } from '../../lib/analytics-questions'
 import {
   groupTab,
   keyLabel,
@@ -136,7 +136,8 @@ export function AddFilter({
   const cpv = useCpvSearch(search.term)
   const term = search.term.trim().toLocaleLowerCase('ro-RO')
   const counties = [...namer.counties.entries()].filter(([code, name]) => term.length >= 2 && (name.toLocaleLowerCase('ro-RO').includes(term) || code.toLocaleLowerCase('ro-RO') === term)).slice(0, 4)
-  const procedures = POPULATIONS[query.tip].grain === 'contract' ? PROCEDURES.filter((key) => term.length >= 2 && keyLabel('procedura', 'tip', key, namer).toLocaleLowerCase('ro-RO').includes(term)) : []
+  // Only what the population takes and the API serves (PROC-002, PROC-003).
+  const procedures = takesFilter(query.tip, 'procedura') ? PROCEDURES.filter((key) => term.length >= 2 && keyLabel('procedura', 'tip', key, namer).toLocaleLowerCase('ro-RO').includes(term)) : []
   const number = Number(search.term.replace(/[.\s]/gu, '').replace(',', '.'))
   const pick = (next: Query) => {
     setOpen(false)
@@ -196,15 +197,17 @@ export function AddFilter({
                 })}
               </CommandGroup>
             ) : null}
-            {counties.length > 0 ? (
+            {counties.length > 0 && (takesFilter(query.tip, 'loc') || takesFilter(query.tip, 'loc_firma')) ? (
               <CommandGroup heading={t`Județe`}>
-                {counties.map(([code, name]) => (
-                  <CommandItem key={`buyer-${code}`} value={`buyer-${code}`} onSelect={() => pick(withFilter(query, 'loc', 'judet', code))}>
-                    {t`Instituții din ${name}`}
-                  </CommandItem>
-                ))}
-                {/* No firm's place for direct purchases (D6). */}
-                {AXES.loc_firma.populations.includes(query.tip)
+                {takesFilter(query.tip, 'loc')
+                  ? counties.map(([code, name]) => (
+                      <CommandItem key={`buyer-${code}`} value={`buyer-${code}`} onSelect={() => pick(withFilter(query, 'loc', 'judet', code))}>
+                        {t`Instituții din ${name}`}
+                      </CommandItem>
+                    ))
+                  : null}
+                {/* No firm's place: no source serves one (PROC-002). */}
+                {takesFilter(query.tip, 'loc_firma')
                   ? counties.map(([code, name]) => (
                       <CommandItem key={`firm-${code}`} value={`firm-${code}`} onSelect={() => pick(withFilter(query, 'loc_firma', 'judet', code))}>
                         {t`Firme din ${name}`}
@@ -224,14 +227,14 @@ export function AddFilter({
             ) : null}
             {term.length >= 3 ? (
               <CommandGroup heading={t`Altfel`}>
-                {/* No title search for direct purchases: their titles are withheld until reviewed (D6). */}
-                {query.tip !== 'directe' ? (
+                {/* No title search for direct purchases (their titles are withheld, D6), nor where the API refuses one (PROC-003). */}
+                {takesFilter(query.tip, 'titlu') ? (
                   <CommandItem value="title" onSelect={() => pick(withTitle(query, search.term.trim()))}>
                     <Search className="size-3.5" aria-hidden="true" />
                     {t`Titlul conține „${search.term.trim()}"`}
                   </CommandItem>
                 ) : null}
-                {Number.isFinite(number) && number > 0 ? (
+                {takesFilter(query.tip, 'valoare') && Number.isFinite(number) && number > 0 ? (
                   <>
                     <CommandItem value="min" onSelect={() => pick({ ...query, valoare: { min: number, max: query.valoare?.max ?? null } })}>
                       {t`Valoare de cel puțin ${moneyText(number)}`}
@@ -413,7 +416,8 @@ export function QuestionList({ onPick, columns = false }: { readonly onPick: (qu
         <div key={group.id}>
           <MonoLabel className={LABEL}>{i18n._(group.title)}</MonoLabel>
           <ul className="mt-2 space-y-1.5">
-            {QUESTIONS.filter((item) => item.group === group.id).map((item) => (
+            {/* A question about a filter its population cannot take now is not offered (PROC-003). */}
+            {QUESTIONS.filter((item) => item.group === group.id && questionServed(item)).map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onPick(item)} className="text-left text-sm leading-snug text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
                   {i18n._(item.text)}
