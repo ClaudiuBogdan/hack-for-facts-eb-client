@@ -37,12 +37,14 @@ test.describe('Public institutions page', () => {
     await waitForHydration(page)
     const trail = page.getByRole('navigation', { name: /ești aici|you are here/i })
     await expect(trail).toHaveText(/^Acasă\s*\/\s*Instituții publice$/)
-    await expect(trail).toHaveCSS('text-transform', 'none')
     const home = trail.getByRole('link', { name: 'Acasă' })
     await expect(home).toHaveAttribute('href', '/?lang=ro')
+    const here = trail.getByText('Instituții publice')
     const figureName = page.getByRole('region', { name: /cifre-cheie|key figures/i }).locator('dt > span').first()
-    await expect(figureName).toHaveCSS('text-transform', 'none')
-    expect(await figureName.evaluate((element) => getComputedStyle(element).fontFamily)).not.toMatch(/mono/i)
+    for (const words of [home, here, figureName]) {
+      await expect(words).toHaveCSS('text-transform', 'none')
+      expect(await words.evaluate((element) => getComputedStyle(element).fontFamily)).not.toMatch(/mono/i)
+    }
     const headline = page.getByRole('heading', HEADLINE)
     expect(await headline.evaluate((element) => getComputedStyle(element).fontFeatureSettings)).toContain('ss03')
     // The page's own keys stay on the page: the way home still carries only the language.

@@ -152,11 +152,16 @@ function QuestionsMenu({ page }: { readonly page: PublicInstitutionsState }) {
  * (`cqi`, capped), as on /companies/analytics. A sentence past every step
  * grows the room, never clips. The lines are the landing's hero spacing (line
  * height 0.96), so the room is 2 × 3rem × 0.96 wide and 3 × 2rem × 0.96 on a phone.
+ * That spacing sets wider than the old, so on a phone the steps end sooner and a
+ * fourth holds the longest sentences (a per-inhabitant subject with a long chapter
+ * and a range of months, up to 146 characters) to four lines: measured with the
+ * topic's ✕ at every second pixel from 320 to 638 px, none leaves its room (under
+ * the earlier limits, the first to leave it were 66 and 122 characters long).
  */
 const HEADLINE_ROOM = 'min-h-[min(5.76rem,23.04cqi)] sm:min-h-[min(5.76rem,8.45cqi)]'
 
 function headlineSize(length: number): string {
-  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 66 ? 'text-[length:min(2rem,8cqi)]' : 'text-[length:min(1.5rem,6cqi)]'
+  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 64 ? 'text-[length:min(2rem,8cqi)]' : length <= 118 ? 'text-[length:min(1.5rem,6cqi)]' : 'text-[length:min(1.25rem,5cqi)]'
   const wide = length <= 36 ? 'sm:text-[length:min(3.75rem,5.5cqi)]' : length <= 76 ? 'sm:text-[length:min(3rem,4.4cqi)]' : length <= 100 ? 'sm:text-[length:min(2.5rem,3.67cqi)]' : 'sm:text-[length:min(2rem,2.93cqi)]'
   return `${phone} ${wide}`
 }
@@ -171,8 +176,9 @@ export function PublicInstitutionsHead({ page, onFilters }: { readonly page: Pub
       <TwoLayerLattice idPrefix="public-institutions" />
       <RuledFrame className="py-6 sm:py-10 lg:py-12">
         <CornerTicks />
-        {/* The reach arrives after the ranking: its line is kept from the start (under the trail on a phone, at the right on a wider screen), so nothing moves when it comes. */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        {/* The reach arrives after the ranking: its line is kept from the start (under the trail on a phone, at the right on a wider screen), so nothing moves when it comes.
+            On a phone it starts where the 44 px target of „Acasă" ends (`gap-3` = the link's `py-3`). */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           {/* Where the reader is, in plain words (the site-wide rule, as on /national-budget); „Acasă" keeps only the language. */}
           <nav aria-label={t`Ești aici`} className="shrink-0 text-sm text-muted-foreground">
             <Link to="/" search={keepLanguage as never} className="-my-3 inline-block py-3 transition-colors hover:text-foreground">

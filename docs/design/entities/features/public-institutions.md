@@ -58,7 +58,14 @@ full filter panel.
    - **round commas:** `ss03` on the page's root;
    - **the landing's headline spacing:** line height 0.96, tracking −0.04em, word
      spacing 0.06em (was 1.02 and `tracking-tighter`), and the headline's room
-     scaled to the new line height. The page has no lede.
+     scaled to the new line height. The page has no lede. The new spacing sets
+     wider, so on a phone the type steps end sooner: the middle step at 64
+     characters (was 66), and a fourth, `min(1.25rem,5cqi)`, holds sentences past
+     118 characters (up to 146) to four lines. Measured 2026-11-28 with the
+     topic's ✕ in place, 936 sentences at every second pixel from 320 to 638 px
+     and every 16 px to 1440: none leaves its room (the old spacing left it 30
+     times, at 320–324 px). The steps from `sm` are unchanged. A phone's head is
+     also 28 px taller: the reach line keeps its own line under the trail.
 
 ## Data rules
 
