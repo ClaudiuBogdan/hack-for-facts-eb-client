@@ -3244,7 +3244,7 @@ msgstr "{label} — shared records by value"
 #~ msgid "{label} · posibil neactualizat"
 #~ msgstr "{label} · may be out of date"
 
-#: src/components/entities/EntityFinancialTrends.tsx:107
+#: src/components/entities/partial-year.ts:17
 #: src/features/entities/agent/entity-markdown.ts:95
 msgid "{label} (parțial)"
 msgstr "{label} (partial)"

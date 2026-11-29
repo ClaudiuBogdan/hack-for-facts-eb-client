@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import { ExternalLink } from "lucide-react";
@@ -13,6 +14,7 @@ import {
   EntityInsHistoryChart,
   EntityInsObservationsTable,
 } from "@/components/entities/views/ins-stats-view.presentation";
+import { entityInsDetailModel } from "../../lib/entity-ins-dashboard";
 import { DetailExportButton } from "../detail-export-button";
 import { ValueStatusMarker } from "../value-status-legend";
 
@@ -104,7 +106,15 @@ export function EntityInsSourceHistory({
 }) {
   const [offset, setOffset] = useState(0);
   const [selectedOffset, setSelectedOffset] = useState(0);
+  const { i18n } = useLingui();
   const { projection, error } = projectSafely(prepared, history, reportPeriod);
+  // The chart's name: the indicator, in the card heading's own words (`entityInsDetailModel`), and its place (QA SEO-042).
+  const chartName = [
+    entityInsDetailModel(prepared.dataset, i18n.locale === "en" ? "en" : "ro").title,
+    prepared.context.territoryName,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const chartTruncated =
     projection?.status === "SERIES" && projection.chart?.truncated;
   useEffect(() => {
@@ -266,6 +276,7 @@ export function EntityInsSourceHistory({
           )}
           {projection.chart?.points.some((point) => point.value !== null) ? (
             <EntityInsHistoryChart
+              ariaLabel={chartName}
               data={projection.chart.points.map((point) => ({
                 period: point.period,
                 numericValue: point.value,

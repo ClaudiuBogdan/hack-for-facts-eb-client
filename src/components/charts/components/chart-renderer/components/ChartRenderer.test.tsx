@@ -46,15 +46,15 @@ vi.mock('@lingui/core/macro', () => {
 // Mock all chart type implementations
 // We mock these to isolate the ChartRenderer's routing logic
 vi.mock('./TimeSeriesLineChart', () => ({
-  TimeSeriesLineChart: () => <div data-testid="time-series-line-chart" />
+  TimeSeriesLineChart: (props: { ariaLabelledBy?: string }) => <div data-testid="time-series-line-chart" data-labelledby={props.ariaLabelledBy} />
 }))
 
 vi.mock('./TimeSeriesBarChart', () => ({
-  TimeSeriesBarChart: () => <div data-testid="time-series-bar-chart" />
+  TimeSeriesBarChart: (props: { ariaLabelledBy?: string }) => <div data-testid="time-series-bar-chart" data-labelledby={props.ariaLabelledBy} />
 }))
 
 vi.mock('./TimeSeriesAreaChart', () => ({
-  TimeSeriesAreaChart: () => <div data-testid="time-series-area-chart" />
+  TimeSeriesAreaChart: (props: { ariaLabelledBy?: string }) => <div data-testid="time-series-area-chart" data-labelledby={props.ariaLabelledBy} />
 }))
 
 vi.mock('./aggregated-charts/AggregatedBarChart', () => ({
@@ -194,6 +194,30 @@ describe('ChartRenderer', () => {
       renderChartRenderer(chart)
 
       expect(screen.getByTestId('time-series-area-chart')).toBeInTheDocument()
+    })
+
+    it.each([
+      ['line', 'time-series-line-chart'],
+      ['bar', 'time-series-bar-chart'],
+      ['area', 'time-series-area-chart'],
+    ] as const)('hands a %s chart the ids that name it, and none unless asked (QA SEO-039)', (type, testId) => {
+      const chart = createMockChart(type)
+      const view = render(
+        <ChartRenderer
+          chart={chart}
+          dataMap={mockDataMap}
+          unitMap={mockUnitMap}
+          timeSeriesData={mockTimeSeriesData}
+          aggregatedData={mockAggregatedData}
+          onAnnotationPositionChange={vi.fn()}
+          ariaLabelledBy="title subtitle"
+        />,
+      )
+      expect(screen.getByTestId(testId)).toHaveAttribute('data-labelledby', 'title subtitle')
+      view.unmount()
+
+      renderChartRenderer(chart)
+      expect(screen.getByTestId(testId)).not.toHaveAttribute('data-labelledby')
     })
   })
 

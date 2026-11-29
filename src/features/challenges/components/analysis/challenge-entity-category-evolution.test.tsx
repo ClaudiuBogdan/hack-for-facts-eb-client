@@ -38,7 +38,8 @@ vi.mock('@/components/charts/hooks/useChartData', () => ({
 
 vi.mock('@/components/charts/components/chart-renderer/components/ChartRenderer', () => ({
   ChartRenderer: (props: any) => (
-    <div data-testid="category-evolution-chart">
+    // The real chart's SVG is an "application" named by these ids.
+    <div data-testid="category-evolution-chart" role="application" aria-labelledby={props.ariaLabelledBy}>
       {String(props.xAxisMarker)}:{props.chart.series.length}
       <button type="button" onClick={() => props.onXAxisClick?.('2021')}>
         Pick 2021
@@ -411,6 +412,16 @@ describe('ChallengeEntityCategoryEvolution', () => {
             'Executie bugetara agregata la nivel de ordonator principal',
       ),
     ).toBe(true)
+  })
+
+  it('names the chart by its card title and subtitle (QA SEO-039)', () => {
+    renderCategoryEvolution()
+
+    expect(
+      screen.getByRole('application', {
+        name: 'Evoluția Cheltuielilor Top 5 categorii funcționale pentru anul selectat',
+      }),
+    ).toBe(screen.getByTestId('category-evolution-chart'))
   })
 
   it('switches to economic expense top categories', async () => {
