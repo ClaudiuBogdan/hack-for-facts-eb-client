@@ -58,6 +58,8 @@ test.describe('Entity Details Page', () => {
     await expect(
       page.getByRole('heading', { name: /MUNICIPIUL CLUJ-NAPOCA/i, level: 1 }),
     ).toBeVisible()
+    // The newest report's month, read in the browser once the page has loaded (the header's freshness line).
+    await expect(page.getByTestId('entity-latest-report')).toHaveText('Ultimul raport: octombrie 2025')
 
     await expect(page.getByText(/CLUJ/i).first()).toBeVisible()
     // SSR can provide the initial value before browser API mocks run. Assert the

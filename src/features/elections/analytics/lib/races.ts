@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { CountyMayorRacesResponse } from '@/schemas/elections-results'
 import { lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
 
@@ -128,6 +129,10 @@ export function candidateBins(races: readonly Race[]): readonly { readonly label
 /** The types of place, in the INS nomenclature's order (today's, not the electoral source's). */
 export const PLACE_KINDS = ['resedinta', 'municipiu', 'oras', 'comuna'] as const
 export type PlaceKind = (typeof PLACE_KINDS)[number]
+
+/** A type of place as the analysis pages name it. */
+export const placeKindLabel = (kind: PlaceKind): string =>
+  ({ resedinta: t`Reședința de județ`, municipiu: t`Alte municipii`, oras: t`Orașe`, comuna: t`Comune` })[kind]
 
 /** The most voted's line by type of place. A tie (no single most voted) and a place whose type is not known are counted apart. */
 export function leadersByKind(

@@ -145,6 +145,8 @@ interface EntityFinancialTrendsProps {
   onCancelPrefetchPeriod?: () => void;
   showControls?: boolean;
   showChartEditorLink?: boolean;
+  /** The newest year with all twelve months loaded (`EntityDetailsData.latestCompleteYear`); absent, the calendar marks partial years. */
+  latestCompleteYear?: number | null;
 }
 
 const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
@@ -167,6 +169,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   onCancelPrefetchPeriod,
   showControls = true,
   showChartEditorLink = true,
+  latestCompleteYear,
 }) => {
   const isMobile = useMediaQuery('(max-width: 768px)');
   // The chart is named by the card's title: recharts gives its surface role="application", which needs a name.
@@ -204,7 +207,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   // Which points are a year not yet over: their bars get a dashed outline, their tick a second line and their
   // tooltip the same words. Decided once per render, so the bars, the ticks and the tooltip always agree.
   const now = new Date()
-  const partialPoints = mergedData.map(point => isPartialYear(point.label, periodType, now))
+  const partialPoints = mergedData.map(point => isPartialYear(point.label, periodType, now, latestCompleteYear))
   const partialLabels: ReadonlySet<string> = new Set(mergedData.filter((_, index) => partialPoints[index]).map(point => point.label))
   const hasPartialYear = partialLabels.size > 0
 
@@ -549,6 +552,7 @@ function arePropsEqual(prev: EntityFinancialTrendsProps, next: EntityFinancialTr
     prev.onPrefetchPeriod === next.onPrefetchPeriod &&
     prev.onCancelPrefetchPeriod === next.onCancelPrefetchPeriod &&
     prev.showChartEditorLink === next.showChartEditorLink &&
+    prev.latestCompleteYear === next.latestCompleteYear &&
     !!prev.isLoading === !!next.isLoading
   )
 }

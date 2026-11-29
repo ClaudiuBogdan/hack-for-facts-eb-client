@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
-import { fetchCountyCouncil, fetchCountyMayorRaces, fetchLocalMandates, fetchPartyResults } from '../api/elections-analytics-api'
+import { fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchPartyResults, fetchPlaceTurnout, fetchTurnoutDays } from '../api/elections-analytics-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
@@ -36,6 +36,26 @@ export function useCountyMayorRaces(county: string | undefined) {
   return useQuery({
     queryKey: electionsAnalyticsKeys.countyMayorRaces(LOCAL_2024, county ?? ''),
     queryFn: ({ signal }) => fetchCountyMayorRaces(county ?? '', signal),
+    enabled: county !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** The Prezență view's days, national and abroad, read in the browser. */
+export function useTurnoutDays(enabled = true) {
+  return useQuery({ queryKey: electionsAnalyticsKeys.turnoutDays(), queryFn: ({ signal }) => fetchTurnoutDays(signal), enabled, staleTime: STALE_TIME })
+}
+
+/** The counties' turnout on the five days that serve it. */
+export function useCountyTurnout(enabled = true) {
+  return useQuery({ queryKey: electionsAnalyticsKeys.countyTurnout(), queryFn: ({ signal }) => fetchCountyTurnout(signal), enabled, staleTime: STALE_TIME })
+}
+
+/** One county's localities at the Chamber, 2020 and 2024; idle without a county. */
+export function usePlaceTurnout(county: string | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.placeTurnout(county ?? ''),
+    queryFn: ({ signal }) => fetchPlaceTurnout(county ?? '', signal),
     enabled: county !== undefined,
     staleTime: STALE_TIME,
   })

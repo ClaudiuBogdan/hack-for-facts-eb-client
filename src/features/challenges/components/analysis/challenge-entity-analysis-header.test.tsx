@@ -27,6 +27,12 @@ vi.mock('@/features/notifications/components/EntityNotificationBell', () => ({
   ),
 }))
 
+vi.mock('./challenge-entity-latest-report-line', () => ({
+  ChallengeEntityLatestReportLine: (props: { readonly entityCui: string; readonly reportType?: string; readonly mainCreditorCui?: string; readonly locale: string }) => (
+    <div data-testid="latest-report-line" data-entity={props.entityCui} data-report-type={props.reportType ?? ''} data-main-creditor={props.mainCreditorCui ?? ''} data-locale={props.locale} />
+  ),
+}))
+
 const entity = {
   cui: '4305857',
   name: 'Primăria Sibiu',
@@ -41,10 +47,13 @@ const entity = {
 function renderHeader(
   languageQuery?: 'ro' | 'en',
   reportControlsLabel = '2025',
+  headerEntity: typeof entity = entity,
 ) {
   return render(
     <ChallengeEntityAnalysisHeader
-      entity={entity}
+      entity={headerEntity}
+      reportType="PRINCIPAL_AGGREGATED"
+      mainCreditorCui="4305857"
       reportControlsLabel={reportControlsLabel}
       renderReportControls={() => (
         <div data-testid="challenge-entity-report-controls">
@@ -151,9 +160,47 @@ describe('ChallengeEntityAnalysisHeader', () => {
     expect(
       within(compactHeader).getByRole('button', { name: 'Primăria Sibiu' }),
     ).toBeInTheDocument()
-    expect(within(compactHeader).getByText('Județul Sibiu')).toBeInTheDocument()
-    expect(within(compactHeader).getByText('134.309 inhabitants')).toBeInTheDocument()
     expect(within(compactHeader).getAllByText('2025')).not.toHaveLength(0)
+  })
+
+  it('keeps the compact bar to one line: the name cut short, the year, no badges', async () => {
+    const longName = 'DIRECTIA GENERALA DE ASISTENTA SOCIALA SI PROTECTIA COPILULUI SECTOR 1'
+    renderHeader('ro', '2025', { ...entity, name: longName })
+
+    setScrollPosition(340)
+
+    const compactHeader = await screen.findByTestId('challenge-entity-compact-header')
+    // The bar is in the page one animation frame before it is shown; until then it is aria-hidden, so its button has
+    // no accessible name yet. Wait for it to be shown, as the sibling tests do (a CI race on dev ffc1d3785).
+    await waitFor(() => {
+      expect(compactHeader).toHaveAttribute('aria-hidden', 'false')
+    })
+    const nameButton = within(compactHeader).getByRole('button', { name: 'Directia Generala de Asistenta Sociala si Protectia Copilului Sector 1' })
+    expect(nameButton).toHaveClass('truncate')
+    expect(nameButton).toHaveAttribute('title', 'Directia Generala de Asistenta Sociala si Protectia Copilului Sector 1')
+    expect(within(compactHeader).queryByText('Județul Sibiu')).not.toBeInTheDocument()
+    expect(within(compactHeader).queryByText('134.309 inhabitants')).not.toBeInTheDocument()
+  })
+
+  it('shows the whole name in the hero type, never cut', () => {
+    const longName = 'DIRECTIA GENERALA DE ASISTENTA SOCIALA SI PROTECTIA COPILULUI SECTOR 1'
+    renderHeader('ro', '2025', { ...entity, name: longName })
+
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading).toHaveTextContent('Directia Generala de Asistenta Sociala si Protectia Copilului Sector 1')
+    expect(heading).toHaveClass('font-extrabold', 'text-[2.25rem]', 'lg:text-5xl')
+    expect(heading).not.toHaveClass('font-black')
+    expect(heading.className).not.toMatch(/line-clamp/)
+  })
+
+  it('says the month of the newest report under the name, for the report type and main creditor the page shows', () => {
+    renderHeader('ro')
+
+    const line = screen.getByTestId('latest-report-line')
+    expect(line).toHaveAttribute('data-entity', '4305857')
+    expect(line).toHaveAttribute('data-report-type', 'PRINCIPAL_AGGREGATED')
+    expect(line).toHaveAttribute('data-main-creditor', '4305857')
+    expect(line).toHaveAttribute('data-locale', 'ro')
   })
 
   it('renders the notification bell in the hero header only', async () => {
