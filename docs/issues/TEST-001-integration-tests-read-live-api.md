@@ -100,7 +100,8 @@ What the guard does not see (Codex, review of the return): a spec on the ssr-api
 every browser GraphQL read with its own page route, which runs before the guard's context route. In CI's mode (passthrough),
 a read with no recording is forwarded once to the dev API, and the harness's check then fails the test at teardown ("reads not
 answered from a fixture"). Such a test still fails, but that one read reaches the network. Closing that gap is the harness's
-change (client-dev-polish): answer a browser miss with the missing-fixture error, as strict mode does.
+change (client-dev-polish): answer a browser miss with the missing-fixture error, as strict mode does. Done in
+client-dev-polish's 085d998bb (`tests/utils/ssr-api/source.mjs`; a browser miss is never forwarded), on dev when root pushes it.
 
 ## Server reads (measured 2026-11-25)
 
