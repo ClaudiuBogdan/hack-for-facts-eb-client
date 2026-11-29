@@ -274,6 +274,23 @@ export function defaultReadingOf(
 }
 
 /**
+ * The newest form without text, only when it is certain (Codex, the warnings' round 2): the server's named form, else
+ * the one unavailable form dated newest; null on a tie at the newest date, or when the server does not say the latest
+ * form is unavailable. The act-page warnings name it and link its Portal page only through this.
+ */
+export function namedNewestUnavailable(
+  act: Pick<LegalActDetail, 'defaultBasis' | 'documents' | 'latestDocumentId'>,
+): LegalActDocumentVersion | null {
+  if (act.defaultBasis !== 'latest_not_available') return null
+  if (act.latestDocumentId !== null) return act.documents.find((doc) => doc.documentId === act.latestDocumentId) ?? null
+  const unavailable = orderVersionsNewestFirst(act.documents).filter((doc) => !isReadableVersion(doc))
+  const [first, second] = unavailable
+  if (first === undefined) return null
+  if (second !== undefined && listedVersionDate(second) === listedVersionDate(first)) return null
+  return first
+}
+
+/**
  * The latest form, when it has no text (`latest_not_available`). The server
  * names it (`latestDocumentId`, the form its `latest_any_kind` rule picks,
  * same-day ties included); only when that field is null (an older server)
