@@ -9,7 +9,8 @@ and sends traffic to it from every CI run. **Related:** `tests/utils/integration
 
 ## What happens
 
-The integration project is meant to run on mocks (`E2E_MODE=mock`), but the live API is read from two places.
+As filed on 2026-11-25; the guard's section says what changed. The integration project is meant to run on mocks
+(`E2E_MODE=mock`), but the live API is read from two places.
 
 **The browser.** The `mockApi` fixture answers the GraphQL operations a test registers with `mockGraphQL`. For any other operation
 it prints `[mockApi] No mock found for operation: X` and calls `route.fallback()`, so the request goes out to `VITE_API_URL`: on CI,
@@ -94,6 +95,12 @@ reverted on `test/api-guard-back-20261128`, from dev 5c2a6c5c3. Every integratio
 - step 2 (the statistics specs, unreachable API): 59 passed;
 - the guard caught 0 browser requests (no `[api-guard] no mock` line).
 Closure criterion 1 is met once this is on dev and dev's CI run is green.
+
+What the guard does not see (Codex, review of the return): a spec on the ssr-api harness (`tests/utils/ssr-api/test.ts`) answers
+every browser GraphQL read with its own page route, which runs before the guard's context route. In CI's mode (passthrough),
+a read with no recording is forwarded once to the dev API, and the harness's check then fails the test at teardown ("reads not
+answered from a fixture"). Such a test still fails, but that one read reaches the network. Closing that gap is the harness's
+change (client-dev-polish): answer a browser miss with the missing-fixture error, as strict mode does.
 
 ## Server reads (measured 2026-11-25)
 
