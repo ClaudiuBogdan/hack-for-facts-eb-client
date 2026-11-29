@@ -57221,3 +57221,21 @@ msgstr "The national report omits three local council seats. The national figure
 
 msgid "ponderea voturilor"
 msgstr "share of votes"
+
+msgid "balotaje și voturi repetate"
+msgstr "runoffs and repeat ballots"
+
+msgid "Tipul votului"
+msgstr "Ballot type"
+
+msgid "Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament."
+msgstr "The source does not establish the full ballot roster. Reported votes are shown without a ranking."
+
+msgid "Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot."
+msgstr "These seats are the final allocation for the entire election, across all ballot dates."
+
+msgid "{total, plural, one {# scrutin publicat} few {# scrutine publicate} other {# de scrutine publicate}}"
+msgstr "{total, plural, one {# published contest} other {# published contests}}"
+
+msgid "„Necalculat\": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile."
+msgstr "“Not calculated”: votes or the full ballot roster are unavailable, or the figures are not comparable."

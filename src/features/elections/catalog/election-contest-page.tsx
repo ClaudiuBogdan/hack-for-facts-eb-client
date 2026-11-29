@@ -122,6 +122,7 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
   const place = contest.jurisdiction
   return [
     { label: <Trans>Funcție</Trans>, value: officeLabel(i18n, contest.office) },
+    ...(contest.ballotKind ? [{ label: <Trans>Tipul votului</Trans>, value: ballotDayKindLabel(i18n, contest.ballotKind) }] : []),
     { label: <Trans>Tip de loc</Trans>, value: placeTypeLabel(i18n, place.placeType) },
     ...(place.placeType === 'uat'
       ? [
@@ -309,6 +310,9 @@ function Mandates({ result }: { readonly result: ElectionResult }) {
     <div className="mt-6 space-y-3">
       {result.tallies.some((row) => row.measure === 'mandates' && row.issues.includes('EUROPEAN_SEAT_EFFECTIVE_2020')) ? (
         <p className="text-sm text-muted-foreground"><Trans>BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană.</Trans></p>
+      ) : null}
+      {phases.some(group => group.tallies.some(row => row.issues.includes('EDITION_FINAL_ALLOCATION'))) ? (
+        <p className="text-sm text-muted-foreground"><Trans>Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot.</Trans></p>
       ) : null}
       {phases.map((group) => {
         const phase = allocationPhaseLabel(i18n, group.phase)

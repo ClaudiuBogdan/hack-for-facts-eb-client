@@ -57226,3 +57226,21 @@ msgstr "Raportul național omite trei mandate de consilier local. Cifrele națio
 
 msgid "ponderea voturilor"
 msgstr "ponderea voturilor"
+
+msgid "balotaje și voturi repetate"
+msgstr "balotaje și voturi repetate"
+
+msgid "Tipul votului"
+msgstr "Tipul votului"
+
+msgid "Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament."
+msgstr "Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament."
+
+msgid "Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot."
+msgstr "Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot."
+
+msgid "{total, plural, one {# scrutin publicat} few {# scrutine publicate} other {# de scrutine publicate}}"
+msgstr "{total, plural, one {# scrutin publicat} few {# scrutine publicate} other {# de scrutine publicate}}"
+
+msgid "„Necalculat\": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile."
+msgstr "„Necalculat\": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile."
