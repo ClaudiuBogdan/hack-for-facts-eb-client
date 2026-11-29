@@ -63,6 +63,13 @@ describe("native entity INS source presentation", () => {
       within(selected).getByText("12345678901234567890.012300"),
     ).toBeInTheDocument();
   });
+  it("names the chart by its indicator and place (QA SEO-042)", () => {
+    render(<EntityInsSourceHistory {...props} />);
+    const name = (chart.mock.lastCall?.[0] as { ariaLabel?: string } | undefined)?.ariaLabel;
+    // The tests' locale is English: the English name, falling back to the Romanian one.
+    const dataset = prepared.dataset.name_en || prepared.dataset.name_ro || prepared.dataset.code;
+    expect(name).toBe(`${dataset} · ${prepared.context.territoryName}`);
+  });
   it("keeps a missing latest cell and an explicit empty status, and hides all-null charts", () => {
     const row = { ...observation("54975", 2025, null), value_status: "" };
     render(

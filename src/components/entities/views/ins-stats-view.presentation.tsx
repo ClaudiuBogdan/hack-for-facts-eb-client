@@ -1386,7 +1386,17 @@ function DatasetDetailSectionBase(props: DatasetDetailProps) {
               </div>
             )}
 
-            <EntityInsHistoryChart data={historyChartData} renderTooltip={renderHistoryTooltip} />
+            <EntityInsHistoryChart
+              data={historyChartData}
+              renderTooltip={renderHistoryTooltip}
+              // The card's heading, word for word (`EntityInsDetailCard`), and the series criteria it draws.
+              ariaLabel={[
+                props.selectedDatasetDetails?.title ||
+                  (props.selectedDataset ? getLocalizedText(props.selectedDataset.name_ro, props.selectedDataset.name_en, props.locale) : '') ||
+                  selectedDatasetCode,
+                ...activeSeriesCriteriaParts,
+              ].map((part) => part.trim()).filter(Boolean).join(' · ')}
+            />
             {selectedDatasetSourceUrl && (
               <div className="rounded-md border border-border bg-muted/50 px-3 py-2.5 text-[12px] leading-5 text-muted-foreground">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1620,10 +1630,11 @@ export function EntityInsDetailCard({selectedDatasetDetails,selectedDatasetBread
   );
 }
 
-export function EntityInsHistoryChart({data,renderTooltip}:{readonly data:HistoryChartPoint[];readonly renderTooltip: (props:{active?:boolean;payload?:readonly unknown[];label?:string|number})=>ReactNode}) {
+/** `ariaLabel` names the chart's SVG, an „application” a screen reader announces: the indicator and its place (QA SEO-042). */
+export function EntityInsHistoryChart({data,renderTooltip,ariaLabel}:{readonly data:HistoryChartPoint[];readonly renderTooltip: (props:{active?:boolean;payload?:readonly unknown[];label?:string|number})=>ReactNode;readonly ariaLabel?:string}) {
   return (            <div className="h-72 w-full">
               <SafeResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data} margin={{ top: 10, right: 16, left: 8, bottom: 0 }}>
+                <ComposedChart aria-label={ariaLabel} data={data} margin={{ top: 10, right: 16, left: 8, bottom: 0 }}>
                   <defs>
                     <linearGradient id={CHART_AREA_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={CHART_AREA_TOP_COLOR} stopOpacity={0.55} />

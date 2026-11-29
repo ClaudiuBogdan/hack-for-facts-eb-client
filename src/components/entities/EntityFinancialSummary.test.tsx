@@ -146,6 +146,69 @@ describe('EntityFinancialSummary', () => {
     ).not.toBeInTheDocument()
   })
 
+  describe('a year not yet over (QA SEO-036)', () => {
+    const trends = {
+      income: { previousValue: 10297888082.81, currentValue: 10104116648.18 },
+      expenses: { previousValue: 100, currentValue: 95 },
+      balance: { previousValue: 10, currentValue: 52 },
+    }
+
+    it('marks the period partial and compares it with no earlier year', () => {
+      render(
+        <EntityFinancialSummary
+          totalIncome={10104116648.18}
+          totalExpenses={95}
+          budgetBalance={52}
+          periodLabel="2026"
+          normalizationOptions={normalizationOptions}
+          trends={trends}
+          density="compact-desktop"
+          partial
+        />,
+      )
+
+      expect(screen.getAllByText('2026 (parțial)')).toHaveLength(3)
+      expect(screen.queryByText(/YoY/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/%/)).not.toBeInTheDocument()
+    })
+
+    it('keeps the brackets single in the full-size cards', () => {
+      render(
+        <EntityFinancialSummary
+          totalIncome={120}
+          totalExpenses={90}
+          budgetBalance={30}
+          periodLabel="2026"
+          normalizationOptions={normalizationOptions}
+          trends={trends}
+          partial
+        />,
+      )
+
+      expect(screen.getByText('Total Income · 2026 (parțial)')).toBeInTheDocument()
+      expect(screen.queryByText(/\(2026\)/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/YoY/)).not.toBeInTheDocument()
+    })
+
+    it('compares a whole year as before', () => {
+      render(
+        <EntityFinancialSummary
+          totalIncome={10104116648.18}
+          totalExpenses={95}
+          budgetBalance={52}
+          periodLabel="2025"
+          normalizationOptions={normalizationOptions}
+          trends={trends}
+          density="compact-desktop"
+        />,
+      )
+
+      expect(screen.getAllByText('2025')).toHaveLength(3)
+      expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
+      expect(screen.getAllByText(/YoY/)).toHaveLength(3)
+    })
+  })
+
   it('does not append capita when per-capita values are missing', () => {
     render(
       <EntityFinancialSummary

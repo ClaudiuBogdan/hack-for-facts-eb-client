@@ -36,7 +36,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { NormalizationModeSelect } from '@/components/normalization/normalization-mode-select';
 import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-container';
 import { ChartCoverageNotice } from '@/components/charts/components/chart-coverage-notice';
-import { isPartialYear } from './partial-year';
+import { isPartialYear, partialPeriodLabel } from './partial-year';
 
 /**
  * Given the merged chart data and the currently-selected year, return the Set
@@ -104,7 +104,7 @@ const PARTIAL_DASH = '5 3'
 
 /** „2026 (parțial)” for a partial year, the label itself otherwise. */
 function periodWords(label: string, partial: ReadonlySet<string>): string {
-  return partial.has(label) ? t`${label} (parțial)` : label
+  return partial.has(label) ? partialPeriodLabel(label) : label
 }
 
 /**

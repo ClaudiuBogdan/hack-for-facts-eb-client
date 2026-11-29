@@ -2,6 +2,7 @@ import { isCountyCouncilEntity } from '@/lib/entity-territory'
 import { entityIdentityQueryOptions } from '@/lib/queries/entity-identity'
 import type { EntityInsSelectionInput } from '@/lib/ins/entity-source-search'
 import { supportsEntityPopulation } from '@/lib/entity-population'
+import { isPartialYear } from '@/components/entities/partial-year'
 import { t } from '@lingui/core/macro'
 import { AlertTriangle, Minus, Plus, RefreshCw, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -2946,6 +2947,8 @@ export function ChallengeEntityAnalysisPage({
               normalizationOptions={overviewNormalization}
               trends={summaryTrends}
               trendLabel={summaryTrendLabel}
+              // The shown overview's period, not the requested one: a retained overview can be another year (QA SEO-036).
+              partial={isPartialYear(String(overviewYear), overviewPeriod.type)}
               density="compact-desktop"
               isRefreshing={Boolean(retainedOverview) && !entityDetailsQuery.isError}
             />

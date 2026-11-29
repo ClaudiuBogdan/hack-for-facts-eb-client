@@ -227,7 +227,7 @@ vi.mock(
 
 vi.mock('@/components/entities/EntityFinancialSummary', () => ({
   EntityFinancialSummary: (props: any) => (
-    <div data-testid="financial-summary" aria-busy={props.isRefreshing || undefined}>
+    <div data-testid="financial-summary" data-partial={String(Boolean(props.partial))} aria-busy={props.isRefreshing || undefined}>
       {props.periodLabel}:{props.trendLabel ?? 'YoY'}:{props.totalIncome}:{props.totalExpenses}:{props.budgetBalance}:{props.normalizationOptions?.currency ?? 'no-currency'}:{String(props.normalizationOptions?.inflation_adjusted ?? 'no-inflation')}
     </div>
   ),
@@ -2823,6 +2823,15 @@ describe('ChallengeEntityAnalysisPage', () => {
         }),
       ])
     })
+  })
+
+  it('tells the KPI cards when the year is not over yet (QA SEO-036)', () => {
+    const view = renderAnalysisPage({ state: { selectedYear: new Date().getUTCFullYear() } })
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'true')
+    view.unmount()
+
+    renderAnalysisPage({ state: { selectedYear: new Date().getUTCFullYear() - 1 } })
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'false')
   })
 
   it('applies the report toggle to entity totals, trends, and line items', async () => {
