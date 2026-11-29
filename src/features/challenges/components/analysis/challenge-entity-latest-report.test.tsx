@@ -58,6 +58,16 @@ describe('reportMonthLabel', () => {
     expect(reportMonthLabel(String(Date.UTC(2025, 11, 31)), 'ro')).toBe('decembrie 2025')
   })
 
+  it('reads an ISO date with a time, by its calendar date', () => {
+    expect(reportMonthLabel('2026-10-31T00:00:00Z', 'ro')).toBe('octombrie 2026')
+  })
+
+  it('refuses a date with trailing text or a day the month does not have (Codex review)', () => {
+    expect(reportMonthLabel('2025-10-31junk', 'ro')).toBeNull()
+    expect(reportMonthLabel('2025-02-31', 'ro')).toBeNull()
+    expect(reportMonthLabel('2025-13-01', 'ro')).toBeNull()
+  })
+
   it('gives nothing for a missing or unreadable date', () => {
     expect(reportMonthLabel(null, 'ro')).toBeNull()
     expect(reportMonthLabel(undefined, 'ro')).toBeNull()
