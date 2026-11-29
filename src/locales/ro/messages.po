@@ -56578,3 +56578,7 @@ msgstr "Pentru această funcție sunt disponibile aici doar totalurile național
 #: src/features/elections/catalog/national-office-results.tsx
 msgid "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
 msgstr "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei."
+msgstr "Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei."

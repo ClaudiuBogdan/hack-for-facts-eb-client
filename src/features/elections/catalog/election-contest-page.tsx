@@ -354,11 +354,14 @@ function TurnoutFacts({ result, referendum }: { readonly result: ElectionResult;
     ? BigInt(voted.value) - BigInt(valid.value) - BigInt(invalid.value)
     : 0n
   const registered = turnoutOf(result, 'registered')
-  const missingParticipation = registered?.issues.includes('PROTOCOL_LIST_TOTAL')
-    ? <Trans>Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării.</Trans>
-    : registered?.includesDiaspora === false && voted?.includesDiaspora === true
-      ? <Trans>Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.</Trans>
-      : <Trans>Nu se calculează din aceste cifre</Trans>
+  let missingParticipation = <Trans>Nu se calculează din aceste cifre</Trans>
+  if (registered?.issues.includes('PROTOCOL_LIST_TOTAL')) {
+    missingParticipation = <Trans>Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării.</Trans>
+  } else if (registered?.includesDiaspora === false && voted?.includesDiaspora === true) {
+    missingParticipation = <Trans>Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.</Trans>
+  } else if (voted?.issues.includes('TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS')) {
+    missingParticipation = <Trans>Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei.</Trans>
+  }
   const facts: readonly ElectionsFact[] = [
     { label: <Trans>Înscriși pe liste</Trans>, value: figure('registered'), missing },
     { label: <Trans>Au votat</Trans>, value: figure('voted'), missing },

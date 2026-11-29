@@ -215,6 +215,16 @@ describe('a contest’s page', () => {
     expect(factOf('Prezență')).toHaveTextContent('Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare.')
   })
 
+  it('explains attendance from supplementary lists without hiding the original counts', () => {
+    renderContest({ initialContest: CONTEST, initialEvent: EVENT, initialResult: result({
+      participation: null,
+      turnout: [turnout('registered', '1374'), turnout('voted', '1440', {issues: ['TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS']})],
+    }) })
+    expect(factOf('Înscriși pe liste')).toHaveTextContent('1,374')
+    expect(factOf('Au votat')).toHaveTextContent('1,440')
+    expect(factOf('Prezență')).toHaveTextContent('Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei.')
+  })
+
   it('names the measures on each side when the national figures disagree on the diaspora', async () => {
     const mixed = result({
       participation: null,
