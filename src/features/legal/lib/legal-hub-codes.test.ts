@@ -12,12 +12,12 @@ describe('the curated codes list', () => {
     expect(HUB_CODES.slice(0, HUB_CODES_SHOWN_FIRST).map((code) => code.actId)).toEqual(['185829', '33629', '6753', '66150', '32323', '99147'])
   })
 
-  it("uses the codes' own acts for criminal procedure and customs (legislation-prod, 29 November 2026)", () => {
+  it('uses the law acts for criminal procedure and customs from generation 6 (owner, 29 November 2026: WMKP)', () => {
     const ids = HUB_CODES.map((code) => code.actId)
-    expect(ids).toContain('25377')
-    expect(ids).toContain('207198')
-    expect(ids).not.toContain('25374')
-    expect(ids).not.toContain('207202')
+    expect(ids).toContain('25374')
+    expect(ids).toContain('207202')
+    expect(ids).not.toContain('25377')
+    expect(ids).not.toContain('207198')
   })
 })
 

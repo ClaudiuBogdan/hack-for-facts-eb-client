@@ -9,9 +9,9 @@ import type { MessageDescriptor } from '@lingui/core'
 
 export type HubCode = {
   /**
-   * The act page's id (dev API, 28 November 2026; checked by legislation-prod on serving, 29 November 2026). For the
-   * criminal-procedure and customs codes it is the code's own act, not the law that adopted it: 25377 and 207198
-   * carry the code's versions, 25374 and 207202 only a few early ones.
+   * The act page's id (dev API, 28 November 2026; checked by legislation-prod on serving, 29 November 2026). From
+   * generation 6 (owner, 29 November 2026: "One act, six codes", WMKP) each code's texts live on the law that adopted
+   * it, so criminal procedure and customs are the law acts 25374 and 207202, no longer the doc acts 25377 and 207198.
    */
   readonly actId: string
   /** The everyday name a reader looks for. */
@@ -38,9 +38,9 @@ export const HUB_CODES: readonly HubCode[] = [
   { actId: '32323', name: msg`Codul muncii`, citation: law('53/2003') },
   { actId: '99147', name: msg`Codul administrativ`, citation: ordinance('57/2019') },
   { actId: '25405', name: msg`Codul de procedură civilă`, citation: law('134/2010') },
-  { actId: '25377', name: msg`Codul de procedură penală`, citation: law('135/2010') },
+  { actId: '25374', name: msg`Codul de procedură penală`, citation: law('135/2010') },
   { actId: '65111', name: msg`Codul de procedură fiscală`, citation: law('207/2015') },
-  { actId: '207198', name: msg`Codul vamal`, citation: law('86/2006') },
+  { actId: '207202', name: msg`Codul vamal`, citation: law('86/2006') },
   { actId: '157642', name: msg`Codul silvic`, citation: law('331/2024') },
   { actId: '56661', name: msg`Legea insolvenței`, citation: law('85/2014') },
   { actId: '179881', name: msg`Circulația pe drumurile publice`, citation: ordinance('195/2002') },
