@@ -7,7 +7,7 @@ import { useScopedMandates } from '../hooks/use-scoped-mandates'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { total } from '../lib/lines'
 import type { LocalMandates } from '../lib/mandates'
-import { Absent, CountyTiles, PhasePair, Waffle } from './analytics-charts'
+import { Absent, CountyTiles, PhasePair, Semicircle, Waffle } from './analytics-charts'
 
 /**
  * The Mandate view: who holds the mayoralties and the council seats after the
@@ -41,7 +41,7 @@ export function MandateFigures({ judet, initial, sectionLink }: { readonly judet
             key: 'consiliu',
             value: total(scoped.first),
             digits: 0,
-            label: t`Consilieri județeni, prima repartizare`,
+            label: judet === 'B' ? t`Consilieri generali, prima repartizare` : t`Consilieri județeni, prima repartizare`,
             note: scoped.second ? t`a doua repartizare: ${format.n(total(scoped.second))}; nu se adună` : t`a doua repartizare: nu e încă în date`,
             link: jump('consiliu'),
           },
@@ -76,7 +76,13 @@ export function MandateSection({
     case 'consilieri':
       return scoped.councillors ? <Waffle rows={scoped.councillors} per={judet ? 10 : 100} columns={judet ? 30 : 50} /> : <Absent label={t`Consilierii locali`} />
     case 'consiliu':
-      return judet === 'B' ? <Absent label={t`Consiliul General al Municipiului București`} /> : <PhasePair first={scoped.first} second={scoped.second} />
+      if (judet === 'B' && !scoped.first && !scoped.second && !scoped.final) return <Absent label={t`Consiliul General al Municipiului București`} />
+      return (
+        <div className="space-y-8">
+          <PhasePair first={scoped.first} second={scoped.second} />
+          {scoped.final ? <Semicircle rows={scoped.final} label={t`Mandate în repartizarea finală`} /> : null}
+        </div>
+      )
     case 'judete':
       return (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">

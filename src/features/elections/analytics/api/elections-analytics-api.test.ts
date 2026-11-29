@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { countyMayorRacesResponseSchema } from '@/schemas/elections-results'
+import { LOCAL_2024 } from '../lib/mandates'
 import fixture from '../lib/fixtures/local-2024-mayor-races.json'
 
 const graphqlQuery = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery }))
 
-const { fetchCountyMayorRaces } = await import('./elections-analytics-api')
+const { fetchCountyMayorRaces, fetchCountyCouncil } = await import('./elections-analytics-api')
 
 const CLUJ = countyMayorRacesResponseSchema.parse(fixture.CJ)
 const items = CLUJ.electionContests.items
@@ -33,5 +34,20 @@ describe('fetchCountyMayorRaces', () => {
     graphqlQuery.mockResolvedValue(pageOf(items.slice(0, 1), true, 999))
     await expect(fetchCountyMayorRaces('CJ')).rejects.toThrow(/More than 4 pages/u)
     expect(graphqlQuery).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('council mandate lookup', () => {
+  it.each([
+    ['B', 'general_council', 'uat:179132'],
+    ['CJ', 'county_council', 'county:CJ'],
+  ])('opens the council at the correct jurisdiction for %s', async (county, office, scopeKey) => {
+    graphqlQuery.mockResolvedValueOnce({ electionResult: null })
+    expect(await fetchCountyCouncil(county)).toEqual({ first: null, second: null })
+    expect(graphqlQuery).toHaveBeenCalledWith(
+      expect.stringContaining('office: $office'),
+      { occurrenceKey: LOCAL_2024, office, scopeKey, contestKey: `${LOCAL_2024}:${office}:${scopeKey}` },
+      expect.objectContaining({ operationName: 'ElectionsCountyCouncil' }),
+    )
   })
 })

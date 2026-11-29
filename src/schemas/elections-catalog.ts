@@ -48,7 +48,7 @@ export const ELECTION_STATUSES = ['held', 'annulled'] as const
 export type ElectionStatus = (typeof ELECTION_STATUSES)[number]
 
 
-export const ELECTION_COMPETITOR_KINDS = ['party', 'minority_org', 'list', 'independent', 'independents_bucket'] as const
+export const ELECTION_COMPETITOR_KINDS = ['party', 'minority_org', 'list', 'independent', 'independents_bucket', 'ballot_option'] as const
 export type ElectionCompetitorKind = (typeof ELECTION_COMPETITOR_KINDS)[number]
 
 /** Mandates per allocation phase are separate and never summed; votes carry `none`. */
@@ -81,6 +81,8 @@ const occurrenceSchema = z.object({
   occurrenceKey: z.string(),
   eventKey: z.string(),
   ballotDate: isoDateSchema,
+  ballotEndDate: isoDateSchema.nullish(),
+  referendumValidity: z.enum(['valid_binding', 'valid_consultative', 'quorum_not_met']).nullish(),
   round: z.enum(ELECTION_ROUNDS),
   kind: z.enum(ELECTION_OCCURRENCE_KINDS),
   status: z.enum(ELECTION_STATUSES),
@@ -145,6 +147,7 @@ export const electionContestSchema = z.object({
   jurisdiction: placeSchema,
   status: z.enum(ELECTION_STATUSES),
   replacedBy: z.string().nullable(),
+  ballotQuestion: z.string().nullish(),
   /**
    * Null without votes at the jurisdiction (mandates only, or annulled without
    * figures), and also where its vote tallies do not count the same voters or
@@ -191,10 +194,11 @@ export type ElectionCoverageCell = z.infer<typeof coverageSchema>
 
 /** Every figure of one place in a contest: votes by value, then mandates by phase; turnout; coverage. */
 export const electionResultSchema = z.object({
+  place: placeSchema.optional(),
   tallies: z.array(tallySchema),
   turnout: z.array(turnoutSchema),
   /** Voted of registered, only when both are complete and unflagged; never for the diaspora. */
-  participation: shareSchema.nullable(),
+  participation: shareSchema.extend({ numerator: countSchema, denominator: countSchema, basis: z.literal('registered_same_scope') }).nullable(),
   /** The same read's race, so the gap shown always matches the votes shown; null where the votes are not comparable. */
   race: z
     .object({ tied: z.boolean(), marginVotes: countSchema.nullable(), marginPoints: z.string().nullable(), issues: issuesSchema })
@@ -213,6 +217,8 @@ function pageSchemaOf<Item extends z.ZodType>(item: Item) {
     hasMore: z.boolean(),
   })
 }
+
+export const electionScopePlacesPageSchema = pageSchemaOf(z.object({place:placeSchema}))
 
 export const electionEventPageSchema = pageSchemaOf(electionEventSchema)
 export type ElectionEventPage = z.infer<typeof electionEventPageSchema>

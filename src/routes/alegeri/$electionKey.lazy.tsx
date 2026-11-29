@@ -23,6 +23,7 @@ function ElectionEditionRoutePage() {
       electionKey={electionKey}
       search={search}
       onSearchChange={(next) => void navigate({ search: next, resetScroll: false })}
+      {...(sameEvent && data.national ? { initialNational: data.national } : {})}
       {...(sameEvent && data.event ? { initialEvent: data.event } : {})}
       {...(contestsSeeded ? { initialContests: { occurrenceKey: contests.occurrenceKey, page: contests.page } } : {})}
     />
