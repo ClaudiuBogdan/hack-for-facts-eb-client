@@ -25,12 +25,12 @@ describe('whatLede', () => {
 
 describe('consortiumLede', () => {
   it('names the consortia’s share, and the roads’ when it is higher', () => {
-    expect(consortiumLede(nationalRead(), { withheld: 89, total: 100 })).toMatch(/^52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme; la drumuri, 89%\. SEAP publică/)
-    expect(consortiumLede(nationalRead(), { withheld: 1, total: 100 })).toMatch(/^52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme\. SEAP/)
+    expect(consortiumLede(nationalRead(), { joint: 89, total: 100 })).toMatch(/^52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme; la drumuri, 89%\. SEAP publică/)
+    expect(consortiumLede(nationalRead(), { joint: 1, total: 100 })).toMatch(/^52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme\. SEAP/)
   })
 
   it('says nothing while consortia hold less than a fifth, or the read has no split', () => {
-    expect(consortiumLede(nationalRead({ consortium: { withheld: 10, total: 100 } }), null)).toBeNull()
+    expect(consortiumLede(nationalRead({ consortium: { joint: 10, total: 100 } }), null)).toBeNull()
     expect(consortiumLede(nationalRead({ consortium: null }), null)).toBeNull()
   })
 })

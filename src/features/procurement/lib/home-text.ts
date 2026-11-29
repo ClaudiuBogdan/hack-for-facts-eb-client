@@ -92,13 +92,13 @@ export function growthLede(read: NationalRead): string | null {
  * „52% din valoarea contractelor … a mers la asocieri de firme; la drumuri,
  * 89%." — while consortia hold a fifth of the money or more.
  */
-export function consortiumLede(read: NationalRead, roads: { readonly withheld: number; readonly total: number } | null): string | null {
+export function consortiumLede(read: NationalRead, roads: { readonly joint: number; readonly total: number } | null): string | null {
   const consortium = read.consortium
   if (!consortium || consortium.total <= 0) return null
-  const fraction = consortium.withheld / consortium.total
+  const fraction = consortium.joint / consortium.total
   if (fraction < 0.2) return null
   const share = percentText(fraction, 0)
-  const roadsFraction = roads && roads.total > 0 ? roads.withheld / roads.total : null
+  const roadsFraction = roads && roads.total > 0 ? roads.joint / roads.total : null
   const lead =
     roadsFraction !== null && roadsFraction > fraction
       ? t`${share} din valoarea contractelor atribuite în ${read.year} a mers la asocieri de firme; la drumuri, ${percentText(roadsFraction, 0)}.`

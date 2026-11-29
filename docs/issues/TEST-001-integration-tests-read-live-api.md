@@ -1,7 +1,8 @@
 # TEST-001: Integration tests read the live API
 
 **Status:** open (filed 2026-11-25). Browser side: fixes by spec owner (table below), then the API guard (client-entity-analytics),
-held back on 2026-11-27 until three specs mock their reads, back on `test/api-guard-back-20261128` (2026-11-29; see the guard's section).
+held back on 2026-11-27 until three specs mock their reads, on dev again since b20d560e2 (2026-11-29; see the guard's section).
+Closure criterion 1 is met (2026-11-29); criterion 2 (the server render strict) is open, client-dev-polish's.
 Server side: measured; the ssr-api fixture origin is client-dev-polish's. **Priority:** P2: a test that reaches the live dev API depends on its data, its speed and its rate limit,
 and sends traffic to it from every CI run. **Related:** `tests/utils/integration-base.ts` (the `mockApi` fixture),
 `tests/utils/api-guard.ts` (c440eb3ba; held back in d70dda656, back with its revert), `tests/utils/map-mocks.ts`, `scripts/find-unmocked-graphql-reads.mjs`. Reported by root
@@ -94,7 +95,9 @@ reverted on `test/api-guard-back-20261128`, from dev 5c2a6c5c3. Every integratio
 - step 1 (all but the statistics specs, dev API): 357 passed, 12 skipped, none failed;
 - step 2 (the statistics specs, unreachable API): 59 passed;
 - the guard caught 0 browser requests (no `[api-guard] no mock` line).
-Closure criterion 1 is met once this is on dev and dev's CI run is green.
+Root pushed it with client-dev-polish's harness fix (085d998bb): client dev b20d560e2, 2026-11-29. Dev's CI run on it,
+46238068302, passed every job, Deploy Dev included. Its four integration shards printed no `[api-guard]` line, with no retry
+and no flaky test (step 1: 360 passed; step 2: 59 passed). Closure criterion 1 is met (2026-11-29).
 
 What the guard does not see (Codex, review of the return): a spec on the ssr-api harness (`tests/utils/ssr-api/test.ts`) answers
 every browser GraphQL read with its own page route, which runs before the guard's context route. In CI's mode (passthrough),
@@ -267,6 +270,8 @@ Notes:
 
 1. A full integration run as CI does it (both steps, one worker, no retries) with zero browser requests caught by the guard, and
    the guard on `dev`, failing a test under `CI`.
+   **Met (2026-11-29):** the CI-style run above (one worker, no retries, 357 + 59 passed, 0 caught) and dev's CI run 46238068302 on
+   b20d560e2 (0 caught, no retry used).
 2. The integration steps' server render reads only the ssr-api origin, strict for every spec (no passthrough), with a run listing zero
    passthrough reads, on `dev`.
 
