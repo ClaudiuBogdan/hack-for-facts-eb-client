@@ -43,7 +43,7 @@ export function NationalOfficeResults({ event, day, search, onSearchChange, init
             key={option}
             to="/alegeri/$electionKey"
             params={{ electionKey: event.eventKey }}
-            search={previous => ({ ...previous, ...search, total: option, zona: hasCountyOfficeTotals(option) ? search.zona : undefined })}
+            search={previous => ({ ...previous, ...search, total: option, zona: hasCountyOfficeTotals(option, day) ? search.zona : undefined })}
             hash="rezultate-nationale"
             aria-current={target?.office === option ? 'page' : undefined}
             className="inline-flex min-h-11 items-center rounded-md border px-3 py-2 text-sm hover:bg-muted/60 aria-[current=page]:border-foreground aria-[current=page]:font-semibold"
@@ -52,13 +52,13 @@ export function NationalOfficeResults({ event, day, search, onSearchChange, init
           </Link>
         ))}
       </nav>
-      {search.zona && search.total && offices.includes(search.total) && !hasCountyOfficeTotals(search.total) ? (
+      {search.zona && search.total && offices.includes(search.total) && !hasCountyOfficeTotals(search.total, day) ? (
         <p role="status" className="mt-5 text-sm text-muted-foreground"><Trans>Pentru această funcție sunt disponibile aici doar totalurile naționale.</Trans></p>
       ) : null}
-      {target && hasCountyOfficeTotals(target.office) ? (
+      {target && hasCountyOfficeTotals(target.office, day) ? (
         <OfficeCountyPicker target={target} county={target.jurisdiction.placeKey.startsWith('county:') ? target.jurisdiction.placeKey.slice(7) : undefined} national={day.offices.find(item => item.office === target.office)?.hasNationalTotals !== false} onChange={zona => onSearchChange({ ...search, zona })} />
       ) : null}
-      {target?.jurisdiction.placeKey === 'county:B' && hasCountyOfficeTotals(target.office) ? (
+      {target?.jurisdiction.placeKey === 'county:B' && hasCountyOfficeTotals(target.office, day) ? (
         <p className="mt-3 text-sm text-muted-foreground"><Trans>În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate.</Trans></p>
       ) : null}
       {target && result !== undefined && query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null}
