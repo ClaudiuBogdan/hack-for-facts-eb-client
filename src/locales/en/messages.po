@@ -52896,6 +52896,10 @@ msgstr "Last contract, signed"
 msgid "Ultimul număr din date: {0}"
 msgstr "Latest issue in the data: {0}"
 
+#: src/features/challenges/components/analysis/challenge-entity-latest-report-line.tsx:25
+msgid "Ultimul raport: {month}"
+msgstr "Latest report: {month}"
+
 #: src/features/private-companies/components/analytics/analytics-head.tsx:321
 msgid "Un 0 este valoarea numerică păstrată din sursă. Unele situații au câmpul gol într-o sursă și 0 în alta, așa că valorile din surse și ani diferiți nu sunt neapărat comparabile."
 msgstr "A 0 is the numeric value kept from the source. Some statements have the field empty in one source and 0 in another, so values from different sources and years are not necessarily comparable."
