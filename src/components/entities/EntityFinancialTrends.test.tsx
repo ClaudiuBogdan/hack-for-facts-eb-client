@@ -727,6 +727,31 @@ describe('a year not yet over', () => {
     expect(isPartialYear('2026', 'YEAR', new Date('2027-01-01T00:00:00Z'))).toBe(false)
   })
 
+  it('follows the data when it names the newest complete year, not the calendar', () => {
+    const january = new Date('2027-01-15T00:00:00Z')
+    // December 2026 not loaded yet: 2026 stays partial in January, which the calendar alone would call whole.
+    expect(isPartialYear('2026', 'YEAR', january, 2025)).toBe(true)
+    expect(isPartialYear('2025', 'YEAR', january, 2025)).toBe(false)
+    expect(isPartialYear('2027', 'YEAR', january, 2025)).toBe(true)
+    // Once its twelve months are in, the year is whole.
+    expect(isPartialYear('2026', 'YEAR', january, 2026)).toBe(false)
+    // Only year views; without the data's year, the calendar's rule.
+    expect(isPartialYear('2026', 'QUARTER', january, 2025)).toBe(false)
+    expect(isPartialYear('2026', 'YEAR', january, null)).toBe(false)
+  })
+
+  it('marks the year after the newest complete one when the page passes it', () => {
+    vi.setSystemTime(new Date('2027-01-15T12:00:00Z'))
+    const chartProps = { ...props, currentYear: 2027, incomeTrend: years('income', ['2025', '2026']), expenseTrend: years('expense', ['2025', '2026']) }
+    const { rerender } = render(<EntityFinancialTrends {...chartProps} latestCompleteYear={2025} />)
+    expect(tickLines('2026')).toEqual(['2026', '(parțial)'])
+    expect(tickLines('2025')).toEqual(['2025'])
+
+    // Only the year changes (December's reports loaded): the memoised chart redraws, 2026 is whole.
+    rerender(<EntityFinancialTrends {...chartProps} latestCompleteYear={2026} />)
+    expect(tickLines('2026')).toEqual(['2026'])
+  })
+
   it('says „(parțial)” under its tick and in the tooltip, and dashes its bars', () => {
     render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} expenseTrend={years('expense', ['2024', '2025', '2026'])} />)
     expect(tickLines('2026')).toEqual(['2026', '(parțial)'])

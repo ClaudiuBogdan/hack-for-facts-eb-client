@@ -73,6 +73,8 @@ const EntityMetadataResponseSchema = z.object({
         .object({
           presence: z.boolean(),
           reportType: BudgetReportTypeSchema.nullable(),
+          // Optional: recorded fixtures and mocks predate it (the partial-year rule then falls back to the calendar).
+          latestCompleteYear: z.number().int().nullish(),
         })
         .nullable(),
     })
@@ -151,6 +153,7 @@ const ENTITY_METADATA_QUERY = /* GraphQL */ `
       budget {
         presence
         reportType
+        latestCompleteYear
       }
     }
   }
@@ -548,6 +551,7 @@ export async function fetchRedesignEntityDetails(
     is_uat: metadata.reference?.isUat ?? false,
     is_territorial_executive: metadata.reference?.isTerritorialExecutive,
     annualPopulation,
+    latestCompleteYear: metadata.budget?.latestCompleteYear ?? null,
     uat: mappedTerritory === null ? null : {
       ...mappedTerritory,
       population: annualPopulation?.population ?? null,

@@ -24,8 +24,8 @@ import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
  * for this request alone (owner's D2). It prints only what the page
  * shows (C13): the name, county, population and CUI of the header, the KPI
  * cards, the financial evolution chart's series as a table, the explainer's
- * paragraph, and the sources. The current calendar year is marked partial: the
- * reports cover only the months published so far.
+ * paragraph, and the sources. A year whose twelve months are not all loaded yet
+ * is marked partial: the reports cover only the months published so far.
  */
 
 export type EntityMarkdownLoaderData = {
@@ -234,8 +234,8 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   // With `show_period_growth` the API sends each trend point as the growth on the previous period, in %.
   const growthSeries = details?.incomeTrend?.yAxis?.unit === '%'
   const trendValue = growthSeries ? percent : money
-  // The chart's own rule (`partial-year.ts`), for year rows.
-  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
+  // The chart's own rule (`partial-year.ts`), for year rows: the data's newest complete year, else the calendar.
+  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now, details?.latestCompleteYear)
   const yearLabel = (label: string) => (isPartialYear(label) ? t._(msg`${label} (parțial)`) : label)
   const periodLabel =
     period === 'QUARTER' && quarter ? `${quarter} ${year}` : period === 'MONTH' && month ? `${month}.${year}` : yearLabel(String(year))
