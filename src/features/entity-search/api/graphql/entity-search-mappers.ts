@@ -94,7 +94,7 @@ function mapSearchFacet(raw: RawSearchFacet): EntitySearchFacet {
  * procedure pages read legacy procurement only, which the API retired). Their hits and their kind's facet are dropped;
  * the paging stays the server's (`continuation`), so a page may show fewer rows.
  */
-const HIDDEN_DOC_TYPES: ReadonlySet<string> = LEGACY_RECORD_PAGES_HIDDEN ? new Set(['procurement_contract', 'procurement_procedure']) : new Set()
+export const HIDDEN_DOC_TYPES: ReadonlySet<string> = LEGACY_RECORD_PAGES_HIDDEN ? new Set(['procurement_contract', 'procurement_procedure']) : new Set()
 
 export function mapSearchResult(
   result: SearchEntitiesAnswer,
