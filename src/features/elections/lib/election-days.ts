@@ -1,4 +1,4 @@
-import type { ElectionEvent, ElectionOccurrence } from '@/schemas/elections-catalog'
+import type { ElectionEvent, ElectionOccurrence, ElectionContestsSearch } from '@/schemas/elections-catalog'
 
 /** An event's ballot days, earliest first. */
 export function ballotDaysOf(event: ElectionEvent): readonly ElectionOccurrence[] {
@@ -13,4 +13,22 @@ export function ballotDaysOf(event: ElectionEvent): readonly ElectionOccurrence[
 export function selectBallotDay(event: ElectionEvent, date: string | undefined): ElectionOccurrence | null {
   if (date !== undefined) return event.occurrences.find((day) => day.ballotDate === date) ?? null
   return ballotDaysOf(event)[0] ?? null
+}
+
+/** These offices publish national totals separately from their contests on a general ballot. */
+export function nationalOffices(event: ElectionEvent, day: ElectionOccurrence | null) {
+  if (!day || day.kind !== 'general') return []
+  const offices = event.family === 'parliamentary' ? ['chamber', 'senate']
+    : event.family === 'local' ? ['mayor', 'local_council', 'county_council', 'county_council_president'] : []
+  return offices.filter(office => day.offices.some(entry => entry.office === office))
+}
+
+export const hasCountyOfficeTotals = (office: string) => office === 'mayor' || office === 'local_council'
+
+export function officeTotalTarget(event: ElectionEvent, day: ElectionOccurrence | null, search: ElectionContestsSearch) {
+  const office = search.total
+  if (!day || !office || !nationalOffices(event, day).includes(office)) return null
+  if (search.zona && !hasCountyOfficeTotals(office)) return null
+  const placeKey = search.zona ? 'county:' + search.zona : 'national'
+  return { occurrenceKey: day.occurrenceKey, office, contestKey: null, jurisdiction: { placeKey }, activatedAt: event.publication.activatedAt }
 }

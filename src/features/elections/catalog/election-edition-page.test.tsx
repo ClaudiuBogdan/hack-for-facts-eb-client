@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
 import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent } from '@/schemas/elections-catalog'
-import { contest, event, independent, pageOf } from '../test/catalog-fixtures'
+import { contest, event, independent, pageOf, result, turnout } from '../test/catalog-fixtures'
 
-const { fetchElectionEvent, fetchElectionContests } = vi.hoisted(() => ({ fetchElectionEvent: vi.fn(), fetchElectionContests: vi.fn() }))
+const { fetchElectionEvent, fetchElectionContests, fetchElectionResult, fetchElectionScopePlaces } = vi.hoisted(() => ({ fetchElectionEvent: vi.fn(), fetchElectionContests: vi.fn(), fetchElectionResult: vi.fn(), fetchElectionScopePlaces: vi.fn() }))
 
 vi.mock('@tanstack/react-router', async () => {
   const { MockElectionsLink } = await import('@/features/elections/test/elections-router-mock')
@@ -15,7 +15,8 @@ vi.mock('../api/elections-catalog-api', () => ({
   fetchElectionEvent,
   fetchElectionContests,
   fetchElectionContest: vi.fn(),
-  fetchElectionResult: vi.fn(),
+  fetchElectionResult,
+  fetchElectionScopePlaces,
 }))
 
 const { ElectionEditionPage } = await import('./election-edition-page')
@@ -46,11 +47,43 @@ const factOf = (label: string) => screen.getByText(label, { selector: 'dt' }).ne
 beforeEach(() => {
   fetchElectionEvent.mockReset()
   fetchElectionContests.mockReset()
+  fetchElectionResult.mockReset()
+  fetchElectionScopePlaces.mockReset().mockResolvedValue({items: [],hasMore:false})
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
 })
 
 describe('an election’s page', () => {
+  it('lists only returned counties and preserves the selected office in a shared county address', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValue(pageOf([]))
+    fetchElectionResult.mockResolvedValue(null)
+    fetchElectionScopePlaces.mockResolvedValue({page:1,hasMore:false,items:[
+      {place:{placeKey:'county:CT',placeType:'county',name:'Constanța',countyName:'Constanța'}},
+    ]})
+    renderEvent({ total:'local_council' })
+    await within(await screen.findByLabelText('Aria totalurilor')).findByRole('option', {name:'Constanța'})
+    expect(fetchElectionScopePlaces).toHaveBeenCalledWith(expect.objectContaining({
+      contestKey:null, office:'local_council', occurrenceKey:FIRST_DAY,
+    }), 'county',1,'',expect.any(AbortSignal),100)
+    fireEvent.change(screen.getByLabelText('Aria totalurilor'), { target: {value:'CT'} })
+    expect(onSearchChange).toHaveBeenCalledWith({total:'local_council', zona:'CT'})
+  })
+
+  it('reads a whole-office result without a contest key and keeps it separate from the contest list', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA]))
+    fetchElectionResult.mockResolvedValue(result({race: null, participation: null, turnout: [
+      turnout('registered','12345',{issues:['PROTOCOL_LIST_TOTAL']}), turnout('voted','4567'),
+    ]}))
+    renderEvent({total:'mayor'})
+    const band = await screen.findByRole('region', {name:'Rezultate pe funcție și zonă'})
+    await within(band).findByText('12,345')
+    expect(within(band).getByText('Au votat').nextElementSibling).toHaveTextContent('4,567')
+    expect(within(band).getByText('Prezență').nextElementSibling).toHaveTextContent('Formularul însumează')
+    expect(fetchElectionResult).toHaveBeenCalledWith({occurrenceKey:FIRST_DAY,office:'mayor',activatedAt:EVENT.publication.activatedAt,contestKey:null,jurisdiction:{placeKey:'national'}}, expect.any(AbortSignal))
+  })
+
   it('names the event by family and year and states its facts', async () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     fetchElectionContests.mockResolvedValue(pageOf([]))
@@ -173,7 +206,7 @@ describe('an election’s page', () => {
   it('offers the day’s own offices with their counts, and applies office, place type and county from the first page, on the same day', async () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     fetchElectionContests.mockResolvedValue(pageOf([VICTORIA], { total: 40 }))
-    renderEvent({ data: '2024-06-09', pagina: 2 })
+    renderEvent({ data: '2024-06-09', pagina: 2, total: 'mayor', zona: 'AB' })
     await screen.findByRole('link', { name: 'VICTORIA' })
 
     const office = screen.getByLabelText<HTMLSelectElement>('Funcție')
@@ -182,7 +215,7 @@ describe('an election’s page', () => {
     fireEvent.change(screen.getByLabelText('Tip de loc'), { target: { value: 'uat' } })
     fireEvent.change(screen.getByLabelText('Județ'), { target: { value: 'CJ' } })
     fireEvent.submit(screen.getByRole('search', { name: 'Filtrează scrutinele' }))
-    expect(onSearchChange).toHaveBeenLastCalledWith({ data: '2024-06-09', functie: 'mayor', arie: 'uat', judet: 'CJ' })
+    expect(onSearchChange).toHaveBeenLastCalledWith({ data: '2024-06-09', total: 'mayor', zona: 'AB', functie: 'mayor', arie: 'uat', judet: 'CJ' })
   })
 
   it('says a filter that matches nothing is a genuine empty list, and clears filters on the same day', async () => {

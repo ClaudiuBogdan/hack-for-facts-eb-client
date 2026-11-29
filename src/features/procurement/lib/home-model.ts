@@ -98,6 +98,8 @@ export interface NationalRead {
    * awards' money (firms + unknown + consortia).
    */
   readonly consortium: { readonly joint: number; readonly total: number } | null
+  /** The same for the roads category (CPV 45233 and 45221): null when a prefix's totals could not be read. */
+  readonly roadsConsortium: { readonly joint: number; readonly total: number } | null
 }
 
 export interface HomeParty {

@@ -124,7 +124,6 @@ export function HomeSellersBand({
   year,
   read,
   national,
-  roadsConsortium,
   sellers,
   onSellers,
 }: {
@@ -133,7 +132,6 @@ export function HomeSellersBand({
   readonly read: NationalRead | undefined
   /** The national read failed: the direct sellers come from it. */
   readonly national: NationalState
-  readonly roadsConsortium: HomeCategoriesRead['roadsConsortium']
   readonly sellers: ProcurementHomeSellers
   readonly onSellers: (sellers: ProcurementHomeSellers) => void
 }) {
@@ -150,7 +148,7 @@ export function HomeSellersBand({
                 vând statului
               </Trans>
             }
-            lede={read ? withMark(consortiumLede(read, roadsConsortium)) : national.isError ? null : MONEY_LEDE_PENDING}
+            lede={read ? withMark(consortiumLede(read, read.roadsConsortium)) : national.isError ? null : MONEY_LEDE_PENDING}
           />
         </div>
         <div className="lg:col-span-6 lg:col-start-7" data-reveal>

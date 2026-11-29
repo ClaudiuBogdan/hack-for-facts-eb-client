@@ -51,7 +51,8 @@ describe('partyResultsOf', () => {
     expect(results.c2020?.verified).toBe(false)
     expect(results.c2020?.differs).toEqual(['psd'])
     expect(results.c2024?.verified).toBe(true)
-    expect(results.lc2024?.missing).toEqual(['B'])
+    expect(results.lc2024?.missingVotes).toEqual(['B'])
+    expect(results.lc2024?.missingSeats).toEqual([])
     expect(results.s2020).toBeNull()
   })
 

@@ -2,6 +2,7 @@ import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import type {
   ElectionAllocationPhase,
+  ElectionContest,
   ElectionFamily,
   ElectionOccurrenceKind,
   ElectionPlace,
@@ -40,14 +41,26 @@ export function familyLabel(i18n: I18n, family: ElectionFamily): string {
 }
 
 /** An event by its family and year, both parts of its key: „Alegeri locale 2024". */
-export function eventName(i18n: I18n, event: { readonly family: ElectionFamily; readonly year: number }): string {
+type EventNameFields = {
+  readonly family: ElectionFamily
+  readonly year: number
+  readonly occurrences?: readonly { readonly ballotDate: string; readonly ballotEndDate?: string | null; readonly kind: string }[]
+}
+
+export function eventName(i18n: I18n, event: EventNameFields): string {
+  const first = event.occurrences?.slice().sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))[0]
+  if (first && (event.family === 'referendum' || first.kind === 'partial')) {
+    const start = formatIsoDate(i18n.locale, first.ballotDate)
+    const period = first.ballotEndDate ? `${start} – ${formatIsoDate(i18n.locale, first.ballotEndDate)}` : start
+    return `${familyLabel(i18n, event.family)} · ${period}`
+  }
   return `${familyLabel(i18n, event.family)} ${String(event.year)}`
 }
 
 /** An event is named by its family and year once read, else by its key. */
 export function buildEventDocumentTitle(
   i18n: I18n,
-  options: { readonly eventKey: string; readonly event?: { readonly family: ElectionFamily; readonly year: number } | null },
+  options: { readonly eventKey: string; readonly event?: EventNameFields | null },
 ): string {
   const eventKey = options.eventKey
   return `${options.event ? eventName(i18n, options.event) : i18n._(msg`Alegerea ${eventKey}`)} — ${SITE}`
@@ -77,7 +90,11 @@ const OFFICE_LABEL: ReadonlyMap<string, MessageDescriptor> = new Map([
   ['european_parliament', msg`Parlamentul European`],
 ])
 
+export const isReferendumBallot = (office: string): boolean => /^referendum:q[1-9]\d*$/u.test(office)
+
 export function officeLabel(i18n: I18n, office: string): string {
+  const question = /^referendum:q([1-9]\d*)$/u.exec(office)?.[1]
+  if (question) return i18n._(msg`Întrebarea ${question}`)
   const label = OFFICE_LABEL.get(office)
   return label ? i18n._(label) : office
 }
@@ -94,6 +111,12 @@ export function placeTypeLabel(i18n: I18n, placeType: ElectionPlaceType): string
 }
 
 /** A place by its name as the API spells it; the country and the diaspora have none, and an unknown code shows its key. */
+export function contestPlaceName(i18n: I18n, contest: ElectionContest): string {
+  const minority = contest.office === 'chamber' && contest.jurisdiction.placeType === 'national' &&
+    ['ro:parliamentary:2012', 'ro:parliamentary:2020', 'ro:parliamentary:2024'].includes(contest.eventKey)
+  return minority ? i18n._(msg`Mandate ale minorităților alocate la nivel național`) : placeName(i18n, contest.jurisdiction)
+}
+
 export function placeName(i18n: I18n, place: Pick<ElectionPlace, 'name' | 'placeType' | 'placeKey'>): string {
   if (place.name !== null) return place.name
   if (place.placeType === 'national') return i18n._(msg`România`)
