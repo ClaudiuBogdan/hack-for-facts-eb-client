@@ -5,15 +5,15 @@ import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useElectionEvents } from '../../hooks/use-elections-catalog'
 import { useCountyTurnout, usePlaceKinds, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
-import { ANNULLED_DAYS, TURNOUT_OCCURRENCES, dayLabel, rateSpan } from '../lib/turnout'
+import { ANNULLED_DAYS, TURNOUT_OCCURRENCES, dayLabel } from '../lib/turnout'
 import { CountyPickerTiles, SectionPending } from './analytics-charts'
 import type { SectionLink } from './mandate-view'
-import { AbroadBars, CountyTurnoutMaps, DayBars, KindRates, PlaceRates } from './prezenta-charts'
+import { AbroadBars, CountyTurnoutMaps, DayBars, KindRates, PlaceTurnoutSection } from './prezenta-charts'
 
 /**
  * The Prezență view: how many voted, where and when, 2020–2025. The days and abroad answer for the whole country;
- * the counties on the five days that serve them; a county's localities at the Chamber, one county at a time (owner,
- * 29 November 2026).
+ * the counties on the five days that serve them, mapped where the API serves county rates and tabled where it does
+ * not; a county's localities at the Chamber, one county at a time, every one with its counts (owner, 29 November 2026).
  */
 
 /** The days whose round the events name annulled (the presidential first round of 24 November 2024). */
@@ -31,7 +31,7 @@ export function PrezentaFigures({ sectionLink }: { readonly sectionLink: Section
   if (days.status === 'error') return null
   const last = days.data[days.data.length - 1]
   const abroad = [...days.data].reverse().find((day) => day.abroad !== null && day.abroadShare !== null)
-  const rate = last?.rate === null || !last ? t`rata nu e în date` : last.rateKind === 'derived' ? t`${format.pct(last.rate)}, calculată` : format.pct(last.rate)
+  const rate = last?.rate === null || !last ? t`rata nu e în date` : format.pct(last.rate)
   // The band speaks for the whole country, whatever county the address names.
   const facts: HubFact[] = [
     ...(last?.voted
@@ -87,7 +87,7 @@ export function PrezentaSection({ section, judet, onJudet }: { readonly section:
       if (!judet) return <CountyFirst onJudet={onJudet} />
       if (places.status === 'pending') return pending
       if (places.status === 'error') return <ElectionsLoadError onRetry={() => void places.refetch()}>{t`Nu am putut citi localitățile.`}</ElectionsLoadError>
-      if (section === 'localitati') return <PlaceRates c2020={places.data.c2020} c2024={places.data.c2024} span={rateSpan(places.data.c2020, places.data.c2024)} />
+      if (section === 'localitati') return <PlaceTurnoutSection places={places.data} />
       if (kinds.status === 'pending') return pending
       if (kinds.status === 'error') return <SectionPending state="waits">{t`Felul localităților nu s-a putut încărca.`}</SectionPending>
       return <KindRates c2020={places.data.c2020} c2024={places.data.c2024} kinds={kinds.data} sectors={judet === 'B'} />

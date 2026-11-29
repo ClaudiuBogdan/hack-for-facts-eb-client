@@ -7,23 +7,11 @@ import { PLACE_KINDS, type PlaceKind } from './races'
 
 /**
  * The Prezență view's figures (owner, 29 November 2026; `docs/design/elections/pages.md`, Turnout rate):
- * - how many voted, every day;
- * - the rate where the API serves it (European, local), or voted ÷ registered where registered is on the same base
- *   (the presidential days, whose rolls track the European one), marked derived;
- * - no parliamentary rate: the Chamber's registered is a wider base;
+ * - a rate only where the API serves one (`participation`); the client never divides two counts itself;
+ * - otherwise the counts the source gives (who voted, who is on the lists), each with what it counts: a roll of the
+ *   lists inside Romania beside votes that take in abroad, a protocol's total of several lists, postal envelopes;
  * - abroad: votes cast and their share of all votes, never a rate (its registered is 0 or a few thousand).
  */
-
-/** How each day's rate may be had: served by the API, derived on the same base, or not at all. */
-const RATE_BASE: Readonly<Record<TurnoutDayKey, 'served' | 'derived' | 'none'>> = {
-  c2020: 'none',
-  eu2024: 'served',
-  lc2024: 'served',
-  p2024: 'derived',
-  c2024: 'none',
-  p2025a: 'derived',
-  p2025b: 'derived',
-}
 
 /** Each day's occurrence, to read its status (an annulled round) from the events. */
 export const TURNOUT_OCCURRENCES: Readonly<Record<TurnoutDayKey, string>> = {
@@ -68,36 +56,65 @@ const measureOf = (turnout: readonly TurnoutRow[] | undefined, measure: string):
 /** The served rate (0–1), or `null`. */
 const servedOf = (result: Turnout | null | undefined): number | null => (result?.participation?.percent ? Number(result.participation.percent) / 100 : null)
 
-export type RateKind = 'served' | 'derived'
+/** What the source says its two counts take in, where that keeps them from making a rate. */
+export type CountsNote = 'protocol-lists' | 'domestic-roll' | 'supplementary' | 'postal'
+
+/** The notes on who voted and who is on the lists, read from the counts' issue codes and their reach abroad. */
+export function countsNotesOf(turnout: readonly TurnoutRow[] | undefined): readonly CountsNote[] {
+  const registered = turnout?.find((row) => row.measure === 'registered')
+  const voted = turnout?.find((row) => row.measure === 'voted')
+  return [
+    ...(registered?.issues.includes('PROTOCOL_LIST_TOTAL') ? (['protocol-lists'] as const) : []),
+    ...(registered?.includesDiaspora === false && voted?.includesDiaspora === true ? (['domestic-roll'] as const) : []),
+    ...(voted?.issues.includes('TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS') ? (['supplementary'] as const) : []),
+    ...(voted?.issues.includes('POSTAL_VOTED_ENVELOPES') ? (['postal'] as const) : []),
+  ]
+}
+
+/** A note as the view says it; the first three in the election page's own words. */
+export const countsNoteText = (note: CountsNote): string =>
+  ({
+    'protocol-lists': t`Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării.`,
+    'domestic-roll': t`Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.`,
+    supplementary: t`Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei.`,
+    postal: t`Participanții includ și plicurile votului prin corespondență.`,
+  })[note]
+
+/** The notes of many places, once each, in the order they are listed. */
+const notesOfAll = (items: readonly Turnout[]): readonly CountsNote[] => {
+  const found = new Set(items.flatMap((item) => countsNotesOf(item.turnout)))
+  return (['protocol-lists', 'domestic-roll', 'supplementary', 'postal'] as const).filter((note) => found.has(note))
+}
 
 export type TurnoutDay = {
   readonly key: TurnoutDayKey
-  /** How many voted; `null` when the day is not served. */
+  /** How many voted; `null` when not served (a day stays while either count is served). */
   readonly voted: number | null
+  /** Who is on the lists, as the source counts them; `null` when not served. */
+  readonly registered: number | null
+  /** The rate the API serves; `null` where it serves none. */
   readonly rate: number | null
-  readonly rateKind: RateKind | null
+  /** What the two counts take in, where the source says. */
+  readonly notes: readonly CountsNote[]
   /** Votes cast abroad and their share of all votes; `null` where none are served (the local elections have no vote abroad). */
   readonly abroad: number | null
   readonly abroadShare: number | null
   /** Whether a count behind the day's figures is not yet verified by the platform. */
   readonly unchecked: boolean
-  /** The issue codes on the counts the day's figures use: voted always, registered only where it makes the rate. */
+  /** The issue codes on the two counts the day shows. */
   readonly issues: readonly string[]
 }
 
 function dayOf(key: TurnoutDayKey, result: Turnout | null, abroadResult: Turnout | null | undefined): TurnoutDay {
   const voted = measureOf(result?.turnout, 'voted')
-  const registered = measureOf(result?.turnout, 'registered')
-  // The owner's rule first (29 November 2026): a parliamentary day stays count-only even if a rate is served one day.
-  const base = RATE_BASE[key]
-  const rate = base === 'served' ? servedOf(result) : base === 'derived' && voted !== null && registered ? voted / registered : null
   const abroad = abroadResult ? measureOf(abroadResult.turnout, 'voted') : null
-  const used = (result?.turnout ?? []).filter((row) => row.measure === 'voted' || (row.measure === 'registered' && base === 'derived'))
+  const used = (result?.turnout ?? []).filter((row) => row.measure === 'voted' || row.measure === 'registered')
   return {
     key,
     voted,
-    rate,
-    rateKind: rate === null ? null : base === 'served' ? 'served' : 'derived',
+    registered: measureOf(result?.turnout, 'registered'),
+    rate: servedOf(result),
+    notes: countsNotesOf(result?.turnout),
     abroad,
     abroadShare: abroad !== null && voted ? abroad / voted : null,
     unchecked: used.some((row) => row.status !== 'VERIFIED'),
@@ -115,55 +132,82 @@ export function turnoutDaysOf(raw: TurnoutDaysResponse): readonly TurnoutDay[] {
     dayOf('c2024', raw.c2024, raw.c2024Abroad),
     dayOf('p2025a', raw.p2025a, first(raw.p2025aAbroad)),
     dayOf('p2025b', raw.p2025b, first(raw.p2025bAbroad)),
-  ].filter((day) => day.voted !== null)
+  ].filter((day) => day.voted !== null || day.registered !== null)
 }
 
 export const COUNTY_DAYS = ['eu2024', 'lc2024', 'p2024', 'p2025a', 'p2025b'] as const
 export type CountyDay = (typeof COUNTY_DAYS)[number]
 
-/** Each county's served rate on a day; a county with none is left out (missing, never zero). */
-export type CountyRates = Readonly<Record<CountyDay, readonly { readonly code: string; readonly rate: number }[]>> & {
+/** A county's two counts on a day; either may be missing (never zero). */
+export type CountyCounts = { readonly code: string; readonly voted: number | null; readonly registered: number | null }
+
+/** A county day: the served rates (the map), every county's counts (the table where no rate is served), their notes. */
+export type CountyDayTurnout = {
+  /** Each county's served rate; a county with none is left out (missing, never zero). */
+  readonly rates: readonly { readonly code: string; readonly rate: number }[]
+  readonly counts: readonly CountyCounts[]
+  readonly notes: readonly CountsNote[]
+}
+
+export type CountyTurnout = Readonly<Record<CountyDay, CountyDayTurnout>> & {
   /** The days with a county count not yet verified by the platform. */
   readonly unchecked: readonly CountyDay[]
 }
 
 const uncheckedOf = (items: readonly Turnout[]) => items.some((item) => item.turnout.some((row) => (row.measure === 'voted' || row.measure === 'registered') && row.status !== 'VERIFIED'))
 
-export function countyTurnoutOf(raw: CountyTurnoutResponse): CountyRates {
-  const ratesOf = (scopes: CountyTurnoutResponse[CountyDay]) =>
-    scopes.items.flatMap((item) => {
-      const rate = servedOf(item)
-      return item.place.countyCode && rate !== null ? [{ code: item.place.countyCode, rate }] : []
-    })
+function countyDayOf(scopes: CountyTurnoutResponse[CountyDay]): CountyDayTurnout {
+  const counties = scopes.items.filter((item) => item.place.countyCode)
   return {
-    eu2024: ratesOf(raw.eu2024),
-    lc2024: ratesOf(raw.lc2024),
-    p2024: ratesOf(raw.p2024),
-    p2025a: ratesOf(raw.p2025a),
-    p2025b: ratesOf(raw.p2025b),
+    rates: counties.flatMap((item) => {
+      const rate = servedOf(item)
+      return rate !== null ? [{ code: item.place.countyCode ?? '', rate }] : []
+    }),
+    counts: counties.flatMap((item) => {
+      const voted = measureOf(item.turnout, 'voted')
+      const registered = measureOf(item.turnout, 'registered')
+      return voted === null && registered === null ? [] : [{ code: item.place.countyCode ?? '', voted, registered }]
+    }),
+    notes: notesOfAll(counties),
+  }
+}
+
+export function countyTurnoutOf(raw: CountyTurnoutResponse): CountyTurnout {
+  return {
+    eu2024: countyDayOf(raw.eu2024),
+    lc2024: countyDayOf(raw.lc2024),
+    p2024: countyDayOf(raw.p2024),
+    p2025a: countyDayOf(raw.p2025a),
+    p2025b: countyDayOf(raw.p2025b),
     unchecked: COUNTY_DAYS.filter((day) => uncheckedOf(raw[day].items)),
   }
 }
 
-/** One locality's Chamber turnout: the rate the API serves, on the Chamber's own base. */
-export type PlaceTurnout = { readonly siruta: string; readonly name: string; readonly voted: number; readonly registered: number; readonly rate: number }
+/** One locality at the Chamber: its two counts (either may be missing) and the rate the API serves, if any. */
+export type PlaceTurnout = { readonly siruta: string; readonly name: string; readonly voted: number | null; readonly registered: number | null; readonly rate: number | null }
+/** A locality with a served rate: the only kind the rankings, the steps and the rate by type use. */
+export type RatedPlace = PlaceTurnout & { readonly voted: number; readonly registered: number; readonly rate: number }
+
+export const ratedOf = (places: readonly PlaceTurnout[]): readonly RatedPlace[] =>
+  places.filter((place): place is RatedPlace => place.rate !== null && place.voted !== null && place.registered !== null && place.registered > 0)
 
 export type CountyPlaces = {
   readonly c2020: readonly PlaceTurnout[]
   readonly c2024: readonly PlaceTurnout[]
+  /** What the localities' counts take in, where the source says. */
+  readonly notes: readonly CountsNote[]
   /** Whether a locality count is not yet verified by the platform. */
   readonly unchecked: boolean
 }
 
-/** A locality counts only with a served rate and both counts: the client never makes a rate the API did not give. */
+/** Every locality with a count stays, a rate or not: the client never makes a rate the API did not give. */
 function placesOf(pages: readonly PlaceTurnoutResponse['c2020'][]): readonly PlaceTurnout[] {
   return pages.flatMap((page) =>
     page.items.flatMap((item) => {
       const voted = measureOf(item.turnout, 'voted')
       const registered = measureOf(item.turnout, 'registered')
-      const rate = servedOf(item)
-      if (!item.place.sirutaCode || voted === null || !registered || rate === null) return []
-      return [{ siruta: item.place.sirutaCode, name: item.place.name, voted, registered, rate }]
+      if (!item.place.sirutaCode || (voted === null && registered === null)) return []
+      return [{ siruta: item.place.sirutaCode, name: item.place.name, voted, registered, rate: servedOf(item) }]
     }),
   )
 }
@@ -172,6 +216,7 @@ export function countyPlacesOf(pages: readonly PlaceTurnoutResponse[]): CountyPl
   return {
     c2020: placesOf(pages.map((page) => page.c2020)),
     c2024: placesOf(pages.map((page) => page.c2024)),
+    notes: notesOfAll(pages.flatMap((page) => [...page.c2020.items, ...page.c2024.items])),
     unchecked: pages.some((page) => uncheckedOf(page.c2020.items) || uncheckedOf(page.c2024.items)),
   }
 }
@@ -179,7 +224,7 @@ export function countyPlacesOf(pages: readonly PlaceTurnoutResponse[]): CountyPl
 export const RATE_BIN = 0.05
 
 /** The localities by rate in steps of 5 points, over the span the rates cover: `from` is each step's lower edge. */
-export function rateBins(places: readonly PlaceTurnout[], lo: number, hi: number): readonly { readonly from: number; readonly count: number }[] {
+export function rateBins(places: readonly RatedPlace[], lo: number, hi: number): readonly { readonly from: number; readonly count: number }[] {
   const steps = Math.max(1, Math.round((hi - lo) / RATE_BIN))
   const counts = Array.from({ length: steps }, () => 0)
   for (const place of places) {
@@ -190,7 +235,7 @@ export function rateBins(places: readonly PlaceTurnout[], lo: number, hi: number
 }
 
 /** The span of 5-point steps that holds every rate of the given lists. */
-export function rateSpan(...lists: readonly (readonly PlaceTurnout[])[]): readonly [number, number] {
+export function rateSpan(...lists: readonly (readonly RatedPlace[])[]): readonly [number, number] {
   const rates = lists.flat().map((place) => place.rate)
   if (rates.length === 0) return [0, RATE_BIN]
   const lo = Math.floor(Math.min(...rates) / RATE_BIN + 1e-9) * RATE_BIN
@@ -198,12 +243,15 @@ export function rateSpan(...lists: readonly (readonly PlaceTurnout[])[]): readon
   return [lo, hi]
 }
 
-/** The rate by type of place: the votes over the registered of each type's localities; a place with no type is counted apart. */
-export function ratesByKind(
-  places: readonly PlaceTurnout[],
+/**
+ * The served rates by type of place: each type's lowest and highest served rate and how many localities carry one.
+ * Only rates the API served, never one made from the counts; a place with no type is counted apart.
+ */
+export function servedRangesByKind(
+  places: readonly RatedPlace[],
   kindOf: ReadonlyMap<string, string>,
-): { readonly kinds: readonly { readonly kind: PlaceKind; readonly rate: number; readonly places: number }[]; readonly unknown: number } {
-  const sums = new Map<PlaceKind, { voted: number; registered: number; places: number }>()
+): { readonly kinds: readonly { readonly kind: PlaceKind; readonly low: number; readonly high: number; readonly places: number }[]; readonly unknown: number } {
+  const ranges = new Map<PlaceKind, { low: number; high: number; places: number }>()
   let unknown = 0
   for (const place of places) {
     const kind = kindOf.get(place.siruta)
@@ -211,14 +259,22 @@ export function ratesByKind(
       unknown += 1
       continue
     }
-    const was = sums.get(kind as PlaceKind) ?? { voted: 0, registered: 0, places: 0 }
-    sums.set(kind as PlaceKind, { voted: was.voted + place.voted, registered: was.registered + place.registered, places: was.places + 1 })
+    const was = ranges.get(kind as PlaceKind)
+    ranges.set(kind as PlaceKind, was ? { low: Math.min(was.low, place.rate), high: Math.max(was.high, place.rate), places: was.places + 1 } : { low: place.rate, high: place.rate, places: 1 })
   }
   return {
     kinds: PLACE_KINDS.flatMap((kind) => {
-      const sum = sums.get(kind)
-      return sum && sum.registered > 0 ? [{ kind, rate: sum.voted / sum.registered, places: sum.places }] : []
+      const range = ranges.get(kind)
+      return range ? [{ kind, ...range }] : []
     }),
     unknown,
   }
+}
+
+/** Which count a note qualifies: the roll (who is on the lists) or the attendance (who voted). */
+export const NOTE_COUNT: Readonly<Record<CountsNote, 'registered' | 'voted'>> = {
+  'protocol-lists': 'registered',
+  'domestic-roll': 'registered',
+  supplementary: 'voted',
+  postal: 'voted',
 }

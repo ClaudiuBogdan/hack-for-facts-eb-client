@@ -89,14 +89,16 @@ export const partyResultsResponseSchema = z.object({
 export type PartyResultsResponse = z.infer<typeof partyResultsResponseSchema>
 
 /**
- * The Prezență view's reads: turnout counts (registered, voted, valid, invalid, blank) with their quality, and the
- * rate where the API serves it (`participation`, a decimal string). `null`: not served.
+ * The Prezență view's reads: turnout counts (registered, voted, valid, invalid, blank) with their quality and whether
+ * each counts abroad, and the rate where the API serves it (`participation`, a decimal string). `null`: not served.
  */
 export const turnoutRowSchema = z.object({
   measure: z.string(),
   value: z.string().regex(/^\d+$/u),
   status: z.string(),
   issues: z.array(z.string()),
+  /** Whether the count takes in the votes or rolls abroad; `null` where the source does not say. */
+  includesDiaspora: z.boolean().nullable(),
 })
 const turnoutSchema = z.object({ turnout: z.array(turnoutRowSchema), participation: z.object({ percent: z.string().nullable() }).nullable() })
 const turnoutScopesSchema = z.object({ total: z.number().int(), items: z.array(turnoutSchema) })

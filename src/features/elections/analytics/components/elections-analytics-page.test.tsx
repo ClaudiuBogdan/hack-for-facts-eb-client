@@ -402,14 +402,18 @@ describe('the Prezență view', () => {
     expect(fetchLocalMandates).not.toHaveBeenCalled()
   })
 
-  // Owner, 29 November 2026: no parliamentary rate; the presidential rate derived and marked; the annulled round hatched.
-  it('shows how many voted every day, a rate only where the data gives one, and the annulled round marked', async () => {
+  // Owner, 29 November 2026: a rate only where the API serves one; otherwise both counts with what each takes in.
+  it('shows both counts every day, a rate only where the API serves one, what the counts take in, and the annulled round', async () => {
     fetchElectionEvents.mockResolvedValue(ANNULLED)
     renderPage({ tip: 'prezenta' }, null)
     const days = await within(section('timp')).findByRole('img')
-    expect(days).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024, Dec 1, 2024: 9.45 mil., rata nu e în date'))
-    expect(days).toHaveAccessibleName(expect.stringContaining('Europarlamentare 2024, Jun 9, 2024: 9.44 mil., 52.4%'))
-    expect(days).toHaveAccessibleName(expect.stringContaining('Prezidențiale 2025, turul 2, May 18, 2025: 11.64 mil., 64.7%, calculată'))
+    // Each note's number sits on the count it qualifies: 1 the protocol's lists, 2 the roll inside Romania, 3 postal envelopes.
+    expect(days).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024, Dec 1, 2024: 9.45 mil. [3], rata nu e în date, înscriși pe liste: 19.50 mil. [1]'))
+    expect(days).toHaveAccessibleName(expect.stringContaining('Europarlamentare 2024, Jun 9, 2024: 9.44 mil., rata nu e în date, înscriși pe liste: 18.03 mil. [2]'))
+    expect(days).toHaveAccessibleName(expect.stringContaining('Prezidențiale 2025, turul 2, May 18, 2025: 11.64 mil. [3], rata nu e în date, înscriși pe liste: 18.00 mil.'))
+    expect(days).toHaveAccessibleName(expect.not.stringContaining('calculată'))
+    expect(within(section('timp')).getByText('Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.')).toBeInTheDocument()
+    expect(within(section('timp')).getByText('Participanții includ și plicurile votului prin corespondență.')).toBeInTheDocument()
     expect(await within(section('timp')).findByText('tur anulat')).toBeInTheDocument()
     expect(section('timp').querySelector('[data-day="p2024"]')?.className).toContain('repeating-linear-gradient')
   })
@@ -422,23 +426,39 @@ describe('the Prezență view', () => {
     expect(within(abroad).queryByText('Locale 2024')).not.toBeInTheDocument()
   })
 
-  it('maps the counties on the five days that serve them, a chosen county ringed', async () => {
+  it('maps the counties on the days with served county rates, a chosen county ringed, and tables the local councils', async () => {
     renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
     const maps = section('judete')
     expect(await within(maps).findByRole('list', { name: 'Prezidențiale 2025, turul 2' })).toBeInTheDocument()
     expect(within(maps).getAllByRole('button', { name: 'Cluj: 69.61%' })[0]).toHaveAttribute('aria-pressed', 'true')
-    // Served precision: Ialomița's 44.96% sits in the step under 45% and says 44.96%, never 45.0%.
-    const ialomita = within(maps).getAllByRole('button', { name: 'Ialomița: 44.96%' })
-    expect(ialomita.length).toBeGreaterThan(0)
-    expect(ialomita[0]?.className).toContain('bg-sky-100')
-    expect(within(maps).getAllByRole('list')).toHaveLength(6)
+    expect(within(maps).getByRole('button', { name: 'Alba: 55.93%' })).toBeInTheDocument()
+    // Four maps and their steps: the local councils serve no county rate, so they get a table, not a map.
+    expect(within(maps).queryByRole('list', { name: 'Locale 2024' })).not.toBeInTheDocument()
+    expect(within(maps).getByRole('list', { name: 'Pașii prezenței' })).toBeInTheDocument()
+    const table = within(maps).getByRole('table', { name: /^Locale 2024:/u })
+    expect(within(table).getAllByRole('row')).toHaveLength(43)
+    expect(within(within(table).getByRole('rowheader', { name: 'Cluj' }).closest('tr') as HTMLElement).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['312,271', '623,716'])
+    expect(within(maps).getByText(/^Formularul însumează mai multe liste/u)).toBeInTheDocument()
   })
 
-  it('reads a county’s localities at the Chamber, and draws 2020 beside 2024', async () => {
+  it('keeps the counts of a county the map has no served rate for, in its tile and under the map', async () => {
+    const gap = { ...COUNTY_TURNOUT, eu2024: { ...COUNTY_TURNOUT.eu2024, rates: COUNTY_TURNOUT.eu2024.rates.filter((county) => county.code !== 'CJ') } }
+    fetchCountyTurnout.mockResolvedValue(gap)
+    renderPage({ tip: 'prezenta' }, null)
+    const map = await within(section('judete')).findByRole('list', { name: 'Europarlamentare 2024' })
+    expect(within(map).getByRole('button', { name: 'Cluj: fără rată; au votat 336,749, înscriși pe liste 614,765' })).toHaveClass('border-dashed')
+    expect(within(map.closest('figure') as HTMLElement).getByText('Cluj: fără rată; au votat 336,749, înscriși pe liste 614,765')).toBeInTheDocument()
+  })
+
+  it('reads a county’s localities at the Chamber and keeps every one as a row of counts, with no rate ranking unserved', async () => {
     renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
     const places = section('localitati')
-    expect(await within(places).findByRole('img', { name: /^Camera 2024:/u })).toBeInTheDocument()
-    expect(within(places).getByRole('img', { name: /^Camera 2020:/u })).toBeInTheDocument()
+    const table = await within(places).findByRole('table')
+    expect(within(table).getAllByRole('rowheader')).toHaveLength(81)
+    const cluj = within(table).getByRole('rowheader', { name: 'MUNICIPIUL CLUJ-NAPOCA' }).closest('tr') as HTMLElement
+    expect(within(cluj).getAllByRole('cell').slice(0, 2).map((cell) => cell.textContent)).toEqual(['156,743', '281,339'])
+    expect(within(places).queryByRole('img', { name: /^Camera 2024:/u })).not.toBeInTheDocument()
+    expect(within(places).queryByText('Cea mai mică prezență, 2024')).not.toBeInTheDocument()
     expect(fetchPlaceTurnout).toHaveBeenCalledWith('CJ', expect.any(AbortSignal))
     expect(fetchPlaceTurnout).toHaveBeenCalledTimes(1)
   })
@@ -461,10 +481,10 @@ describe('the Prezență view', () => {
     expect(within(row).getByText('tur anulat')).toBeInTheDocument()
   })
 
-  it('shows every type of place either year names, each year with its own count of localities', async () => {
+  it('makes no rate by type of place from localities without a served rate', async () => {
     renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
     const kinds = section('tip')
-    expect(await within(kinds).findByText('Comune')).toBeInTheDocument()
-    expect(within(kinds).getAllByText('75 localități')).toHaveLength(2)
+    expect(await within(kinds).findByText('API-ul nu dă rate pe localitățile acestui județ; cifrele fiecărei localități sunt la Localități.')).toBeInTheDocument()
+    expect(within(kinds).queryByText('Comune')).not.toBeInTheDocument()
   })
 })

@@ -1,13 +1,14 @@
 import { t } from '@lingui/core/macro'
-import { dayLabel, type CountyPlaces, type CountyRates, type TurnoutDay } from './turnout'
+import { dayLabel, type CountyPlaces, type CountyTurnout, type TurnoutDay } from './turnout'
 
 /**
  * What a reader should know before the Prezență view's numbers: alerts in amber, read from the figures; then the
- * platform's choices (owner, 29 November 2026: no parliamentary rate; abroad never a rate; the Chamber's base).
+ * platform's choices (owner, 29 November 2026: a rate only where the API serves one, otherwise the counts with what
+ * each takes in; abroad never a rate). What a count takes in sits beside it, numbered, not here.
  */
 export function prezentaNotes(
   days: readonly TurnoutDay[] | undefined,
-  counties?: CountyRates,
+  counties?: CountyTurnout,
   places?: CountyPlaces,
 ): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
@@ -18,20 +19,17 @@ export function prezentaNotes(
   if (counties?.unchecked.length) alerts.push(t`Neverificate încă de platformă, pe județe: ${counties.unchecked.map(dayLabel).join(', ')}.`)
   if (places?.unchecked) alerts.push(t`Cifrele localităților de la Cameră nu sunt încă toate verificate de platformă.`)
   if (days) {
-    const postal = days.filter((day) => day.issues.includes('POSTAL_VOTED_ENVELOPES'))
-    if (postal.length) alerts.push(t`Cei care au votat cuprind și plicurile votului prin corespondență, cum le marchează sursa: ${postal.map((day) => dayLabel(day.key)).join(', ')}.`)
     const differs = days.filter((day) => day.issues.includes('OFFICIAL_TOTAL_DIFFERS'))
     if (differs.length) alerts.push(t`Marcate în sursă ca diferite de totalul oficial: ${differs.map((day) => dayLabel(day.key)).join(', ')}.`)
   }
   return {
     alerts,
     facts: [
-      t`Rata: cea dată de API (europarlamentare, locale) sau, la prezidențiale, cei care au votat împărțiți la înscriși, marcată „calculată".`,
-      t`Parlamentare: fără rată. Înscrișii de la Cameră sunt o bază mai largă decât la celelalte alegeri (Cluj, 1 decembrie 2024: 652.377, față de 615.924 la turul din 24 noiembrie).`,
+      t`Rata: doar cea dată de API. Unde lipsește, arătăm cei care au votat și înscrișii pe liste, cu ce cuprinde fiecare, după sursă.`,
       t`Străinătatea: voturile și partea lor din toate voturile, niciodată o rată.`,
       t`Locale 2024: alegerea consiliilor locale, ziua de 9 iunie; turul al doilea și votul reluat nu au cifre pe țară.`,
-      t`Pe județe: doar zilele care le dau într-un singur loc; parlamentarele sunt doar în cele 43 de circumscripții.`,
-      t`Localitățile: la Cameră, 2020 și 2024, pe baza Camerei; se compară doar între ele, nu cu ratele altor alegeri.`,
+      t`Pe județe: o hartă la zilele cu rate pe județe în date, un tabel cu cifrele la celelalte; parlamentarele sunt doar în cele 43 de circumscripții.`,
+      t`Localitățile: la Cameră, 2020 și 2024, fiecare cu cifrele ei; pașii și clasamentele, doar din ratele date de API.`,
       t`Felul localității: din nomenclatorul INS de azi, nu din sursa electorală.`,
     ],
   }

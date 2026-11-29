@@ -178,14 +178,23 @@ test.describe('Elections analysis — the Prezență view', () => {
     await waitForPageReady(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Câți au votat, unde și când, în județul Cluj')
-    // No parliamentary rate (owner, 29 November 2026): how many voted, and the rate only where the data gives one.
-    await expect(page.locator('#prezenta-timp [role="img"]')).toHaveAttribute('aria-label', /Parlamentare 2024, [^;]*: 9,45 mil\., rata nu e în date/u)
+    // A rate only where the API serves one (owner, 29 November 2026): otherwise both counts, with what each takes in.
+    await expect(page.locator('#prezenta-timp [role="img"]')).toHaveAttribute('aria-label', /Europarlamentare 2024, [^;]*: 9,44 mil\., rata nu e în date, înscriși pe liste: 18,03 mil\./u)
+    await expect(page.locator('#prezenta-timp')).toContainText('Registrul cuprinde listele din țară.')
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2025, turul 2"] li')).toHaveCount(42)
     // The tiles carry the served rates, not just the grid.
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2025, turul 2"]').getByRole('button', { name: 'Cluj: 69,61 %' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('#prezenta-localitati [role="img"]')).toHaveCount(2)
+    await expect(page.locator('#prezenta-judete ul[aria-label="Europarlamentare 2024"]').getByRole('button', { name: 'Alba: 55,93 %' })).toBeVisible()
+    // No county rate for the local councils: their counties' counts as a table, no map.
+    await expect(page.locator('#prezenta-judete ul[aria-label="Locale 2024"]')).toHaveCount(0)
+    await expect(page.locator('#prezenta-judete table tbody tr')).toHaveCount(42)
+    await expect(page.locator('#prezenta-judete table tbody tr', { hasText: 'Cluj' })).toContainText(/312\.271\s*623\.716/u)
+    // Every locality stays, as a row of counts; no rate ranking without served rates.
+    await expect(page.locator('#prezenta-localitati table tbody tr')).toHaveCount(81)
+    await expect(page.locator('#prezenta-localitati tbody tr', { hasText: 'MUNICIPIUL CLUJ-NAPOCA' })).toContainText(/156\.743\s*281\.339/u)
+    await expect(page.locator('#prezenta-localitati [role="img"]')).toHaveCount(0)
     await expect(page.locator('#prezenta-strainatate')).toContainText('Prezidențiale 2025, turul 2')
-    await expect(page.locator('#prezenta-tip')).toContainText('Comune')
+    await expect(page.locator('#prezenta-tip')).toContainText('API-ul nu dă rate pe localitățile acestui județ')
     expect(reads.filter((operation) => operation === 'ElectionsPlaceTurnout')).toHaveLength(1)
     expect(reads).not.toContain('ElectionsLocalMandates')
   })

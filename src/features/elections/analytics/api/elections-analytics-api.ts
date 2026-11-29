@@ -16,7 +16,7 @@ import {
   countyTurnoutOf,
   turnoutDaysOf,
   type CountyPlaces,
-  type CountyRates,
+  type CountyTurnout,
   type TurnoutDay,
 } from '../lib/turnout'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
@@ -70,7 +70,7 @@ export const PARTY_RESULTS_QUERY = /* GraphQL */ `
   }
 `
 
-const TURNOUT = 'turnout { measure value status issues } participation { percent }'
+const TURNOUT = 'turnout { measure value status issues includesDiaspora } participation { percent }'
 const TURNOUT_NATIONAL = (alias: string, occurrence: string, office: string, contest: boolean) =>
   `${alias}: electionResult(occurrenceKey: "${occurrence}", office: "${office}", scopeKey: "national"${contest ? `, contestKey: "${occurrence}:${office}:national"` : ''}) { ${TURNOUT} }`
 const TURNOUT_ABROAD_SCOPE = (alias: string, occurrence: string, office: string) =>
@@ -194,7 +194,7 @@ export async function fetchTurnoutDays(signal?: AbortSignal): Promise<readonly T
   return turnoutDaysOf(turnoutDaysResponseSchema.parse(data))
 }
 
-export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyRates> {
+export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyTurnout> {
   const data = await graphqlQuery<unknown>(COUNTY_TURNOUT_QUERY, {}, { operationName: 'ElectionsCountyTurnout', signal, auth: 'none' })
   return countyTurnoutOf(countyTurnoutResponseSchema.parse(data))
 }
