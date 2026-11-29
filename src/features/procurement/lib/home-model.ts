@@ -97,7 +97,7 @@ export interface NationalRead {
    * award, not each member's part, so no firm's total holds it. `total` is the
    * awards' money (firms + unknown + consortia).
    */
-  readonly consortium: { readonly withheld: number; readonly total: number } | null
+  readonly consortium: { readonly joint: number; readonly total: number } | null
 }
 
 export interface HomeParty {

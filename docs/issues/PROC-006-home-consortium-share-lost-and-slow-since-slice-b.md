@@ -1,6 +1,7 @@
 # PROC-006: Restore the front door's joint-venture share and take its national supplier breakdown off every render
 
-**Status:** open (2026-11-28); waiting on root for the approach. **Type:** defect. **Priority:** P1, before the public
+**Status:** partly fixed on branch (2026-11-29): the share is back (item 1); the per-render breakdown waits on the
+server's `joint_win` totals disclosure. **Type:** defect. **Priority:** P1, before the public
 switch. **Owner:** procurement-da-client. **Related:** PROC-005, PROC-82X4 (server speed-up), PROC-KB0Z slice (b), D6.
 
 ## Problem
@@ -52,3 +53,19 @@ runs the national supplier breakdown per render, or that read is bounded in a wa
 
 - 2026-11-28 · opened · Sol review of PROC-005, round 1 (P2: home not under the cap); checked live on Chronos dev
   (render 3.6–5.0 s, share missing) and on the dev API (`joint` bucket 63.6 %, `valueWithheldAssociationSum` null).
+- 2026-11-29 · decided · root: all three. Ship item 1 now (one Sol round, the owner's word). procurement-da-api builds a
+  `joint_win` disclosure on unscoped `procurementTotals` (root's approval); once it is served, the front door reads the
+  national and roads shares from totals and drops `awardsSellers` and the roads breakdowns from its render. That
+  replaces item 2's (a) and (b).
+- 2026-11-29 · fixed on branch `fix/proc-006-home-joint-share-20261129` (item 1) · `jointShareOf` in
+  `procurement-home-api.ts` reads the `joint` group (by key or kind) over every bucket, or the older consortium sum
+  beside the buckets; a block holding money with neither, or a joint group of unknown money, says no share rather than
+  0%. The roads share needs both prefixes' shares. The render's speed is unchanged until totals replace the breakdowns.
+- 2026-11-29 · Sol round 1 (one P1) · fixed: an abstaining breakdown (empty buckets, `meta.answerability: abstained`)
+  or a missing roads prefix was read as no money and could misstate the roads share (P1). It now says no share. A
+  money-build block (`dateBasis: award_day`) with no joint group is a confirmed zero, not unknown (P2). The tests now
+  cover mixed shapes across the roads prefixes, matching national stats, the rendered 64 % and the read carrying no
+  firm code or name (P2).
+- 2026-11-29 · Sol round 2 (no P1) · fixed, self-read after the review cap: the server's money-build date basis is
+  `award_day (contract conclusion, money build)`, so the client now matches its `award_day` prefix as the server does
+  (P2), and the tests use the served value.
