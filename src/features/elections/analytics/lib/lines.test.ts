@@ -25,6 +25,19 @@ describe('lineOfCompetitor', () => {
     expect(lineOfCompetitor({ kind: 'list', actorKey: null, label: 'ALIANȚA ELECTORALĂ PSD-PUSL' })).toBe('other')
   })
 
+  // Owner, 28 November 2026: the Partide lines, as the API serves those competitors (probed 29 November 2026).
+  it('puts the 2020 list „Alianța USR PLUS" on USR and the European list „Alianța AUR" on AUR', () => {
+    expect(lineOfCompetitor({ kind: 'list', actorKey: null, label: 'ALIANȚA USR PLUS' })).toBe('usr')
+    expect(lineOfCompetitor({ kind: 'party', actorKey: 'uniunea-salvati-romania', label: 'UNIUNEA SALVAȚI ROMÂNIA' })).toBe('usr')
+    expect(lineOfCompetitor({ kind: 'list', actorKey: null, label: 'ALIANȚA AUR' })).toBe('aur')
+    expect(lineOfCompetitor({ kind: 'party', actorKey: 'alianta-pentru-unirea-romanilor', label: 'ALIANȚA PENTRU UNIREA ROMÂNILOR' })).toBe('aur')
+  })
+
+  it('gives SOS România and POT lines of their own', () => {
+    expect(lineOfCompetitor({ kind: 'party', actorKey: 'partidul-s-o-s-romania', label: 'PARTIDUL S.O.S. ROMÂNIA' })).toBe('sos')
+    expect(lineOfCompetitor({ kind: 'party', actorKey: 'partidul-oamenilor-tineri', label: 'PARTIDUL OAMENILOR TINERI' })).toBe('pot')
+  })
+
   it('reads every independent as one line, whatever its key or label', () => {
     expect(lineOfCompetitor({ kind: 'independent', actorKey: 'partidul-social-democrat', label: 'A NAME' })).toBe('ind')
     expect(lineOfCompetitor({ kind: 'independents_bucket', actorKey: null, label: 'INDEPENDENT' })).toBe('ind')

@@ -25,6 +25,7 @@ All of these were taken by the owner in the session on 28 November 2026.
 | Curse view | **County first** (owner, 28 November 2026): the view opens on a county picker; a chosen county draws its four sections from one read of that county's mayor races. The whole country joins when the server cache lands with the map and the front door |
 | ADU line | **Only the full alliance** (owner, 28 November 2026): the list „USR - PMP - Forța Dreptei" is ADU; the Dreapta Unită lists with fewer parties stay in „Alte partide", and the notes say so |
 | Known defects | **Mark every affected line** „defect cunoscut" (owner, 28 November 2026), and the county tiles |
+| Partide lines | (owner, 28 November 2026) The 2020 list „Alianța USR PLUS" goes **on the USR line**; SOS România and POT get **their own lines**; the European 2024 list „Alianța AUR" goes **on the AUR line**. The notes say each grouping. The European column is votes only: its seats are not served |
 | Order | Analytics first, with all five views in the bar from the first push, filled view by view (Mandate, Curse, Partide, Prezență, Hartă); then the front door; then the place page |
 
 ## Page shapes
@@ -36,8 +37,9 @@ All of these were taken by the owner in the session on 28 November 2026.
   - **Body:** the pinned bar, the figures band, the six bands (each with one link onward), then the start cards.
   - **Today's list:** the event list now at `/alegeri` becomes the „Toate alegerile" band. Its only URL key,
     `pagina`, is dropped, because six events fit in one band.
-- **Analytics, `/alegeri/analize`.** The URL keys are `tip` (view), `dupa` (tab) and `judet`; `partid` joins with
-  the Partide view. Every key is written on every link (the router merge trap). `dupa` scrolls the page to its
+- **Analytics, `/alegeri/analize`.** The URL keys are `tip` (view), `dupa` (tab) and `judet`. `partid` joins when
+  the Partide view gains a party focus; its first release (change 3) draws every party at once and reads no `partid`.
+  The five views are real links (the SEO session, 29 November 2026), each noindex. Every key is written on every link (the router merge trap). `dupa` scrolls the page to its
   section; the county is read only by the views that take one (Mandate today).
 - **Details pages** (an election, a race, a place). Legislation's slim head without the sibling row: the way
   home, the title, one sentence and the sources line. The bodies don't change in this round.
@@ -56,8 +58,13 @@ Per client-dev-polish, 28 November 2026:
 
 ## Data rules the pages keep
 
-- Party lines by actor key. The two alliances (ADU, PSD + PNL) are matched by their normalised ballot label.
-  The independents are one line, by kind, with the label dropped. Everything else is „Alte partide".
+- Party lines by actor key. The lists, which carry no actor key, are matched by their normalised ballot label:
+  ADU and PSD + PNL as lines of their own, „Alianța USR PLUS" on USR, „Alianța AUR" on AUR. The independents are
+  one line, by kind, with the label dropped. Everything else is „Alte partide".
+- Across elections a line with no row is missing, never zero: it has no gain or loss to draw (SOS România and POT
+  in 2020; PSD, PNL and USR in the European column, where they ran on joint lists).
+- Shares are a line's votes over the election's vote rows, which add up to its valid votes (checked 29 November
+  2026). The Chamber and the Senate are never summed.
 - Missing is never zero: a county without figures is dashed (București in local 2024). National totals say „fără
   București" from `MISSING_SCOPE:county:B`.
 - A line with any SUSPECT member carries „defect cunoscut" in its legend.

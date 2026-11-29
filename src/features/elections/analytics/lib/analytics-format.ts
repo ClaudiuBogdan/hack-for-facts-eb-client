@@ -8,7 +8,19 @@ export function useAnalyticsFormat() {
   return useMemo(() => {
     const locale: 'en' | 'ro' = i18n.locale === 'en' ? 'en' : 'ro'
     const number = new Intl.NumberFormat(locale)
-    return { locale, n: (value: number) => number.format(value) }
+    const percent = (digits: number) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
+    const tenths = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+    const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' })
+    return {
+      locale,
+      n: (value: number) => number.format(value),
+      /** A share (0–1) as a percent. */
+      pct: (share: number, digits = 1) => percent(digits).format(share),
+      /** A change of share (0–1) in percentage points, signed. */
+      points: (delta: number) => `${tenths.format(100 * delta)} pp`,
+      /** A change of a count, signed. */
+      signed: (delta: number) => signed.format(delta),
+    }
   }, [i18n.locale])
 }
 

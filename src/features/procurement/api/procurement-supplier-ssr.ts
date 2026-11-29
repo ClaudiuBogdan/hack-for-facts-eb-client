@@ -48,7 +48,9 @@ export async function readProcurementSupplierForSsr(cui: string, choice: PeriodC
   // The profile can fail first on another part (legacy procurement switched off): the direct read's refusal of the code itself is the same verdict.
   if ((profileRead.status === 'rejected' && isGraphQLInvalidInput(profileRead.reason)) || (directRead.status === 'rejected' && refusesCode(directRead.reason))) return { choice, notFound: true }
   const profile = profileRead.status === 'fulfilled' ? profileRead.value : undefined
-  const awarded = profile && !soldDirectly(profile) ? await supplierHasAwards(cui).catch(() => undefined) : undefined
+  // A withheld code (PROC-DG0B) is never asked, and no answer kept from before it was withheld outlives it: its page is noindex.
+  if (profile?.withheld) supplierHasAwards.forget(cui)
+  const awarded = profile && !profile.withheld && !soldDirectly(profile) ? await supplierHasAwards(cui).catch(() => undefined) : undefined
   return {
     choice,
     ...(profile ? { profile } : {}),

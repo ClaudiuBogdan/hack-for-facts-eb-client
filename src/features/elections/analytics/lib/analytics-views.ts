@@ -20,10 +20,10 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
   switch (view) {
     case 'partide':
       return {
-        timp: { label: t`În timp`, state: 'later', note: t`Camera și Senatul, 2020 → 2024; anii dinainte apar când sunt publicați.` },
-        fise: { label: t`Fișe`, state: 'later', note: t`Fișa fiecărui partid: voturi și mandate în 2024, schimbarea față de 2020.` },
-        castiguri: { label: t`Câștiguri`, state: 'later', note: t`Câștigurile și pierderile fiecărui partid, 2020 → 2024.` },
-        ponderi: { label: t`Ponderi`, state: 'later', note: t`Ponderile partidelor la fiecare alegere: parlamentare, europarlamentare, locale.` },
+        timp: { label: t`În timp`, title: t`Camera și Senatul, de la o alegere la alta`, state: 'drawn', note: t`Partidele cu cel puțin 3% la Cameră în 2020 sau în 2024; un partid care nu apare într-un an are un singur punct.` },
+        fise: { label: t`Fișe`, title: t`Partid cu partid`, state: 'drawn', note: t`Sub cifră: schimbarea față de 2020, în puncte procentuale și în mandate.` },
+        castiguri: { label: t`Câștiguri`, title: t`Cine a câștigat și cine a pierdut`, state: 'drawn', note: '' },
+        ponderi: { label: t`Ponderi`, title: t`Cum s-au împărțit voturile la fiecare alegere`, state: 'drawn', note: '' },
         clasament: { label: t`Clasament`, state: 'waits', note: t`Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă localele din 2016 și 2020.` },
       }
     case 'mandate':

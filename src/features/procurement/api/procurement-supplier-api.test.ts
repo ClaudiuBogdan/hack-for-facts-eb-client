@@ -16,7 +16,7 @@ vi.mock('./procurement-da-release-status', async (importOriginal) => ({
 const fetchPrivateCompanyProfile = vi.fn()
 vi.mock('@/features/private-companies/api/private-company-api', () => ({ fetchPrivateCompanyProfile: (...args: unknown[]) => fetchPrivateCompanyProfile(...args) }))
 
-const { fetchProcurementSupplier, fetchProcurementSupplierDirect, supplierCategoryFields, supplierFigureFields, supplierKeyFields } = await import(
+const { echoWithholds, fetchProcurementSupplier, fetchProcurementSupplierDirect, supplierCategoryFields, supplierFigureFields, supplierKeyFields } = await import(
   './procurement-supplier-api'
 )
 
@@ -85,6 +85,18 @@ describe('the fields', () => {
     expect(fields.some((field) => field.alias === 'directPrev')).toBe(false)
     expect(supplierKeyFields('9813902', period)[0]?.scope).toMatchObject({ from: `${PART}-01`, to: `${PART}-05` })
     expect(supplierFigureFields('9813902', periodOf(PART, LATEST, null)).some((field) => field.alias === 'directPrev')).toBe(false)
+  })
+
+  it('tells a withheld code by the echo of the supplier it answered for, never by empty figures (PROC-DG0B)', () => {
+    const stats = (canonicalScope?: string | null) => ({ blocks: [{ recordCount: '0', withValueCount: '0', valueAwardedSum: null, ...(canonicalScope === undefined ? {} : { meta: { canonicalScope } }) }] })
+    expect(echoWithholds(stats('supplierCui=withheld&grain=direct_acquisition&year=2025'), '37443961')).toBe(true)
+    expect(echoWithholds(stats('supplierCui=37443961&grain=direct_acquisition&year=2025'), '37443961')).toBe(false)
+    // No echo, an echo naming no supplier, or no answer at all: nothing said.
+    expect(echoWithholds(stats(), '37443961')).toBe(false)
+    expect(echoWithholds(stats(null), '37443961')).toBe(false)
+    expect(echoWithholds(stats('grain=direct_acquisition&year=2025'), '37443961')).toBe(false)
+    expect(echoWithholds(undefined, '37443961')).toBe(false)
+    expect(supplierFigureFields('37443961', periodOf(LATEST, LATEST, null)).find((field) => field.alias === 'direct')?.withScope).toBe(true)
   })
 
   it('reads no contract-award field: the awards are read apart, in the browser (PROC-KB0Z step 1)', () => {
@@ -236,6 +248,18 @@ describe('fetchProcurementSupplier', () => {
     answer({ analysis: { ProcurementSupplierFigures: { directMonthsValue: series({ '2019-01': '100', '2019-02': '50' }), directMonthsCount: series({ '2019-01': '2', '2019-02': '1' }) } } })
     const profile = await fetchProcurementSupplier('9813902', LATEST)
     expect(profile.directYears).toEqual([{ year: 2019, value: 150, count: 3 }])
+  })
+
+  it('marks a code the API answers as withheld by its echo, and only such a code (PROC-DG0B)', async () => {
+    const echoed = (canonicalScope: string | null) => ({
+      ProcurementSupplierFigures: { direct: { blocks: [{ recordCount: '0', withValueCount: '0', valueAwardedSum: null, meta: { disclosureKey: 'k', canonicalScope } }] } },
+    })
+    answer({ analysis: echoed(`supplierCui=withheld&grain=direct_acquisition&year=${LATEST}`) })
+    expect(await fetchProcurementSupplier('37443961', LATEST)).toMatchObject({ withheld: true })
+    // The figures' request asks for the echo on the period's stats.
+    expect(call('ProcurementSupplierFigures')?.[0]).toMatch(/direct: procurementStats\(scope: \$direct\) \{ blocks \{[^}]*meta \{ disclosureKey canonicalScope \}/)
+    answer({ analysis: echoed(`supplierCui=37443961&grain=direct_acquisition&year=${LATEST}`) })
+    expect(await fetchProcurementSupplier('37443961', LATEST)).not.toHaveProperty('withheld')
   })
 
   it('stays whole without the registry’s record of a foreign firm, and goes partial when the registry fails', async () => {

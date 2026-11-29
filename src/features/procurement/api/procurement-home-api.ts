@@ -13,7 +13,7 @@ import { daSupplierReads } from './procurement-da-release-status'
 import { newestKey } from '@/lib/disclosure-key'
 import { readLargestDirect } from './procurement-direct-records'
 import { partyOf } from '../lib/home-party'
-import { daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
+import { caReservedSupplierBucket, daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
 import type { z } from 'zod'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
@@ -162,13 +162,41 @@ function months(blocks: readonly RawSeries[]): readonly MonthPoint[] {
     .sort((a, b) => a.month.localeCompare(b.month))
 }
 
-/** The supplier breakdown reconciles to the awards' money: every bucket plus what consortia hold. */
+/** Contract-award money won jointly, and all the awards' money it is a share of. */
+export interface JointShare {
+  readonly joint: number
+  readonly total: number
+}
+
+/** The verdicts that answer: `degraded` answers with a gap the API discloses; `abstained`, or none, does not. */
+const ANSWERED = new Set(['served', 'degraded'])
+
+/**
+ * A contract supplier breakdown's joint-award money and the money its buckets reconcile to (PROC-006). Two shapes:
+ * - the money build (slice (b), server dev since 28 November 2026; its blocks' `dateBasis` starts `award_day`): joint wins
+ *   are a group of their own, `joint`, returned beside the ranked firms whenever there is one; every bucket together is
+ *   the awards' money, so a block with no joint group had no joint win;
+ * - before it: joint wins sat beside the buckets as `valueWithheldAssociationSum`, which the buckets leave out.
+ * Null, never a 0%, when the share can't be said: no block, an abstention (its buckets are empty, not a zero), a joint
+ * group of unknown money, or an older block holding money with no consortium sum (D6 off). An older block holding no
+ * money is a share of nothing.
+ */
+export function jointShareOf(block: RawBreakdown | undefined): JointShare | null {
+  if (!block || !ANSWERED.has(block.meta?.answerability ?? '')) return null
+  const buckets = block.buckets ?? []
+  const sum = buckets.reduce((total, bucket) => total + (bucket.valueSum ?? 0), 0)
+  const joint = buckets.find((bucket) => caReservedSupplierBucket(bucket) === 'joint')
+  if (joint) return joint.valueSum === null ? null : { joint: joint.valueSum, total: sum }
+  const held = block.valueWithheldAssociationSum
+  if (held !== null && held !== undefined) return { joint: held, total: held + sum }
+  // The server's own test for the money build (`award_day (contract conclusion, money build)`).
+  if (block.meta?.dateBasis?.startsWith('award_day')) return { joint: 0, total: sum }
+  return sum > 0 ? null : { joint: 0, total: 0 }
+}
+
 function consortium(blocks: readonly RawBreakdown[]): NationalRead['consortium'] {
-  const block = first(blocks)
-  const withheld = block?.valueWithheldAssociationSum
-  if (!block || withheld === null || withheld === undefined) return null
-  const total = withheld + (block.buckets ?? []).reduce((sum, bucket) => sum + (bucket.valueSum ?? 0), 0)
-  return total > 0 ? { withheld, total } : null
+  const share = jointShareOf(first(blocks))
+  return share && share.total > 0 ? share : null
 }
 
 export function mapProcurementHomeNational(raw: RawProcurementHomeNational, year: number, names: ReadonlyMap<string, string>): NationalRead {
@@ -252,7 +280,7 @@ export interface HomeCategoriesRead {
   readonly contract: readonly CategoryFigure[]
   readonly direct: readonly CategoryFigure[]
   /** Contract money of the roads category that went to consortia. */
-  readonly roadsConsortium: { readonly withheld: number; readonly total: number } | null
+  readonly roadsConsortium: JointShare | null
 }
 
 const ROADS = READER_CATEGORIES.find((category) => category.key === 'drumuri')
@@ -267,15 +295,12 @@ export function mapProcurementHomeCategories(raw: Readonly<Record<string, readon
     const { leaves, unknown } = cpvLeaves(cpvBuckets(raw[`${grain}Divisions`]), refinements)
     return readerCategories(leaves, unknown)
   }
-  let withheld = 0
-  let total = 0
-  ROADS?.prefixes.forEach((_, index) => {
-    const block = first(raw[`roads${index}`])
-    const held = block?.valueWithheldAssociationSum ?? 0
-    withheld += held
-    total += held + (block?.buckets ?? []).reduce((sum, bucket) => sum + (bucket.valueSum ?? 0), 0)
-  })
-  return { contract: tree('awards'), direct: tree('direct'), roadsConsortium: total > 0 ? { withheld, total } : null }
+  // Every prefix's share must be known: a part missing, abstaining or unknown would misstate the whole.
+  const shares = (ROADS?.prefixes ?? []).map((_, index) => jointShareOf(first(raw[`roads${index}`])))
+  const roads = shares.every((share) => share !== null)
+    ? shares.reduce<JointShare>((sum, share) => ({ joint: sum.joint + share.joint, total: sum.total + share.total }), { joint: 0, total: 0 })
+    : null
+  return { contract: tree('awards'), direct: tree('direct'), roadsConsortium: roads && roads.total > 0 ? roads : null }
 }
 
 export async function fetchProcurementHomeCategories(year: number, signal?: AbortSignal): Promise<HomeCategoriesRead> {

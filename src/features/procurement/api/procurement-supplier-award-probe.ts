@@ -25,7 +25,9 @@ import { fetchSupplierHasAwards, type SupplierAwardsAnswer } from './procurement
  *
  * This keeps no direct purchase and no award: D6 keeps direct-purchase reads out of the server process, and a winner's
  * code or name can be withdrawn; a yes or no about a code the route names is neither. A code withdrawn meanwhile is
- * refused by the profile read first, and its page answers 404 whatever is kept here.
+ * refused by the profile read first, and its page answers 404 whatever is kept here. A code the API answers as
+ * withheld (D6, or not shown by its names view: PROC-DG0B) is never asked: the render serves its page noindex and drops
+ * any answer kept from before (`forget`).
  */
 
 export class AwardProbeBusyError extends Error {
@@ -33,6 +35,23 @@ export class AwardProbeBusyError extends Error {
     super('contract-award probe: too many reads in flight')
     this.name = 'AwardProbeBusyError'
   }
+}
+
+/** A read in flight when its code was forgotten (found withheld): its answer is of before, so it fails, unkept. */
+export class AwardProbeDroppedError extends Error {
+  constructor() {
+    super('contract-award probe: the code was withheld while it was read')
+    this.name = 'AwardProbeDroppedError'
+  }
+}
+
+/**
+ * The probe: asks for a code's answer. `forget` drops the answer kept for a code, and a read of it in flight then
+ * fails for every asker and keeps nothing: a render that joined it has no verdict, so goes out noindex and `no-store`.
+ */
+export interface AwardProbe {
+  (cui: string): Promise<boolean>
+  readonly forget: (cui: string) => void
 }
 
 export function createAwardProbe({
@@ -47,14 +66,15 @@ export function createAwardProbe({
   readonly inFlight: number
   readonly maxEntries: number
   readonly now?: () => number
-}): (cui: string) => Promise<boolean> {
+}): AwardProbe {
   interface Kept {
     readonly awarded: boolean
     readonly snapshot: string | null
     readonly expires: number
   }
   const kept = new Map<string, Kept>()
-  const flights = new Map<string, Promise<boolean>>()
+  /** Reads in flight per code; `drop` stops one from keeping its answer (a `forget` while it runs). */
+  const flights = new Map<string, { readonly value: Promise<boolean>; readonly drop: () => void }>()
   /** The newest `dataAsOf` an answer has named; ISO timestamps of one form, so they order as strings. */
   let newest: string | null = null
   let running = 0
@@ -71,18 +91,21 @@ export function createAwardProbe({
     kept.set(cui, entry)
   }
 
-  return (cui) => {
+  const probe = (cui: string): Promise<boolean> => {
     const at = now()
     const hit = kept.get(cui)
     if (hit && hit.expires > at && hit.snapshot === newest) return Promise.resolve(hit.awarded)
     if (hit) kept.delete(cui)
     const flight = flights.get(cui)
-    if (flight) return flight
+    if (flight) return flight.value
     if (running >= inFlight) return Promise.reject(new AwardProbeBusyError())
     running += 1
+    let dropped = false
     const value = Promise.resolve()
       .then(() => read(cui))
       .then((answer) => {
+        // The code was found withheld while this read ran: its answer is of before, and no render takes it.
+        if (dropped) throw new AwardProbeDroppedError()
         if (answer.dataAsOf !== null && (newest === null || answer.dataAsOf > newest)) newest = answer.dataAsOf
         const snapshot = answer.dataAsOf ?? newest
         if (snapshot === newest) keep(cui, { awarded: answer.awarded, snapshot, expires: at + ttlMs }, at)
@@ -92,9 +115,19 @@ export function createAwardProbe({
         running -= 1
         flights.delete(cui)
       })
-    flights.set(cui, value)
+    flights.set(cui, {
+      value,
+      drop: () => {
+        dropped = true
+      },
+    })
     return value
   }
+  const forget = (cui: string): void => {
+    kept.delete(cui)
+    flights.get(cui)?.drop()
+  }
+  return Object.assign(probe, { forget })
 }
 
 const PROBE_DEADLINE_MS = 6_000

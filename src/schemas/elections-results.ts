@@ -74,6 +74,20 @@ export const countyMayorRacesResponseSchema = z.object({
 })
 export type CountyMayorRacesResponse = z.infer<typeof countyMayorRacesResponseSchema>
 
+/**
+ * The Partide view's six national results: the Chamber and the Senate in 2020 and 2024 (office aggregates), the
+ * European Parliament in 2024 (its one national contest) and the local councils in 2024. `null`: not served.
+ */
+export const partyResultsResponseSchema = z.object({
+  c2020: talliesSchema.nullable(),
+  s2020: talliesSchema.nullable(),
+  c2024: talliesSchema.nullable(),
+  s2024: talliesSchema.nullable(),
+  eu2024: talliesSchema.nullable(),
+  lc2024: talliesSchema.nullable(),
+})
+export type PartyResultsResponse = z.infer<typeof partyResultsResponseSchema>
+
 /** One county's council, read from its own contest. */
 export const countyCouncilResponseSchema = z.object({ electionResult: talliesSchema.nullable() })
 export type CountyCouncilResponse = z.infer<typeof countyCouncilResponseSchema>

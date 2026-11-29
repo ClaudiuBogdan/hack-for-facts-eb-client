@@ -10,17 +10,26 @@ vi.mock('./procurement-da-release-status', async (importOriginal) => ({
 const graphqlQuery = vi.fn()
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: (...args: unknown[]) => graphqlQuery(...args) }))
 
-const { fetchGroupedContracts, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, mapProcurementHomeCategories } = await import('./procurement-home-api')
+const { fetchGroupedContracts, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, jointShareOf, mapProcurementHomeCategories } = await import('./procurement-home-api')
+const { procurementHomeNationalResponseSchema } = await import('./graphql/procurement-home-queries')
+const { consortiumLede } = await import('../lib/home-text')
 const { procurementHomeCategoriesResponseSchema } = await import('./graphql/procurement-home-queries')
 
 const series = (points: Record<string, string | null>) => [{ points: Object.entries(points).map(([bucket, value]) => ({ bucket, value })) }]
-const breakdown = (rankedBy: string, buckets: readonly { key: string | null; kind?: string; displayKind?: string | null; displayName?: string | null; recordCount?: string; valueSum?: string | null; shareOfScope?: string | null }[], withheld?: string | null) => [
+const breakdown = (rankedBy: string, buckets: readonly { key: string | null; kind?: string; displayKind?: string | null; displayName?: string | null; recordCount?: string; valueSum?: string | null; shareOfScope?: string | null }[], withheld?: string | null, meta: { answerability: string; dateBasis?: string } = { answerability: 'served' }) => [
   {
     rankedBy,
     buckets: buckets.map((bucket) => ({ kind: 'top', recordCount: '0', valueSum: null, shareOfScope: null, ...bucket })),
     valueWithheldAssociationSum: withheld ?? null,
+    meta,
   },
 ]
+/** The money build's date basis as the server serves it. */
+const MONEY_BUILD = 'award_day (contract conclusion, money build)'
+/** A contract supplier breakdown read from the money build (slice (b)). */
+const moneyBuild = (buckets: Parameters<typeof breakdown>[1]) => breakdown('value', buckets, null, { answerability: 'served', dateBasis: MONEY_BUILD })
+/** An abstention: empty buckets, which are no zero. */
+const abstained = () => breakdown('value', [], null, { answerability: 'abstained', dateBasis: MONEY_BUILD })
 const stats = (recordCount: string | null, withValueCount: string | null, valueAwardedSum: string | null) => ({ blocks: [{ recordCount, withValueCount, valueAwardedSum }] })
 
 function nationalResponse() {
@@ -81,8 +90,8 @@ describe('fetchProcurementHomeNational', () => {
     // DA-009: a company with no gated name on its bucket shows its code, said as missing from the registry.
     expect(read.directSellers?.rows[0]?.label).toBe('CUI 11805367 (denumire indisponibilă în registrul firmelor)')
     expect(read.buyers.contract.rankedBy).toBe('count')
-    // The consortia's money over all the awards' money: firms + the rest + consortia.
-    expect(read.consortium?.withheld).toBeCloseTo(54_297_167_559)
+    // Before the money build: the consortia's money beside the buckets, over firms + the rest + consortia.
+    expect(read.consortium?.joint).toBeCloseTo(54_297_167_559)
     expect(read.consortium?.total).toBeCloseTo(10_330_000_000 + 38_967_459_325.4 + 54_297_167_559)
     expect(read.counties.contract).toEqual([{ code: 'B', value: 60_260_000_000, count: 10_729 }])
     expect(read.cutoff).toEqual({ contract: '2026-01', direct: '2026-02' })
@@ -102,6 +111,35 @@ describe('fetchProcurementHomeNational', () => {
     } finally {
       supplierFigures.open = true
     }
+  })
+
+  it('reads the consortia’s money from the money build’s joint group, which the buckets already hold (PROC-006)', async () => {
+    // The live shape of 2025 on server dev, 29 November 2026 (topN 1): a firm, the reserved groups, the rest.
+    const awardsSellers = moneyBuild([
+      { key: '16601724', displayKind: 'company', displayName: 'Firma Clasată SRL', recordCount: '59', valueSum: '2680530502.31' },
+      { key: 'joint', displayKind: 'joint', recordCount: '4832', valueSum: '116709357216.77' },
+      { key: 'withheld', displayKind: 'withheld', recordCount: '3685', valueSum: '10170580209.64' },
+      { key: null, kind: 'other', displayKind: null, recordCount: '102856', valueSum: '53968897946.88' },
+      { key: null, kind: 'unknown', displayKind: null, recordCount: '2', valueSum: null },
+    ])
+    graphqlQuery
+      .mockResolvedValueOnce({ ...nationalResponse(), awards: stats('111434', '110783', '183529365875.60'), awardsSellers })
+      .mockResolvedValueOnce({ authorities: [], suppliers: [] })
+    const read = await fetchProcurementHomeNational(2025)
+    expect(read.consortium?.joint).toBeCloseTo(116_709_357_216.77)
+    // Every bucket: the awards' money as the stats count it, joint wins once.
+    expect(read.consortium?.total).toBeCloseTo(183_529_365_875.6, 1)
+    expect(read.contract.value).toBeCloseTo(read.consortium?.total ?? 0, 1)
+    expect(consortiumLede(read, null)).toMatch(/^64% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme\. /)
+    // D6: the breakdown gives the read two numbers, never the ranked firm's code or name.
+    const kept = JSON.stringify(read)
+    expect(kept).not.toContain('16601724')
+    expect(kept).not.toContain('Firma Clasată')
+  })
+
+  it('says no national share for an abstaining breakdown, never 0%', async () => {
+    graphqlQuery.mockResolvedValueOnce({ ...nationalResponse(), awardsSellers: abstained() }).mockResolvedValueOnce({ authorities: [], suppliers: [] })
+    expect((await fetchProcurementHomeNational(2025)).consortium).toBeNull()
   })
 
   it('keeps an unknown count unknown', async () => {
@@ -125,7 +163,51 @@ describe('mapProcurementHomeCategories', () => {
     }))
     expect(read.contract.map((row) => [row.category.key, row.value])).toEqual([['drumuri', 100]])
     expect(read.direct.map((row) => [row.category.key, row.value])).toEqual([['proiectare', 50]])
-    expect(read.roadsConsortium).toEqual({ withheld: 89, total: 100 })
+    expect(read.roadsConsortium).toEqual({ joint: 89, total: 100 })
+  })
+
+  it('adds the roads’ joint money across both prefixes, whatever shape each was served in, and needs both (PROC-006)', () => {
+    const categories = (roads1: unknown) =>
+      mapProcurementHomeCategories(procurementHomeCategoriesResponseSchema.parse({
+        awardsDivisions: breakdown('value', []),
+        directDivisions: breakdown('value', []),
+        roads0: moneyBuild([{ key: '1', recordCount: '1', valueSum: '20' }, { key: 'joint', displayKind: 'joint', recordCount: '2', valueSum: '60' }]),
+        ...(roads1 === undefined ? {} : { roads1 }),
+      })).roadsConsortium
+    expect(categories(moneyBuild([{ key: 'joint', displayKind: 'joint', recordCount: '1', valueSum: '15' }, { key: null, kind: 'other', recordCount: '1', valueSum: '5' }]))).toEqual({ joint: 75, total: 100 })
+    // A money-build prefix with no joint group had no joint win: a confirmed zero.
+    expect(categories(moneyBuild([{ key: '2', recordCount: '1', valueSum: '10' }]))).toEqual({ joint: 60, total: 90 })
+    // One prefix in the older shape: its consortium sum beside its buckets.
+    expect(categories(breakdown('value', [{ key: '2', recordCount: '1', valueSum: '10' }], '10'))).toEqual({ joint: 70, total: 100 })
+    // An older prefix holding money with no consortium sum can't say its share.
+    expect(categories(breakdown('value', [{ key: '2', recordCount: '1', valueSum: '20' }]))).toBeNull()
+    // An abstaining or missing prefix leaves the whole unknown, never a part read as the whole.
+    expect(categories(abstained())).toBeNull()
+    expect(categories([])).toBeNull()
+    expect(categories(undefined)).toBeNull()
+    // A prefix answered with no awards adds nothing.
+    expect(categories(moneyBuild([]))).toEqual({ joint: 60, total: 80 })
+  })
+})
+
+describe('jointShareOf', () => {
+  const block = (...args: Parameters<typeof breakdown>) => procurementHomeNationalResponseSchema.shape.awardsSellers.parse(breakdown(...args))[0]
+
+  it('reads a joint group by its key or its kind, a consortium sum beside the buckets, a money build’s zero, or nothing', () => {
+    expect(jointShareOf(block('value', [{ key: 'joint', recordCount: '1', valueSum: '30' }, { key: '1', recordCount: '1', valueSum: '70' }]))).toEqual({ joint: 30, total: 100 })
+    expect(jointShareOf(block('value', [{ key: null, displayKind: 'joint', recordCount: '1', valueSum: '30' }, { key: '1', recordCount: '1', valueSum: '70' }]))).toEqual({ joint: 30, total: 100 })
+    expect(jointShareOf(block('value', [{ key: '1', recordCount: '1', valueSum: '70' }], '30'))).toEqual({ joint: 30, total: 100 })
+    // A joint group whose money is unknown says no share.
+    expect(jointShareOf(block('value', [{ key: 'joint', recordCount: '1', valueSum: null }, { key: '1', recordCount: '1', valueSum: '70' }]))).toBeNull()
+    expect(jointShareOf(block('value', [{ key: '1', recordCount: '1', valueSum: '70' }]))).toBeNull()
+    expect(jointShareOf(block('value', [{ key: '1', recordCount: '1', valueSum: '70' }], null, { answerability: 'served', dateBasis: MONEY_BUILD }))).toEqual({ joint: 0, total: 70 })
+    // Another date basis is no money build: without a consortium sum its share is unknown.
+    expect(jointShareOf(block('value', [{ key: '1', recordCount: '1', valueSum: '70' }], null, { answerability: 'served', dateBasis: 'publication_day' }))).toBeNull()
+    // `degraded` answers with a disclosed gap; `abstained`, or no verdict, does not.
+    expect(jointShareOf(block('value', [{ key: 'joint', recordCount: '1', valueSum: '30' }], null, { answerability: 'degraded' }))).toEqual({ joint: 30, total: 30 })
+    expect(jointShareOf(block('value', [{ key: 'joint', recordCount: '1', valueSum: '30' }], null, { answerability: 'abstained' }))).toBeNull()
+    expect(jointShareOf({ ...block('value', [{ key: 'joint', recordCount: '1', valueSum: '30' }]), meta: null })).toBeNull()
+    expect(jointShareOf(undefined)).toBeNull()
   })
 })
 

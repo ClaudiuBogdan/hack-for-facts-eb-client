@@ -16,7 +16,15 @@ const decimal = z
   .transform((value) => (value === null ? null : Number(value)))
 
 export const buyerStatsSchema = z.object({
-  blocks: z.array(z.object({ recordCount: decimal, withValueCount: decimal, valueAwardedSum: decimal })),
+  blocks: z.array(
+    z.object({
+      recordCount: decimal,
+      withValueCount: decimal,
+      valueAwardedSum: decimal,
+      /** Read only where a field asks (`withScope`): the scope the API answered, its `canonicalScope` echo. */
+      meta: z.object({ canonicalScope: z.string().nullish() }).nullish(),
+    }),
+  ),
 })
 
 export const buyerSeriesSchema = z.array(z.object({ points: z.array(z.object({ bucket: z.string(), value: decimal })).nullable() }))
@@ -61,6 +69,7 @@ export type RawBuyerBreakdown = z.infer<typeof buyerBreakdownSchema>
 
 // Every block names the D6 state it was served under (`meta.disclosureKey`): the transport refuses an older one.
 const STATS = 'blocks { recordCount withValueCount valueAwardedSum meta { disclosureKey } }'
+const STATS_WITH_SCOPE = 'blocks { recordCount withValueCount valueAwardedSum meta { disclosureKey canonicalScope } }'
 const SERIES = 'points { bucket value } meta { disclosureKey }'
 const BREAKDOWN = 'rankedBy buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { disclosureKey }'
 const BREAKDOWN_WITH_VERDICT = 'rankedBy buckets { key kind displayKind displayName recordCount withValueCount valueSum shareOfScope } meta { answerability disclosureKey }'
@@ -87,10 +96,12 @@ export interface BuyerField {
   readonly withBuild?: boolean
   /** Also read whether the API answered (a breakdown's `meta.answerability`): an abstained one's empty buckets are no answer. */
   readonly withVerdict?: boolean
+  /** Also read the scope the API answered (a stats block's `meta.canonicalScope`): a withheld code's echo says `withheld`. */
+  readonly withScope?: boolean
 }
 
 function fieldOf(field: BuyerField): string {
-  if (field.kind === 'stats') return `${field.alias}: procurementStats(scope: $${field.alias}) { ${STATS} }`
+  if (field.kind === 'stats') return `${field.alias}: procurementStats(scope: $${field.alias}) { ${field.withScope ? STATS_WITH_SCOPE : STATS} }`
   if (field.kind === 'series') return `${field.alias}: procurementSeries(scope: $${field.alias}, ${field.args ?? ''}) { ${SERIES}${field.withBuild ? ' meta { buildId }' : ''} }`
   if (field.kind === 'concentration') return `${field.alias}: procurementConcentration(scope: $${field.alias}, basis: count) { supplierCount meta { disclosureKey } }`
   return `${field.alias}: procurementBreakdown(scope: $${field.alias}, ${field.args ?? ''}) { ${field.withVerdict ? BREAKDOWN_WITH_VERDICT : BREAKDOWN} }`
