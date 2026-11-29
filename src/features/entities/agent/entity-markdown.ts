@@ -9,6 +9,7 @@ import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo
 import type { EntityDetailsData } from '@/lib/api/entities'
 import { entityDetailsQueryOptions, entityExecutionLineItemsQueryOptions } from '@/lib/hooks/useEntityDetails'
 import { getClassificationName } from '@/lib/classifications'
+import { functionalChapterOf } from '@/lib/functional-chapter'
 import { challengeEntitySubordinateRankingQueryOptions } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
 import { translatorFor } from '@/lib/i18n'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
@@ -17,9 +18,10 @@ import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
  * `/entities/$cui` for agents, in markdown (owner's D3, 2026-11-28: each data
  * page writes its own markdown from its own data; no HTML converter).
  *
- * Written from what the route's loader already read: its SEO snapshot and the
- * entity details in the query cache, the same reads the HTML render uses, so it
- * costs no extra request and no React render. It prints only what the page
+ * Written from what the route's loader already read (its SEO snapshot and the
+ * entity details in the query cache, the reads the HTML render uses), with no
+ * React render, plus the markdown-only sections `loadEntityMarkdownExtras` reads
+ * for this request alone (owner's D2). It prints only what the page
  * shows (C13): the name, county, population and CUI of the header, the KPI
  * cards, the financial evolution chart's series as a table, the explainer's
  * paragraph, and the sources. The current calendar year is marked partial: the
@@ -59,15 +61,19 @@ type ExtraSection<T> = { readonly status: 'ready'; readonly items: readonly T[];
 
 export type EntityMarkdownExtras = {
   readonly chapters?: ExtraSection<{ readonly code: string; readonly name: string; readonly amount: number }>
-  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number }>
+  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number | null }>
 }
 
 const EXTRAS_LIMIT = 10
 const EXTRAS_TIMEOUT_MS = 2_500
 
-function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+/** The read's answer, or null once `ms` have passed (then `onTimeout` cancels it: nothing keeps fetching after the response). */
+function within<T>(promise: Promise<T>, ms: number, onTimeout: () => void): Promise<T | null> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms)
+    const timer = setTimeout(() => {
+      onTimeout()
+      resolve(null)
+    }, ms)
     if (typeof timer === 'object' && 'unref' in timer) timer.unref()
     promise.then(
       (value) => {
@@ -94,33 +100,45 @@ export async function loadEntityMarkdownExtras({
   queryClient,
 }: {
   readonly loaderData: EntityMarkdownLoaderData
-  readonly queryClient: Pick<QueryClient, 'fetchQuery'>
+  readonly queryClient: Pick<QueryClient, 'fetchQuery' | 'cancelQueries'>
 }): Promise<EntityMarkdownExtras> {
   const { exactQueryInputs, loaderPayload } = loaderData.entityPageBootstrap
   const snapshot = loaderPayload.entitySeoSnapshot
   if (!snapshot.name || !hasEntityMarkdown(loaderData)) return {}
   const lineItemsInputs = exactQueryInputs.entityExecutionLineItems
   const details = exactQueryInputs.entityDetails
+  const lineItemsOptions = lineItemsInputs ? entityExecutionLineItemsQueryOptions(lineItemsInputs) : null
+  // The page ranks the entity's own subordinates (by its CUI), never a creditor's.
+  const rankingOptions = challengeEntitySubordinateRankingQueryOptions({
+    entityCui: snapshot.cui,
+    reportPeriod: details.reportPeriod,
+    normalizationOptions: { currency: details.currency, inflation_adjusted: details.inflation_adjusted },
+  })
+  const cancel = (queryKey: readonly unknown[]) => () => void queryClient.cancelQueries({ queryKey, exact: true })
   const [lineItems, ranking] = await Promise.all([
-    lineItemsInputs ? within(queryClient.fetchQuery(entityExecutionLineItemsQueryOptions(lineItemsInputs)), EXTRAS_TIMEOUT_MS) : Promise.resolve(undefined),
-    within(
-      queryClient.fetchQuery(
-        challengeEntitySubordinateRankingQueryOptions({
-          entityCui: snapshot.filterContext.mainCreditorCui ?? snapshot.cui,
-          reportPeriod: details.reportPeriod,
-          normalizationOptions: { currency: details.currency, inflation_adjusted: details.inflation_adjusted },
-        }),
-      ),
-      EXTRAS_TIMEOUT_MS,
-    ),
+    lineItemsOptions ? within(queryClient.fetchQuery(lineItemsOptions), EXTRAS_TIMEOUT_MS, cancel(lineItemsOptions.queryKey)) : Promise.resolve(undefined),
+    within(queryClient.fetchQuery(rankingOptions), EXTRAS_TIMEOUT_MS, cancel(rankingOptions.queryKey)),
   ])
 
+  try {
+    return summariseExtras(lineItems, ranking, details.normalization)
+  } catch {
+    return { chapters: { status: 'unavailable' }, subordinates: { status: 'unavailable' } }
+  }
+}
+
+function summariseExtras(
+  lineItems: Awaited<ReturnType<NonNullable<ReturnType<typeof entityExecutionLineItemsQueryOptions>['queryFn']>>> | null | undefined,
+  ranking: Awaited<ReturnType<NonNullable<ReturnType<typeof challengeEntitySubordinateRankingQueryOptions>['queryFn']>>> | null,
+  normalization: string | undefined,
+): EntityMarkdownExtras {
   let chapters: EntityMarkdownExtras['chapters']
   if (lineItems === null) chapters = { status: 'unavailable' }
   else if (lineItems) {
     const byChapter = new Map<string, number>()
     for (const item of lineItems.nodes) {
-      const code = item.functionalClassification?.functional_code?.split('.')[0]
+      // The page's own grouping (useFinancialData): unclassified lines are no chapter.
+      const code = functionalChapterOf(item.functionalClassification?.functional_code)
       if (item.account_category !== 'ch' || !code) continue
       byChapter.set(code, (byChapter.get(code) ?? 0) + item.amount)
     }
@@ -137,7 +155,12 @@ export async function loadEntityMarkdownExtras({
       : {
           status: 'ready',
           total: ranking.pageInfo.totalCount,
-          items: ranking.nodes.slice(0, EXTRAS_LIMIT).map((node) => ({ cui: node.entity_cui, name: node.entity_name, amount: node.amount })),
+          // The amount the page shows: per inhabitant in a per-capita view (unknown when the population is), else the total.
+          items: ranking.nodes.slice(0, EXTRAS_LIMIT).map((node) => ({
+            cui: node.entity_cui,
+            name: node.entity_name,
+            amount: (normalization ?? 'total').startsWith('per_capita') ? node.per_capita_amount : (node.total_amount ?? node.amount),
+          })),
         }
   return { ...(chapters ? { chapters } : {}), subordinates }
 }
@@ -291,7 +314,9 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
     )
   }
 
-  const periods = [...new Set([...income.keys(), ...expenses.keys(), ...balance.keys()])].sort()
+  // The chart's own axis: the periods with data and the ones it marks missing (a gap, not a jump).
+  const missing = [...(details?.incomeTrend?.missingPeriods ?? []), ...(details?.expenseTrend?.missingPeriods ?? []), ...(details?.balanceTrend?.missingPeriods ?? [])]
+  const periods = [...new Set([...income.keys(), ...expenses.keys(), ...balance.keys(), ...missing])].sort()
   if (periods.length > 0) {
     const first = periods[0]
     const last = periods[periods.length - 1]
@@ -321,7 +346,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   }
 
   const extras = input.extras
-  if (extras?.chapters) {
+  if (extras?.chapters && (extras.chapters.status === 'unavailable' || extras.chapters.items.length > 0)) {
     lines.push(`## ${t._(msg`Cheltuieli pe capitole funcționale`)}`, '')
     if (extras.chapters.status === 'unavailable') {
       lines.push(t._(msg`Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată.`), '')
@@ -345,7 +370,9 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
       const shown = extras.subordinates.items.length
       const total = extras.subordinates.total
       lines.push(
-        ...(total > shown ? [t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`), ''] : []),
+        // The ranking serves its first few institutions and no total: always said to be the top of the list.
+        total > shown ? t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`) : t._(msg`Primele ${shown} instituții, după cheltuielile raportate; pagina are lista completă.`),
+        '',
         `| ${t._(msg`Instituție`)} | CUI | ${labels.expenses} |`,
         '|---|---|---:|',
         ...extras.subordinates.items.map(

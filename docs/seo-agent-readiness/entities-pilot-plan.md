@@ -121,7 +121,7 @@ commit; I send a pre-push note to root per milestone, not per slice.
 
 **Answers (owner, 2026-11-28):**
 - **D1:** (a), noindex the variants. `lang` is exempt.
-- **D2:** (a), measured first and within the C14 budget.
+- **D2:** first (a), measured first and within the C14 budget. Measured on 2026-11-28: on the bare URL the reads need the report type that the first two reads return, about +100 ms per page view (≈3× the budget). The owner then chose **markdown only**: agents' markdown gets the top spending chapters and subordinate institutions, read for that request alone, and the HTML is unchanged.
 - **D4:** "Name — Buget YYYY — Transparenta.eu" (the stated default; not contested).
 - **D5:** (b), the same as other entities. C13 still holds: nothing beyond what the page prints.
 - **D3: (B) only** (owner, 2026-11-28, after the S1a spike, `markdown-spike.md`). Markdown comes only from a route's own renderer, written from its data. There is no HTML converter, and a page without a renderer answers markdown requests with HTML. The `@axe-core/playwright` devDependency is approved.

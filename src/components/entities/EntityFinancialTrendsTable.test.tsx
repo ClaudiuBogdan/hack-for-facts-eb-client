@@ -52,6 +52,20 @@ describe('EntityFinancialTrendsTable', () => {
     expect(screen.getByRole('table')).toHaveTextContent('Valori în %.')
   })
 
+  it('keeps a period the chart marks missing as a row with no values, never a jump', () => {
+    render(
+      <EntityFinancialTrendsTable
+        incomeTrend={{ ...series([['2020', 1], ['2022', 3]]), missingPeriods: ['2021'] }}
+        normalizationOptions={{ normalization: 'total', currency: 'RON' }}
+        now={NOW}
+      />,
+    )
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(rows.map((row) => within(row).queryByRole('rowheader')?.textContent).filter(Boolean)).toEqual(['2020', '2021', '2022'])
+    expect(within(rows[2]!).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['—', '—', '—'])
+  })
+
   it('renders nothing without data', () => {
     const { container } = render(<EntityFinancialTrendsTable normalizationOptions={{ normalization: 'total', currency: 'RON' }} now={NOW} />)
 

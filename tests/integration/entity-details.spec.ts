@@ -341,6 +341,9 @@ test.describe('Entity Details - SEO, SSR and agents (pilot contract)', () => {
     expect(body).toContain('\n# Municipiul Cluj-Napoca\n')
     expect(body).toMatch(/\| Venituri \| .* RON \|/)
     expect(body).toContain('## Evoluție')
+    // The markdown-only sections (owner's D2), from the recorded reads.
+    expect(body).toContain('## Cheltuieli pe capitole funcționale')
+    expect(body).toMatch(/\| [^|]+ \| \d{2} \| .* RON \|/)
 
     const suffix = await request.get(`/entities/${TEST_ENTITY_CUI}.md`)
     expect(suffix.status()).toBe(200)

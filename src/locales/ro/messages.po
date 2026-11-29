@@ -56801,3 +56801,7 @@ msgstr "Cifrele sunt finale, dar încă neverificate de platformă; cel mai vota
 #: src/features/elections/analytics/lib/curse-notes.ts:12
 msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
 msgstr "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
+
+#: src/features/entities/agent/entity-markdown.ts:374
+msgid "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."
+msgstr "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."

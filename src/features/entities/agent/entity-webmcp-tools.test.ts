@@ -17,7 +17,7 @@ const SNAPSHOT: EntitySeoSnapshot = {
 const series = (points: Array<[string, number]>) => ({ seriesId: 's', xAxis: { name: 'P', type: 'STRING' as const, unit: 'YEAR' }, yAxis: { name: 'A', type: 'FLOAT' as const, unit: 'RON' }, data: points.map(([x, y]) => ({ x, y })) })
 
 function tools(overrides: Partial<EntityWebMcpContext> = {}) {
-  const navigate = vi.fn(async () => undefined)
+  const navigate = vi.fn(async ({ cui, search }: { cui: string; search: Record<string, unknown> }) => `/entities/${cui}?${new URLSearchParams(Object.entries(search).map(([k, v]) => [k, String(v)])).toString()}`)
   const searchEntities = vi.fn(async () => ({
     query: 'cluj',
     degraded: false,
@@ -35,6 +35,9 @@ function tools(overrides: Partial<EntityWebMcpContext> = {}) {
       cui: '4267117',
       name: 'MUNICIPIUL BUCURESTI',
       address: 'Not on the page',
+      totalIncome: 100,
+      totalExpenses: 90,
+      budgetBalance: 10,
       incomeTrend: series([['2025', 100], ['2026', 70]]),
       expenseTrend: series([['2025', 90], ['2026', 60]]),
       balanceTrend: series([['2025', 10], ['2026', 10]]),
@@ -83,6 +86,7 @@ describe('buildEntityWebMcpTools', () => {
     const { byName, signal } = tools()
 
     expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toEqual({
+      status: 'ready',
       unit: 'RON',
       periods: [
         { period: '2025', revenue: 100, spending: 90, balance: 10, partial: false },
@@ -94,6 +98,7 @@ describe('buildEntityWebMcpTools', () => {
   it('changes the view through the URL state, and refuses what the page does not accept', async () => {
     const { byName, navigate, signal } = tools()
 
+    // The address the router committed, as it returns it.
     expect(await byName('set_entity_view').execute({ year: 2023, normalization: 'per_capita' }, { signal })).toEqual({
       url: 'https://transparenta.eu/entities/4267117?year=2023&normalization=per_capita',
     })
@@ -113,10 +118,32 @@ describe('buildEntityWebMcpTools', () => {
     expect(searchEntities).toHaveBeenCalledWith({ q: 'cluj', limit: 5 }, signal)
   })
 
+  it('says "loading", never the previous view\'s figures, while the page reads the new view', async () => {
+    const { byName, signal } = tools({ readDetails: () => undefined })
+
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({ figures: null, status: 'loading' })
+    expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toMatchObject({ status: 'loading', periods: [] })
+  })
+
+  it('offers no budget evolution and quotes no figures on a tab that shows other data', async () => {
+    const { list, byName, signal } = tools({ search: { view: 'contracts' } })
+
+    expect(list.map((tool) => tool.name)).not.toContain('get_entity_budget_evolution')
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({ figures: null })
+  })
+
+  it('gives a search result with no page on the site no address', async () => {
+    const searchEntities = vi.fn(async () => ({ query: 'x', degraded: false, hits: [{ title: 'Unlinked', docType: 'organization', countyName: null, href: '', isExternal: false }] }))
+    const { byName, signal } = tools({ searchEntities: searchEntities as never })
+
+    expect(await byName('search_entities').execute({ query: 'xx' }, { signal })).toMatchObject({ results: [{ name: 'Unlinked', url: null }] })
+  })
+
   it('opens another entity by its canonical CUI, keeping the language', async () => {
     const { byName, navigate, signal } = tools({ search: { year: 2023, lang: 'en' }, locale: 'en' })
 
     expect(await byName('open_entity').execute({ cui: 'RO04305857' }, { signal })).toEqual({ url: 'https://transparenta.eu/entities/4305857?lang=en' })
+    await expect(byName('get_entity_summary').execute({ extra: 1 }, { signal })).rejects.toThrow(/Invalid input/u)
     expect(navigate).toHaveBeenCalledWith({ cui: '4305857', search: { lang: 'en' } })
     await expect(byName('open_entity').execute({ cui: 'abc' }, { signal })).rejects.toThrow(/Not a CUI/u)
   })

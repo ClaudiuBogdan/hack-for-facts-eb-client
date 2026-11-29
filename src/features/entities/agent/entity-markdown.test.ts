@@ -189,7 +189,7 @@ describe('loadEntityMarkdownExtras', () => {
     entityPageBootstrap: {
       executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
       exactQueryInputs: {
-        entityDetails: { reportPeriod: {}, currency: 'RON', inflation_adjusted: false } as never,
+        entityDetails: { reportPeriod: {}, currency: 'RON', inflation_adjusted: false, normalization: 'total' } as never,
         ...(lineItems ? { entityExecutionLineItems: {} as never } : {}),
       },
       loaderPayload: { entitySeoSnapshot: SNAPSHOT },
@@ -210,10 +210,32 @@ describe('loadEntityMarkdownExtras', () => {
         : { nodes: [{ entity_cui: '1', entity_name: 'A', amount: 3 }], pageInfo: { totalCount: 4 } },
     )
 
-    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery } as never })
+    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery, cancelQueries: vi.fn() } as never })
 
     expect(extras.chapters).toEqual({ status: 'ready', total: 2, items: [{ code: '65', name: 'Învățământ', amount: 45 }, { code: '66', name: 'Sănătate', amount: 10 }] })
     expect(extras.subordinates).toEqual({ status: 'ready', total: 4, items: [{ cui: '1', name: 'A', amount: 3 }] })
+  })
+
+  it('takes the per-inhabitant amount in a per-capita view, as the page does (unknown stays unknown)', async () => {
+    const data = loaderData(false)
+    const perCapita: EntityMarkdownLoaderData = {
+      ...data,
+      entityPageBootstrap: {
+        ...data.entityPageBootstrap,
+        exactQueryInputs: { entityDetails: { reportPeriod: {}, currency: 'RON', inflation_adjusted: false, normalization: 'per_capita' } as never },
+      },
+    }
+    const fetchQuery = vi.fn(async () => ({
+      nodes: [
+        { entity_cui: '1', entity_name: 'A', amount: 1_000_000, total_amount: 1_000_000, per_capita_amount: 12.5 },
+        { entity_cui: '2', entity_name: 'B', amount: 2_000_000, total_amount: 2_000_000, per_capita_amount: null },
+      ],
+      pageInfo: { totalCount: 2 },
+    }))
+
+    const extras = await loadEntityMarkdownExtras({ loaderData: perCapita, queryClient: { fetchQuery, cancelQueries: vi.fn() } as never })
+
+    expect(extras.subordinates).toMatchObject({ items: [{ cui: '1', amount: 12.5 }, { cui: '2', amount: null }] })
   })
 
   it('marks a failed read unavailable instead of empty', async () => {
@@ -221,7 +243,7 @@ describe('loadEntityMarkdownExtras', () => {
       throw new Error('API down')
     })
 
-    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery } as never })
+    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery, cancelQueries: vi.fn() } as never })
 
     expect(extras).toEqual({ chapters: { status: 'unavailable' }, subordinates: { status: 'unavailable' } })
   })

@@ -28,7 +28,9 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
   const income = byPeriod(incomeTrend)
   const expenses = byPeriod(expenseTrend)
   const balance = byPeriod(balanceTrend)
-  const periods = [...new Set([...income.keys(), ...expenses.keys(), ...balance.keys()])].sort()
+  // The chart's own axis: the periods with data and the ones it marks missing (a gap, never a jump).
+  const missing = [...(incomeTrend?.missingPeriods ?? []), ...(expenseTrend?.missingPeriods ?? []), ...(balanceTrend?.missingPeriods ?? [])]
+  const periods = [...new Set([...income.keys(), ...expenses.keys(), ...balance.keys(), ...missing])].sort()
   if (periods.length === 0) return null
 
   const normalized = normalizeNormalizationOptions(normalizationOptions)

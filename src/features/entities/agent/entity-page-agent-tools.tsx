@@ -32,14 +32,29 @@ export function EntityPageAgentTools({ cui, loaderPayload, search }: EntityPageA
       locale: i18n.locale === 'en' ? 'en' : 'ro',
       siteUrl,
       snapshot: loaderPayload?.entitySeoSnapshot ?? null,
-      readDetails: () =>
-        loaderPayload?.ssrEntityDetailsParams
+      // The details the page shows: the most recent observed entity-details query for this CUI (it follows a
+      // currency or year change the loader did not re-run for), the loader's own read as fallback.
+      readDetails: () => {
+        const shown = queryClient
+          .getQueryCache()
+          .findAll({ queryKey: ['entityDetails'], type: 'active' })
+          .filter((query) => (query.state.data as EntityDetailsData | null | undefined)?.cui === cui)
+          .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]
+        if (shown) return shown.state.data as EntityDetailsData
+        // The loader's own read, only while the view is still the one it read for (no loader re-run on a search-only
+        // change): after a year or currency change, undefined ("loading"), never the previous view's figures.
+        const view = loaderPayload?.entitySeoSnapshot?.filterContext
+        const same = (key: string, value: unknown) => search[key] === undefined || String(search[key]) === String(value)
+        const loaderView = view && same('year', view.year) && same('period', view.period) && same('normalization', view.normalization) && same('currency', view.currency)
+        return loaderView && loaderPayload?.ssrEntityDetailsParams
           ? queryClient.getQueryData<EntityDetailsData | null>(entityDetailsQueryOptions(loaderPayload.ssrEntityDetailsParams).queryKey)
-          : undefined,
+          : undefined
+      },
       search,
       // Every key returned: the route's search replaces, it does not merge (router-search-merge trap).
       navigate: async (target) => {
         await router.navigate({ to: '/entities/$cui', params: { cui: target.cui }, search: () => ({ ...target.search }) as never })
+        return router.state.location.href
       },
       searchEntities: (input, signal) => searchEntitiesLive({ q: input.q, limit: input.limit }, signal),
     }),

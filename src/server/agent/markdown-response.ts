@@ -9,8 +9,8 @@ import type { MarkdownRequest } from './representation'
  * its own markdown from its own data; a page without a renderer answers HTML).
  *
  * Called from TanStack's server callback, after every loader has run: the route
- * already read its data and computed its head, so the markdown costs no extra
- * read and no React render. The response keeps the HTML path's status and
+ * already read its data and computed its head, so the markdown needs no React
+ * render; a renderer's `prepare` may add reads of its own, for markdown only. The response keeps the HTML path's status and
  * cache headers (the layout's `no-store`, a degraded 503's `Retry-After`, the
  * DA-name scope's `no-store`, applied later by the entry), and adds:
  * - `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`;

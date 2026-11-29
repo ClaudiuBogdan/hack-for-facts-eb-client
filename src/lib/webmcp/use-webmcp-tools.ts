@@ -30,22 +30,30 @@ export function useWebMcpTools(tools: readonly WebMcpTool[]): void {
         continue
       }
       const name = tool.name
-      modelContext
-        .registerTool(
+      const fail = (error: unknown) => {
+        if (controller.signal.aborted) return
+        logger.warn('WebMCP tool registration failed', { name, message: error instanceof Error ? error.message : String(error) })
+      }
+      // A context may throw instead of rejecting: either way the others still register and the cleanup still runs.
+      try {
+        const registered: unknown = modelContext.registerTool(
           {
             ...tool,
             execute: (input, options) => {
               const current = latest.current.find((candidate) => candidate.name === name)
               if (!current) return Promise.reject(new Error(`Tool ${name} is no longer on this page.`))
-              return current.execute(input ?? {}, options)
+              // The draft passes `{ signal }`; a browser that passes nothing (or another object) still gets one.
+              const signal = (options as { signal?: AbortSignal } | undefined)?.signal ?? new AbortController().signal
+              return current.execute(input ?? {}, { signal })
             },
           },
           { signal: controller.signal },
         )
-        .catch((error: unknown) => {
-          if (controller.signal.aborted) return
-          logger.warn('WebMCP tool registration failed', { name, message: error instanceof Error ? error.message : String(error) })
-        })
+        // A promise per the draft; anything else is taken as done.
+        void Promise.resolve(registered).catch(fail)
+      } catch (error) {
+        fail(error)
+      }
     }
     return () => controller.abort()
   }, [names])

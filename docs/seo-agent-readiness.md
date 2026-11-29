@@ -34,7 +34,7 @@ There are three kinds of agent, and a page serves all three:
 | C5 JSON-LD | `WebPage` (with `about` and a breadcrumb) plus the entity, typed by its category (`GovernmentOrganization`, `EducationalOrganization`, `Hospital`… else `Organization`), with the CUI as `taxID`/`identifier`. Indexed pages only; always through `serializeForInlineScript`. | `schemaOrgTypeForEntity`, `buildEntityRouteHead` |
 | C6 body | The h1, the KPI cards, and the chart's data **as a table** in the server's HTML (collapsed `<details>` under the chart). A loading frame says what will load, never only "Se încarcă". | `EntityFinancialTrendsTable`, `MapPreviewSectionFallback` |
 | C7 semantics | One `<main>` (the shell's); the site notice is no heading; charts have an accessible name. | `src/components/app/app-shell.tsx`, `SidebarInset asChild`, `page-notice.tsx` |
-| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (title, description, url, canonical, language, cui, period, unit, retrieved), the KPI and evolution tables, the page's own explainer paragraph, sources, links. Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
+| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The page's JSON-LD stays in its HTML head; the markdown carries the same facts in its front matter (the plan's "JSON-LD at the end" was not kept). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
 | C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts` |
@@ -149,7 +149,10 @@ buildRouteHead({
    state is rich.
 8. **Tests:** an integration describe like `entity-details.spec.ts`'s "pilot contract",
    covering the head, the HTML without JS, markdown, 404, axe and tools. Record new server
-   reads with `SSR_API_MODE=record`.
+   reads with `SSR_API_MODE=record`. The recorder redacts only the fields it knows (election
+   candidates), so before committing, open every new `tests/fixtures/ssr-api/*.json.gz` and
+   check it holds no person's name the page does not print. Replace any such value with a
+   synthetic one.
 9. **Review and acceptance:** Opus 5.5 xhigh and Codex Sol 6.2 xhigh over the diff; Codex
    re-verification on a fresh build; full suite; pre-push note to root.
 

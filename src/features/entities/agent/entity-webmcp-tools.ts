@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
+import { canonicalEntityCui, isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
 import type { EntityDetailsData } from '@/lib/api/entities'
@@ -31,12 +31,12 @@ export type EntityWebMcpContext = {
   readonly locale: Locale
   readonly siteUrl: string
   readonly snapshot: EntitySeoSnapshot | null
-  /** The entity details as the page holds them now (the query cache), read when a tool runs. */
+  /** The entity details the page shows now (its observed query), read when a tool runs. */
   readonly readDetails: () => EntityDetailsData | null | undefined
   /** The page's current search state (URL). */
   readonly search: Readonly<Record<string, unknown>>
-  /** Navigates within the app (TanStack Router) and resolves once the URL changed. */
-  readonly navigate: (target: { readonly cui: string; readonly search: Readonly<Record<string, unknown>> }) => Promise<void>
+  /** Navigates within the app (TanStack Router); resolves to the address the router committed (path and query). */
+  readonly navigate: (target: { readonly cui: string; readonly search: Readonly<Record<string, unknown>> }) => Promise<string>
   readonly searchEntities: (input: { readonly q: string; readonly limit: number }, signal: AbortSignal) => Promise<EntitySearchResult>
   readonly now?: Date
 }
@@ -69,6 +69,9 @@ function schemaOf(schema: z.ZodType): Readonly<Record<string, unknown>> {
   return z.toJSONSchema(schema, { io: 'input' }) as Readonly<Record<string, unknown>>
 }
 
+// Built once: the tools are rebuilt on every render of the page (the server's included), their schemas need not be.
+const SCHEMAS = { none: schemaOf(NO_INPUT), setView: schemaOf(SetViewInput), search: schemaOf(SearchInput), open: schemaOf(OpenInput) } as const
+
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input ?? {})
   if (!result.success) throw new Error(`Invalid input: ${result.error.issues.map((issue) => `${issue.path.join('.') || 'input'} ${issue.message}`).join('; ')}`)
@@ -92,24 +95,43 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
   // The chart's own rule (`partial-year.ts`), for year rows.
   const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
 
+  const showsBudget = isEntityBudgetView(typeof context.search.view === 'string' ? context.search.view : undefined)
+
   const summary = () => {
     const snapshot = context.snapshot
-    const view = snapshot?.filterContext
+    // What the page shows now: its observed details (they follow a currency or year change), the loader's snapshot as fallback.
+    const details = context.readDetails()
+    const base = snapshot?.filterContext
+    const pick = <T,>(key: string, fallback: T): T => (context.search[key] === undefined ? fallback : (context.search[key] as T))
+    const view = base
+      ? {
+          year: pick('year', base.year),
+          period: pick('period', base.period),
+          quarter: pick('quarter', base.quarter ?? null),
+          month: pick('month', base.month ?? null),
+          normalization: pick('normalization', base.normalization),
+          currency: pick('currency', base.currency),
+          inflationAdjusted: pick('inflation_adjusted', base.inflationAdjusted),
+        }
+      : null
+    // Figures only from the details the page holds for the view now shown; while that read loads, none (never the previous view's).
     const figures =
-      snapshot && typeof snapshot.totalIncome === 'number'
-        ? { revenue: snapshot.totalIncome, spending: snapshot.totalExpenses ?? null, balance: snapshot.budgetBalance ?? null }
+      showsBudget && details && typeof details.totalIncome === 'number'
+        ? { revenue: details.totalIncome, spending: details.totalExpenses ?? null, balance: details.budgetBalance ?? null }
         : null
+    const name = details?.name ?? snapshot?.name ?? null
+    const county = details?.uat?.county_name ?? snapshot?.countyName ?? null
+    const population = details?.uat?.population ?? snapshot?.population ?? null
     return {
       entity: {
-        name: snapshot?.name ? formatEntityDisplayName(snapshot.name, locale) : null,
+        name: name ? formatEntityDisplayName(name, locale) : null,
         cui,
-        county: snapshot?.countyName ? formatEntityDisplayName(snapshot.countyName, locale) : null,
-        population: typeof snapshot?.population === 'number' ? { value: snapshot.population, year: context.readDetails()?.annualPopulation?.year ?? view?.year ?? null } : null,
+        county: county ? formatEntityDisplayName(county, locale) : null,
+        population: typeof population === 'number' ? { value: population, year: details?.annualPopulation?.year ?? view?.year ?? null } : null,
       },
-      view: view
-        ? { year: view.year, period: view.period, quarter: view.quarter ?? null, month: view.month ?? null, normalization: view.normalization, currency: view.currency, inflationAdjusted: view.inflationAdjusted }
-        : null,
+      view,
       figures,
+      status: showsBudget && !details ? 'loading' : 'ready',
       partialYear: view ? view.period === 'YEAR' && isPartialYear(String(view.year)) : false,
       sources: ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population: INS'],
       url: entityUrl({ siteUrl, cui, search: context.search, locale }),
@@ -123,8 +145,11 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
     const revenue = byPeriod(details?.incomeTrend)
     const spending = byPeriod(details?.expenseTrend)
     const balance = byPeriod(details?.balanceTrend)
-    const periods = [...new Set([...revenue.keys(), ...spending.keys(), ...balance.keys()])].sort()
+    // The chart's axis, gaps included.
+    const missing = [...(details?.incomeTrend?.missingPeriods ?? []), ...(details?.expenseTrend?.missingPeriods ?? []), ...(details?.balanceTrend?.missingPeriods ?? [])]
+    const periods = [...new Set([...revenue.keys(), ...spending.keys(), ...balance.keys(), ...missing])].sort()
     return {
+      status: details ? 'ready' : 'loading',
       unit: details?.incomeTrend?.yAxis?.unit ?? null,
       periods: periods.map((period) => ({
         period,
@@ -142,30 +167,37 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       title: 'Entity summary',
       description:
         "The public entity on this page as the page shows it: name, CUI, county, population, the selected year, period and unit, the year's revenue, spending and balance, the sources, and the page's HTML and markdown addresses.",
-      inputSchema: schemaOf(NO_INPUT),
+      inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
-      execute: async () => summary(),
+      execute: async (input) => {
+        parse(NO_INPUT, input)
+        return summary()
+      },
     },
-    {
+    // The evolution exists on the budget view only (other tabs show contracts, commitments, INS, the profile).
+    ...(showsBudget ? [{
       name: 'get_entity_budget_evolution',
       title: 'Budget evolution',
       description:
         "The entity's revenue, spending and balance for every period the page's evolution chart shows, in the chart's unit. The current calendar year is partial: its reports cover only the months published so far.",
-      inputSchema: schemaOf(NO_INPUT),
+      inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true },
-      execute: async () => evolution(),
-    },
+      execute: async (input: Record<string, unknown>) => {
+        parse(NO_INPUT, input)
+        return evolution()
+      },
+    } satisfies WebMcpTool] : []),
     {
       name: 'set_entity_view',
       title: 'Change the view',
       description:
         "Show this entity's budget for another year, period (year, quarter, month), unit (as reported or per inhabitant) or currency. Changes only the page's address and what it shows; returns the new address.",
-      inputSchema: schemaOf(SetViewInput),
+      inputSchema: SCHEMAS.setView,
       execute: async (input) => {
         const change = parse(SetViewInput, input)
-        const search = { ...context.search, ...change }
-        await context.navigate({ cui, search })
-        return { url: entityUrl({ siteUrl, cui, search, locale }) }
+        // The router's own address afterwards: every key it kept, encoded as it reads them back.
+        const href = await context.navigate({ cui, search: { ...context.search, ...change } })
+        return { url: `${siteUrl}${href}` }
       },
     },
     {
@@ -173,7 +205,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       title: 'Search the site',
       description:
         "The site's own search: public institutions, localities, companies, NGOs and other entities matching the words or the CUI given. Returns each result's name, type, county and address on this site.",
-      inputSchema: schemaOf(SearchInput),
+      inputSchema: SCHEMAS.search,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input, { signal }) => {
         const { query, limit } = parse(SearchInput, input)
@@ -184,7 +216,8 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
           degraded: result.degraded,
           results: result.hits
             .filter((hit) => !hit.isExternal)
-            .map((hit) => ({ name: hit.title, type: hit.docType, county: hit.countyName, url: `${siteUrl}${hit.href}` })),
+            // A result with no page on the site has no address: null, never the home page.
+            .map((hit) => ({ name: hit.title, type: hit.docType, county: hit.countyName, url: hit.href ? `${siteUrl}${hit.href}` : null })),
         }
       },
     },
@@ -192,13 +225,13 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       name: 'open_entity',
       title: 'Open an entity',
       description: "Open another public entity's page on this site by its CUI (fiscal code). Returns the page's address.",
-      inputSchema: schemaOf(OpenInput),
+      inputSchema: SCHEMAS.open,
       execute: async (input) => {
         const target = canonicalEntityCui(parse(OpenInput, input).cui)
         if (!target) throw new Error('Not a CUI: digits only, e.g. 4267117.')
         // The language stays; every other view setting is the new page's own default.
-        await context.navigate({ cui: target, search: context.search.lang ? { lang: context.search.lang } : {} })
-        return { url: entityUrl({ siteUrl, cui: target, locale }) }
+        const href = await context.navigate({ cui: target, search: context.search.lang ? { lang: context.search.lang } : {} })
+        return { url: `${siteUrl}${href}` }
       },
     },
   ]

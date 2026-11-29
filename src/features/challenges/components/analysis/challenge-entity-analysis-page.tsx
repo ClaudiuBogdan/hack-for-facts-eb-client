@@ -974,8 +974,10 @@ function MapPreviewSectionFallback({ description }: { readonly description?: str
   const text = description?.replace(/\*\*/g, '').trim()
   return (
     <Card className="overflow-hidden rounded-[28px] border-border/50">
-      <CardContent className="flex h-[420px] items-center justify-center p-6 sm:h-[460px]">
-        <LoadingSpinner text={text || t`Loading map...`} />
+      <CardContent className="flex h-[420px] flex-col items-center justify-center gap-1 p-6 sm:h-[460px]">
+        {/* The spinner is the status; the description is plain text a screen reader reads once, not a live region. */}
+        <LoadingSpinner />
+        {text ? <p className="max-w-md text-center text-sm text-muted-foreground">{text}</p> : <span className="sr-only">{t`Loading map...`}</span>}
       </CardContent>
     </Card>
   )
