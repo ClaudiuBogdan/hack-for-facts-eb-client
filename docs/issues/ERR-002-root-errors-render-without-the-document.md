@@ -1,6 +1,6 @@
 # ERR-002: A root error renders without the document
 
-**Status:** fixed on branch `client-polish-20261126` (26 November 2026), not yet on `dev` (filed 2026-11-25). **Priority:** P2. **Owner:** client-dev-polish, after the page redesign (local branch
+**Status:** fixed (26 November 2026, 362ec6460), on `dev` since 28 November 2026 (filed 2026-11-25). **Priority:** P2. **Owner:** client-dev-polish, after the page redesign (local branch
 `errors-pages`). **Related:** ERR-001 (found there), `src/routes/__root.tsx`, `src/components/errors/GlobalErrorPage.tsx`.
 
 ## What happens
