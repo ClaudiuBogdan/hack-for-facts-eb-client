@@ -50,6 +50,13 @@ export function EntityPageAgentTools({ cui, loaderPayload, search }: EntityPageA
           ? queryClient.getQueryData<EntityDetailsData | null>(entityDetailsQueryOptions(loaderPayload.ssrEntityDetailsParams).queryKey)
           : undefined
       },
+      // The identity the header shows on other tabs (the INS view's population): the newest active read for this CUI.
+      readIdentity: () =>
+        queryClient
+          .getQueryCache()
+          .findAll({ queryKey: ['entityIdentity', cui], type: 'active' })
+          .filter((query) => query.state.data !== undefined && query.state.data !== null)
+          .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]?.state.data as Pick<EntityDetailsData, 'uat' | 'annualPopulation'> | undefined,
       search,
       // Every key returned: the route's search replaces, it does not merge (router-search-merge trap).
       navigate: async (target) => {

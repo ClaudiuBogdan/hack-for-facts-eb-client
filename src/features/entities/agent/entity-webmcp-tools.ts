@@ -33,6 +33,8 @@ export type EntityWebMcpContext = {
   readonly snapshot: EntitySeoSnapshot | null
   /** The entity details the page shows now (its observed query), read when a tool runs. */
   readonly readDetails: () => EntityDetailsData | null | undefined
+  /** The identity the header shows on a tab without budget details (its population), read when a tool runs. */
+  readonly readIdentity?: () => Pick<EntityDetailsData, 'uat' | 'annualPopulation'> | null | undefined
   /** The page's current search state (URL). */
   readonly search: Readonly<Record<string, unknown>>
   /** Navigates within the app (TanStack Router); resolves to the address the router committed (path and query). */
@@ -80,6 +82,8 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 
 function entityUrl({ siteUrl, cui, search, locale, markdown = false }: { siteUrl: string; cui: string; search?: Readonly<Record<string, unknown>>; locale: Locale; markdown?: boolean }): string {
   const params = new URLSearchParams()
+  // The page's address names its tab; the markdown exists for the budget view only.
+  if (!markdown && typeof search?.view === 'string' && search.view !== 'main-info') params.set('view', search.view)
   for (const key of NAVIGATION_SEARCH_KEYS) {
     const value = search?.[key]
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
@@ -123,13 +127,23 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
         : null
     const name = details?.name ?? snapshot?.name ?? null
     const county = details?.uat?.county_name ?? snapshot?.countyName ?? null
-    const population = details?.uat?.population ?? snapshot?.population ?? null
+    // Population as the header shows it, with the year of the read it comes from (never the new view's year on an
+    // older value): the details on the budget view, the identity on other tabs, the loader's snapshot as fallback.
+    const identity = showsBudget ? undefined : context.readIdentity?.()
+    const population =
+      typeof details?.uat?.population === 'number'
+        ? { value: details.uat.population, year: details.annualPopulation?.year ?? view?.year ?? null }
+        : typeof identity?.uat?.population === 'number'
+          ? { value: identity.uat.population, year: identity.annualPopulation?.year ?? null }
+          : typeof snapshot?.population === 'number'
+            ? { value: snapshot.population, year: snapshot.filterContext?.year ?? null }
+            : null
     return {
       entity: {
         name: name ? formatEntityDisplayName(name, locale) : null,
         cui,
         county: county ? formatEntityDisplayName(county, locale) : null,
-        population: typeof population === 'number' ? { value: population, year: details?.annualPopulation?.year ?? view?.year ?? null } : null,
+        population,
       },
       view,
       figures,
@@ -137,7 +151,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       partialYear: view ? view.period === 'YEAR' && isPartialYear(String(view.year)) : false,
       sources: ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population: INS'],
       url: entityUrl({ siteUrl, cui, search: context.search, locale }),
-      markdownUrl: entityUrl({ siteUrl, cui, search: context.search, locale, markdown: true }),
+      markdownUrl: showsBudget ? entityUrl({ siteUrl, cui, search: context.search, locale, markdown: true }) : null,
     }
   }
 

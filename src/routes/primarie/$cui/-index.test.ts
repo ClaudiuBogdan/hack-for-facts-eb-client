@@ -273,6 +273,19 @@ describe('primarie index route', () => {
     )
   })
 
+  it('moves an address whose year the schema dropped (?year=1990) to the validated search', async () => {
+    const route = await importRoute()
+    let thrown: unknown
+    try {
+      route.beforeLoad({ params: { cui: '4305857' }, search: { lang: 'en' }, location: { search: { year: 1990, lang: 'en' } } } as never)
+    } catch (error) {
+      thrown = error
+    }
+
+    expect(thrown).toMatchObject({ __redirect: true, to: '/primarie/$cui', search: expect.objectContaining({ lang: 'en' }) })
+    expect((thrown as { search: Record<string, unknown> }).search).not.toHaveProperty('year')
+  })
+
   it('does not redirect clean primarie URLs that omit default search params', async () => {
     const route = await importRoute()
 

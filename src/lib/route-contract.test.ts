@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { lazySchema } from './route-contract'
+import { droppedSearchKeys, lazySchema } from './route-contract'
 
 const build = () =>
   z.object({
@@ -61,5 +61,16 @@ describe('lazySchema with dropUnreadableKeys', () => {
 
   it('still fails when the value is not an object at all', () => {
     expect(lenientSearchSchema(build).safeParse('nope').success).toBe(false)
+  })
+})
+
+describe('droppedSearchKeys', () => {
+  it('names the known keys the validated search lost, ignoring keys the schema does not know', () => {
+    const schema = lazySchema(() => z.object({ year: z.coerce.number().min(2016).optional(), lang: z.string().optional() }), { dropUnreadableKeys: true })
+    const raw = { year: 1990, lang: 'en', utm_source: 'x' }
+
+    expect(droppedSearchKeys(schema, raw, schema.parse(raw))).toEqual(['year'])
+    expect(droppedSearchKeys(schema, { year: 2020 }, schema.parse({ year: 2020 }))).toEqual([])
+    expect(droppedSearchKeys(schema, undefined, {})).toEqual([])
   })
 })

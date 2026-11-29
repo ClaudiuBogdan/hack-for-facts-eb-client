@@ -118,6 +118,20 @@ describe('buildEntityWebMcpTools', () => {
     expect(searchEntities).toHaveBeenCalledWith({ q: 'cluj', limit: 5 }, signal)
   })
 
+  it('on the INS tab, gives the population the header shows and the tab\'s own address, with no markdown', async () => {
+    const { byName, signal } = tools({
+      search: { view: 'ins' },
+      readDetails: () => undefined,
+      readIdentity: () => ({ uat: { population: 2124150 } as never, annualPopulation: { year: 2025, population: 2124150 } as never }),
+    })
+    const result = (await byName('get_entity_summary').execute({}, { signal })) as Record<string, unknown> & { entity: Record<string, unknown> }
+
+    expect(result.entity.population).toEqual({ value: 2124150, year: 2025 })
+    expect(result.url).toBe('https://transparenta.eu/entities/4267117?view=ins')
+    expect(result.markdownUrl).toBeNull()
+    expect(result.figures).toBeNull()
+  })
+
   it('says "loading", never the previous view\'s figures, while the page reads the new view', async () => {
     const { byName, signal } = tools({ readDetails: () => undefined })
 

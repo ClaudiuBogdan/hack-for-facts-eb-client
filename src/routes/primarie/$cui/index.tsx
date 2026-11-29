@@ -27,6 +27,7 @@ import {
 } from '@/features/entities/page-core/route-adapters/primarie-entity-route-adapter'
 import type { EntityDetailsData } from '@/lib/api/entities'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { droppedSearchKeys } from '@/lib/route-contract'
 
 type PrimarieRouteAdapterResult = ReturnType<typeof resolvePrimarieEntityRouteAdapter>
 
@@ -106,7 +107,10 @@ export const Route = createFileRoute('/primarie/$cui/')({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     }),
-  beforeLoad: ({ params, search }) => {
+  beforeLoad: ({ params, search, location }) => {
+    // A key the schema dropped as unreadable (`?year=1990`) leaves the address too: the browser reads the address
+    // after hydration, and must render what the server did.
+    const dropsKeys = droppedSearchKeys(ChallengeEntityAnalysisRouteSearchSchema, location?.search, search).length > 0
     const primarieRoute = resolvePrimarieEntityRouteAdapter({
       cui: params.cui,
       search: search as ChallengeEntityAnalysisRouteSearch | undefined,
@@ -116,7 +120,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       primarieRoute.canonicalSearchPatch,
     )
 
-    if (!hasPrimarieEntityCanonicalSearchPatch(redirectSearchPatch)) {
+    if (!dropsKeys && !hasPrimarieEntityCanonicalSearchPatch(redirectSearchPatch)) {
       return
     }
 

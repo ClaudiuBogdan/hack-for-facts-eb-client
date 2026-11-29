@@ -98,3 +98,18 @@ function dropsUnreadableKeys<T extends z.ZodType>(lazy: LazySchema<T>): LazySche
   }) as T['parse']
   return { '~standard': standard, parse, safeParse, schema: lazy.schema }
 }
+
+/**
+ * The keys of the address (`raw`, the search as parsed) that the schema knows
+ * but its validated search lacks: values `dropUnreadableKeys` (or a `.catch`)
+ * dropped. A route redirects without them, so the address says what the page
+ * renders: the browser reads the address after hydration.
+ */
+export function droppedSearchKeys<T extends z.ZodType>(lazy: LazySchema<T>, raw: unknown, validated: unknown): string[] {
+  if (typeof raw !== 'object' || raw === null) return []
+  const shape = (lazy.schema() as unknown as { readonly shape?: Readonly<Record<string, unknown>> }).shape ?? {}
+  const kept = (typeof validated === 'object' && validated !== null ? validated : {}) as Readonly<Record<string, unknown>>
+  return Object.entries(raw)
+    .filter(([key, value]) => key in shape && value !== undefined && kept[key] === undefined)
+    .map(([key]) => key)
+}
