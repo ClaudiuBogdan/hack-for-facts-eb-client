@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react"
+import { readCookieValue } from "@/lib/user-preferences"
 
 export type Theme = "dark" | "light" | "system"
 export type ResolvedTheme = "dark" | "light"
@@ -55,13 +56,7 @@ function setThemeCookie(theme: Theme) {
 }
 
 function readThemeCookie(): Theme | null {
-  if (typeof document === "undefined") return null
-  const match = document.cookie.match(
-    new RegExp(`(?:^|; )${THEME_COOKIE_NAME}=([^;]*)`)
-  )
-  if (!match) return null
-
-  const cookieValue = decodeURIComponent(match[1])
+  const cookieValue = readCookieValue(THEME_COOKIE_NAME)
   return isTheme(cookieValue) ? cookieValue : null
 }
 

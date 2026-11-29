@@ -1,4 +1,5 @@
 import { i18n, setupI18n, type I18n, type Messages } from "@lingui/core";
+import { readCookieValue } from "@/lib/user-preferences";
 
 export const DEFAULT_LOCALE = "ro" as const;
 export const LOCALE_COOKIE_NAME = "user-locale";
@@ -242,11 +243,7 @@ export function resolveLocale(options: {
 
 /** The locale cookie as the browser holds it; null on the server. */
 export function readBrowserLocaleCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(
-    new RegExp(`(?:^|; )${LOCALE_COOKIE_NAME}=([^;]*)`),
-  );
-  return match ? decodeURIComponent(match[1]) : null;
+  return readCookieValue(LOCALE_COOKIE_NAME);
 }
 
 /** The locale this browser stored; null on the server or without storage. */
