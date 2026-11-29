@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { forgetProcurementCutoff } from '../api/procurement-cutoff'
 import { queryOf } from '../lib/analytics-model'
 import { homeYear } from '../lib/home-model'
-import { resetRecoveredBuilds, useAnswer } from './use-procurement-analytics'
+import { resetRecoveredBuilds, useAnswer, useRecords } from './use-procurement-analytics'
 import { resetNewestKeyForTests } from '@/lib/disclosure-key'
+import { retryAfterMs } from '@/lib/queryClient'
 vi.mock('../api/procurement-da-release-status', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/procurement-da-release-status')>()),
   daSupplierReads: () => Promise.resolve({ figures: true, places: true, known: true }), disclosureVersion: () => Promise.resolve('v1') }))
@@ -26,6 +27,8 @@ const api = vi.hoisted(() => ({
   cutoffBuild: '13',
   cutoffFailures: 0,
   calls: [] as { readonly op: string; readonly build: unknown }[],
+  /** How the records read fails, when it does: the busy API's answer, with or without its wait. */
+  recordsError: null as null | { readonly code: string; readonly retryAfterSeconds?: number },
 }))
 
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
@@ -42,6 +45,10 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
         }
         const meta = { buildId: api.cutoffBuild }
         return Promise.resolve({ nationalDirectMonths: [{ points: [], meta }], nationalAwardMonths: [{ points: [], meta }] })
+      }
+      if (op === 'AnalyticsRecords' && api.recordsError) {
+        const { code, retryAfterSeconds } = api.recordsError
+        return Promise.reject(new actual.GraphQLRequestError('busy', { graphQLErrors: [{ message: 'busy', path: ['l'], extensions: { code, ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }) } }] }))
       }
       if (variables?.build !== api.served) {
         return Promise.reject(new actual.GraphQLRequestError('stale', { graphQLErrors: [{ message: 'stale', extensions: { code: 'INVALID_INPUT', field: 'build' } }] }))
@@ -139,5 +146,40 @@ describe('the page’s generation guard', () => {
     act(() => result.current.figures.retry())
     await waitFor(() => expect(result.current.figures.data?.now?.records).toBe(14))
     expect(cutoffReads()).toBe(3)
+  })
+})
+
+describe('useRecords', () => {
+  const RECORDS = queryOf({ tip: 'directe', judet: 'SB', dupa: 'inregistrari' })
+  const CUTOFF = { direct: `${homeYear()}-05`, contract: `${homeYear()}-05`, builds: { direct: '13', contract: '13' }, build: '13', disclosure: 'v1' }
+  const records = () => api.calls.filter((call) => call.op === 'AnalyticsRecords').length
+
+  function renderRecords() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: (_count, error) => retryAfterMs(error) ?? 0 } } })
+    const wrapper = ({ children }: { readonly children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    return renderHook(() => useRecords(RECORDS, CUTOFF, 'value_desc', 1), { wrapper })
+  }
+
+  beforeEach(() => {
+    api.calls.length = 0
+    api.recordsError = null
+  })
+
+  it('reads a busy API’s answer once more, after the wait it asks (DA-007)', async () => {
+    api.recordsError = { code: 'SERVICE_UNAVAILABLE', retryAfterSeconds: 0.05 }
+    const { result } = renderRecords()
+    await waitFor(() => expect(result.current.read.isError).toBe(true))
+    expect(records()).toBe(2)
+  })
+
+  it('reads no other failure again: the pin guard’s retry starts over', async () => {
+    for (const error of [{ code: 'SERVICE_UNAVAILABLE' }, { code: 'INTERNAL_SERVER_ERROR', retryAfterSeconds: 0.05 }]) {
+      api.calls.length = 0
+      api.recordsError = error
+      const { result, unmount } = renderRecords()
+      await waitFor(() => expect(result.current.read.isError).toBe(true))
+      expect(records()).toBe(1)
+      unmount()
+    }
   })
 })
