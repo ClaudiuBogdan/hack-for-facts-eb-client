@@ -215,6 +215,21 @@ describe('a contest’s page', () => {
     expect(factOf('Prezență')).toHaveTextContent('Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare.')
   })
 
+  it('shows the reported counts and the scope warning for an all-zero ordinary station return', async () => {
+    renderContest({ initialContest: CONTEST, initialEvent: EVENT, initialResult: result({
+      race: null, participation: null,
+      tallies: [votes('PARTIDUL A','0',null),votes('PARTIDUL B','0',null)],
+      turnout: [turnout('registered','0',{issues:['ZERO_ORDINARY_STATION_RETURN']}),turnout('voted','0'),turnout('valid','0')],
+    }) })
+    expect(factOf('Înscriși pe liste')).toHaveTextContent('0')
+    expect(screen.getByText('În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite.')).toBeInTheDocument()
+    expect(screen.queryByText(/Egalitate la voturi/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /De știut despre aceste cifre/u }))
+    expect(await screen.findByText(/Unele procente lipsesc/u)).toBeInTheDocument()
+    expect(screen.queryByText(/Diferența dintre primii doi nu e calculată/)).not.toBeInTheDocument()
+    expect(factOf('Prezență')).not.toHaveTextContent('%')
+  })
+
   it('explains attendance from supplementary lists without hiding the original counts', () => {
     renderContest({ initialContest: CONTEST, initialEvent: EVENT, initialResult: result({
       participation: null,

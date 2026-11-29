@@ -380,6 +380,9 @@ function TurnoutFacts({ result, referendum }: { readonly result: ElectionResult;
       <h3 className="text-sm font-semibold text-foreground">
         <Trans>Prezența la vot</Trans>
       </h3>
+      {registered?.issues.includes('ZERO_ORDINARY_STATION_RETURN') ? (
+        <p className="mt-2 text-sm text-muted-foreground"><Trans>În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite.</Trans></p>
+      ) : null}
       <ElectionsFactList className="mt-4" facts={facts} />
     </div>
   )

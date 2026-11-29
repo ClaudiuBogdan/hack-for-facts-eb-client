@@ -56577,3 +56577,7 @@ msgstr "In Bucharest these results cover the sectors. The General Mayor and Gene
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
 msgstr "Attendance includes voters who used lists other than the local permanent roll."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
+msgstr "In this area, the archive lists an ordinary polling station with zero registered voters, zero votes and zero ballot papers received."

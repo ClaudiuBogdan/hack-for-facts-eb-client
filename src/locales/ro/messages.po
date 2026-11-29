@@ -56582,3 +56582,7 @@ msgstr "În București, aceste rezultate privesc sectoarele. Primarul general ș
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
 msgstr "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
+msgstr "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
