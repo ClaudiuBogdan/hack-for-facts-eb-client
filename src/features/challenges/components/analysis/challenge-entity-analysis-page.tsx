@@ -3420,6 +3420,9 @@ export function ChallengeEntityAnalysisPage({
         onViewChange={handleViewChange}
         showInflationBadge={appliedInflationAdjusted}
         languageQuery={languageQuery}
+        // The newest report of the kind the view's reports list shows: commitments on that view, execution elsewhere.
+        reportType={activeView === 'commitments' ? (toCommitmentReportType(selectedReportType) ?? selectedReportType) : selectedReportType}
+        mainCreditorCui={inferredMainCreditorCui}
       />
 
       {normalizationCaveats !== null ? (

@@ -21,6 +21,8 @@ import {
   CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME,
 } from './challenge-entity-analysis-frames'
 import type { ChallengeLocale } from '../../types'
+import type { GqlReportType } from '@/schemas/reporting'
+import { ChallengeEntityLatestReportLine } from './challenge-entity-latest-report-line'
 
 type ChallengeEntityAnalysisHeaderProps = {
   readonly entity: Pick<EntityDetailsData, 'name' | 'cui' | 'is_uat' | 'is_territorial_executive' | 'uat' | 'annualPopulation'>
@@ -31,6 +33,9 @@ type ChallengeEntityAnalysisHeaderProps = {
   readonly onViewChange: (view: ChallengeEntityAnalysisView) => void
   readonly showInflationBadge?: boolean
   readonly languageQuery?: ChallengeLocale
+  /** The report type and main creditor the page's figures and reports list use: the newest report's month is theirs. */
+  readonly reportType?: GqlReportType
+  readonly mainCreditorCui?: string
 }
 
 const COMPACT_HEADER_SHOW_THRESHOLD = 320
@@ -68,6 +73,8 @@ export function ChallengeEntityAnalysisHeader({
   onViewChange,
   showInflationBadge = false,
   languageQuery,
+  reportType,
+  mainCreditorCui,
 }: ChallengeEntityAnalysisHeaderProps) {
   const locale = languageQuery === 'en' ? 'en' : 'ro'
   const copy = HEADER_COPY[locale]
@@ -273,7 +280,7 @@ export function ChallengeEntityAnalysisHeader({
           inert={!isCompactHeaderVisible ? true : undefined}
           onClick={stopCompactHeaderClickPropagation}
           className={cn(
-            'fixed top-0 z-40 overflow-hidden rounded-b-[28px] shadow-lg backdrop-blur-xl will-change-[translate,opacity]',
+            'fixed top-0 z-40 overflow-hidden rounded-b-[20px] shadow-lg backdrop-blur-xl will-change-[translate,opacity]',
             'transition-[opacity,translate] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:translate-y-0 motion-reduce:transition-opacity',
             isCompactHeaderVisible ? 'pointer-events-auto' : 'pointer-events-none',
             isCompactHeaderVisible
@@ -289,54 +296,35 @@ export function ChallengeEntityAnalysisHeader({
               : undefined
           }
         >
-          <div className="w-full">
-            <section className="rounded-b-[28px] border-x border-b border-border/50 bg-linear-to-br from-background/92 via-background/88 to-primary/[0.08] px-4 py-3 supports-[backdrop-filter]:bg-background/78 sm:px-5">
-              <div className="flex flex-col gap-1">
-                <div className="flex min-w-0 items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <button
-                      type="button"
-                      onClick={handleCompactHeaderNameClick}
-                      className="min-w-0 text-balance text-left text-[2.5rem] font-black leading-[0.94] tracking-tight text-foreground touch-manipulation transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:text-[2.8rem]"
-                    >
-                      {displayName}
-                    </button>
-                  </div>
-                  <ResponsivePopover
-                    open={isCompactYearMenuOpen}
-                    onOpenChange={setIsCompactYearMenuOpen}
-                    align="end"
-                    mobileSide="bottom"
-                    className="min-h-0 max-h-[70vh] sm:w-auto sm:p-0"
-                    trigger={
-                      <button
-                        type="button"
-                        aria-label={`${reportControlsLabel} — ${copy.openReportControls}`}
-                        className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-background/80 px-2.5 py-1 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted/70 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-                      >
-                        <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span>{reportControlsLabel}</span>
-                        <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      </button>
-                    }
-                    content={isCompactYearMenuOpen ? renderReportControls() : null}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  {countyName ? (
-                    <Badge
-                      variant="outline"
-                      className="gap-1.5 bg-background/80 px-3 py-1 text-[11px] sm:text-xs"
-                    >
-                      <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                      {countyName}
-                    </Badge>
-                  ) : null}
-                  <EntityPopulationBadge entity={entity} locale={locale} />
-                </div>
-              </div>
-            </section>
+          {/* One line whatever the name (owner's pick from /development/entities/entity-header): the name cut short, the year. */}
+          <div className="flex h-12 w-full items-center gap-3 rounded-b-[20px] border-x border-b border-border/50 bg-linear-to-br from-background/92 via-background/88 to-primary/[0.08] px-4 supports-[backdrop-filter]:bg-background/78 sm:px-5">
+            <button
+              type="button"
+              onClick={handleCompactHeaderNameClick}
+              title={displayName}
+              className="min-w-0 flex-1 truncate text-left text-sm font-semibold tracking-tight text-foreground touch-manipulation transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            >
+              {displayName}
+            </button>
+            <ResponsivePopover
+              open={isCompactYearMenuOpen}
+              onOpenChange={setIsCompactYearMenuOpen}
+              align="end"
+              mobileSide="bottom"
+              className="min-h-0 max-h-[70vh] sm:w-auto sm:p-0"
+              trigger={
+                <button
+                  type="button"
+                  aria-label={`${reportControlsLabel} — ${copy.openReportControls}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-background/80 px-2.5 py-1 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted/70 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                >
+                  <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{reportControlsLabel}</span>
+                  <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                </button>
+              }
+              content={isCompactYearMenuOpen ? renderReportControls() : null}
+            />
           </div>
         </div>
       ) : null}
@@ -348,9 +336,13 @@ export function ChallengeEntityAnalysisHeader({
         className={CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME}
       >
         <div className={CHALLENGE_ENTITY_HERO_CONTENT_CLASS_NAME}>
-          <h1 className="scroll-mt-24 text-balance text-[3rem] font-black leading-[0.94] tracking-tight text-foreground md:text-[2.85rem] lg:text-5xl">
-            {displayName}
-          </h1>
+          <div className="space-y-2">
+            {/* The whole name, always (owner's pick): the hub heroes' type, sized so a long name stays readable on a phone. */}
+            <h1 className="scroll-mt-24 text-balance break-words text-[2.25rem] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground lg:text-5xl">
+              {displayName}
+            </h1>
+            <ChallengeEntityLatestReportLine entityCui={entity.cui} reportType={reportType} mainCreditorCui={mainCreditorCui} locale={locale} />
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {showInflationBadge ? (
