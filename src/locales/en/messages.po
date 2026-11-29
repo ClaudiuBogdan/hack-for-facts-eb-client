@@ -3614,6 +3614,10 @@ msgstr "{native}, with no lei equivalent"
 msgid "{native}, monedă nepublicată"
 msgstr "{native}, currency not published"
 
+#: src/features/legal/components/act-default-notices.tsx:98
+msgid "{newer, plural, one {O versiune mai nouă nu are încă text aici.} few {# versiuni mai noi nu au încă text aici.} other {# de versiuni mai noi nu au încă text aici.}}"
+msgstr "{newer, plural, one {One newer version has no text here yet.} other {# newer versions have no text here yet.}}"
+
 #: src/features/legal/components/act-versions-band.tsx:88
 msgid "{newerNotAvailable, plural, one {O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text.} few {# versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.} other {# de versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.}}"
 msgstr "{newerNotAvailable, plural, one {O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text.} few {# versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.} other {# de versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text.}}"
@@ -24082,6 +24086,10 @@ msgstr "Without status"
 msgid "Fără statistici și fără rapoarte detaliate de erori. Te poți răzgândi oricând din Setări cookie-uri."
 msgstr "No statistics and no detailed error reports. You can change your mind anytime in Cookie settings."
 
+#: src/features/legal/components/reader/legal-reader-page.tsx:750
+msgid "Fără text încă"
+msgstr "No text yet"
+
 #: src/features/privacy/components/consent-card.tsx:108
 #~ msgid "Fără statistici, fără rapoarte detaliate de erori. Te răzgândești oricând din Setări cookie-uri."
 #~ msgstr "No statistics, no detailed error reports. You can change your mind any time in Cookie settings."
@@ -37195,6 +37203,10 @@ msgstr "nu avem acoperirea tuturor camerelor pentru această zi"
 msgid "nu avem metadate de acoperire; ziua nu este confirmată"
 msgstr "nu avem metadate de acoperire; ziua nu este confirmată"
 
+#: src/features/legal/components/reader/legal-reader-page.tsx:743
+msgid "Nu avem nicio formă a textului acestui act."
+msgstr "We hold no form of this act's text."
+
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:522
 msgid "Nu avem situații financiare disponibile pentru acest ONG."
 msgstr "We have no financial statements for this NGO."
@@ -40191,6 +40203,10 @@ msgstr "Loss-making in {year}"
 #: src/features/statistics/lib/territory-derived.ts:279
 msgid "Pe populația după domiciliu, nu pe cea rezidentă a indicatorului european. Fără vizitatorii de o zi. Lipsa datelor nu înseamnă lipsa turismului."
 msgstr "On the population by domicile, not the resident population of the European indicator. Day visitors are not included. Missing data does not mean there is no tourism."
+
+#: src/features/legal/components/act-versions-band.tsx:256
+msgid "pe Portalul Legislativ"
+msgstr "on the Legislative Portal"
 
 #. placeholder {0}: casesCount(sheet.inYear)
 #. placeholder {1}: sheet.year
@@ -50398,6 +50414,10 @@ msgstr "Textul afișat implicit este o formă consolidată neoficială, cu carac
 msgid "Textul integral al ședinței, în ordinea din stenograma oficială."
 msgstr "Textul integral al ședinței, în ordinea din stenograma oficială."
 
+#: src/features/legal/components/reader/legal-reader-page.tsx:742
+msgid "Textul nu este disponibil aici"
+msgstr "The text is not available here"
+
 #: src/features/legal/components/act-versions-band.tsx:248
 msgid "textul nu este încă disponibil"
 msgstr "textul nu este încă disponibil"
@@ -54765,6 +54785,10 @@ msgstr "Version history"
 msgid "Version restored"
 msgstr "Version restored"
 
+#: src/features/legal/components/act-default-notices.tsx:110
+msgid "Versiunea afișată pe Portalul Legislativ"
+msgstr "The version shown, on the Legislative Portal"
+
 #: src/components/provenance/source-provenance.tsx:334
 #~ msgid "Versiune parser"
 #~ msgstr "Versiune parser"
@@ -54775,6 +54799,11 @@ msgstr "Version restored"
 #: src/features/legal/components/act-version-selector.tsx:83
 msgid "Versiunea afișată: {0}"
 msgstr "Versiunea afișată: {0}"
+
+#: src/features/legal/components/act-default-notices.tsx:110
+#: src/features/legal/components/reader/legal-reader-page.tsx:755
+msgid "Versiunea cea mai nouă pe Portalul Legislativ"
+msgstr "The newest version on the Legislative Portal"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:810
 msgid "Versiunea există pe Portalul Legislativ, dar textul ei nu este încă încărcat aici."
@@ -56135,6 +56164,10 @@ msgstr "No direct purchase in {period}."
 #: src/features/procurement/components/supplier/supplier-bands.tsx:80
 msgid "Nicio vânzare în {period}."
 msgstr "No sale in {period}."
+
+#: src/features/legal/components/reader/legal-reader-page.tsx:751
+msgid "Nicio versiune a acestui act nu are încă text aici."
+msgstr "No version of this act has text here yet."
 
 #. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/supplier/supplier-bands.tsx:427

@@ -69,3 +69,52 @@ describe('ActDefaultNotices: the shown version\'s date', () => {
     expect(screen.getByText(/Data acestei versiuni nu este cunoscută/)).toBeInTheDocument()
   })
 })
+
+/**
+ * The act-page warning when newer versions exist that we cannot show (contract B, legislation-prod and root,
+ * 29 November 2026; owner: "public with warnings"): how many, and where to read the newest, on the Portal.
+ */
+describe('ActDefaultNotices: newer versions we cannot show', () => {
+  const PORTAL_NEWEST = 'https://legislatie.just.ro/Public/DetaliiDocument/300000'
+  const PORTAL_SHOWN = 'https://legislatie.just.ro/Public/DetaliiDocument/100000'
+  const withNewer = (over: Record<string, unknown> = {}) => ({
+    ...legalActDetailV2Fixture,
+    defaultBasis: 'latest_not_available',
+    newerNotAvailable: 3,
+    latestDocumentId: 'f9',
+    documents: [
+      { ...listed, documentId: 'f1', versionKind: 'consolidare', sourceUrl: PORTAL_SHOWN },
+      { ...listed, documentId: 'f9', versionKind: 'consolidare', readable: false, sourceUrl: PORTAL_NEWEST },
+    ],
+    ...over,
+  })
+
+  it('says how many newer versions have no text here', () => {
+    render(<ActDefaultNotices act={withNewer()} shown={shown({ versionDate: '2025-02-01' })} notCurrentDefault />)
+    expect(screen.getByRole('note')).toHaveTextContent('3 versiuni mai noi nu au încă text aici.')
+  })
+
+  it('links the newest version on the Portal, the place to read it', () => {
+    render(<ActDefaultNotices act={withNewer()} shown={shown({ versionDate: '2025-02-01', sourceUrl: PORTAL_SHOWN })} notCurrentDefault />)
+    const link = screen.getByRole('link', { name: /Versiunea cea mai nouă pe Portalul Legislativ/ })
+    expect(link).toHaveAttribute('href', PORTAL_NEWEST)
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
+  it("falls back to the shown version's Portal page when the newest has none", () => {
+    const act = withNewer({ documents: [{ ...listed, documentId: 'f1', versionKind: 'consolidare', sourceUrl: PORTAL_SHOWN }] })
+    render(<ActDefaultNotices act={act} shown={shown({ versionDate: '2025-02-01', sourceUrl: PORTAL_SHOWN })} notCurrentDefault />)
+    expect(screen.getByRole('link', { name: /pe Portalul Legislativ/ })).toHaveAttribute('href', PORTAL_SHOWN)
+  })
+
+  it('links nothing that is not a whole web address', () => {
+    const act = withNewer({ documents: [{ ...listed, documentId: 'f9', readable: false, sourceUrl: 'javascript:alert(1)' }] })
+    render(<ActDefaultNotices act={act} shown={shown({ versionDate: '2025-02-01' })} notCurrentDefault />)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('says one version in the singular', () => {
+    render(<ActDefaultNotices act={withNewer({ newerNotAvailable: 1 })} shown={shown({ versionDate: '2025-02-01' })} notCurrentDefault />)
+    expect(screen.getByRole('note')).toHaveTextContent('O versiune mai nouă nu are încă text aici.')
+  })
+})

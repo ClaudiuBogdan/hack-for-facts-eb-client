@@ -1,6 +1,10 @@
 import { useLingui } from '@lingui/react'
+import { plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { ArrowUpRight } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
+import { cn } from '@/lib/utils'
+import { webAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import {
   isSelectableVersion,
@@ -10,6 +14,7 @@ import {
   versionKindLabel,
   type ShownVersion,
 } from '../lib/legal-versions'
+import { ACT_LINK } from './reader/act-page-grid'
 
 /** A notice about the text shown: a rule in the caution colour, the sentence in full weight, no box. */
 const NOTICE = 'border-l-2 border-status-partial-fg py-0.5 pl-4'
@@ -33,7 +38,10 @@ type Props = {
  *
  *  - the latest form has no text yet, so the page shows the latest form that
  *    has one — which is NOT the current version, said in plain words, with
- *    the latest form's kind and date when the list names it;
+ *    the latest form's kind and date when the list names it, how many newer
+ *    versions have no text here (`newerNotAvailable`), and the newest one's
+ *    Portal page, else the shown one's (contract B, legislation-prod and root,
+ *    29 November 2026; owner: public with warnings, each with the Portal);
  *  - same-day versions were ordered by the fixed tie rule rather than by a
  *    reviewer (`defaultOrderReviewed: false`) — a quiet note.
  */
@@ -56,6 +64,10 @@ export function ActDefaultNotices({
   const shownDateValue = shown === null ? null : shownVersionDate(act, shown)
   const shownDate = date(shownDateValue)
   const readableCount = act.documents.filter(isSelectableVersion).length
+  const newer = act.newerNotAvailable ?? 0
+  // The place to read what we cannot show: the newest form's own Portal page, else the shown form's.
+  const portal = webAddress(latest?.sourceUrl ?? null) ?? webAddress(shown?.sourceUrl ?? null)
+  const portalIsNewest = portal !== null && portal === webAddress(latest?.sourceUrl ?? null)
 
   return (
     <>
@@ -80,7 +92,26 @@ export function ActDefaultNotices({
                 Afișăm cea mai recentă versiune cu text, care nu este versiunea curentă.
               </Trans>
             )}
+            {newer > 0 ? (
+              <>
+                {' '}
+                {plural(newer, {
+                  one: 'O versiune mai nouă nu are încă text aici.',
+                  few: '# versiuni mai noi nu au încă text aici.',
+                  other: '# de versiuni mai noi nu au încă text aici.',
+                })}
+              </>
+            ) : null}
           </p>
+          {portal !== null && (
+            <p className="mt-1 text-sm leading-6">
+              {/* Inline, so the arrow stays with the last word when the link wraps. */}
+              <a href={portal} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-sm')}>
+                {portalIsNewest ? <Trans>Versiunea cea mai nouă pe Portalul Legislativ</Trans> : <Trans>Versiunea afișată pe Portalul Legislativ</Trans>}
+                <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+              </a>
+            </p>
+          )}
         </div>
       )}
       {onlyReadableDefault && (

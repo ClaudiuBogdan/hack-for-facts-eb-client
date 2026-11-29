@@ -65,6 +65,26 @@ describe('ActVersionsBand', () => {
     expect(screen.getByText(/reproduceri neoficiale/)).toBeInTheDocument()
   })
 
+  // Contract C (legislation-prod and root, 29 November 2026): a version without text here says so, with its own Portal
+  // page as the place to read it; never our page.
+  it('links a version without text to its own Portal page, and only a whole web address', () => {
+    const [first, second] = legalActDetailV2LatestNotAvailableFixture.documents
+    if (first === undefined || second === undefined) throw new Error('the fixture lost its versions')
+    const act = {
+      ...legalActDetailV2LatestNotAvailableFixture,
+      documents: [
+        { ...first, documentId: 'fA', readable: false, sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/300001' },
+        { ...second, documentId: 'fB', readable: false, sourceUrl: 'javascript:alert(1)' },
+      ],
+    }
+    render(<ActVersionsBand act={act} />)
+    open()
+    const portal = screen.getAllByRole('link', { name: /pe Portalul Legislativ/ })
+    expect(portal).toHaveLength(1)
+    expect(portal[0]).toHaveAttribute('href', 'https://legislatie.just.ro/Public/DetaliiDocument/300001')
+    expect(portal[0]).toHaveAttribute('target', '_blank')
+  })
+
   it('marks the default (canonical) form', () => {
     render(<ActVersionsBand act={legalActDetailRichFixture} />)
     open()

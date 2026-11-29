@@ -5,6 +5,8 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import type { LegalActDetail, LegalActDocumentVersion } from '@/schemas/legal'
+import { ArrowUpRight } from 'lucide-react'
+import { webAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import {
   defaultReadingOf,
@@ -246,6 +248,16 @@ function VersionRow({
         ) : (
           <span className="block text-muted-foreground">
             <Trans>textul nu este încă disponibil</Trans>
+            {/* Contract C (legislation-prod and root, 29 November 2026): the version's own Portal page, never ours. */}
+            {webAddress(doc.sourceUrl) !== null && (
+              <>
+                {' '}
+                <a href={webAddress(doc.sourceUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className={ACT_LINK}>
+                  <Trans>pe Portalul Legislativ</Trans>
+                  <ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px]" aria-hidden />
+                </a>
+              </>
+            )}
           </span>
         )}
       </div>

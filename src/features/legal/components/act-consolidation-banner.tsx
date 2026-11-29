@@ -26,8 +26,9 @@ type Props = {
  * Set as the box's small print (owner, 26 November 2026, the act page's
  * redesign), folded: what the form is and the Portal's own dated note ALWAYS
  * stay in sight (the data owner's rule: the date the text reflects is what a
- * reader sets against the date they ask about); only the guidance sentence and
- * the Portal link open under „Detalii".
+ * reader sets against the date they ask about), and so does the Portal link
+ * (owner, 29 November 2026: public with warnings, each with a link to the
+ * Portal); only the guidance sentence opens under „Detalii".
  *
  * It sits OUTSIDE `#reader-content`: the article holds only the law's text,
  * so find-in-page, copy and citation never pick the label up as law.
@@ -48,6 +49,16 @@ export function ActConsolidationBanner({ version }: Props) {
           <Trans>Portalul Legislativ indică „{note}”.</Trans>
         </p>
       )}
+      {/* In sight, not folded (owner, 29 November 2026: public with warnings, each with a link to the Portal). */}
+      {version.sourceUrl !== null && (
+        <p className="mt-1 text-xs leading-5">
+          {/* Inline, so the arrow stays with the last word when the link wraps in a narrow column. */}
+          <a href={version.sourceUrl} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-xs')}>
+            <Trans>Forma consolidată pe Portalul Legislativ</Trans>
+            <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+          </a>
+        </p>
+      )}
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -66,15 +77,6 @@ export function ActConsolidationBanner({ version }: Props) {
             dispozițiile tranzitorii relevante.
           </Trans>
         </p>
-        {version.sourceUrl !== null && (
-          <p className="mt-1.5">
-            {/* Inline, so the arrow stays with the last word when the link wraps in a narrow column. */}
-            <a href={version.sourceUrl} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-xs')}>
-              <Trans>Forma consolidată pe Portalul Legislativ</Trans>
-              <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
-            </a>
-          </p>
-        )}
       </div>
     </div>
   )
