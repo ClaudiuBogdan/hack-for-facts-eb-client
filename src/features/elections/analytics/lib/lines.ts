@@ -4,10 +4,11 @@ import type { ElectionResultTally } from '@/schemas/elections-results'
 
 /**
  * Party lines (owner, 2026-11-28; `docs/design/elections/pages.md`): a party
- * by its actor key, the two alliances by their ballot label once normalised
- * (lists carry no actor key), the independents as one line by kind with the
- * label dropped, everything else „Alte partide". Transparenta.eu's grouping,
- * said in the page's notes.
+ * by its actor key; a list (lists carry no actor key) by its ballot label once
+ * normalised: the two alliances as lines of their own, „Alianța USR PLUS"
+ * (2020) on USR and „Alianța AUR" (European 2024) on AUR; the independents as
+ * one line by kind with the label dropped; everything else „Alte partide".
+ * Transparenta.eu's grouping, said in the page's notes.
  */
 
 const FAMILIES = {
@@ -23,16 +24,20 @@ const FAMILIES = {
   prm: ['partidul-romania-mare'],
   adu: ['alianta-dreapta-unita-usr-pmp-forta-dreptei'],
   psdpnl: ['alianta-electorala-psd-pnl'],
+  sos: ['partidul-s-o-s-romania'],
+  pot: ['partidul-oamenilor-tineri'],
 } as const
 
 export type Line = keyof typeof FAMILIES | 'ind' | 'other'
 
 const LINE_OF_ACTOR = new Map<string, Line>(Object.entries(FAMILIES).flatMap(([line, keys]) => keys.map((key) => [key, line as Line] as const)))
 
-/** The two alliances drawn as their own lines, by their normalised ballot label. */
+/** The lists drawn on a line, by their normalised ballot label: the two alliances, and two lists on their party's line. */
 const LIST_LINES: Readonly<Record<string, Line>> = {
   'ALIANTA DREAPTA UNITA USR PMP FORTA DREPTEI': 'adu',
   'ALIANTA ELECTORALA PSD PNL': 'psdpnl',
+  'ALIANTA USR PLUS': 'usr',
+  'ALIANTA AUR': 'aur',
 }
 
 export function normaliseLabel(label: string): string {
@@ -91,6 +96,7 @@ export interface LineStyle {
   readonly label: string
   readonly fill: string
   readonly swatch: string
+  readonly stroke: string
 }
 
 /** The parties' short names, as they are known: not translated. */
@@ -107,27 +113,31 @@ const SHORT_NAMES: Readonly<Record<Exclude<Line, 'ind' | 'other'>, string>> = {
   prm: 'PRM',
   adu: 'ADU',
   psdpnl: 'PSD + PNL',
+  sos: 'SOS România',
+  pot: 'POT',
 }
 
 /**
  * Colours near each party's own (Transparenta.eu's choice, always beside the
  * name). Written out in full so Tailwind sees every class.
  */
-const CLASSES: Readonly<Record<Line, readonly [string, string]>> = {
-  psd: ['fill-[#d7262e]', 'bg-[#d7262e]'],
-  pnl: ['fill-[#f2c11b]', 'bg-[#f2c11b]'],
-  pdl: ['fill-[#e8751a]', 'bg-[#e8751a]'],
-  usr: ['fill-[#1e64c8]', 'bg-[#1e64c8]'],
-  udmr: ['fill-[#2f8f46]', 'bg-[#2f8f46]'],
-  aur: ['fill-[#8c6a1c]', 'bg-[#8c6a1c]'],
-  pmp: ['fill-[#7fc3e8]', 'bg-[#7fc3e8]'],
-  alde: ['fill-[#4b5fa8]', 'bg-[#4b5fa8]'],
-  pro: ['fill-[#7b3fa0]', 'bg-[#7b3fa0]'],
-  prm: ['fill-[#3a3a5c]', 'bg-[#3a3a5c]'],
-  adu: ['fill-[#5b9be6]', 'bg-[#5b9be6]'],
-  psdpnl: ['fill-[#ec8a2f]', 'bg-[#ec8a2f]'],
-  ind: ['fill-[#57534e]', 'bg-[#57534e]'],
-  other: ['fill-[#a8a29e]', 'bg-[#a8a29e]'],
+const CLASSES: Readonly<Record<Line, readonly [string, string, string]>> = {
+  psd: ['fill-[#d7262e]', 'bg-[#d7262e]', 'stroke-[#d7262e]'],
+  pnl: ['fill-[#f2c11b]', 'bg-[#f2c11b]', 'stroke-[#f2c11b]'],
+  pdl: ['fill-[#e8751a]', 'bg-[#e8751a]', 'stroke-[#e8751a]'],
+  usr: ['fill-[#1e64c8]', 'bg-[#1e64c8]', 'stroke-[#1e64c8]'],
+  udmr: ['fill-[#2f8f46]', 'bg-[#2f8f46]', 'stroke-[#2f8f46]'],
+  aur: ['fill-[#8c6a1c]', 'bg-[#8c6a1c]', 'stroke-[#8c6a1c]'],
+  pmp: ['fill-[#7fc3e8]', 'bg-[#7fc3e8]', 'stroke-[#7fc3e8]'],
+  alde: ['fill-[#4b5fa8]', 'bg-[#4b5fa8]', 'stroke-[#4b5fa8]'],
+  pro: ['fill-[#7b3fa0]', 'bg-[#7b3fa0]', 'stroke-[#7b3fa0]'],
+  prm: ['fill-[#3a3a5c]', 'bg-[#3a3a5c]', 'stroke-[#3a3a5c]'],
+  adu: ['fill-[#5b9be6]', 'bg-[#5b9be6]', 'stroke-[#5b9be6]'],
+  psdpnl: ['fill-[#ec8a2f]', 'bg-[#ec8a2f]', 'stroke-[#ec8a2f]'],
+  sos: ['fill-[#9b1c4a]', 'bg-[#9b1c4a]', 'stroke-[#9b1c4a]'],
+  pot: ['fill-[#1f9e8f]', 'bg-[#1f9e8f]', 'stroke-[#1f9e8f]'],
+  ind: ['fill-[#57534e]', 'bg-[#57534e]', 'stroke-[#57534e]'],
+  other: ['fill-[#a8a29e]', 'bg-[#a8a29e]', 'stroke-[#a8a29e]'],
 }
 
 export function lineLabel(line: Line): string {
@@ -137,8 +147,8 @@ export function lineLabel(line: Line): string {
 }
 
 export function lineStyle(line: Line): LineStyle {
-  const [fill, swatch] = CLASSES[line]
-  return { label: lineLabel(line), fill, swatch }
+  const [fill, swatch, stroke] = CLASSES[line]
+  return { label: lineLabel(line), fill, swatch, stroke }
 }
 
 /** Text that reads on the line's swatch. */

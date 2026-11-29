@@ -8,7 +8,9 @@ import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
 import { useElectionEvents } from '../../hooks/use-elections-catalog'
-import { useLocalMandates } from '../hooks/use-elections-analytics'
+import { useLocalMandates, usePartyResults } from '../hooks/use-elections-analytics'
+import { partideNotes } from '../lib/partide-notes'
+import { PartideFigures, PartideSection } from './partide-view'
 import { sectionId, viewSpec, viewSpecs, type SectionSpec } from '../lib/analytics-views'
 import type { LocalMandates } from '../lib/mandates'
 import { useAnalyticsFormat } from '../lib/analytics-format'
@@ -285,6 +287,8 @@ function SectionBody({
       <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} />
     ) : view === 'curse' ? (
       <CurseSection section={section.key} judet={judet} />
+    ) : view === 'partide' ? (
+      <PartideSection section={section.key} />
     ) : null
   return (
     <>
@@ -306,7 +310,10 @@ export function ElectionsAnalyticsPage({
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
   const spec = viewSpec(view)
-  const mandates = useLocalMandates(initialMandates)
+  // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
+  const mandates = useLocalMandates(initialMandates, view === 'mandate')
+  const parties = usePartyResults(view === 'partide')
+  const notes = view === 'mandate' ? mandateNotes(mandates.data) : view === 'curse' ? curseNotes() : view === 'partide' ? partideNotes(parties.data) : null
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
 
@@ -330,12 +337,18 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} judet={judet} notes={view === 'mandate' ? mandateNotes(mandates.data) : view === 'curse' ? curseNotes() : null} onJudet={onJudet} />
+      <Head view={view} judet={judet} notes={notes} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onView={(next) => onSearchChange({ tip: next, dupa: undefined, judet: search.judet })} onSection={onSection} />
-      {view === 'mandate' || view === 'curse' ? (
+      {view === 'mandate' || view === 'curse' || view === 'partide' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
-            {view === 'mandate' ? <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} /> : <CurseFigures judet={judet} sectionLink={sectionLink} onJudet={onJudet} />}
+            {view === 'mandate' ? (
+              <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} />
+            ) : view === 'curse' ? (
+              <CurseFigures judet={judet} sectionLink={sectionLink} onJudet={onJudet} />
+            ) : (
+              <PartideFigures sectionLink={sectionLink} />
+            )}
           </RuledFrame>
         </section>
       ) : null}

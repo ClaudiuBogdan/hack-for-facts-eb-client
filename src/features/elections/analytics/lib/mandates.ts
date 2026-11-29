@@ -31,7 +31,8 @@ export type LocalMandates = {
 
 const MISSING_COUNTY = /^MISSING_SCOPE:county:([A-Z]{1,2})$/u
 
-function missingCounties(groups: readonly (readonly ElectionResultTally[])[]): readonly string[] {
+/** The counties a national aggregate leaves out, as its rows name them. */
+export function missingCounties(groups: readonly (readonly ElectionResultTally[])[]): readonly string[] {
   const codes = new Set<string>()
   for (const tallies of groups)
     for (const tally of tallies)

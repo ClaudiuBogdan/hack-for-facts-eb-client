@@ -140,3 +140,26 @@ test.describe('Elections analysis — the Curse view, one county at a time', () 
     await expect(page.locator('#curse-stranse')).not.toContainText('INDEPENDENT')
   })
 })
+
+test.describe('Elections analysis — the Partide view, the whole country', () => {
+  test('reads the six national results once, never the mandates, and draws four sections', async ({ page }) => {
+    const reads: string[] = []
+    page.on('request', (request) => {
+      const operation = /query\s+(Elections\w+)/u.exec(request.postData() ?? '')?.[1]
+      if (request.method() === 'POST' && operation) reads.push(operation)
+    })
+    await page.goto(`${ROUTE}?tip=partide`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cum au votat românii partidele, de la o alegere la alta')
+    await expect(page.getByRole('combobox', { name: 'Județul' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Cel mai votat la Cameră, 2024: PSD')
+    await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /SOS România: 2020 nu apare în date, 2024 /u)
+    await expect(page.locator('#partide-fise ul > li')).toHaveCount(9)
+    await expect(page.locator('#partide-castiguri').getByText('Doar în 2024: SOS România, POT.', { exact: false }).first()).toBeVisible()
+    await expect(page.locator('#partide-ponderi')).toContainText('fără București')
+    await expect(page.locator('#partide-clasament')).toContainText('Încă nu e în date')
+    expect(reads.filter((operation) => operation === 'ElectionsPartyResults')).toHaveLength(1)
+    expect(reads).not.toContain('ElectionsLocalMandates')
+  })
+})

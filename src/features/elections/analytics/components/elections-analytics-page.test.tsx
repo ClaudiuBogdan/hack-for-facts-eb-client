@@ -1,17 +1,20 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
-import { localMandatesResponseSchema, countyCouncilResponseSchema, countyMayorRacesResponseSchema } from '@/schemas/elections-results'
+import { localMandatesResponseSchema, countyCouncilResponseSchema, countyMayorRacesResponseSchema, partyResultsResponseSchema } from '@/schemas/elections-results'
 import type { ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 import fixture from '../lib/fixtures/local-2024-mandates.json'
 import racesFixture from '../lib/fixtures/local-2024-mayor-races.json'
+import partiesFixture from '../lib/fixtures/national-party-results.json'
 import { countyCouncilOf, localMandatesOf } from '../lib/mandates'
+import { partyResultsOf } from '../lib/parties'
 import { countyRacesOf } from '../lib/races'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchElectionEvents } = vi.hoisted(() => ({
   fetchLocalMandates: vi.fn(),
   fetchCountyCouncil: vi.fn(),
   fetchCountyMayorRaces: vi.fn(),
+  fetchPartyResults: vi.fn(),
   fetchElectionEvents: vi.fn(),
 }))
 
@@ -42,7 +45,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults }))
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents }))
 
 const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
@@ -50,6 +53,7 @@ const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
 const MANDATES = localMandatesOf(localMandatesResponseSchema.parse(fixture.mandates))
 const CJ_COUNCIL = countyCouncilOf(countyCouncilResponseSchema.parse(fixture.countyCouncilCJ))
 const CJ_RACES = countyRacesOf([countyMayorRacesResponseSchema.parse(racesFixture.CJ)])
+const PARTIES = partyResultsOf(partyResultsResponseSchema.parse(partiesFixture))
 const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined }
 const onSearchChange = vi.fn()
 
@@ -65,6 +69,7 @@ beforeEach(() => {
   fetchLocalMandates.mockReset()
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
+  fetchPartyResults.mockReset()
   fetchElectionEvents.mockReset().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false })
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
@@ -213,5 +218,64 @@ describe('the Curse view', () => {
     await screen.findAllByText('Nu am putut citi cursele.')
     const failed = ['diferente', 'stranse', 'candidati', 'tip'].filter((key) => within(document.getElementById(`curse-${key}`) as HTMLElement).queryByText('Nu am putut citi cursele.'))
     expect(failed).toEqual(['diferente', 'stranse', 'candidati', 'tip'])
+  })
+
+  it('reads no mandates: another view never pays for the Mandate view’s read', () => {
+    renderPage({ tip: 'curse' }, null)
+    expect(fetchLocalMandates).not.toHaveBeenCalled()
+  })
+})
+
+describe('the Partide view', () => {
+  const section = (key: string) => document.getElementById(`partide-${key}`) as HTMLElement
+
+  it('answers for the country, reads the party results once and no mandates, and draws four sections', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cum au votat românii partidele, de la o alegere la alta')
+    expect(screen.queryByRole('combobox', { name: 'Județul' })).not.toBeInTheDocument()
+    const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
+    expect(await within(figures).findByText('Cel mai votat la Cameră, 2024: PSD')).toBeInTheDocument()
+    expect(within(figures).getByText('Cel mai mare câștig la Cameră: AUR')).toBeInTheDocument()
+    expect(sectionTitles()).toEqual(['Camera și Senatul, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Clasament'])
+    expect(fetchPartyResults).toHaveBeenCalledTimes(1)
+    expect(fetchLocalMandates).not.toHaveBeenCalled()
+  })
+
+  it('draws a party missing in 2020 as one point, never from zero; USR PLUS on the USR line', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const [chamber] = await within(section('timp')).findAllByRole('img')
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('SOS România: 2020 nu apare în date, 2024 7.4%'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('USR: 2020 15.4%, 2024 12.4%'))
+  })
+
+  it('shows gains only for parties both elections name, and lists the others', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const gains = section('castiguri')
+    expect(await within(gains).findAllByText('+8.9 pp')).toHaveLength(1)
+    expect(within(gains).getAllByText('Doar în 2024: SOS România, POT. Doar în 2020: PMP, PRO România.')).toHaveLength(2)
+  })
+
+  it('stacks each election’s votes, the European column with the joint lists, the local one without București', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const columns = section('ponderi')
+    expect(await within(columns).findByRole('img', { name: /^Europarlamentare 2024: PSD \+ PNL 48\.6%, ADU 8\.7%, UDMR 6\.5%, AUR 14\.9%/u })).toBeInTheDocument()
+    expect(within(columns).getByText('fără București')).toBeInTheDocument()
+  })
+
+  it('puts its caveats behind the one marker, read from the figures', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(await screen.findByRole('button', { name: /3 atenționări/u })).toBeInTheDocument()
+  })
+
+  it('shows a failed read as a failure with a retry, never as zero', async () => {
+    fetchPartyResults.mockRejectedValue(new Error('down'))
+    renderPage({ tip: 'partide' }, null)
+    expect(await screen.findAllByText('Nu am putut citi rezultatele partidelor.')).toHaveLength(4)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
   })
 })

@@ -1,6 +1,13 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { countyCouncilResponseSchema, countyMayorRacesResponseSchema, localMandatesResponseSchema, type CountyMayorRacesResponse } from '@/schemas/elections-results'
+import {
+  countyCouncilResponseSchema,
+  countyMayorRacesResponseSchema,
+  localMandatesResponseSchema,
+  partyResultsResponseSchema,
+  type CountyMayorRacesResponse,
+} from '@/schemas/elections-results'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
+import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024, partyResultsOf, type PartyResults } from '../lib/parties'
 import { countyRacesOf, type CountyRaces } from '../lib/races'
 
 /**
@@ -32,6 +39,21 @@ export const LOCAL_MANDATES_QUERY = /* GraphQL */ `
 export const COUNTY_COUNCIL_QUERY = /* GraphQL */ `
   query ElectionsCountyCouncil($occurrenceKey: ID!, $scopeKey: ID!, $contestKey: ID!) {
     electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: $scopeKey, contestKey: $contestKey) { tallies { ${TALLY} } }
+  }
+`
+
+const NATIONAL = (alias: string, occurrence: string, office: string, contest = '') =>
+  `${alias}: electionResult(occurrenceKey: ${occurrence}, office: "${office}", scopeKey: "national"${contest ? `, contestKey: ${contest}` : ''}) { tallies { ${TALLY} } }`
+
+/** The Partide view's six national results in one request (about 104 KB, 2026-11-29); the European figures live in its one contest. */
+export const PARTY_RESULTS_QUERY = /* GraphQL */ `
+  query ElectionsPartyResults($parliament2020: ID!, $parliament2024: ID!, $european2024: ID!, $europeanContest: ID!, $local2024: ID!) {
+    ${NATIONAL('c2020', '$parliament2020', 'chamber')}
+    ${NATIONAL('s2020', '$parliament2020', 'senate')}
+    ${NATIONAL('c2024', '$parliament2024', 'chamber')}
+    ${NATIONAL('s2024', '$parliament2024', 'senate')}
+    ${NATIONAL('eu2024', '$european2024', 'european_parliament', '$europeanContest')}
+    ${NATIONAL('lc2024', '$local2024', 'local_council')}
   }
 `
 
@@ -90,6 +112,15 @@ export function assertWholeList(pages: readonly CountyMayorRacesResponse[], coun
 export async function fetchLocalMandates(signal?: AbortSignal): Promise<LocalMandates> {
   const data = await graphqlQuery<unknown>(LOCAL_MANDATES_QUERY, { occurrenceKey: LOCAL_2024 }, { operationName: 'ElectionsLocalMandates', signal, auth: 'none' })
   return localMandatesOf(localMandatesResponseSchema.parse(data))
+}
+
+export async function fetchPartyResults(signal?: AbortSignal): Promise<PartyResults> {
+  const data = await graphqlQuery<unknown>(
+    PARTY_RESULTS_QUERY,
+    { parliament2020: PARLIAMENT_2020, parliament2024: PARLIAMENT_2024, european2024: EUROPEAN_2024, europeanContest: `${EUROPEAN_2024}:european_parliament:national`, local2024: LOCAL_2024 },
+    { operationName: 'ElectionsPartyResults', signal, auth: 'none' },
+  )
+  return partyResultsOf(partyResultsResponseSchema.parse(data))
 }
 
 /** One county's council, read from its own contest: the county aggregate serves nothing for this office. */
