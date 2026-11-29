@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import { useQuery } from '@tanstack/react-query'
+import { formatPercent, placeName } from '@/features/elections/catalog/elections-catalog-text'
+import { electionContestsQueryOptions, useElectionResult } from '@/features/elections/hooks/use-elections-catalog'
 import { ArrowUpRight, Flag, Landmark, ListOrdered, Map as MapIcon, Users, Vote } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
@@ -72,7 +76,26 @@ function roundsOf(events: readonly ElectionEvent[], eventKey: string) {
 
 // ───────────────────────────────────────────────────────────── the head ──
 
-function LatestPanel({ events, days }: { readonly events: readonly ElectionEvent[]; readonly days: readonly DaySummary[] }) {
+function LatestTurnout({ value, place }: { readonly value?: string; readonly place?: string }) {
+  return (
+    <span className="shrink-0 text-right">
+      <span className="block font-semibold tabular-nums text-foreground">{value ?? '—'}</span>
+      <span className="block text-xs text-muted-foreground">{place ? t`prezență · ${place}` : t`prezență`}</span>
+    </span>
+  )
+}
+
+/** A referendum with a single contest has one reporting jurisdiction, which may be a commune. */
+function SingleReferendumTurnout({ occurrenceKey, activatedAt }: { readonly occurrenceKey: string; readonly activatedAt: string }) {
+  const { i18n } = useLingui()
+  const { data } = useQuery(electionContestsQueryOptions(occurrenceKey, {}, activatedAt))
+  const contest = data?.total === 1 && data.items.length === 1 && !data.hasMore ? data.items[0] : undefined
+  const result = useElectionResult(contest ? { ...contest, activatedAt } : undefined)
+  const percent = result.data?.participation?.percent
+  return <LatestTurnout value={percent == null ? undefined : formatPercent(i18n.locale, percent)} place={contest ? placeName(i18n, contest.jurisdiction) : undefined} />
+}
+
+export function LatestPanel({ events, days }: { readonly events: readonly ElectionEvent[]; readonly days: readonly DaySummary[] }) {
   const pct = usePct()
   const format = useFormat()
   const rows = events.slice(0, 4).flatMap((event) => {
@@ -92,10 +115,11 @@ function LatestPanel({ events, days }: { readonly events: readonly ElectionEvent
                 <span className="block font-medium text-foreground group-hover:underline group-hover:underline-offset-4">{dayName({ ...event, round: occurrence.round }, roundsOf(events, event.eventKey))}</span>
                 <span className="block text-xs text-muted-foreground">{format.day(occurrence.ballotDate)}{occurrence.ballotEndDate ? ` – ${format.day(occurrence.ballotEndDate)}` : ''}{occurrence.status === 'annulled' ? ` · ${t`anulate`}` : ''}</span>
               </span>
-              <span className="shrink-0 text-right">
-                <span className="block font-semibold tabular-nums text-foreground">{turnout ? pct(turnout.value) : '—'}</span>
-                <span className="block text-xs text-muted-foreground">{t`prezență`}</span>
-              </span>
+              {event.family === 'referendum' && occurrence.offices.length === 1 && occurrence.offices[0]?.contests === 1 ? (
+                <SingleReferendumTurnout occurrenceKey={occurrence.occurrenceKey} activatedAt={event.publication.activatedAt} />
+              ) : (
+                <LatestTurnout value={turnout ? pct(turnout.value) : undefined} />
+              )}
             </a>
           </li>
         ))}

@@ -56618,3 +56618,7 @@ msgstr "Votes for the Chamber of Deputies and the Senate. The thin line marks 5%
 #: src/development/prototypes/elections/pagini/principal.tsx:252
 msgid "Semnul scurt indică ponderea din {0}."
 msgstr "The short marker shows the vote share in {0}."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:82
+msgid "prezență · {place}"
+msgstr "turnout · {place}"

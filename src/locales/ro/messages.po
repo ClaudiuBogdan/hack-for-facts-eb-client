@@ -56623,3 +56623,7 @@ msgstr "Voturile la Camera Deputaților și la Senat. Linia subțire marchează 
 #: src/development/prototypes/elections/pagini/principal.tsx:252
 msgid "Semnul scurt indică ponderea din {0}."
 msgstr "Semnul scurt indică ponderea din {0}."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:82
+msgid "prezență · {place}"
+msgstr "prezență · {place}"
