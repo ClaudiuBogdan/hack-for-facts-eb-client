@@ -56339,3 +56339,31 @@ msgstr "See the chart's data"
 #: src/components/entities/EntityFinancialTrendsTable.tsx:43
 msgid "Valori în {unit}."
 msgstr "Values in {unit}."
+
+#: src/features/entities/agent/entity-markdown.ts:331
+msgid "Capitol"
+msgstr "Chapter"
+
+#: src/features/entities/agent/entity-markdown.ts:323
+msgid "Cheltuieli pe capitole funcționale"
+msgstr "Spending by functional chapter"
+
+#: src/features/entities/agent/entity-markdown.ts:325
+msgid "Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată."
+msgstr "The spending by chapter could not be read just now; the page shows it."
+
+#: src/features/entities/agent/entity-markdown.ts:339
+msgid "Instituții subordonate"
+msgstr "Subordinate institutions"
+
+#: src/features/entities/agent/entity-markdown.ts:341
+msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
+msgstr "The subordinate institutions could not be read just now; the page shows them."
+
+#: src/features/entities/agent/entity-markdown.ts:330
+msgid "Primele {shown} din {total} capitole, după sumă."
+msgstr "The top {shown} of {total} chapters, by amount."
+
+#: src/features/entities/agent/entity-markdown.ts:346
+msgid "Primele {shown} din {total} instituții, după cheltuielile raportate."
+msgstr "The top {shown} of {total} institutions, by reported spending."

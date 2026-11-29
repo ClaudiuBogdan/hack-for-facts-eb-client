@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 const renderEntityMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Municipiul Bucuresti\n'))
 const hasEntityMarkdown = vi.hoisted(() => vi.fn((_loaderData: unknown) => true))
-vi.mock('@/features/entities/agent/entity-markdown', () => ({ renderEntityMarkdown, hasEntityMarkdown }))
+const loadEntityMarkdownExtras = vi.hoisted(() => vi.fn(async (_input: unknown) => ({ chapters: { status: 'unavailable' } })))
+vi.mock('@/features/entities/agent/entity-markdown', () => ({ renderEntityMarkdown, hasEntityMarkdown, loadEntityMarkdownExtras }))
 
 const { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } = await import('./markdown-response')
 
@@ -36,7 +37,7 @@ const respond = (leaf: Record<string, unknown> | null, status = 200, kind: 'acce
 
 describe('respondWithMarkdown', () => {
   it('answers a page with a renderer in markdown, keeping the HTML path status and cache headers', async () => {
-    const response = respond(ENTITY_LEAF)
+    const response = await respond(ENTITY_LEAF)
 
     expect(response?.status).toBe(200)
     expect(response?.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
@@ -55,17 +56,17 @@ describe('respondWithMarkdown', () => {
     }))
   })
 
-  it('never lets a cache keep a negotiated answer, which shares the HTML URL; the .md address keeps the route headers', () => {
+  it('never lets a cache keep a negotiated answer, which shares the HTML URL; the .md address keeps the route headers', async () => {
     const route = new Headers({ 'cache-control': 'public, s-maxage=300' })
-    const negotiated = respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'accept' })
-    const suffix = respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'suffix' })
+    const negotiated = await respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'accept' })
+    const suffix = await respondWithMarkdown({ router: routerWith(ENTITY_LEAF), request: new Request('https://transparenta.eu/entities/4267117'), responseHeaders: route, status: 200, kind: 'suffix' })
 
     expect(negotiated?.headers.get('cache-control')).toBe('private, no-store')
     expect(suffix?.headers.get('cache-control')).toBe('public, s-maxage=300')
   })
 
-  it('hands the renderer a re-encoded query, never the raw one', () => {
-    respondWithMarkdown({
+  it('hands the renderer a re-encoded query, never the raw one', async () => {
+    await respondWithMarkdown({
       router: routerWith(ENTITY_LEAF),
       request: new Request('https://transparenta.eu/entities/4267117?year=2023&x=](https://evil.example)'),
       responseHeaders: new Headers(),
@@ -78,22 +79,32 @@ describe('respondWithMarkdown', () => {
     expect(search).not.toMatch(/[[\]()<>]/u)
   })
 
-  it('carries a noindex variant policy over, and names the HTML view instead of a canonical it does not have', () => {
+  it('carries a noindex variant policy over, and names the HTML view instead of a canonical it does not have', async () => {
     const variant = { ...ENTITY_LEAF, meta: [{ title: 'T' }, { name: 'robots', content: 'noindex,follow' }], links: [] }
-    const response = respond(variant)
+    const response = await respond(variant)
 
     expect(response?.headers.get('x-robots-tag')).toBe('noindex')
     expect(response?.headers.get('link')).toContain('<https://transparenta.eu/entities/4267117>; rel="alternate"; type="text/html"')
   })
 
-  it('answers in HTML for a view the renderer does not cover (contracts, INS, profile)', () => {
-    hasEntityMarkdown.mockReturnValueOnce(false)
+  it('reads the markdown-only sections for a GET, and nothing more for a HEAD', async () => {
+    loadEntityMarkdownExtras.mockClear()
+    await respond(ENTITY_LEAF)
+    expect(loadEntityMarkdownExtras).toHaveBeenCalledTimes(1)
+    expect(renderEntityMarkdown).toHaveBeenLastCalledWith(expect.objectContaining({ extras: { chapters: { status: 'unavailable' } } }))
 
-    expect(respond(ENTITY_LEAF)).toBeNull()
+    await respond(ENTITY_LEAF, 200, 'accept', 'HEAD')
+    expect(loadEntityMarkdownExtras).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps the degraded 503 (past the SSR deadline) as a 503, with its Retry-After', () => {
-    const response = respondWithMarkdown({
+  it('answers in HTML for a view the renderer does not cover (contracts, INS, profile)', async () => {
+    hasEntityMarkdown.mockReturnValueOnce(false)
+
+    expect(await respond(ENTITY_LEAF)).toBeNull()
+  })
+
+  it('keeps the degraded 503 (past the SSR deadline) as a 503, with its Retry-After', async () => {
+    const response = await respondWithMarkdown({
       router: routerWith(ENTITY_LEAF),
       request: new Request('https://transparenta.eu/entities/4267117'),
       responseHeaders: new Headers({ 'cache-control': 'no-store', 'retry-after': '5' }),
@@ -107,7 +118,7 @@ describe('respondWithMarkdown', () => {
   })
 
   it('writes every link from the public origin it is given, not the socket origin', async () => {
-    const missing = respondWithMarkdown({
+    const missing = await respondWithMarkdown({
       router: routerWith(null),
       request: new Request('http://10.0.0.7:3000/entities/1'),
       responseHeaders: new Headers(),
@@ -121,7 +132,7 @@ describe('respondWithMarkdown', () => {
   })
 
   it('answers a missing page with a markdown 404', async () => {
-    const response = respond(null, 404)
+    const response = await respond(null, 404)
 
     expect(response?.status).toBe(404)
     expect(response?.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
@@ -129,7 +140,7 @@ describe('respondWithMarkdown', () => {
   })
 
   it('never echoes the requested path into a 404 body', async () => {
-    const response = respondWithMarkdown({
+    const response = await respondWithMarkdown({
       router: routerWith(null),
       request: new Request('https://transparenta.eu/entities/[click](https://evil.example)'),
       responseHeaders: new Headers(),
@@ -142,18 +153,18 @@ describe('respondWithMarkdown', () => {
     expect(body).not.toContain('/entities/')
   })
 
-  it('answers a .md address on a page without markdown with a 404', () => {
-    expect(respond({ routeId: '/national-budget/', loaderData: {} }, 200, 'suffix')?.status).toBe(404)
+  it('answers a .md address on a page without markdown with a 404', async () => {
+    expect((await respond({ routeId: '/national-budget/', loaderData: {} }, 200, 'suffix'))?.status).toBe(404)
   })
 
-  it('lets a page without a renderer, or an errored render, answer in HTML', () => {
-    expect(respond({ routeId: '/national-budget/', loaderData: {} })).toBeNull()
-    expect(respond(ENTITY_LEAF, 500)).toBeNull()
+  it('lets a page without a renderer, or an errored render, answer in HTML', async () => {
+    expect(await respond({ routeId: '/national-budget/', loaderData: {} })).toBeNull()
+    expect(await respond(ENTITY_LEAF, 500)).toBeNull()
   })
 
   it('sends no body to a HEAD request, for a page and for a 404', async () => {
-    const response = respond(ENTITY_LEAF, 200, 'accept', 'HEAD')
-    const missing = respond(null, 404, 'accept', 'HEAD')
+    const response = await respond(ENTITY_LEAF, 200, 'accept', 'HEAD')
+    const missing = await respond(null, 404, 'accept', 'HEAD')
 
     expect(await response?.text()).toBe('')
     expect(response?.headers.get('x-markdown-tokens')).toBe('5')
@@ -163,7 +174,7 @@ describe('respondWithMarkdown', () => {
 })
 
 describe('hasMarkdownRenderer', () => {
-  it('is true only for a route with a renderer', () => {
+  it('is true only for a route with a renderer', async () => {
     expect(hasMarkdownRenderer(routerWith(ENTITY_LEAF))).toBe(true)
     expect(hasMarkdownRenderer(routerWith({ routeId: '/national-budget/' }))).toBe(false)
   })

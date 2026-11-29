@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
-import { renderEntityMarkdown, type EntityMarkdownLoaderData } from './entity-markdown'
+import { loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownLoaderData } from './entity-markdown'
 
 // `msg` is mocked to the interpolated Romanian source in tests; the stand-in
 // translator marks English so the tests see which language was asked for.
@@ -8,7 +8,14 @@ const { translatorFor } = vi.hoisted(() => ({
   translatorFor: vi.fn((locale: string) => ({ _: (message: string) => (locale === 'en' ? `[en] ${message}` : message) })),
 }))
 vi.mock('@/lib/i18n', () => ({ translatorFor }))
-vi.mock('@/lib/hooks/useEntityDetails', () => ({ entityDetailsQueryOptions: () => ({ queryKey: ['entity-details'] }) }))
+vi.mock('@/lib/hooks/useEntityDetails', () => ({
+  entityDetailsQueryOptions: () => ({ queryKey: ['entity-details'] }),
+  entityExecutionLineItemsQueryOptions: () => ({ queryKey: ['line-items'] }),
+}))
+vi.mock('@/features/challenges/components/analysis/challenge-entity-analysis-queries', () => ({
+  challengeEntitySubordinateRankingQueryOptions: () => ({ queryKey: ['subordinates'] }),
+}))
+vi.mock('@/lib/classifications', () => ({ getClassificationName: (code: string) => ({ '65': 'Învățământ', '66': 'Sănătate' })[code] }))
 
 const NOW = new Date('2026-11-28T12:00:00Z')
 
@@ -135,5 +142,87 @@ describe('renderEntityMarkdown', () => {
     const markdown = render({ details: { ...DETAILS, incomeTrend: series([['20|25', 1]]) } })
 
     expect(markdown).toContain('20\\|25')
+  })
+
+  it('adds the markdown-only sections: top spending chapters and subordinate institutions, linked to their markdown', () => {
+    const markdown = renderEntityMarkdownWithExtras({
+      chapters: { status: 'ready', total: 12, items: [{ code: '65', name: 'Învățământ', amount: 50 }, { code: '66', name: 'Sănătate', amount: 30 }] },
+      subordinates: { status: 'ready', total: 1, items: [{ cui: '123', name: 'SCOALA GIMNAZIALA NR 1', amount: 7 }] },
+    })
+
+    expect(markdown).toContain('## Cheltuieli pe capitole funcționale')
+    expect(markdown).toContain('Primele 2 din 12 capitole, după sumă.')
+    expect(markdown).toMatch(/\| Învățământ \| 65 \| 50/u)
+    expect(markdown).toContain('[Scoala Gimnaziala Nr 1](https://transparenta.eu/entities/123.md)')
+  })
+
+  it('says a section could not be read, never that there is none', () => {
+    const markdown = renderEntityMarkdownWithExtras({ chapters: { status: 'unavailable' }, subordinates: { status: 'unavailable' } })
+
+    expect(markdown).toContain('Cheltuielile pe capitole nu au putut fi citite acum')
+    expect(markdown).toContain('Instituțiile subordonate nu au putut fi citite acum')
+  })
+})
+
+function renderEntityMarkdownWithExtras(extras: Parameters<typeof renderEntityMarkdown>[0]['extras']) {
+  return renderEntityMarkdown({
+    loaderData: {
+      entityPageBootstrap: {
+        executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+        exactQueryInputs: { entityDetails: {} as never },
+        loaderPayload: { entitySeoSnapshot: SNAPSHOT },
+      },
+      ssrBootstrapStatus: 'complete',
+    },
+    queryClient: { getQueryData: (() => DETAILS) as never },
+    head: { title: 'T', description: 'D', canonical: 'https://transparenta.eu/entities/4267117' },
+    locale: 'ro',
+    siteUrl: 'https://transparenta.eu',
+    search: '',
+    extras,
+    now: NOW,
+  })
+}
+
+describe('loadEntityMarkdownExtras', () => {
+  const loaderData = (lineItems: boolean): EntityMarkdownLoaderData => ({
+    entityPageBootstrap: {
+      executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+      exactQueryInputs: {
+        entityDetails: { reportPeriod: {}, currency: 'RON', inflation_adjusted: false } as never,
+        ...(lineItems ? { entityExecutionLineItems: {} as never } : {}),
+      },
+      loaderPayload: { entitySeoSnapshot: SNAPSHOT },
+    },
+  })
+
+  it('sums the spending lines by functional chapter, largest first, and takes the ranking as served', async () => {
+    const fetchQuery = vi.fn(async ({ queryKey }: { queryKey: readonly string[] }) =>
+      queryKey[0] === 'line-items'
+        ? {
+            nodes: [
+              { account_category: 'ch', amount: 10, functionalClassification: { functional_code: '66.02.01' } },
+              { account_category: 'ch', amount: 40, functionalClassification: { functional_code: '65.04.02' } },
+              { account_category: 'ch', amount: 5, functionalClassification: { functional_code: '65.03' } },
+              { account_category: 'vn', amount: 999, functionalClassification: { functional_code: '04.02' } },
+            ],
+          }
+        : { nodes: [{ entity_cui: '1', entity_name: 'A', amount: 3 }], pageInfo: { totalCount: 4 } },
+    )
+
+    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery } as never })
+
+    expect(extras.chapters).toEqual({ status: 'ready', total: 2, items: [{ code: '65', name: 'Învățământ', amount: 45 }, { code: '66', name: 'Sănătate', amount: 10 }] })
+    expect(extras.subordinates).toEqual({ status: 'ready', total: 4, items: [{ cui: '1', name: 'A', amount: 3 }] })
+  })
+
+  it('marks a failed read unavailable instead of empty', async () => {
+    const fetchQuery = vi.fn(async () => {
+      throw new Error('API down')
+    })
+
+    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery } as never })
+
+    expect(extras).toEqual({ chapters: { status: 'unavailable' }, subordinates: { status: 'unavailable' } })
   })
 })

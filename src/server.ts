@@ -37,7 +37,7 @@ installServerCatalogs()
  *   (`Content-Signal`) and points to `/llms.txt`; a page with markdown names it
  *   and varies on `Accept`.
  */
-const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
+const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   const { router } = ctx
   const status = resolveSsrResponseStatus({
     routerStatus: router.stores.statusCode.get(),
@@ -51,7 +51,7 @@ const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
   const isRead = ctx.request.method === 'GET' || ctx.request.method === 'HEAD'
   const markdownRequest = isRead ? readMarkdownRequest(ctx.request) : null
   if (markdownRequest) {
-    const markdown = respondWithMarkdown({
+    const markdown = await respondWithMarkdown({
       router,
       request: ctx.request,
       responseHeaders: ctx.responseHeaders,

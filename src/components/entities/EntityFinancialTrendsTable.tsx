@@ -34,7 +34,9 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
   const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
   const isPartialYear = (label: string) => /^\d{4}$/u.test(label) && Number(label) >= now.getUTCFullYear()
   const periodLabel = (label: string) => (isPartialYear(label) ? t`${label} (parțial)` : label)
-  const value = (amount: number | undefined) => (amount === undefined ? '—' : formatNumber(amount, 'standard'))
+  // Whole lei (the chart rounds its labels too); a growth series keeps its two decimals.
+  const value = (amount: number | undefined) =>
+    amount === undefined ? '—' : formatNumber(unit === '%' ? Math.round(amount * 100) / 100 : Math.round(amount), 'standard')
 
   return (
     <details className="group rounded-lg border border-border/60 px-4 py-3 text-sm">

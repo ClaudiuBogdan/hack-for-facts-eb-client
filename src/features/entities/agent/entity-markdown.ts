@@ -6,7 +6,9 @@ import { isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import type { EntityPageExecutionContext } from '@/features/entities/page-core/types'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
 import type { EntityDetailsData } from '@/lib/api/entities'
-import { entityDetailsQueryOptions } from '@/lib/hooks/useEntityDetails'
+import { entityDetailsQueryOptions, entityExecutionLineItemsQueryOptions } from '@/lib/hooks/useEntityDetails'
+import { getClassificationName } from '@/lib/classifications'
+import { challengeEntitySubordinateRankingQueryOptions } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
 import { translatorFor } from '@/lib/i18n'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 
@@ -26,7 +28,10 @@ import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 export type EntityMarkdownLoaderData = {
   readonly entityPageBootstrap: {
     readonly executionContext: Pick<EntityPageExecutionContext, 'effectiveReportType' | 'reportType' | 'activeView'>
-    readonly exactQueryInputs: { readonly entityDetails: Parameters<typeof entityDetailsQueryOptions>[0] }
+    readonly exactQueryInputs: {
+      readonly entityDetails: Parameters<typeof entityDetailsQueryOptions>[0]
+      readonly entityExecutionLineItems?: Parameters<typeof entityExecutionLineItemsQueryOptions>[0]
+    }
     readonly loaderPayload: { readonly entitySeoSnapshot: EntitySeoSnapshot }
   }
   readonly ssrBootstrapStatus?: string
@@ -44,7 +49,96 @@ export type EntityMarkdownInput = {
    * empty: a variant has no canonical of its own, so its own address is named.
    */
   readonly search: string
+  /** The sections read for markdown only (owner's D2, 2026-11-28): see `loadEntityMarkdownExtras`. */
+  readonly extras?: EntityMarkdownExtras
   readonly now?: Date
+}
+
+type ExtraSection<T> = { readonly status: 'ready'; readonly items: readonly T[]; readonly total: number } | { readonly status: 'unavailable' }
+
+export type EntityMarkdownExtras = {
+  readonly chapters?: ExtraSection<{ readonly code: string; readonly name: string; readonly amount: number }>
+  readonly subordinates?: ExtraSection<{ readonly cui: string; readonly name: string; readonly amount: number }>
+}
+
+const EXTRAS_LIMIT = 10
+const EXTRAS_TIMEOUT_MS = 2_500
+
+function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms)
+    if (typeof timer === 'object' && 'unref' in timer) timer.unref()
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      () => {
+        clearTimeout(timer)
+        resolve(null)
+      },
+    )
+  })
+}
+
+/**
+ * The entity's top spending chapters and subordinate institutions, read only
+ * for a markdown request (owner's D2, 2026-11-28: on the server for every page
+ * view they would cost ~100 ms; for agents they are worth it). The same reads
+ * and query keys the page makes in the browser, each under its own deadline:
+ * a section that misses it says so, never "none".
+ */
+export async function loadEntityMarkdownExtras({
+  loaderData,
+  queryClient,
+}: {
+  readonly loaderData: EntityMarkdownLoaderData
+  readonly queryClient: Pick<QueryClient, 'fetchQuery'>
+}): Promise<EntityMarkdownExtras> {
+  const { exactQueryInputs, loaderPayload } = loaderData.entityPageBootstrap
+  const snapshot = loaderPayload.entitySeoSnapshot
+  if (!snapshot.name || !hasEntityMarkdown(loaderData)) return {}
+  const lineItemsInputs = exactQueryInputs.entityExecutionLineItems
+  const details = exactQueryInputs.entityDetails
+  const [lineItems, ranking] = await Promise.all([
+    lineItemsInputs ? within(queryClient.fetchQuery(entityExecutionLineItemsQueryOptions(lineItemsInputs)), EXTRAS_TIMEOUT_MS) : Promise.resolve(undefined),
+    within(
+      queryClient.fetchQuery(
+        challengeEntitySubordinateRankingQueryOptions({
+          entityCui: snapshot.filterContext.mainCreditorCui ?? snapshot.cui,
+          reportPeriod: details.reportPeriod,
+          normalizationOptions: { currency: details.currency, inflation_adjusted: details.inflation_adjusted },
+        }),
+      ),
+      EXTRAS_TIMEOUT_MS,
+    ),
+  ])
+
+  let chapters: EntityMarkdownExtras['chapters']
+  if (lineItems === null) chapters = { status: 'unavailable' }
+  else if (lineItems) {
+    const byChapter = new Map<string, number>()
+    for (const item of lineItems.nodes) {
+      const code = item.functionalClassification?.functional_code?.split('.')[0]
+      if (item.account_category !== 'ch' || !code) continue
+      byChapter.set(code, (byChapter.get(code) ?? 0) + item.amount)
+    }
+    const all = [...byChapter.entries()].filter(([, amount]) => amount !== 0).sort((a, b) => b[1] - a[1])
+    chapters = {
+      status: 'ready',
+      total: all.length,
+      items: all.slice(0, EXTRAS_LIMIT).map(([code, amount]) => ({ code, name: getClassificationName(code) ?? code, amount })),
+    }
+  }
+  const subordinates: EntityMarkdownExtras['subordinates'] =
+    ranking === null
+      ? { status: 'unavailable' }
+      : {
+          status: 'ready',
+          total: ranking.pageInfo.totalCount,
+          items: ranking.nodes.slice(0, EXTRAS_LIMIT).map((node) => ({ cui: node.entity_cui, name: node.entity_name, amount: node.amount })),
+        }
+  return { ...(chapters ? { chapters } : {}), subordinates }
 }
 
 /** A table cell: no pipes or line breaks from the data can break the row. */
@@ -222,6 +316,42 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
       }),
       '',
     )
+  }
+
+  const extras = input.extras
+  if (extras?.chapters) {
+    lines.push(`## ${t._(msg`Cheltuieli pe capitole funcționale`)}`, '')
+    if (extras.chapters.status === 'unavailable') {
+      lines.push(t._(msg`Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată.`), '')
+    } else if (extras.chapters.items.length > 0) {
+      const shown = extras.chapters.items.length
+      const total = extras.chapters.total
+      lines.push(
+        ...(total > shown ? [t._(msg`Primele ${shown} din ${total} capitole, după sumă.`), ''] : []),
+        `| ${t._(msg`Capitol`)} | ${t._(msg`Cod`)} | ${labels.expenses} |`,
+        '|---|---|---:|',
+        ...extras.chapters.items.map((chapter) => `| ${cell(mdText(chapter.name))} | ${chapter.code} | ${cell(money(chapter.amount))} |`),
+        '',
+      )
+    }
+  }
+  if (extras?.subordinates && (extras.subordinates.status === 'unavailable' || extras.subordinates.items.length > 0)) {
+    lines.push(`## ${t._(msg`Instituții subordonate`)}`, '')
+    if (extras.subordinates.status === 'unavailable') {
+      lines.push(t._(msg`Instituțiile subordonate nu au putut fi citite acum; pagina le arată.`), '')
+    } else {
+      const shown = extras.subordinates.items.length
+      const total = extras.subordinates.total
+      lines.push(
+        ...(total > shown ? [t._(msg`Primele ${shown} din ${total} instituții, după cheltuielile raportate.`), ''] : []),
+        `| ${t._(msg`Instituție`)} | CUI | ${labels.expenses} |`,
+        '|---|---|---:|',
+        ...extras.subordinates.items.map(
+          (item) => `| [${cell(mdText(formatEntityDisplayName(item.name, locale)))}](${siteUrl}/entities/${encodeURIComponent(item.cui)}.md${locale === 'en' ? '?lang=en' : ''}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
+        ),
+        '',
+      )
+    }
   }
 
   const populationSourceUrl = details?.annualPopulation?.metadata?.sourceUrl

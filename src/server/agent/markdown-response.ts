@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
-import { hasEntityMarkdown, renderEntityMarkdown, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
+import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownExtras, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
 import type { SeoLocale } from '@/lib/page-head'
 import type { MarkdownRequest } from './representation'
 
@@ -30,11 +30,15 @@ type RendererInput = {
   readonly siteUrl: string
   /** This view's query, re-encoded (`?year=2023`), or empty. */
   readonly search: string
+  /** What `prepare` read for this request (markdown only). */
+  readonly extras?: unknown
 }
 
 type MarkdownRenderer = {
   /** Whether this match's view has a markdown form (a page's other tabs may answer in HTML only). */
   readonly covers: (loaderData: unknown) => boolean
+  /** Reads made for the markdown only, after the loaders (never for a browser's HTML). */
+  readonly prepare?: (input: { readonly loaderData: unknown; readonly queryClient: QueryClient }) => Promise<unknown>
   readonly render: (input: RendererInput) => string
 }
 
@@ -42,7 +46,10 @@ type MarkdownRenderer = {
 const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
   '/entities/$cui': {
     covers: (loaderData) => hasEntityMarkdown(loaderData as EntityMarkdownLoaderData),
-    render: (input) => renderEntityMarkdown({ ...input, loaderData: input.loaderData as EntityMarkdownLoaderData }),
+    // Owner's D2 (2026-11-28): the top spending chapters and subordinate institutions, for agents only.
+    prepare: ({ loaderData, queryClient }) => loadEntityMarkdownExtras({ loaderData: loaderData as EntityMarkdownLoaderData, queryClient }),
+    render: (input) =>
+      renderEntityMarkdown({ ...input, loaderData: input.loaderData as EntityMarkdownLoaderData, extras: input.extras as EntityMarkdownExtras | undefined }),
   },
 }
 
@@ -142,7 +149,7 @@ function markdownHeaders({
  * `.md` address on a page that has no markdown is a 404 too: that URL does not
  * exist.
  */
-export function respondWithMarkdown({
+export async function respondWithMarkdown({
   router,
   request,
   responseHeaders,
@@ -157,7 +164,7 @@ export function respondWithMarkdown({
   readonly kind: MarkdownRequest
   /** The public origin, as the head computes it (`getRequestUrl()`), not the socket's. */
   readonly siteUrl?: string
-}): Response | null {
+}): Promise<Response | null> {
   const matches = router.state.matches as unknown as readonly MatchLike[]
   const leaf = matches[matches.length - 1]
   const url = new URL(request.url)
@@ -186,9 +193,13 @@ export function respondWithMarkdown({
   if (!renderer || !leaf?.loaderData || (status >= 500 && status !== 503)) return null
 
   const head = readHead(matches)
+  const queryClient = (router.options.context as { queryClient: QueryClient }).queryClient
+  // A HEAD sends no body: nothing more to read for it.
+  const extras = renderer.prepare && request.method !== 'HEAD' && status === 200 ? await renderer.prepare({ loaderData: leaf.loaderData, queryClient }) : undefined
   const body = renderer.render({
     loaderData: leaf.loaderData,
-    queryClient: (router.options.context as { queryClient: QueryClient }).queryClient,
+    queryClient,
+    extras,
     head,
     locale,
     siteUrl: origin,
