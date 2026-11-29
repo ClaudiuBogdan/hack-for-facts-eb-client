@@ -1,5 +1,6 @@
 import { env } from '@/config/env'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { perPodInFlight } from '@/lib/ssr/in-flight-cap'
 import { fetchSupplierHasAwards, type SupplierAwardsAnswer } from './procurement-supplier-awards'
 
 /**
@@ -103,7 +104,7 @@ const PROBE_DEADLINE_MS = 6_000
  * the pods scale to eight; two elsewhere (Chronos dev runs two fixed replicas).
  */
 export function probeInFlight(environment: string): number {
-  return environment === 'production' ? 1 : 2
+  return perPodInFlight(environment)
 }
 
 /** The process's probe: an hour per code at most, the environment's reads in flight, ten thousand codes kept. */
