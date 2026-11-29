@@ -227,3 +227,50 @@ until the owner picks a variant. The reports card fix is a separate commit on th
 - [ ] **Step 3: Gates.** Under the lock: `yarn run check` exit 0; `npx vitest run src/features/challenges src/development/prototypes/entities` all pass.
 
 - [ ] **Step 4: Screenshots for the owner.** Each variant at 360 for xlong and short, hero and compact bar. Send them with the single-variant links: `/development/entities/entity-header?v=size&entity=xlong` and the other two, on the tailnet host.
+
+---
+
+## Promotion (added after the owner's pick)
+
+The owner picked version B **without** the three-line cap and toggle: the large title (`text-[2.25rem]`, `lg:text-5xl`,
+the hero type) always shows the full name; the compact bar shows it on one line. Owner's word to push after review
+and gates. client-seo-ssr agreed the casing rule goes into `formatEntityDisplayName` and reviews that diff first.
+
+### Task 6: The name casing, in the shared formatter
+
+**Files:** Modify `src/features/entities/lib/entity-display-name.ts`; Test `src/features/entities/lib/entity-display-name.test.ts`
+(create if absent); then the moved assertions in `entity-share-seo.test.ts`, the markdown tests, `entity-webmcp-tools.test.ts`.
+
+- [ ] **Step 1: Failing tests on real names.** `formatEntityDisplayName(x, 'ro')` and `(x, 'en')` give the same result:
+  - `DIRECTIA GENERALA DE ASISTENTA SOCIALA SI PROTECTIA COPILULUI SECTOR 1` → `Directia Generala de Asistenta Sociala si Protectia Copilului Sector 1`;
+  - `COLEGIUL NATIONAL "MIHAI EMINESCU" BOTOSANI` → `Colegiul National "Mihai Eminescu" Botosani`;
+  - `LICEUL TEORETIC „ION CREANGA"` → `Liceul Teoretic „Ion Creanga"`;
+  - `SCOALA GIMNAZIALA NR. 1 (FOSTA NR. 3)` → `Scoala Gimnaziala Nr. 1 (Fosta Nr. 3)`;
+  - `COMPANIA NATIONALA DE ADMINISTRARE A INFRASTRUCTURII RUTIERE SA` → `Compania Nationala de Administrare a Infrastructurii Rutiere SA`;
+  - `MUNICIPIUL BUCURESTI` → `Municipiul Bucuresti`; `CLUJ-NAPOCA` → `Cluj-Napoca`; a name opening with `DE` keeps `De`.
+- [ ] **Step 2: Run, see them fail.**
+- [ ] **Step 3: Implement.** Word-case each word's first letter after any leading punctuation; small words (the prototype's
+  list) lower case after the first word; acronyms upper case: the prototype's list plus `sa, srl, ra, snc, scs` and others
+  found in the data. The prototype's `entityHeadingName` then calls the shared formatter only.
+- [ ] **Step 4: Run them, plus the dependants' tests; update their name strings.** Send client-seo-ssr the diff before the commit.
+- [ ] **Step 5: Commit** `fix(entities): Write entity names as a reader does: small words, acronyms, words after quotes`.
+
+### Task 7: The chosen header, live
+
+**Files:** Modify `challenge-entity-analysis-header.tsx` (+ test), `challenge-entity-analysis-page.tsx` (pass `reportType`,
+`mainCreditorCui` as the reports card gets them).
+
+- [ ] **Step 1: Failing tests** in `challenge-entity-analysis-header.test.tsx`:
+  - the h1 has `font-extrabold` and `text-[2.25rem]`, not `font-black`, and holds the whole name;
+  - the latest-report line renders under it with the header's `reportType` / `mainCreditorCui`;
+  - the compact bar's name button has `truncate` and `title` = the name, and no county or population badges.
+- [ ] **Step 2: Run, see them fail.** **Step 3: Implement** (scroll mechanics untouched). **Step 4: Pass.**
+- [ ] **Step 5: Commit** `feat(entities): The entity header shows the whole name, the newest report's month, and a one-line bar (promoted from prototype entities/entity-header, variant clamp without the cap)`.
+
+### Task 8: Integration, review, gates, notes
+
+- [ ] Mock the limit-1 `budgetReports` read for `/entities/$cui` and `/primarie/$cui` in the integration fixtures; run
+  entity-details, entity-exploration and public-institutions specs with CI's env on own ports: 0 api-guard lines.
+- [ ] One Codex round (gpt-6.2-sol xhigh, `-s read-only`, web search off), rollout checked for no web search.
+- [ ] Merge current dev; full gates under the lock; browser check at 360/768/1440 (scroll mechanics, node count).
+- [ ] Pre-push note to root with the owner's word.
