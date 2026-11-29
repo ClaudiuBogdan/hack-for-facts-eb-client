@@ -1,17 +1,20 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
-import { localMandatesResponseSchema, countyCouncilResponseSchema, countyMayorRacesResponseSchema } from '@/schemas/elections-results'
+import { localMandatesResponseSchema, countyCouncilResponseSchema, countyMayorRacesResponseSchema, partyResultsResponseSchema } from '@/schemas/elections-results'
 import type { ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 import fixture from '../lib/fixtures/local-2024-mandates.json'
 import racesFixture from '../lib/fixtures/local-2024-mayor-races.json'
+import partiesFixture from '../lib/fixtures/national-party-results.json'
 import { countyCouncilOf, localMandatesOf } from '../lib/mandates'
+import { partyResultsOf } from '../lib/parties'
 import { countyRacesOf } from '../lib/races'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchElectionEvents } = vi.hoisted(() => ({
   fetchLocalMandates: vi.fn(),
   fetchCountyCouncil: vi.fn(),
   fetchCountyMayorRaces: vi.fn(),
+  fetchPartyResults: vi.fn(),
   fetchElectionEvents: vi.fn(),
 }))
 
@@ -19,20 +22,24 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     to,
+    search,
     className,
     onClick,
     ...rest
   }: {
     readonly children: ReactNode
     readonly to: string
+    readonly search?: unknown
     readonly className?: string
     readonly onClick?: () => void
-    readonly 'aria-current'?: 'location'
+    readonly 'aria-current'?: 'location' | 'page'
   }) => (
     <a
       href={to}
       className={className}
       aria-current={rest['aria-current']}
+      // The address the link writes, from an empty one: what a test can read of a search function.
+      data-search={typeof search === 'function' ? JSON.stringify((search as (previous: object) => object)({})) : undefined}
       onClick={(event) => {
         event.preventDefault()
         onClick?.()
@@ -42,7 +49,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults }))
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents }))
 
 const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
@@ -50,6 +57,7 @@ const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
 const MANDATES = localMandatesOf(localMandatesResponseSchema.parse(fixture.mandates))
 const CJ_COUNCIL = countyCouncilOf(countyCouncilResponseSchema.parse(fixture.countyCouncilCJ))
 const CJ_RACES = countyRacesOf([countyMayorRacesResponseSchema.parse(racesFixture.CJ)])
+const PARTIES = partyResultsOf(partyResultsResponseSchema.parse(partiesFixture))
 const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined }
 const onSearchChange = vi.fn()
 
@@ -65,6 +73,7 @@ beforeEach(() => {
   fetchLocalMandates.mockReset()
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
+  fetchPartyResults.mockReset()
   fetchElectionEvents.mockReset().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false })
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
@@ -74,9 +83,10 @@ describe('the analysis page', () => {
   it('opens on the Mandate view for the whole country, with the five views in the bar and its five sections', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cine a obținut mandatele la alegerile locale din 2024, în toată țara')
-    const views = within(screen.getByRole('navigation', { name: 'Ce citești' })).getAllByRole('button')
-    expect(views.map((button) => button.textContent)).toEqual(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
-    expect(screen.getByRole('button', { name: 'Mandate' })).toHaveAttribute('aria-pressed', 'true')
+    const views = within(screen.getByRole('navigation', { name: 'Ce citești' })).getAllByRole('link')
+    expect(views.map((link) => link.textContent)).toEqual(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
+    expect(screen.getByRole('link', { name: 'Mandate' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Partide' })).not.toHaveAttribute('aria-current')
     expect(sectionTitles()).toEqual([
       'Primăriile, pe partide',
       'Primăriile, la ultimele trei alegeri locale',
@@ -156,11 +166,11 @@ describe('the analysis page', () => {
     expect(screen.queryByRole('combobox', { name: 'Județul' })).not.toBeInTheDocument()
   })
 
-  it('changes view keeping the county, and opens on the section the address names', () => {
+  it('links each view keeping the county and dropping the section, and opens on the section the address names', () => {
     renderPage({ judet: 'CJ', dupa: 'consilieri' })
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Curse' }))
-    expect(onSearchChange).toHaveBeenCalledWith({ tip: 'curse', dupa: undefined, judet: 'CJ' })
+    expect(screen.getByRole('link', { name: 'Curse' })).toHaveAttribute('data-search', JSON.stringify({ tip: 'curse', judet: 'CJ' }))
+    expect(screen.getByRole('link', { name: 'Curse' })).toHaveAttribute('href', '/alegeri/analize')
   })
 
   it('shows a failed read as a failure with a retry, never as zero', async () => {
@@ -213,5 +223,129 @@ describe('the Curse view', () => {
     await screen.findAllByText('Nu am putut citi cursele.')
     const failed = ['diferente', 'stranse', 'candidati', 'tip'].filter((key) => within(document.getElementById(`curse-${key}`) as HTMLElement).queryByText('Nu am putut citi cursele.'))
     expect(failed).toEqual(['diferente', 'stranse', 'candidati', 'tip'])
+  })
+
+  it('reads no mandates: another view never pays for the Mandate view’s read', () => {
+    renderPage({ tip: 'curse' }, null)
+    expect(fetchLocalMandates).not.toHaveBeenCalled()
+  })
+})
+
+describe('the Partide view', () => {
+  const section = (key: string) => document.getElementById(`partide-${key}`) as HTMLElement
+
+  it('answers for the country, reads the party results once and no mandates, and draws four sections', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cum au votat românii partidele, de la o alegere la alta')
+    expect(screen.queryByRole('combobox', { name: 'Județul' })).not.toBeInTheDocument()
+    const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
+    expect(await within(figures).findByText('Cel mai votat la Cameră, 2024: PSD')).toBeInTheDocument()
+    expect(within(figures).getByText('Cel mai mare câștig la Cameră: AUR')).toBeInTheDocument()
+    expect(sectionTitles()).toEqual(['Camera și Senatul, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Clasament'])
+    expect(fetchPartyResults).toHaveBeenCalledTimes(1)
+    expect(fetchLocalMandates).not.toHaveBeenCalled()
+  })
+
+  it('draws a party missing in 2020 as one point, never from zero; USR PLUS on the USR line', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const [chamber] = await within(section('timp')).findAllByRole('img')
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('SOS România: 2020 nu apare în date, 2024 7.4%'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('USR: 2020 15.4%, 2024 12.4%'))
+    // The marks themselves: SOS has its 2024 point and no line from 2020; USR has both points and the line.
+    expect(chamber?.querySelector('line[data-line="sos"]')).toBeNull()
+    expect(chamber?.querySelectorAll('[data-mark="sos"] circle')).toHaveLength(1)
+    expect(chamber?.querySelector('line[data-line="usr"]')).not.toBeNull()
+    expect(chamber?.querySelectorAll('[data-mark="usr"] circle')).toHaveLength(2)
+  })
+
+  it('keeps every mark visible where two points coincide (POT and UDMR in the Senate, 2024)', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const senate = (await within(section('timp')).findAllByRole('img'))[1]
+    // The 2024 point: the last of the line's marks.
+    const x = (line: string) => [...(senate?.querySelectorAll(`[data-mark="${line}"] circle`) ?? [])].map((circle) => circle.getAttribute('cx')).pop()
+    expect(x('pot')).not.toBe(x('udmr'))
+  })
+
+  it('marks a known defect wherever a figure built on it appears', async () => {
+    const c2020 = PARTIES.c2020 && { ...PARTIES.c2020, votes: PARTIES.c2020.votes.map((row) => (row.line === 'psd' ? { ...row, suspect: true } : row)) }
+    fetchPartyResults.mockResolvedValue({ ...PARTIES, c2020 })
+    renderPage({ tip: 'partide' }, null)
+    const [chamber] = await within(section('timp')).findAllByRole('img')
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('PSD: 2020 28.9%, defect cunoscut, 2024 22.0%'))
+    const psdCard = within(section('fise')).getAllByRole('listitem')[0] as HTMLElement
+    expect(within(psdCard).getAllByText('defect cunoscut')).toHaveLength(1)
+    expect(within(section('castiguri')).getAllByText('defect cunoscut')).toHaveLength(2)
+    expect(within(section('ponderi')).getByRole('img', { name: /^Camera 2020: PSD 28\.9%, defect cunoscut/u })).toBeInTheDocument()
+  })
+
+  it('says what the local figures leave out on each card, not only on the column', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(await within(section('fise')).findAllByText('Consilii locale 2024, fără București')).toHaveLength(9)
+  })
+
+  it('draws no change when an election is missing, rather than calling every party new', async () => {
+    fetchPartyResults.mockResolvedValue({ ...PARTIES, c2020: null })
+    renderPage({ tip: 'partide' }, null)
+    expect(await within(section('castiguri')).findAllByText('Una dintre cele două alegeri nu e încă în date.')).toHaveLength(2)
+    expect(within(section('castiguri')).queryByText(/Doar în 2024/u)).not.toBeInTheDocument()
+  })
+
+  it('shows a missing election’s column as missing, and the others fill their whole', async () => {
+    fetchPartyResults.mockResolvedValue({ ...PARTIES, eu2024: null })
+    renderPage({ tip: 'partide' }, null)
+    const columns = section('ponderi')
+    expect(await within(columns).findByText('Nu e încă în date.')).toBeInTheDocument()
+    const chamber = within(columns).getByRole('img', { name: /^Camera 2024:/u })
+    const grown = [...chamber.querySelectorAll<HTMLElement>('[data-line]')].reduce((sum, block) => sum + Number(block.style.flexGrow), 0)
+    expect(grown).toBeCloseTo(1, 9)
+  })
+
+  it('dates each election in the sources line', async () => {
+    const event = (eventKey: string, activatedAt: string) => ({ eventKey, publication: { activatedAt } })
+    fetchElectionEvents.mockResolvedValue({
+      items: [event('ro:parliamentary:2020', '2026-10-22T10:00:00Z'), event('ro:parliamentary:2024', '2026-10-22T10:00:00Z'), event('ro:european:2024', '2026-10-22T10:00:00Z'), event('ro:local:2024', '2026-10-20T10:00:00Z')],
+      page: 1,
+      pageSize: 20,
+      total: 4,
+      hasMore: false,
+    })
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(await screen.findByText(/^Surse: rezultatele oficiale, publicate în platformă: parlamentare 2020 pe October 22, 2026; .*locale 2024 pe October 20, 2026\.$/u)).toBeInTheDocument()
+  })
+
+  it('shows gains only for parties both elections name, and lists the others', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const gains = section('castiguri')
+    expect(await within(gains).findAllByText('+8.9 pp')).toHaveLength(1)
+    expect(within(gains).getAllByText('Doar în 2024: SOS România, POT. Doar în 2020: PMP, PRO România.')).toHaveLength(2)
+  })
+
+  it('stacks each election’s votes, the European column with the joint lists, the local one without București', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const columns = section('ponderi')
+    expect(await within(columns).findByRole('img', { name: /^Europarlamentare 2024: PSD \+ PNL 48\.6%, ADU 8\.7%, UDMR 6\.5%, AUR 14\.9%/u })).toBeInTheDocument()
+    expect(within(columns).getByText('fără București')).toBeInTheDocument()
+  })
+
+  it('puts its caveats behind the one marker, read from the figures', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(await screen.findByRole('button', { name: /3 atenționări/u })).toBeInTheDocument()
+  })
+
+  it('shows a failed read as a failure with a retry, never as zero, and the retry draws the figures', async () => {
+    fetchPartyResults.mockRejectedValueOnce(new Error('down')).mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    expect(await screen.findAllByText('Nu am putut citi rezultatele partidelor.')).toHaveLength(4)
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+    fireEvent.click(within(section('timp')).getByRole('button', { name: /Reîncearcă|Încearcă din nou/u }))
+    expect(await within(section('timp')).findAllByRole('img')).toHaveLength(2)
   })
 })

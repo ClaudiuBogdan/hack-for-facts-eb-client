@@ -90,7 +90,7 @@ export function parseElectionContestsSearch(search: unknown): ElectionContestsSe
  * county (`judet`). The vocabularies are plain keys, so the route carries no
  * labels or icons; the page names them. Every key is returned, an unreadable
  * one as `undefined`: the root's search is merged under a child's, and a key
- * left out would keep its raw value. `partid` joins with the Partide view.
+ * left out would keep its raw value. `partid` joins when the Partide view gains a party focus.
  */
 export const ELECTIONS_ANALYTICS_VIEWS = {
   partide: ['timp', 'fise', 'castiguri', 'ponderi', 'clasament'],

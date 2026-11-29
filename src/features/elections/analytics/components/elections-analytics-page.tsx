@@ -8,7 +8,9 @@ import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
 import { useElectionEvents } from '../../hooks/use-elections-catalog'
-import { useLocalMandates } from '../hooks/use-elections-analytics'
+import { useLocalMandates, usePartyResults } from '../hooks/use-elections-analytics'
+import { partideNotes } from '../lib/partide-notes'
+import { PartideFigures, PartideSection } from './partide-view'
 import { sectionId, viewSpec, viewSpecs, type SectionSpec } from '../lib/analytics-views'
 import type { LocalMandates } from '../lib/mandates'
 import { useAnalyticsFormat } from '../lib/analytics-format'
@@ -65,14 +67,33 @@ function useActiveSection(ids: readonly string[]): string | null {
 
 const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
-/** The day the local elections' figures were published on the platform: the sources line's only date. */
-function SourcesLine() {
+/** The elections a view draws, by event key, each named as the sources line names it. */
+function sourcesOf(view: ElectionsAnalyticsView): readonly (readonly [string, string])[] {
+  if (view !== 'partide') return [['ro:local:2024', t`locale 2024`]]
+  return [
+    ['ro:parliamentary:2020', t`parlamentare 2020`],
+    ['ro:parliamentary:2024', t`parlamentare 2024`],
+    ['ro:european:2024', t`europarlamentare 2024`],
+    ['ro:local:2024', t`locale 2024`],
+  ]
+}
+
+/** The day each election the view draws was published on the platform; one alone needs no name. */
+function SourcesLine({ view }: { readonly view: ElectionsAnalyticsView }) {
   const events = useElectionEvents({})
   const { locale } = useAnalyticsFormat()
-  const at = events.data?.items.find((event) => event.eventKey === 'ro:local:2024')?.publication?.activatedAt
   // In the reader's language, dated in Romania's zone: the same on the server and in any browser.
-  const day = at ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' }).format(new Date(at)) : null
-  return <p className="text-sm text-muted-foreground">{day ? t`Surse: rezultatele oficiale, publicate în platformă pe ${day}.` : t`Surse: rezultatele oficiale.`}</p>
+  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
+  const sources = sourcesOf(view)
+  const days = sources.flatMap(([key, name]) => {
+    const at = events.data?.items.find((event) => event.eventKey === key)?.publication?.activatedAt
+    return at ? [{ name, day: date.format(new Date(at)) }] : []
+  })
+  const day = days[0]?.day
+  if (sources.length === 1 && day) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă pe ${day}.`}</p>
+  if (days.length === 0) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale.`}</p>
+  const list = days.map(({ name, day }) => t`${name} pe ${day}`).join('; ')
+  return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă: ${list}.`}</p>
 }
 
 function CountyPicker({
@@ -164,13 +185,11 @@ function Bar({
   view,
   search,
   active,
-  onView,
   onSection,
 }: {
   readonly view: ElectionsAnalyticsView
   readonly search: ElectionsAnalyticsSearch
   readonly active: string | null
-  readonly onView: (view: ElectionsAnalyticsView) => void
   readonly onSection: (section: string) => void
 }) {
   const spec = viewSpec(view)
@@ -182,12 +201,15 @@ function Bar({
           <ol className="grid grid-cols-5 sm:flex sm:gap-6">
             {viewSpecs().map((item) => {
               const current = item.key === view
+              // A real link (the SEO session, 2026-11-29): a crawler or an agent reaches every view; each stays noindex.
+              // Every page key written: the view, no section, the county kept.
               return (
                 <li key={item.key}>
-                  <button
-                    type="button"
-                    aria-pressed={current}
-                    onClick={() => onView(item.key)}
+                  <Link
+                    to="/alegeri/analize"
+                    search={((previous: Record<string, unknown>) => ({ ...previous, tip: item.key, dupa: undefined, judet: search.judet })) as never}
+                    resetScroll={false}
+                    aria-current={current ? 'page' : undefined}
                     className={cn(
                       'flex h-full min-h-11 w-full flex-col items-center gap-1 border-b-2 py-2 text-center text-[0.6875rem] leading-tight transition-colors sm:w-auto sm:flex-row sm:gap-2 sm:py-0 sm:text-sm',
                       current ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -195,7 +217,7 @@ function Bar({
                   >
                     <item.icon className={cn('size-4 shrink-0', current && 'text-primary')} aria-hidden="true" />
                     {item.label}
-                  </button>
+                  </Link>
                 </li>
               )
             })}
@@ -285,6 +307,8 @@ function SectionBody({
       <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} />
     ) : view === 'curse' ? (
       <CurseSection section={section.key} judet={judet} />
+    ) : view === 'partide' ? (
+      <PartideSection section={section.key} />
     ) : null
   return (
     <>
@@ -306,7 +330,10 @@ export function ElectionsAnalyticsPage({
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
   const spec = viewSpec(view)
-  const mandates = useLocalMandates(initialMandates)
+  // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
+  const mandates = useLocalMandates(initialMandates, view === 'mandate')
+  const parties = usePartyResults(view === 'partide')
+  const notes = view === 'mandate' ? mandateNotes(mandates.data) : view === 'curse' ? curseNotes() : view === 'partide' ? partideNotes(parties.data) : null
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
 
@@ -330,12 +357,18 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} judet={judet} notes={view === 'mandate' ? mandateNotes(mandates.data) : view === 'curse' ? curseNotes() : null} onJudet={onJudet} />
-      <Bar view={view} search={search} active={active} onView={(next) => onSearchChange({ tip: next, dupa: undefined, judet: search.judet })} onSection={onSection} />
-      {view === 'mandate' || view === 'curse' ? (
+      <Head view={view} judet={judet} notes={notes} onJudet={onJudet} />
+      <Bar view={view} search={search} active={active} onSection={onSection} />
+      {view === 'mandate' || view === 'curse' || view === 'partide' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
-            {view === 'mandate' ? <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} /> : <CurseFigures judet={judet} sectionLink={sectionLink} onJudet={onJudet} />}
+            {view === 'mandate' ? (
+              <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} />
+            ) : view === 'curse' ? (
+              <CurseFigures judet={judet} sectionLink={sectionLink} onJudet={onJudet} />
+            ) : (
+              <PartideFigures sectionLink={sectionLink} />
+            )}
           </RuledFrame>
         </section>
       ) : null}
@@ -356,7 +389,7 @@ export function ElectionsAnalyticsPage({
       })}
       <footer className="bg-muted/20">
         <RuledFrame className="py-6">
-          <SourcesLine />
+          <SourcesLine view={view} />
         </RuledFrame>
       </footer>
     </div>
