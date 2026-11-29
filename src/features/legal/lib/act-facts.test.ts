@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readMastheadPublication, webAddress } from './act-facts'
+import { portalAddress, readMastheadPublication, webAddress } from './act-facts'
 
 describe('readMastheadPublication — the Portal’s own publication line', () => {
   it('reads the issue and the day of the plain writing', () => {
@@ -30,5 +30,20 @@ describe('webAddress — only a whole web address is a link', () => {
     for (const url of [null, '', 'javascript:alert(1)', '/legislation', 'https://', 'https:/monitoruloficial.ro/x.html', 'ftp://example.ro/x']) {
       expect(webAddress(url)).toBeNull()
     }
+  })
+})
+
+describe('portalAddress — only the official Portal is the place to verify (Codex, warnings round 1)', () => {
+  it('keeps a Portal page', () => {
+    expect(portalAddress('https://legislatie.just.ro/Public/DetaliiDocument/300000')).toBe('https://legislatie.just.ro/Public/DetaliiDocument/300000')
+    expect(portalAddress('http://legislatie.just.ro/Public/DetaliiDocumentAfis/1')).toBe('http://legislatie.just.ro/Public/DetaliiDocumentAfis/1')
+  })
+
+  it('refuses our own pages, another host, a look-alike host and anything not a whole address', () => {
+    expect(portalAddress('/legislation/acts/42')).toBeNull()
+    expect(portalAddress('https://transparenta.eu/legislation/acts/42')).toBeNull()
+    expect(portalAddress('https://legislatie.just.ro.example.com/x')).toBeNull()
+    expect(portalAddress('javascript:alert(1)')).toBeNull()
+    expect(portalAddress(null)).toBeNull()
   })
 })

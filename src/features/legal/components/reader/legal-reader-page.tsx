@@ -60,7 +60,7 @@ import {
   LegalRenderFailureError,
 } from '../../lib/legal-render-error'
 import type { LegalRenderFailure } from '../../lib/legal-render-error'
-import { headPublication, webAddress } from '../../lib/act-facts'
+import { headPublication, portalAddress } from '../../lib/act-facts'
 import { CONTENTS_FOLD_FROM, isArticleEntry } from '../../lib/legal-outline'
 import {
   defaultReadingOf,
@@ -745,7 +745,8 @@ function NoTextState({ act, sourceUrl }: { readonly act: LegalActDetail; readonl
     )
   }
   if (act.defaultBasis === 'latest_not_available') {
-    const newest = webAddress(latestUnavailableVersion(act)?.sourceUrl ?? null)
+    // The newest form's Portal page only when the server names it (an inferred newest may be a same-day tie).
+    const newest = act.latestDocumentId !== null ? portalAddress(latestUnavailableVersion(act)?.sourceUrl ?? null) : null
     return (
       <StateCard title={t`Fără text încă`}>
         <Trans>Nicio versiune a acestui act nu are încă text aici.</Trans>
@@ -773,11 +774,12 @@ function NoTextState({ act, sourceUrl }: { readonly act: LegalActDetail; readonl
 
 /** The shown text's Portal page — the escape hatch on every failure state. */
 function SourceLink({ url }: { readonly url: string | null }) {
-  if (url === null) return null
+  const portal = portalAddress(url)
+  if (portal === null) return null
   return (
     <p className="mt-3">
       <a
-        href={url}
+        href={portal}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 underline"

@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { portalAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import { portalConsolidationNote, type ShownVersion } from '../lib/legal-versions'
 import { ACT_LINK, ACT_MORE } from './reader/act-page-grid'
@@ -38,6 +39,8 @@ export function ActConsolidationBanner({ version }: Props) {
   const [open, setOpen] = useState(false)
   const details = useId()
   const note = portalConsolidationNote(version, (value) => formatLegalDate(value, i18n.locale))
+  // Only the official Portal is the place to verify, never our own page (Codex, the warnings' round 1).
+  const portal = portalAddress(version.sourceUrl)
 
   return (
     <div role="note" className="border-l-2 border-status-partial-fg pl-4 text-sm leading-6 min-[88rem]:pl-3 min-[88rem]:leading-5">
@@ -50,10 +53,10 @@ export function ActConsolidationBanner({ version }: Props) {
         </p>
       )}
       {/* In sight, not folded (owner, 29 November 2026: public with warnings, each with a link to the Portal). */}
-      {version.sourceUrl !== null && (
+      {portal !== null && (
         <p className="mt-1 text-xs leading-5">
           {/* Inline, so the arrow stays with the last word when the link wraps in a narrow column. */}
-          <a href={version.sourceUrl} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-xs')}>
+          <a href={portal} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-xs')}>
             <Trans>Forma consolidată pe Portalul Legislativ</Trans>
             <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
           </a>

@@ -116,6 +116,16 @@ export function webAddress(url: string | null): string | null {
   }
 }
 
+/**
+ * A served address kept only when it is the official Portal's (legislatie.just.ro): the place a warning sends the
+ * reader to verify, never one of our own pages or another site (Codex, the warnings' round 1).
+ */
+export function portalAddress(url: string | null): string | null {
+  const whole = webAddress(url)
+  if (whole === null) return null
+  return new URL(whole).hostname.toLowerCase() === 'legislatie.just.ro' ? whole : null
+}
+
 /** Empty and whitespace-only are absence, not content. */
 export const cleanSummaryText = (value: string | null): string | null =>
   value !== null && value.trim() !== '' ? value : null
