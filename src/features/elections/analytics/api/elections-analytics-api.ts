@@ -3,9 +3,22 @@ import {
   countyCouncilResponseSchema,
   countyMayorRacesResponseSchema,
   localMandatesResponseSchema,
+  countyTurnoutResponseSchema,
   partyResultsResponseSchema,
+  placeTurnoutResponseSchema,
+  turnoutDaysResponseSchema,
   type CountyMayorRacesResponse,
+  type PlaceTurnoutResponse,
 } from '@/schemas/elections-results'
+import {
+  TURNOUT_OCCURRENCES,
+  countyPlacesOf,
+  countyTurnoutOf,
+  turnoutDaysOf,
+  type CountyPlaces,
+  type CountyRates,
+  type TurnoutDay,
+} from '../lib/turnout'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
 import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024, partyResultsOf, type PartyResults } from '../lib/parties'
 import { countyRacesOf, type CountyRaces } from '../lib/races'
@@ -54,6 +67,59 @@ export const PARTY_RESULTS_QUERY = /* GraphQL */ `
     ${NATIONAL('s2024', '$parliament2024', 'senate')}
     ${NATIONAL('eu2024', '$european2024', 'european_parliament', '$europeanContest')}
     ${NATIONAL('lc2024', '$local2024', 'local_council')}
+  }
+`
+
+const TURNOUT = 'turnout { measure value status issues } participation { percent }'
+const TURNOUT_NATIONAL = (alias: string, occurrence: string, office: string, contest: boolean) =>
+  `${alias}: electionResult(occurrenceKey: "${occurrence}", office: "${office}", scopeKey: "national"${contest ? `, contestKey: "${occurrence}:${office}:national"` : ''}) { ${TURNOUT} }`
+const TURNOUT_ABROAD_SCOPE = (alias: string, occurrence: string, office: string) =>
+  `${alias}: electionResultScopes(occurrenceKey: "${occurrence}", office: "${office}", scopeType: diaspora, contestKey: "${occurrence}:${office}:national", page: 1, pageSize: 5) { total items { ${TURNOUT} } }`
+const TURNOUT_ABROAD_CONTEST = (alias: string, occurrence: string) =>
+  `${alias}: electionResult(occurrenceKey: "${occurrence}", office: "chamber", scopeKey: "diaspora", contestKey: "${occurrence}:chamber:diaspora") { ${TURNOUT} }`
+const TURNOUT_COUNTIES = (alias: string, occurrence: string, office: string, contest: boolean) =>
+  `${alias}: electionResultScopes(occurrenceKey: "${occurrence}", office: "${office}", scopeType: county${contest ? `, contestKey: "${occurrence}:${office}:national"` : ''}, page: 1, pageSize: 100) { total hasMore items { place { countyCode } ${TURNOUT} } }`
+
+const O = TURNOUT_OCCURRENCES
+
+/** Each day's national turnout and its abroad figures, in one request (about 5 KB, 2026-11-29). */
+export const TURNOUT_DAYS_QUERY = /* GraphQL */ `
+  query ElectionsTurnoutDays {
+    ${TURNOUT_NATIONAL('c2020', O.c2020, 'chamber', false)}
+    ${TURNOUT_ABROAD_CONTEST('c2020Abroad', O.c2020)}
+    ${TURNOUT_NATIONAL('eu2024', O.eu2024, 'european_parliament', true)}
+    ${TURNOUT_ABROAD_SCOPE('eu2024Abroad', O.eu2024, 'european_parliament')}
+    ${TURNOUT_NATIONAL('lc2024', O.lc2024, 'local_council', false)}
+    ${TURNOUT_NATIONAL('p2024', O.p2024, 'president', true)}
+    ${TURNOUT_ABROAD_SCOPE('p2024Abroad', O.p2024, 'president')}
+    ${TURNOUT_NATIONAL('c2024', O.c2024, 'chamber', false)}
+    ${TURNOUT_ABROAD_CONTEST('c2024Abroad', O.c2024)}
+    ${TURNOUT_NATIONAL('p2025a', O.p2025a, 'president', true)}
+    ${TURNOUT_ABROAD_SCOPE('p2025aAbroad', O.p2025a, 'president')}
+    ${TURNOUT_NATIONAL('p2025b', O.p2025b, 'president', true)}
+    ${TURNOUT_ABROAD_SCOPE('p2025bAbroad', O.p2025b, 'president')}
+  }
+`
+
+/** The counties' turnout on the five days that serve it, in one request (about 76 KB, 2026-11-29). */
+export const COUNTY_TURNOUT_QUERY = /* GraphQL */ `
+  query ElectionsCountyTurnout {
+    ${TURNOUT_COUNTIES('eu2024', O.eu2024, 'european_parliament', true)}
+    ${TURNOUT_COUNTIES('lc2024', O.lc2024, 'local_council', false)}
+    ${TURNOUT_COUNTIES('p2024', O.p2024, 'president', true)}
+    ${TURNOUT_COUNTIES('p2025a', O.p2025a, 'president', true)}
+    ${TURNOUT_COUNTIES('p2025b', O.p2025b, 'president', true)}
+  }
+`
+
+const PLACES = (alias: string, occurrence: string) =>
+  `${alias}: electionResultScopes(occurrenceKey: "${occurrence}", office: "chamber", scopeType: uat, contestKey: $${alias}Contest, page: $page, pageSize: 100) { total hasMore items { place { sirutaCode name } ${TURNOUT} } }`
+
+/** One county's localities at the Chamber, 2020 and 2024, from its own contests: a page of each per request. */
+export const PLACE_TURNOUT_QUERY = /* GraphQL */ `
+  query ElectionsPlaceTurnout($c2020Contest: ID!, $c2024Contest: ID!, $page: Int) {
+    ${PLACES('c2020', PARLIAMENT_2020)}
+    ${PLACES('c2024', PARLIAMENT_2024)}
   }
 `
 
@@ -121,6 +187,44 @@ export async function fetchPartyResults(signal?: AbortSignal): Promise<PartyResu
     { operationName: 'ElectionsPartyResults', signal, auth: 'none' },
   )
   return partyResultsOf(partyResultsResponseSchema.parse(data))
+}
+
+export async function fetchTurnoutDays(signal?: AbortSignal): Promise<readonly TurnoutDay[]> {
+  const data = await graphqlQuery<unknown>(TURNOUT_DAYS_QUERY, {}, { operationName: 'ElectionsTurnoutDays', signal, auth: 'none' })
+  return turnoutDaysOf(turnoutDaysResponseSchema.parse(data))
+}
+
+export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyRates> {
+  const data = await graphqlQuery<unknown>(COUNTY_TURNOUT_QUERY, {}, { operationName: 'ElectionsCountyTurnout', signal, auth: 'none' })
+  return countyTurnoutOf(countyTurnoutResponseSchema.parse(data))
+}
+
+/** The most pages one county's localities take at 100 a page (Suceava, the largest, has 114). */
+const MAX_PLACE_PAGES = 3
+
+/**
+ * One county's localities at the Chamber, 2020 and 2024, read one page after another (never fanned out). A county
+ * with more pages than this, or pages that do not add up to their total, is a read that failed.
+ */
+export async function fetchPlaceTurnout(county: string, signal?: AbortSignal): Promise<CountyPlaces> {
+  const pages: PlaceTurnoutResponse[] = []
+  for (let page = 1; page <= MAX_PLACE_PAGES; page += 1) {
+    const data = await graphqlQuery<unknown>(
+      PLACE_TURNOUT_QUERY,
+      { c2020Contest: `${PARLIAMENT_2020}:chamber:county:${county}`, c2024Contest: `${PARLIAMENT_2024}:chamber:county:${county}`, page },
+      { operationName: 'ElectionsPlaceTurnout', signal, auth: 'none' },
+    )
+    const parsed = placeTurnoutResponseSchema.parse(data)
+    pages.push(parsed)
+    if (!parsed.c2020.hasMore && !parsed.c2024.hasMore) {
+      for (const year of ['c2020', 'c2024'] as const) {
+        const items = pages.reduce((sum, item) => sum + item[year].items.length, 0)
+        if (items !== parsed[year].total) throw new Error(`The localities of county ${county} changed while they were read (${items} of ${parsed[year].total})`)
+      }
+      return countyPlacesOf(pages)
+    }
+  }
+  throw new Error(`More than ${MAX_PLACE_PAGES} pages of localities in county ${county}`)
 }
 
 /** One county's council, read from its own contest: the county aggregate serves nothing for this office. */

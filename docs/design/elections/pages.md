@@ -26,6 +26,9 @@ All of these were taken by the owner in the session on 28 November 2026.
 | ADU line | **Only the full alliance** (owner, 28 November 2026): the list „USR - PMP - Forța Dreptei" is ADU; the Dreapta Unită lists with fewer parties stay in „Alte partide", and the notes say so |
 | Known defects | **Mark every affected line** „defect cunoscut" (owner, 28 November 2026), and the county tiles |
 | Partide lines | (owner, 28 November 2026) The 2020 list „Alianța USR PLUS" goes **on the USR line**; SOS România and POT get **their own lines**; the European 2024 list „Alianța AUR" goes **on the AUR line**. The notes say each grouping. The European column is votes only: its seats are not served |
+| Prezență localities | **County first, Chamber** (owner, 29 November 2026): „Localități" and „Tip" read one county at a time from the Chamber's county contests, 2020 and 2024; the European and presidential elections join with the server cache (no county filter on the localities today) |
+| Turnout rate | **No rate for Parliament** (owner, 29 November 2026): every day shows how many voted; the rate where served (European, local) or derived on the same base (the presidential days, whose registered tracks the European roll; marked derived); the parliamentary days show the count alone, since their registered is a wider base (Cluj, Chamber 1 December 2024: 652,377 against 615,924 for the presidential round of 24 November). Locality rates stay on the Chamber's own base, compared Chamber with Chamber only, the base named in the notes |
+| Annulled round | **Shown, marked annulled** (owner, 29 November 2026): the presidential first round of 24 November 2024 stays on the turnout timeline, hatched and labelled „tur anulat" |
 | Order | Analytics first, with all five views in the bar from the first push, filled view by view (Mandate, Curse, Partide, Prezență, Hartă); then the front door; then the place page |
 
 ## Page shapes
@@ -68,8 +71,9 @@ Per client-dev-polish, 28 November 2026:
 - Missing is never zero: a county without figures is dashed (București in local 2024). National totals say „fără
   București" from `MISSING_SCOPE:county:B`.
 - A line with any SUSPECT member carries „defect cunoscut" in its legend.
-- Turnout: the served rate where it exists (local, European). Elsewhere, voted ÷ registered from the served
-  counts, said in the band's note. Diaspora is included where the source includes it.
+- Turnout: the served rate where it exists (local, European). Voted ÷ registered from the served counts only where
+  registered is on the same base (presidential), marked derived. No parliamentary rate (see Turnout rate above).
+  Abroad: votes cast and their share of all votes, never a rate. Diaspora is included where the source includes it.
 - Sources: the official results with the publication's `activatedAt`. No source links until the API names the
   publisher (server ask S6).
 

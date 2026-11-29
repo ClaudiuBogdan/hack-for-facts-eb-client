@@ -88,6 +88,66 @@ export const partyResultsResponseSchema = z.object({
 })
 export type PartyResultsResponse = z.infer<typeof partyResultsResponseSchema>
 
+/**
+ * The Prezență view's reads: turnout counts (registered, voted, valid, invalid, blank) with their quality, and the
+ * rate where the API serves it (`participation`, a decimal string). `null`: not served.
+ */
+export const turnoutRowSchema = z.object({
+  measure: z.string(),
+  value: z.string().regex(/^\d+$/u),
+  status: z.string(),
+  issues: z.array(z.string()),
+})
+const turnoutSchema = z.object({ turnout: z.array(turnoutRowSchema), participation: z.object({ percent: z.string().nullable() }).nullable() })
+const turnoutScopesSchema = z.object({ total: z.number().int(), items: z.array(turnoutSchema) })
+
+export const TURNOUT_DAYS = ['c2020', 'eu2024', 'lc2024', 'p2024', 'c2024', 'p2025a', 'p2025b'] as const
+export type TurnoutDayKey = (typeof TURNOUT_DAYS)[number]
+
+/** Each day's national turnout and its abroad figures: the diaspora contest (parliamentary) or scope (European, presidential). */
+export const turnoutDaysResponseSchema = z.object({
+  c2020: turnoutSchema.nullable(),
+  c2020Abroad: turnoutSchema.nullable(),
+  eu2024: turnoutSchema.nullable(),
+  eu2024Abroad: turnoutScopesSchema,
+  lc2024: turnoutSchema.nullable(),
+  p2024: turnoutSchema.nullable(),
+  p2024Abroad: turnoutScopesSchema,
+  c2024: turnoutSchema.nullable(),
+  c2024Abroad: turnoutSchema.nullable(),
+  p2025a: turnoutSchema.nullable(),
+  p2025aAbroad: turnoutScopesSchema,
+  p2025b: turnoutSchema.nullable(),
+  p2025bAbroad: turnoutScopesSchema,
+})
+export type TurnoutDaysResponse = z.infer<typeof turnoutDaysResponseSchema>
+
+const countyTurnoutSchema = z.object({
+  total: z.number().int(),
+  hasMore: z.boolean(),
+  items: z.array(turnoutSchema.extend({ place: z.object({ countyCode: z.string().nullable() }) })),
+})
+
+/** The counties' turnout on the five days that serve it in one place (no parliamentary day: S8). */
+export const countyTurnoutResponseSchema = z.object({
+  eu2024: countyTurnoutSchema,
+  lc2024: countyTurnoutSchema,
+  p2024: countyTurnoutSchema,
+  p2025a: countyTurnoutSchema,
+  p2025b: countyTurnoutSchema,
+})
+export type CountyTurnoutResponse = z.infer<typeof countyTurnoutResponseSchema>
+
+const placeTurnoutSchema = z.object({
+  total: z.number().int(),
+  hasMore: z.boolean(),
+  items: z.array(turnoutSchema.extend({ place: z.object({ sirutaCode: z.string().nullable(), name: z.string() }) })),
+})
+
+/** One page of a county's localities at the Chamber, 2020 and 2024, from the county's own contest. */
+export const placeTurnoutResponseSchema = z.object({ c2020: placeTurnoutSchema, c2024: placeTurnoutSchema })
+export type PlaceTurnoutResponse = z.infer<typeof placeTurnoutResponseSchema>
+
 /** One county's council, read from its own contest. */
 export const countyCouncilResponseSchema = z.object({ electionResult: talliesSchema.nullable() })
 export type CountyCouncilResponse = z.infer<typeof countyCouncilResponseSchema>

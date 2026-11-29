@@ -7,7 +7,7 @@ import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useCountyMayorRaces, usePlaceKinds } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { lineLabel, lineStyle, type LineCount } from '../lib/lines'
-import { BIN_POINTS, candidateBins, closestRaces, leadersByKind, marginBins, raceSummary, type PlaceKind, type Race, type RaceSide } from '../lib/races'
+import { BIN_POINTS, candidateBins, closestRaces, leadersByKind, marginBins, raceSummary, placeKindLabel as kindLabel, type Race, type RaceSide } from '../lib/races'
 import { Absent, CountyPickerTiles, LegendRow } from './analytics-charts'
 import type { SectionLink } from './mandate-view'
 
@@ -231,9 +231,6 @@ function CandidateBars({ races }: { readonly races: readonly Race[] }) {
     </ul>
   )
 }
-
-const kindLabel = (kind: PlaceKind): string =>
-  ({ resedinta: t`Reședința de județ`, municipiu: t`Alte municipii`, oras: t`Orașe`, comuna: t`Comune` })[kind]
 
 function KindBars({ races, kinds, sectors }: { readonly races: readonly Race[]; readonly kinds: ReadonlyMap<string, string>; readonly sectors: boolean }) {
   const format = useAnalyticsFormat()

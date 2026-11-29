@@ -166,3 +166,25 @@ test.describe('Elections analysis — the Partide view, the whole country', () =
     expect(reads).not.toContain('ElectionsLocalMandates')
   })
 })
+
+test.describe('Elections analysis — the Prezență view', () => {
+  test('the days and abroad for the country, the counties, and one county’s localities at the Chamber', async ({ page }) => {
+    const reads: string[] = []
+    page.on('request', (request) => {
+      const operation = /query\s+(Elections\w+)/u.exec(request.postData() ?? '')?.[1]
+      if (request.method() === 'POST' && operation) reads.push(operation)
+    })
+    await page.goto(`${ROUTE}?tip=prezenta&judet=CJ`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Câți au votat, unde și când, în județul Cluj')
+    // No parliamentary rate (owner, 29 November 2026): how many voted, and the rate only where the data gives one.
+    await expect(page.locator('#prezenta-timp [role="img"]')).toHaveAttribute('aria-label', /Parlamentare 2024, [^;]*: 9,45 mil\., rata nu e în date/u)
+    await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2025, turul 2"] li')).toHaveCount(42)
+    await expect(page.locator('#prezenta-localitati [role="img"]')).toHaveCount(2)
+    await expect(page.locator('#prezenta-strainatate')).toContainText('Prezidențiale 2025, turul 2')
+    await expect(page.locator('#prezenta-tip')).toContainText('Comune')
+    expect(reads.filter((operation) => operation === 'ElectionsPlaceTurnout')).toHaveLength(1)
+    expect(reads).not.toContain('ElectionsLocalMandates')
+  })
+})

@@ -1,7 +1,17 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
-import { localMandatesResponseSchema, countyCouncilResponseSchema, countyMayorRacesResponseSchema, partyResultsResponseSchema } from '@/schemas/elections-results'
+import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
+import {
+  localMandatesResponseSchema,
+  countyCouncilResponseSchema,
+  countyMayorRacesResponseSchema,
+  countyTurnoutResponseSchema,
+  partyResultsResponseSchema,
+  placeTurnoutResponseSchema,
+  turnoutDaysResponseSchema,
+} from '@/schemas/elections-results'
+import turnoutFixture from '../lib/fixtures/turnout-2020-2025.json'
+import { countyPlacesOf, countyTurnoutOf, turnoutDaysOf } from '../lib/turnout'
 import type { ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 import fixture from '../lib/fixtures/local-2024-mandates.json'
 import racesFixture from '../lib/fixtures/local-2024-mayor-races.json'
@@ -10,11 +20,14 @@ import { countyCouncilOf, localMandatesOf } from '../lib/mandates'
 import { partyResultsOf } from '../lib/parties'
 import { countyRacesOf } from '../lib/races'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchElectionEvents } = vi.hoisted(() => ({
   fetchLocalMandates: vi.fn(),
   fetchCountyCouncil: vi.fn(),
   fetchCountyMayorRaces: vi.fn(),
   fetchPartyResults: vi.fn(),
+  fetchTurnoutDays: vi.fn(),
+  fetchCountyTurnout: vi.fn(),
+  fetchPlaceTurnout: vi.fn(),
   fetchElectionEvents: vi.fn(),
 }))
 
@@ -49,7 +62,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout }))
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents }))
 
 const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
@@ -58,6 +71,9 @@ const MANDATES = localMandatesOf(localMandatesResponseSchema.parse(fixture.manda
 const CJ_COUNCIL = countyCouncilOf(countyCouncilResponseSchema.parse(fixture.countyCouncilCJ))
 const CJ_RACES = countyRacesOf([countyMayorRacesResponseSchema.parse(racesFixture.CJ)])
 const PARTIES = partyResultsOf(partyResultsResponseSchema.parse(partiesFixture))
+const TURNOUT_DAYS = turnoutDaysOf(turnoutDaysResponseSchema.parse(turnoutFixture.days))
+const COUNTY_TURNOUT = countyTurnoutOf(countyTurnoutResponseSchema.parse(turnoutFixture.counties))
+const CJ_PLACES = countyPlacesOf([placeTurnoutResponseSchema.parse(turnoutFixture.placesCJ)])
 const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined }
 const onSearchChange = vi.fn()
 
@@ -74,6 +90,9 @@ beforeEach(() => {
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
   fetchPartyResults.mockReset()
+  fetchTurnoutDays.mockReset().mockResolvedValue(TURNOUT_DAYS)
+  fetchCountyTurnout.mockReset().mockResolvedValue(COUNTY_TURNOUT)
+  fetchPlaceTurnout.mockReset().mockResolvedValue(CJ_PLACES)
   fetchElectionEvents.mockReset().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false })
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
@@ -347,5 +366,71 @@ describe('the Partide view', () => {
     expect(screen.queryByText('0')).not.toBeInTheDocument()
     fireEvent.click(within(section('timp')).getByRole('button', { name: /Reîncearcă|Încearcă din nou/u }))
     expect(await within(section('timp')).findAllByRole('img')).toHaveLength(2)
+  })
+})
+
+describe('the Prezență view', () => {
+  const section = (key: string) => document.getElementById(`prezenta-${key}`) as HTMLElement
+  const ANNULLED = {
+    items: [{ eventKey: 'ro:presidential:2024', publication: null, occurrences: [{ occurrenceKey: 'ro:presidential:2024:2024-11-24', status: 'annulled' }] }],
+    page: 1,
+    pageSize: 20,
+    total: 1,
+    hasMore: false,
+  }
+
+  it('answers for the country, asks a county only for the localities, and reads no mandates', async () => {
+    renderPage({ tip: 'prezenta' }, null)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Câți au votat, unde și când, în toată țara')
+    expect(screen.getByRole('combobox', { name: 'Județul' })).toHaveDisplayValue('Toată țara')
+    expect(await within(section('localitati')).findByRole('list', { name: 'Alege un județ' })).toBeInTheDocument()
+    expect(fetchPlaceTurnout).not.toHaveBeenCalled()
+    expect(fetchLocalMandates).not.toHaveBeenCalled()
+  })
+
+  // Owner, 29 November 2026: no parliamentary rate; the presidential rate derived and marked; the annulled round hatched.
+  it('shows how many voted every day, a rate only where the data gives one, and the annulled round marked', async () => {
+    fetchElectionEvents.mockResolvedValue(ANNULLED)
+    renderPage({ tip: 'prezenta' }, null)
+    const days = await within(section('timp')).findByRole('img')
+    expect(days).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024, Dec 1, 2024: 9.45 mil., rata nu e în date'))
+    expect(days).toHaveAccessibleName(expect.stringContaining('Europarlamentare 2024, Jun 9, 2024: 9.44 mil., 52.4%'))
+    expect(days).toHaveAccessibleName(expect.stringContaining('Prezidențiale 2025, turul 2, May 18, 2025: 11.64 mil., 64.7%, calculată'))
+    expect(await within(section('timp')).findByText('tur anulat')).toBeInTheDocument()
+    expect(section('timp').querySelector('[data-day="p2024"]')?.className).toContain('repeating-linear-gradient')
+  })
+
+  it('draws abroad as a share of all votes, never a rate, and leaves the local elections out of it', async () => {
+    renderPage({ tip: 'prezenta' }, null)
+    const abroad = section('strainatate')
+    expect(await within(abroad).findByText('Prezidențiale 2025, turul 2')).toBeInTheDocument()
+    expect(within(abroad).getByText('14.1%')).toBeInTheDocument()
+    expect(within(abroad).queryByText('Locale 2024')).not.toBeInTheDocument()
+  })
+
+  it('maps the counties on the five days that serve them, a chosen county ringed', async () => {
+    renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
+    const maps = section('judete')
+    expect(await within(maps).findByRole('list', { name: 'Prezidențiale 2025, turul 2' })).toBeInTheDocument()
+    expect(within(maps).getAllByRole('button', { name: 'Cluj: 69.6%' })[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(within(maps).getAllByRole('list')).toHaveLength(6)
+  })
+
+  it('reads a county’s localities at the Chamber, and draws 2020 beside 2024', async () => {
+    renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
+    const places = section('localitati')
+    expect(await within(places).findByRole('img', { name: /^Camera 2024:/u })).toBeInTheDocument()
+    expect(within(places).getByRole('img', { name: /^Camera 2020:/u })).toBeInTheDocument()
+    expect(fetchPlaceTurnout).toHaveBeenCalledWith('CJ', expect.any(AbortSignal))
+    expect(fetchPlaceTurnout).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a failed read as a failure with a retry, never as zero', async () => {
+    fetchTurnoutDays.mockRejectedValue(new Error('down'))
+    renderPage({ tip: 'prezenta' }, null)
+    await waitFor(() => expect(screen.getAllByText('Nu am putut citi prezența.')).toHaveLength(2))
+    expect(within(section('timp')).getByText('Nu am putut citi prezența.')).toBeInTheDocument()
+    expect(within(section('strainatate')).getByText('Nu am putut citi prezența.')).toBeInTheDocument()
+    expect(screen.queryByText('0 mil.')).not.toBeInTheDocument()
   })
 })

@@ -56248,10 +56248,6 @@ msgstr "Gaps"
 msgid "din 41 și București"
 msgstr "of 41 and Bucharest"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:50
-msgid "Distribuția pe localități, județ cu județ."
-msgstr "The spread by locality, county by county."
-
 #. placeholder {0}: data.missing.map((code) => countyNameRo(code) ?? code).join(', ')
 #: src/features/elections/analytics/lib/mandate-notes.ts:8
 msgid "Fără {0}: nu e încă în date, iar totalurile pe țară nu îl cuprind."
@@ -56297,10 +56293,6 @@ msgstr "Independents are one line, without names; the names on the ballot stay o
 msgid "Județe cu date"
 msgstr "Counties with data"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:49
-msgid "Județele comparate, la fiecare alegere."
-msgstr "The counties compared, at each election."
-
 #: src/features/elections/analytics/components/mandate-view.tsx:96
 msgid "Localele din 2016 nu sunt încă în date."
 msgstr "The 2016 local elections are not in the data yet."
@@ -56328,10 +56320,6 @@ msgstr "By election"
 #: src/features/elections/analytics/lib/analytics-views.ts:39
 msgid "Ponderea unui partid pe județe; pe localități, în interiorul unui județ."
 msgstr "A party’s share by county; by locality, within a county."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:52
-msgid "Prezența după felul localității: municipiu, oraș, comună."
-msgstr "Turnout by type of locality: city, town, commune."
 
 #: src/features/elections/analytics/components/analytics-charts.tsx:102
 msgid "Prima repartizare"
@@ -56405,14 +56393,6 @@ msgstr "Where each party is strong"
 #: src/features/elections/analytics/lib/mandate-notes.ts:9
 msgid "Unele cifre au un defect cunoscut (cuprind contestații anulate); sunt marcate acolo unde apar."
 msgstr "Some figures have a known defect (they include annulled contests); they are marked where they appear."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:51
-msgid "Votul din străinătate, față de cel din țară."
-msgstr "The vote abroad, against the vote at home."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:48
-msgid "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
-msgstr "The ballot days of 2020–2025; the years 1992–2019 appear when they are published."
 
 #. placeholder {0}: format.n(ties)
 #: src/features/elections/analytics/components/curse-view.tsx:133
@@ -56854,3 +56834,203 @@ msgstr "Sources: the official results, published on the platform: {list}."
 #: src/features/elections/analytics/components/partide-charts.tsx:190
 msgid "Una dintre cele două alegeri nu e încă în date."
 msgstr "One of the two elections is not yet in the data."
+
+#. placeholder {0}: format.pct(day.rate)
+#. placeholder {0}: format.pct(last.rate)
+#: src/features/elections/analytics/components/prezenta-charts.tsx:34
+#: src/features/elections/analytics/components/prezenta-view.tsx:43
+msgid "{0}, calculată"
+msgstr "{0}, derived"
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:51
+msgid "2020–2025"
+msgstr "2020–2025"
+
+#. placeholder {0}: format.pct(was)
+#: src/features/elections/analytics/components/prezenta-charts.tsx:221
+msgid "2020: {0}"
+msgstr "2020: {0}"
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:221
+msgid "2020: nu e în date"
+msgstr "2020: not in the data"
+
+#. placeholder {0}: dayLabel(last.key)
+#: src/features/elections/analytics/components/prezenta-view.tsx:42
+msgid "Au votat, {0}"
+msgstr "Voted, {0}"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:48
+msgid "Bara: câți au votat. Lângă ea, rata, unde e în date. Anii 1992–2019 apar când sunt publicați."
+msgstr "The bar: how many voted. Beside it, the rate, where the data has one. The years 1992–2019 appear when they are published."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:48
+msgid "Câți au votat la fiecare zi de vot, în toată țara"
+msgstr "How many voted on each ballot day, across the country"
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:48
+msgid "Câți au votat, la fiecare zi de vot"
+msgstr "How many voted, on each ballot day"
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:238
+msgid "Cea mai mare prezență, 2024"
+msgstr "Highest turnout, 2024"
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:237
+msgid "Cea mai mică prezență, 2024"
+msgstr "Lowest turnout, 2024"
+
+#. placeholder {0}: postal.map((day) => dayLabel(day.key)).join(', ')
+#: src/features/elections/analytics/lib/prezenta-notes.ts:14
+msgid "Cei care au votat cuprind și plicurile votului prin corespondență, cum le marchează sursa: {0}."
+msgstr "Those who voted include postal-vote envelopes, as the source marks them: {0}."
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:49
+msgid "din toate voturile; nu o rată"
+msgstr "of all votes; not a rate"
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:90
+msgid "Felul localităților nu s-a putut încărca."
+msgstr "The types of place could not be loaded."
+
+#: src/features/elections/analytics/lib/turnout.ts:44
+msgid "Locale 2024"
+msgstr "Local 2024"
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:24
+msgid "Locale 2024: alegerea consiliilor locale, ziua de 9 iunie; turul al doilea și votul reluat nu au cifre pe țară."
+msgstr "Local 2024: the local council election, on 9 June; the second round and the repeated vote have no national figures."
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:60
+msgid "Localitățile se citesc județ cu județ, la Cameră: alege un județ pe hartă sau din întrebare."
+msgstr "The localities are read county by county, at the Chamber: pick a county on the map or in the question."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:50
+msgid "Localitățile unui județ, la Cameră"
+msgstr "A county’s localities, at the Chamber"
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:26
+msgid "Localitățile: la Cameră, 2020 și 2024, pe baza Camerei; se compară doar între ele, nu cu ratele altor alegeri."
+msgstr "Localities: at the Chamber, 2020 and 2024, on the Chamber’s base; compared only with each other, not with other elections’ rates."
+
+#. placeholder {0}: differs.map((day) => dayLabel(day.key)).join(', ')
+#: src/features/elections/analytics/lib/prezenta-notes.ts:16
+msgid "Marcate în sursă ca diferite de totalul oficial: {0}."
+msgstr "Marked in the source as differing from the official total: {0}."
+
+#. placeholder {0}: unchecked.map((day) => dayLabel(day.key)).join(', ')
+#: src/features/elections/analytics/lib/prezenta-notes.ts:12
+msgid "Neverificate încă de platformă: {0}."
+msgstr "Not yet verified by the platform: {0}."
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:87
+msgid "Nu am putut citi localitățile."
+msgstr "We could not read the localities."
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:81
+msgid "Nu am putut citi prezența pe județe."
+msgstr "We could not read the turnout by county."
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:77
+msgid "Nu am putut citi prezența."
+msgstr "We could not read the turnout."
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:270
+msgid "nu e în date"
+msgstr "not in the data"
+
+#: src/features/elections/analytics/lib/turnout.ts:42
+msgid "Parlamentare 2020"
+msgstr "Parliamentary 2020"
+
+#: src/features/elections/analytics/lib/turnout.ts:46
+msgid "Parlamentare 2024"
+msgstr "Parliamentary 2024"
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:22
+msgid "Parlamentare: fără rată. Înscrișii de la Cameră sunt o bază mai largă decât la celelalte alegeri (Cluj, 1 decembrie 2024: 652.377, față de 615.924 la turul din 24 noiembrie)."
+msgstr "Parliamentary: no rate. The Chamber’s registered voters are a wider base than at the other elections (Cluj, 1 December 2024: 652,377, against 615,924 at the round of 24 November)."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:49
+msgid "Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile."
+msgstr "The parliamentary elections are missing: their turnout by county is only in the 43 constituencies. Pick a county to see its localities."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:51
+msgid "Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată."
+msgstr "The share of votes cast abroad; the registered voters there give no rate."
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:138
+msgid "Pașii prezenței"
+msgstr "Turnout steps"
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:25
+msgid "Pe județe: doar zilele care le dau într-un singur loc; parlamentarele sunt doar în cele 43 de circumscripții."
+msgstr "By county: only the days that give them in one place; the parliamentary elections are only in the 43 constituencies."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:52
+msgid "Prezența după felul localității, la Cameră"
+msgstr "Turnout by type of place, at the Chamber"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:49
+msgid "Prezența pe județe, la cinci zile de vot"
+msgstr "Turnout by county, on five ballot days"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:84
+msgid "prezidențiale 2024"
+msgstr "presidential 2024"
+
+#: src/features/elections/analytics/lib/turnout.ts:45
+msgid "Prezidențiale 2024, turul 1"
+msgstr "Presidential 2024, round 1"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:84
+msgid "prezidențiale 2025"
+msgstr "presidential 2025"
+
+#: src/features/elections/analytics/lib/turnout.ts:47
+msgid "Prezidențiale 2025, turul 1"
+msgstr "Presidential 2025, round 1"
+
+#: src/features/elections/analytics/lib/turnout.ts:48
+msgid "Prezidențiale 2025, turul 2"
+msgstr "Presidential 2025, round 2"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:50
+msgid "Rata de la Cameră, pe baza Camerei: se compară 2020 cu 2024, nu cu alte alegeri."
+msgstr "The Chamber’s rate, on the Chamber’s base: 2020 is compared with 2024, not with other elections."
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:34
+#: src/features/elections/analytics/components/prezenta-view.tsx:43
+msgid "rata nu e în date"
+msgstr "rate not in the data"
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:21
+msgid "Rata: cea dată de API (europarlamentare, locale) sau, la prezidențiale, cei care au votat împărțiți la înscriși, marcată „calculată\"."
+msgstr "The rate: the one the API gives (European, local) or, for the presidential elections, those who voted divided by the registered, marked “derived”."
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:23
+msgid "Străinătatea: voturile și partea lor din toate voturile, niciodată o rată."
+msgstr "Abroad: the votes and their share of all votes, never a rate."
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:46
+#: src/features/elections/analytics/components/prezenta-charts.tsx:54
+#: src/features/elections/analytics/components/prezenta-charts.tsx:107
+msgid "tur anulat"
+msgstr "annulled round"
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:158
+msgid "Votul din străinătate"
+msgstr "The vote abroad"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:51
+msgid "Votul din străinătate, din toate voturile"
+msgstr "The vote abroad, of all votes"
+
+#. placeholder {0}: dayLabel(abroad.key)
+#: src/features/elections/analytics/components/prezenta-view.tsx:49
+msgid "Voturi din străinătate, {0}"
+msgstr "Votes from abroad, {0}"
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:51
+msgid "Zile de vot în date"
+msgstr "Ballot days in the data"
