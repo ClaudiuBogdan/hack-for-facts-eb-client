@@ -1,6 +1,6 @@
 # Entity page header: freshness line and long titles
 
-**Status:** approved for prototyping by the owner (29 November 2026 UTC). **Owner of the decision:** the product owner.
+**Status:** decided by the owner (29 November 2026 19:30 UTC) and promoted to the live header; the prototypes stay. **Owner of the decision:** the product owner.
 **Route:** `/entities/$cui` (and `/primarie/$cui`), header in
 `src/features/challenges/components/analysis/challenge-entity-analysis-header.tsx`. **Prototype:**
 `/development/entities/entity-header` (`?v=size`, `?v=clamp`, `?v=calm`).
@@ -90,3 +90,24 @@ server nodes (not the console, see I18N-003).
 ## Left to the builder
 
 Exact sizes and breakpoints, the skeleton's look, the medium fixture, and how the clamp toggle reads.
+
+## Decision (29 November 2026 19:30 UTC)
+
+The owner looked at the three versions live (`/development/entities/entity-header`) and picked **B without its cap
+and toggle**: the large title (the hub heroes' type, `text-[2.25rem]` on a phone, `lg:text-5xl`) always shows the whole
+name, and the compact bar shows it on one line, cut short. The closest deep link is
+`/development/entities/entity-header?v=clamp&entity=xlong`, which still has the cap.
+
+- **A · size** — not chosen: the owner preferred one large size to a title that shrinks with the name.
+- **C · calm** — not chosen: the owner preferred the bold title.
+- **B's three-line cap and "show the full name" toggle** — dropped: the whole name is always shown.
+
+Promoted on `feat/entity-header-20261129` together with the shared parts:
+- the latest-report line;
+- the name casing in `formatEntityDisplayName`, reviewed by client-seo-ssr, since it also writes the head, the
+  Markdown and the WebMCP names;
+- the one-line compact bar.
+
+The reports card's period-end dates were fixed and shipped separately (9a35614f6). The prototypes stay until the owner
+says otherwise.
+
