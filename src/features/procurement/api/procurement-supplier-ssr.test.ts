@@ -4,6 +4,7 @@ import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 const profile = vi.hoisted(() => vi.fn())
 const direct = vi.hoisted(() => vi.fn())
 const awarded = vi.hoisted(() => vi.fn())
+const forget = vi.hoisted(() => vi.fn())
 vi.mock('./procurement-supplier-api', () => ({
   SUPPLIER_LARGEST_RECORDS: 5,
   fetchProcurementSupplier: (...args: unknown[]) => profile(...args),
@@ -12,7 +13,7 @@ vi.mock('./procurement-supplier-api', () => ({
 
 vi.mock('./procurement-supplier-award-probe', async (importOriginal) => ({
   AwardProbeBusyError: (await importOriginal<typeof import('./procurement-supplier-award-probe')>()).AwardProbeBusyError,
-  supplierHasAwards: (...args: unknown[]) => awarded(...args),
+  supplierHasAwards: Object.assign((...args: unknown[]) => awarded(...args), { forget: (...args: unknown[]) => forget(...args) }),
 }))
 
 import { readProcurementSupplierForSsr } from './procurement-supplier-ssr'
@@ -26,6 +27,16 @@ describe('readProcurementSupplierForSsr', () => {
     profile.mockReset()
     direct.mockReset()
     awarded.mockReset()
+    forget.mockReset()
+  })
+
+  it('never asks about a code the API answers as withheld, and drops any answer kept for it (PROC-DG0B)', async () => {
+    const withheld = { identity: { cui: '37443961' }, directYears: [], withheld: true }
+    profile.mockResolvedValueOnce(withheld)
+    direct.mockResolvedValueOnce([])
+    await expect(readProcurementSupplierForSsr('37443961', 2025)).resolves.toEqual({ choice: 2025, profile: withheld, direct: [] })
+    expect(awarded).not.toHaveBeenCalled()
+    expect(forget).toHaveBeenCalledWith('37443961')
   })
 
   it('answers 404 when the API refuses the code, in whichever read the refusal comes', async () => {

@@ -240,6 +240,9 @@ describe('fetchSupplierHasAwards', () => {
     expect(graphqlQuery).toHaveBeenCalledTimes(1)
     graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('down', { graphQLErrors: [{ message: 'down', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
     await expect(fetchSupplierHasAwards(CUI)).rejects.toThrow('down')
+    // The server's own statement timeout (PROC-JTCQ, 5 s): a failure, never a no.
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('timed out', { graphQLErrors: [{ message: 'timed out', extensions: { code: 'GATEWAY_TIMEOUT' } }] }))
+    await expect(fetchSupplierHasAwards(CUI)).rejects.toThrow('timed out')
     const aborted = new AbortController()
     aborted.abort()
     graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'refused', extensions: { code: 'INVALID_INPUT' } }] }))

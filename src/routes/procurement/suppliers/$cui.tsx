@@ -68,8 +68,9 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
   // cached for everyone. The document follows the locale and theme cookies.
   headers: ({ loaderData }) =>
     // D6: a render whose publication is unknown is kept nowhere. A firm with no direct purchase whose awards could not
-    // be asked about carries a robots line that may be wrong: served once, read again.
-    !loaderData?.profile || loaderData.profile.partial || !loaderData.direct || !loaderData.disclosure || (!soldDirectly(loaderData.profile) && loaderData.awarded === undefined)
+    // be asked about carries a robots line that may be wrong: served once, read again. A withheld code's page (PROC-DG0B)
+    // is kept nowhere either: the API stores no supplier-scoped answer.
+    !loaderData?.profile || loaderData.profile.partial || loaderData.profile.withheld || !loaderData.direct || !loaderData.disclosure || (!soldDirectly(loaderData.profile) && loaderData.awarded === undefined)
       ? // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
         { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
       : createPublicPageCacheHeaders({
@@ -94,7 +95,10 @@ export const Route = createFileRoute('/procurement/suppliers/$cui')({
     // A CUI with neither a direct purchase since 2019 nor a published contract award (a buyer's, a mistyped one) is not a
     // page for a search engine. A firm with awards alone is indexed as any supplier's page (owner, D5, via root 28 November
     // 2026); the server asks only whether it has any (`awarded`), and a code the API refuses (withheld, a person's) has none.
-    const noRecords = profile ? !soldDirectly(profile) && loaderData?.awarded !== true : false
+    // A code the API answers as withheld (D6, or not shown by its names view: PROC-DG0B) is never indexed, whatever it won.
+    // A server render (it names its `disclosure`) whose profile failed can't tell either: noindex, served once. A client
+    // navigation's loader returns only the choice.
+    const noRecords = profile ? profile.withheld === true || (!soldDirectly(profile) && loaderData?.awarded !== true) : loaderData?.disclosure !== undefined
     const title = buildSupplierDocumentTitle(translator, { cui: params.cui, supplierName: name })
     const description = name
       ? translator._(msg`${name} ca furnizor al statului: ce instituții cumpără de la firmă, ce vinde, unde, cum câștigă și cu cine, din SEAP.`)
