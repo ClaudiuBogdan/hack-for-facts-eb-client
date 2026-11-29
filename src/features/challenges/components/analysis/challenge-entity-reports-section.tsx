@@ -16,6 +16,7 @@ import { getReportDateRange } from '@/lib/period-utils'
 import { toReportTypeValue, type GqlReportType, type ReportPeriodInput } from '@/schemas/reporting'
 import type { ReportNode } from '@/lib/api/entities'
 import type { ChallengeLocale } from '../../types'
+import { reportMonthLabel } from './challenge-entity-latest-report'
 
 type ChallengeEntityReportsSectionProps = {
   readonly locale: ChallengeLocale
@@ -46,9 +47,8 @@ const REPORTS_COPY = {
       `Arată încă ${count} ${count === 1 ? 'raport' : 'rapoarte'}`,
     totalCount: (count: number) =>
       `${count} ${count === 1 ? 'raport' : 'rapoarte'}`,
-    publishedOn: 'Publicat',
-    downloadAriaLabel: (fileType: string, formattedDate: string) =>
-      `Descarcă ${fileType} publicat la ${formattedDate}`,
+    downloadAriaLabel: (fileType: string, month: string) =>
+      `Descarcă ${fileType} pentru ${month}`,
   },
   en: {
     title: 'Financial Reports',
@@ -62,9 +62,8 @@ const REPORTS_COPY = {
       `Show ${count} more ${count === 1 ? 'report' : 'reports'}`,
     totalCount: (count: number) =>
       `${count} ${count === 1 ? 'report' : 'reports'}`,
-    publishedOn: 'Published',
-    downloadAriaLabel: (fileType: string, formattedDate: string) =>
-      `Download ${fileType} published on ${formattedDate}`,
+    downloadAriaLabel: (fileType: string, month: string) =>
+      `Download ${fileType} for ${month}`,
   },
 } as const
 
@@ -91,17 +90,6 @@ function formatReportMonthYear(reportDate: string, locale: ChallengeLocale) {
   }).format(parsedDate)
 
   return formatted.charAt(0).toUpperCase() + formatted.slice(1)
-}
-
-function formatReportDate(reportDate: string, locale: ChallengeLocale) {
-  const parsedDate = parseReportDate(reportDate)
-  if (!parsedDate) return reportDate
-
-  return new Intl.DateTimeFormat(toLocaleTag(locale), {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(parsedDate)
 }
 
 function toTimestamp(reportDate: string) {
@@ -160,7 +148,8 @@ function ChallengeEntityReportsRow({
 }) {
   const copy = REPORTS_COPY[locale]
   const formattedMonthYear = formatReportMonthYear(report.report_date, locale)
-  const formattedDate = formatReportDate(report.report_date, locale)
+  // A report's date is the last day of the month it covers, not the day it was published: say the month only.
+  const month = reportMonthLabel(report.report_date, locale) ?? formattedMonthYear
   const sortedDownloadLinks = sortDownloadLinks(report.download_links)
 
   return (
@@ -168,9 +157,6 @@ function ChallengeEntityReportsRow({
       <div className="min-w-0">
         <p className="text-sm font-semibold tabular-nums text-foreground">
           {formattedMonthYear}
-        </p>
-        <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-          {copy.publishedOn} {formattedDate}
         </p>
       </div>
 
@@ -184,7 +170,7 @@ function ChallengeEntityReportsRow({
               href={link}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={copy.downloadAriaLabel(fileType, formattedDate)}
+              aria-label={copy.downloadAriaLabel(fileType, month)}
               className="inline-flex h-8 touch-manipulation items-center justify-center rounded-full border border-border/60 bg-background px-3 text-xs font-semibold tracking-[0.12em] text-foreground transition-colors hover:border-border hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
             >
               {fileType}
