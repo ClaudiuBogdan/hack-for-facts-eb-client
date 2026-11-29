@@ -4,6 +4,7 @@ import type { NormalizationOptions } from '@/lib/normalization'
 import { normalizeNormalizationOptions } from '@/lib/normalization'
 import { formatNumber, getNormalizationUnit } from '@/lib/utils'
 import type { AnalyticsSeries } from '@/schemas/charts'
+import { isPartialYear as isPartialYearOf } from './partial-year'
 
 type EntityFinancialTrendsTableProps = {
   readonly incomeTrend?: AnalyticsSeries | null
@@ -32,7 +33,8 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
 
   const normalized = normalizeNormalizationOptions(normalizationOptions)
   const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
-  const isPartialYear = (label: string) => /^\d{4}$/u.test(label) && Number(label) >= now.getUTCFullYear()
+  // The chart's own rule (`partial-year.ts`): a year row whose year is not over yet.
+  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
   const periodLabel = (label: string) => (isPartialYear(label) ? t`${label} (parțial)` : label)
   // Whole lei (the chart rounds its labels too); a growth series keeps its two decimals.
   const value = (amount: number | undefined) =>

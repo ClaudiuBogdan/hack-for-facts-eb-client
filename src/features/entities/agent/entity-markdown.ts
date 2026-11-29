@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { resolveEntityExplainerParagraph } from '@/features/challenges/components/analysis/challenge-entity-analysis-explainer-copy'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
+import { isPartialYear as isPartialYearOf } from '@/components/entities/partial-year'
 import type { EntityPageExecutionContext } from '@/features/entities/page-core/types'
 import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo'
 import type { EntityDetailsData } from '@/lib/api/entities'
@@ -210,7 +211,8 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   // With `show_period_growth` the API sends each trend point as the growth on the previous period, in %.
   const growthSeries = details?.incomeTrend?.yAxis?.unit === '%'
   const trendValue = growthSeries ? percent : money
-  const isPartialYear = (label: string) => /^\d{4}$/u.test(label) && Number(label) >= now.getUTCFullYear()
+  // The chart's own rule (`partial-year.ts`), for year rows.
+  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
   const yearLabel = (label: string) => (isPartialYear(label) ? t._(msg`${label} (parțial)`) : label)
   const periodLabel =
     period === 'QUARTER' && quarter ? `${quarter} ${year}` : period === 'MONTH' && month ? `${month}.${year}` : yearLabel(String(year))

@@ -6,6 +6,7 @@ import type { EntityDetailsData } from '@/lib/api/entities'
 import { defaultYearRange } from '@/schemas/chart-defaults'
 import type { EntitySearchResult } from '@/schemas/entity-search'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
+import { isPartialYear as isPartialYearOf } from '@/components/entities/partial-year'
 
 /**
  * The entity page's WebMCP tools (SEO/agent pilot, S4; owner: "a small
@@ -88,7 +89,8 @@ function entityUrl({ siteUrl, cui, search, locale, markdown = false }: { siteUrl
 export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly WebMcpTool[] {
   const { cui, locale, siteUrl } = context
   const now = context.now ?? new Date()
-  const isPartialYear = (label: string) => /^\d{4}$/u.test(label) && Number(label) >= now.getUTCFullYear()
+  // The chart's own rule (`partial-year.ts`), for year rows.
+  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
 
   const summary = () => {
     const snapshot = context.snapshot
