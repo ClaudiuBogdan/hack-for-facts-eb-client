@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        image-sha: 9a35614f6e69b0e467c183a4d460bf553cc97eff
+        image-sha: 61f8be030f82a66f9a58660c2a2290628eb2066c
     spec:
       serviceAccountName: hack-for-facts-eb-client
       automountServiceAccountToken: false
