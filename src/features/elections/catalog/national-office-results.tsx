@@ -56,7 +56,7 @@ export function NationalOfficeResults({ event, day, search, onSearchChange, init
         <p role="status" className="mt-5 text-sm text-muted-foreground"><Trans>Pentru această funcție sunt disponibile aici doar totalurile naționale.</Trans></p>
       ) : null}
       {target && hasCountyOfficeTotals(target.office) ? (
-        <OfficeCountyPicker target={target} county={search.zona} onChange={zona => onSearchChange({ ...search, zona })} />
+        <OfficeCountyPicker target={target} county={target.jurisdiction.placeKey.startsWith('county:') ? target.jurisdiction.placeKey.slice(7) : undefined} national={day.offices.find(item => item.office === target.office)?.hasNationalTotals !== false} onChange={zona => onSearchChange({ ...search, zona })} />
       ) : null}
       {target?.jurisdiction.placeKey === 'county:B' && hasCountyOfficeTotals(target.office) ? (
         <p className="mt-3 text-sm text-muted-foreground"><Trans>În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate.</Trans></p>
@@ -70,8 +70,9 @@ export function NationalOfficeResults({ event, day, search, onSearchChange, init
   )
 }
 
-function OfficeCountyPicker({ target, county, onChange }: {
+function OfficeCountyPicker({ target, county, national, onChange }: {
   readonly target: ElectionResultTarget
+  readonly national: boolean
   readonly county?: string
   readonly onChange: (county: string | undefined) => void
 }) {
@@ -98,7 +99,7 @@ function OfficeCountyPicker({ target, county, onChange }: {
       <label htmlFor="office-total-county" className="mr-3 text-sm font-medium"><Trans>Aria totalurilor</Trans></label>
       <select id="office-total-county" value={county ?? ''} onChange={e => onChange(e.target.value || undefined)}
         className="min-h-11 max-w-full rounded-md border bg-background px-3 text-sm">
-        <option value="">{t`România`}</option>
+        {national ? <option value="">{t`România`}</option> : null}
         {county && !counties.some(place => place.placeKey === 'county:' + county) ? <option value={county}>{county}</option> : null}
         {counties.map(place => <option key={place.placeKey} value={place.placeKey.slice('county:'.length)}>{placeName(i18n, place)}</option>)}
       </select>
