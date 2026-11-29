@@ -113,7 +113,7 @@ export function placeTypeLabel(i18n: I18n, placeType: ElectionPlaceType): string
 /** A place by its name as the API spells it; the country and the diaspora have none, and an unknown code shows its key. */
 export function contestPlaceName(i18n: I18n, contest: ElectionContest): string {
   const minority = contest.office === 'chamber' && contest.jurisdiction.placeType === 'national' &&
-    (contest.eventKey === 'ro:parliamentary:2020' || contest.eventKey === 'ro:parliamentary:2024')
+    ['ro:parliamentary:2012', 'ro:parliamentary:2020', 'ro:parliamentary:2024'].includes(contest.eventKey)
   return minority ? i18n._(msg`Mandate ale minorităților alocate la nivel național`) : placeName(i18n, contest.jurisdiction)
 }
 
