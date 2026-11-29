@@ -56580,5 +56580,5 @@ msgid "În București, aceste rezultate privesc sectoarele. Primarul general și
 msgstr "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
 
 #: src/features/elections/catalog/election-contest-page.tsx
-msgid "Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei."
-msgstr "Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei."
+msgid "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
+msgstr "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."

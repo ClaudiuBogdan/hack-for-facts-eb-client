@@ -360,7 +360,7 @@ function TurnoutFacts({ result, referendum }: { readonly result: ElectionResult;
   } else if (registered?.includesDiaspora === false && voted?.includesDiaspora === true) {
     missingParticipation = <Trans>Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.</Trans>
   } else if (voted?.issues.includes('TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS')) {
-    missingParticipation = <Trans>Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei.</Trans>
+    missingParticipation = <Trans>Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei.</Trans>
   }
   const facts: readonly ElectionsFact[] = [
     { label: <Trans>Înscriși pe liste</Trans>, value: figure('registered'), missing },

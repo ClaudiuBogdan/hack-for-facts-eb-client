@@ -56575,5 +56575,5 @@ msgid "În București, aceste rezultate privesc sectoarele. Primarul general și
 msgstr "In Bucharest these results cover the sectors. The General Mayor and General Council have separate contests."
 
 #: src/features/elections/catalog/election-contest-page.tsx
-msgid "Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei."
-msgstr "The voter count includes people on supplementary lists. The registration count covers only the local permanent roll."
+msgid "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
+msgstr "Attendance includes voters who used lists other than the local permanent roll."

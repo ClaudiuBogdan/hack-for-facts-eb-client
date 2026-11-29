@@ -222,7 +222,7 @@ describe('a contest’s page', () => {
     }) })
     expect(factOf('Înscriși pe liste')).toHaveTextContent('1,374')
     expect(factOf('Au votat')).toHaveTextContent('1,440')
-    expect(factOf('Prezență')).toHaveTextContent('Participanții includ și alegătorii de pe listele suplimentare. Numărul de înscriși cuprinde doar lista permanentă a zonei.')
+    expect(factOf('Prezență')).toHaveTextContent('Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei.')
   })
 
   it('names the measures on each side when the national figures disagree on the diaspora', async () => {
