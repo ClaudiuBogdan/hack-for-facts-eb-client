@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { ExecutionLineItem } from '@/lib/api/entities';
 import { getUserLocale } from './utils';
 import functionalClassificationsRo from '@/assets/functional-classifications-general-ro.json';
@@ -10,45 +9,12 @@ interface BudgetNode {
   children?: BudgetNode[];
 }
 
-let chapterMapInstance: Map<string, string> | null = null;
-let incomeSubchapterMapInstance: Map<string, string> | null = null;
-let chapterMapPromise: Promise<Map<string, string>> | null = null;
-let incomeSubchapterMapPromise: Promise<Map<string, string>> | null = null;
-
 type FunctionalTree = BudgetNode[];
+type ClassificationLocale = 'ro' | 'en';
 
-const userLocale = getUserLocale();
-const CHAPTER_MAP_CACHE_KEY = `functional-chapter-map-cache-${userLocale}-v1`;
-const INCOME_SUBCHAPTER_MAP_CACHE_KEY = `functional-income-subchapter-map-cache-${userLocale}-v1`;
-
-const canUseStorage = typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
-
-const tryLoadMapCache = (key: string): Map<string, string> | null => {
-  if (!canUseStorage) return null;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const obj = JSON.parse(raw) as Record<string, string>;
-    return new Map(Object.entries(obj));
-  } catch {
-    return null;
-  }
-};
-
-const trySaveMapCache = (key: string, map: Map<string, string>): void => {
-  if (!canUseStorage) return;
-  try {
-    const obj = Object.fromEntries(map.entries());
-    window.localStorage.setItem(key, JSON.stringify(obj));
-  } catch {
-    // ignore cache write errors
-  }
-};
-
-const fetchFunctionalTree = async (): Promise<FunctionalTree> => {
-  const data = userLocale === 'ro' ? functionalClassificationsRo : functionalClassificationsEn;
-  return data as FunctionalTree;
-};
+/** The bundled classification for a locale; the module imports both, so reading one is synchronous. */
+const functionalTree = (locale: ClassificationLocale): FunctionalTree =>
+  (locale === 'ro' ? functionalClassificationsRo : functionalClassificationsEn) as FunctionalTree;
 
 /** Trim + normalize odd spaces/BOM. */
 const tidy = (s: string | null | undefined) =>
@@ -107,40 +73,13 @@ const buildChapterMapFromTree = (roots: BudgetNode[]): Map<string, string> => {
   return map;
 };
 
-const ensureChapterMap = async (): Promise<Map<string, string>> => {
-  if (chapterMapInstance) return chapterMapInstance;
-  if (chapterMapPromise) return chapterMapPromise;
-  const cached = tryLoadMapCache(CHAPTER_MAP_CACHE_KEY);
-  if (cached) {
-    chapterMapInstance = cached;
-    return cached;
-  }
-  chapterMapPromise = fetchFunctionalTree().then((tree) => {
-    const map = buildChapterMapFromTree(Array.isArray(tree) ? tree : []);
-    chapterMapInstance = map;
-    trySaveMapCache(CHAPTER_MAP_CACHE_KEY, map);
-    return map;
-  });
-  return chapterMapPromise;
-};
-
-export const getChapterMap = (): Map<string, string> => {
-  if (chapterMapInstance) return chapterMapInstance;
-  const cached = tryLoadMapCache(CHAPTER_MAP_CACHE_KEY);
-  if (cached) {
-    chapterMapInstance = cached;
-    return cached;
-  }
-  // Not yet loaded; return empty map as a safe fallback.
-  return new Map<string, string>();
-};
-
 /** Build a map of income subchapters (NN.MM) to their descriptions. */
 const buildIncomeSubchapterMapFromTree = (roots: BudgetNode[]): Map<string, string> => {
   type Entry = { name: string; depth: number; exact: boolean };
   const best = new Map<string, Entry>();
 
-  const isIncomeRoot = (s: string) => /VENITURI/i.test(tidy(s));
+  // „TOTAL VENITURI” in the Romanian classification, „TOTAL REVENUES” in the English one.
+  const isIncomeRoot = (s: string) => /VENITURI|REVENUES/i.test(tidy(s));
 
   const visit = (node: BudgetNode, depth: number) => {
     const code = node.code ? twoGroupPrefix(node.code) : null;
@@ -167,49 +106,39 @@ const buildIncomeSubchapterMapFromTree = (roots: BudgetNode[]): Map<string, stri
   return map;
 };
 
-const ensureIncomeSubchapterMap = async (): Promise<Map<string, string>> => {
-  if (incomeSubchapterMapInstance) return incomeSubchapterMapInstance;
-  if (incomeSubchapterMapPromise) return incomeSubchapterMapPromise;
-  const cached = tryLoadMapCache(INCOME_SUBCHAPTER_MAP_CACHE_KEY);
-  if (cached) {
-    incomeSubchapterMapInstance = cached;
-    return cached;
+/*
+ * The chapter names, built once per locale. They were an async query over the same bundled JSON, so the server render
+ * (and the first client render) had no names and every chapter read „Neclasificat” (QA SEO-037). Read synchronously, the
+ * server and the client name the same chapters on their first render. The locale is read at render time, as
+ * `getClassificationName` does, so an English page gets English names.
+ */
+const chapterMaps = new Map<ClassificationLocale, Map<string, string>>();
+const incomeSubchapterMaps = new Map<ClassificationLocale, Map<string, string>>();
+
+const classificationLocale = (): ClassificationLocale => (getUserLocale() === 'ro' ? 'ro' : 'en');
+
+export const getChapterMap = (locale: ClassificationLocale = classificationLocale()): Map<string, string> => {
+  let map = chapterMaps.get(locale);
+  if (!map) {
+    map = buildChapterMapFromTree(functionalTree(locale));
+    chapterMaps.set(locale, map);
   }
-  incomeSubchapterMapPromise = fetchFunctionalTree().then((tree) => {
-    const map = buildIncomeSubchapterMapFromTree(Array.isArray(tree) ? tree : []);
-    incomeSubchapterMapInstance = map;
-    trySaveMapCache(INCOME_SUBCHAPTER_MAP_CACHE_KEY, map);
-    return map;
-  });
-  return incomeSubchapterMapPromise;
+  return map;
 };
 
-export const getIncomeSubchapterMap = (): Map<string, string> => {
-  if (incomeSubchapterMapInstance) return incomeSubchapterMapInstance;
-  const cached = tryLoadMapCache(INCOME_SUBCHAPTER_MAP_CACHE_KEY);
-  if (cached) {
-    incomeSubchapterMapInstance = cached;
-    return cached;
+export const getIncomeSubchapterMap = (locale: ClassificationLocale = classificationLocale()): Map<string, string> => {
+  let map = incomeSubchapterMaps.get(locale);
+  if (!map) {
+    map = buildIncomeSubchapterMapFromTree(functionalTree(locale));
+    incomeSubchapterMaps.set(locale, map);
   }
-  // Not yet loaded; return empty map as a safe fallback.
-  return new Map<string, string>();
+  return map;
 };
 
-export const useChapterMap = () => {
-  return useQuery<Map<string, string>>({
-    queryKey: ['functional-chapter-map'],
-    queryFn: ensureChapterMap,
-    staleTime: Infinity,
-  });
-};
+/** The `{ data }` shape the query had, so callers stay as they are; the data is always there. */
+export const useChapterMap = (): { readonly data: Map<string, string> } => ({ data: getChapterMap() });
 
-export const useIncomeSubchapterMap = () => {
-  return useQuery<Map<string, string>>({
-    queryKey: ['functional-income-subchapter-map'],
-    queryFn: ensureIncomeSubchapterMap,
-    staleTime: Infinity,
-  });
-};
+export const useIncomeSubchapterMap = (): { readonly data: Map<string, string> } => ({ data: getIncomeSubchapterMap() });
 
 const aggregateByFunctionalCode = (items: readonly ExecutionLineItem[]): Map<string, number> => {
   const functionalGroups = new Map<string, number>();
