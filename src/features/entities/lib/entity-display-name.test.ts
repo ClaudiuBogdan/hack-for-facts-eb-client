@@ -19,6 +19,9 @@ const CASES: ReadonlyArray<readonly [string, string]> = [
   ['AGENTIA NATIONALA DE ADMINISTRARE FISCALA - ANAF', 'Agentia Nationala de Administrare Fiscala - ANAF'],
   ['LICEUL TEORETIC NR. II', 'Liceul Teoretic Nr. II'],
   ['SCOALA GIMNAZIALA NR. XIV', 'Scoala Gimnaziala Nr. XIV'],
+  // A small word that ends the name, or stands before an initial, is a label or an initial (Codex review).
+  ['SPITALUL JUDETEAN CORP A', 'Spitalul Judetean Corp A'],
+  ['SCOALA GIMNAZIALA A I CUZA', 'Scoala Gimnaziala A I Cuza'],
   // "lui", "cel", "cea" are small words too (client-seo-ssr's review).
   ['COMUNA VALEA LUI MIHAI', 'Comuna Valea lui Mihai'],
   ['UNIVERSITATEA STEFAN CEL MARE DIN SUCEAVA', 'Universitatea Stefan cel Mare din Suceava'],

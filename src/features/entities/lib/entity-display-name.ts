@@ -18,7 +18,7 @@ const ROMAN_NUMERALS = new Set(['ii', 'iii', 'iv', 'vi', 'viii', 'ix', 'xi', 'xi
 // A word: what comes before its first letter or digit (an opening quote or bracket), its core, then what trails it.
 const WORD_PARTS = /^([^\p{L}\p{N}]*)([\p{L}\p{N}.]*)(.*)$/su
 
-function writeWord(part: string, isFirstWord: boolean, tag: string): string {
+function writeWord(part: string, isFirstWord: boolean, isSmallWordPlace: boolean, tag: string): string {
   const match = WORD_PARTS.exec(part)
   if (!match) return part
   const [, lead, core, trail] = match
@@ -26,7 +26,7 @@ function writeWord(part: string, isFirstWord: boolean, tag: string): string {
   if (ACRONYMS.has(core) || ROMAN_NUMERALS.has(core) || (core.includes('.') && DOTTED_ACRONYM.test(core))) {
     return `${lead}${core.toLocaleUpperCase(tag)}${trail}`
   }
-  if (!isFirstWord && SMALL_WORDS.has(core)) return part
+  if (!isFirstWord && isSmallWordPlace && SMALL_WORDS.has(core)) return part
   return `${lead}${core.charAt(0).toLocaleUpperCase(tag)}${core.slice(1)}${trail}`
 }
 
@@ -39,18 +39,24 @@ function writeWord(part: string, isFirstWord: boolean, tag: string): string {
  */
 export function formatEntityDisplayName(value: string, locale: 'ro' | 'en' | undefined): string {
   const tag = locale === 'en' ? 'en-US' : 'ro-RO'
-  let seenWord = false
-  return value
+  const parts = value
     // One code point per letter: a decomposed "S + comma below" would otherwise split the word at the mark.
     .normalize('NFC')
     .trim()
     .toLocaleLowerCase(tag)
     .split(/(\s+|-)/u)
-    .map((part) => {
-      if (part === '' || /^\s+$|^-$/u.test(part)) return part
-      const written = writeWord(part, !seenWord, tag)
-      if (/[\p{L}\p{N}]/u.test(part)) seenWord = true
-      return written
+  const isWord = (part: string) => /[\p{L}\p{N}]/u.test(part)
+  const wordIndexes = parts.flatMap((part, index) => (isWord(part) ? [index] : []))
+  return parts
+    .map((part, index) => {
+      if (!isWord(part)) return part
+      const position = wordIndexes.indexOf(index)
+      const next = parts[wordIndexes[position + 1] ?? -1]
+      // A small word is one only between words: "Corp A" ends with a label. A one-letter one before another single
+      // letter is an initial ("A I Cuza").
+      const isSingleLetter = (text: string) => /^[^\p{L}]*\p{L}[^\p{L}]*$/u.test(text)
+      const isSmallWordPlace = next !== undefined && !(isSingleLetter(part) && isSingleLetter(next))
+      return writeWord(part, position === 0, isSmallWordPlace, tag)
     })
     .join('')
 }
