@@ -127,6 +127,7 @@ export function placeName(i18n: I18n, place: Pick<ElectionPlace, 'name' | 'place
 const KIND_LABEL: Readonly<Record<ElectionOccurrenceKind, MessageDescriptor>> = {
   general: msg`vot general`,
   runoff: msg`balotaj`,
+  mixed: msg`balotaje și voturi repetate`,
   repeat: msg`vot repetat`,
   partial: msg`vot parțial`,
 }

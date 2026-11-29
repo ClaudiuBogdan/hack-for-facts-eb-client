@@ -221,7 +221,7 @@ function ContestsBand({
 
 /** The API's exact total of the day's contests for the filters, never a sum of pages. */
 function contestCount(total: number): string {
-  return plural(total, { one: '# scrutin', few: '# scrutine', other: '# de scrutine' })
+  return plural(total, { one: '# scrutin publicat', few: '# scrutine publicate', other: '# de scrutine publicate' })
 }
 
 /** The event's ballot days as links: choosing one starts its list from the first page, without filters. */
@@ -369,6 +369,7 @@ function ContestRow({ contest }: { readonly contest: ElectionContest }) {
   const { i18n } = useLingui()
   const place = contest.jurisdiction
   const details = [
+    ...(contest.ballotKind ? [ballotDayKindLabel(i18n, contest.ballotKind)] : []),
     officeLabel(i18n, contest.office),
     // A county's own name is the link already.
     place.placeType === 'county' ? null : place.countyName,
@@ -446,7 +447,7 @@ function listNotes(contests: readonly ElectionContest[]): readonly string[] {
       ? t`Unele clasamente nu au un total publicat separat cu care să fie comparate.`
       : null,
     contests.some((contest) => contest.race === null)
-      ? t`„Necalculat": locul nu are voturi în date, sau voturile lui nu numără aceiași votanți ori au un defect cunoscut.`
+      ? t`„Necalculat": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile.`
       : null,
     contests.some((contest) => contest.race !== null && raceMarks(contest.race).length > 0)
       ? t`Un clasament incomplet, provizoriu sau cu semnalări e marcat pe rândul lui; detaliile sunt pe pagina scrutinului.`

@@ -162,7 +162,7 @@ describe('an election’s page', () => {
     const links = within(list).getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual(['CLUJ', 'VICTORIA'])
     expect(links[1]).toHaveAttribute('href', '/alegeri/contest/ro:local:2024:2024-06-09:mayor:uat:100004')
-    expect(screen.getByText('6.416 scrutine')).toBeInTheDocument()
+    expect(screen.getByText('6.416 scrutine publicate')).toBeInTheDocument()
     const [cluj, victoria] = within(list).getAllByRole('listitem')
     expect(cluj).toHaveTextContent('Consiliu județean')
     // No race is no computed ranking, never „no votes": the API withholds it where the votes are not comparable.

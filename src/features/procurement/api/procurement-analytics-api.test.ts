@@ -1,5 +1,7 @@
 // The records list against the answer: the same scope, the same build, one row per counted record.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// The pages and links under test as they are once shown again (PROC-001); hidden, `src/routes/procurement/-legacy-pages-hidden.test.ts` covers them.
+vi.mock('@/features/procurement/lib/legacy-pages', () => ({ LEGACY_RECORD_PAGES_HIDDEN: false }))
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { queryOf } from '../lib/analytics-model'
 import { whileServed } from '../lib/analytics-served.fixture'

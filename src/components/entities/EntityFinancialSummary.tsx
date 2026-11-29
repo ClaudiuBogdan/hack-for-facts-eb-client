@@ -11,6 +11,7 @@ import { t } from '@lingui/core/macro';
 import type { NormalizationOptions } from '@/lib/normalization';
 import { normalizeNormalizationOptions } from '@/lib/normalization';
 import { Badge } from '@/components/ui/badge';
+import { partialPeriodLabel } from './partial-year';
 
 interface EntityFinancialSummaryCardProps {
   title: string;
@@ -26,6 +27,7 @@ interface EntityFinancialSummaryCardProps {
   density?: EntityFinancialSummaryDensity;
   metricKind: EntityFinancialSummaryMetricKind;
   readonly isRefreshing?: boolean;
+  readonly partial?: boolean;
 }
 
 export type EntityFinancialSummaryTrend = {
@@ -163,7 +165,7 @@ function splitCompactCurrencyValue(
   }
 }
 
-export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProps> = ({ title, value, icon: Icon, color, periodLabel, currency, format, isPerCapita = false, trend, trendLabel, density = 'default', metricKind, isRefreshing }) => {
+export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProps> = ({ title, value, icon: Icon, color, periodLabel, currency, format, isPerCapita = false, trend, trendLabel, density = 'default', metricKind, isRefreshing, partial = false }) => {
   const showPendingAmount = isRefreshing && value == null;
   const displayValueCompact = showPendingAmount ? '—' : formatDisplayValue(value, 'compact', format, currency);
   const displayValueStandard = showPendingAmount ? '—' : formatDisplayValue(value, 'standard', format, currency);
@@ -171,7 +173,8 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
   const isCompactDesktop = density === 'compact-desktop';
   const shouldShowPerCapitaSuffix = isPerCapita && Number.isFinite(value);
   const compactDesktopTitle = toCompactDesktopTitle(title);
-  const compactPeriodLabel = periodLabel.replace(/^(\d{4}) YTD$/, '$1');
+  const yearLabel = periodLabel.replace(/^(\d{4}) YTD$/, '$1');
+  const compactPeriodLabel = partial ? partialPeriodLabel(yearLabel) : yearLabel;
   const compactCurrencyValueParts =
     isCompactDesktop && format === 'currency'
       ? splitCompactCurrencyValue(displayValueCompact, currency)
@@ -197,7 +200,8 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
             <CardTitle
               className="text-balance text-center text-sm font-medium leading-snug text-slate-700 dark:text-slate-300"
             >
-              {title} ({periodLabel})
+              {/* A partial year's words carry their own brackets: „Venituri · 2026 (parțial)”, not nested ones. */}
+              {partial ? `${title} · ${compactPeriodLabel}` : `${title} (${periodLabel})`}
             </CardTitle>
             {Icon && (
               <Icon
@@ -251,12 +255,15 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
             isCompactDesktop && 'mt-1.5 self-start min-h-[1.25rem] sm:mt-2.5 sm:min-h-[1.5rem]',
           )}
         >
-          <TrendBadge
-            trend={trend}
-            trendLabel={trendLabel}
-            metricKind={metricKind}
-            className={isCompactDesktop ? 'text-[9px] px-1 py-0 sm:text-xs sm:px-2 sm:py-0.5' : undefined}
-          />
+          {/* A partial year against a whole one is no change (QA SEO-036), so it gets no badge; the slot keeps its height. */}
+          {partial ? null : (
+            <TrendBadge
+              trend={trend}
+              trendLabel={trendLabel}
+              metricKind={metricKind}
+              className={isCompactDesktop ? 'text-[9px] px-1 py-0 sm:text-xs sm:px-2 sm:py-0.5' : undefined}
+            />
+          )}
         </div>
       </CardContent>
     </Card>
@@ -278,10 +285,12 @@ interface EntityFinancialSummaryProps {
   };
   trendLabel?: string;
   density?: EntityFinancialSummaryDensity;
+  /** The period is a year not yet over (`isPartialYear`): its label says so, and no card compares it with the year before. */
+  readonly partial?: boolean;
 }
 
 export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
-  { totalIncome, totalExpenses, budgetBalance, periodLabel, isLoading, isRefreshing, normalizationOptions, trends, trendLabel, density = 'default' }
+  { totalIncome, totalExpenses, budgetBalance, periodLabel, isLoading, isRefreshing, normalizationOptions, trends, trendLabel, density = 'default', partial = false }
 ) => {
   if (isLoading) {
     return <EntityFinancialSummarySkeleton density={density} />;
@@ -293,9 +302,9 @@ export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
 
   return (
     <section className={getEntityFinancialSummaryClassNames(density).section} aria-busy={isRefreshing || undefined}>
-      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} />
-      <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} />
-      <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} />
+      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} />
+      <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} partial={partial} />
+      <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} partial={partial} />
     </section>
   );
 }; 

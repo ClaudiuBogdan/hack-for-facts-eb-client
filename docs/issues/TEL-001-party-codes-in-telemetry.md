@@ -1,6 +1,7 @@
 # TEL-001: Keep party codes out of telemetry
 
-**Status:** reopened (2026-11-25): partly fixed, and the rest is approved and not built yet (see *Reopened*). **Priority:** P2, gate: before
+**Status:** mitigated (2026-11-29): telemetry is off, by the owner's choice, until the approved rest is built (see
+*Reopened* and *Off for the launch*). **Priority:** P2, gate: before
 the public switch. **Related:** PRJ-HX7G (scrapper docs: personal codes in stored share links). First fixed on 2026-11-20 on `dev`. Found
 by the D6 leak reviews (12–14, gpt-6.2-sol xhigh); ruled by root on 19 November 2026. Separate from the direct-acquisitions release so it
 can be reviewed and reverted on its own.
@@ -49,6 +50,15 @@ It is no regression: dev at 8f4fc5c1 is weaker on every one of the 26 inputs. It
 
 Closure: the template function wired into every path above, its property test passing, and deployed to Chronos dev before the public
 switch.
+
+## Off for the launch (29 November 2026)
+
+The owner chose "telemetry off" for today's go-live (question tool, via root) rather than wait for `telemetryAddress`.
+`TELEMETRY_OFF` (`src/lib/telemetry-switch.ts`) keeps PostHog and Sentry from starting whatever the deployment's sealed
+environment says: `isAnalyticsEnabled` and PostHog's init, Sentry's loader and its SDK setup all check it
+(`src/lib/telemetry-switch.test.ts`, with every switch and consent on). The scrubbing tests run with it pinned off, for
+when it is turned back on. Branch `fix/proc-001-hide-legacy-pages-20261129`. Closure is unchanged: `telemetryAddress`
+built and reviewed, then the switch set to false.
 
 ## Summary
 

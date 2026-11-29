@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// The scrubbing under test runs once telemetry is back on (TEL-001); while it is off nothing starts (`telemetry-switch.test.ts`).
+vi.mock('@/lib/telemetry-switch', () => ({ TELEMETRY_OFF: false }))
 
 // The SDK chunk `@/lib/sentry` loads on demand.
 const sdk = vi.hoisted(() => ({

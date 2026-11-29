@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { useSentryConsent } from "@/hooks/useSentryConsent";
 import { openSentryBugReport, withSentry } from "@/lib/sentry";
+import { TELEMETRY_OFF } from "@/lib/telemetry-switch";
 
 export function useSendBugReport() {
   const hasConsent = useSentryConsent();
@@ -18,6 +19,12 @@ export function useSendBugReport() {
         },
         duration: 6000,
       });
+      return;
+    }
+
+    // TEL-001: telemetry off: nothing can be sent, so nothing is said to be.
+    if (TELEMETRY_OFF) {
+      toast.error(t`Could not send error report.`);
       return;
     }
 

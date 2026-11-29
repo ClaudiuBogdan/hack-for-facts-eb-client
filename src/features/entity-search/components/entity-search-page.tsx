@@ -1,4 +1,5 @@
 import { isSearchInputError } from '../api/search-input-error'
+import { HIDDEN_DOC_TYPES } from '../api/graphql/entity-search-mappers'
 import { isSearchWithheld } from '../api/search-withheld-error'
 import {
   incompleteReasonOf,
@@ -52,8 +53,9 @@ function normalizeTypes(types: readonly string[] | undefined): readonly string[]
     return EMPTY_TYPES
   }
 
+  // PROC-001: a hidden kind (a bookmarked filter) is no filter: no chip, no request.
   const normalizedTypes = [
-    ...new Set(types.map((type) => type.trim()).filter(Boolean)),
+    ...new Set(types.map((type) => type.trim()).filter((type) => Boolean(type) && !HIDDEN_DOC_TYPES.has(type))),
   ]
 
   return normalizedTypes.length > 0 ? normalizedTypes : EMPTY_TYPES

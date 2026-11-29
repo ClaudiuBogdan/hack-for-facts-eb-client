@@ -1,6 +1,7 @@
 import {
   createStartHandler,
   defaultStreamHandler,
+  getRequestUrl,
   getResponseStatus,
 } from '@tanstack/react-start/server'
 import type { Register } from '@tanstack/react-router'
@@ -12,12 +13,14 @@ import {
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
+import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
 installRequestScopedI18n()
 installServerCatalogs()
 
 /**
- * The default TanStack Start server entry, plus three things:
+ * The default TanStack Start server entry, plus four things:
  * - each request gets its own Lingui state (`lib/i18n-request-scope.ts`), so
  *   concurrent renders keep their own language and catalogs;
  * - a status a loader set with `setResponseStatus` reaches the HTML response.
@@ -26,9 +29,15 @@ installServerCatalogs()
  *   (its headers do get merged). See `src/lib/ssr/response-status.ts`;
  * - a render that names a direct-purchase supplier goes out `no-store`, so no
  *   cache keeps the name (root ruling 2026-11-22 under API 22a47bb2). See
- *   `src/lib/ssr/da-name-scope.ts`.
+ *   `src/lib/ssr/da-name-scope.ts`;
+ * - agents: a page asked for in markdown (`Accept: text/markdown`, or a `.md`
+ *   address) answers with its route's markdown where the route has one, and any
+ *   other `Accept` an agent sends gets HTML instead of the router's 500
+ *   (`src/server/agent/`). Every page states the site's AI policy
+ *   (`Content-Signal`) and points to `/llms.txt`; a page with markdown names it
+ *   and varies on `Accept`.
  */
-const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
+const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   const { router } = ctx
   const status = resolveSsrResponseStatus({
     routerStatus: router.stores.statusCode.get(),
@@ -38,11 +47,57 @@ const startFetch: RequestHandler<Register> = createStartHandler((ctx) => {
     router.stores.statusCode.set(status)
   }
 
+  // Only a GET or HEAD this entry marked itself (`routeAgentRequest` drops a client's own marker on those).
+  const isRead = ctx.request.method === 'GET' || ctx.request.method === 'HEAD'
+  const markdownRequest = isRead ? readMarkdownRequest(ctx.request) : null
+  if (markdownRequest) {
+    const markdown = await respondWithMarkdown({
+      router,
+      request: ctx.request,
+      responseHeaders: ctx.responseHeaders,
+      status,
+      kind: markdownRequest,
+      // The origin the head uses (h3 honours x-forwarded-proto), so markdown links never say http:// where the head says https://.
+      siteUrl: getRequestUrl().origin,
+    })
+    if (markdown) return markdown
+  }
+
+  ctx.responseHeaders.set('content-signal', CONTENT_SIGNAL)
+  ctx.responseHeaders.append('link', DESCRIBEDBY_LINK)
+  if (hasMarkdownRenderer(router)) {
+    const url = new URL(ctx.request.url)
+    const search = new URLSearchParams(url.searchParams).toString()
+    ctx.responseHeaders.append('vary', 'Accept')
+    ctx.responseHeaders.append('link', `<${url.pathname}.md${search ? `?${search}` : ''}>; rel="alternate"; type="text/markdown"`)
+  }
+
   return defaultStreamHandler(ctx)
 })
 
-const fetch: RequestHandler<Register> = (
+const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
-) => runWithRequestI18n(() => withDaNameScope(() => startFetch(...args)))
+) => {
+  const [request, ...rest] = args
+  const routed = routeAgentRequest(request)
+  const response = await runWithRequestI18n(() => withDaNameScope(() => startFetch(routed, ...rest)))
+  return readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response
+}
+
+/**
+ * A `.md` address the router redirects (`/entities/RO4267117.md` → the digits)
+ * keeps asking for markdown: the router saw the address without its suffix, so
+ * its `Location` gets the `.md` back.
+ */
+function keepMarkdownSuffix(response: Response): Response {
+  const location = response.headers.get('location')
+  if (response.status < 300 || response.status >= 400 || !location) return response
+  const url = new URL(location, 'http://placeholder.invalid')
+  if (url.pathname.endsWith('.md')) return response
+  url.pathname = `${url.pathname}.md`
+  const headers = new Headers(response.headers)
+  headers.set('location', location.startsWith('/') ? `${url.pathname}${url.search}${url.hash}` : url.toString())
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+}
 
 export default { fetch }

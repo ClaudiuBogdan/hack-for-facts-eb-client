@@ -1,4 +1,5 @@
 import { useRef, type ReactElement } from 'react'
+import { TELEMETRY_OFF } from '@/lib/telemetry-switch'
 import { Link, useLocation } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -78,7 +79,8 @@ const LINK_CLASS =
 export function AppFooter(): ReactElement {
   const { i18n } = useLingui()
   const location = useLocation()
-  const showSentryFeedback = useSentryConsent()
+  // TEL-001: with telemetry off there is no feedback form to open.
+  const showSentryFeedback = useSentryConsent() && !TELEMETRY_OFF
   const footerRef = useRef<HTMLElement>(null)
   useFooterScene(footerRef)
 

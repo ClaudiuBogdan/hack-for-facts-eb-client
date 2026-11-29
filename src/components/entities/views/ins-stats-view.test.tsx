@@ -36,6 +36,15 @@ vi.mock('@tanstack/react-router', async () => {
   }
 })
 
+// jsdom has no layout, so the chart is drawn by a stand-in: the "application" its SVG is, with the name it is given.
+vi.mock('@/components/charts/safe-responsive-container', () => ({
+  SafeResponsiveContainer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}))
+vi.mock('recharts', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ComposedChart: (props: { 'aria-label'?: string }) => <div role="application" aria-label={props['aria-label']} />,
+}))
+
 describe('InsStatsView', () => {
   const entity = {
     is_uat: true,
@@ -694,6 +703,15 @@ describe('InsStatsView', () => {
       expect(screen.getByText('Series selector')).toBeInTheDocument()
       expect(screen.getByText('Sex')).toBeInTheDocument()
     })
+    // The chart is named by the card's heading and the series it draws (QA SEO-042).
+    const heading = (screen.getByRole('heading', { level: 3, name: /Populatia dupa domiciliu/i }).textContent ?? '').trim()
+    const criteria = (screen.getByText('Active series criteria:').parentElement?.textContent ?? '')
+      .replace('Active series criteria:', '')
+      .split('•')
+      .map((part) => part.trim())
+      .filter(Boolean)
+    expect(criteria.length).toBeGreaterThan(0)
+    expect(screen.getByRole('application')).toHaveAttribute('aria-label', [heading, ...criteria].join(' · '))
   })
 
   it('keeps chart populated by switching to a compatible tuple when unit selection changes', async () => {

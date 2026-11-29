@@ -1,5 +1,5 @@
 import { isRedesignOnlyApiDeployment } from '@/lib/api/api-mode'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import {
   ChallengeEntityAnalysisLoadingShell,
 } from '@/features/challenges/components/analysis/challenge-entity-analysis-loading-shell'
@@ -17,6 +17,7 @@ import {
   type EntityPageLoaderPayload,
 } from '@/features/entities/page-core'
 import { resolveEntityPageRouteHeadContract } from '@/features/entities/page-core/seo/entity-page-route-policy'
+import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
 import { buildEntityRouteHead } from '@/features/entities/seo/entity-share-seo'
 import {
   applyPrimarieEntityCanonicalSearchPatch,
@@ -26,6 +27,7 @@ import {
 } from '@/features/entities/page-core/route-adapters/primarie-entity-route-adapter'
 import type { EntityDetailsData } from '@/lib/api/entities'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { droppedSearchKeys } from '@/lib/route-contract'
 
 type PrimarieRouteAdapterResult = ReturnType<typeof resolvePrimarieEntityRouteAdapter>
 
@@ -105,7 +107,10 @@ export const Route = createFileRoute('/primarie/$cui/')({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     }),
-  beforeLoad: ({ params, search }) => {
+  beforeLoad: ({ params, search, location }) => {
+    // A key the schema dropped as unreadable (`?year=1990`) leaves the address too: the browser reads the address
+    // after hydration, and must render what the server did.
+    const dropsKeys = droppedSearchKeys(ChallengeEntityAnalysisRouteSearchSchema, location?.search, search).length > 0
     const primarieRoute = resolvePrimarieEntityRouteAdapter({
       cui: params.cui,
       search: search as ChallengeEntityAnalysisRouteSearch | undefined,
@@ -115,7 +120,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       primarieRoute.canonicalSearchPatch,
     )
 
-    if (!hasPrimarieEntityCanonicalSearchPatch(redirectSearchPatch)) {
+    if (!dropsKeys && !hasPrimarieEntityCanonicalSearchPatch(redirectSearchPatch)) {
       return
     }
 
@@ -129,31 +134,54 @@ export const Route = createFileRoute('/primarie/$cui/')({
       replace: true,
     })
   },
-  head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown> } }) => {
+  head: ({ params, match }: { params: { cui: string }; match: { loaderData?: Record<string, unknown>; search?: Record<string, unknown>; context?: { locale?: string } } }) => {
     const loaderPayload = resolvePrimarieHeadLoaderPayload(
       match.loaderData as PrimarieLoaderData | undefined,
     )
 
-    return buildEntityRouteHead(resolveEntityPageRouteHeadContract({
-      routeId: 'primarie',
-      cui: params.cui,
-      seoSnapshot: loaderPayload?.entitySeoSnapshot,
-      requestOrigin: loaderPayload?.requestSiteUrl,
-      localeSearchContext: {
-        lang: (match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.lang,
-      },
-    }))
+    // Never indexed (its route policy): the variant question does not arise.
+    return buildEntityRouteHead({
+      contract: resolveEntityPageRouteHeadContract({
+        routeId: 'primarie',
+        cui: params.cui,
+        seoSnapshot: loaderPayload?.entitySeoSnapshot,
+        requestOrigin: loaderPayload?.requestSiteUrl,
+        localeSearchContext: {
+          lang: (match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.lang,
+        },
+      }),
+      locale: match.context?.locale,
+      isStateVariant: false,
+    })
   },
   loader: async ({ context, params, location }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown } }) => {
     const queryClient = context.queryClient
     // Started now, alongside the reads; awaited where they are needed. The
     // INS view returns before that, so a failed download there is not reported.
+    // No CUI at all is a 404 before any read (the entity page's rule).
+    const canonicalCui = canonicalEntityCui(params.cui)
+    if (canonicalCui === null) {
+      throw notFound()
+    }
+    // "RO4267117" or "0004267117" is the same city hall: one address, as on /entities.
+    if (canonicalCui !== params.cui) {
+      throw redirect({
+        to: '/primarie/$cui',
+        params: { cui: canonicalCui },
+        search: location.search as never,
+        replace: true,
+        statusCode: 301,
+      })
+    }
     const loaderModules = loadLoaderModules()
     loaderModules.catch(() => undefined)
     const requestSiteUrl = await readEntityPageRequestOrigin()
+    // The validated search, not `location.search` (the address as parsed): a key the schema dropped
+    // (`?year=1990`) must not reach the reads.
+    const validated = ChallengeEntityAnalysisRouteSearchSchema.safeParse(location.search)
     const primarieRoute = resolvePrimarieEntityRouteAdapter({
       cui: params.cui,
-      search: location.search as ChallengeEntityAnalysisRouteSearch | undefined,
+      search: validated.success ? validated.data : undefined,
     })
     const { normalizedSearch, initialSettings, executionContext, exactQueryInputs } =
       primarieRoute
@@ -168,7 +196,11 @@ export const Route = createFileRoute('/primarie/$cui/')({
     )
     if (isRedesignOnlyApiDeployment() && normalizedSearch.view === 'ins') {
       const { entityIdentityQueryOptions } = await import('@/lib/queries/entity-identity')
-      await queryClient.ensureQueryData(entityIdentityQueryOptions(params.cui, normalizedSearch.year))
+      const identity = await queryClient.ensureQueryData(entityIdentityQueryOptions(params.cui, normalizedSearch.year))
+      // The API answered that there is no such entity (or echoed a CUI with no identity): a 404, as on /entities.
+      if (identity === null || (identity.name === params.cui && identity.uat === null)) {
+        throw notFound()
+      }
       return { entityPageBootstrap: initialEntityPageBootstrap, initialSettings } satisfies PrimarieLoaderData
     }
     const reportPeriod = exactQueryInputs.entityDetails.reportPeriod
@@ -181,6 +213,10 @@ export const Route = createFileRoute('/primarie/$cui/')({
         queryPlan: initialEntityPageBootstrap.queryPlan,
       }),
     })
+    // `null` is the API's "no such entity"; a failed read throws instead (the error page).
+    if (bootstrapResult.entityDetails === null) {
+      throw notFound()
+    }
     const entityPageBootstrap = createEntityPageBootstrapPayload(
       primarieRoute,
       bootstrapResult.payload,

@@ -40,7 +40,7 @@ export type ElectionFamily = (typeof ELECTION_FAMILIES)[number]
 export const ELECTION_ROUNDS = ['r1', 'r2', 'r3', 'unknown'] as const
 export type ElectionRound = (typeof ELECTION_ROUNDS)[number]
 
-export const ELECTION_OCCURRENCE_KINDS = ['general', 'runoff', 'repeat', 'partial'] as const
+export const ELECTION_OCCURRENCE_KINDS = ['general', 'runoff', 'repeat', 'partial', 'mixed'] as const
 export type ElectionOccurrenceKind = (typeof ELECTION_OCCURRENCE_KINDS)[number]
 
 /** Held, or annulled: an annulled contest may have no figures; one annulled after its count keeps them. */
@@ -74,7 +74,7 @@ const countSchema = z.string().regex(/^\d+$/u)
 const isoDateSchema = z.string().regex(ISO_DATE)
 const issuesSchema = z.array(z.string())
 
-const officeCountSchema = z.object({ office: z.string(), contests: z.number().int().nonnegative() })
+const officeCountSchema = z.object({ office: z.string(), contests: z.number().int().nonnegative(), hasNationalTotals: z.boolean().nullish() })
 
 /** One ballot day of an event: the date is its identity, the round and kind are attributes. */
 const occurrenceSchema = z.object({
@@ -148,6 +148,7 @@ export const electionContestSchema = z.object({
   status: z.enum(ELECTION_STATUSES),
   replacedBy: z.string().nullable(),
   ballotQuestion: z.string().nullish(),
+  ballotKind: z.enum(['general','runoff','repeat','partial']).nullish(),
   /**
    * Null without votes at the jurisdiction (mandates only, or annulled without
    * figures), and also where its vote tallies do not count the same voters or

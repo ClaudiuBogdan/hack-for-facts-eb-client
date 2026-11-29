@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+// The scrubbing under test runs once telemetry is back on (TEL-001); while it is off nothing starts (`telemetry-switch.test.ts`).
+vi.mock('@/lib/telemetry-switch', () => ({ TELEMETRY_OFF: false }))
 
 /**
  * TEL-001 (root, 19 November 2026): no session replay anywhere. rrweb records

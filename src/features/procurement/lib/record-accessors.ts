@@ -4,6 +4,7 @@
  * date, number, parties or money. Consumed by the record card, the detail
  * page and the CSV export (previously three divergent switch copies).
  */
+import { LEGACY_RECORD_PAGES_HIDDEN } from './legacy-pages'
 import type {
   MoneyFields,
   Party,
@@ -173,6 +174,8 @@ export type RecordDetailLink = {
 export function recordDetailLink(
   record: ProcurementRecordSummary,
 ): RecordDetailLink | null {
+  // PROC-001: procedures, contracts and a contract's modifications have no page while theirs are hidden (`legacy-pages.ts`).
+  if (LEGACY_RECORD_PAGES_HIDDEN && record.grain !== 'direct_acquisition') return null
   switch (record.grain) {
     case 'procedure':
       return { to: '/procurement/procedures/$id', params: { id: record.id } }

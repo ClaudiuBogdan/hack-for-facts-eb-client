@@ -46,9 +46,11 @@ export function PageNotice({ id, contentClassName = 'mx-auto max-w-5xl px-6' }: 
     <section aria-labelledby={titleId} className="border-b border-primary/15 bg-primary/5 py-6 md:py-7 print:hidden">
       <div className={contentClassName}>
         <div className="max-w-2xl">
-          <h2 id={titleId} className="text-lg font-semibold text-balance">
+          {/* Labels its region, but is no heading: a site-wide status note, not the page's
+              content, so the page's outline starts at its own <h1> (SEO pilot, SEO-019). */}
+          <p id={titleId} className="text-lg font-semibold text-balance">
             <Trans>Lucrăm încă la această pagină</Trans>
-          </h2>
+          </p>
           <div className="mt-2 space-y-2 text-base text-pretty text-foreground/90">
             <p>
               <Trans>Verificăm datele, așa că unele cifre se pot schimba până terminăm.</Trans>

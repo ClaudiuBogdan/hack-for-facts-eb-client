@@ -39,6 +39,7 @@ import { Route as LangLearningRouteRouteImport } from './routes/$lang/learning/r
 import { Route as AchizitiiIndexRouteImport } from './routes/achizitii/index'
 import { Route as AchizitiiCautareRouteImport } from './routes/achizitii/cautare'
 import { Route as AchizitiiMetodologieRouteImport } from './routes/achizitii/metodologie'
+import { Route as AiEntitiesParametersDotjsonRouteImport } from './routes/ai/entities-parameters[.]json'
 import { Route as AlegeriIndexRouteImport } from './routes/alegeri/index'
 import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electionKey'
 import { Route as AlegeriAnalizeRouteImport } from './routes/alegeri/analize'
@@ -368,6 +369,12 @@ const AchizitiiMetodologieRoute = AchizitiiMetodologieRouteImport.update({
 } as any).lazy(() =>
   import('./routes/achizitii/metodologie.lazy').then((d) => d.Route),
 )
+const AiEntitiesParametersDotjsonRoute =
+  AiEntitiesParametersDotjsonRouteImport.update({
+    id: '/ai/entities-parameters.json',
+    path: '/ai/entities-parameters.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AlegeriIndexRoute = AlegeriIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -1602,6 +1609,7 @@ export interface FileRoutesByFullPath {
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -1790,6 +1798,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsLazyRoute
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -1986,6 +1995,7 @@ export interface FileRoutesById {
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -2188,6 +2198,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2376,6 +2387,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2571,6 +2583,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2770,6 +2783,7 @@ export interface RootRouteChildren {
   AlertsAlertIdRouteRoute: typeof AlertsAlertIdRouteRouteWithChildren
   ChartsChartIdRouteRoute: typeof ChartsChartIdRouteRouteWithChildren
   PrimarieCuiRouteRoute: typeof PrimarieCuiRouteRouteWithChildren
+  AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
   AlertsNewRoute: typeof AlertsNewRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
   ChartsNewRoute: typeof ChartsNewRoute
@@ -3061,6 +3075,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/achizitii/metodologie'
       preLoaderRoute: typeof AchizitiiMetodologieRouteImport
       parentRoute: typeof AchizitiiRouteRoute
+    }
+    '/ai/entities-parameters.json': {
+      id: '/ai/entities-parameters.json'
+      path: '/ai/entities-parameters.json'
+      fullPath: '/ai/entities-parameters.json'
+      preLoaderRoute: typeof AiEntitiesParametersDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/alegeri/': {
       id: '/alegeri/'
@@ -4721,6 +4742,7 @@ const rootRouteChildren: RootRouteChildren = {
   AlertsAlertIdRouteRoute: AlertsAlertIdRouteRouteWithChildren,
   ChartsChartIdRouteRoute: ChartsChartIdRouteRouteWithChildren,
   PrimarieCuiRouteRoute: PrimarieCuiRouteRouteWithChildren,
+  AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
   AlertsNewRoute: AlertsNewRoute,
   CertificatesIdRoute: CertificatesIdRoute,
   ChartsNewRoute: ChartsNewRoute,

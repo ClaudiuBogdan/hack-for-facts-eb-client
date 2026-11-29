@@ -33,6 +33,8 @@ type ChallengeEntitySubordinatesSectionProps = {
   readonly description?: string
   readonly emptyStateKind?: 'children' | 'spending'
   readonly variant?: ChallengeEntitySubordinatesSectionVariant
+  /** Who the institutions report through: a city hall (a UAT) or any other entity (a ministry, a hospital…). */
+  readonly subject?: 'city-hall' | 'entity'
 }
 
 const SUBORDINATES_COPY = {
@@ -45,6 +47,11 @@ const SUBORDINATES_COPY = {
       'Nu am putut încărca instituțiile subordonate pentru această perioadă.',
     emptyChildren:
       'Nu există instituții subordonate conectate acestei primării în datele disponibile.',
+    // The same two lines for an entity that is not a city hall (QA SEO-025: a hospital and a ministry were called a city hall).
+    entityDescription:
+      'Am ordonat instituțiile după cheltuielile raportate prin această entitate, ca ordonator principal de credite, pentru anul selectat.',
+    entityEmptyChildren:
+      'Nu există instituții subordonate conectate acestei entități în datele disponibile.',
     emptySpending:
       'Nu am găsit cheltuieli raportate pentru instituțiile subordonate în perioada selectată.',
     showAll: 'Vezi toate instituțiile',
@@ -71,6 +78,10 @@ const SUBORDINATES_COPY = {
     error: 'We could not load subordinate institutions for this period.',
     emptyChildren:
       'No subordinate institutions are connected to this city hall in the available data.',
+    entityDescription:
+      'Institutions are ranked by the spending they reported through this entity, acting as the main budget creditor, for the selected year.',
+    entityEmptyChildren:
+      'No subordinate institutions are connected to this entity in the available data.',
     emptySpending:
       'We did not find reported spending for subordinate institutions in the selected period.',
     showAll: 'View all institutions',
@@ -180,8 +191,13 @@ export function ChallengeEntitySubordinatesSection({
   description,
   emptyStateKind = 'spending',
   variant = 'subordinates',
+  subject = 'city-hall',
 }: ChallengeEntitySubordinatesSectionProps) {
-  const copy = SUBORDINATES_COPY[locale]
+  const baseCopy = SUBORDINATES_COPY[locale]
+  const copy =
+    subject === 'entity'
+      ? { ...baseCopy, description: baseCopy.entityDescription, emptyChildren: baseCopy.entityEmptyChildren }
+      : baseCopy
   const isParentMainCreditorVariant = variant === 'parent-main-creditors'
   const summaryCountLabel =
     totalResultsCount > 0 && items.length > 0

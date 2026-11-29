@@ -14,9 +14,13 @@ import {
   type FetchHandler,
 } from './crawl-guard'
 
-/** sha256 of `public/robots.txt` as served before this change (origin/dev 51f921f1). */
+/**
+ * sha256 of `public/robots.txt`, pinned so a change is always deliberate. Last
+ * changed 2026-11-28 (SEO pilot): the owner's AI policy as a Content-Signal line
+ * (search yes, AI answers yes, training no); the bot rules are as before.
+ */
 const PUBLIC_ROBOTS_SHA256 =
-  '9528fc1d43529f751d66e7bea96c38d8dbd9ea3cecd75bcae8cff98ee528d99a'
+  'ce484d32850bae17e01f25418adfb463bd50e1199d8fe3749608adfc4d267488'
 
 const OFF = crawlGuardOf({})
 const NOINDEX_ONLY = crawlGuardOf({ ROBOTS_DISALLOW_ALL: 'true' })

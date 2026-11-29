@@ -227,7 +227,7 @@ vi.mock(
 
 vi.mock('@/components/entities/EntityFinancialSummary', () => ({
   EntityFinancialSummary: (props: any) => (
-    <div data-testid="financial-summary" aria-busy={props.isRefreshing || undefined}>
+    <div data-testid="financial-summary" data-partial={String(Boolean(props.partial))} aria-busy={props.isRefreshing || undefined}>
       {props.periodLabel}:{props.trendLabel ?? 'YoY'}:{props.totalIncome}:{props.totalExpenses}:{props.budgetBalance}:{props.normalizationOptions?.currency ?? 'no-currency'}:{String(props.normalizationOptions?.inflation_adjusted ?? 'no-inflation')}
     </div>
   ),
@@ -2823,6 +2823,42 @@ describe('ChallengeEntityAnalysisPage', () => {
         }),
       ])
     })
+  })
+
+  it('tells the KPI cards when the year is not over yet (QA SEO-036)', () => {
+    const view = renderAnalysisPage({ state: { selectedYear: new Date().getUTCFullYear() } })
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'true')
+    view.unmount()
+
+    renderAnalysisPage({ state: { selectedYear: new Date().getUTCFullYear() - 1 } })
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'false')
+  })
+
+  it('keeps a whole year whole while the year not yet over loads (QA SEO-036)', () => {
+    const year = new Date().getUTCFullYear()
+    const props = {
+      entityCui: entityDetails.cui,
+      pageVariant: 'entities' as const,
+      languageQuery: 'en' as const,
+      state: { ...DEFAULT_PAGE_STATE, selectedYear: year - 1 },
+      onStateChange: vi.fn(),
+    }
+    const view = render(<ChallengeEntityAnalysisPage {...props} />)
+    const lastYear = screen.getByTestId('financial-summary').textContent
+    const nextState = { ...DEFAULT_PAGE_STATE, selectedYear: year }
+    const pending = { isLoading: false, isFetching: true, isError: false, refetch: vi.fn() }
+
+    // Last year's figures stay on screen while this year's load: they are a whole year, so no mark.
+    useEntityDetailsMock.mockReturnValue({ ...pending, isPlaceholderData: true, data: entityDetails })
+    view.rerender(<ChallengeEntityAnalysisPage {...props} state={nextState} />)
+    expect(screen.getByTestId('financial-summary').textContent).toBe(lastYear)
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'false')
+
+    useEntityDetailsMock.mockReturnValue({ ...pending, isFetching: false, data: entityDetails })
+    view.rerender(<ChallengeEntityAnalysisPage {...props} state={nextState} />)
+    expect(screen.getByTestId('financial-summary')).not.toHaveAttribute('aria-busy')
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'true')
   })
 
   it('applies the report toggle to entity totals, trends, and line items', async () => {

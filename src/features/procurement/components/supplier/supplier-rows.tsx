@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { LEGACY_RECORD_PAGES_HIDDEN } from '../../lib/legacy-pages'
 import { t } from '@lingui/core/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
@@ -169,7 +170,10 @@ export function RecordList({
         )
         return (
           <li key={`${record.grain}:${record.id}`}>
-            {record.grain === 'contract' ? (
+            {record.grain === 'contract' && LEGACY_RECORD_PAGES_HIDDEN ? (
+              // PROC-001: a contract's page is hidden for now (`legacy-pages.ts`); its row stays, unlinked.
+              <div className={cn(ROW, 'py-3')}>{body}</div>
+            ) : record.grain === 'contract' ? (
               <Link to="/procurement/contracts/$id" params={{ id: record.id }} className={cn(ROW, ROW_LINK, 'py-3')}>
                 {body}
               </Link>
