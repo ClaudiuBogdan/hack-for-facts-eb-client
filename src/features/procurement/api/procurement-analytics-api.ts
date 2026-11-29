@@ -1,4 +1,5 @@
 import { assertServedUnder, daSupplierReads, disclosureVersion } from './procurement-da-release-status'
+import { LEGACY_RECORD_PAGES_HIDDEN } from '../lib/legacy-pages'
 import { withoutLeadingZeros } from '../lib/fiscal-code'
 import { z } from 'zod'
 import { GRAPHQL_INVALID_INPUT_CODE, GraphQLRequestError, graphqlQuery } from '@/lib/graphql/graphql-client'
@@ -435,7 +436,8 @@ export async function readCpvMatches(term: string, signal?: AbortSignal): Promis
 
 export interface RecordRow {
   readonly id: string
-  readonly href: string
+  /** The record's page; null while contract pages are hidden (PROC-001, `legacy-pages.ts`). */
+  readonly href: string | null
   /** The record's title, or its display title (a contract's, from the production database); null when neither is published. */
   readonly title: string | null
   readonly authority: { readonly cui: string | null; readonly name: string | null }
@@ -528,7 +530,7 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
       const shown = direct ? daSupplierShown({ displayKind: item.supplier.displayKind, name: item.supplier.name, code: item.supplier.cui }) : null
       return {
       id: item.id,
-      href: direct ? `/procurement/direct-acquisitions/${item.id}` : `/procurement/contracts/${item.id}`,
+      href: direct ? `/procurement/direct-acquisitions/${item.id}` : LEGACY_RECORD_PAGES_HIDDEN ? null : `/procurement/contracts/${item.id}`,
       title: textOf(item.title) ?? textOf(item.displayTitle?.text) ?? textOf(item.cpvLabel) ?? null,
       authority: { cui: item.authority.cui, name: item.authority.displayName ?? item.authority.name },
       supplier: !direct

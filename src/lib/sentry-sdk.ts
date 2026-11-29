@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/react";
+import { TELEMETRY_OFF } from "@/lib/telemetry-switch";
 import { env } from "@/config/env";
 import { hasAnalyticsConsent, hasSentryConsent } from "@/lib/consent";
 import {
@@ -184,7 +185,8 @@ export function cleanupSentry(): void {
  * Call before rendering React.
  */
 export function initSentry(router: unknown): void {
-  const sentryEnabled = Boolean(env.VITE_SENTRY_ENABLED) && Boolean(env.VITE_SENTRY_DSN);
+  // TEL-001: telemetry off until telemetryAddress ships (owner, 29 November 2026).
+  const sentryEnabled = !TELEMETRY_OFF && Boolean(env.VITE_SENTRY_ENABLED) && Boolean(env.VITE_SENTRY_DSN);
   if (!sentryEnabled || !isBrowser) return;
 
   // If already initialized, just re-enable and stop.

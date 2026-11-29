@@ -18,10 +18,7 @@ import type {
   ProcurementSearchPage,
   SupplierRecordsPage,
 } from '@/schemas/procurement'
-import {
-  withProcurementSearchDefaults,
-  type ProcurementSearchState,
-} from '@/schemas/procurement-search'
+import type { ProcurementSearchState } from '@/schemas/procurement-search'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { createServerMemo } from '@/lib/ssr/server-memo'
 import {
@@ -419,9 +416,6 @@ export async function fetchSupplierDirectAnalyticsLive(cui: string, signal?: Abo
   return mapGrainAnalytics(aggregates, divisions, 'direct_acquisition', partyNames)
 }
 
-/** Recent contracts for an authority (first page) — used on institution pages. */
-const AUTHORITY_RECENT_PAGE_SIZE = 10
-
 /** Optional slice scope — the institution page's year/CPV quick filters. */
 /**
  * Quick-filter scope shared by the buyer and supplier profiles: a calendar
@@ -435,11 +429,6 @@ export type ProcurementSliceScope = {
 
 export type ProcurementAuthoritySliceScope = ProcurementSliceScope
 
-/** 'YYYY-MM' → the month's last day as 'YYYY-MM-DD' (search dates are inclusive). */
-function monthToEndDate(month: string): string {
-  const [year, mm] = month.split('-').map(Number)
-  return new Date(Date.UTC(year, mm, 0)).toISOString().slice(0, 10)
-}
 
 export async function fetchAuthorityProcurementSliceLive(
   cui: string,
@@ -447,7 +436,9 @@ export async function fetchAuthorityProcurementSliceLive(
   signal?: AbortSignal,
 ): Promise<AuthorityProcurementSlice> {
   const authorityCui = cui.trim()
-  const [aggregates, divisions, recentPage, authorityName] = await Promise.all([
+  // PROC-001: no recent-records list: its search is legacy procurement, which the API retired, and in this
+  // Promise.all its refusal failed the whole slice; the v3 figures, rankings and chart stand on their own.
+  const [aggregates, divisions, authorityName] = await Promise.all([
     loadAggregates(buildScopeFilter({ authorityCui, ...scope }), {
       includeAuthorities: false,
       // A dimension the scope already pins is not a breakdown — the server
@@ -460,18 +451,6 @@ export async function fetchAuthorityProcurementSliceLive(
       rankBy: 'value',
     }),
     loadCpvDivisions(),
-    fetchProcurementSearchLive(
-      withProcurementSearchDefaults({
-        grain: 'contracts',
-        authority_cui: authorityCui,
-        ...(scope.monthFrom ? { dateFrom: `${scope.monthFrom}-01` } : {}),
-        ...(scope.monthTo ? { dateTo: monthToEndDate(scope.monthTo) } : {}),
-        ...(scope.cpvDivision ? { cpv_division: scope.cpvDivision } : {}),
-        sort: 'date_desc',
-        page: 1,
-        pageSize: AUTHORITY_RECENT_PAGE_SIZE,
-      }),
-    ),
     resolvePartyName(authorityCui, 'authority'),
   ])
   // A read cancelled meanwhile (a purge, D6) asks nothing more: the names lookup would carry codes from the first round.
@@ -484,7 +463,7 @@ export async function fetchAuthorityProcurementSliceLive(
     authorityCui,
     aggregates,
     divisions,
-    recentRecords: recentPage.records,
+    recentRecords: [],
     partyNames,
   })
 }
