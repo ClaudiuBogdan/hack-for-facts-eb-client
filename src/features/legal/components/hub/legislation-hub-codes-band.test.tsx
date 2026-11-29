@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/react-query'
 import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
 import userEvent from '@testing-library/user-event'
 
@@ -71,9 +72,18 @@ describe('the hub codes band', () => {
   it('dates each text instead of calling it current (owner, 29 November 2026)', async () => {
     render(<CodesBand />, { queryClient: createTestQueryClient() })
     await screen.findByText(/din 16/)
-    // The test runtime formats dates in English; the words around the date are the point.
-    expect(list().textContent).toMatch(/Codul fiscalLegea nr\. 227\/2015Text din \S/)
-    expect(screen.queryByText(/la zi,/)).not.toBeInTheDocument()
+    // The test runtime formats dates in English: the fiscal code's form of 8 May 2026.
+    expect(list().textContent).toContain('Codul fiscalLegea nr. 227/2015Text din May 8, 2026')
+    expect(screen.getByText(/din 16/).closest('p')?.textContent).toMatch(/^Legătura duce la text pentru 10 din 16, fiecare cu data formei lui\./)
+    expect(document.body.textContent).not.toMatch(/la zi[,;]/)
+  })
+
+  it('says the count for a single linked act too', async () => {
+    textsMock.mockReset()
+    textsMock.mockResolvedValue(new Map([...SERVED].map(([id, served]) => [id, id === '66150' ? served : { canonicalDocumentId: null, newerNotAvailable: 0, versionDate: null }])))
+    render(<CodesBand />, { queryClient: createTestQueryClient() })
+    await screen.findByText(/din 16/)
+    expect(screen.getByText(/din 16/).closest('p')?.textContent).toMatch(/^Legătura duce la text pentru 1 din 16, fiecare cu data formei lui\./)
   })
 
   it('links nothing before the read answers', () => {
@@ -127,6 +137,29 @@ describe('the hub codes band', () => {
     await queryClient.refetchQueries({ queryKey: ['legal', 'landing', 'codes'] }).catch(() => {})
     await screen.findByText('Această parte nu s-a încărcat.')
     expect(within(list()).queryAllByRole('link')).toHaveLength(0)
+    expect(screen.queryByText(/din 16/)).not.toBeInTheDocument()
+  })
+
+  it('drops the links and the count while a failed refetch waits to retry (Codex, round 2)', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, retryDelay: 60_000, gcTime: 0, staleTime: 0 } } })
+    render(<CodesBand />, { queryClient })
+    await screen.findByText(/din 16/)
+    expect(within(list()).getAllByRole('link')).toHaveLength(2)
+    textsMock.mockRejectedValue(new Error('503'))
+    void queryClient.refetchQueries({ queryKey: ['legal', 'landing', 'codes'] }).catch(() => {})
+    await waitFor(() => expect(within(list()).queryAllByRole('link')).toHaveLength(0))
+    expect(screen.queryByText(/din 16/)).not.toBeInTheDocument()
+    queryClient.cancelQueries()
+  })
+
+  it('keeps the known rows and silences the absent one (Codex, round 2)', async () => {
+    textsMock.mockReset()
+    textsMock.mockResolvedValue(new Map([['66150', SERVED.get('66150') ?? null], ['33629', null]]))
+    render(<CodesBand />, { queryClient: createTestQueryClient() })
+    await screen.findByText('Constituția, codurile și legile pe care le caută cei mai mulți.')
+    expect(within(list()).getByText('Codul fiscal').closest('a')).toHaveAttribute('href', '/legislation/acts/66150')
+    const civil = within(list()).getByText('Codul civil').closest('li')
+    expect(civil?.textContent).toBe('Codul civilLegea nr. 287/2009')
     expect(screen.queryByText(/din 16/)).not.toBeInTheDocument()
   })
 

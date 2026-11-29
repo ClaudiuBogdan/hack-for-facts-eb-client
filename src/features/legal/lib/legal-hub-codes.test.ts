@@ -35,6 +35,10 @@ describe('codeTextState', () => {
     expect(codeTextState({ canonicalDocumentId: null, newerNotAvailable: 0, versionDate: null })).toEqual({ kind: 'missing' })
   })
 
+  it('is missing when a dated form has no document id (Codex, round 2)', () => {
+    expect(codeTextState({ canonicalDocumentId: null, newerNotAvailable: 0, versionDate: '2026-05-08' })).toEqual({ kind: 'missing' })
+  })
+
   it('never dates a text without its day', () => {
     expect(codeTextState({ canonicalDocumentId: 'f1', newerNotAvailable: 0, versionDate: null })).toEqual({ kind: 'missing' })
   })

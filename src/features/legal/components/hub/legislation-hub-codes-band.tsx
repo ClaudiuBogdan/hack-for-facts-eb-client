@@ -31,24 +31,21 @@ export function CodesBand() {
     queryFn: ({ signal }) => fetchHubCodesTexts(signal),
     staleTime: 10 * 60 * 1000,
   })
-  // A failed read, even a later refetch over an earlier answer, links nothing and counts nothing (Codex, round 1).
-  const served = texts.isError ? undefined : texts.data
+  // A failed read, even a later refetch over an earlier answer and while it waits to retry, links nothing and counts
+  // nothing (Codex, rounds 1 and 2). An ordinary refetch keeps the rows, so they do not flicker.
+  const served = texts.isError || texts.failureCount > 0 ? undefined : texts.data
   const stateOf = (code: HubCode): CodeTextState | null => (served ? codeTextState(served.get(code.actId)) : null)
   const shown = open ? HUB_CODES : HUB_CODES.slice(0, HUB_CODES_SHOWN_FIRST)
   const total = HUB_CODES.length
   const dated = served ? datedCount(HUB_CODES.map((code) => codeTextState(served.get(code.actId)))) : null
 
+  // The count is of the links, the one thing the band asserts: a code with only an older readable form (the 2009
+  // Criminal Code) is not counted, as it is not linked (Codex, round 2). One sentence for any count, so no agreement.
   let lede
-  if (dated === 1) {
+  if (dated !== null) {
     lede = (
       <Trans>
-        <Figure>1</Figure> din {total} are text aici, cu data formei lui.
-      </Trans>
-    )
-  } else if (dated !== null) {
-    lede = (
-      <Trans>
-        <Figure>{dated}</Figure> din {total} au text aici, fiecare cu data formei lui.
+        Legătura duce la text pentru <Figure>{dated}</Figure> din {total}, fiecare cu data formei lui.
       </Trans>
     )
   } else if (texts.isPending) {
