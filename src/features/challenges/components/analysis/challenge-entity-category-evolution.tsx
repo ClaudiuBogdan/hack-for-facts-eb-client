@@ -20,7 +20,7 @@ import type { ExecutionLineItem } from '@/lib/api/entities'
 import type { NormalizationOptions } from '@/lib/normalization'
 import { Link } from '@tanstack/react-router'
 import { ExternalLink } from 'lucide-react'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
 import type { Chart } from '@/schemas/charts'
 import type { ExecutionGqlReportType, ReportPeriodInput, ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
 import { toReportTypeValue } from '@/schemas/reporting'
@@ -198,6 +198,9 @@ export function ChallengeEntityCategoryEvolution({
   const isIncomeMode = accountCategory === 'vn'
   const showsIncomeEconomicMessage = isIncomeMode && primary === 'ec'
   const title = getEvolutionTitle(locale, accountCategory)
+  // The chart's name is the card's title and subtitle („Evoluția Cheltuielilor · Top 5 categorii …”): QA SEO-039.
+  const titleId = useId()
+  const subtitleId = useId()
   const subtitle = showsIncomeEconomicMessage
     ? copy.noEconomicCode
     : getEvolutionSubtitle(locale, accountCategory, primary)
@@ -431,7 +434,7 @@ export function ChallengeEntityCategoryEvolution({
         <CardHeader>
           <div className="space-y-1">
             <div className="flex items-start justify-between gap-3">
-              <CardTitle className="min-w-0 text-xl font-black tracking-tight">
+              <CardTitle id={titleId} className="min-w-0 text-xl font-black tracking-tight">
                 {title}
               </CardTitle>
               {chartLink && !retained && !showsIncomeEconomicMessage ? (
@@ -453,7 +456,7 @@ export function ChallengeEntityCategoryEvolution({
                 </Button>
               ) : null}
             </div>
-            <p className="text-sm font-medium text-muted-foreground">
+            <p id={subtitleId} className="text-sm font-medium text-muted-foreground">
               {subtitle}{shownPeriodLabel && !showsIncomeEconomicMessage ? ` · ${shownPeriodLabel}` : ''}
             </p>
           </div>
@@ -499,6 +502,7 @@ export function ChallengeEntityCategoryEvolution({
                 unitMap={shownUnitMap}
                 height={360}
                 isPreview
+                ariaLabelledBy={`${titleId} ${subtitleId}`}
                 xAxisMarker={retained?.marker ?? xAxisMarker}
                 onXAxisClick={shownFrequency === periodType ? handleXAxisClick : undefined}
                 onXAxisHover={onPrefetchPeriod ? handleXAxisHover : undefined}

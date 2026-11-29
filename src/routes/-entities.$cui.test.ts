@@ -46,6 +46,8 @@ const readClientInflationAdjustedPreferenceMock = vi.fn(() => null)
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
   redirect: (options: unknown) => Object.assign(new Error('Redirect'), { options }),
+  notFound: () => Object.assign(new Error('NotFound'), { isNotFound: true }),
+  isNotFound: (error: unknown) => (error as { isNotFound?: boolean } | null)?.isNotFound === true,
 }))
 
 vi.mock('@tanstack/react-start', () => ({
@@ -60,6 +62,7 @@ vi.mock('@tanstack/react-start/server', () => ({
 vi.mock('@/components/entities/validation', () => ({
   entitySearchSchema: {
     parse: (value: unknown) => value,
+    schema: () => ({ shape: { lang: {}, year: {}, view: {}, report_type: {} } }),
   },
 }))
 
@@ -271,20 +274,40 @@ describe('entities route', () => {
       params: { cui: '4305857' },
       match: {
         search: { lang: 'en' },
+        context: { locale: 'en' },
         loaderData,
       },
     })
 
     expect(buildEntityRouteHeadMock).toHaveBeenCalledWith({
-      cui: '4305857',
-      routePolicy: expect.objectContaining({
-        routeId: 'entities',
-        canonicalPathname: '/entities/4305857',
-      }),
-      seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
-      requestOrigin: 'https://transparenta.eu',
-      localeSearchContext: { lang: 'en' },
+      contract: {
+        cui: '4305857',
+        routePolicy: expect.objectContaining({
+          routeId: 'entities',
+          canonicalPathname: '/entities/4305857',
+        }),
+        seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
+        requestOrigin: 'https://transparenta.eu',
+        localeSearchContext: { lang: 'en' },
+      },
+      locale: 'en',
+      showsBudget: true,
+      // `lang` alone is the page itself, not a view-state variant (D1).
+      isStateVariant: false,
     })
+
+    route.head({
+      params: { cui: '4305857' },
+      match: { search: { lang: 'en', year: 2023 }, context: { locale: 'en' }, loaderData },
+    })
+    expect(buildEntityRouteHeadMock).toHaveBeenLastCalledWith(expect.objectContaining({ isStateVariant: true }))
+  })
+
+  it('adds no head of its own to a not-found match, as the server renders it', async () => {
+    const route = await importRoute()
+
+    expect(route.head({ params: { cui: '999999991' }, match: { search: {}, context: { locale: 'ro' }, loaderData: undefined } })).toEqual({})
+    expect(buildEntityRouteHeadMock).not.toHaveBeenCalled()
   })
 
   it('returns the shared bootstrap payload without old map warmups', async () => {
@@ -763,6 +786,75 @@ describe('entities route', () => {
       route.headers({ loaderData })
       expect(createPublicPageCacheHeadersMock).toHaveBeenCalled()
       expect(createNoStoreHeadersMock).not.toHaveBeenCalled()
+    })
+
+    it('answers 404 when the API says there is no such entity', async () => {
+      const route = await importRoute()
+
+      await expect(
+        route.loader(
+          createRequest({
+            ensureQueryData: vi.fn().mockResolvedValue(null),
+            getQueryData: vi.fn().mockReturnValue(null),
+            getQueryState: () => undefined,
+          }),
+        ),
+      ).rejects.toMatchObject({ isNotFound: true })
+      expect(setResponseStatusMock).not.toHaveBeenCalled()
+    })
+
+    it('never turns a failed read into a 404: it stays an error', async () => {
+      vi.stubEnv('DEV', false)
+      const route = await importRoute()
+
+      const outcome = route.loader(
+        createRequest({
+          ensureQueryData: vi.fn().mockRejectedValue(new Error('API down')),
+          getQueryData: vi.fn().mockReturnValue(undefined),
+          getQueryState: () => undefined,
+        }),
+      )
+
+      await expect(outcome).rejects.toThrow('API down')
+      await expect(outcome).rejects.not.toMatchObject({ isNotFound: true })
+    })
+
+    it('answers 404 on the native INS view for the API null', async () => {
+      deployment.native = true
+      const route = await importRoute()
+      const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), getQueryData: vi.fn(), getQueryState: () => undefined }
+
+      await expect(
+        route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: { view: 'ins' } } }),
+      ).rejects.toMatchObject({ isNotFound: true })
+    })
+
+    it('gives each entity one address: no CUI is a 404 before any read, other spellings move to the digits', async () => {
+      const route = await importRoute()
+      const search = { year: 2023 }
+
+      expect(() => route.beforeLoad({ params: { cui: 'abc' }, search, location: { search, hash: '' } })).toThrow(expect.objectContaining({ isNotFound: true }))
+      expect(() => route.beforeLoad({ params: { cui: '1<b>' }, search, location: { search, hash: '' } })).toThrow(expect.objectContaining({ isNotFound: true }))
+      expect(() => route.beforeLoad({ params: { cui: 'RO04267117' }, search, location: { search, hash: '' } })).toThrow(expect.objectContaining({
+        options: expect.objectContaining({ params: { cui: '4267117' }, search, statusCode: 301 }),
+      }))
+      expect(() => route.beforeLoad({ params: { cui: '4267117' }, search, location: { search, hash: '' } })).not.toThrow()
+    })
+
+    it('names the native INS view from the entity identity, and answers 404 for an echoed CUI', async () => {
+      deployment.native = true
+      const route = await importRoute()
+      const loaderFor = (identity: Record<string, unknown>, cui: string) =>
+        route.loader({
+          context: { queryClient: { ensureQueryData: vi.fn().mockResolvedValue(identity), getQueryData: vi.fn(), getQueryState: () => undefined } },
+          params: { cui },
+          location: { search: { view: 'ins' } },
+        })
+
+      const named = await loaderFor({ cui: '4305857', name: 'MUNICIPIUL CLUJ-NAPOCA', uat: { county_name: 'CLUJ' } }, '4305857')
+      expect(named.entityPageBootstrap.loaderPayload.entitySeoSnapshot).toMatchObject({ name: 'MUNICIPIUL CLUJ-NAPOCA', countyName: 'CLUJ' })
+
+      await expect(loaderFor({ cui: '999999991', name: '999999991', uat: null }, '999999991')).rejects.toMatchObject({ isNotFound: true })
     })
 
     it('opts an errored match (no loader data) out of caching', async () => {

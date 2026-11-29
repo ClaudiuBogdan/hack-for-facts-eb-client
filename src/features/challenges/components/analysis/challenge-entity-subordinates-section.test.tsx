@@ -75,6 +75,24 @@ describe('ChallengeEntitySubordinatesSection', () => {
     ).toBeInTheDocument()
   })
 
+  it('says "entity", not "city hall", for a ministry or a hospital', () => {
+    render(
+      <ChallengeEntitySubordinatesSection
+        locale="ro"
+        subject="entity"
+        items={sampleItems}
+        totalResultsCount={2}
+        isLoading={false}
+        isError={false}
+        onRetry={vi.fn()}
+        normalizationOptions={normalizationOptions}
+      />,
+    )
+
+    expect(screen.getByText(/raportate prin această entitate/)).toBeInTheDocument()
+    expect(screen.queryByText(/primări/)).toBeNull()
+  })
+
   it('renders the title in English', () => {
     render(
       <ChallengeEntitySubordinatesSection

@@ -3244,7 +3244,8 @@ msgstr "{label} — shared records by value"
 #~ msgid "{label} · posibil neactualizat"
 #~ msgstr "{label} · may be out of date"
 
-#: src/components/entities/EntityFinancialTrends.tsx:107
+#: src/components/entities/partial-year.ts:17
+#: src/features/entities/agent/entity-markdown.ts:95
 msgid "{label} (parțial)"
 msgstr "{label} (partial)"
 
@@ -55872,6 +55873,99 @@ msgstr "All have a published value."
 msgid "Valoarea e publicată pentru {0} din {awards}."
 msgstr "A value is published for {0} of {awards}."
 
+#: src/features/entities/seo/entity-share-seo.ts:193
+msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
+msgstr "Budget execution of the public entity with CUI {cui}, from official data."
+
+#: src/features/entities/seo/entity-share-seo.ts:200
+msgid "Buget {year}"
+msgstr "Budget {year}"
+
+#: src/features/entities/seo/entity-share-seo.ts:205
+msgid "{subject}: fără date de execuție bugetară pentru {year}."
+msgstr "{subject}: no budget execution data for {year}."
+
+#: src/features/entities/seo/entity-share-seo.ts:211
+msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
+msgstr "{subject}: budget execution in {year}, with revenue of {income}, spending of {expenses} and a balance of {balance}."
+
+#: src/features/entities/seo/entity-share-seo.ts:214
+msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
+msgstr "{subject}: budget execution in {year}, revenue, spending and how they changed, from official data."
+
+#: src/features/entities/seo/entity-share-seo.ts:271
+msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+msgstr "{name}'s budget in {year}: revenue, spending and balance"
+
+#: src/features/entities/agent/entity-markdown.ts:195
+msgid "Alte forme ale paginii"
+msgstr "Other forms of this page"
+
+#: src/features/entities/agent/entity-markdown.ts:200
+msgid "Alți ani"
+msgstr "Other years"
+
+#: src/features/entities/agent/entity-markdown.ts:84
+msgid "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
+msgstr "This entity's data could not be read just now. Try again in a few seconds."
+
+#: src/features/entities/agent/entity-markdown.ts:163
+msgid "Evoluție {first}–{last}"
+msgstr "Evolution {first}–{last}"
+
+#: src/features/entities/agent/entity-markdown.ts:128
+msgid "Execuția bugetară {periodLabel}"
+msgstr "Budget execution {periodLabel}"
+
+#: src/features/entities/agent/entity-markdown.ts:188
+msgid "Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor."
+msgstr "Budget execution reports filed by public entities, published by the Ministry of Finance."
+
+#: src/features/entities/agent/entity-markdown.ts:145
+msgid "Față de anul anterior"
+msgstr "Change on the previous year"
+
+#: src/features/entities/agent/entity-markdown.ts:203
+msgid "Ghidul site-ului pentru agenți"
+msgstr "The site's guide for agents"
+
+#: src/features/entities/agent/entity-markdown.ts:133
+msgid "Nu există date de execuție bugetară pentru această perioadă."
+msgstr "There is no budget execution data for this period."
+
+#: src/features/entities/agent/entity-markdown.ts:197
+msgid "Pagina (HTML)"
+msgstr "The page (HTML)"
+
+#: src/features/entities/agent/entity-markdown.ts:202
+msgid "Parametrii adresei"
+msgstr "URL parameters"
+
+#: src/features/entities/agent/entity-markdown.ts:190
+#: src/features/entities/agent/entity-markdown.ts:190
+msgid "Populația, INS"
+msgstr "Population, INS"
+
+#: src/features/entities/agent/entity-markdown.ts:100
+msgid "Sume în {currency} pe locuitor, la prețuri constante."
+msgstr "Amounts in {currency} per inhabitant, at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:101
+msgid "Sume în {currency} pe locuitor, la prețuri curente."
+msgstr "Amounts in {currency} per inhabitant, at current prices."
+
+#: src/features/entities/agent/entity-markdown.ts:103
+msgid "Sume în {currency}, la prețuri constante."
+msgstr "Amounts in {currency}, at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:104
+msgid "Sume în {currency}, la prețuri curente."
+msgstr "Amounts in {currency}, at current prices."
+
+#: src/features/entities/agent/entity-markdown.ts:119
+msgid "Venituri − cheltuieli"
+msgstr "Revenue − spending"
+
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "The national list of contract awards is coming soon."
@@ -56390,6 +56484,50 @@ msgstr "One square = one mandate"
 msgid "Unde e puternic fiecare partid"
 msgstr "Where each party is strong"
 
+#: src/features/entities/agent/entity-markdown.ts:139
+msgid "valoare din {sourceYear}"
+msgstr "value from {sourceYear}"
+
+#: src/features/entities/agent/entity-markdown.ts:210
+msgid "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
+msgstr "The evolution values are the growth on the previous period, in %."
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:41
+msgid "Vezi datele graficului"
+msgstr "See the chart's data"
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:43
+msgid "Valori în {unit}."
+msgstr "Values in {unit}."
+
+#: src/features/entities/agent/entity-markdown.ts:331
+msgid "Capitol"
+msgstr "Chapter"
+
+#: src/features/entities/agent/entity-markdown.ts:323
+msgid "Cheltuieli pe capitole funcționale"
+msgstr "Spending by functional chapter"
+
+#: src/features/entities/agent/entity-markdown.ts:325
+msgid "Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată."
+msgstr "The spending by chapter could not be read just now; the page shows it."
+
+#: src/features/entities/agent/entity-markdown.ts:339
+msgid "Instituții subordonate"
+msgstr "Subordinate institutions"
+
+#: src/features/entities/agent/entity-markdown.ts:341
+msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
+msgstr "The subordinate institutions could not be read just now; the page shows them."
+
+#: src/features/entities/agent/entity-markdown.ts:330
+msgid "Primele {shown} din {total} capitole, după sumă."
+msgstr "The top {shown} of {total} chapters, by amount."
+
+#: src/features/entities/agent/entity-markdown.ts:346
+msgid "Primele {shown} din {total} instituții, după cheltuielile raportate."
+msgstr "The top {shown} of {total} institutions, by reported spending."
+
 #. placeholder {0}: format.n(ties)
 #: src/features/elections/analytics/components/curse-view.tsx:133
 msgid "{0} la egalitate."
@@ -56604,6 +56742,10 @@ msgstr "The figures are final but not yet verified by the platform; the most vot
 #: src/features/elections/analytics/lib/curse-notes.ts:12
 msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
 msgstr "Only the 9 June 2024 ballot day: the 2 mayoral races of 23 June and the one of 7 July are not included."
+
+#: src/features/entities/agent/entity-markdown.ts:374
+msgid "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."
+msgstr "The top {shown} institutions, by reported spending; the page has the full list."
 
 #. placeholder {0}: format.n(seats)
 #. placeholder {0}: format.signed(seats - wasSeats)
@@ -57012,6 +57154,24 @@ msgstr "The national report omits three local council seats. The national figure
 
 msgid "ponderea voturilor"
 msgstr "share of votes"
+
+msgid "balotaje și voturi repetate"
+msgstr "runoffs and repeat ballots"
+
+msgid "Tipul votului"
+msgstr "Ballot type"
+
+msgid "Sursa nu stabilește lista completă a concurenților. Afișăm voturile raportate, fără clasament."
+msgstr "The source does not establish the full ballot roster. Reported votes are shown without a ranking."
+
+msgid "Mandatele reprezintă alocarea finală pentru întreaga ediție, cu toate zilele de vot."
+msgstr "These seats are the final allocation for the entire election, across all ballot dates."
+
+msgid "{total, plural, one {# scrutin publicat} few {# scrutine publicate} other {# de scrutine publicate}}"
+msgstr "{total, plural, one {# published contest} other {# published contests}}"
+
+msgid "„Necalculat\": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile."
+msgstr "“Not calculated”: votes or the full ballot roster are unavailable, or the figures are not comparable."
 
 #. placeholder {0}: format.pct(day.rate)
 #. placeholder {0}: format.pct(last.rate)

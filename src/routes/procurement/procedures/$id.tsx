@@ -8,6 +8,7 @@ import type { ProcurementProcedureInitialData } from '@/features/procurement/com
 import type { ProcedureSheet } from '@/features/procurement/lib/procedure-model'
 import { procurementProcedureKeys } from '@/features/procurement/lib/procedure-keys'
 import { buildProcedureDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
+import { LEGACY_RECORD_PAGES_HIDDEN } from '@/features/procurement/lib/legacy-pages'
 
 /**
  * One procedure: a call for competition and the award notice that closes it.
@@ -20,6 +21,8 @@ import { buildProcedureDocumentTitle } from '@/features/procurement/lib/procurem
 export const Route = createFileRoute('/procurement/procedures/$id')({
   ssr: true,
   loader: async ({ context, params }): Promise<ProcurementProcedureInitialData> => {
+    // PROC-001: hidden while its reads are legacy only (`legacy-pages.ts`): a 404, reading nothing, on the server and in the browser.
+    if (LEGACY_RECORD_PAGES_HIDDEN) throw notFound()
     // A procedure's id is a number: anything else (a pasted notice number, „CAN1145385") is no page, not a read that fails.
     if (!/^\d+$/u.test(params.id)) throw notFound()
     if (!shouldBlockLoaderForSsr()) {
@@ -47,6 +50,8 @@ export const Route = createFileRoute('/procurement/procedures/$id')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    // PROC-001: a hidden page's 404 names no procedure and claims no canonical address.
+    if (LEGACY_RECORD_PAGES_HIDDEN) return {}
     const translator = translatorFor(match.context.locale)
     const canonical = `${getSiteUrl()}/procurement/procedures/${params.id}`
     // After a client-side navigation the loader returns no procedure: the query cache may hold it.

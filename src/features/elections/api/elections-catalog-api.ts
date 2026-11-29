@@ -39,7 +39,7 @@ const QUALITY = 'value finality geographicCompleteness includesDiaspora status i
 const RACE_ENTRY = `votes ${SHARE} ${COMPETITOR}`
 
 const contestFields = (referendum: boolean) => `
-  contestKey occurrenceKey eventKey office status replacedBy ${referendum ? 'ballotQuestion' : ''}
+  contestKey occurrenceKey eventKey office status replacedBy ballotKind ${referendum ? 'ballotQuestion' : ''}
   jurisdiction { placeKey placeType sirutaCode countyCode name countyName }
   race {
     competitorCount status geographicCompleteness finality issues tied marginVotes marginPoints

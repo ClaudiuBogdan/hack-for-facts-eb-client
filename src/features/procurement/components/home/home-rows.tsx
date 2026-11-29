@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { LEGACY_RECORD_PAGES_HIDDEN } from '../../lib/legacy-pages'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -252,6 +253,8 @@ export function CategoryRows({
 }
 
 function RecordLink({ record, className, children }: { readonly record: RecentRecord; readonly className: string; readonly children: ReactNode }) {
+  // PROC-001: a contract's page is hidden for now (`legacy-pages.ts`); its row stays, unlinked.
+  if (record.grain === 'contract' && LEGACY_RECORD_PAGES_HIDDEN) return <div className={className}>{children}</div>
   return record.grain === 'contract' ? (
     <Link to="/procurement/contracts/$id" params={{ id: record.id }} className={className}>
       {children}

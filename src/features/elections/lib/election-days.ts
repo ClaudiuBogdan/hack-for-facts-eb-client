@@ -17,10 +17,10 @@ export function selectBallotDay(event: ElectionEvent, date: string | undefined):
 
 /** These offices publish national totals separately from their contests on a general ballot. */
 export function nationalOffices(event: ElectionEvent, day: ElectionOccurrence | null) {
-  if (!day || day.kind !== 'general') return []
+  if (!day) return []
   const offices = event.family === 'parliamentary' ? ['chamber', 'senate']
     : event.family === 'local' ? ['mayor', 'local_council', 'county_council', 'county_council_president'] : []
-  return offices.filter(office => day.offices.some(entry => entry.office === office))
+  return offices.filter(office => day.offices.some(entry => entry.office === office && (entry.hasNationalTotals ?? day.kind === 'general')))
 }
 
 export const hasCountyOfficeTotals = (office: string) => office === 'mayor' || office === 'local_council'

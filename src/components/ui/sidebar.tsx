@@ -363,10 +363,12 @@ SidebarRail.displayName = "SidebarRail";
 
 const SidebarInset = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<"main">
->(({ className, ...props }, ref) => {
+  React.ComponentProps<"main"> & { asChild?: boolean }
+>(({ className, asChild = false, ...props }, ref) => {
+  // `asChild` lets a shell that has its own <main> render the inset as another element, so a page has one main landmark.
+  const Comp = asChild ? Slot : "main";
   return (
-    <main
+    <Comp
       ref={ref}
       className={cn(
         "relative flex min-h-svh min-w-0 flex-1 flex-col bg-background",

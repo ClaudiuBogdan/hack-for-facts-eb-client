@@ -8,6 +8,7 @@
  * `url`) gets `href: ''` + `isExternal: false`; the component renders it as a
  * non-clickable row (an empty href is the "not linkable" sentinel).
  */
+import { LEGACY_RECORD_PAGES_HIDDEN } from '@/features/procurement/lib/legacy-pages'
 import type {
   EntitySearchFacet,
   EntitySearchHit,
@@ -88,6 +89,13 @@ function mapSearchFacet(raw: RawSearchFacet): EntitySearchFacet {
   return { field: raw.field, value: raw.value, count: raw.count }
 }
 
+/**
+ * Result kinds left out of search while their pages are hidden (PROC-001, owner 29 November 2026: the contract and
+ * procedure pages read legacy procurement only, which the API retired). Their hits and their kind's facet are dropped;
+ * the paging stays the server's (`continuation`), so a page may show fewer rows.
+ */
+export const HIDDEN_DOC_TYPES: ReadonlySet<string> = LEGACY_RECORD_PAGES_HIDDEN ? new Set(['procurement_contract', 'procurement_procedure']) : new Set()
+
 export function mapSearchResult(
   result: SearchEntitiesAnswer,
 ): EntitySearchResult {
@@ -96,8 +104,8 @@ export function mapSearchResult(
     engine: result.engine,
     degraded: result.degraded,
     estimatedTotalHits: result.estimatedTotalHits,
-    facets: result.facets.map(mapSearchFacet),
-    hits: result.hits.map(mapSearchHit),
+    facets: result.facets.filter((facet) => !(facet.field === 'doc_type' && HIDDEN_DOC_TYPES.has(facet.value))).map(mapSearchFacet),
+    hits: result.hits.filter((hit) => !HIDDEN_DOC_TYPES.has(hit.docType)).map(mapSearchHit),
     generation: result.generation,
     companyScope: result.companyScope,
     companyContribution: result.companyContribution,

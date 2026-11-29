@@ -410,9 +410,16 @@ export function AnswerRecords({
             <TableRow key={row.id}>
               <TableCell className="hidden align-top font-mono text-xs tabular-nums text-muted-foreground sm:table-cell">{first + index}</TableCell>
               <TableCell className="max-w-[12.5rem] sm:max-w-xl">
-                <a href={row.href} className="block truncate font-medium text-foreground hover:underline" title={row.title ?? undefined}>
-                  {row.title ?? t`Fără titlu în SEAP`}
-                </a>
+                {row.href ? (
+                  <a href={row.href} className="block truncate font-medium text-foreground hover:underline" title={row.title ?? undefined}>
+                    {row.title ?? t`Fără titlu în SEAP`}
+                  </a>
+                ) : (
+                  // PROC-001: a contract's page is hidden for now; its row stays, unlinked.
+                  <span className="block truncate font-medium text-foreground" title={row.title ?? undefined}>
+                    {row.title ?? t`Fără titlu în SEAP`}
+                  </span>
+                )}
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                   {row.authority.name ?? '—'} → {row.supplier.withheld ? t`Persoană fizică` : (row.supplier.name ?? '—')}
                   <span className="sm:hidden">{row.date ? ` · ${dayText(row.date)} ${row.date.slice(0, 4)}` : ''}</span>

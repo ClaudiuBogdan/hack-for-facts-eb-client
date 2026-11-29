@@ -7,6 +7,7 @@ import { ResponsivePopover } from '@/components/ui/ResponsivePopover'
 import { EntityNotificationBell } from '@/features/notifications/components/EntityNotificationBell'
 import { FUNKY_NOTIFICATION_ENTITY_UPDATES } from '@/features/notifications/campaign-notification-keys'
 import type { EntityDetailsData } from '@/lib/api/entities'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import {
   ChallengeEntityViewMenu,
   type ChallengeEntityViewOption,
@@ -54,19 +55,9 @@ const NOTIFICATION_TRIGGER_BASE =
 
 const HERO_NOTIFICATION_TRIGGER = `!h-9 !w-9 ${NOTIFICATION_TRIGGER_BASE}`
 
-function normalizeDisplayText(
-  value: string,
-  locale: ChallengeLocale | undefined,
-): string {
-  return value
-    .trim()
-    .toLocaleLowerCase(locale === 'en' ? 'en-US' : 'ro-RO')
-    .replace(
-      /(^|[\s-])(\p{L})/gu,
-      (_match, prefix: string, character: string) =>
-        `${prefix}${character.toLocaleUpperCase(locale === 'en' ? 'en-US' : 'ro-RO')}`,
-    )
-}
+// The head writes the same name (`entity-share-seo.ts`): one formatter for both.
+const normalizeDisplayText = (value: string, locale: ChallengeLocale | undefined): string =>
+  formatEntityDisplayName(value, locale)
 
 export function ChallengeEntityAnalysisHeader({
   entity,
@@ -320,7 +311,7 @@ export function ChallengeEntityAnalysisHeader({
                     trigger={
                       <button
                         type="button"
-                        aria-label={copy.openReportControls}
+                        aria-label={`${reportControlsLabel} — ${copy.openReportControls}`}
                         className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-background/80 px-2.5 py-1 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted/70 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                       >
                         <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -386,7 +377,7 @@ export function ChallengeEntityAnalysisHeader({
               trigger={
                 <button
                   type="button"
-                  aria-label={copy.openViewMenu}
+                  aria-label={`${activeViewLabel} — ${copy.openViewMenu}`}
                   className="col-span-2 inline-flex min-w-0 items-center justify-start gap-2 rounded-full border border-border/60 bg-muted/40 px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/70 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:col-span-1"
                 >
                   <ActiveViewIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -412,7 +403,7 @@ export function ChallengeEntityAnalysisHeader({
               trigger={
                 <button
                   type="button"
-                  aria-label={copy.openReportControls}
+                  aria-label={`${reportControlsLabel} — ${copy.openReportControls}`}
                   className="inline-flex min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border/60 bg-muted/40 px-4 py-2 text-sm font-semibold text-foreground tabular-nums transition-colors hover:bg-muted/70 hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:justify-start"
                 >
                   <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />

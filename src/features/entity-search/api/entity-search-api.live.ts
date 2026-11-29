@@ -11,6 +11,7 @@
  * answer whose metadata is unreadable both throw `EntitySearchWithheldError`:
  * every caller then shows its error/retry, never an empty healthy list.
  */
+import { HIDDEN_DOC_TYPES } from './graphql/entity-search-mappers'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import type {
   EntitySearchInput,
@@ -56,12 +57,16 @@ export async function searchEntitiesLive(
 ): Promise<EntitySearchResult> {
   const q = input.q.trim()
   if (q.length === 0) return noSearchResult()
+  // PROC-001: a hidden kind is never asked for (a bookmarked filter); asked for alone, there is nothing to show.
+  const askedTypes = nonEmptyList(input.docTypes)
+  const docTypes = askedTypes?.filter((type) => !HIDDEN_DOC_TYPES.has(type))
+  if (askedTypes && docTypes?.length === 0) return noSearchResult()
 
   const county = input.county?.trim()
   const offset = input.offset ?? 0
   const variables = {
     q,
-    docTypes: nonEmptyList(input.docTypes),
+    docTypes: docTypes && docTypes.length > 0 ? docTypes : undefined,
     roles: nonEmptyList(input.roles),
     county: county && county.length > 0 ? county : undefined,
     isActive: input.isActive,

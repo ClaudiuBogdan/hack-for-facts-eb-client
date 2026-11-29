@@ -9,6 +9,7 @@ import type { ProcurementContractInitialData } from '@/features/procurement/comp
 import type { ContractSheet } from '@/features/procurement/lib/contract-model'
 import { procurementContractKeys } from '@/features/procurement/lib/contract-keys'
 import { buildContractDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
+import { LEGACY_RECORD_PAGES_HIDDEN } from '@/features/procurement/lib/legacy-pages'
 
 /**
  * One contract award. The contract and its context are read on the server
@@ -23,6 +24,8 @@ export const Route = createFileRoute('/procurement/contracts/$id')({
   // D6: a page left keeps no loader data in the router (root, 19 November 2026): its seed may name a supplier a publish withholds.
   ...DA_ROUTE_CACHE,
   loader: async ({ context, params }): Promise<ProcurementContractInitialData> => {
+    // PROC-001: hidden while its reads are legacy only (`legacy-pages.ts`): a 404, reading nothing, on the server and in the browser.
+    if (LEGACY_RECORD_PAGES_HIDDEN) throw notFound()
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/procurement/hooks/use-procurement-contract')
       void context.queryClient.prefetchQuery(hooks.procurementContractQueryOptions(params.id)).catch(() => undefined)
@@ -51,6 +54,8 @@ export const Route = createFileRoute('/procurement/contracts/$id')({
         }),
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
   head: ({ params, loaderData, match }) => {
+    // PROC-001: a hidden page's 404 names no contract and claims no canonical address.
+    if (LEGACY_RECORD_PAGES_HIDDEN) return {}
     const translator = translatorFor(match.context.locale)
     const canonical = `${getSiteUrl()}/procurement/contracts/${params.id}`
     // After a client-side navigation the loader returns no contract: the query cache may hold it.

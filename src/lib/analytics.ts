@@ -12,6 +12,7 @@ import {
   sanitizeJusticeUrlFragment,
 } from "@/lib/privacy/sensitive-route-sanitizer";
 import type { AnalyticsFilterType } from "@/schemas/charts";
+import { TELEMETRY_OFF } from "@/lib/telemetry-switch";
 
 /** Centralized, consent-aware analytics helpers (PostHog). */
 const EVENTS = {
@@ -163,6 +164,7 @@ export function guardPostHogRequests(posthog: PostHog): void {
 export function isAnalyticsEnabled(): boolean {
   return (
     isBrowser &&
+    !TELEMETRY_OFF &&
     Boolean(env.VITE_POSTHOG_ENABLED) &&
     Boolean(env.VITE_POSTHOG_API_KEY) &&
     Boolean(env.VITE_POSTHOG_HOST) &&
@@ -173,6 +175,8 @@ export function isAnalyticsEnabled(): boolean {
 function ensurePostHogInitialized(posthog: PostHog): void {
   if (posthogInitialized) return;
   if (!isBrowser) return;
+  // TEL-001: telemetry off until telemetryAddress ships (owner, 29 November 2026).
+  if (TELEMETRY_OFF) return;
   if (!env.VITE_POSTHOG_ENABLED) return;
   if (!hasAnalyticsConsent()) return;
 

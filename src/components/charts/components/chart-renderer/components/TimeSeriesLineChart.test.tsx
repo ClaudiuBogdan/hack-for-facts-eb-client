@@ -322,6 +322,34 @@ describe('TimeSeriesLineChart', () => {
     })
   })
 
+  describe('accessible name (QA SEO-039)', () => {
+    it('gives the chart root the ids that name it, and nothing unless asked', () => {
+      const view = render(
+        <TimeSeriesLineChart
+          {...defaultProps}
+          chart={createMockChart()}
+          unitMap={mockUnitMap}
+          timeSeriesData={mockTimeSeriesData}
+          onAnnotationPositionChange={mockOnAnnotationPositionChange}
+          ariaLabelledBy="title subtitle"
+        />
+      )
+      expect(capturedLineChartProps['aria-labelledby']).toBe('title subtitle')
+      view.unmount()
+
+      render(
+        <TimeSeriesLineChart
+          {...defaultProps}
+          chart={createMockChart()}
+          unitMap={mockUnitMap}
+          timeSeriesData={mockTimeSeriesData}
+          onAnnotationPositionChange={mockOnAnnotationPositionChange}
+        />
+      )
+      expect(capturedLineChartProps['aria-labelledby']).toBeUndefined()
+    })
+  })
+
   describe('margins', () => {
     it('uses default margins', () => {
       render(

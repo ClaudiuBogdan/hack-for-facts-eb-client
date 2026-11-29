@@ -335,4 +335,15 @@ describe('challenge entity analytics search normalization', () => {
       main_creditor_cui: undefined,
     })
   })
+
+  it('reads ?month=10 (the router hands it over as the number 10) as October, not January', () => {
+    const parsed = ChallengeEntityAnalysisRouteSearchSchema.parse({ year: 2026, period: 'MONTH', month: 10 })
+
+    expect(parsed.month).toBe('10')
+    expect(normalizeChallengeEntityAnalysisSearch(parsed)).toMatchObject({ period: 'MONTH', month: '10' })
+  })
+
+  it('drops a year out of range and reads an unquoted CUI, instead of a 500', () => {
+    expect(ChallengeEntityAnalysisRouteSearchSchema.parse({ year: 1990, main_creditor_cui: 4267117 })).toEqual({ main_creditor_cui: '4267117' })
+  })
 })

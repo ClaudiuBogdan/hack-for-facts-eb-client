@@ -57,6 +57,17 @@ describe('searchEntitiesLive under the shared-search contract', () => {
     expect(headers.has('Authorization')).toBe(false)
   })
 
+  it('never asks for a kind hidden with its pages (PROC-001), and asked for alone, sends nothing', async () => {
+    fetchMock.mockResolvedValue(respond(answerBody(CURRENT_PAGE)))
+    await searchEntitiesLive({ q: 'drum', docTypes: ['procurement_contract', 'legal_act', 'procurement_procedure'] })
+    expect(sentVariables().docTypes).toEqual(['legal_act'])
+
+    fetchMock.mockClear()
+    const result = await searchEntitiesLive({ q: 'drum', docTypes: ['procurement_contract', 'procurement_procedure'] })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(result.hits).toEqual([])
+  })
+
   it('reads a current answer with its company parts and exact continuation', async () => {
     fetchMock.mockResolvedValue(respond(answerBody(CURRENT_PAGE)))
 

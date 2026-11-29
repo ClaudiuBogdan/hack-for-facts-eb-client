@@ -2,9 +2,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { getSiteUrl } from '@/config/env'
 
+/** A value the page can't read is dropped, never thrown, as on the other campaign routes. */
 export const campaignNotificationsSearchSchema = z.object({
-  from: z.string().min(1).optional(),
-  lang: z.enum(['ro', 'en']).optional(),
+  from: z.string().min(1).optional().catch(undefined),
+  lang: z.enum(['ro', 'en']).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/provocare_/notificari')({

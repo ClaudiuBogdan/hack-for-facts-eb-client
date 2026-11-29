@@ -113,31 +113,35 @@ export function AppShell({
                       initialCurrency={ssrCurrency}
                       initialInflationAdjusted={ssrInflationAdjusted}
                     />
-                    <SidebarInset>
-                      <main
-                        role="main"
-                        className={cn(
-                          "flex min-h-0 min-w-0 flex-1 flex-col md:pb-0",
-                          hideMobileBottomDock
-                            ? "pb-0"
-                            : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"
-                        )}
-                      >
-                        <div className="flex min-h-full min-w-0 flex-1 flex-col">
-                          <AnalyticsPageviewBridge />
-                          {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026). */}
-                          {pageNotice && <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />}
-                          {/* D6: a retired publication's answers leave every view that shows them. */}
-                          <PublicationScope>
-                            <Outlet />
-                          </PublicationScope>
-                          <Toaster />
-                        </div>
-                      </main>
-                      <AppFooter />
-                      <FeedbackFab />
-                      <MobileBottomDock />
-                      <ConsentCardHost />
+                    {/* One main landmark: the inset is a plain <div>; the <main> below holds the page,
+                        and the footer, FAB, dock and consent card stay outside it (SEO pilot, SEO-018). */}
+                    <SidebarInset asChild>
+                      <div>
+                        <main
+                          role="main"
+                          className={cn(
+                            "flex min-h-0 min-w-0 flex-1 flex-col md:pb-0",
+                            hideMobileBottomDock
+                              ? "pb-0"
+                              : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"
+                          )}
+                        >
+                          <div className="flex min-h-full min-w-0 flex-1 flex-col">
+                            <AnalyticsPageviewBridge />
+                            {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026). */}
+                            {pageNotice && <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />}
+                            {/* D6: a retired publication's answers leave every view that shows them. */}
+                            <PublicationScope>
+                              <Outlet />
+                            </PublicationScope>
+                            <Toaster />
+                          </div>
+                        </main>
+                        <AppFooter />
+                        <FeedbackFab />
+                        <MobileBottomDock />
+                        <ConsentCardHost />
+                      </div>
                     </SidebarInset>
                   </div>
                 </SidebarProvider>

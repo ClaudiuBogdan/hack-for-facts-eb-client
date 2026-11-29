@@ -21,6 +21,7 @@ const PUBLIC_RUNTIME_CONFIG_KEYS = [
   "VITE_SENTRY_FEEDBACK_ENABLED",
   "VITE_CLERK_PUBLISHABLE_KEY",
   "VITE_BETTER_STACK_STATUS_WIDGET_ID",
+  "VITE_WEBMCP_ORIGIN_TRIAL_TOKEN",
   "VITE_DISCOURSE_BASE_URL",
   "VITE_CAMPAIGN_SELF_SEND_CC_EMAILS",
 ] as const;
@@ -83,6 +84,8 @@ const envSchema = z
 
     // Better Stack
     VITE_BETTER_STACK_STATUS_WIDGET_ID: z.string().min(1).optional(),
+    // Chrome's WebMCP origin trial (from Chrome 149): the domain's token, registered by the owner. Unset: no trial meta.
+    VITE_WEBMCP_ORIGIN_TRIAL_TOKEN: z.string().min(1).optional(),
 
     // Discourse (Learning lesson discussion embedding)
     VITE_DISCOURSE_BASE_URL: z.string().url().optional(),
