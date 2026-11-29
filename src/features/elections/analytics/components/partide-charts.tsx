@@ -25,6 +25,19 @@ function spread<T extends { readonly y: number }>(items: readonly T[], gap: numb
   return sorted
 }
 
+/** Points that would sit on one another on an axis: each next one stepped outward, so every mark stays visible. */
+function nudge<T extends { readonly y: number }>(items: readonly T[], axis: number, direction: 1 | -1): readonly (T & { readonly x: number })[] {
+  let step = 0
+  let last = -Infinity
+  return [...items]
+    .sort((a, b) => a.y - b.y)
+    .map((item) => {
+      step = item.y - last < 7 ? step + 1 : 0
+      last = item.y
+      return { ...item, x: axis + direction * 7 * step }
+    })
+}
+
 const W = 400
 const H = 300
 const TOP = 30
@@ -44,20 +57,31 @@ export function Slope({ label, years, from, to, lines }: { readonly label: strin
   const top = Math.max(0.05, ...points.flatMap((point) => [point.a ?? 0, point.b ?? 0]))
   const max = Math.ceil(top / 0.05) * 0.05
   const y = (share: number) => TOP + (1 - share / max) * (H - TOP - BOTTOM)
-  const left = spread(
-    points.flatMap((point) => (point.a === null ? [] : [{ line: point.line, value: point.a, y: y(point.a) }])),
-    15,
-    TOP,
-    H - BOTTOM,
+  const side = (axis: number, direction: 1 | -1, ballot: Ballot | null, pick: (point: (typeof points)[number]) => number | null) =>
+    spread(
+      nudge(
+        points.flatMap((point) => {
+          const value = pick(point)
+          return value === null ? [] : [{ line: point.line, value, y: y(value), suspect: suspectOf(ballot, point.line) }]
+        }),
+        axis,
+        direction,
+      ),
+      15,
+      TOP,
+      H - BOTTOM,
+    )
+  const left = side(LEFT, -1, from, (point) => point.a)
+  const right = side(RIGHT, 1, to, (point) => point.b)
+  const xOf = (marks: typeof left, line: Line) => marks.find((mark) => mark.line === line)?.x
+  const say = (share: number | null, suspect: boolean) => (share === null ? t`nu apare în date` : `${format.pct(share)}${suspect ? `, ${t`defect cunoscut`}` : ''}`)
+  const description = points.map((point) => `${lineLabel(point.line)}: ${years[0]} ${say(point.a, suspectOf(from, point.line))}, ${years[1]} ${say(point.b, suspectOf(to, point.line))}`).join('; ')
+  const labelOf = (item: (typeof left)[number]) => (
+    <>
+      {`${lineLabel(item.line)} ${format.pct(item.value)}`}
+      {item.suspect ? <tspan className="fill-amber-800 dark:fill-amber-300">{` · ${t`defect cunoscut`}`}</tspan> : null}
+    </>
   )
-  const right = spread(
-    points.flatMap((point) => (point.b === null ? [] : [{ line: point.line, value: point.b, y: y(point.b) }])),
-    15,
-    TOP,
-    H - BOTTOM,
-  )
-  const say = (share: number | null) => (share === null ? t`nu apare în date` : format.pct(share))
-  const description = points.map((point) => `${lineLabel(point.line)}: ${years[0]} ${say(point.a)}, ${years[1]} ${say(point.b)}`).join('; ')
   return (
     <figure className="min-w-0">
       <figcaption className="mb-3 text-sm font-medium text-foreground">{label}</figcaption>
@@ -71,22 +95,27 @@ export function Slope({ label, years, from, to, lines }: { readonly label: strin
           </g>
         ))}
         {points.map((point) =>
-          point.a !== null && point.b !== null ? <line key={point.line} x1={LEFT} x2={RIGHT} y1={y(point.a)} y2={y(point.b)} strokeWidth={2.5} className={lineStyle(point.line).stroke} /> : null,
+          point.a !== null && point.b !== null ? (
+            <line key={point.line} data-line={point.line} x1={xOf(left, point.line)} x2={xOf(right, point.line)} y1={y(point.a)} y2={y(point.b)} strokeWidth={2.5} className={lineStyle(point.line).stroke} />
+          ) : null,
         )}
-        {points.map((point) => (
-          <g key={point.line} className={lineStyle(point.line).fill}>
-            {point.a !== null ? <circle cx={LEFT} cy={y(point.a)} r={4} /> : null}
-            {point.b !== null ? <circle cx={RIGHT} cy={y(point.b)} r={4} /> : null}
+        {[...left, ...right].map((mark) => (
+          <g key={`${mark.x}-${mark.line}`} data-mark={mark.line}>
+            {/* A label pushed away from its point keeps a thin line back to it. */}
+            {Math.abs(mark.at - mark.y) > 2 ? (
+              <line x1={mark.x < W / 2 ? LEFT - 16 : RIGHT + 16} x2={mark.x < W / 2 ? mark.x - 5 : mark.x + 5} y1={mark.at} y2={mark.y} className="stroke-muted-foreground/60" />
+            ) : null}
+            <circle cx={mark.x} cy={mark.y} r={4} strokeWidth={1.5} className={cn('stroke-background', lineStyle(mark.line).fill)} />
           </g>
         ))}
         {left.map((item) => (
-          <text key={item.line} x={LEFT - 10} y={item.at} dy="0.32em" textAnchor="end" className="fill-foreground text-[11px] tabular-nums">
-            {`${lineLabel(item.line)} ${format.pct(item.value)}`}
+          <text key={item.line} x={LEFT - 18} y={item.at} dy="0.32em" textAnchor="end" className="fill-foreground text-[11px] tabular-nums">
+            {labelOf(item)}
           </text>
         ))}
         {right.map((item) => (
-          <text key={item.line} x={RIGHT + 10} y={item.at} dy="0.32em" className="fill-foreground text-[11px] tabular-nums">
-            {`${lineLabel(item.line)} ${format.pct(item.value)}`}
+          <text key={item.line} x={RIGHT + 18} y={item.at} dy="0.32em" className="fill-foreground text-[11px] tabular-nums">
+            {labelOf(item)}
           </text>
         ))}
       </svg>
@@ -113,7 +142,7 @@ function CardRow({ label, line, now, before }: { readonly label: string; readonl
           <>
             <span className="text-base font-semibold tabular-nums text-foreground">{format.pct(share)}</span>
             {seats !== null ? <span className="ml-2 text-sm tabular-nums text-muted-foreground">{t`${format.n(seats)} mandate`}</span> : null}
-            {suspectOf(now, line) ? <SuspectMark /> : null}
+            {suspectOf(now, line) || (before !== undefined && suspectOf(before, line)) ? <SuspectMark /> : null}
           </>
         )}
         {was === undefined ? null : (
@@ -132,8 +161,11 @@ function CardRow({ label, line, now, before }: { readonly label: string; readonl
 
 export type CardBallots = { readonly c2020: Ballot | null; readonly c2024: Ballot | null; readonly s2020: Ballot | null; readonly s2024: Ballot | null; readonly eu2024: Ballot | null; readonly lc2024: Ballot | null }
 
-/** A card per line: the Chamber and the Senate in 2024 against 2020, the European Parliament and the local councils in 2024. */
-export function PartyCard({ line, ballots }: { readonly line: Line; readonly ballots: CardBallots }) {
+/**
+ * A card per line: the Chamber and the Senate in 2024 against 2020, the European Parliament and the local councils
+ * in 2024. `localScope` says what the local figures leave out („fără București").
+ */
+export function PartyCard({ line, ballots, localScope }: { readonly line: Line; readonly ballots: CardBallots; readonly localScope?: string }) {
   const style = lineStyle(line)
   return (
     <li className="min-w-0">
@@ -146,29 +178,34 @@ export function PartyCard({ line, ballots }: { readonly line: Line; readonly bal
         <CardRow label={t`Camera 2024`} line={line} now={ballots.c2024} before={ballots.c2020} />
         <CardRow label={t`Senatul 2024`} line={line} now={ballots.s2024} before={ballots.s2020} />
         <CardRow label={t`Europarlamentare 2024`} line={line} now={ballots.eu2024} />
-        <CardRow label={t`Consilii locale 2024`} line={line} now={ballots.lc2024} />
+        <CardRow label={localScope ? `${t`Consilii locale 2024`}, ${localScope}` : t`Consilii locale 2024`} line={line} now={ballots.lc2024} />
       </dl>
     </li>
   )
 }
 
 /** Gains to the right of the axis, losses to the left; the lines only one election names listed under, without a bar. */
-export function GainBars({ title, changes, format }: { readonly title: string; readonly changes: Changes; readonly format: (delta: number) => string }) {
+export function GainBars({ title, changes, format }: { readonly title: string; readonly changes: Changes | null; readonly format: (delta: number) => string }) {
+  // Without both years' figures there is no change, and no list of who ran in only one of them.
+  if (!changes) return <Absent label={title}>{t`Una dintre cele două alegeri nu e încă în date.`}</Absent>
   const max = Math.max(...changes.rows.map((row) => Math.abs(row.delta)), 1e-9)
   return (
     <figure className="min-w-0">
       <figcaption className="mb-3 text-sm font-medium text-foreground">{title}</figcaption>
       <ol className="space-y-1.5">
-        {changes.rows.map(({ line, delta }) => {
+        {changes.rows.map(({ line, delta, suspect }) => {
           const width = `${((50 * Math.abs(delta)) / max).toFixed(2)}%`
           return (
-            <li key={line} className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 text-sm">
+            <li key={line} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
               <span className="truncate text-foreground">{lineLabel(line)}</span>
               <span className="relative h-4" aria-hidden="true">
                 <span className="absolute inset-y-[-2px] left-1/2 w-px bg-foreground/40" />
                 <span className={cn('absolute inset-y-0', lineStyle(line).swatch)} style={delta >= 0 ? { left: '50%', width } : { right: '50%', width }} />
               </span>
-              <span className={cn('text-right tabular-nums', delta >= 0 ? 'text-foreground' : 'text-muted-foreground')}>{format(delta)}</span>
+              <span className={cn('min-w-[4.5rem] text-right tabular-nums', delta >= 0 ? 'text-foreground' : 'text-muted-foreground')}>
+                {format(delta)}
+                {suspect ? <SuspectMark /> : null}
+              </span>
             </li>
           )
         })}
@@ -200,19 +237,25 @@ export function ShareColumns({ columns }: { readonly columns: readonly ShareColu
               <div
                 className="flex h-72 flex-col-reverse overflow-hidden rounded-[2px] bg-muted"
                 role="img"
-                aria-label={`${column.label}: ${STACK.flatMap((line) => {
+                aria-label={`${column.note ? `${column.label}, ${column.note}` : column.label}: ${STACK.flatMap((line) => {
                   const share = shareOf(column.ballot, line)
-                  return share === null ? [] : [`${lineLabel(line)} ${format.pct(share)}`]
+                  return share === null ? [] : [`${lineLabel(line)} ${format.pct(share)}${suspectOf(column.ballot, line) ? `, ${t`defect cunoscut`}` : ''}`]
                 }).join(', ')}`}
               >
                 {STACK.map((line) => {
                   const share = shareOf(column.ballot, line)
                   if (share === null) return null
+                  // Grown by its votes from a zero basis: the blocks fill the column exactly, the separator drawn inside.
                   return (
                     <div
                       key={line}
-                      className={cn('flex shrink-0 items-center justify-center overflow-hidden border-t border-background/60 text-[11px] font-semibold', lineStyle(line).swatch, onSwatch(line))}
-                      style={{ height: `${(100 * share).toFixed(2)}%` }}
+                      data-line={line}
+                      className={cn(
+                        'flex min-h-0 basis-0 items-center justify-center overflow-hidden text-[11px] font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.6)]',
+                        lineStyle(line).swatch,
+                        onSwatch(line),
+                      )}
+                      style={{ flexGrow: share }}
                       title={`${lineLabel(line)}: ${format.pct(share)}`}
                     >
                       {share >= 0.06 ? `${lineLabel(line)} ${format.pct(share, 0)}` : null}
@@ -233,6 +276,7 @@ export function ShareColumns({ columns }: { readonly columns: readonly ShareColu
           <li key={line} className="inline-flex items-center gap-1.5 text-sm">
             <span className={cn('size-2.5 shrink-0 rounded-[2px]', lineStyle(line).swatch)} aria-hidden="true" />
             <span className="text-foreground">{lineLabel(line)}</span>
+            {columns.some((column) => suspectOf(column.ballot, line)) ? <SuspectMark /> : null}
           </li>
         ))}
       </ul>

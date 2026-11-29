@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ElectionResultTally, PartyResultsResponse } from '@/schemas/elections-results'
-import { changesOf, partyLinesOf, partyResultsOf, seatsOf, shareOf } from './parties'
+import { changesOf, namedLinesOf, partyLinesOf, partyResultsOf, seatedLinesOf, seatsOf, shareOf } from './parties'
 
 type Competitor = ElectionResultTally['competitor']
 const party = (actorKey: string): Competitor => ({ kind: 'party', actorKey, label: actorKey.toUpperCase() })
@@ -88,15 +88,43 @@ describe('changesOf', () => {
   it('draws a change only for a line both elections name, and lists the ones only one names', () => {
     const results = partyResultsOf(RAW)
     const share = changesOf(results.c2020, results.c2024, partyLinesOf(results), 'share')
+    if (!share) throw new Error('both elections are served')
     expect(share.rows.map((row) => row.line)).toEqual(['usr', 'psd'])
     expect(share.rows[0]?.delta).toBeCloseTo(120 / 440 - 0.3, 6)
     expect(share.rows[1]?.delta).toBeCloseTo(0.5 - 0.6, 6)
     expect(share.before).toEqual(['pmp'])
     expect(share.after).toEqual(['sos', 'pnl'])
     const seatsChange = changesOf(results.c2020, results.c2024, partyLinesOf(results), 'seats')
-    expect(seatsChange.rows).toEqual([
-      { line: 'usr', delta: -15 },
-      { line: 'psd', delta: -24 },
+    expect(seatsChange?.rows).toEqual([
+      { line: 'usr', delta: -15, suspect: false },
+      { line: 'psd', delta: -24, suspect: false },
     ])
+  })
+
+  it('draws no change when either election lacks the measure: a missing year is not a change in who ran', () => {
+    const results = partyResultsOf(RAW)
+    expect(changesOf(null, results.c2024, ['psd'], 'share')).toBeNull()
+    expect(changesOf(results.c2024, results.eu2024, ['psd'], 'seats')).toBeNull()
+  })
+
+  it('marks a change whose figures have a SUSPECT row', () => {
+    const results = partyResultsOf({ ...RAW, c2024: { tallies: [votes(PSD, 220, { status: 'SUSPECT' }), votes(USR, 120)] } })
+    expect(changesOf(results.c2020, results.c2024, ['psd', 'usr'], 'share')?.rows.map((row) => [row.line, row.suspect])).toEqual([
+      ['usr', false],
+      ['psd', true],
+    ])
+  })
+})
+
+describe('the figures band’s counts', () => {
+  it('counts every named line with seats, below the charts’ floor too, and never the minorities', () => {
+    const UDMR: Competitor = { kind: 'minority_org', actorKey: 'uniunea-democrata-maghiara-din-romania', label: 'UDMR' }
+    const results = partyResultsOf({ ...RAW, c2024: { tallies: [...(RAW.c2024?.tallies ?? []), votes(UDMR, 5), seats(UDMR, 1), votes(MINORITY, 2), seats(MINORITY, 19)] } })
+    // UDMR has about 1% here: under the charts' floor, still a line with seats.
+    expect(partyLinesOf(results)).not.toContain('udmr')
+    expect(namedLinesOf(results)).toContain('udmr')
+    expect(namedLinesOf(results)).not.toContain('other')
+    expect(seatedLinesOf(results.c2024)).toBe(4)
+    expect(seatedLinesOf(results.eu2024)).toBeNull()
   })
 })

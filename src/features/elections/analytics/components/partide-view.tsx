@@ -5,7 +5,7 @@ import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { usePartyResults } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { leaderOf, lineLabel } from '../lib/lines'
-import { changesOf, partyLinesOf, seatsOf, shareOf } from '../lib/parties'
+import { changesOf, namedLinesOf, partyLinesOf, seatedLinesOf, shareOf } from '../lib/parties'
 import type { SectionLink } from './mandate-view'
 import { GainBars, PartyCard, ShareColumns, Slope } from './partide-charts'
 
@@ -24,9 +24,10 @@ export function PartideFigures({ sectionLink }: { readonly sectionLink: SectionL
   const data = results.data
   const first = leaderOf(data.c2024?.votes ?? null)
   const firstBefore = leaderOf(data.c2020?.votes ?? null)
-  const lines = partyLinesOf(data)
-  const seated = (ballot: typeof data.c2024) => lines.filter((line) => (seatsOf(ballot, line) ?? 0) > 0).length
-  const gain = changesOf(data.c2020, data.c2024, lines, 'share').rows[0]
+  // The band speaks for the whole Chamber: every named line, not only the ones the charts draw.
+  const seated = seatedLinesOf(data.c2024)
+  const seatedBefore = seatedLinesOf(data.c2020)
+  const gain = changesOf(data.c2020, data.c2024, namedLinesOf(data), 'share')?.rows[0]
   const european = leaderOf(data.eu2024?.votes ?? null)
   const shareOfLeader = (leader: typeof first, ballot: typeof data.c2024) => (leader && leader !== 'tie' ? shareOf(ballot, leader.line) : null)
   const firstShare = shareOfLeader(first, data.c2024)
@@ -46,14 +47,14 @@ export function PartideFigures({ sectionLink }: { readonly sectionLink: SectionL
           },
         ]
       : []),
-    ...(data.c2024?.seats
+    ...(seated !== null
       ? [
           {
             key: 'mandate',
-            value: seated(data.c2024),
+            value: seated,
             digits: 0,
             label: t`Partide cu mandate la Cameră, 2024`,
-            note: data.c2020?.seats ? t`2020: ${format.n(seated(data.c2020))}; fără minoritățile naționale` : t`fără minoritățile naționale`,
+            note: seatedBefore !== null ? t`2020: ${format.n(seatedBefore)}; fără minoritățile naționale` : t`fără minoritățile naționale`,
             link: sectionLink('fise'),
           },
         ]
@@ -78,6 +79,7 @@ export function PartideSection({ section }: { readonly section: string }) {
   const data = results.data
   const lines = partyLinesOf(data)
   const missing = data.lc2024?.missing ?? []
+  const localScope = missing.length ? t`fără ${missing.map((code) => countyNameRo(code) ?? code).join(', ')}` : undefined
   switch (section) {
     case 'timp':
       return (
@@ -90,7 +92,7 @@ export function PartideSection({ section }: { readonly section: string }) {
       return (
         <ul className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {lines.map((line) => (
-            <PartyCard key={line} line={line} ballots={data} />
+            <PartyCard key={line} line={line} ballots={data} localScope={localScope} />
           ))}
         </ul>
       )
@@ -108,7 +110,7 @@ export function PartideSection({ section }: { readonly section: string }) {
             { key: 'c2020', label: t`Camera 2020`, ballot: data.c2020 },
             { key: 'c2024', label: t`Camera 2024`, ballot: data.c2024 },
             { key: 'eu2024', label: t`Europarlamentare 2024`, ballot: data.eu2024 },
-            { key: 'lc2024', label: t`Consilii locale 2024`, ballot: data.lc2024, note: missing.length ? t`fără ${missing.map((code) => countyNameRo(code) ?? code).join(', ')}` : undefined },
+            { key: 'lc2024', label: t`Consilii locale 2024`, ballot: data.lc2024, note: localScope },
           ]}
         />
       )

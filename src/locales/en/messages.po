@@ -56645,23 +56645,27 @@ msgstr "Only the 9 June 2024 ballot day: the 2 mayoral races of 23 June and the 
 
 #. placeholder {0}: format.n(seats)
 #. placeholder {0}: format.signed(seats - wasSeats)
-#: src/features/elections/analytics/components/partide-charts.tsx:105
-#: src/features/elections/analytics/components/partide-charts.tsx:115
+#: src/features/elections/analytics/components/partide-charts.tsx:134
+#: src/features/elections/analytics/components/partide-charts.tsx:144
 msgid "{0} mandate"
 msgstr "{0} seats"
 
-#: src/features/elections/analytics/components/partide-view.tsx:62
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:95
+msgid "{name} pe {day}"
+msgstr "{name} on {day}"
+
+#: src/features/elections/analytics/components/partide-view.tsx:63
 msgid "2020 → 2024"
 msgstr "2020 → 2024"
 
 #. placeholder {0}: lineLabel(firstBefore.line)
 #. placeholder {1}: format.pct(firstBeforeShare)
-#: src/features/elections/analytics/components/partide-view.tsx:44
+#: src/features/elections/analytics/components/partide-view.tsx:45
 msgid "2020: {0}, {1}"
 msgstr "2020: {0}, {1}"
 
-#. placeholder {0}: format.n(seated(data.c2020))
-#: src/features/elections/analytics/components/partide-view.tsx:56
+#. placeholder {0}: format.n(seatedBefore)
+#: src/features/elections/analytics/components/partide-view.tsx:57
 msgid "2020: {0}; fără minoritățile naționale"
 msgstr "2020: {0}; national minorities left out"
 
@@ -56673,16 +56677,16 @@ msgstr "Elections before 2020 appear when they are published."
 msgid "Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide\"."
 msgstr "The PSD + PNL alliance and the United Right Alliance USR - PMP - Forța Dreptei are lines of their own; United Right lists with fewer parties are “Other parties”."
 
-#: src/features/elections/analytics/components/partide-view.tsx:108
+#: src/features/elections/analytics/components/partide-view.tsx:110
 msgid "Camera 2020"
 msgstr "Chamber 2020"
 
-#: src/features/elections/analytics/components/partide-charts.tsx:146
-#: src/features/elections/analytics/components/partide-view.tsx:109
+#: src/features/elections/analytics/components/partide-charts.tsx:178
+#: src/features/elections/analytics/components/partide-view.tsx:111
 msgid "Camera 2024"
 msgstr "Chamber 2024"
 
-#: src/features/elections/analytics/components/partide-view.tsx:85
+#: src/features/elections/analytics/components/partide-view.tsx:87
 msgid "Camera Deputaților, % din voturi"
 msgstr "Chamber of Deputies, % of votes"
 
@@ -56690,26 +56694,26 @@ msgstr "Chamber of Deputies, % of votes"
 msgid "Camera și Senatul, de la o alegere la alta"
 msgstr "The Chamber and the Senate, from one election to the next"
 
-#: src/features/elections/analytics/components/partide-view.tsx:101
+#: src/features/elections/analytics/components/partide-view.tsx:103
 msgid "Camera: mandate, 2024 față de 2020"
 msgstr "Chamber: seats, 2024 against 2020"
 
-#: src/features/elections/analytics/components/partide-view.tsx:100
+#: src/features/elections/analytics/components/partide-view.tsx:102
 msgid "Camera: voturi, 2024 față de 2020"
 msgstr "Chamber: votes, 2024 against 2020"
 
 #. placeholder {0}: lineLabel(european.line)
-#: src/features/elections/analytics/components/partide-view.tsx:65
+#: src/features/elections/analytics/components/partide-view.tsx:66
 msgid "Cea mai votată listă la europarlamentare, 2024: {0}"
 msgstr "Most voted list in the European election, 2024: {0}"
 
 #. placeholder {0}: lineLabel(gain.line)
-#: src/features/elections/analytics/components/partide-view.tsx:62
+#: src/features/elections/analytics/components/partide-view.tsx:63
 msgid "Cel mai mare câștig la Cameră: {0}"
 msgstr "Largest gain in the Chamber: {0}"
 
 #. placeholder {0}: lineLabel(first.line)
-#: src/features/elections/analytics/components/partide-view.tsx:43
+#: src/features/elections/analytics/components/partide-view.tsx:44
 msgid "Cel mai votat la Cameră, 2024: {0}"
 msgstr "Most voted in the Chamber, 2024: {0}"
 
@@ -56717,8 +56721,9 @@ msgstr "Most voted in the Chamber, 2024: {0}"
 msgid "Cine a câștigat și cine a pierdut"
 msgstr "Who gained and who lost"
 
-#: src/features/elections/analytics/components/partide-charts.tsx:149
-#: src/features/elections/analytics/components/partide-view.tsx:111
+#: src/features/elections/analytics/components/partide-charts.tsx:181
+#: src/features/elections/analytics/components/partide-charts.tsx:181
+#: src/features/elections/analytics/components/partide-view.tsx:113
 msgid "Consilii locale 2024"
 msgstr "Local councils 2024"
 
@@ -56732,21 +56737,25 @@ msgid "Cum s-au împărțit voturile la fiecare alegere"
 msgstr "How the votes were split at each election"
 
 #. placeholder {0}: changes.before.map(lineLabel).join(', ')
-#: src/features/elections/analytics/components/partide-charts.tsx:178
+#: src/features/elections/analytics/components/partide-charts.tsx:215
 msgid "Doar în 2020: {0}."
 msgstr "Only in 2020: {0}."
 
 #. placeholder {0}: changes.after.map(lineLabel).join(', ')
-#: src/features/elections/analytics/components/partide-charts.tsx:178
+#: src/features/elections/analytics/components/partide-charts.tsx:215
 msgid "Doar în 2024: {0}."
 msgstr "Only in 2024: {0}."
 
-#: src/features/elections/analytics/components/partide-view.tsx:65
+#: src/features/elections/analytics/components/partide-view.tsx:66
 msgid "doar voturi"
 msgstr "votes only"
 
-#: src/features/elections/analytics/components/partide-charts.tsx:148
-#: src/features/elections/analytics/components/partide-view.tsx:110
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:76
+msgid "europarlamentare 2024"
+msgstr "European Parliament 2024"
+
+#: src/features/elections/analytics/components/partide-charts.tsx:180
+#: src/features/elections/analytics/components/partide-view.tsx:112
 msgid "Europarlamentare 2024"
 msgstr "European Parliament 2024"
 
@@ -56754,16 +56763,16 @@ msgstr "European Parliament 2024"
 msgid "Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date."
 msgstr "European Parliament 2024: votes only; the seats are not yet in the data."
 
-#: src/features/elections/analytics/components/partide-view.tsx:56
+#: src/features/elections/analytics/components/partide-view.tsx:57
 msgid "fără minoritățile naționale"
 msgstr "national minorities left out"
 
-#: src/features/elections/analytics/components/partide-charts.tsx:124
+#: src/features/elections/analytics/components/partide-charts.tsx:153
 msgid "în 2020 nu apare în date"
 msgstr "not in the 2020 data"
 
 #. placeholder {0}: format.pct(was)
-#: src/features/elections/analytics/components/partide-charts.tsx:125
+#: src/features/elections/analytics/components/partide-charts.tsx:154
 msgid "în 2020: {0}"
 msgstr "in 2020: {0}"
 
@@ -56775,12 +56784,17 @@ msgstr "In the Chamber, “Other parties” includes the national minorities’ 
 msgid "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020), iar AUR lista Alianța AUR (europarlamentare 2024)."
 msgstr "The lines are Transparenta.eu’s grouping: USR includes the Alianța USR PLUS list (2020), and AUR the Alianța AUR list (European Parliament 2024)."
 
-#: src/features/elections/analytics/components/partide-view.tsx:77
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:72
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:77
+msgid "locale 2024"
+msgstr "local 2024"
+
+#: src/features/elections/analytics/components/partide-view.tsx:78
 msgid "Nu am putut citi rezultatele partidelor."
 msgstr "We could not read the party results."
 
-#: src/features/elections/analytics/components/partide-charts.tsx:59
-#: src/features/elections/analytics/components/partide-charts.tsx:111
+#: src/features/elections/analytics/components/partide-charts.tsx:77
+#: src/features/elections/analytics/components/partide-charts.tsx:140
 msgid "nu apare în date"
 msgstr "not in the data"
 
@@ -56788,16 +56802,24 @@ msgstr "not in the data"
 msgid "Nu toate cifrele sunt încă verificate de platformă."
 msgstr "Not all figures are verified by the platform yet."
 
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:74
+msgid "parlamentare 2020"
+msgstr "parliamentary 2020"
+
 #. placeholder {0}: differs.map(lineLabel).join(', ')
 #: src/features/elections/analytics/lib/partide-notes.ts:16
 msgid "Parlamentare 2020: voturile pentru {0} sunt marcate în sursă ca diferite de totalul oficial."
 msgstr "Parliamentary 2020: the votes for {0} are marked in the source as differing from the official total."
 
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:75
+msgid "parlamentare 2024"
+msgstr "parliamentary 2024"
+
 #: src/features/elections/analytics/lib/analytics-views.ts:24
 msgid "Partid cu partid"
 msgstr "Party by party"
 
-#: src/features/elections/analytics/components/partide-view.tsx:55
+#: src/features/elections/analytics/components/partide-view.tsx:56
 msgid "Partide cu mandate la Cameră, 2024"
 msgstr "Parties with seats in the Chamber, 2024"
 
@@ -56809,11 +56831,11 @@ msgstr "Parties with at least 3% in the Chamber in 2020 or 2024; a party missing
 msgid "Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună."
 msgstr "Percentages are of each election’s valid votes. The Chamber and the Senate are not added up."
 
-#: src/features/elections/analytics/components/partide-charts.tsx:147
+#: src/features/elections/analytics/components/partide-charts.tsx:179
 msgid "Senatul 2024"
 msgstr "Senate 2024"
 
-#: src/features/elections/analytics/components/partide-view.tsx:86
+#: src/features/elections/analytics/components/partide-view.tsx:88
 msgid "Senatul, % din voturi"
 msgstr "Senate, % of votes"
 
@@ -56824,3 +56846,11 @@ msgstr "SOS România and POT have lines of their own; they are not in the 2020 d
 #: src/features/elections/analytics/lib/analytics-views.ts:24
 msgid "Sub cifră: schimbarea față de 2020, în puncte procentuale și în mandate."
 msgstr "Under each figure: the change since 2020, in percentage points and in seats."
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:96
+msgid "Surse: rezultatele oficiale, publicate în platformă: {list}."
+msgstr "Sources: the official results, published on the platform: {list}."
+
+#: src/features/elections/analytics/components/partide-charts.tsx:190
+msgid "Una dintre cele două alegeri nu e încă în date."
+msgstr "One of the two elections is not yet in the data."
