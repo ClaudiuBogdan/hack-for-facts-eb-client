@@ -344,6 +344,8 @@ test.describe('Entity Details - SEO, SSR and agents (pilot contract)', () => {
     // The markdown-only sections (owner's D2), from the recorded reads.
     expect(body).toContain('## Cheltuieli pe capitole funcționale')
     expect(body).toMatch(/\| [^|]+ \| \d{2} \| .* RON \|/)
+    // The page's own JSON-LD closes the markdown (plan C8).
+    expect(body).toMatch(/\n```json\n\{"@context":"https:\/\/schema\.org","@graph":\[[\s\S]*\]\}\n```\n$/)
 
     const suffix = await request.get(`/entities/${TEST_ENTITY_CUI}.md`)
     expect(suffix.status()).toBe(200)

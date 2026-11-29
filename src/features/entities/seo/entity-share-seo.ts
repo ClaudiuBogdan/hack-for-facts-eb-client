@@ -273,7 +273,8 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
               // serves no reliable date for the data.
               isBasedOn: {
                 "@type": "Dataset",
-                name: "Execuții bugetare ale entităților publice",
+                // The words the page's markdown uses for its source.
+                name: "Execuțiile bugetare raportate de entitățile publice",
                 publisher: { "@type": "GovernmentOrganization", name: "Ministerul Finanțelor" },
               },
               breadcrumb: {

@@ -34,7 +34,7 @@ There are three kinds of agent, and a page serves all three:
 | C5 JSON-LD | `WebPage` (with `about` and a breadcrumb) plus the entity, typed by its category (`GovernmentOrganization`, `EducationalOrganization`, `Hospital`… else `Organization`), with the CUI as `taxID`/`identifier`. Indexed pages only; always through `serializeForInlineScript`. | `schemaOrgTypeForEntity`, `buildEntityRouteHead` |
 | C6 body | The h1, the KPI cards, and the chart's data **as a table** in the server's HTML (collapsed `<details>` under the chart). A loading frame says what will load, never only "Se încarcă". | `EntityFinancialTrendsTable`, `MapPreviewSectionFallback` |
 | C7 semantics | One `<main>` (the shell's); the site notice is no heading; charts have an accessible name. | `src/components/app/app-shell.tsx`, `SidebarInset asChild`, `page-notice.tsx` |
-| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The page's JSON-LD stays in its HTML head; the markdown carries the same facts in its front matter (the plan's "JSON-LD at the end" was not kept). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
+| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
 | C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts` |
@@ -113,7 +113,10 @@ buildRouteHead({
     (names);
   - no `consequentialHint`: nothing on the site writes;
   - inputs as zod → `z.toJSONSchema`, validated again in `execute`;
-  - navigation through the router with the whole search object (the router-search merge trap).
+  - navigation through the router with the whole search object (the router-search merge trap);
+  - figures only from the data the page shows now: while a new view loads, a tool answers
+    `status: "loading"` with no figures, never the previous view's; the summary names the
+    `tab` the page shows.
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
@@ -133,6 +136,11 @@ buildRouteHead({
    `~/projects/devostack/qa-trackers/`, a production build, read-only limits).
 2. **Status:** param validation before reads; 404 on the API's definite miss; rethrow
    `isNotFound`; test both directions (miss → 404, failure → error or 503).
+   - Search values arrive as JSON: `?month=10` is the number 10, `?cui=4267117` a number,
+     while `?month=09` stays text. A failed `validateSearch` is a 500 for the whole page.
+     Read text keys through `monthSearchValue` / `textSearchValue` (`src/lib/router-search.ts`),
+     build the search schema with `lazySchema(build, { dropUnreadableKeys: true })`, and test
+     each text key with a bare number.
 3. **Head:** move the page to `buildRouteHead`, then:
    - make titles and descriptions truthful per view, in Lingui (tell root before the extract;
      own ids only; ro and en by hand);
