@@ -26,9 +26,14 @@ export interface ChartRendererProps {
   onXAxisClick?: (value: number | string) => void;
   onXAxisHover?: (value: number | string | undefined) => void;
   onAnnotationPositionChange: (pos: AnnotationPositionChange) => void;
+  /**
+   * Ids of the visible words that name a line, bar or area chart, for the chart's SVG (an „application” a screen
+   * reader announces). Opt-in: without it the chart is drawn as before.
+   */
+  ariaLabelledBy?: string;
 }
 
-export function ChartRenderer({ chart, dataMap, unitMap, aggregatedData, timeSeriesData, className, height = 400, isPreview, margins, onAnnotationPositionChange, xAxisMarker, onXAxisClick, onXAxisHover }: ChartRendererProps) {
+export function ChartRenderer({ chart, dataMap, unitMap, aggregatedData, timeSeriesData, className, height = 400, isPreview, margins, onAnnotationPositionChange, xAxisMarker, onXAxisClick, onXAxisHover, ariaLabelledBy }: ChartRendererProps) {
   const isMobile = useIsMobile();
   const effectiveMargins = useMemo(() => {
     if (!isMobile) return margins;
@@ -70,9 +75,9 @@ export function ChartRenderer({ chart, dataMap, unitMap, aggregatedData, timeSer
 
   return (
     <div className={className} style={{ width: '100%', height }}>
-      {!isAggregated && chart.config.chartType === 'line' && <TimeSeriesLineChart {...data} onXAxisHover={onXAxisHover} onAnnotationPositionChange={onAnnotationPositionChange} />}
-      {!isAggregated && chart.config.chartType === 'bar' && <TimeSeriesBarChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} />}
-      {!isAggregated && chart.config.chartType === 'area' && <TimeSeriesAreaChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} />}
+      {!isAggregated && chart.config.chartType === 'line' && <TimeSeriesLineChart {...data} onXAxisHover={onXAxisHover} onAnnotationPositionChange={onAnnotationPositionChange} ariaLabelledBy={ariaLabelledBy} />}
+      {!isAggregated && chart.config.chartType === 'bar' && <TimeSeriesBarChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} ariaLabelledBy={ariaLabelledBy} />}
+      {!isAggregated && chart.config.chartType === 'area' && <TimeSeriesAreaChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} ariaLabelledBy={ariaLabelledBy} />}
       {isAggregated && chart.config.chartType === 'bar-aggr' && <AggregatedBarChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} />}
       {isAggregated && chart.config.chartType === 'pie-aggr' && <AggregatedPieChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} />}
       {isAggregated && chart.config.chartType === 'treemap-aggr' && <AggregatedTreemapChart {...data} onAnnotationPositionChange={onAnnotationPositionChange} />}

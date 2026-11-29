@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { fireEvent, render, screen, within } from "@/test/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EntityInsSourceHistory } from "./entity-ins-source-history";
+import { entityInsDetailModel } from "../../lib/entity-ins-dashboard";
 import {
   preparedEntityInsFixture,
   entityInsHistoryFixture,
@@ -62,6 +63,12 @@ describe("native entity INS source presentation", () => {
     expect(
       within(selected).getByText("12345678901234567890.012300"),
     ).toBeInTheDocument();
+  });
+  it("names the chart by its indicator and place (QA SEO-042)", () => {
+    render(<EntityInsSourceHistory {...props} />);
+    const name = (chart.mock.lastCall?.[0] as { ariaLabel?: string } | undefined)?.ariaLabel;
+    // The tests' locale is English: the heading's title for English (`entityInsDetailModel`), then the place.
+    expect(name).toBe(`${entityInsDetailModel(prepared.dataset, "en").title} · ${prepared.context.territoryName}`);
   });
   it("keeps a missing latest cell and an explicit empty status, and hides all-null charts", () => {
     const row = { ...observation("54975", 2025, null), value_status: "" };

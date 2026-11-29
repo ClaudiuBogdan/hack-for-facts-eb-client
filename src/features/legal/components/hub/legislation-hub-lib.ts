@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import { CalendarDays, FilePenLine, Landmark, Network, Shapes, type LucideIcon } from 'lucide-react'
+import { BookMarked, CalendarDays, FilePenLine, Landmark, Network, Shapes, type LucideIcon } from 'lucide-react'
 import type { HomeSection } from '@/features/procurement/lib/home-links'
 import type { LegalAnalyticsActRow, LegalAnalyticsArgs, LegalAnalyticsLinks, LegalAnalyticsSeries } from '@/schemas/legal-analytics'
 import { DEFAULT_QUESTION, searchOfQuestion, type Question } from '../../lib/analytics-question'
@@ -164,6 +164,7 @@ export type LegalHubSection = HomeSection & { readonly icon: LucideIcon }
  */
 export function legalHubSections(): readonly LegalHubSection[] {
   return [
+    { id: 'coduri', label: t`Coduri`, icon: BookMarked },
     { id: 'schimbari', label: t`Modificări`, icon: FilePenLine },
     { id: 'feluri', label: t`Fel`, icon: Shapes },
     { id: 'emitenti', label: t`Emitenți`, icon: Landmark },

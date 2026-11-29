@@ -161,7 +161,7 @@ describe('LegislationPage, the legislation hub', () => {
     expect(within(bar).getByRole('link', { name: 'Fel' })).toHaveAttribute('href', '#feluri')
     // each section after its icon, as the national budget page's bar; the icon is decoration
     const links = within(bar).getAllByRole('link')
-    expect(links).toHaveLength(5)
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['#coduri', '#schimbari', '#feluri', '#emitenti', '#ani', '#legaturi'])
     for (const link of links) expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
   })
 

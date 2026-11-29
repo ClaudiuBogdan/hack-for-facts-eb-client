@@ -10,7 +10,7 @@ import { useChartAnimation } from '../hooks/useChartAnimation';
 import { useMemo } from 'react';
 import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-container';
 
-export function TimeSeriesBarChart({ chart, unitMap, timeSeriesData, onAnnotationPositionChange, margins }: ChartRendererProps) {
+export function TimeSeriesBarChart({ chart, unitMap, timeSeriesData, onAnnotationPositionChange, margins, ariaLabelledBy }: ChartRendererProps) {
   const enabledSeries = useMemo(() => chart.series.filter(s => s.enabled), [chart.series]);
   const { isAnimationActive, animationDuration } = useChartAnimation({ duration: 600 });
 
@@ -35,6 +35,7 @@ export function TimeSeriesBarChart({ chart, unitMap, timeSeriesData, onAnnotatio
   return (
     <SafeResponsiveContainer width="100%" height="100%" className="select-none">
       <BarChart
+        aria-labelledby={ariaLabelledBy}
         data={timeSeriesData}
         margin={{ top: 30, right: 50, left: 50, bottom: 20, ...margins }}
         onMouseDown={handleMouseDown}
