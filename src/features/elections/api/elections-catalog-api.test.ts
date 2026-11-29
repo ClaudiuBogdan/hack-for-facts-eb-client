@@ -22,8 +22,8 @@ const {
   fetchElectionScopePlaces,
 } = await import('./elections-catalog-api')
 
-vi.mock('@/config/env', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/config/env')>()),
+vi.mock('@/config/env', () => ({
+  env: { VITE_APP_ENVIRONMENT: 'test', NODE_ENV: 'test' },
   getApiBaseUrl: () => 'https://api.example.test',
 }))
 
