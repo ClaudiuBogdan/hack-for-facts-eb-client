@@ -10,7 +10,8 @@ import { parseProcurementSupplierSearch } from '@/schemas/procurement-supplier'
 import type { ProcurementSupplierInitialData } from '@/features/procurement/components/supplier/procurement-supplier-page'
 import { buildSupplierDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 import { procurementSupplierKeys } from '@/features/procurement/lib/supplier-keys'
-import { soldDirectly, type SupplierProfile } from '@/features/procurement/lib/supplier-model'
+import type { SupplierProfile } from '@/features/procurement/lib/supplier-model'
+import { soldDirectly } from '@/features/procurement/lib/supplier-sold'
 
 const cuiSchema = z
   .string()
