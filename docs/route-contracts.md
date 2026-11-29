@@ -33,7 +33,9 @@ construction about half of it ([landing note](performance/2026-11-17-landing/REA
    links and `useSearch` are unchanged. A page's search schema may pass `{ dropUnreadableKeys: true }`: a key that
    fails validation is dropped and the rest validated again, so a hand-typed or agent-built address gets the page's
    defaults for that key instead of a 500 (the entity pages since 2026-11-29; see `docs/seo-agent-readiness.md`).
-   It is the one deliberate exception to rule 5: such an address used to fail, and now renders.
+   It is the one deliberate exception to rule 5: such an address used to fail, and now renders. A dropped key is
+   written back as `undefined` (the root search is passthrough and would otherwise bring the raw value back), and
+   `droppedSearchKeys` tells a `beforeLoad` to redirect to the address without it.
 4. **Data schemas stay out of the route tree.** They are imported only from `api/` code, from loaders through
    `await import(...)`, and from lazy components.
 5. **The URL behaviour does not change.** Same params, same defaults, same rejections and same redirects. Each

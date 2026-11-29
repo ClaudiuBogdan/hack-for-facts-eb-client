@@ -116,7 +116,10 @@ buildRouteHead({
   - navigation through the router with the whole search object (the router-search merge trap);
   - figures only from the data the page shows now: while a new view loads, a tool answers
     `status: "loading"` with no figures, never the previous view's; the summary names the
-    `tab` the page shows.
+    `tab` the page shows;
+  - on a tab without budget details (INS), the population comes from the identity read the
+    header shows, with that read's year; the page address names the tab, and the markdown
+    address is `null` off the budget view.
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
@@ -141,6 +144,13 @@ buildRouteHead({
      Read text keys through `monthSearchValue` / `textSearchValue` (`src/lib/router-search.ts`),
      build the search schema with `lazySchema(build, { dropUnreadableKeys: true })`, and test
      each text key with a bare number.
+   - The root's search is passthrough, and each child's validated search is merged over it.
+     So a dropped key is written back as `undefined`; a key that is simply left out would come
+     back from the root's raw copy. `dropUnreadableKeys` already does this.
+   - In `beforeLoad`, redirect when `droppedSearchKeys(schema, location.search, search)` is
+     non-empty, so the address says what the page renders (the browser reads the address after
+     hydration). A loader that reads `location.search` gets the raw address: parse it through
+     the schema first (`/primarie/$cui` does both).
 3. **Head:** move the page to `buildRouteHead`, then:
    - make titles and descriptions truthful per view, in Lingui (tell root before the extract;
      own ids only; ro and en by hand);
@@ -190,3 +200,15 @@ curl -s "$B/ai/entities-parameters.json" | head -5
 - **Origin trial:** WebMCP is behind Chrome's origin trial until the owner registers a token.
 - **Caching:** pages are `no-store`. If caching returns, a negotiated markdown answer stays
   `no-store` and the `.md` URL is the one to cache.
+- **Deferred from the pilot** (Codex tracker, 2026-11-29), each a partial pass of its contract
+  item:
+  - SEO-012: no `dateModified` in the JSON-LD, because the API serves no reliable date for the
+    data (an owner decision).
+  - SEO-015: expenses and subordinates are browser-rendered in the HTML (the markdown carries
+    them).
+  - SEO-016: the commitments deep link is a loading frame without JS.
+  - SEO-017: the related views are buttons, not crawlable links.
+  - SEO-019: the main outline jumps from H1 to H3.
+  - SEO-021: state variants advertise their markdown in the `Link` header only, with no HTML
+    alternate.
+  - SEO-033: the campaign link text doesn't name its campaign.
