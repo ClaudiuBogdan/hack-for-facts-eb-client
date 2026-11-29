@@ -3244,6 +3244,10 @@ msgstr "{label} — shared records by value"
 #~ msgid "{label} · posibil neactualizat"
 #~ msgstr "{label} · may be out of date"
 
+#: src/components/entities/EntityFinancialTrends.tsx:107
+msgid "{label} (parțial)"
+msgstr "{label} (partial)"
+
 #: src/features/ngos/hub/ngo-year-chart.tsx:120
 msgid "{label}, {firstYear}–{lastYear}"
 msgstr "{label}, {firstYear}–{lastYear}"
