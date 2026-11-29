@@ -35,6 +35,8 @@ export const homeBreakdownBlockSchema = z.object({
   rankedBy: z.string().nullable(),
   buckets: z.array(homeBucketSchema).nullable(),
   valueWithheldAssociationSum: decimal.optional(),
+  /** Whether the block answers (`served`, `degraded`) or abstains with empty buckets; `award_day` marks the money build. */
+  meta: z.object({ answerability: z.string().nullish(), dateBasis: z.string().nullish() }).nullish(),
 })
 
 export const homeSeriesBlockSchema = z.object({
@@ -43,7 +45,7 @@ export const homeSeriesBlockSchema = z.object({
 
 // Every block names the D6 state it was served under (`meta.disclosureKey`): the transport refuses an older one.
 const STATS = 'recordCount withValueCount valueAwardedSum meta { disclosureKey }'
-const BREAKDOWN = 'rankedBy buckets { key kind displayKind displayName recordCount valueSum shareOfScope } valueWithheldAssociationSum meta { disclosureKey }'
+const BREAKDOWN = 'rankedBy buckets { key kind displayKind displayName recordCount valueSum shareOfScope } valueWithheldAssociationSum meta { disclosureKey answerability dateBasis }'
 const SERIES = 'points { bucket value } meta { disclosureKey }'
 
 // ───────────────────────────────────────────────── the national picture ──
