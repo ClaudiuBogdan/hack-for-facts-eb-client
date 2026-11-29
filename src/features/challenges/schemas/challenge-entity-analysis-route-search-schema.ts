@@ -16,7 +16,7 @@ import {
   type BudgetItemAnalyticsSearchState,
 } from '@/features/challenges/components/analysis/budget-item-analytics-search-state'
 import { commitmentsMetricSchema } from '@/schemas/analytics-filter-search'
-import { parseSearchParamJson } from '@/lib/router-search'
+import { monthSearchValue, parseSearchParamJson } from '@/lib/router-search'
 import type { ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
 
 export const CHALLENGE_ENTITY_ANALYSIS_VIEW_VALUES = [
@@ -151,7 +151,8 @@ export const ChallengeEntityAnalysisRouteSearchSchema = lazySchema(() => {
       .min(defaultYearRange.start)
       .max(defaultYearRange.end)
       .optional(),
-    month: z.string().optional(),
+    // `?month=10` arrives as the number 10 (JSON search values): read as "10", not dropped to January.
+    month: z.preprocess(monthSearchValue, z.string()).optional(),
     quarter: z.string().optional(),
     report_type: ChallengeEntityAnalysisReportTypeSchema.schema().optional(),
     main_creditor_cui: z.string().optional(),

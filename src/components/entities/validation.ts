@@ -1,4 +1,5 @@
 import { entityInsSourceSearchSchema } from "@/lib/ins/entity-source-search";
+import { monthSearchValue } from "@/lib/router-search";
 import { z } from "zod";
 import { analyticsFilterSchema, currencySchema, normalizationSchema } from "@/schemas/analytics-filter-search";
 import { defaultYearRange } from "@/schemas/chart-defaults";
@@ -15,9 +16,12 @@ export const entitySearchSchema = lazySchema(() => z.object({
         .string()
         .optional()
         .describe('Which view to render for the entity page. Current values: main-info, contracts, commitments, ins, profile. Legacy values like overview, map, income-trends, and expense-trends are normalized to main-info.'),
+    // The reporting period's keys are hand-edited and shared most: a value the page cannot read is dropped (the
+    // page's default stands), never a crash of the whole render (a 500 for `?month=10` until 2026-11-29).
     period: z
         .enum(['YEAR', 'MONTH', 'QUARTER'])
         .optional()
+        .catch(undefined)
         .describe('Reporting aggregation period. YEAR, QUARTER, or MONTH.'),
     year: z
         .coerce
@@ -25,16 +29,19 @@ export const entitySearchSchema = lazySchema(() => z.object({
         .min(defaultYearRange.start)
         .max(defaultYearRange.end)
         .optional()
+        .catch(undefined)
         .describe(`Year filter within [${defaultYearRange.start}, ${defaultYearRange.end}]. Example: ?year=${defaultYearRange.end}`),
     month: z
-        .string()
-        .regex(/^\d{2}$/)
+        // The router reads `?month=10` as the number 10 (its search values are JSON): back to two digits.
+        .preprocess(monthSearchValue, z.string().regex(/^(0[1-9]|1[0-2])$/))
         .optional()
+        .catch(undefined)
         .describe('Month as two digits (01-12). Requires period=MONTH. Example: ?month=03'),
     quarter: z
         .string()
-        .regex(/^Q\d{1}$/)
+        .regex(/^Q[1-4]$/)
         .optional()
+        .catch(undefined)
         .describe('Quarter as Q1..Q4. Requires period=QUARTER. Example: ?quarter=Q4'),
     report_type: GqlReportTypeEnum
         .optional()

@@ -16,6 +16,14 @@ export const normalizeSearchEncoding = (search: string): string => {
   );
 };
 
+/**
+ * A month search value back to its two digits. The router reads each value as
+ * JSON, so `?month=10` (11, 12) arrives as a number while `?month=09` stays the
+ * string "09"; schemas that expect "MM" use this as their preprocess.
+ */
+export const monthSearchValue = (value: unknown): unknown =>
+  typeof value === 'number' && Number.isInteger(value) ? String(value).padStart(2, '0') : value
+
 export const parseSearchParamJson = (value: unknown): unknown => {
   if (typeof value !== "string") return value;
 
