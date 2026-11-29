@@ -32,6 +32,11 @@ export const test = base.extend<{ ssrApi: void }>({
       // Server reads before this point belong to earlier tests, this spec's or another's; with one worker, every one after it is this test's.
       const before = await readsAfter(start)
       const started = testInfo.config.workers === 1 ? (before[before.length - 1]?.seq ?? start) : null
+      await page.route(/\/api\/v1\/elections\/events(?:\/lookup)?(?:\?|$)/u, async (route) => {
+        const url = new URL(route.request().url())
+        const answer = await fetch(SSR_API_ORIGIN + url.pathname + url.search, { headers: { 'x-ssr-api-from': 'browser' } })
+        await route.fulfill({ status: answer.status, contentType: 'application/json', body: await answer.text() })
+      })
       await page.route('**/graphql', async (route) => {
         // A preflight is no read: answered here, never sent out.
         if (route.request().method() !== 'POST') {

@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import { useQuery } from '@tanstack/react-query'
+import { formatPercent, placeName } from '@/features/elections/catalog/elections-catalog-text'
+import { electionContestsQueryOptions, useElectionResult } from '@/features/elections/hooks/use-elections-catalog'
 import { ArrowUpRight, Flag, Landmark, ListOrdered, Map as MapIcon, Users, Vote } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
@@ -28,6 +32,7 @@ const FAMILY: Readonly<Record<string, () => string>> = {
   presidential: () => t`Prezidențiale`,
   european: () => t`Europarlamentare`,
   local: () => t`Locale`,
+  referendum: () => t`Referendum`,
 }
 const familyName = (family: string) => FAMILY[family]?.() ?? family
 const eventHref = (eventKey: string) => `/alegeri/${encodeURIComponent(eventKey)}`
@@ -71,31 +76,50 @@ function roundsOf(events: readonly ElectionEvent[], eventKey: string) {
 
 // ───────────────────────────────────────────────────────────── the head ──
 
-function LatestPanel({ events, days }: { readonly events: readonly ElectionEvent[]; readonly days: readonly DaySummary[] }) {
+function LatestTurnout({ value, place }: { readonly value?: string; readonly place?: string }) {
+  return (
+    <span className="shrink-0 text-right">
+      <span className="block font-semibold tabular-nums text-foreground">{value ?? '—'}</span>
+      <span className="block text-xs text-muted-foreground">{place ? t`prezență · ${place}` : t`prezență`}</span>
+    </span>
+  )
+}
+
+/** A referendum with a single contest has one reporting jurisdiction, which may be a commune. */
+function SingleReferendumTurnout({ occurrenceKey, activatedAt }: { readonly occurrenceKey: string; readonly activatedAt: string }) {
+  const { i18n } = useLingui()
+  const { data } = useQuery(electionContestsQueryOptions(occurrenceKey, {}, activatedAt))
+  const contest = data?.total === 1 && data.items.length === 1 && !data.hasMore ? data.items[0] : undefined
+  const result = useElectionResult(contest ? { ...contest, activatedAt } : undefined)
+  const percent = result.data?.participation?.percent
+  return <LatestTurnout value={percent == null ? undefined : formatPercent(i18n.locale, percent)} place={contest ? placeName(i18n, contest.jurisdiction) : undefined} />
+}
+
+export function LatestPanel({ events, days }: { readonly events: readonly ElectionEvent[]; readonly days: readonly DaySummary[] }) {
   const pct = usePct()
   const format = useFormat()
-  // The newest day of each event, newest event first.
-  const rows = events.slice(0, 5).flatMap((event) => {
-    const day = daysOnce(days)
-      .filter((item) => item.eventKey === event.eventKey && item.status !== 'annulled')
-      .sort((a, b) => b.ballotDate.localeCompare(a.ballotDate))[0]
-    return day ? [day] : []
+  const rows = events.slice(0, 4).flatMap((event) => {
+    const occurrence = event.occurrences.slice().sort((a, b) => b.ballotDate.localeCompare(a.ballotDate))[0]
+    if (!occurrence) return []
+    const summary = days.find((day) => day.occurrenceKey === occurrence.occurrenceKey)
+    return [{ event, occurrence, turnout: summary?.turnout }]
   })
   return (
     <div className="border bg-background p-5 shadow-sm sm:p-6">
       <h2 className="text-sm font-semibold tracking-tight">{t`Ultimele alegeri`}</h2>
       <ul className="mt-4 divide-y">
-        {rows.slice(0, 4).map((day) => (
-          <li key={day.occurrenceKey}>
-            <a href={eventHref(day.eventKey)} className="group flex items-baseline justify-between gap-4 py-3 text-sm">
+        {rows.map(({ event, occurrence, turnout }) => (
+          <li key={event.eventKey}>
+            <a href={`${eventHref(event.eventKey)}?data=${occurrence.ballotDate}`} className="group flex items-baseline justify-between gap-4 py-3 text-sm">
               <span className="min-w-0">
-                <span className="block font-medium text-foreground group-hover:underline group-hover:underline-offset-4">{dayName(day, roundsOf(events, day.eventKey))}</span>
-                <span className="block text-xs text-muted-foreground">{format.day(day.ballotDate)}</span>
+                <span className="block font-medium text-foreground group-hover:underline group-hover:underline-offset-4">{dayName({ ...event, round: occurrence.round }, roundsOf(events, event.eventKey))}</span>
+                <span className="block text-xs text-muted-foreground">{format.day(occurrence.ballotDate)}{occurrence.ballotEndDate ? ` – ${format.day(occurrence.ballotEndDate)}` : ''}{occurrence.status === 'annulled' ? ` · ${t`anulate`}` : ''}</span>
               </span>
-              <span className="shrink-0 text-right">
-                <span className="block font-semibold tabular-nums text-foreground">{day.turnout ? pct(day.turnout.value) : '—'}</span>
-                <span className="block text-xs text-muted-foreground">{t`prezență`}</span>
-              </span>
+              {event.family === 'referendum' && occurrence.offices.length === 1 && occurrence.offices[0]?.contests === 1 ? (
+                <SingleReferendumTurnout occurrenceKey={occurrence.occurrenceKey} activatedAt={event.publication.activatedAt} />
+              ) : (
+                <LatestTurnout value={turnout ? pct(turnout.value) : undefined} />
+              )}
             </a>
           </li>
         ))}
@@ -106,7 +130,7 @@ function LatestPanel({ events, days }: { readonly events: readonly ElectionEvent
 
 function Head({ events, days }: { readonly events: readonly ElectionEvent[] | undefined; readonly days: readonly DaySummary[] | undefined }) {
   const format = useFormat()
-  const local = events?.find((event) => event.eventKey === 'ro:local:2024')?.publication?.activatedAt
+  const latestPublication = events?.map((event) => event.publication.activatedAt).sort().reverse()[0]
   return (
     <section className="relative border-b">
       <TwoLayerLattice idPrefix="alegeri-principal" />
@@ -121,7 +145,7 @@ function Head({ events, days }: { readonly events: readonly ElectionEvent[] | un
               {t`România`}
             </h1>
             <p className="mt-5 max-w-[50ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
-              {t`Voturile, mandatele și prezența la alegerile din 2020 încoace: pe partide, pe județe și pe localități.`}
+              {t`Voturile, mandatele și prezența la alegerile publicate, pe județe și localități.`}
             </p>
             {/* The place search lands with /alegeri/loc/<SIRUTA> (change 3); drawn here so its place in the head is seen. */}
             <div className="mt-6 flex h-11 max-w-xl items-center rounded-md border bg-background px-3 text-sm text-muted-foreground" aria-hidden="true">
@@ -141,9 +165,9 @@ function Head({ events, days }: { readonly events: readonly ElectionEvent[] | un
               </a>
             </nav>
           </div>
-          <div className="min-w-0 lg:col-span-5">{events && days ? <LatestPanel events={events} days={days} /> : <div className="h-72 animate-pulse border bg-muted/40" />}</div>
+          <div className="min-w-0 lg:col-span-5">{events ? <LatestPanel events={events} days={days ?? []} /> : <div className="h-72 animate-pulse border bg-muted/40" />}</div>
           <p className="min-w-0 text-sm text-muted-foreground lg:absolute lg:inset-x-8 lg:bottom-6">
-            {local ? t`Surse: rezultatele oficiale ale alegerilor, publicate în platformă pe ${format.day(local)}.` : t`Surse: rezultatele oficiale ale alegerilor.`}
+            {latestPublication ? t`Ultima publicare a rezultatelor: ${format.day(latestPublication)}.` : t`Surse: rezultatele oficiale ale alegerilor.`}
           </p>
         </div>
         <span className="absolute inset-x-0 top-full z-30 mt-px">
@@ -170,11 +194,11 @@ function Figures({ events, days }: { readonly events: readonly ElectionEvent[]; 
     </a>
   )
   const facts: HubFact[] = [
-    { key: 'zile', value: ballotDays, digits: 0, label: t`Zile de vot în date`, note: t`${events.length} alegeri, ${Math.min(...years)}–${Math.max(...years)}`, link: link('toate') },
+    { key: 'zile', value: ballotDays, digits: 0, label: t`Perioade de vot publicate`, note: t`${events.length} alegeri, ${Math.min(...years)}–${Math.max(...years)}`, link: link('toate') },
     ...(runoff?.turnout
-      ? [{ key: 'prezenta', value: runoff.turnout.value * 100, digits: 1, unit: '%', label: t`Prezență, ${dayName(runoff, roundsOf(events, runoff.eventKey))}`, note: t`au votat ÷ înscriși, cu străinătatea`, link: link('prezenta') }]
+      ? [{ key: 'prezenta', value: runoff.turnout.value * 100, digits: 1, unit: '%', label: t`Prezență, ${dayName(runoff, roundsOf(events, runoff.eventKey))}`, note: t`au votat ÷ înscriși`, link: link('prezenta') }]
       : []),
-    ...(mandates?.mayors ? [{ key: 'primari', value: total(mandates.mayors), digits: 0, label: t`Mandate de primar, 2024`, note: t`fără București, care nu e încă în date`, link: link('primarii') }] : []),
+    ...(mandates?.mayors ? [{ key: 'primari', value: total(mandates.mayors), digits: 0, label: t`Mandate de primar, 9 iunie 2024`, note: mandates.includesAnnulledMayorContest ? t`include scrutinul anulat din Costinești` : t`repartizarea finală`, link: link('primarii') }] : []),
     ...(first?.percent != null && chamber
       ? [{ key: 'camera', value: first.percent, digits: 2, unit: '%', label: t`${lineLabel(first.line)}, cele mai multe voturi la Cameră`, note: t`parlamentare ${chamber.year}`, link: link('parlament') }]
       : []),
@@ -248,11 +272,12 @@ function ParliamentBand({ days }: { readonly days: readonly DaySummary[] }) {
         title={t`Parlamentul votat în ${chamber.year}`}
         lede={
           <>
-            {t`Voturile la Camera Deputaților și la Senat. Linia subțire e pragul de 5%; semnul scurt, ponderea din ${chamberBefore?.year ?? ''}.`}{' '}
+            {t`Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%.`}
+            {chamberBefore ? ' ' + t`Semnul scurt indică ponderea din ${chamberBefore.year}.` : null}{' '}
             <HubInfoNote>{t`Ponderile sunt cele servite de rezultate. O alianță din 2020 și un partid din 2024 sunt aceeași linie doar când au aceeași cheie de partid; listele nu au încă membri în date.`}</HubInfoNote>
           </>
         }
-        aside={<BandMore href={ANALYTICS_HREF}>{t`Partidele, 2020 → 2024`}</BandMore>}
+        aside={<BandMore href={eventHref(chamber.eventKey) + '?total=chamber#rezultate-nationale'}>{t`Rezultate naționale complete`}</BandMore>}
       />
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
         <section aria-label={t`Camera Deputaților`}>
@@ -282,8 +307,13 @@ function LocalBand() {
         title={t`Primăriile și consiliile, 2024`}
         lede={
           <>
-            {t`Mandatele pe partide, la localele din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat.`}{' '}
-            <HubInfoNote>{t`București nu e încă în date. Unele cifre ale PSD și PNL au un defect cunoscut (contestații anulate) și sunt marcate. Independenții sunt o singură linie, fără nume.`}</HubInfoNote>
+            {t`Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat.`}{' '}
+            <HubInfoNote>
+              {t`Candidații independenți sunt grupați.`}
+              {data?.missing.length ? ' ' + t`În totalurile raportate lipsesc date pentru: ${data.missing.join(', ')}.` : null}
+              {data?.suspect ? ' ' + t`Unele mandate de primar au un defect cunoscut.` : null}
+              {data?.nationalCouncilReportOmission ? ' ' + t`Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3.` : null}
+            </HubInfoNote>
           </>
         }
         aside={<BandMore href={ANALYTICS_HREF}>{t`Mandatele`}</BandMore>}
@@ -312,13 +342,13 @@ function PresidentBand({ events, days }: { readonly events: readonly ElectionEve
   const event = events.find((item) => item.family === 'presidential' && item.occurrences.every((occurrence) => occurrence.status !== 'annulled'))
   if (!event) return null
   const rounds = days.filter((day) => day.eventKey === event.eventKey).sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))
-  const annulled = events.find((item) => item.family === 'presidential' && item !== event)
+  const annulled = events.find((item) => item.family === 'presidential' && item.occurrences.length > 0 && item.occurrences.every((day) => day.status === 'annulled'))
   return (
     <HomeBand id="presedinte" labelledBy="alegeri-presedinte-titlu">
       <HubSectionHead
         titleId="alegeri-presedinte-titlu"
         title={t`Președintele, ${event.year}`}
-        lede={annulled ? t`Cele două tururi. Alegerile din ${annulled.year} au fost anulate; cifrele lor rămân în date, marcate ca anulate.` : t`Cele două tururi.`}
+        lede={annulled ? t`Alegerile din ${annulled.year} au fost anulate. Rezultatele publicate păstrează această mențiune.` : t`Rezultatele pe tururi de scrutin.`}
         aside={<BandMore href={eventHref(event.eventKey)}>{t`Pagina alegerii`}</BandMore>}
       />
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-2">
@@ -356,37 +386,38 @@ function MapBand({ days }: { readonly days: readonly DaySummary[] }) {
 
 function TurnoutBand({ events, days }: { readonly events: readonly ElectionEvent[]; readonly days: readonly DaySummary[] }) {
   const pct = usePct()
-  const rows = daysOnce(days)
-    .filter((day) => day.turnout)
+  const rows = [...daysOnce(days.filter((day) => day.turnout))]
     .sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))
   return (
     <HomeBand id="prezenta" labelledBy="alegeri-prezenta-titlu">
       <HubSectionHead
         titleId="alegeri-prezenta-titlu"
         title={t`Cât de mulți au votat`}
-        lede={
+        lede={rows.length === 0 ? t`Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot.` : (
           <>
-            {t`Fiecare zi de vot din date, cu străinătatea acolo unde sursa o include.`}{' '}
-            <HubInfoNote>{t`Rezultatele dau rata prezenței doar la locale și europarlamentare. La celelalte e calculată din cifrele servite: au votat împărțit la înscriși.`}</HubInfoNote>
+            {t`Prezența la alegerile prezidențiale, parlamentare, europene și locale cu o rată națională comparabilă.`}{' '}
+            <HubInfoNote>{t`Rata este afișată când numărul participanților și cel al alegătorilor înscriși acoperă aceeași populație.`}</HubInfoNote>
           </>
-        }
+        )}
         aside={<BandMore href={ANALYTICS_HREF}>{t`Prezența pe județe și localități`}</BandMore>}
       />
-      <ol className="mt-10 flex h-56 items-end gap-2 sm:gap-4">
-        {rows.map((day) => {
-          const value = day.turnout?.value ?? 0
-          return (
-            <li key={day.occurrenceKey} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-center">
-              <span className="text-xs font-semibold tabular-nums sm:text-sm">{pct(value)}</span>
-              <span className={cn('block w-full bg-primary', day.status === 'annulled' && 'opacity-30')} style={{ height: `${value * 100}%` }} />
-              <span className="line-clamp-2 text-[0.6875rem] leading-tight text-muted-foreground sm:text-xs">
-                {dayName(day, roundsOf(events, day.eventKey))}
-                {day.status === 'annulled' ? ` · ${t`anulate`}` : ''}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
+      {rows.length > 0 && (
+        <ol className="mt-10 flex h-56 items-end gap-2 sm:gap-4">
+          {rows.map((day) => {
+            const value = day.turnout?.value ?? 0
+            return (
+              <li key={day.occurrenceKey} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-center">
+                <span className="text-xs font-semibold tabular-nums sm:text-sm">{pct(value)}</span>
+                <span className={cn('block w-full bg-primary', day.status === 'annulled' && 'opacity-30')} style={{ height: `${value * 100}%` }} />
+                <span className="line-clamp-2 text-[0.6875rem] leading-tight text-muted-foreground sm:text-xs">
+                  {dayName(day, roundsOf(events, day.eventKey))}
+                  {day.status === 'annulled' ? ` · ${t`anulate`}` : ''}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </HomeBand>
   )
 }
@@ -407,7 +438,7 @@ function AllElectionsBand({ events }: { readonly events: readonly ElectionEvent[
                 {event.occurrences
                   .slice()
                   .sort((a, b) => a.ballotDate.localeCompare(b.ballotDate))
-                  .map((occurrence) => `${format.day(occurrence.ballotDate)}${occurrence.status === 'annulled' ? ` (${t`anulate`})` : ''}`)
+                  .map((occurrence) => `${format.day(occurrence.ballotDate)}${occurrence.ballotEndDate ? ` – ${format.day(occurrence.ballotEndDate)}` : ''}${occurrence.status === 'annulled' ? ` (${t`anulate`})` : ''}`)
                   .join(' · ')}
               </span>
               <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{event.eventKey}</span>
@@ -426,7 +457,7 @@ function StartBand() {
     { title: t`Primăriile, pe județe`, text: t`Mandatele de primar și de consilier, județ cu județ.` },
     { title: t`Prezența, pe județe`, text: t`Cine a votat mai mult și cine mai puțin, la fiecare alegere.` },
     { title: t`Votul din străinătate`, text: t`Câți au votat în afara țării și cum, față de țară.` },
-    { title: t`Ce nu e încă în date`, text: t`Alegerile dinainte de 2020, Bucureștiul la locale 2024, aleșii pe nume.` },
+    { title: t`Ce nu e încă în date`, text: t`Acoperirea geografică, sursele și limitele fiecărui scrutin.` },
   ]
   return (
     <section aria-labelledby="alegeri-start-titlu" className="border-b">
@@ -458,7 +489,7 @@ export function ElectionsFrontDoor() {
       <Head events={events.data} days={days.data} />
       <SectionBar title={t`Alegeri`} sections={sections()} />
       <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
-        <RuledFrame>{events.data && days.data ? <Figures events={events.data} days={sorted} /> : <div className="h-36 animate-pulse bg-muted/30" />}</RuledFrame>
+        <RuledFrame>{events.data?.length ? <Figures events={events.data} days={sorted} /> : events.isLoading ? <div className="h-36 animate-pulse bg-muted/30" /> : null}</RuledFrame>
       </section>
       {days.isError || events.isError ? (
         <RuledFrame className="py-10 text-sm text-muted-foreground">{t`Nu am putut citi rezultatele. Reîncearcă peste câteva secunde.`}</RuledFrame>
@@ -470,9 +501,9 @@ export function ElectionsFrontDoor() {
           <PresidentBand events={events.data} days={sorted} />
           <MapBand days={sorted} />
           <TurnoutBand events={events.data} days={sorted} />
-          <AllElectionsBand events={events.data} />
         </>
       ) : null}
+      {events.data ? <AllElectionsBand events={events.data} /> : null}
       <StartBand />
     </div>
   )

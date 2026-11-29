@@ -32,7 +32,7 @@ type LoaderInput = {
   readonly abortController: AbortController
 }
 const route = Route as unknown as {
-  readonly validateSearch?: unknown
+  readonly validateSearch: (search:Record<string,unknown>) => Record<string,unknown>
   readonly loader: (input: LoaderInput) => Promise<Record<string, unknown>>
   readonly headers: () => Record<string, string>
   readonly head: (input: {
@@ -70,8 +70,9 @@ beforeEach(() => {
 })
 
 describe('/alegeri/contest/$contestKey', () => {
-  it('takes no search params: a contest page is its key', () => {
-    expect(route.validateSearch).toBeUndefined()
+  it('keeps a valid reporting area and drops unrelated parameters', () => {
+    expect(route.validateSearch({loc:'uat:95499',tab:'ignored'})).toEqual({loc:'uat:95499'})
+    expect(route.validateSearch({loc:'a bad code'})).toEqual({})
   })
 
   it('in the browser, starts the contest’s read, then its figures and event, and returns at once', async () => {

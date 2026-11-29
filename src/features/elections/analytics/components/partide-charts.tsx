@@ -1,3 +1,4 @@
+import { partyScope } from '../lib/partide-notes'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import { useAnalyticsFormat } from '../lib/analytics-format'
@@ -128,6 +129,8 @@ function CardRow({ label, line, now, before }: { readonly label: string; readonl
   const format = useAnalyticsFormat()
   const share = shareOf(now, line)
   const seats = seatsOf(now, line)
+  const voteScope = partyScope(now?.missingVotes)
+  const seatScope = partyScope(now?.missingSeats)
   // `undefined`: no earlier election on this row; `null`: the earlier one has no row for the line.
   const was = before === undefined ? undefined : shareOf(before, line)
   const wasSeats = before === undefined ? null : seatsOf(before, line)
@@ -140,8 +143,8 @@ function CardRow({ label, line, now, before }: { readonly label: string; readonl
           <span className="text-sm text-muted-foreground">{t`nu apare în date`}</span>
         ) : (
           <>
-            <span className="text-base font-semibold tabular-nums text-foreground">{format.pct(share)}</span>
-            {seats !== null ? <span className="ml-2 text-sm tabular-nums text-muted-foreground">{t`${format.n(seats)} mandate`}</span> : null}
+            <span className="text-base font-semibold tabular-nums text-foreground">{format.pct(share)}{voteScope ? ` (${voteScope})` : null}</span>
+            {seats !== null ? <span className="ml-2 text-sm tabular-nums text-muted-foreground">{t`${format.n(seats)} mandate`}{seatScope ? ` (${seatScope})` : null}</span> : null}
             {suspectOf(now, line) || (before !== undefined && suspectOf(before, line)) ? <SuspectMark /> : null}
           </>
         )}
@@ -163,9 +166,9 @@ export type CardBallots = { readonly c2020: Ballot | null; readonly c2024: Ballo
 
 /**
  * A card per line: the Chamber and the Senate in 2024 against 2020, the European Parliament and the local councils
- * in 2024. `localScope` says what the local figures leave out („fără București").
+ * in 2024.
  */
-export function PartyCard({ line, ballots, localScope }: { readonly line: Line; readonly ballots: CardBallots; readonly localScope?: string }) {
+export function PartyCard({ line, ballots }: { readonly line: Line; readonly ballots: CardBallots }) {
   const style = lineStyle(line)
   return (
     <li className="min-w-0">
@@ -178,7 +181,7 @@ export function PartyCard({ line, ballots, localScope }: { readonly line: Line; 
         <CardRow label={t`Camera 2024`} line={line} now={ballots.c2024} before={ballots.c2020} />
         <CardRow label={t`Senatul 2024`} line={line} now={ballots.s2024} before={ballots.s2020} />
         <CardRow label={t`Europarlamentare 2024`} line={line} now={ballots.eu2024} />
-        <CardRow label={localScope ? `${t`Consilii locale 2024`}, ${localScope}` : t`Consilii locale 2024`} line={line} now={ballots.lc2024} />
+        <CardRow label={t`Consilii locale 2024`} line={line} now={ballots.lc2024} />
       </dl>
     </li>
   )

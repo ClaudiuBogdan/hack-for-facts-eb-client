@@ -88,6 +88,32 @@ describe('an event’s server read', () => {
     expect(fetchElectionContests.mock.calls[0]?.[2]).toBe(fetchElectionEvent.mock.calls[0]?.[1])
   })
 
+  it('keeps the requested county in the office result address, and excludes local repeats', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValue(pageOf([CONTEST]))
+    fetchElectionResult.mockResolvedValue(RESULT)
+    const signal = new AbortController().signal
+    const first = await readElectionEventForSsr(EVENT.eventKey, { total: 'mayor', zona: 'CT' }, signal)
+    expect(first.national?.scopeKey).toBe('county:CT')
+    expect(fetchElectionResult).toHaveBeenCalledWith(expect.objectContaining({
+      contestKey: null, office: 'mayor', jurisdiction: { placeKey: 'county:CT' },
+    }), expect.any(AbortSignal))
+    fetchElectionResult.mockClear()
+    await readElectionEventForSsr(EVENT.eventKey, { data: '2024-06-23', total: 'mayor', zona: 'CT' }, signal)
+    expect(fetchElectionResult).not.toHaveBeenCalled()
+  })
+
+  it('seeds a selected national office separately from the contest list', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValue(pageOf([CONTEST]))
+    fetchElectionResult.mockResolvedValue(RESULT)
+    const read = await readElectionEventForSsr(EVENT.eventKey, {total:'mayor'}, new AbortController().signal)
+    expect(read.national).toEqual({occurrenceKey:EVENT.occurrences[0].occurrenceKey,office:'mayor',scopeKey:'national',activatedAt:EVENT.publication.activatedAt,result:RESULT})
+    expect(fetchElectionResult).toHaveBeenCalledWith({
+      occurrenceKey:EVENT.occurrences[0].occurrenceKey,office:'mayor',activatedAt:EVENT.publication.activatedAt,contestKey:null,jurisdiction:{placeKey:'national'},
+    }, expect.any(AbortSignal))
+  })
+
   it('reads the first day when the address names none', async () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     fetchElectionContests.mockResolvedValue(PAGE)

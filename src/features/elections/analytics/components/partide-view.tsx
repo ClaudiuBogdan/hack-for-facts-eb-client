@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
-import { countyNameRo } from '@/lib/territory-counties'
+import { partyScope } from '../lib/partide-notes'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { usePartyResults } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
@@ -63,7 +63,7 @@ export function PartideFigures({ sectionLink }: { readonly sectionLink: SectionL
       ? [{ key: 'castig', value: 100 * gain.delta, digits: 1, unit: 'pp', label: t`Cel mai mare câștig la Cameră: ${lineLabel(gain.line)}`, note: t`2020 → 2024`, link: sectionLink('castiguri') }]
       : []),
     ...(european && european !== 'tie' && europeanShare !== null
-      ? [{ key: 'europene', value: 100 * europeanShare, digits: 1, unit: '%', label: t`Cea mai votată listă la europarlamentare, 2024: ${lineLabel(european.line)}`, note: t`doar voturi`, link: sectionLink('ponderi') }]
+      ? [{ key: 'europene', value: 100 * europeanShare, digits: 1, unit: '%', label: t`Cea mai votată listă la europarlamentare, 2024: ${lineLabel(european.line)}`, note: t`ponderea voturilor`, link: sectionLink('ponderi') }]
       : []),
   ]
   if (facts.length === 0) return null
@@ -78,8 +78,6 @@ export function PartideSection({ section }: { readonly section: string }) {
   if (results.status === 'error') return <ElectionsLoadError onRetry={() => void results.refetch()}>{t`Nu am putut citi rezultatele partidelor.`}</ElectionsLoadError>
   const data = results.data
   const lines = partyLinesOf(data)
-  const missing = data.lc2024?.missing ?? []
-  const localScope = missing.length ? t`fără ${missing.map((code) => countyNameRo(code) ?? code).join(', ')}` : undefined
   switch (section) {
     case 'timp':
       return (
@@ -92,7 +90,7 @@ export function PartideSection({ section }: { readonly section: string }) {
       return (
         <ul className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
           {lines.map((line) => (
-            <PartyCard key={line} line={line} ballots={data} localScope={localScope} />
+            <PartyCard key={line} line={line} ballots={data} />
           ))}
         </ul>
       )
@@ -110,7 +108,7 @@ export function PartideSection({ section }: { readonly section: string }) {
             { key: 'c2020', label: t`Camera 2020`, ballot: data.c2020 },
             { key: 'c2024', label: t`Camera 2024`, ballot: data.c2024 },
             { key: 'eu2024', label: t`Europarlamentare 2024`, ballot: data.eu2024 },
-            { key: 'lc2024', label: t`Consilii locale 2024`, ballot: data.lc2024, note: localScope },
+            { key: 'lc2024', label: t`Consilii locale 2024`, ballot: data.lc2024, note: partyScope(data.lc2024?.missingVotes) },
           ]}
         />
       )

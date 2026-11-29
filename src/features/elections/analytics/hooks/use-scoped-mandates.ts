@@ -11,12 +11,12 @@ export type ScopedMandates = {
   readonly councillors: readonly LineCount[] | null
   readonly first: readonly LineCount[] | null
   readonly second: readonly LineCount[] | null
+  readonly final?: readonly LineCount[]
 }
 
 /**
  * The mandates of the place the address names: the country, or one county,
- * whose council is a read of its own (București's General Council is not in
- * the figures, so nothing is read for it).
+ * whose council is read at its own jurisdiction.
  */
 export function useScopedMandates(judet: string | undefined, initial?: LocalMandates): ScopedMandates {
   const mandates = useLocalMandates(initial)
@@ -34,7 +34,7 @@ export function useScopedMandates(judet: string | undefined, initial?: LocalMand
     }
   }
   const county = data?.counties.find((row) => row.code === judet)
-  const councilPending = judet !== 'B' && council.isPending
+  const councilPending = council.isPending
   return {
     status: mandates.isPending || councilPending ? 'pending' : mandates.isError || council.isError ? 'error' : 'ready',
     retry: () => {
@@ -44,6 +44,7 @@ export function useScopedMandates(judet: string | undefined, initial?: LocalMand
     data,
     mayors: county?.mayors ?? null,
     councillors: county?.councillors ?? null,
+    ...(council.data?.final ? {final:council.data.final} : {}),
     first: council.data?.first ?? null,
     second: council.data?.second ?? null,
   }

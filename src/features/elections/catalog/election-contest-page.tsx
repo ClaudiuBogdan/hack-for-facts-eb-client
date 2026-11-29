@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import type { ElectionContest, ElectionEvent, ElectionOccurrence, ElectionResult, ElectionTally } from '@/schemas/elections-catalog'
 import { useElectionContest, useElectionEvent, useElectionResult } from '../hooks/use-elections-catalog'
 import { ballotDaysOf } from '../lib/election-days'
-import {
+import { BallotDates, ReferendumValidity,
   CompetitorName,
   ElectionsBackLink,
   ElectionsFactList,
@@ -21,18 +21,20 @@ import {
   ElectionsRefreshError,
   type ElectionsFact,
 } from './catalog-parts'
+import { RegionResultsPicker } from './region-results-picker'
+import { electionResultTarget } from '../lib/elections-catalog-keys'
 import { contestNotes, mandatesByPhase, turnoutOf, votesOf } from './contest-figures'
 import {
   allocationPhaseLabel,
   ballotDayKindLabel,
   buildContestDocumentTitle,
+  contestPlaceName,
   eventName,
   formatCount,
-  formatIsoDate,
   formatPercent,
   formatPoints,
+  isReferendumBallot,
   officeLabel,
-  placeName,
   placeTypeLabel,
   roundLabel,
 } from './elections-catalog-text'
@@ -48,10 +50,12 @@ import {
 export function ElectionContestPage({
   contestKey,
   initialContest,
+  scopeKey,
   initialResult,
   initialEvent,
 }: {
   readonly contestKey: string
+  readonly scopeKey?:string
   readonly initialContest?: ElectionContest
   /** `null`: the server read found no figures for the contest's place. */
   readonly initialResult?: ElectionResult | null
@@ -64,7 +68,7 @@ export function ElectionContestPage({
   const event = eventQuery.data
   const day = event && contest ? (event.occurrences.find((entry) => entry.occurrenceKey === contest.occurrenceKey) ?? null) : null
   useClientDocumentTitle(
-    contest ? buildContestDocumentTitle(i18n, { contestKey, place: placeName(i18n, contest.jurisdiction), office: officeLabel(i18n, contest.office) }) : null,
+    contest ? buildContestDocumentTitle(i18n, { contestKey, place: contestPlaceName(i18n, contest), office: officeLabel(i18n, contest.office) }) : null,
   )
 
   const refreshError = query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null
@@ -93,7 +97,7 @@ export function ElectionContestPage({
         }
         caption={contest ? officeLabel(i18n, contest.office) : <Trans>Scrutin</Trans>}
         // The key names the page while its read is pending or has failed.
-        title={contest ? placeName(i18n, contest.jurisdiction) : contestKey}
+        title={contest ? contest.ballotQuestion ?? contestPlaceName(i18n, contest) : contestKey}
       >
         {contest ? (
           <>
@@ -109,7 +113,7 @@ export function ElectionContestPage({
         )}
       </ElectionsPageHead>
 
-      {contest ? <ResultsBand contest={contest} initialResult={initialResult} /> : null}
+      {contest ? <ResultsBand contest={contest} scopeKey={scopeKey} initialResult={initialResult} /> : null}
     </div>
   )
 }
@@ -127,10 +131,10 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
         ]
       : []),
     {
-      label: <Trans>Ziua de vot</Trans>,
+      label: day?.ballotEndDate ? <Trans>Perioada de vot</Trans> : <Trans>Ziua de vot</Trans>,
       value: day ? (
         <>
-          <time dateTime={day.ballotDate}>{formatIsoDate(i18n.locale, day.ballotDate)}</time>, {ballotDayKindLabel(i18n, day.kind)}
+          <BallotDates day={day} />, {ballotDayKindLabel(i18n, day.kind)}
         </>
       ) : dayPending ? (
         <span className="text-muted-foreground">{t`Se încarcă`}</span>
@@ -139,6 +143,7 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
       ),
     },
     ...(day ? [{ label: <Trans>Tur</Trans>, value: roundLabel(i18n, day.round) }] : []),
+    ...(day?.referendumValidity ? [{ label: <Trans>Validitatea referendumului</Trans>, value: <ReferendumValidity validity={day.referendumValidity} /> }] : []),
     { label: <Trans>Stare</Trans>, value: contest.status === 'annulled' ? <Trans>Anulat</Trans> : <Trans>Ținut</Trans> },
     ...(contest.replacedBy !== null
       ? [
@@ -157,9 +162,9 @@ function contestFacts(contest: ElectionContest, day: ElectionOccurrence | null, 
   ]
 }
 
-function ResultsBand({ contest, initialResult }: { readonly contest: ElectionContest; readonly initialResult?: ElectionResult | null }) {
+function ResultsBand({ contest, initialResult, scopeKey }: { readonly contest: ElectionContest; readonly scopeKey?:string; readonly initialResult?: ElectionResult | null }) {
   const { i18n } = useLingui()
-  const query = useElectionResult(contest, initialResult)
+  const query = useElectionResult(electionResultTarget(contest,scopeKey), initialResult)
   const result = query.data
   // Said only once the figures are read: a pending read has nothing to qualify yet.
   const notes = result === undefined ? [] : contestNotes(i18n, contest, result)
@@ -170,21 +175,23 @@ function ResultsBand({ contest, initialResult }: { readonly contest: ElectionCon
         titleId="elections-results-title"
         index={t`Rezultate`}
         title={<Trans>Voturile și prezența</Trans>}
-        lede={<Trans>La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc.</Trans>}
+        lede={<Trans>Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile.</Trans>}
         aside={<CaveatsMarker notes={notes} />}
       />
+      <RegionResultsPicker contest={contest} scopeKey={scopeKey} place={result?.place} />
+      {result?.tallies.some(row => row.issues.includes('HISTORICAL_UAT_BOUNDARIES')) ? (
+        <p className="mt-3 text-sm text-muted-foreground"><Trans>Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite.</Trans></p>
+      ) : null}
       {/* A refresh that failed keeps the last answer, figures or none, under its notice. */}
       {result !== undefined && query.isRefetchError ? <ElectionsRefreshError className="mt-6" onRetry={() => void query.refetch()} /> : null}
       {result ? (
         <>
-          <RaceLine race={result.race} />
-          <VotesTable tallies={votesOf(result)} />
-          <Mandates result={result} />
-          <TurnoutFacts result={result} />
+          {isReferendumBallot(contest.office) ? null : <RaceLine race={result.race} />}
+          <ElectionResultFigures result={result} office={contest.office} />
         </>
       ) : result === null ? (
         <p role="status" className="mt-6 border-y border-border/70 py-6 text-sm text-muted-foreground">
-          <Trans>Locul scrutinului nu are cifre în date.</Trans>
+          {scopeKey && scopeKey!==contest.jurisdiction.placeKey ? <Trans>Zona selectată nu are rezultate pentru acest scrutin.</Trans> : <Trans>Locul scrutinului nu are cifre în date.</Trans>}
         </p>
       ) : query.isError ? (
         <ElectionsLoadError onRetry={() => void query.refetch()}>
@@ -195,6 +202,15 @@ function ResultsBand({ contest, initialResult }: { readonly contest: ElectionCon
       )}
     </HomeBand>
   )
+}
+
+export function ElectionResultFigures({result, office}: {readonly result: ElectionResult; readonly office: string}) {
+  const referendum = isReferendumBallot(office)
+  return <>
+    <VotesTable tallies={votesOf(result)} />
+    {referendum ? null : <Mandates result={result} />}
+    <TurnoutFacts result={result} referendum={referendum} />
+  </>
 }
 
 /**
@@ -255,7 +271,7 @@ function VotesTable({ tallies }: { readonly tallies: readonly ElectionTally[] })
         <thead>
           <tr className="border-b border-border/70 text-left text-xs text-muted-foreground">
             <th scope="col" className={cn(CELL, 'font-medium')}>
-              <Trans>Competitor</Trans>
+              {tallies.some(tally => tally.competitor.kind === 'ballot_option') ? <Trans>Opțiune</Trans> : <Trans>Competitor</Trans>}
             </th>
             <th scope="col" className={cn(CELL, 'text-right font-medium')}>
               <Trans>Voturi</Trans>
@@ -291,6 +307,9 @@ function Mandates({ result }: { readonly result: ElectionResult }) {
   if (phases.length === 0) return null
   return (
     <div className="mt-6 space-y-3">
+      {result.tallies.some((row) => row.measure === 'mandates' && row.issues.includes('EUROPEAN_SEAT_EFFECTIVE_2020')) ? (
+        <p className="text-sm text-muted-foreground"><Trans>BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană.</Trans></p>
+      ) : null}
       {phases.map((group) => {
         const phase = allocationPhaseLabel(i18n, group.phase)
         return (
@@ -314,7 +333,7 @@ function Mandates({ result }: { readonly result: ElectionResult }) {
   )
 }
 
-function TurnoutFacts({ result }: { readonly result: ElectionResult }) {
+function TurnoutFacts({ result, referendum }: { readonly result: ElectionResult; readonly referendum: boolean }) {
   const { i18n } = useLingui()
   const figure = (measure: Parameters<typeof turnoutOf>[1]): ReactNode => {
     const found = turnoutOf(result, measure)
@@ -327,23 +346,43 @@ function TurnoutFacts({ result }: { readonly result: ElectionResult }) {
     )
   }
   const missing = <Trans>Nu e în date</Trans>
+  const voted = turnoutOf(result, 'voted')
+  const valid = turnoutOf(result, 'valid')
+  const invalid = turnoutOf(result, 'invalid')
+  const difference = referendum && voted && valid && invalid &&
+    [voted, valid, invalid].every(row => row.finality === 'final' && row.geographicCompleteness === 'complete' && row.status !== 'SUSPECT' && row.includesDiaspora === voted.includesDiaspora)
+    ? BigInt(voted.value) - BigInt(valid.value) - BigInt(invalid.value)
+    : 0n
+  const registered = turnoutOf(result, 'registered')
+  let missingParticipation = <Trans>Nu se calculează din aceste cifre</Trans>
+  if (registered?.issues.includes('PROTOCOL_LIST_TOTAL')) {
+    missingParticipation = <Trans>Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării.</Trans>
+  } else if (registered?.includesDiaspora === false && voted?.includesDiaspora === true) {
+    missingParticipation = <Trans>Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.</Trans>
+  } else if (voted?.issues.includes('TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS')) {
+    missingParticipation = <Trans>Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei.</Trans>
+  }
   const facts: readonly ElectionsFact[] = [
     { label: <Trans>Înscriși pe liste</Trans>, value: figure('registered'), missing },
     { label: <Trans>Au votat</Trans>, value: figure('voted'), missing },
     {
       label: <Trans>Prezență</Trans>,
-      value: result.participation ? <span className="tabular-nums">{formatPercent(i18n.locale, result.participation.percent)}</span> : null,
-      missing: <Trans>Nu se calculează din aceste cifre</Trans>,
+      value: result.participation ? <span className="tabular-nums">{formatPercent(i18n.locale, result.participation.percent)} ({formatCount(i18n.locale, result.participation.numerator)} / {formatCount(i18n.locale, result.participation.denominator)})</span> : null,
+      missing: missingParticipation,
     },
     { label: <Trans>Voturi valabile</Trans>, value: figure('valid'), missing },
     { label: <Trans>Voturi nule</Trans>, value: figure('invalid'), missing },
     { label: <Trans>Voturi albe</Trans>, value: figure('blank'), missing },
+    ...(difference > 0n ? [{ label: <Trans>Participanți peste totalul voturilor valabile și nule</Trans>, value: formatCount(i18n.locale, difference.toString()) }] : []),
   ]
   return (
     <div className="mt-10">
       <h3 className="text-sm font-semibold text-foreground">
         <Trans>Prezența la vot</Trans>
       </h3>
+      {registered?.issues.includes('ZERO_ORDINARY_STATION_RETURN') ? (
+        <p className="mt-2 text-sm text-muted-foreground"><Trans>În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite.</Trans></p>
+      ) : null}
       <ElectionsFactList className="mt-4" facts={facts} />
     </div>
   )

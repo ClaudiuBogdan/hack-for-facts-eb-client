@@ -87,7 +87,7 @@ describe('/alegeri', () => {
   it('names the page in the head, canonical on the bare address', () => {
     const head = route.head({ match: { context: { locale: 'ro' } } })
     expect(head.meta[0]).toEqual({ title: 'Alegeri — Transparenta.eu' })
-    expect(head.meta).toContainEqual({ name: 'description', content: expect.stringContaining('la nivel de partid') })
+    expect(head.meta).toContainEqual({ name: 'description', content: expect.stringContaining('Alegerile și referendumurile') })
     expect(head.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/alegeri' }])
   })
 })

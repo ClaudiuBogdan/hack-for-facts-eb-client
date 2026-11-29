@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ZodError } from 'zod'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { contest as contestOf, event as eventOf, pageOf, result as resultOf } from '../test/catalog-fixtures'
@@ -10,17 +10,22 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
 }))
 
 const {
-  ELECTION_CONTESTS_QUERY,
-  ELECTION_CONTEST_QUERY,
-  ELECTION_EVENTS_QUERY,
-  ELECTION_EVENT_QUERY,
+  electionContestsQuery,
+  electionContestQuery,
+  electionScopePlacesQuery,
   ELECTION_RESULT_QUERY,
   fetchElectionContest,
   fetchElectionContests,
   fetchElectionEvent,
   fetchElectionEvents,
   fetchElectionResult,
+  fetchElectionScopePlaces,
 } = await import('./elections-catalog-api')
+
+vi.mock('@/config/env', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/config/env')>()),
+  getApiBaseUrl: () => 'https://api.example.test',
+}))
 
 const EVENT = eventOf()
 const CONTEST = contestOf()
@@ -34,7 +39,7 @@ beforeEach(() => {
 })
 
 describe('the documents', () => {
-  const documents = [ELECTION_EVENTS_QUERY, ELECTION_EVENT_QUERY, ELECTION_CONTESTS_QUERY, ELECTION_CONTEST_QUERY, ELECTION_RESULT_QUERY]
+  const documents = [electionContestsQuery('ro:referendum:2019:2019-05-26'), electionContestQuery('ro:local:2024'), ELECTION_RESULT_QUERY]
 
   it('ask for the current contract only, none of the retired catalog', () => {
     for (const query of documents) {
@@ -48,46 +53,43 @@ describe('the documents', () => {
   })
 })
 
-describe('fetchElectionEvents', () => {
-  it('sends the first page and the fixed page size by default', async () => {
-    graphqlQuery.mockResolvedValue({ electionEvents: pageOf([EVENT]) })
+describe('public event metadata', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('preserves REST pagination and accepts event metadata from an older API', async () => {
+    const read = vi.fn().mockResolvedValue(Response.json({ ok: true, data: [EVENT], meta: { page: { page: 2, pageSize: 20, total: 26 }, hasMore: false } }))
+    vi.stubGlobal('fetch', read)
     const signal = new AbortController().signal
-    await fetchElectionEvents({}, signal)
-    expect(variablesOf()).toEqual({ page: 1, pageSize: 20 })
-    expect(optionsOf()).toEqual({ operationName: 'ElectionEvents', signal, auth: 'none' })
+    expect(await fetchElectionEvents({ pagina: 2 }, signal)).toEqual({ items: [EVENT], page: 2, pageSize: 20, total: 26, hasMore: false })
+    expect(read.mock.calls[0]?.[0]).toMatch(/events\?page=2&pageSize=20$/u)
+    expect(read.mock.calls[0]?.[1]).toMatchObject({ signal })
   })
 
-  it('keeps the API’s order, total and paging', async () => {
-    const second = eventOf({ eventKey: 'ro:parliamentary:2024', family: 'parliamentary' })
-    graphqlQuery.mockResolvedValue({ electionEvents: pageOf([EVENT, second], { page: 2, total: 26, hasMore: true }) })
-    const page = await fetchElectionEvents({ pagina: 2 })
-    expect(variablesOf()).toEqual({ page: 2, pageSize: 20 })
-    expect(page.items.map((item) => item.eventKey)).toEqual(['ro:local:2024', 'ro:parliamentary:2024'])
-    expect(page).toMatchObject({ page: 2, total: 26, hasMore: true })
+  it('preserves each ballot field on the richer event response', async () => {
+    const enriched = { ...EVENT, occurrences: EVENT.occurrences.map((o) => ({ ...o, ballotEndDate: '2024-06-10', referendumValidity: 'valid_binding' })) }
+    const read = vi.fn().mockResolvedValue(Response.json({ ok: true, data: enriched }))
+    vi.stubGlobal('fetch', read)
+    expect(await fetchElectionEvent(EVENT.eventKey)).toEqual(enriched)
+    expect(new URL(read.mock.calls[0]?.[0]).searchParams.get('eventKey')).toBe(EVENT.eventKey)
   })
 
-  it('fails a failed request as a failure, never as an empty list', async () => {
-    graphqlQuery.mockRejectedValue(new GraphQLRequestError('GraphQL request failed: 502'))
-    await expect(fetchElectionEvents({})).rejects.toBeInstanceOf(GraphQLRequestError)
-  })
-
-  it('fails a malformed answer rather than filling it in', async () => {
-    graphqlQuery.mockResolvedValue({ electionEvents: { items: [EVENT], page: 1, pageSize: 20, hasMore: false } })
-    await expect(fetchElectionEvents({})).rejects.toBeInstanceOf(ZodError)
-  })
-})
-
-describe('fetchElectionEvent', () => {
-  it('looks the key up exactly as given', async () => {
-    graphqlQuery.mockResolvedValue({ electionEvent: EVENT })
-    await expect(fetchElectionEvent('ro:local:2024')).resolves.toEqual(EVENT)
-    expect(variablesOf()).toEqual({ eventKey: 'ro:local:2024' })
-    expect(optionsOf()).toMatchObject({ operationName: 'ElectionEvent', auth: 'none' })
-  })
-
-  it('answers an event without published figures with null', async () => {
-    graphqlQuery.mockResolvedValue({ electionEvent: null })
+  it('returns null only for the API’s missing event and rejects malformed pages and transport failures', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(Response.json({ ok: false, error: 'NotFound', resource: 'event' }, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ ok: false, error: 'NotFound', resource: 'route' }, { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ ok: true, data: [] }))
+      .mockResolvedValueOnce(new Response(null, { status: 502 })))
     await expect(fetchElectionEvent('ro:local:1999')).resolves.toBeNull()
+    await expect(fetchElectionEvent('ro:local:1999')).rejects.toThrow('404')
+    await expect(fetchElectionEvents({})).rejects.toBeInstanceOf(ZodError)
+    await expect(fetchElectionEvents({})).rejects.toThrow('502')
+  })
+
+  it('selects the referendum question only for referendum races and the search argument only when used', () => {
+    expect(electionContestQuery('ro:local:2024')).not.toContain('ballotQuestion')
+    expect(electionContestsQuery('ro:referendum:2003:2003-10-18')).toContain('ballotQuestion')
+    expect(electionScopePlacesQuery('')).not.toContain('placeSearch')
+    expect(electionScopePlacesQuery('Cluj')).toContain('placeSearch: $placeSearch')
   })
 })
 
@@ -149,5 +151,15 @@ describe('fetchElectionResult', () => {
   it('answers a place without figures with null', async () => {
     graphqlQuery.mockResolvedValue({ electionResult: null })
     await expect(fetchElectionResult(CONTEST)).resolves.toBeNull()
+  })
+})
+
+describe('fetchElectionScopePlaces', () => {
+  it('sends the contest, search, geography and requested page together', async () => {
+    const place = CONTEST.jurisdiction
+    graphqlQuery.mockResolvedValue({ electionResultScopes:pageOf([{place}], {page:2,total:21}) })
+    const records=await fetchElectionScopePlaces(CONTEST,'uat',2,'Victoria')
+    expect(records.items[0]?.place.placeKey).toBe(place.placeKey)
+    expect(variablesOf()).toEqual({contestKey:CONTEST.contestKey,occurrenceKey:CONTEST.occurrenceKey,office:CONTEST.office,scopeType:'uat',page:2,pageSize:20,placeSearch:'Victoria'})
   })
 })

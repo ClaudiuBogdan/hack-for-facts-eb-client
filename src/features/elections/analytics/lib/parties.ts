@@ -1,6 +1,6 @@
 import type { ElectionResultTally, PartyResultsResponse } from '@/schemas/elections-results'
 import { foldLines, lineOfCompetitor, total, type Line, type LineCount } from './lines'
-import { missingCounties } from './mandates'
+import { hasFinalMandateIssue, missingCounties } from './mandates'
 
 /**
  * The Partide view's figures: six national results folded into party lines,
@@ -20,12 +20,14 @@ export type Ballot = {
   /** Votes by line, ordered; their sum is the election's vote rows, which add up to its valid votes. */
   readonly votes: readonly LineCount[]
   readonly whole: number
-  /** Final mandates by line; `null` when the election serves none (European 2024): absent, never zero. */
+  /** Final mandates by line; `null` when the election serves none: absent, never zero. */
   readonly seats: readonly LineCount[] | null
   /** Counties the national figures leave out (`MISSING_SCOPE:county:XX`). */
-  readonly missing: readonly string[]
+  readonly missingVotes: readonly string[]
+  readonly missingSeats: readonly string[]
   /** Whether the platform has verified every row. */
   readonly verified: boolean
+  readonly nationalCouncilReportOmission?: boolean
   /** Lines with a vote row the source marks as differing from the official total. */
   readonly differs: readonly Line[]
 }
@@ -42,9 +44,11 @@ function ballotOf(tallies: readonly ElectionResultTally[] | undefined): Ballot |
     votes,
     whole: total(votes),
     seats: foldLines(tallies, 'mandates', 'final'),
-    missing: missingCounties([tallies]),
+    missingVotes: missingCounties([tallies.filter((tally) => tally.measure === 'votes')]),
+    missingSeats: missingCounties([tallies.filter((tally) => tally.measure === 'mandates' && tally.allocationPhase === 'final')]),
     verified: tallies.every((tally) => tally.status === 'VERIFIED'),
     differs: [...differs],
+    ...(hasFinalMandateIssue(tallies, 'NATIONAL_REPORT_OMITS_COMPETITOR') ? { nationalCouncilReportOmission: true } : {}),
   }
 }
 

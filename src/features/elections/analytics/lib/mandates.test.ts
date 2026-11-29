@@ -8,6 +8,16 @@ import { countyCouncilOf, localMandatesOf } from './mandates'
 const mandates = localMandatesOf(localMandatesResponseSchema.parse(fixture.mandates))
 
 describe('localMandatesOf', () => {
+  it('preserves a national report omission while retaining the sector-derived seat count', () => {
+    const raw = localMandatesResponseSchema.parse(fixture.mandates)
+    const original = raw.council?.tallies[0]
+    if (!original) throw new Error('Expected a national council fixture tally')
+    const added = { ...original, measure: 'mandates' as const, allocationPhase: 'final' as const, value: '3', status: 'VERIFIED' as const, issues: ['NATIONAL_REPORT_OMITS_COMPETITOR'] }
+    const projected = localMandatesOf({ ...raw, council: { tallies: [added] } })
+    expect(projected.nationalCouncilReportOmission).toBe(true)
+    expect(total(projected.councillors ?? [])).toBe(3)
+  })
+
   it('reads the national mandates by line, with the counties the totals leave out', () => {
     expect(total(mandates.mayors)).toBe(3178)
     expect(total(mandates.councillors)).toBe(39692)
