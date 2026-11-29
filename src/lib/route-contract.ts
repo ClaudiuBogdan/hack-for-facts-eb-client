@@ -74,22 +74,33 @@ function keysAtIssue(issues: ReadonlyArray<StandardIssue>): Set<PropertyKey> {
 
 /** `lazySchema`'s `dropUnreadableKeys`: one retry without the keys the first validation named. */
 function dropsUnreadableKeys<T extends z.ZodType>(lazy: LazySchema<T>): LazySchema<T> {
-  const readable = (value: unknown, issues: ReadonlyArray<StandardIssue>): unknown => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
-    const unreadable = keysAtIssue(issues)
-    return Object.fromEntries(Object.entries(value).filter(([key]) => !unreadable.has(key)))
-  }
+  const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+  const unreadableIn = (value: unknown, issues: ReadonlyArray<StandardIssue>): string[] =>
+    isRecord(value) ? Object.keys(value).filter((key) => keysAtIssue(issues).has(key)) : []
+  const without = (value: unknown, keys: readonly string[]): unknown =>
+    isRecord(value) ? Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key))) : value
+  // A dropped key is written back as `undefined`, not left out: the root's search is passthrough and a child's
+  // search is merged over it, so a missing key would let the root's raw copy (`year: 1990`) back in. `undefined`
+  // overrides it, as a `.catch(undefined)` does.
+  const cleared = (output: unknown, keys: readonly string[]): unknown =>
+    isRecord(output) ? { ...output, ...Object.fromEntries(keys.map((key) => [key, undefined])) } : output
   const standard = {
     ...lazy['~standard'],
     validate: (value: unknown) => {
       const first = lazy['~standard'].validate(value)
       if (first instanceof Promise || !first.issues) return first
-      return lazy['~standard'].validate(readable(value, first.issues))
+      const keys = unreadableIn(value, first.issues)
+      const second = lazy['~standard'].validate(without(value, keys))
+      if (second instanceof Promise || second.issues) return second
+      return { ...second, value: cleared(second.value, keys) }
     },
   } as T['~standard']
   const safeParse = ((data: unknown, params?: unknown) => {
     const first = lazy.safeParse(data, params as never)
-    return first.success ? first : lazy.safeParse(readable(data, first.error.issues as ReadonlyArray<StandardIssue>), params as never)
+    if (first.success) return first
+    const keys = unreadableIn(data, first.error.issues as ReadonlyArray<StandardIssue>)
+    const second = lazy.safeParse(without(data, keys), params as never)
+    return second.success ? { ...second, data: cleared(second.data, keys) } : second
   }) as T['safeParse']
   const parse = ((data: unknown, params?: unknown) => {
     const result = safeParse(data, params as never)

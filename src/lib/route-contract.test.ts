@@ -59,6 +59,15 @@ describe('lazySchema with dropUnreadableKeys', () => {
     expect(result).toEqual({ value: { lang: 'ro' } })
   })
 
+  it('writes a dropped key back as undefined, so a passthrough parent search merged under it cannot bring it back', () => {
+    const parsed = lenientSearchSchema(build).parse({ year: 1990, lang: 'en' }) as Record<string, unknown>
+    const fromStandard = lenientSearchSchema(build)['~standard'].validate({ year: 1990 }) as { value: Record<string, unknown> }
+
+    expect(Object.prototype.hasOwnProperty.call(parsed, 'year')).toBe(true)
+    expect({ ...{ year: 1990, utm: 'x' }, ...parsed }).toEqual({ utm: 'x', lang: 'en' })
+    expect(Object.prototype.hasOwnProperty.call(fromStandard.value, 'year')).toBe(true)
+  })
+
   it('still fails when the value is not an object at all', () => {
     expect(lenientSearchSchema(build).safeParse('nope').success).toBe(false)
   })
