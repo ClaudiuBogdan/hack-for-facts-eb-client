@@ -17,11 +17,14 @@ export type HubCode = {
   /** The everyday name a reader looks for. */
   readonly name: MessageDescriptor
   /**
-   * The act behind the name, as cited. The Constitution's is a sentence, so it is translated: the layer serves it as
-   * „Doc nr. 47355".
+   * The act behind the name, as cited, translated with its number kept („Legea nr. {reference}"). The Constitution's
+   * is a sentence: the layer serves it as „Doc nr. 47355".
    */
-  readonly citation: string | MessageDescriptor
+  readonly citation: MessageDescriptor
 }
+
+const law = (reference: string): MessageDescriptor => msg`Legea nr. ${reference}`
+const ordinance = (reference: string): MessageDescriptor => msg`OUG nr. ${reference}`
 
 /** The six a reader looks for first; the rest open with „Arată toate". */
 export const HUB_CODES_SHOWN_FIRST = 6
@@ -29,21 +32,21 @@ export const HUB_CODES_SHOWN_FIRST = 6
 /** In the band's order: the six first, then the other codes, then the laws people call codes. */
 export const HUB_CODES: readonly HubCode[] = [
   { actId: '185829', name: msg`Constituția României`, citation: msg`1991, revizuită în 2003` },
-  { actId: '33629', name: msg`Codul civil`, citation: 'Legea nr. 287/2009' },
-  { actId: '6753', name: msg`Codul penal`, citation: 'Legea nr. 286/2009' },
-  { actId: '66150', name: msg`Codul fiscal`, citation: 'Legea nr. 227/2015' },
-  { actId: '32323', name: msg`Codul muncii`, citation: 'Legea nr. 53/2003' },
-  { actId: '99147', name: msg`Codul administrativ`, citation: 'OUG nr. 57/2019' },
-  { actId: '25405', name: msg`Codul de procedură civilă`, citation: 'Legea nr. 134/2010' },
-  { actId: '25377', name: msg`Codul de procedură penală`, citation: 'Legea nr. 135/2010' },
-  { actId: '65111', name: msg`Codul de procedură fiscală`, citation: 'Legea nr. 207/2015' },
-  { actId: '207198', name: msg`Codul vamal`, citation: 'Legea nr. 86/2006' },
-  { actId: '157642', name: msg`Codul silvic`, citation: 'Legea nr. 331/2024' },
-  { actId: '56661', name: msg`Legea insolvenței`, citation: 'Legea nr. 85/2014' },
-  { actId: '179881', name: msg`Circulația pe drumurile publice`, citation: 'OUG nr. 195/2002' },
-  { actId: '140146', name: msg`Legea învățământului preuniversitar`, citation: 'Legea nr. 198/2023' },
-  { actId: '140148', name: msg`Legea învățământului superior`, citation: 'Legea nr. 199/2023' },
-  { actId: '195373', name: msg`Legea contenciosului administrativ`, citation: 'Legea nr. 554/2004' },
+  { actId: '33629', name: msg`Codul civil`, citation: law('287/2009') },
+  { actId: '6753', name: msg`Codul penal`, citation: law('286/2009') },
+  { actId: '66150', name: msg`Codul fiscal`, citation: law('227/2015') },
+  { actId: '32323', name: msg`Codul muncii`, citation: law('53/2003') },
+  { actId: '99147', name: msg`Codul administrativ`, citation: ordinance('57/2019') },
+  { actId: '25405', name: msg`Codul de procedură civilă`, citation: law('134/2010') },
+  { actId: '25377', name: msg`Codul de procedură penală`, citation: law('135/2010') },
+  { actId: '65111', name: msg`Codul de procedură fiscală`, citation: law('207/2015') },
+  { actId: '207198', name: msg`Codul vamal`, citation: law('86/2006') },
+  { actId: '157642', name: msg`Codul silvic`, citation: law('331/2024') },
+  { actId: '56661', name: msg`Legea insolvenței`, citation: law('85/2014') },
+  { actId: '179881', name: msg`Circulația pe drumurile publice`, citation: ordinance('195/2002') },
+  { actId: '140146', name: msg`Legea învățământului preuniversitar`, citation: law('198/2023') },
+  { actId: '140148', name: msg`Legea învățământului superior`, citation: law('199/2023') },
+  { actId: '195373', name: msg`Legea contenciosului administrativ`, citation: law('554/2004') },
 ]
 
 /** What the server serves for one act, as far as its text goes. */
@@ -54,8 +57,12 @@ export type ServedText = {
 }
 
 export type CodeTextState =
-  /** The current text is here, dated: the name links to the act page. */
-  | { readonly kind: 'current'; readonly date: string }
+  /**
+   * A text is here, dated by its form: the name links to the act page. Not called current: the Portal may list newer
+   * consolidations that have no form here (LEG-Z3MP), which the API cannot tell yet, so the row says the form's date
+   * (owner, 29 November 2026: "Show the text's date").
+   */
+  | { readonly kind: 'dated'; readonly date: string }
   /**
    * The current text is not here: no text at all, or only an earlier form. One state, because the act page of either
    * may show nothing (the Constitution's lists an earlier form yet renders none). No link (root, 29 November 2026: no
@@ -67,10 +74,12 @@ export type CodeTextState =
 
 export function codeTextState(served: ServedText | null | undefined): CodeTextState {
   if (served === null || served === undefined) return { kind: 'unknown' }
-  if (served.newerNotAvailable === 0 && served.canonicalDocumentId !== null && served.versionDate !== null) return { kind: 'current', date: served.versionDate }
+  if (served.newerNotAvailable === 0 && served.canonicalDocumentId !== null && served.versionDate !== null) return { kind: 'dated', date: served.versionDate }
   return { kind: 'missing' }
 }
 
-export function currentCount(states: readonly CodeTextState[]): number {
-  return states.filter((state) => state.kind === 'current').length
+/** How many have a dated text here; null while any act's state is unknown, so the band claims no count it cannot back. */
+export function datedCount(states: readonly CodeTextState[]): number | null {
+  if (states.some((state) => state.kind === 'unknown')) return null
+  return states.filter((state) => state.kind === 'dated').length
 }

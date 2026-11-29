@@ -32,7 +32,8 @@ export function CodesPrototype() {
 export function CodesBand() {
   const [open, setOpen] = useState(false)
   const texts = useQuery({
-    queryKey: ['legal', 'landing', 'codes'] as const,
+    // Its own key: the hub's band reads the same acts through the mock/live dispatcher (Codex, round 1).
+    queryKey: ['legal', 'prototype', 'codes'] as const,
     queryFn: ({ signal }) => fetchCodesTexts(signal),
     staleTime: 10 * 60 * 1000,
   })
@@ -100,7 +101,7 @@ function CodeRow({ code, state }: { readonly code: CodeEntry; readonly state: Co
         ) : state.kind === 'current' ? (
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
-            Text la zi, {formatLegalDate(state.date, i18n.locale)}
+            Text din {formatLegalDate(state.date, i18n.locale)}
           </span>
         ) : state.kind === 'missing' ? (
           <span className="inline-flex items-center gap-1.5">

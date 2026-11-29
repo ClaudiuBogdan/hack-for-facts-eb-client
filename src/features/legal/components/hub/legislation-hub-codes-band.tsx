@@ -6,7 +6,7 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
 import { fetchHubCodesTexts } from '../../api/legal-hub-codes-api'
-import { HUB_CODES, HUB_CODES_SHOWN_FIRST, codeTextState, currentCount, type CodeTextState, type HubCode } from '../../lib/legal-hub-codes'
+import { HUB_CODES, HUB_CODES_SHOWN_FIRST, codeTextState, datedCount, type CodeTextState, type HubCode } from '../../lib/legal-hub-codes'
 import { formatLegalDate } from '../../lib/legal-format'
 import { Band, BandNote, Figure, MORE_LINK_CLASS, PendingBar } from './legislation-hub-parts'
 
@@ -17,8 +17,10 @@ const LIST_ID = 'legal-hub-codes-list'
  * owner, 28–29 November 2026: layout A, all 16, the six most looked-for first and the rest behind „Arată toate", good
  * on a desktop and on a phone).
  *
- * A name links to its act page only when the current text is served (root, 29 November 2026: no code may link to a
- * wrong or empty act page); otherwise its row says the current text is not here yet. The state is read live, in one
+ * A name links to its act page only when a dated text is served and no newer form is held without text (root,
+ * 29 November 2026: no code may link to a wrong or empty act page); otherwise its row says the current text is not
+ * here yet. A linked row gives its form's date, never „la zi": the Portal may list newer consolidations the API cannot
+ * see yet (legislation-prod; owner, 29 November 2026: "Show the text's date"). The state is read live, in one
  * request, in the browser like the hub's other act-naming bands (the page goes out publicly cached), so the band
  * follows the server as texts land. Rows flow across the two columns, so opening the rest only adds rows under them.
  */
@@ -29,28 +31,30 @@ export function CodesBand() {
     queryFn: ({ signal }) => fetchHubCodesTexts(signal),
     staleTime: 10 * 60 * 1000,
   })
-  const stateOf = (code: HubCode): CodeTextState | null => (texts.data ? codeTextState(texts.data.get(code.actId)) : null)
+  // A failed read, even a later refetch over an earlier answer, links nothing and counts nothing (Codex, round 1).
+  const served = texts.isError ? undefined : texts.data
+  const stateOf = (code: HubCode): CodeTextState | null => (served ? codeTextState(served.get(code.actId)) : null)
   const shown = open ? HUB_CODES : HUB_CODES.slice(0, HUB_CODES_SHOWN_FIRST)
   const total = HUB_CODES.length
-  const current = texts.data ? currentCount(HUB_CODES.map((code) => codeTextState(texts.data.get(code.actId)))) : null
+  const dated = served ? datedCount(HUB_CODES.map((code) => codeTextState(served.get(code.actId)))) : null
 
   let lede
-  if (current === 1) {
+  if (dated === 1) {
     lede = (
       <Trans>
-        <Figure>1</Figure> din {total} are aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus.
+        <Figure>1</Figure> din {total} are text aici, cu data formei lui.
       </Trans>
     )
-  } else if (current !== null) {
+  } else if (dated !== null) {
     lede = (
       <Trans>
-        <Figure>{current}</Figure> din {total} au aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus.
+        <Figure>{dated}</Figure> din {total} au text aici, fiecare cu data formei lui.
       </Trans>
     )
-  } else if (texts.error) {
-    lede = <Trans>Constituția, codurile și legile pe care le caută cei mai mulți.</Trans>
-  } else {
+  } else if (texts.isPending) {
     lede = <PendingBar className="w-3/5" />
+  } else {
+    lede = <Trans>Constituția, codurile și legile pe care le caută cei mai mulți.</Trans>
   }
 
   return (
@@ -61,11 +65,11 @@ export function CodesBand() {
       infoLabel={t`Despre coduri`}
       info={
         <p>
-          {t`Textul la zi e cea mai nouă formă a actului, cu modificările lui. Un act al cărui text la zi nu e încă în corpus nu are legătură: pagina lui ar arăta un text vechi sau niciunul. Starea se citește din corpus la fiecare vizită.`}
+          {t`Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul.`}
         </p>
       }
     >
-      {texts.error ? <BandNote error={texts.error} onRetry={() => void texts.refetch()} /> : null}
+      {texts.isError ? <BandNote error={texts.error} onRetry={() => void texts.refetch()} /> : null}
       <ul id={LIST_ID} className="grid gap-x-10 border-t border-border/70 lg:grid-cols-2" data-testid="legal-hub-codes">
         {shown.map((code) => (
           <li key={code.actId} className="border-b border-border/70">
@@ -80,15 +84,15 @@ export function CodesBand() {
   )
 }
 
-/** A row: the name (a link only when the current text is here), the act under it, the text's state beside it (under it on a phone). */
+/** A row: the name (a link only when a dated text is here), the act under it, the text's state beside it (under it on a phone). */
 function CodeRow({ code, state, pending }: { readonly code: HubCode; readonly state: CodeTextState | null; readonly pending: boolean }) {
   const { i18n } = useLingui()
-  const linked = state?.kind === 'current'
+  const linked = state?.kind === 'dated'
   const body = (
     <>
       <span className="min-w-0">
         <span className={cn('block text-sm font-medium text-foreground', linked && 'underline-offset-4 group-hover:underline')}>{i18n._(code.name)}</span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">{typeof code.citation === 'string' ? code.citation : i18n._(code.citation)}</span>
+        <span className="mt-0.5 block text-xs text-muted-foreground">{i18n._(code.citation)}</span>
       </span>
       <CodeState state={state} pending={pending} />
     </>
@@ -103,17 +107,17 @@ function CodeRow({ code, state, pending }: { readonly code: HubCode; readonly st
   )
 }
 
-/** The text's state as a small mark and its words (a filled dot: here; a ring: not yet). Nothing when unknown. */
+/** The text's state as a small mark and its words (a filled dot: a dated text here; a ring: not yet). Nothing when unknown. */
 function CodeState({ state, pending }: { readonly state: CodeTextState | null; readonly pending: boolean }) {
   const { i18n } = useLingui()
   if (state === null) return pending ? <PendingBar className="w-24 text-xs" /> : <span />
   if (state.kind === 'unknown') return <span />
-  const current = state.kind === 'current'
-  const date = current ? formatLegalDate(state.date, i18n.locale) : ''
+  const dated = state.kind === 'dated'
+  const date = dated ? formatLegalDate(state.date, i18n.locale) : ''
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground sm:justify-end">
-      <span className={cn('size-2 shrink-0 rounded-full', current ? 'bg-emerald-600' : 'border border-muted-foreground/70')} aria-hidden="true" />
-      {current ? t`Text la zi, ${date}` : t`Textul la zi nu e încă aici`}
+      <span className={cn('size-2 shrink-0 rounded-full', dated ? 'bg-emerald-600' : 'border border-muted-foreground/70')} aria-hidden="true" />
+      {dated ? t`Text din ${date}` : t`Textul la zi nu e încă aici`}
     </span>
   )
 }

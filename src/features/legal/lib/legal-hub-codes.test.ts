@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUB_CODES, HUB_CODES_SHOWN_FIRST, codeTextState, currentCount } from './legal-hub-codes'
+import { HUB_CODES, HUB_CODES_SHOWN_FIRST, codeTextState, datedCount } from './legal-hub-codes'
 
 describe('the curated codes list', () => {
   it('holds the 16 acts the owner chose, each id once and numeric', () => {
@@ -22,8 +22,8 @@ describe('the curated codes list', () => {
 })
 
 describe('codeTextState', () => {
-  it('is current when a canonical text is served, dated, and no newer version is missing', () => {
-    expect(codeTextState({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, versionDate: '2026-05-08' })).toEqual({ kind: 'current', date: '2026-05-08' })
+  it('is dated when a canonical text is served, dated, and no newer form is held without text', () => {
+    expect(codeTextState({ canonicalDocumentId: 'f238982', newerNotAvailable: 0, versionDate: '2026-05-08' })).toEqual({ kind: 'dated', date: '2026-05-08' })
   })
 
   it('is missing when a newer version exists that is not held, even with a canonical text', () => {
@@ -35,7 +35,7 @@ describe('codeTextState', () => {
     expect(codeTextState({ canonicalDocumentId: null, newerNotAvailable: 0, versionDate: null })).toEqual({ kind: 'missing' })
   })
 
-  it('never calls a text current without its date', () => {
+  it('never dates a text without its day', () => {
     expect(codeTextState({ canonicalDocumentId: 'f1', newerNotAvailable: 0, versionDate: null })).toEqual({ kind: 'missing' })
   })
 
@@ -45,8 +45,12 @@ describe('codeTextState', () => {
   })
 })
 
-describe('currentCount', () => {
-  it('counts only the current ones', () => {
-    expect(currentCount([{ kind: 'current', date: '2026-01-01' }, { kind: 'missing' }, { kind: 'unknown' }, { kind: 'current', date: '2025-01-01' }])).toBe(2)
+describe('datedCount', () => {
+  it('counts only the dated ones', () => {
+    expect(datedCount([{ kind: 'dated', date: '2026-01-01' }, { kind: 'missing' }, { kind: 'dated', date: '2025-01-01' }])).toBe(2)
+  })
+
+  it('claims no count while any state is unknown (Codex, round 1)', () => {
+    expect(datedCount([{ kind: 'dated', date: '2026-01-01' }, { kind: 'unknown' }])).toBeNull()
   })
 })

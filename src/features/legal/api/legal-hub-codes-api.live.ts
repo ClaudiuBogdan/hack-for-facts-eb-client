@@ -19,14 +19,21 @@ export function servedTextOf(value: unknown): ServedText | null {
   const raw = rec(value)
   if (raw === null) return null
   const newer = raw.newerNotAvailable
-  if (typeof newer !== 'number' || !Number.isFinite(newer)) return null
+  if (typeof newer !== 'number' || !Number.isInteger(newer) || newer < 0) return null
   const canonicalDocumentId = typeof raw.canonicalDocumentId === 'string' && raw.canonicalDocumentId !== '' ? raw.canonicalDocumentId : null
   const versionDate = rec(raw.canonical)?.versionDate
   return {
     canonicalDocumentId,
     newerNotAvailable: newer,
-    versionDate: typeof versionDate === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(versionDate) ? versionDate : null,
+    versionDate: typeof versionDate === 'string' && isCalendarDay(versionDate) ? versionDate : null,
   }
+}
+
+/** A YYYY-MM-DD day the calendar has: 2026-02-31 is refused, not rolled into March (Codex, round 1). */
+function isCalendarDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
 /** The served text of each code, by act id. */

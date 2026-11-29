@@ -41,6 +41,16 @@ describe('servedTextOf', () => {
     expect(servedTextOf({ canonicalDocumentId: 'f1', newerNotAvailable: Number.NaN })).toBeNull()
   })
 
+  it('is null for a negative or fractional count (Codex, round 1)', () => {
+    expect(servedTextOf({ canonicalDocumentId: 'f1', newerNotAvailable: -1 })).toBeNull()
+    expect(servedTextOf({ canonicalDocumentId: 'f1', newerNotAvailable: 0.5 })).toBeNull()
+  })
+
+  it('drops a day the calendar does not have (Codex, round 1)', () => {
+    expect(servedTextOf({ canonicalDocumentId: 'f1', newerNotAvailable: 0, canonical: { versionDate: '2026-02-31' } })?.versionDate).toBeNull()
+    expect(servedTextOf({ canonicalDocumentId: 'f1', newerNotAvailable: 0, canonical: { versionDate: '2024-02-29' } })?.versionDate).toBe('2024-02-29')
+  })
+
   it('drops a blank document id and a date that is not a day', () => {
     expect(servedTextOf({ canonicalDocumentId: '', newerNotAvailable: 0, canonical: { versionDate: '8 mai 2026' } })).toEqual({
       canonicalDocumentId: null,

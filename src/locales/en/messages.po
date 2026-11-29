@@ -3245,6 +3245,7 @@ msgstr "{label} — shared records by value"
 #~ msgstr "{label} · may be out of date"
 
 #: src/components/entities/EntityFinancialTrends.tsx:107
+#: src/features/entities/agent/entity-markdown.ts:95
 msgid "{label} (parțial)"
 msgstr "{label} (partial)"
 
@@ -4513,9 +4514,9 @@ msgstr "<= median"
 msgid "<0>{classified}</0> în registrul ONRC, niciuna selectată."
 msgstr "<0>{classified}</0> in the ONRC registry, none selected."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:46
-msgid "<0>{current}</0> din {total} au aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus."
-msgstr "<0>{current}</0> of {total} have their current text here; the others will once their text reaches the corpus."
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:50
+msgid "<0>{dated}</0> din {total} au text aici, fiecare cu data formei lui."
+msgstr "<0>{dated}</0> of {total} have a text here, each with the date of its form."
 
 #: src/features/private-companies/components/profile/company-profile-head.tsx:134
 msgid "<0>{form}</0> din <1>{where}</1>, înregistrat la ONRC în <2>{year}</2>."
@@ -4541,9 +4542,9 @@ msgstr "<0>{form}</0>, registered with ONRC in <1>{year}</1>."
 msgid "<0>{form}</0>."
 msgstr "<0>{form}</0>."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:40
-msgid "<0>1</0> din {total} are aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus."
-msgstr "<0>1</0> of {total} has its current text here; the others will once their text reaches the corpus."
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:44
+msgid "<0>1</0> din {total} are text aici, cu data formei lui."
+msgstr "<0>1</0> of {total} has a text here, with the date of its form."
 
 #: src/components/entities/EntityEmployeesDataInfo.tsx:52
 msgid "<0>Plafon legal cu excepții (P)</0> este valoarea „TOTAL ACTUAL” din fișierul sursă și include posturile exceptate. Pentru numărul de posturi aprobate este nevoie de organigrama autorității."
@@ -4774,7 +4775,7 @@ msgstr "10,000–100,000"
 msgid "100.000–1 mil."
 msgstr "100,000–1 M"
 
-#: src/features/legal/lib/legal-hub-codes.ts:31
+#: src/features/legal/lib/legal-hub-codes.ts:34
 msgid "1991, revizuită în 2003"
 msgstr "1991, revised in 2003"
 
@@ -9128,7 +9129,7 @@ msgstr "Show all {0} events"
 msgid "Arată toate cele {count}"
 msgstr "Show all {count}"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:77
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:81
 msgid "Arată toate cele {total}"
 msgstr "Show all {total}"
 
@@ -13947,7 +13948,7 @@ msgstr "Who sells medicines to institutions?"
 msgid "Circulară"
 msgstr "Circular"
 
-#: src/features/legal/lib/legal-hub-codes.ts:43
+#: src/features/legal/lib/legal-hub-codes.ts:46
 msgid "Circulația pe drumurile publice"
 msgstr "Road traffic"
 
@@ -14635,7 +14636,7 @@ msgstr "Code"
 msgid "codul {code}"
 msgstr "code {code}"
 
-#: src/features/legal/lib/legal-hub-codes.ts:36
+#: src/features/legal/lib/legal-hub-codes.ts:39
 msgid "Codul administrativ"
 msgstr "Administrative Code"
 
@@ -14716,7 +14717,7 @@ msgstr "Civil Code"
 msgid "Codul de procedură civilă"
 msgstr "Code of Civil Procedure"
 
-#: src/features/legal/lib/legal-hub-codes.ts:39
+#: src/features/legal/lib/legal-hub-codes.ts:42
 msgid "Codul de procedură fiscală"
 msgstr "Fiscal Procedure Code"
 
@@ -14724,7 +14725,7 @@ msgstr "Fiscal Procedure Code"
 msgid "Codul de procedură penală"
 msgstr "Code of Criminal Procedure"
 
-#: src/features/legal/lib/legal-hub-codes.ts:34
+#: src/features/legal/lib/legal-hub-codes.ts:37
 msgid "Codul fiscal"
 msgstr "Fiscal Code"
 
@@ -14735,7 +14736,7 @@ msgstr "Fiscal Code"
 msgid "Codul fiscal la ANAF: <0>„{0}”</0>. Activitatea din registrul ONRC: <1>{1}</1>, {2}."
 msgstr "Tax code at ANAF: <0>„{0}”</0>. Activity in the ONRC register: <1>{1}</1>, {2}."
 
-#: src/features/legal/lib/legal-hub-codes.ts:35
+#: src/features/legal/lib/legal-hub-codes.ts:38
 msgid "Codul muncii"
 msgstr "Labour Code"
 
@@ -14743,7 +14744,7 @@ msgstr "Labour Code"
 msgid "Codul penal"
 msgstr "Criminal Code"
 
-#: src/features/legal/lib/legal-hub-codes.ts:41
+#: src/features/legal/lib/legal-hub-codes.ts:44
 msgid "Codul silvic"
 msgstr "Forestry Code"
 
@@ -14751,7 +14752,7 @@ msgstr "Forestry Code"
 msgid "Codul unui ordonator în lege nu e CUI-ul lui și se poate schimba de la o lege la alta."
 msgstr "An authorising officer's code in the law is not its CUI and can change from one law to the next."
 
-#: src/features/legal/lib/legal-hub-codes.ts:40
+#: src/features/legal/lib/legal-hub-codes.ts:43
 msgid "Codul vamal"
 msgstr "Customs Code"
 
@@ -14763,7 +14764,7 @@ msgstr "codes"
 msgid "Coduri"
 msgstr "Codes"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:59
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:63
 msgid "Codurile și legile de bază"
 msgstr "The codes and basic laws"
 
@@ -15526,11 +15527,11 @@ msgstr "Consolidated, before financial operations"
 msgid "Constant Value"
 msgstr "Constant Value"
 
-#: src/features/legal/lib/legal-hub-codes.ts:31
+#: src/features/legal/lib/legal-hub-codes.ts:34
 msgid "Constituția României"
 msgstr "Constitution of Romania"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:51
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:57
 msgid "Constituția, codurile și legile pe care le caută cei mai mulți."
 msgstr "The Constitution, the codes and the laws most people look for."
 
@@ -17733,6 +17734,10 @@ msgstr "the registry date, below"
 msgid "Data din SEAP: {on}."
 msgstr "Date in SEAP: {on}."
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:68
+msgid "Data e a formei pe care o afișează pagina actului; Portalul Legislativ poate lista între timp consolidări mai noi. Un act fără text aici, sau doar cu o formă mai veche, nu are legătură: pagina lui ar arăta un text vechi sau niciunul."
+msgstr "The date is that of the form the act's page shows; the Legislative Portal may list newer consolidations in the meantime. An act with no text here, or only an older form, has no link: its page would show an old text or none."
+
 #: src/features/ngos/organization/components/service-lists.tsx:153
 msgid "Data ediției nu este disponibilă; importată la {imported}"
 msgstr "Edition date not available; imported on {imported}"
@@ -19696,7 +19701,7 @@ msgstr "About the years on the IFRS form"
 msgid "Despre ce"
 msgstr "About what"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:61
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:65
 msgid "Despre coduri"
 msgstr "About the codes"
 
@@ -31273,7 +31278,7 @@ msgstr "The budget law, by chapter"
 msgid "Legea cere fiecărei firme o activitate principală înregistrată, dar fișierele ONRC publicate pe care le citim nu o marchează: activitatea de aici e selecția platformei, nu activitatea principală înregistrată. Fiecare clasă e în revizia CAEN a înscrierii ei; aceleași cifre în două revizii sunt două rânduri."
 msgstr "The law requires every company to register a principal activity, but the published ONRC files we read do not mark it: the activity here is the platform's selection, not the registered principal activity. Each class is in its entry's own CAEN revision; the same digits in two revisions are two rows."
 
-#: src/features/legal/lib/legal-hub-codes.ts:46
+#: src/features/legal/lib/legal-hub-codes.ts:49
 msgid "Legea contenciosului administrativ"
 msgstr "Administrative Litigation Law"
 
@@ -31285,17 +31290,21 @@ msgstr "Administrative Litigation Law"
 msgid "Legea inițială, fără rectificări: nu se compară cu execuția și nu dă un grad de realizare."
 msgstr "The initial law, without revisions: it is not compared with execution and gives no execution rate."
 
-#: src/features/legal/lib/legal-hub-codes.ts:42
+#: src/features/legal/lib/legal-hub-codes.ts:45
 msgid "Legea insolvenței"
 msgstr "Insolvency Law"
 
-#: src/features/legal/lib/legal-hub-codes.ts:44
+#: src/features/legal/lib/legal-hub-codes.ts:47
 msgid "Legea învățământului preuniversitar"
 msgstr "Pre-university Education Law"
 
-#: src/features/legal/lib/legal-hub-codes.ts:45
+#: src/features/legal/lib/legal-hub-codes.ts:48
 msgid "Legea învățământului superior"
 msgstr "Higher Education Law"
+
+#: src/features/legal/lib/legal-hub-codes.ts:26
+msgid "Legea nr. {reference}"
+msgstr "Law no. {reference}"
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:131
 msgid "legea nu are acest an"
@@ -39292,6 +39301,10 @@ msgstr "Other Sources"
 #: src/features/procurement/components/procurement-party-ranking.tsx:51
 msgid "Other suppliers"
 msgstr "Other suppliers"
+
+#: src/features/legal/lib/legal-hub-codes.ts:27
+msgid "OUG nr. {reference}"
+msgstr "Emergency Ordinance no. {reference}"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:118
 #~ msgid "OUG 109/2011"
@@ -50419,9 +50432,9 @@ msgstr "Text aligned in columns, scrolls sideways"
 msgid "Text ascuns în registru"
 msgstr "Text hidden in the registry"
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:116
-msgid "Text la zi, {date}"
-msgstr "Current text, {date}"
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:120
+msgid "Text din {date}"
+msgstr "Text of {date}"
 
 #: src/features/legal/components/act-versions-band.tsx:123
 #~ msgid "text indisponibil încă — reper de consolidare, fără corp de text"
@@ -50481,11 +50494,7 @@ msgstr "Textul afișat implicit este o formă consolidată neoficială, cu carac
 msgid "Textul integral al ședinței, în ordinea din stenograma oficială."
 msgstr "Textul integral al ședinței, în ordinea din stenograma oficială."
 
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:64
-msgid "Textul la zi e cea mai nouă formă a actului, cu modificările lui. Un act al cărui text la zi nu e încă în corpus nu are legătură: pagina lui ar arăta un text vechi sau niciunul. Starea se citește din corpus la fiecare vizită."
-msgstr "The current text is the act's newest form, with its amendments. An act whose current text is not in the corpus yet has no link: its page would show an old text or none. The state is read from the corpus on every visit."
-
-#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:116
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:120
 msgid "Textul la zi nu e încă aici"
 msgstr "The current text is not here yet"
 
@@ -55964,6 +55973,99 @@ msgstr "All have a published value."
 msgid "Valoarea e publicată pentru {0} din {awards}."
 msgstr "A value is published for {0} of {awards}."
 
+#: src/features/entities/seo/entity-share-seo.ts:193
+msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
+msgstr "Budget execution of the public entity with CUI {cui}, from official data."
+
+#: src/features/entities/seo/entity-share-seo.ts:200
+msgid "Buget {year}"
+msgstr "Budget {year}"
+
+#: src/features/entities/seo/entity-share-seo.ts:205
+msgid "{subject}: fără date de execuție bugetară pentru {year}."
+msgstr "{subject}: no budget execution data for {year}."
+
+#: src/features/entities/seo/entity-share-seo.ts:211
+msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
+msgstr "{subject}: budget execution in {year}, with revenue of {income}, spending of {expenses} and a balance of {balance}."
+
+#: src/features/entities/seo/entity-share-seo.ts:214
+msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
+msgstr "{subject}: budget execution in {year}, revenue, spending and how they changed, from official data."
+
+#: src/features/entities/seo/entity-share-seo.ts:271
+msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+msgstr "{name}'s budget in {year}: revenue, spending and balance"
+
+#: src/features/entities/agent/entity-markdown.ts:195
+msgid "Alte forme ale paginii"
+msgstr "Other forms of this page"
+
+#: src/features/entities/agent/entity-markdown.ts:200
+msgid "Alți ani"
+msgstr "Other years"
+
+#: src/features/entities/agent/entity-markdown.ts:84
+msgid "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
+msgstr "This entity's data could not be read just now. Try again in a few seconds."
+
+#: src/features/entities/agent/entity-markdown.ts:163
+msgid "Evoluție {first}–{last}"
+msgstr "Evolution {first}–{last}"
+
+#: src/features/entities/agent/entity-markdown.ts:128
+msgid "Execuția bugetară {periodLabel}"
+msgstr "Budget execution {periodLabel}"
+
+#: src/features/entities/agent/entity-markdown.ts:188
+msgid "Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor."
+msgstr "Budget execution reports filed by public entities, published by the Ministry of Finance."
+
+#: src/features/entities/agent/entity-markdown.ts:145
+msgid "Față de anul anterior"
+msgstr "Change on the previous year"
+
+#: src/features/entities/agent/entity-markdown.ts:203
+msgid "Ghidul site-ului pentru agenți"
+msgstr "The site's guide for agents"
+
+#: src/features/entities/agent/entity-markdown.ts:133
+msgid "Nu există date de execuție bugetară pentru această perioadă."
+msgstr "There is no budget execution data for this period."
+
+#: src/features/entities/agent/entity-markdown.ts:197
+msgid "Pagina (HTML)"
+msgstr "The page (HTML)"
+
+#: src/features/entities/agent/entity-markdown.ts:202
+msgid "Parametrii adresei"
+msgstr "URL parameters"
+
+#: src/features/entities/agent/entity-markdown.ts:190
+#: src/features/entities/agent/entity-markdown.ts:190
+msgid "Populația, INS"
+msgstr "Population, INS"
+
+#: src/features/entities/agent/entity-markdown.ts:100
+msgid "Sume în {currency} pe locuitor, la prețuri constante."
+msgstr "Amounts in {currency} per inhabitant, at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:101
+msgid "Sume în {currency} pe locuitor, la prețuri curente."
+msgstr "Amounts in {currency} per inhabitant, at current prices."
+
+#: src/features/entities/agent/entity-markdown.ts:103
+msgid "Sume în {currency}, la prețuri constante."
+msgstr "Amounts in {currency}, at constant prices."
+
+#: src/features/entities/agent/entity-markdown.ts:104
+msgid "Sume în {currency}, la prețuri curente."
+msgstr "Amounts in {currency}, at current prices."
+
+#: src/features/entities/agent/entity-markdown.ts:119
+msgid "Venituri − cheltuieli"
+msgstr "Revenue − spending"
+
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "The national list of contract awards is coming soon."
@@ -56506,6 +56608,50 @@ msgstr "The vote abroad, against the vote at home."
 msgid "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 msgstr "The ballot days of 2020–2025; the years 1992–2019 appear when they are published."
 
+#: src/features/entities/agent/entity-markdown.ts:139
+msgid "valoare din {sourceYear}"
+msgstr "value from {sourceYear}"
+
+#: src/features/entities/agent/entity-markdown.ts:210
+msgid "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
+msgstr "The evolution values are the growth on the previous period, in %."
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:41
+msgid "Vezi datele graficului"
+msgstr "See the chart's data"
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:43
+msgid "Valori în {unit}."
+msgstr "Values in {unit}."
+
+#: src/features/entities/agent/entity-markdown.ts:331
+msgid "Capitol"
+msgstr "Chapter"
+
+#: src/features/entities/agent/entity-markdown.ts:323
+msgid "Cheltuieli pe capitole funcționale"
+msgstr "Spending by functional chapter"
+
+#: src/features/entities/agent/entity-markdown.ts:325
+msgid "Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată."
+msgstr "The spending by chapter could not be read just now; the page shows it."
+
+#: src/features/entities/agent/entity-markdown.ts:339
+msgid "Instituții subordonate"
+msgstr "Subordinate institutions"
+
+#: src/features/entities/agent/entity-markdown.ts:341
+msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
+msgstr "The subordinate institutions could not be read just now; the page shows them."
+
+#: src/features/entities/agent/entity-markdown.ts:330
+msgid "Primele {shown} din {total} capitole, după sumă."
+msgstr "The top {shown} of {total} chapters, by amount."
+
+#: src/features/entities/agent/entity-markdown.ts:346
+msgid "Primele {shown} din {total} instituții, după cheltuielile raportate."
+msgstr "The top {shown} of {total} institutions, by reported spending."
+
 #. placeholder {0}: format.n(ties)
 #: src/features/elections/analytics/components/curse-view.tsx:133
 msgid "{0} la egalitate."
@@ -56734,6 +56880,10 @@ msgstr "The figures are final but not yet verified by the platform; the most vot
 #: src/features/elections/analytics/lib/curse-notes.ts:12
 msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
 msgstr "Only the 9 June 2024 ballot day: the 2 mayoral races of 23 June and the one of 7 July are not included."
+
+#: src/features/entities/agent/entity-markdown.ts:374
+msgid "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."
+msgstr "The top {shown} institutions, by reported spending; the page has the full list."
 
 #. placeholder {0}: format.n(seats)
 #. placeholder {0}: format.signed(seats - wasSeats)
