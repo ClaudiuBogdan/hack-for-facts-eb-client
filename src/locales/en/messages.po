@@ -56190,14 +56190,6 @@ msgstr "How close the mayoral races were"
 msgid "Câți au votat, unde și când"
 msgstr "How many voted, where and when"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:58
-msgid "Câți candidați a avut fiecare cursă."
-msgstr "How many candidates each race had."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:57
-msgid "Cele mai strânse curse, pe partide; un independent apare ca „independent\"."
-msgstr "The closest races, by party; an independent appears as “independent”."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:66
 msgid "Cine a obținut mandatele la alegerile locale din 2024"
 msgstr "Who won the mandates in the 2024 local elections"
@@ -56259,10 +56251,6 @@ msgstr "The gap between the top two for mayor, 2024, within a county."
 #: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Diferențe"
 msgstr "Gaps"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:56
-msgid "Diferențele dintre primii doi, toate localitățile, 2024."
-msgstr "The gaps between the top two, every locality, 2024."
 
 #: src/features/elections/analytics/components/mandate-view.tsx:51
 msgid "din 41 și București"
@@ -56348,10 +56336,6 @@ msgstr "Parties"
 #: src/features/elections/analytics/lib/analytics-views.ts:32
 msgid "Pe alegeri"
 msgstr "By election"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:59
-msgid "Ponderea partidelor după felul localității."
-msgstr "The parties’ shares by type of locality."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:39
 msgid "Ponderea unui partid pe județe; pe localități, în interiorul unui județ."
@@ -56445,3 +56429,232 @@ msgstr "The vote abroad, against the vote at home."
 #: src/features/elections/analytics/lib/analytics-views.ts:48
 msgid "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 msgstr "The ballot days of 2020–2025; the years 1992–2019 appear when they are published."
+
+#. placeholder {0}: format.n(ties)
+#: src/features/elections/analytics/components/curse-view.tsx:133
+msgid "{0} la egalitate."
+msgstr "{0} tied."
+
+#. placeholder {0}: format.n(whole)
+#: src/features/elections/analytics/components/curse-view.tsx:216
+msgid "{0} localități"
+msgstr "{0} localities"
+
+#. placeholder {0}: points.format(race.marginPoints ?? 0)
+#: src/features/elections/analytics/components/curse-view.tsx:172
+msgid "{0} puncte"
+msgstr "{0} points"
+
+#. placeholder {0}: format.n(race.marginVotes)
+#: src/features/elections/analytics/components/curse-view.tsx:173
+msgid "{0} voturi"
+msgstr "{0} votes"
+
+#: src/features/elections/analytics/components/curse-view.tsx:121
+msgid "100 puncte"
+msgstr "100 points"
+
+#: src/features/elections/analytics/components/analytics-charts.tsx:172
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:98
+msgid "Alege un județ"
+msgstr "Choose a county"
+
+#: src/features/elections/analytics/components/curse-view.tsx:60
+msgid "Alege un județ mai sus."
+msgstr "Choose a county above."
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Alte municipii"
+msgstr "Other cities"
+
+#: src/features/elections/analytics/components/curse-view.tsx:196
+msgid "Candidați la primărie în fiecare localitate; bara închisă: un singur candidat."
+msgstr "Candidates for mayor in each locality; dark bar: a single candidate."
+
+#: src/features/elections/analytics/components/curse-view.tsx:52
+msgid "Candidați pe cursă, în medie"
+msgstr "Candidates per race, on average"
+
+#: src/features/elections/analytics/components/curse-view.tsx:232
+msgid "Câte primării a avut fiecare partid pe primul loc, după felul localității."
+msgstr "How many mayoralties each party came first in, by type of locality."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:58
+msgid "Câți candidați a avut fiecare cursă"
+msgstr "How many candidates each race had"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:59
+msgid "Cel mai votat, după felul localității"
+msgstr "Most voted, by type of locality"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:57
+msgid "Cele mai strânse curse"
+msgstr "The closest races"
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Comune"
+msgstr "Communes"
+
+#: src/features/elections/analytics/components/curse-view.tsx:50
+msgid "Cu un singur candidat"
+msgstr "With a single candidate"
+
+#: src/features/elections/analytics/components/curse-view.tsx:48
+msgid "Curse pentru primărie"
+msgstr "Mayoral races"
+
+#: src/features/elections/analytics/components/curse-view.tsx:38
+msgid "Cursele pentru primărie se citesc județ cu județ: alege unul pe hartă sau din întrebare. Țara întreagă vine odată cu harta alegerilor."
+msgstr "Mayoral races are read county by county: choose one on the map or in the question. The whole country comes with the elections map."
+
+#: src/features/elections/analytics/components/curse-view.tsx:99
+msgid "Cursele, după diferența dintre primii doi, în pași de {BIN_POINTS} puncte"
+msgstr "Races by the gap between the top two, in steps of {BIN_POINTS} points"
+
+#: src/features/elections/analytics/components/curse-view.tsx:186
+msgid "Cursele, după numărul de candidați"
+msgstr "Races by number of candidates"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:56
+msgid "Diferența dintre primii doi, în fiecare localitate"
+msgstr "The gap between the top two, in each locality"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:9
+msgid "Diferența: punctele dintre primii doi, din aceleași voturi valabile, cum le calculează API-ul."
+msgstr "The gap: the points between the top two, out of the same valid votes, as the API computes them."
+
+#: src/features/elections/analytics/components/curse-view.tsx:172
+msgid "egalitate"
+msgstr "tie"
+
+#: src/features/elections/analytics/components/curse-view.tsx:50
+msgid "fără al doilea"
+msgstr "no runner-up"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:11
+msgid "Felul localității: din nomenclatorul INS de azi, nu din sursa electorală."
+msgstr "Type of locality: from today’s INS nomenclature, not from the electoral source."
+
+#: src/features/elections/analytics/components/curse-view.tsx:207
+msgid "Felul localităților"
+msgstr "Types of locality"
+
+#: src/features/elections/analytics/components/curse-view.tsx:132
+msgid "Fiecare coloană: {BIN_POINTS} puncte de diferență, în culoarea celui mai votat."
+msgstr "Each column: {BIN_POINTS} points of gap, in the colour of the most voted."
+
+#. placeholder {0}: format.n(solo)
+#: src/features/elections/analytics/components/curse-view.tsx:132
+msgid "În afara graficului: {0} cu un singur candidat."
+msgstr "Outside the chart: {0} with a single candidate."
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:145
+msgid "într-un județ"
+msgstr "in one county"
+
+#: src/features/elections/analytics/components/curse-view.tsx:49
+msgid "între primii doi"
+msgstr "between the top two"
+
+#: src/features/elections/analytics/components/curse-view.tsx:68
+msgid "Nu am putut citi cursele."
+msgstr "We couldn’t read the races."
+
+#: src/features/elections/analytics/components/curse-view.tsx:80
+msgid "Nu am putut citi felul localităților."
+msgstr "We couldn’t read the types of locality."
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Orașe"
+msgstr "Towns"
+
+#: src/features/elections/analytics/components/curse-view.tsx:107
+msgid "puncte"
+msgstr "points"
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Reședința de județ"
+msgstr "County seat"
+
+#: src/features/elections/analytics/components/curse-view.tsx:46
+msgid "sectoarele Bucureștiului"
+msgstr "Bucharest’s sectors"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:10
+msgid "Un independent apare ca „independent\", fără nume; un partid din afara liniilor numite, cu numele de pe buletin."
+msgstr "An independent appears as “independent”, without a name; a party outside the named lines, by its ballot name."
+
+#. placeholder {0}: format.n(withoutRace)
+#: src/features/elections/analytics/components/curse-view.tsx:52
+msgid "{0} fără cifre"
+msgstr "{0} without figures"
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:163
+msgid "{0} fără diferență în date."
+msgstr "{0} without a gap in the data."
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:240
+msgid "{0} fără un fel în nomenclator"
+msgstr "{0} without a type in the nomenclature"
+
+#. placeholder {0}: format.n(ties)
+#: src/features/elections/analytics/components/curse-view.tsx:239
+msgid "{0} la egalitate"
+msgstr "{0} tied"
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:240
+msgid "{0} sectoare, fără un fel în nomenclator"
+msgstr "{0} sectors, without a type in the nomenclature"
+
+#: src/features/elections/analytics/components/curse-view.tsx:74
+msgid "{county}: nicio cursă cu cifre; {withoutRace} fără cifre."
+msgstr "{county}: no race with figures; {withoutRace} without figures."
+
+#: src/features/elections/analytics/components/curse-view.tsx:75
+msgid "{county}: nu e nicio cursă pentru primărie în date."
+msgstr "{county}: there is no mayoral race in the data."
+
+#: src/features/elections/analytics/components/curse-view.tsx:59
+msgid "Diferență sub {BIN_POINTS} puncte"
+msgstr "Gap under {BIN_POINTS} points"
+
+#: src/features/elections/analytics/components/curse-view.tsx:269
+msgid "În afara barelor: {apart}."
+msgstr "Outside the bars: {apart}."
+
+#. placeholder {0}: format.n(summary.gapUnknown)
+#: src/features/elections/analytics/components/curse-view.tsx:60
+msgid "între primii doi; {0} fără diferență în date"
+msgstr "between the top two; {0} without a gap in the data"
+
+#: src/features/elections/analytics/components/curse-view.tsx:188
+msgid "Nicio cursă cu o diferență în date"
+msgstr "No race with a gap in the data"
+
+#: src/features/elections/analytics/components/curse-view.tsx:244
+msgid "Nicio localitate de împărțit după fel: {apart}."
+msgstr "No locality to split by type: {apart}."
+
+#: src/features/elections/analytics/components/curse-view.tsx:244
+msgid "Nicio localitate de împărțit după fel."
+msgstr "No locality to split by type."
+
+#: src/features/elections/analytics/components/curse-view.tsx:72
+msgid "{count, plural, one {# anulată} few {# anulate} other {# de anulate}}"
+msgstr "{count, plural, one {# annulled} other {# annulled}}"
+
+#. placeholder {0}: annulledText(annulled)
+#: src/features/elections/analytics/components/curse-view.tsx:76
+msgid "{county}: nicio cursă de numărat; {0}, {withoutRace} fără cifre."
+msgstr "{county}: no race to count; {0}, {withoutRace} without figures."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:10
+msgid "Cifrele sunt finale, dar încă neverificate de platformă; cel mai votat nu e numit „ales\"."
+msgstr "The figures are final but not yet verified by the platform; the most voted is not called “elected”."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:12
+msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
+msgstr "Only the 9 June 2024 ballot day: the 2 mayoral races of 23 June and the one of 7 July are not included."

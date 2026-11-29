@@ -114,3 +114,29 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toHaveCount(0)
   })
 })
+
+test.describe('Elections analysis — the Curse view, one county at a time', () => {
+  test('asks for a county, and a tile reads that county’s races', async ({ page }) => {
+    await page.goto(`${ROUTE}?tip=curse`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cât de strânse au fost cursele pentru primărie, într-un județ')
+    await expect(page.getByText('Alege un județ mai sus.')).toHaveCount(4)
+    await page.getByRole('list', { name: 'Alege un județ' }).getByRole('button', { name: 'Cluj' }).click()
+    await expect(page).toHaveURL(/judet=CJ/u)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('în județul Cluj')
+    await expect(page.locator('#curse-stranse li')).toHaveCount(10)
+  })
+
+  test('a county’s races: the figures and the four sections, with no independent named', async ({ page }) => {
+    await page.goto(`${ROUTE}?tip=curse&judet=CJ`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Curse pentru primărie')
+    await expect(page.locator('#curse-diferente [role="img"]')).toBeVisible()
+    await expect(page.locator('#curse-stranse li')).toHaveCount(10)
+    await expect(page.locator('#curse-candidati li').filter({ hasText: '10+' })).toHaveCount(1)
+    await expect(page.locator('#curse-tip')).toContainText('Comune')
+    await expect(page.locator('#curse-stranse')).not.toContainText('INDEPENDENT')
+  })
+})
