@@ -67,7 +67,7 @@ import {
   findVersion,
   isConsolidationVersion,
   resolveDocOverride,
-  latestUnavailableVersion,
+  namedNewestUnavailable,
   shownVersionDate,
   versionName,
   withServedForm,
@@ -745,8 +745,8 @@ function NoTextState({ act, sourceUrl }: { readonly act: LegalActDetail; readonl
     )
   }
   if (act.defaultBasis === 'latest_not_available') {
-    // The newest form's Portal page only when the server names it (an inferred newest may be a same-day tie).
-    const newest = act.latestDocumentId !== null ? portalAddress(latestUnavailableVersion(act)?.sourceUrl ?? null) : null
+    // The newest form's Portal page only when that form is certain (B and D share the rule; Codex, warnings round 2).
+    const newest = portalAddress(namedNewestUnavailable(act)?.sourceUrl ?? null)
     return (
       <StateCard title={t`Fără text încă`}>
         <Trans>Nicio versiune a acestui act nu are încă text aici.</Trans>

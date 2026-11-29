@@ -123,11 +123,25 @@ describe('ActDefaultNotices: newer versions we cannot show', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('links the newest only when the server names it: an inferred newest may be a same-day tie (Codex, warnings round 1)', () => {
+  it('links an inferred newest form when it is the only one (Codex, warnings round 2)', () => {
     const act = withNewer({ latestDocumentId: null })
     render(<ActDefaultNotices act={act} shown={shown({ versionDate: '2025-02-01', sourceUrl: PORTAL_SHOWN })} notCurrentDefault />)
+    expect(screen.getByRole('link', { name: /Versiunea cea mai nouă/ })).toHaveAttribute('href', PORTAL_NEWEST)
+  })
+
+  it('names and links no newest form on a same-day tie, and says the sentence without it (Codex, warnings round 2)', () => {
+    const tie = { ...listed, versionKind: 'consolidare', readable: false, versionDate: '2026-01-01', portalLabelDate: '2026-01-01', firstPublicationDate: null }
+    const act = withNewer({
+      latestDocumentId: null,
+      documents: [
+        { ...listed, documentId: 'f1', versionKind: 'consolidare', sourceUrl: PORTAL_SHOWN },
+        { ...tie, documentId: 'f8', sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/300008' },
+        { ...tie, documentId: 'f9', sourceUrl: PORTAL_NEWEST },
+      ],
+    })
+    render(<ActDefaultNotices act={act} shown={shown({ versionDate: '2025-02-01', sourceUrl: PORTAL_SHOWN })} notCurrentDefault />)
     expect(screen.queryByRole('link', { name: /Versiunea cea mai nouă/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^Pe Portalul Legislativ/ })).toHaveAttribute('href', PORTAL_SHOWN)
+    expect(screen.getByRole('note')).toHaveTextContent(/^Cea mai recentă versiune a actului nu are încă text disponibil\./)
   })
 
   it('links nothing that is not a whole web address', () => {

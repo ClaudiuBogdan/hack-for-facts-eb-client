@@ -8,7 +8,7 @@ import { portalAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import {
   isSelectableVersion,
-  latestUnavailableVersion,
+  namedNewestUnavailable,
   listedVersionDate,
   shownVersionDate,
   versionKindLabel,
@@ -53,7 +53,8 @@ export function ActDefaultNotices({
 }: Props) {
   const { i18n } = useLingui()
   const date = (value: string | null) => (value === null ? null : formatLegalDate(value, i18n.locale))
-  const latest = latestUnavailableVersion(act)
+  // The newest form without text, only when certain: on a same-day tie it is neither named nor linked.
+  const latest = namedNewestUnavailable(act)
   const latestKind = latest !== null ? versionKindLabel(latest.versionKind) : null
   // A consolidation is dated by the Portal's own note's date, never by the
   // list's ordering date (LEG-X3AV); without one the sentence names no date.
@@ -65,9 +66,9 @@ export function ActDefaultNotices({
   const shownDate = date(shownDateValue)
   const readableCount = act.documents.filter(isSelectableVersion).length
   const newer = act.newerNotAvailable ?? 0
-  // The place to read what we cannot show: the newest form's own Portal page when the server names that form (an
-  // inferred newest may be a same-day tie), else the shown form's; only ever the Portal (Codex, warnings round 1).
-  const newest = act.latestDocumentId !== null ? portalAddress(latest?.sourceUrl ?? null) : null
+  // The place to read what we cannot show: the newest form's own Portal page when that form is certain, else the
+  // shown form's; only ever the Portal (Codex, the warnings' rounds 1 and 2).
+  const newest = portalAddress(latest?.sourceUrl ?? null)
   const portal = newest ?? portalAddress(shown?.sourceUrl ?? null)
   const portalIsNewest = newest !== null
 

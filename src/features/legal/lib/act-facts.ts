@@ -89,14 +89,14 @@ export function originalPortalUrl(act: LegalActDetail, issued: string | null): s
   const pages = new Set(
     [...act.documents, ...(act.canonical === null ? [] : [act.canonical])]
       .filter(publishedThatDay)
-      .map((doc) => webAddress(doc.sourceUrl))
+      .map((doc) => portalAddress(doc.sourceUrl))
       .filter((url): url is string => url !== null),
   )
   if (pages.size > 1) return null
   const [own] = pages
   if (own !== undefined) return own
   if (act.dataSource === 'legal_v2' || act.canonical === null || !publishedThatDay(act.canonical)) return null
-  return webAddress(act.officialTextUrl)
+  return portalAddress(act.officialTextUrl)
 }
 
 /**

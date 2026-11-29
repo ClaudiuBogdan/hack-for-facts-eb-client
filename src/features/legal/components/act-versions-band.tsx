@@ -88,8 +88,8 @@ export function ActVersionsBand({ act, shownDocumentId }: Props) {
     >
       {newerNotAvailable > 0 && (
         <p className="pb-2 text-muted-foreground">
-          {/* With no version that has text, there is nothing to compare to (Codex, warnings round 1). */}
-          {documents.some(isSelectableVersion) ? (
+          {/* With no dated version that has text, there is nothing to compare to (Codex, the warnings' rounds 1 and 2). */}
+          {documents.some((doc) => isSelectableVersion(doc) && listedVersionDate(doc) !== null) ? (
             <Plural
               value={newerNotAvailable}
               one="O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text."

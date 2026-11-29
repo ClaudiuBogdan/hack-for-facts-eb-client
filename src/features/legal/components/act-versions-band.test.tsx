@@ -103,6 +103,23 @@ describe('ActVersionsBand', () => {
     expect(names.every((name) => name !== null && /pe Portalul Legislativ$/.test(name))).toBe(true)
   })
 
+  it('compares to no undated readable version (Codex, warnings round 2)', () => {
+    const [first, second] = legalActDetailV2LatestNotAvailableFixture.documents
+    if (first === undefined || second === undefined) throw new Error('the fixture lost its versions')
+    const act = {
+      ...legalActDetailV2LatestNotAvailableFixture,
+      newerNotAvailable: 1,
+      documents: [
+        { ...first, documentId: 'fA', readable: false },
+        { ...second, documentId: 'fR', versionKind: 'original', readable: true, versionDate: null, firstPublicationDate: null, portalLabelDate: null },
+      ],
+    }
+    render(<ActVersionsBand act={act} />)
+    open()
+    expect(screen.queryByText(/cea mai recentă versiune cu text/)).not.toBeInTheDocument()
+    expect(screen.getByText('O versiune fără text disponibil.')).toBeInTheDocument()
+  })
+
   it('counts the versions without text without comparing to a text that is not there (Codex, warnings round 1)', () => {
     const [first] = legalActDetailV2LatestNotAvailableFixture.documents
     if (first === undefined) throw new Error('the fixture lost its versions')

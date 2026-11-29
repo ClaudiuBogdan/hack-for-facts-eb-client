@@ -313,7 +313,10 @@ describe('ActReadingLayout on legal_v2', () => {
     const fold = guidance.closest('.hidden')
     expect(fold).not.toBeNull()
     // The Portal link stays in sight (owner, 29 November 2026: public with warnings, each with a link to the Portal).
-    expect(within(note).getByRole('link', { name: /Forma consolidată pe Portalul Legislativ/ }).closest('.hidden')).toBeNull()
+    const portal = within(note).getByRole('link', { name: /Forma consolidată pe Portalul Legislativ/ })
+    expect(portal.closest('.hidden')).toBeNull()
+    expect(portal).toHaveAttribute('target', '_blank')
+    expect(portal).toHaveAttribute('rel', 'noopener noreferrer')
     // folded on screen only: on paper the guidance is printed, and the switch is not
     expect(fold).toHaveClass('print:block')
     expect(fold).not.toHaveAttribute('hidden')
@@ -551,10 +554,10 @@ describe('ActReadingLayout on legal_v2', () => {
     it('latest_not_available with no text at all: says no version has text here, linking the newest on the Portal', async () => {
       render(<ActReadingLayout act={legalActDetailV2NoTextFixture} lead={null} fisa={null} />)
       expect(await screen.findByText('Nicio versiune a acestui act nu are încă text aici.')).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: /Versiunea cea mai nouă pe Portalul Legislativ/ })).toHaveAttribute(
-        'href',
-        'https://legislatie.just.ro/Public/DetaliiDocumentAfis/900014',
-      )
+      const newest = screen.getByRole('link', { name: /Versiunea cea mai nouă pe Portalul Legislativ/ })
+      expect(newest).toHaveAttribute('href', 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/900014')
+      expect(newest).toHaveAttribute('target', '_blank')
+      expect(newest).toHaveAttribute('rel', 'noopener noreferrer')
       expect(screen.queryByText('Fără expresie canonică')).not.toBeInTheDocument()
     })
 
