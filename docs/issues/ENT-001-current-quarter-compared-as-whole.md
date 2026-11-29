@@ -31,6 +31,14 @@ case.
 A month the API does not serve yet is a different fault. `?year=2026&period=MONTH&month=10` (and `month=11`) renders the error
 page („Pagina s-a rupt”) in the server HTML, on Chronos dev as well as locally. It is reported to root apart from this issue.
 
+## The chart's growth view
+
+The same false change is left in the year view's growth mode. With `show_period_growth=true`, `EntityFinancialTrends` draws
+each period's change from the one before (`entities-redesign.ts`, the growth series), so the 2026 bar is partial 2026 against
+whole 2025. The bar is dashed and its tick says „(parțial)” (SEO-036's chart design), but the percentage itself is still
+misleading. Found by Codex's review of the SEO-036 change, 29 November 2026. A fix would drop or mark a partial period's growth
+point, with the owner's word on which.
+
 ## What a fix needs
 
 - **The rule:** when is a quarter partial? The current UTC quarter, and any later one, as `isPartialYear` does for years? Or the
@@ -44,4 +52,5 @@ page („Pagina s-a rupt”) in the server HTML, on Chronos dev as well as local
 ## Closure
 
 - The quarter in progress is marked partial on the KPI cards and in the chart, and no card compares it with a whole quarter.
+- The growth view shows no partial period's change against a whole one as if it were a like-for-like change.
 - A unit test pins the rule at a quarter's edges (the last day of a quarter, the first day of the next), as the year's tests do.

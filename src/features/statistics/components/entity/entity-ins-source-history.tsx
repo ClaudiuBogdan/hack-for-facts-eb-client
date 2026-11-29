@@ -14,7 +14,7 @@ import {
   EntityInsHistoryChart,
   EntityInsObservationsTable,
 } from "@/components/entities/views/ins-stats-view.presentation";
-import { getLocalizedText } from "@/components/entities/views/ins-stats-view.formatters";
+import { entityInsDetailModel } from "../../lib/entity-ins-dashboard";
 import { DetailExportButton } from "../detail-export-button";
 import { ValueStatusMarker } from "../value-status-legend";
 
@@ -108,9 +108,9 @@ export function EntityInsSourceHistory({
   const [selectedOffset, setSelectedOffset] = useState(0);
   const { i18n } = useLingui();
   const { projection, error } = projectSafely(prepared, history, reportPeriod);
-  // The chart's name: the indicator, as the card's heading names it, and its place (QA SEO-042).
+  // The chart's name: the indicator, in the card heading's own words (`entityInsDetailModel`), and its place (QA SEO-042).
   const chartName = [
-    getLocalizedText(prepared.dataset.name_ro, prepared.dataset.name_en, i18n.locale === "en" ? "en" : "ro") || prepared.dataset.code,
+    entityInsDetailModel(prepared.dataset, i18n.locale === "en" ? "en" : "ro").title,
     prepared.context.territoryName,
   ]
     .filter(Boolean)

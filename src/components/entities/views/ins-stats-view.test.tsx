@@ -704,8 +704,14 @@ describe('InsStatsView', () => {
       expect(screen.getByText('Sex')).toBeInTheDocument()
     })
     // The chart is named by the card's heading and the series it draws (QA SEO-042).
-    const heading = screen.getByRole('heading', { level: 3, name: /Populatia dupa domiciliu/i }).textContent ?? ''
-    expect(screen.getByRole('application').getAttribute('aria-label')).toMatch(new RegExp(`^${heading.trim()}( · .+)?$`))
+    const heading = (screen.getByRole('heading', { level: 3, name: /Populatia dupa domiciliu/i }).textContent ?? '').trim()
+    const criteria = (screen.getByText('Active series criteria:').parentElement?.textContent ?? '')
+      .replace('Active series criteria:', '')
+      .split('•')
+      .map((part) => part.trim())
+      .filter(Boolean)
+    expect(criteria.length).toBeGreaterThan(0)
+    expect(screen.getByRole('application')).toHaveAttribute('aria-label', [heading, ...criteria].join(' · '))
   })
 
   it('keeps chart populated by switching to a compatible tuple when unit selection changes', async () => {
