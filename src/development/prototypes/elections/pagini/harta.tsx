@@ -83,13 +83,21 @@ function leaders(rows: readonly CountyVotes[], percent: (value: number) => strin
   const seen = new Map<string, { swatch: string; n: number }>()
   for (const county of rows) {
     const [first, second] = county.votes
-    if (!first || first.percent === null) continue
+    if (!first) continue
+    if (!county.race) {
+      cells.set(county.code, { fill: 'fill-muted-foreground/20', title: `${countyName(county.code)}: ${t`Clasament indisponibil`}` })
+      continue
+    }
+    if (county.race.tied) {
+      cells.set(county.code, { fill: 'fill-muted-foreground/30', title: `${countyName(county.code)}: ${t`egalitate`}` })
+      continue
+    }
     const name = nameOf(first)
     const was = seen.get(name) ?? { swatch: lineStyle(first.line).swatch, n: 0 }
     seen.set(name, { ...was, n: was.n + 1 })
     cells.set(county.code, {
       fill: lineStyle(first.line).fill,
-      title: `${countyName(county.code)}: ${name} ${percent(first.percent / 100)}${second?.percent != null ? `, ${nameOf(second)} ${percent(second.percent / 100)}` : ''}`,
+      title: `${countyName(county.code)}: ${name}${first.percent === null ? '' : ` ${percent(first.percent / 100)}`}${second?.percent != null ? `, ${nameOf(second)} ${percent(second.percent / 100)}` : ''}`,
     })
   }
   return { cells, legend: [...seen].sort((a, b) => b[1].n - a[1].n).map(([name, { swatch, n }]) => ({ swatch, text: `${name} · ${n} ${t`județe`}` })) }
@@ -109,21 +117,25 @@ export function FrontDoorMaps({ runoff, european }: { readonly runoff: DaySummar
     if (mode === 'europarlamentare') return leaders(europe.data ?? [], percent)
     const cells = new Map<string, Cell>()
     if (mode === 'primarii') {
-      const seen = new Map<Line, number>()
+      const seen = new Map<string, { line: Line; count: number }>()
       for (const county of mandates.data?.counties ?? []) {
-        const leader = county.mayors?.find((row) => row.line !== 'other')
-        if (!county.mayors || !leader) continue
-        if (county.mayors.filter((row) => row.value === leader.value).length > 1) {
-          cells.set(county.code, { fill: 'fill-muted-foreground/30', title: `${countyName(county.code)}: ${t`egalitate`}` })
+        const leader = county.leader
+        if (!leader) continue
+        if (leader.tied) {
+          cells.set(county.code, { fill: 'fill-muted-foreground/30', title: `${countyName(county.code)}: ${t`egalitate`}${leader.suspect ? ` · ${t`defect cunoscut`}` : ''}` })
           continue
         }
-        seen.set(leader.line, (seen.get(leader.line) ?? 0) + 1)
-        cells.set(county.code, { fill: lineStyle(leader.line).fill, title: `${countyName(county.code)}: ${lineLabel(leader.line)}, ${format.n(leader.value)} ${t`primării`}` })
+        const label = leader.label ?? lineLabel(leader.line)
+        seen.set(label, { line: leader.line, count: (seen.get(label)?.count ?? 0) + 1 })
+        cells.set(county.code, { fill: lineStyle(leader.line).fill, title: `${countyName(county.code)}: ${label}, ${format.n(leader.value)} ${t`primării`}${leader.suspect ? ` · ${t`defect cunoscut`}` : ''}` })
       }
-      return { cells, legend: [...seen].sort((a, b) => b[1] - a[1]).map(([line, n]) => ({ swatch: lineStyle(line).swatch, text: `${lineLabel(line)} · ${n} ${t`județe`}` })) }
+      return { cells, legend: [...seen].sort((a, b) => b[1].count - a[1].count).map(([label, entry]) => ({ swatch: lineStyle(entry.line).swatch, text: `${label} · ${entry.count} ${t`județe`}` })) }
     }
     const rows = president.data ?? []
     const values = rows.flatMap((county) => (county.turnout === null ? [] : [county.turnout]))
+    for (const county of rows) {
+      if (county.turnout === null) cells.set(county.code, { fill: 'fill-muted-foreground/20', title: `${countyName(county.code)}: ${t`Rată de participare indisponibilă`}` })
+    }
     if (values.length === 0) return { cells, legend: [] }
     const bins = binsOf(values)
     for (const county of rows) {
@@ -135,14 +147,15 @@ export function FrontDoorMaps({ runoff, european }: { readonly runoff: DaySummar
     return { cells, legend: TURNOUT_SWATCHES.map((swatch, index) => ({ swatch, text: `${percent(edges[index] ?? 0)}–${percent(edges[index + 1] ?? 0)}` })) }
   }, [mode, mandates.data, president.data, europe.data, format])
 
-  const runoffName = runoff ? t`prezidențiale ${runoff.year}, turul 2` : t`prezidențiale`
+  const runoffName = runoff ? t`prezidențiale ${runoff.year}, turul ${runoff.round.replace(/^r/, '')}` : t`prezidențiale`
   const caption = {
-    primarii: t`Partidul cu cele mai multe primării în fiecare județ, locale 2024. București nu e încă în date.`,
+    primarii: t`Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe.` +
+      (mandates.data?.counties.some((county) => county.code === 'B' && county.mayors !== null) ? ' ' + t`În București sunt numărate mandatele primarilor de sector.` : ''),
     presedinte: t`Cine a avut cele mai multe voturi în fiecare județ, ${runoffName}. Fără voturile din străinătate.`,
     prezenta: t`Prezența în fiecare județ, ${runoffName}: au votat ÷ înscriși. Cinci trepte între cel mai mic și cel mai mare județ.`,
     europarlamentare: t`Lista cu cele mai multe voturi în fiecare județ, europarlamentare ${european?.year ?? ''}. Fără voturile din străinătate.`,
   }[mode]
-  const pending = geometry.isPending || (mode === 'primarii' ? mandates.isPending : mode === 'europarlamentare' ? europe.isPending : president.isPending)
+  const pending = geometry.isPending || (mode === 'primarii' ? mandates.isLoading : mode === 'europarlamentare' ? europe.isLoading : president.isLoading)
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
       <div className="space-y-5 lg:col-span-12">
@@ -153,9 +166,9 @@ export function FrontDoorMaps({ runoff, european }: { readonly runoff: DaySummar
           onChange={setMode}
           options={[
             { key: 'primarii', label: t`Primăriile, 2024` },
-            { key: 'presedinte', label: t`Președintele, turul 2` },
-            { key: 'prezenta', label: t`Prezența, turul 2` },
-            { key: 'europarlamentare', label: t`Europarlamentare, 2024` },
+            { key: 'presedinte', label: t`Președintele` },
+            { key: 'prezenta', label: t`Prezența` },
+            { key: 'europarlamentare', label: t`Europarlamentare` },
           ]}
         />
       </div>

@@ -20,7 +20,7 @@ export function views(): readonly ViewSpec[] {
       icon: Users,
       question: t`Cum au votat românii partidele, de la o alegere la alta`,
       tabs: [
-        { key: 'timp', label: t`În timp`, state: 'later', note: t`Camera și Senatul, 2020 → 2024; anii dinainte apar când sunt publicați.` },
+        { key: 'timp', label: t`În timp`, state: 'later', note: t`Camera și Senatul, 2020 → 2024.` },
         { key: 'fise', label: t`Fișe`, state: 'later', note: t`Fișa fiecărui partid: voturi și mandate în 2024, schimbarea față de 2020.` },
         { key: 'castiguri', label: t`Câștiguri`, state: 'later', note: t`Câștigurile și pierderile fiecărui partid, 2020 → 2024.` },
         { key: 'ponderi', label: t`Ponderi`, state: 'later', note: t`Ponderile partidelor la fiecare alegere: parlamentare, europarlamentare, locale.` },
@@ -73,10 +73,10 @@ export function views(): readonly ViewSpec[] {
       icon: Flag,
       question: t`Cât de strânse au fost cursele pentru primărie`,
       tabs: [
-        { key: 'diferente', label: t`Diferențe`, state: 'later', note: t`Diferențele dintre primii doi, toate localitățile, 2024.` },
-        { key: 'stranse', label: t`Strânse`, state: 'later', note: t`Cele mai strânse curse, pe partide; un independent apare ca „independent".` },
-        { key: 'candidati', label: t`Candidați`, state: 'later', note: t`Câți candidați a avut fiecare cursă.` },
-        { key: 'tip', label: t`Tip`, state: 'later', note: t`Ponderea partidelor după felul localității.` },
+        { key: 'diferente', label: t`Diferențe`, state: 'built', note: '' },
+        { key: 'stranse', label: t`Strânse`, state: 'built', note: '' },
+        { key: 'candidati', label: t`Candidați`, state: 'built', note: '' },
+        { key: 'tip', label: t`Tip`, state: 'built', note: '' },
       ],
     },
   ]

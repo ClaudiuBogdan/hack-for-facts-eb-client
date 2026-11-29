@@ -145,7 +145,7 @@ function Head({
   readonly onJudet: (code: string | undefined) => void
 }) {
   const pickerId = useId()
-  const spec = viewSpec(view)
+  const spec = viewSpec(view, judet)
   const byCounty = COUNTY_VIEWS.includes(view)
   const country = COUNTRY_VIEWS.includes(view)
   return (
@@ -199,7 +199,7 @@ function Bar({
   readonly active: string | null
   readonly onSection: (section: string) => void
 }) {
-  const spec = viewSpec(view)
+  const spec = viewSpec(view, search.judet)
   // Under the sidebar (z-40), which widens over the page on hover.
   return (
     <div className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
@@ -338,7 +338,7 @@ export function ElectionsAnalyticsPage({
 }) {
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
-  const spec = viewSpec(view)
+  const spec = viewSpec(view, judet)
   // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
   const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
@@ -348,7 +348,7 @@ export function ElectionsAnalyticsPage({
   const placeTurnout = usePlaceTurnout(view === 'prezenta' ? judet : undefined)
   const notes =
     view === 'mandate'
-      ? mandateNotes(mandates.data)
+      ? mandateNotes(mandates.data, judet)
       : view === 'curse'
         ? curseNotes()
         : view === 'partide'

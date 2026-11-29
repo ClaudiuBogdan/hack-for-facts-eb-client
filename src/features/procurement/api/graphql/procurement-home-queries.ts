@@ -35,8 +35,6 @@ export const homeBreakdownBlockSchema = z.object({
   rankedBy: z.string().nullable(),
   buckets: z.array(homeBucketSchema).nullable(),
   valueWithheldAssociationSum: decimal.optional(),
-  /** Whether the block answers (`served`, `degraded`) or abstains with empty buckets; `award_day` marks the money build. */
-  meta: z.object({ answerability: z.string().nullish(), dateBasis: z.string().nullish() }).nullish(),
 })
 
 export const homeSeriesBlockSchema = z.object({
@@ -45,7 +43,7 @@ export const homeSeriesBlockSchema = z.object({
 
 // Every block names the D6 state it was served under (`meta.disclosureKey`): the transport refuses an older one.
 const STATS = 'recordCount withValueCount valueAwardedSum meta { disclosureKey }'
-const BREAKDOWN = 'rankedBy buckets { key kind displayKind displayName recordCount valueSum shareOfScope } valueWithheldAssociationSum meta { disclosureKey answerability dateBasis }'
+const BREAKDOWN = 'rankedBy buckets { key kind displayKind displayName recordCount valueSum shareOfScope } valueWithheldAssociationSum meta { disclosureKey }'
 const SERIES = 'points { bucket value } meta { disclosureKey }'
 
 // ───────────────────────────────────────────────── the national picture ──
@@ -74,13 +72,34 @@ export const PROCUREMENT_HOME_NATIONAL_QUERY = /* GraphQL */ `
     directMonthValue: procurementSeries(scope: $directMonths, bucket: month, measure: valueAwardedSum) { ${SERIES} }
     awardsBuyers: procurementBreakdown(scope: $awards, dimension: authority, topN: 10, rankBy: count) { ${BREAKDOWN} }
     directBuyers: procurementBreakdown(scope: $direct, dimension: authority, topN: 10, rankBy: value) { ${BREAKDOWN} }
-    awardsSellers: procurementBreakdown(scope: $awards, dimension: supplier, topN: 1, rankBy: value) { ${BREAKDOWN} }
     directSellers: procurementBreakdown(scope: $direct, dimension: supplier, topN: 10, rankBy: value) @include(if: $withDirectSuppliers) { ${BREAKDOWN} }
     procedures: procurementBreakdown(scope: $awards, dimension: procedureType, topN: 12, rankBy: count) { ${BREAKDOWN} }
     awardsCounties: procurementBreakdown(scope: $awards, dimension: buyerCounty, topN: 50, rankBy: count) { ${BREAKDOWN} }
     directCounties: procurementBreakdown(scope: $direct, dimension: buyerCounty, topN: 50, rankBy: value) { ${BREAKDOWN} }
   }
 `
+
+/**
+ * The joint-venture share's totals (PROC-006): the awarded contract money of a scope and the part of it won jointly
+ * (`joint_win`, listed only when there is some). Disclosures sit inside the total and may overlap: never added up.
+ * A request of its own: the transport fails a whole request on any field's error, and a server without the field fails
+ * it at validation; either leaves only the share unsaid, never the national figures.
+ */
+export const PROCUREMENT_HOME_JOINT_QUERY = /* GraphQL */ `
+  query ProcurementHomeJoint($joint: [ProcurementTotalRequestInput!]!) {
+    joint: procurementTotals(requests: $joint) { id totals { valueKind sumLei } disclosures { key valueKind valueLei } }
+  }
+`
+
+export const homeJointTotalsSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      totals: z.array(z.object({ valueKind: z.string(), sumLei: decimal })),
+      disclosures: z.array(z.object({ key: z.string(), valueKind: z.string(), valueLei: decimal })),
+    }),
+  )
+  .nullable()
 
 const statsResult = z.object({ blocks: z.array(homeStatsBlockSchema) })
 const series = z.array(homeSeriesBlockSchema)
@@ -102,7 +121,6 @@ export const procurementHomeNationalResponseSchema = z.object({
   directMonthValue: series,
   awardsBuyers: breakdown,
   directBuyers: breakdown,
-  awardsSellers: breakdown,
   directSellers: breakdown.optional(),
   procedures: breakdown,
   awardsCounties: breakdown,
@@ -110,10 +128,13 @@ export const procurementHomeNationalResponseSchema = z.object({
 })
 export type RawProcurementHomeNational = z.infer<typeof procurementHomeNationalResponseSchema>
 
+export const procurementHomeJointResponseSchema = z.object({ joint: homeJointTotalsSchema })
+export type RawHomeJointTotals = z.infer<typeof homeJointTotalsSchema>
+
 // ────────────────────────────────────────────────── the category tree ──
 
-/** Every refinement for both populations, plus the roads category's suppliers (for its consortium share). */
-export function procurementHomeCategoriesQuery(roadsPrefixes: number): string {
+/** Every refinement for both populations. */
+export function procurementHomeCategoriesQuery(): string {
   const declarations: string[] = []
   const fields: string[] = []
   for (const grain of ['awards', 'direct'] as const) {
@@ -124,10 +145,6 @@ export function procurementHomeCategoriesQuery(roadsPrefixes: number): string {
       declarations.push(`$${alias}: ProcurementAnalysisScopeInput!`)
       fields.push(`${alias}: procurementBreakdown(scope: $${alias}, dimension: ${drill.dimension}, topN: 60, rankBy: value) { ${BREAKDOWN} }`)
     }
-  }
-  for (let index = 0; index < roadsPrefixes; index += 1) {
-    declarations.push(`$roads${index}: ProcurementAnalysisScopeInput!`)
-    fields.push(`roads${index}: procurementBreakdown(scope: $roads${index}, dimension: supplier, topN: 1, rankBy: value) { ${BREAKDOWN} }`)
   }
   return `query ProcurementHomeCategories(${declarations.join(', ')}) {\n  ${fields.join('\n  ')}\n}`
 }

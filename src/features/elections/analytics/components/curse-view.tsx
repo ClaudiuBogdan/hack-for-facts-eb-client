@@ -49,7 +49,7 @@ export function CurseFigures({
   const summary = raceSummary(races.data.races)
   const where = judet === 'B' ? t`sectoarele Bucureștiului` : t`în județul ${countyName(judet)}`
   // The counts the figures leave out, said under them: contests without figures, annulled counts, unknown gaps.
-  const apart = [withoutRace ? t`${format.n(withoutRace)} fără cifre` : null, annulled ? annulledText(annulled) : null].filter(Boolean).join(', ')
+  const apart = unrankedText(withoutRace, annulled)
   const facts: HubFact[] = [
     { key: 'curse', value: summary.races, digits: 0, label: t`Curse pentru primărie`, note: apart ? `${where}; ${apart}` : where, link: sectionLink('diferente') },
     {
@@ -72,10 +72,13 @@ export function CurseFigures({
 const annulledText = (count: number): string => plural(count, { one: '# anulată', few: '# anulate', other: '# de anulate' })
 
 /** A county without a race to draw: what the API lists instead. */
+function unrankedText(withoutRace: number, annulled: number): string {
+  return [withoutRace ? t`${withoutRace} fără clasament disponibil` : null, annulled ? annulledText(annulled) : null].filter(Boolean).join(', ')
+}
+
 function apartText(county: string, withoutRace: number, annulled: number): string {
-  if (annulled) return t`${county}: nicio cursă de numărat; ${annulledText(annulled)}, ${withoutRace} fără cifre.`
-  if (withoutRace) return t`${county}: nicio cursă cu cifre; ${withoutRace} fără cifre.`
-  return t`${county}: nu e nicio cursă pentru primărie în date.`
+  const detail = unrankedText(withoutRace, annulled)
+  return detail ? `${county}: ${detail}.` : t`${county}: nu e nicio cursă pentru primărie în date.`
 }
 
 /** A section before a county is chosen: one quiet line, the picker is above. */
@@ -272,4 +275,3 @@ function KindBars({ races, kinds, sectors }: { readonly races: readonly Race[]; 
     </div>
   )
 }
-

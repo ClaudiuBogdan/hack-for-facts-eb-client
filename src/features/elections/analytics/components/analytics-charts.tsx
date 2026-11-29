@@ -60,7 +60,7 @@ export function Absent({ label, children }: { readonly label: ReactNode; readonl
   )
 }
 
-function Semicircle({ rows, label }: { readonly rows: readonly LineCount[] | null; readonly label: string }) {
+export function Semicircle({ rows, label }: { readonly rows: readonly LineCount[] | null; readonly label: string }) {
   const format = useAnalyticsFormat()
   if (!rows) return <Absent label={label} />
   const whole = rows.reduce((sum, row) => sum + row.value, 0)

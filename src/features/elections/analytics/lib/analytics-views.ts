@@ -70,10 +70,13 @@ const HEAD: Readonly<Record<ElectionsAnalyticsView, () => Pick<ViewSpec, 'label'
 }
 
 /** One view, named in the current language. */
-export function viewSpec(view: ElectionsAnalyticsView): ViewSpec {
+export function viewSpec(view: ElectionsAnalyticsView, county?: string): ViewSpec {
   const names = namesOf(view)
   const sections = ELECTIONS_ANALYTICS_VIEWS[view].map((key) => {
     const named = names[key] as Named
+    if (view === 'mandate' && county === 'B' && key === 'consiliu') {
+      return { key, label: t`Consiliul General`, title: t`Repartizarea mandatelor în Consiliul General`, state: named.state, note: named.note }
+    }
     return { key, title: named.title ?? named.label, label: named.label, state: named.state, note: named.note }
   })
   return { key: view, ...HEAD[view](), sections }
@@ -81,7 +84,7 @@ export function viewSpec(view: ElectionsAnalyticsView): ViewSpec {
 
 /** The five views in the bar's order. */
 export function viewSpecs(): readonly ViewSpec[] {
-  return ELECTIONS_ANALYTICS_VIEW_ORDER.map(viewSpec)
+  return ELECTIONS_ANALYTICS_VIEW_ORDER.map(view => viewSpec(view))
 }
 
 /** A section's element id: the view and the section, so two views' sections never share one. */

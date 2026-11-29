@@ -3602,8 +3602,8 @@ msgid "{name}: întreprinderile publice"
 msgstr "{name}: its public enterprises"
 
 #: src/routes/alegeri/$electionKey.tsx:75
-msgid "{name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot."
-msgstr "{name}: the ballot days and their contests, with party-level votes and turnout."
+msgid "Rezultatele și prezența la vot pentru {name}."
+msgstr "Results and voter turnout for {name}."
 
 #: src/features/procurement/lib/contract-award-text.ts:33
 msgid "{native}, fără echivalent în lei"
@@ -7235,16 +7235,16 @@ msgid "Alegeri prezidențiale"
 msgstr "Presidential elections"
 
 #: src/features/elections/catalog/elections-catalog-page.tsx:45
-msgid "Alegerile cu rezultate publicate pe platformă, la nivel de partid: fiecare cu zilele ei de vot și scrutinele lor."
-msgstr "The elections with results published on the platform, at party level: each with its ballot days and their contests."
+msgid "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
+msgstr "Select an election to see its ballot dates, contests and published results."
 
 #: src/features/elections/catalog/elections-catalog-page.tsx:53
 msgid "Alegerile din date"
 msgstr "Elections in the data"
 
 #: src/routes/alegeri/index.tsx:47
-msgid "Alegerile din România cu rezultate publicate pe platformă, la nivel de partid: zilele de vot, scrutinele, voturile și prezența la vot."
-msgstr "Romania’s elections with results published on the platform, at party level: ballot days, contests, votes and turnout."
+msgid "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
+msgstr "Romanian elections and referendums, with their voting periods and published results."
 
 #: src/features/privacy/components/cookie-settings-page.tsx:159
 msgid "Alegerile tale"
@@ -13721,8 +13721,8 @@ msgid "Cifrele naționale nu includ diaspora."
 msgstr "The national figures do not include the diaspora."
 
 #: src/features/elections/catalog/contest-figures.ts:81
-msgid "Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în {included} și nu e inclusă în {excluded}."
-msgstr "The national figures do not count the same voters: the diaspora is included in {included} and not in {excluded}."
+msgid "Secțiile din străinătate contribuie la {included}. Pentru {excluded} se folosesc evidențele din țară."
+msgstr "Overseas polling stations contribute to {included}. The figures for {excluded} use domestic records."
 
 #: src/features/statistics/components/landing/landing-hero.tsx:167
 #~ msgid "Cifrele naționale rămân disponibile mai jos."
@@ -30851,8 +30851,8 @@ msgid "la media națională"
 msgstr "at the national average"
 
 #: src/features/elections/catalog/election-contest-page.tsx:173
-msgid "La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc."
-msgstr "At party level, in the contest’s place. Shares are of the same place’s valid votes."
+msgid "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
+msgstr "Each competitor’s share uses the valid votes. Turnout shows how many registered voters voted when the counts are comparable."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:91
 #: src/features/procurement/lib/procedure-text.ts:88
@@ -53138,8 +53138,8 @@ msgid "Unele cifre nu acoperă tot locul scrutinului."
 msgstr "Some figures do not cover the whole place of the contest."
 
 #: src/features/elections/catalog/contest-figures.ts:70
-msgid "Unele cifre nu au un total publicat separat cu care să fie comparate."
-msgstr "Some figures have no separately published total to be checked against."
+msgid "Verificarea unora dintre cifre este incompletă."
+msgstr "Verification is incomplete for some figures."
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:54
 msgid "Unele cifre nu sunt disponibile."
@@ -56390,10 +56390,6 @@ msgstr "One square = one mandate"
 msgid "Unde e puternic fiecare partid"
 msgstr "Where each party is strong"
 
-#: src/features/elections/analytics/lib/mandate-notes.ts:9
-msgid "Unele cifre au un defect cunoscut (cuprind contestații anulate); sunt marcate acolo unde apar."
-msgstr "Some figures have a known defect (they include annulled contests); they are marked where they appear."
-
 #. placeholder {0}: format.n(ties)
 #: src/features/elections/analytics/components/curse-view.tsx:133
 msgid "{0} la egalitate."
@@ -56548,11 +56544,6 @@ msgstr "Bucharest’s sectors"
 msgid "Un independent apare ca „independent\", fără nume; un partid din afara liniilor numite, cu numele de pe buletin."
 msgstr "An independent appears as “independent”, without a name; a party outside the named lines, by its ballot name."
 
-#. placeholder {0}: format.n(withoutRace)
-#: src/features/elections/analytics/components/curse-view.tsx:52
-msgid "{0} fără cifre"
-msgstr "{0} without figures"
-
 #. placeholder {0}: format.n(unknown)
 #: src/features/elections/analytics/components/curse-view.tsx:163
 msgid "{0} fără diferență în date."
@@ -56572,10 +56563,6 @@ msgstr "{0} tied"
 #: src/features/elections/analytics/components/curse-view.tsx:240
 msgid "{0} sectoare, fără un fel în nomenclator"
 msgstr "{0} sectors, without a type in the nomenclature"
-
-#: src/features/elections/analytics/components/curse-view.tsx:74
-msgid "{county}: nicio cursă cu cifre; {withoutRace} fără cifre."
-msgstr "{county}: no race with figures; {withoutRace} without figures."
 
 #: src/features/elections/analytics/components/curse-view.tsx:75
 msgid "{county}: nu e nicio cursă pentru primărie în date."
@@ -56610,11 +56597,6 @@ msgstr "No locality to split by type."
 msgid "{count, plural, one {# anulată} few {# anulate} other {# de anulate}}"
 msgstr "{count, plural, one {# annulled} other {# annulled}}"
 
-#. placeholder {0}: annulledText(annulled)
-#: src/features/elections/analytics/components/curse-view.tsx:76
-msgid "{county}: nicio cursă de numărat; {0}, {withoutRace} fără cifre."
-msgstr "{county}: no race to count; {0}, {withoutRace} without figures."
-
 #: src/features/elections/analytics/lib/curse-notes.ts:10
 msgid "Cifrele sunt finale, dar încă neverificate de platformă; cel mai votat nu e numit „ales\"."
 msgstr "The figures are final but not yet verified by the platform; the most voted is not called “elected”."
@@ -56648,10 +56630,6 @@ msgstr "2020: {0}, {1}"
 #: src/features/elections/analytics/components/partide-view.tsx:57
 msgid "2020: {0}; fără minoritățile naționale"
 msgstr "2020: {0}; national minorities left out"
-
-#: src/features/elections/analytics/lib/partide-notes.ts:30
-msgid "Alegerile dinainte de 2020 apar când sunt publicate."
-msgstr "Elections before 2020 appear when they are published."
 
 #: src/features/elections/analytics/lib/partide-notes.ts:25
 msgid "Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide\"."
@@ -56707,11 +56685,6 @@ msgstr "Who gained and who lost"
 msgid "Consilii locale 2024"
 msgstr "Local councils 2024"
 
-#. placeholder {0}: missing.map((code) => countyNameRo(code) ?? code).join(', ')
-#: src/features/elections/analytics/lib/partide-notes.ts:19
-msgid "Consiliile locale 2024: fără {0}, care nu e încă în date."
-msgstr "Local councils 2024: without {0}, not yet in the data."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:26
 msgid "Cum s-au împărțit voturile la fiecare alegere"
 msgstr "How the votes were split at each election"
@@ -56725,10 +56698,6 @@ msgstr "Only in 2020: {0}."
 #: src/features/elections/analytics/components/partide-charts.tsx:215
 msgid "Doar în 2024: {0}."
 msgstr "Only in 2024: {0}."
-
-#: src/features/elections/analytics/components/partide-view.tsx:66
-msgid "doar voturi"
-msgstr "votes only"
 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:76
 msgid "europarlamentare 2024"
@@ -56834,6 +56803,215 @@ msgstr "Sources: the official results, published on the platform: {list}."
 #: src/features/elections/analytics/components/partide-charts.tsx:190
 msgid "Una dintre cele două alegeri nu e încă în date."
 msgstr "One of the two elections is not yet in the data."
+
+msgid "Întrebarea {question}"
+msgstr "Question {question}"
+
+msgid "Opțiune"
+msgstr "Option"
+
+msgid "Alege o întrebare pentru a vedea voturile și prezența."
+msgstr "Choose a question to see its votes and turnout."
+
+msgid "Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3."
+msgstr "The national report omits three local council seats. The total shown includes them on the evidence of the Sector 3 protocol."
+
+msgid "Consilieri generali, prima repartizare"
+msgstr "General councillors, first allocation"
+
+msgid "Mandate în repartizarea finală"
+msgstr "Seats in the final allocation"
+
+msgid "Consiliul General"
+msgstr "General Council"
+
+msgid "Repartizarea mandatelor în Consiliul General"
+msgstr "General Council seat allocation"
+
+msgid "Validitatea referendumului"
+msgstr "Referendum validity"
+
+msgid "Nevalidat. Cvorumul de participare nu a fost atins."
+msgstr "Not validated. The turnout threshold was not met."
+
+msgid "Validat. Referendumul a fost consultativ."
+msgstr "Validated. The referendum was consultative."
+
+msgid "Participanți peste totalul voturilor valabile și nule"
+msgstr "Participants above the total of valid and invalid votes"
+
+msgid "Perioada de vot"
+msgstr "Voting period"
+
+msgid "Validat. Rezultatul referendumului a fost obligatoriu."
+msgstr "Validated. The referendum result was binding."
+
+msgid "Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite."
+msgstr "Local results use the administrative boundaries in effect on polling day. Current names and boundaries may differ."
+
+msgid "Aria rezultatelor"
+msgstr "Results area"
+
+msgid "Alege zona"
+msgstr "Choose an area"
+
+msgid "Rezultatul întregului scrutin"
+msgstr "Whole contest result"
+
+msgid "Arie geografică"
+msgstr "Geographic level"
+
+msgid "Nume sau cod"
+msgstr "Name or code"
+
+msgid "Zonele nu s-au încărcat."
+msgstr "The areas could not be loaded."
+
+msgid "Zone cu rezultate"
+msgstr "Areas with results"
+
+msgid "Nu există zone cu rezultate pentru selecția curentă."
+msgstr "No areas have results for this selection."
+
+msgid "Zona selectată nu are rezultate pentru acest scrutin."
+msgstr "The selected area has no results for this contest."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană."
+msgstr "The electoral bureau allocated 33 seats. At the constitutive session Romania had 32 members, including eight from PSD. Victor Negrescu took up the ninth PSD seat on 1 February 2020, after the United Kingdom left the European Union."
+
+#: src/features/elections/catalog/contest-figures.ts
+msgid "Mandatele pentru Parlamentul European se repartizează la nivel național."
+msgstr "European Parliament seats are allocated nationally."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
+msgstr "The register covers domestic electoral rolls. Attendance also includes people who voted abroad."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
+msgstr "The form totals several lists, including a field for supplementary registrations. That total alone does not establish the pre-election electorate."
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot."
+msgstr "Comparable national turnout percentages are unavailable for the editions shown."
+
+#: src/features/elections/catalog/elections-catalog-text.ts
+msgid "Mandate ale minorităților alocate la nivel național"
+msgstr "Nationally allocated minority seats"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate naționale pe funcție"
+msgstr "National results by office"
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Rezultate naționale complete"
+msgstr "Full national results"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile pentru această selecție nu sunt disponibile în date."
+msgstr "Totals for this selection are unavailable in the data."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile nu s-au încărcat."
+msgstr "The totals could not be loaded."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate pe funcție și zonă"
+msgstr "Results by office and area"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Aria totalurilor"
+msgstr "Area for totals"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Lista județelor nu s-a încărcat."
+msgstr "The county list could not be loaded."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+msgstr "Only national totals are available here for this office."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
+msgstr "In Bucharest these results cover the sectors. The General Mayor and General Council have separate contests."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
+msgstr "Attendance includes voters who used lists other than the local permanent roll."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
+msgstr "In this area, the archive lists an ordinary polling station with zero registered voters, zero votes and zero ballot papers received."
+
+#: src/features/elections/analytics/lib/mandate-notes.ts
+msgid "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
+msgstr "The 9 June mayoral mandate totals include the annulled ballot in Costinești."
+
+#: src/features/elections/analytics/lib/mandate-notes.ts
+msgid "Cifrele cu probleme cunoscute sunt marcate acolo unde apar."
+msgstr "Figures with known issues are marked where they appear."
+
+#: src/development/prototypes/elections/pagini/harta.tsx:152
+msgid "Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe."
+msgstr "The competitor with the most mayoral mandates in each county in the 9 June 2024 ballot."
+
+#: src/development/prototypes/elections/pagini/harta.tsx:153
+msgid "În București sunt numărate mandatele primarilor de sector."
+msgstr "The Bucharest count covers the sector mayors."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:177
+msgid "include scrutinul anulat din Costinești"
+msgstr "includes the annulled ballot in Costinești"
+
+#: src/development/prototypes/elections/pagini/principal.tsx:177
+msgid "Mandate de primar, 9 iunie 2024"
+msgstr "Mayoral mandates, 9 June 2024"
+
+#: src/development/prototypes/elections/pagini/principal.tsx:286
+msgid "Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat."
+msgstr "Mandates by party in the 9 June 2024 ballot. The two allocation phases for county councils are shown side by side."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:251
+msgid "Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%."
+msgstr "Votes for the Chamber of Deputies and the Senate. The thin line marks 5%."
+
+#. placeholder {0}: chamberBefore.year
+#: src/development/prototypes/elections/pagini/principal.tsx:252
+msgid "Semnul scurt indică ponderea din {0}."
+msgstr "The short marker shows the vote share in {0}."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:82
+msgid "prezență · {place}"
+msgstr "turnout · {place}"
+
+#: src/features/elections/analytics/components/curse-view.tsx
+msgid "{withoutRace} fără clasament disponibil"
+msgstr "{withoutRace} without a ranking"
+
+msgid "Camera și Senatul, 2020 → 2024."
+msgstr "Chamber and Senate, 2020 → 2024."
+
+msgid "Fișa fiecărui partid: voturi și mandate în 2024, schimbarea față de 2020."
+msgstr "Each party’s card: votes and mandates in 2024, the change from 2020."
+
+msgid "Câștigurile și pierderile fiecărui partid, 2020 → 2024."
+msgstr "Each party’s gains and losses, 2020 → 2024."
+
+msgid "Ponderile partidelor la fiecare alegere: parlamentare, europarlamentare, locale."
+msgstr "The parties’ shares at each election: parliamentary, European, local."
+
+msgid "Consilii locale 2024 · voturi: {votes}."
+msgstr "2024 local councils · votes: {votes}."
+
+msgid "Consilii locale 2024 · mandate: {seats}."
+msgstr "2024 local councils · seats: {seats}."
+
+msgid "Raportul național omite trei mandate de consilier local. Cifrele naționale includ aceste mandate pe baza procesului-verbal al Sectorului 3."
+msgstr "The national report omits three local council seats. The national figures include them based on the Sector 3 protocol."
+
+msgid "ponderea voturilor"
+msgstr "share of votes"
 
 #. placeholder {0}: format.pct(day.rate)
 #. placeholder {0}: format.pct(last.rate)

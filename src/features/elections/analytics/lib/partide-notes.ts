@@ -15,8 +15,11 @@ export function partideNotes(data: PartyResults | undefined): { readonly alerts:
     const differs = [...new Set([...(data.c2020?.differs ?? []), ...(data.s2020?.differs ?? [])])]
     if (differs.length) alerts.push(t`Parlamentare 2020: voturile pentru ${differs.map(lineLabel).join(', ')} sunt marcate în sursă ca diferite de totalul oficial.`)
     if (ballots.some((ballot) => ballot?.votes.some((row) => row.suspect) || ballot?.seats?.some((row) => row.suspect))) alerts.push(t`Unele cifre au un defect cunoscut; sunt marcate acolo unde apar.`)
-    const missing = data.lc2024?.missing ?? []
-    if (missing.length) alerts.push(t`Consiliile locale 2024: fără ${missing.map((code) => countyNameRo(code) ?? code).join(', ')}, care nu e încă în date.`)
+    if (data.lc2024?.nationalCouncilReportOmission) alerts.push(t`Raportul național omite trei mandate de consilier local. Cifrele naționale includ aceste mandate pe baza procesului-verbal al Sectorului 3.`)
+    const votes = partyScope(data.lc2024?.missingVotes)
+    const seats = partyScope(data.lc2024?.missingSeats)
+    if (votes) alerts.push(t`Consilii locale 2024 · voturi: ${votes}.`)
+    if (seats) alerts.push(t`Consilii locale 2024 · mandate: ${seats}.`)
   }
   return {
     alerts,
@@ -25,9 +28,12 @@ export function partideNotes(data: PartyResults | undefined): { readonly alerts:
       t`Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide".`,
       t`SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat.`,
       t`Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună.`,
-      t`Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date.`,
+      ...(data?.eu2024?.seats === null ? [t`Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date.`] : []),
       t`La Cameră, „Alte partide" cuprinde mandatele minorităților naționale.`,
-      t`Alegerile dinainte de 2020 apar când sunt publicate.`,
     ],
   }
+}
+
+export function partyScope(missing: readonly string[] | undefined): string | undefined {
+  return missing?.length ? t`fără ${missing.map((code) => countyNameRo(code) ?? code).join(', ')}` : undefined
 }

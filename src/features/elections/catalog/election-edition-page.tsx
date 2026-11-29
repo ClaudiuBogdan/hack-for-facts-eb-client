@@ -1,3 +1,5 @@
+import { NationalOfficeResults } from './national-office-results'
+import type { NationalResultSeed } from '../api/elections-catalog-ssr'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
@@ -23,7 +25,7 @@ import {
 } from '@/schemas/elections-catalog'
 import { useElectionContests, useElectionEvent } from '../hooks/use-elections-catalog'
 import { ballotDaysOf, selectBallotDay } from '../lib/election-days'
-import {
+import { BallotDates, ReferendumValidity,
   CompetitorName,
   ElectionsBackLink,
   ElectionsCount,
@@ -48,8 +50,9 @@ import {
   formatCount,
   formatIsoDate,
   formatPercent,
+  isReferendumBallot,
   officeLabel,
-  placeName,
+  contestPlaceName,
   placeTypeLabel,
 } from './elections-catalog-text'
 
@@ -69,12 +72,14 @@ export function ElectionEditionPage({
   onSearchChange,
   initialEvent,
   initialContests,
+  initialNational,
 }: {
   readonly electionKey: string
   readonly search: ElectionContestsSearch
   readonly onSearchChange: (next: ElectionContestsSearch) => void
   readonly initialEvent?: ElectionEvent
   /** The server's first contests, with the day they were read for. */
+  readonly initialNational?: NationalResultSeed
   readonly initialContests?: { readonly occurrenceKey: string; readonly page: ElectionContestPage }
 }) {
   const { i18n } = useLingui()
@@ -119,6 +124,7 @@ export function ElectionEditionPage({
         )}
       </ElectionsPageHead>
 
+      {event ? <NationalOfficeResults event={event} day={selectBallotDay(event, search.data)} search={search} onSearchChange={onSearchChange} initial={initialNational} /> : null}
       {event ? (
         <ContestsBand electionKey={electionKey} event={event} search={search} onSearchChange={onSearchChange} initialContests={initialContests} />
       ) : null}
@@ -170,7 +176,7 @@ function ContestsBand({
         titleId="elections-contests-title"
         index={t`Scrutine`}
         title={<Trans>Scrutinele alegerii</Trans>}
-        lede={<Trans>Fiecare scrutin al zilei de vot alese: o funcție într-un loc, cu primul la voturi. Primul la voturi nu este un mandat.</Trans>}
+        lede={event.family === 'referendum' ? <Trans>Alege o întrebare pentru a vedea voturile și prezența.</Trans> : <Trans>Fiecare scrutin al zilei de vot alese: o funcție într-un loc, cu primul la voturi. Primul la voturi nu este un mandat.</Trans>}
         // A failed read, or a day the event does not have, has no count to hold a place for.
         aside={
           !day || (!data && query.isError) ? null : (
@@ -244,11 +250,10 @@ function BallotDays({ electionKey, event, selected }: { readonly electionKey: st
                   current ? 'border-foreground bg-foreground text-background' : 'border-border text-foreground hover:bg-muted/60',
                 )}
               >
-                <time dateTime={day.ballotDate} className="font-medium">
-                  {formatIsoDate(i18n.locale, day.ballotDate)}
-                </time>
+                <span className="font-medium"><BallotDates day={day} /></span>
                 <span className={cn('text-xs', current ? 'text-background/80' : 'text-muted-foreground')}>
                   {ballotDayKindLabel(i18n, day.kind)}
+                  {day.referendumValidity ? <> · <ReferendumValidity validity={day.referendumValidity} /></> : null}
                   {day.status === 'annulled' ? (
                     <>
                       , <Trans>anulat</Trans>
@@ -292,14 +297,14 @@ function ContestFilters({
         onApply(
           // Through the address's own parser; the day stays the one chosen.
           parseElectionContestsSearch({
-            data: search.data,
+            data: search.data, total: search.total, zona: search.zona,
             functie: office === '' ? undefined : office,
             arie: placeType === '' ? undefined : placeType,
             judet: county === '' ? undefined : county,
           }),
         )
       }
-      onClear={() => onApply(parseElectionContestsSearch({ data: search.data }))}
+      onClear={() => onApply(parseElectionContestsSearch({ data: search.data, total: search.total, zona: search.zona }))}
     >
       <div className={FILTER_FIELD_CLASS}>
         <label htmlFor="elections-filter-office" className={FILTER_LABEL_CLASS}>
@@ -374,11 +379,11 @@ function ContestRow({ contest }: { readonly contest: ElectionContest }) {
     <li className={ROW_CLASS}>
       <div className="min-w-0">
         <Link to="/alegeri/contest/$contestKey" params={{ contestKey: contest.contestKey }} className={cn(ROW_LINK_CLASS, 'break-words')}>
-          {placeName(i18n, place)}
+          {contest.ballotQuestion ?? contestPlaceName(i18n, contest)}
         </Link>
         <p className="mt-1 text-xs text-muted-foreground">{details.join(' · ')}</p>
       </div>
-      <RaceSummary contest={contest} />
+      {isReferendumBallot(contest.office) ? null : <RaceSummary contest={contest} />}
     </li>
   )
 }

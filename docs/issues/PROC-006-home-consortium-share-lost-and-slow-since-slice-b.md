@@ -1,7 +1,7 @@
 # PROC-006: Restore the front door's joint-venture share and take its national supplier breakdown off every render
 
-**Status:** partly fixed on branch (2026-11-29): the share is back (item 1); the per-render breakdown waits on the
-server's `joint_win` totals disclosure. **Type:** defect. **Priority:** P1, before the public
+**Status:** fixed on branch (2026-11-29), awaiting push: the share reads totals' `joint_win`, and no supplier
+breakdown rides the front door's render. **Type:** defect. **Priority:** P1, before the public
 switch. **Owner:** procurement-da-client. **Related:** PROC-005, PROC-82X4 (server speed-up), PROC-KB0Z slice (b), D6.
 
 ## Problem
@@ -69,3 +69,22 @@ runs the national supplier breakdown per render, or that read is bounded in a wa
 - 2026-11-29 · Sol round 2 (no P1) · fixed, self-read after the review cap: the server's money-build date basis is
   `award_day (contract conclusion, money build)`, so the client now matches its `award_day` prefix as the server does
   (P2), and the tests use the served value.
+- 2026-11-29 · live on Chronos dev · item 1 (client 6ac2d2ca): "64% … ; la drumuri, 88%." · procurement-da-api's
+  `joint_win` disclosure live on server dev (a57c7a0f, 10:00Z).
+- 2026-11-29 · fixed on branch `fix/proc-006-home-totals-20261129` (item 3, root's word) · a `procurementTotals` request
+  of its own, beside the national query (so a totals error, or a server without the field, leaves only the share
+  unsaid), with three requests: the year nationally and per roads prefix, awarded ordinary and
+  call-off contracts. The share is `joint_win` over the awarded total; joint_win's absence is a zero, disclosures are
+  never added up, and an answer missing for the nation or for either roads prefix gives no share. `awardsSellers` and the
+  `roads0`/`roads1` supplier breakdowns are gone from the render; the roads share moves from the categories read into
+  the national one. The analytics tabs' supplier rankings are unchanged (PROC-005's cap).
+- 2026-11-29 · Sol round 1 (two P1) · fixed: totals inside the national request would have failed the whole national
+  read on a totals error (the transport throws on any field error) or on a server without the field; they now go in a
+  request of their own. Noted, not fixable client-side: a server with the totals field but without the `joint_win`
+  disclosure reads as no joint win and hides the sentence (fails safe; deploy the server first).
+- 2026-11-29 · Sol round 2 (one new P1) · fixed after the review cap, self-read: waiting for the totals after the names
+  lookup widened the D6 window, so a supplier withheld meanwhile could reach the server render's payload. The totals now
+  land before the last guard, and a newer publication seen during their wait discards the read (StaleDisclosureError);
+  a mutation check shows the test fails without the guard. P2: the totals get their own 2.5 s deadline, so a stalled
+  totals read never holds the national figures. P3, accepted: if the national read fails first, the totals request runs
+  on until its deadline.

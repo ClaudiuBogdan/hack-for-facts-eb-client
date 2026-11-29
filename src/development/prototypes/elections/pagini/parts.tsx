@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import type { LucideIcon } from 'lucide-react'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { cn } from '@/lib/utils'
-import { COUNTY_TILES, countyName, lineStyle, type Line } from '../componente-fable/model'
+import { lineStyle, type Line } from '../componente-fable/model'
 import { useFormat } from '../shared/parts'
 import type { LineCount } from './data'
 
@@ -156,49 +156,6 @@ export function StackBar({ rows, label, top = 6 }: { readonly rows: readonly Lin
   )
 }
 
-/** Largest remainder: whole squares per line that add up to the rounded total. */
-function units(rows: readonly LineCount[], per: number): readonly (readonly [Line, number])[] {
-  const whole = Math.round(rows.reduce((sum, row) => sum + row.value, 0) / per)
-  const exact = rows.map((row) => row.value / per)
-  const floors = exact.map(Math.floor)
-  let left = whole - floors.reduce((sum, n) => sum + n, 0)
-  for (const [, index] of exact.map((value, i) => [value - Math.floor(value), i] as const).sort((a, b) => b[0] - a[0])) {
-    if (left <= 0) break
-    floors[index] = (floors[index] ?? 0) + 1
-    left -= 1
-  }
-  return rows.map((row, index) => [row.line, floors[index] ?? 0] as const)
-}
-
-/** A waffle: one square per `per` mandates, coloured by line, a legend under it. */
-export function Waffle({ rows, per, columns = 50 }: { readonly rows: readonly LineCount[]; readonly per: number; readonly columns?: number }) {
-  const format = useFormat()
-  const squares = units(rows, per).flatMap(([line, n]) => Array.from({ length: n }, () => line))
-  return (
-    <figure className="min-w-0">
-      <div
-        className="grid gap-[2px]"
-        style={{ gridTemplateColumns: `repeat(${Math.min(columns, Math.max(squares.length, 1))}, minmax(0, 1fr))` }}
-        role="img"
-        aria-label={rows.map((row) => `${lineLabel(row.line)} ${format.n(row.value)}`).join(', ')}
-      >
-        {squares.map((line, index) => (
-          <span key={index} className={cn('aspect-square rounded-[1px]', lineStyle(line).swatch)} />
-        ))}
-      </div>
-      <figcaption className="mt-3 space-y-2">
-        <p className="text-xs text-muted-foreground">{per === 1 ? t`Un pătrat = un mandat` : t`Un pătrat = ${format.n(per)} mandate`}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {rows.map((row) => (
-            <LegendRow key={row.line} row={row} />
-          ))}
-        </ul>
-      </figcaption>
-    </figure>
-  )
-}
-
-/** Two semicircles, one per allocation phase: never one chamber from summed phases (owner, 2026-11-28). */
 export function PhasePair({ first, second }: { readonly first: readonly LineCount[] | null; readonly second: readonly LineCount[] | null }) {
   return (
     <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
@@ -250,49 +207,6 @@ export function Absent({ label, children }: { readonly label: ReactNode; readonl
     <div className="flex min-h-32 flex-col justify-center border border-dashed p-5 text-sm text-muted-foreground">
       <span className="font-medium text-foreground">{label}</span>
       <span className="mt-1">{children ?? t`Nu e în date.`}</span>
-    </div>
-  )
-}
-
-/** Counties on a tile grid, each in the colour of the line with the most mayoralties; a county without figures dashed. */
-export function CountyTiles({
-  counties,
-  chosen,
-  onChoose,
-}: {
-  readonly counties: ReadonlyMap<string, readonly LineCount[] | null>
-  readonly chosen?: string | null
-  readonly onChoose?: (code: string) => void
-}) {
-  const format = useFormat()
-  const cells = Object.entries(COUNTY_TILES)
-  return (
-    <div className="grid max-w-md grid-cols-7 gap-1" role="list" aria-label={t`Județele`}>
-      {cells.map(([code, [column, row]]) => {
-        const rows = counties.get(code) ?? null
-        const leader = rows?.find((item) => item.line !== 'other') ?? null
-        const tie = leader && rows ? rows.filter((item) => item.value === leader.value).length > 1 : false
-        const title = rows && leader ? `${countyName(code)}: ${lineLabel(leader.line)} ${format.n(leader.value)}${tie ? ` (${t`egalitate`})` : ''}` : `${countyName(code)}: ${t`nu e în date`}`
-        return (
-          <button
-            key={code}
-            type="button"
-            role="listitem"
-            title={title}
-            aria-label={title}
-            onClick={onChoose ? () => onChoose(code) : undefined}
-            style={{ gridColumn: column + 1, gridRow: row + 1 }}
-            className={cn(
-              'grid aspect-square place-items-center rounded-[2px] font-mono text-[10px] font-medium',
-              leader && !tie ? cn(lineStyle(leader.line).swatch, onSwatch(leader.line)) : 'border border-dashed text-muted-foreground',
-              chosen === code && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
-              !onChoose && 'cursor-default',
-            )}
-          >
-            {code}
-          </button>
-        )
-      })}
     </div>
   )
 }

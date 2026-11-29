@@ -49,14 +49,15 @@ export function useElectionEvent(eventKey: string | null, initialData?: Election
   return useQuery({ ...electionEventQueryOptions(eventKey ?? ''), enabled: eventKey !== null, ...(initialData ? { initialData } : {}) })
 }
 
-export function electionContestsQueryOptions(occurrenceKey: string, search: ElectionContestsSearch) {
+export function electionContestsQueryOptions(occurrenceKey: string, search: ElectionContestsSearch, activatedAt?: string) {
+  const dayKey = electionsCatalogKeys.contests(occurrenceKey, search)
   return queryOptions({
-    queryKey: electionsCatalogKeys.contests(occurrenceKey, search),
+    queryKey: activatedAt ? [...dayKey, activatedAt] as const : dayKey,
     queryFn: ({ signal }) => fetchElectionContests(occurrenceKey, search, signal),
     // A refine within the day keeps its rows until the next page lands;
     // another day's rows are never shown as this one's.
     placeholderData: (previous: ElectionContestPage | undefined, previousQuery) =>
-      previousQuery?.queryKey[2] === occurrenceKey ? previous : undefined,
+      !activatedAt && previousQuery?.queryKey[2] === occurrenceKey ? previous : undefined,
     staleTime: STALE_TIME,
   })
 }
@@ -93,7 +94,7 @@ const resultKeyOf = (contest: ElectionResultTarget) =>
 
 export function electionResultQueryOptions(contest: ElectionResultTarget) {
   return queryOptions({
-    queryKey: resultKeyOf(contest),
+    queryKey: contest.activatedAt ? [...resultKeyOf(contest), contest.activatedAt] : resultKeyOf(contest),
     queryFn: ({ signal }) => fetchElectionResult(contest, signal),
     staleTime: STALE_TIME,
   })
