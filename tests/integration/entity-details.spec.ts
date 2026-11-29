@@ -288,3 +288,105 @@ test.describe('Entity Details - SSR Metadata and Share Image', () => {
     expect(Buffer.from(body).subarray(0, 8).equals(pngSignature)).toBe(true)
   })
 })
+
+/**
+ * The SEO, SSR and agent pilot's contract on this page
+ * (docs/seo-agent-readiness/entities-pilot-plan.md §1): what a crawler or an
+ * agent gets without JavaScript, the markdown answer, real 404s, accessibility,
+ * and the WebMCP tools. Server reads come from tests/fixtures/ssr-api.
+ */
+test.describe('Entity Details - SEO, SSR and agents (pilot contract)', () => {
+  test.beforeEach(async ({ mockApi }) => {
+    if (mockApi.mode === 'live') {
+      test.skip()
+      return
+    }
+    await mockEntityDetailsOperations(mockApi)
+  })
+
+  test('C1–C7: the bare page is indexed, named once, and readable without JavaScript', async ({ request }) => {
+    const response = await request.get(`/entities/${TEST_ENTITY_CUI}`, { headers: { accept: 'text/html' } })
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-signal']).toBe('search=yes, ai-input=yes, ai-train=no')
+    expect(response.headers()['vary']).toMatch(/accept/i)
+    expect(response.headers()['link']).toContain(`</entities/${TEST_ENTITY_CUI}.md>; rel="alternate"; type="text/markdown"`)
+    const html = await response.text()
+
+    expect(html.match(/<link rel="canonical"/g) ?? []).toHaveLength(1)
+    expect(html).not.toContain('name="canonical"')
+    expect(html).toMatch(/<meta name="robots" content="index,follow"/)
+    for (const lang of ['ro', 'en', 'x-default']) expect(html).toMatch(new RegExp(`hreflang="${lang}"`, 'i'))
+    expect(html).toMatch(/<title>Municipiul Cluj-Napoca — Buget \d{4} — Transparenta\.eu<\/title>/)
+    expect(html).toContain('"@type":"WebPage"')
+    expect(html.match(/<main[\s>]/g) ?? []).toHaveLength(1)
+    expect(html).toContain('Vezi datele graficului')
+    expect(html.match(/<tr[\s>]/g)?.length ?? 0).toBeGreaterThan(3)
+    expect(html).not.toContain('Se încarcă harta')
+  })
+
+  test('C3: a view-state variant is noindex and names no canonical', async ({ request }) => {
+    const html = await (await request.get(`/entities/${TEST_ENTITY_CUI}?year=2025`)).text()
+
+    expect(html).toMatch(/<meta name="robots" content="noindex,follow"/)
+    expect(html).not.toContain('rel="canonical"')
+  })
+
+  test('C8: agents asking for markdown get the page as markdown; other agent Accept headers get HTML, never a 500', async ({ request }) => {
+    const markdown = await request.get(`/entities/${TEST_ENTITY_CUI}`, { headers: { accept: 'text/markdown' } })
+    expect(markdown.status()).toBe(200)
+    expect(markdown.headers()['content-type']).toBe('text/markdown; charset=utf-8')
+    expect(markdown.headers()['cache-control']).toBe('private, no-store')
+    const body = await markdown.text()
+    expect(body).toMatch(/^---\ntitle: "Municipiul Cluj-Napoca — Buget/)
+    expect(body).toContain('\n# Municipiul Cluj-Napoca\n')
+    expect(body).toMatch(/\| Venituri \| .* RON \|/)
+    expect(body).toContain('## Evoluție')
+
+    const suffix = await request.get(`/entities/${TEST_ENTITY_CUI}.md`)
+    expect(suffix.status()).toBe(200)
+    expect(suffix.headers()['content-type']).toBe('text/markdown; charset=utf-8')
+
+    for (const accept of ['application/json', 'text/plain']) {
+      const response = await request.get(`/entities/${TEST_ENTITY_CUI}`, { headers: { accept } })
+      expect(response.status(), accept).toBe(200)
+      expect(response.headers()['content-type']).toContain('text/html')
+    }
+  })
+
+  test('C1: no CUI at all is a 404 before any read; other spellings move to the digits', async ({ request }) => {
+    expect((await request.get('/entities/abc')).status()).toBe(404)
+    const moved = await request.get(`/entities/RO0${TEST_ENTITY_CUI}?year=2025`, { maxRedirects: 0 })
+    expect(moved.status()).toBe(301)
+    expect(moved.headers()['location']).toContain(`/entities/${TEST_ENTITY_CUI}?year=2025`)
+  })
+
+  test('C12: no serious or critical axe violations beyond the owner\'s carve-outs', async ({ page }) => {
+    await openEntityDetails(page)
+    const { default: AxeBuilder } = await import('@axe-core/playwright')
+    // Carved out of the pilot by the owner (2026-11-28): SEO-027 contrast, SEO-028 nested accordion triggers.
+    const results = await new AxeBuilder({ page }).include('main').disableRules(['color-contrast', 'nested-interactive']).analyze()
+    const blocking = results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
+    expect(blocking.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
+  })
+
+  test('C11: the page registers its WebMCP tools where the browser offers them', async ({ page }) => {
+    await page.addInitScript(() => {
+      const tools: Array<{ name: string; execute: (input: unknown, options: unknown) => Promise<unknown> }> = []
+      Object.defineProperty(document, 'modelContext', {
+        configurable: true,
+        value: { registerTool: async (tool: (typeof tools)[number]) => void tools.push(tool) },
+      })
+      ;(window as unknown as { __webmcpTools: typeof tools }).__webmcpTools = tools
+    })
+    await openEntityDetails(page)
+
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __webmcpTools: Array<{ name: string }> }).__webmcpTools.map((tool) => tool.name)))
+      .toEqual(['get_entity_summary', 'get_entity_budget_evolution', 'set_entity_view', 'search_entities', 'open_entity'])
+    const summary = await page.evaluate(async () => {
+      const tool = (window as unknown as { __webmcpTools: Array<{ name: string; execute: (i: unknown, o: unknown) => Promise<unknown> }> }).__webmcpTools.find((t) => t.name === 'get_entity_summary')
+      return tool?.execute({}, { signal: new AbortController().signal })
+    })
+    expect(summary).toMatchObject({ entity: { name: 'Municipiul Cluj-Napoca', cui: TEST_ENTITY_CUI } })
+  })
+})
