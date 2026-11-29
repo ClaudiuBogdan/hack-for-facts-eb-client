@@ -186,11 +186,12 @@ describe('the analysis page', () => {
 
 describe('the Curse view', () => {
   it('asks for a county first, reads nothing, and a tile chooses one', () => {
-    renderPage({ tip: 'curse' })
+    renderPage({ tip: 'curse' }, null)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cât de strânse au fost cursele pentru primărie, într-un județ')
     expect(screen.getByRole('combobox', { name: 'Județul' })).toHaveDisplayValue('Alege un județ')
     expect(screen.getAllByText('Alege un județ mai sus.')).toHaveLength(4)
     expect(fetchCountyMayorRaces).not.toHaveBeenCalled()
+    expect(fetchLocalMandates).not.toHaveBeenCalled()
     fireEvent.click(within(screen.getByRole('list', { name: 'Alege un județ' })).getByRole('button', { name: 'Cluj' }))
     expect(onSearchChange).toHaveBeenCalledWith({ ...BARE, tip: 'curse', judet: 'CJ' })
   })

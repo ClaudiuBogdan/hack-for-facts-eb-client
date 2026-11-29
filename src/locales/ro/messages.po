@@ -56860,3 +56860,7 @@ msgstr "Câți candidați a avut fiecare cursă."
 #: src/features/elections/analytics/lib/analytics-views.ts:59
 msgid "Ponderea partidelor după felul localității."
 msgstr "Ponderea partidelor după felul localității."
+
+#: src/features/elections/analytics/components/curse-view.tsx
+msgid "{withoutRace} fără clasament disponibil"
+msgstr "{withoutRace} fără clasament disponibil"

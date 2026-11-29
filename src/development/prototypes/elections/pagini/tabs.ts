@@ -73,10 +73,10 @@ export function views(): readonly ViewSpec[] {
       icon: Flag,
       question: t`Cât de strânse au fost cursele pentru primărie`,
       tabs: [
-        { key: 'diferente', label: t`Diferențe`, state: 'later', note: t`Diferențele dintre primii doi, toate localitățile, 2024.` },
-        { key: 'stranse', label: t`Strânse`, state: 'later', note: t`Cele mai strânse curse, pe partide; un independent apare ca „independent".` },
-        { key: 'candidati', label: t`Candidați`, state: 'later', note: t`Câți candidați a avut fiecare cursă.` },
-        { key: 'tip', label: t`Tip`, state: 'later', note: t`Ponderea partidelor după felul localității.` },
+        { key: 'diferente', label: t`Diferențe`, state: 'built', note: '' },
+        { key: 'stranse', label: t`Strânse`, state: 'built', note: '' },
+        { key: 'candidati', label: t`Candidați`, state: 'built', note: '' },
+        { key: 'tip', label: t`Tip`, state: 'built', note: '' },
       ],
     },
   ]

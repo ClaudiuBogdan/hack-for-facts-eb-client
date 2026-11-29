@@ -4,6 +4,8 @@ import { Link2 } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
+import { CurseFigures, CurseSection } from '@/features/elections/analytics/components/curse-view'
+import { curseNotes } from '@/features/elections/analytics/lib/curse-notes'
 import { MandateFigures, MandateSection, type SectionLink } from '@/features/elections/analytics/components/mandate-view'
 import { useLocalMandates } from '@/features/elections/analytics/hooks/use-elections-analytics'
 import { viewSpec } from '@/features/elections/analytics/lib/analytics-views'
@@ -22,7 +24,7 @@ import { views, type TabSpec, type ViewKey, type ViewSpec } from './tabs'
  *   the one caveats marker, the pinned bar of the five views, each view's tabs as stacked sections under a jump row;
  * - `legislatie`: legislation's — the slim shell with the sibling pages pinned, the question as an h2, the views and
  *   the tabs as two rows of toggles, one tab's answer at a time.
- * Only the Mandate view draws (change 1, live from the API); every other tab says what it will draw and when.
+ * The mandate and mayoral race views use the election client’s live components.
  */
 
 type Choice = { readonly view: ViewKey; readonly tab: string; readonly judet: string | null }
@@ -44,15 +46,15 @@ const COUNTIES = ROMANIA_COUNTIES.slice().sort((a, b) => a.nameRo.localeCompare(
 // ───────────────────────────────────────────────────────────── shared pieces ──
 
 /** The county as a phrase of the question, labelling the picker beside it; „în toată țara" when none is chosen. */
-function CountyPhrase({ judet, pickerId }: { readonly judet: string | null; readonly pickerId: string }) {
+function CountyPhrase({ judet, pickerId, country }: { readonly country: boolean; readonly judet: string | null; readonly pickerId: string }) {
   return (
     <label htmlFor={pickerId} className="cursor-pointer underline decoration-muted-foreground/35 decoration-dotted decoration-2 underline-offset-[0.18em]">
-      {judet === 'B' ? t`în București` : judet ? t`în județul ${countyNameRo(judet) ?? judet}` : t`în toată țara`}
+      {judet === 'B' ? t`în București` : judet ? t`în județul ${countyNameRo(judet) ?? judet}` : country ? t`în toată țara` : t`într-un județ`}
     </label>
   )
 }
 
-function CountyPicker({ id, judet, onChange, className }: { readonly id: string; readonly judet: string | null; readonly onChange: (code: string | null) => void; readonly className?: string }) {
+function CountyPicker({ id, judet, onChange, className, country }: { readonly country: boolean; readonly id: string; readonly judet: string | null; readonly onChange: (code: string | null) => void; readonly className?: string }) {
   return (
     <select
       id={id}
@@ -61,7 +63,7 @@ function CountyPicker({ id, judet, onChange, className }: { readonly id: string;
       className={cn('h-9 rounded-md border bg-background px-2 text-sm text-foreground', className)}
       aria-label={t`Județul`}
     >
-      <option value="">{t`Toată țara`}</option>
+      <option value="">{country ? t`Toată țara` : t`Alege un județ`}</option>
       {COUNTIES.map((county) => (
         <option key={county.code} value={county.code}>
           {county.nameRo}
@@ -71,22 +73,31 @@ function CountyPicker({ id, judet, onChange, className }: { readonly id: string;
   )
 }
 
-function CopyLink() {
+function CopyLink({ choice, section }: { readonly choice: Choice; readonly section: string }) {
+  const copy = () => {
+    const address = new URL('/alegeri/analize', window.location.origin)
+    address.searchParams.set('tip', choice.view)
+    address.searchParams.set('dupa', section)
+    if (choice.judet && (choice.view === 'mandate' || choice.view === 'curse')) address.searchParams.set('judet', choice.judet)
+    void navigator.clipboard.writeText(address.href)
+  }
   return (
     <button
       type="button"
       className="inline-flex size-9 items-center justify-center text-muted-foreground hover:text-foreground"
       aria-label={t`Copiază adresa întrebării`}
       title={t`Copiază adresa întrebării`}
-      onClick={() => void navigator.clipboard.writeText(window.location.href)}
+      onClick={copy}
     >
       <Link2 className="size-4" aria-hidden="true" />
     </button>
   )
 }
 
-function useMandateNotes(county: string | null): readonly ReactNode[] {
-  const { alerts, facts } = mandateNotes(useLocalMandates().data, county ?? undefined)
+function useViewNotes(view: ViewKey, county: string | null): readonly ReactNode[] {
+  const mandates = useLocalMandates(undefined, view === 'mandate')
+  if (view !== 'mandate' && view !== 'curse') return []
+  const { alerts, facts } = view === 'curse' ? curseNotes() : mandateNotes(mandates.data, county ?? undefined)
   return [...alerts, ...facts]
 }
 
@@ -104,17 +115,32 @@ function SourcesLine({ className }: { readonly className?: string }) {
 
 // ───────────────────────────────────────────────────────────── the Mandate view ──
 
-const sectionAnchor: SectionLink = (key) => (label, className) => (
-  <a href={`#mandate-${key}`} className={className}>{label}</a>
+const sectionAnchor = (view: ViewKey): SectionLink => (key) => (label, className) => (
+  <a href={`#${view}-${key}`} className={className}>{label}</a>
 )
 
+function ViewFigures({ choice, onJudet, pickerId, sectionLink }: {
+  readonly choice: Choice
+  readonly onJudet: (county: string) => void
+  readonly pickerId: string
+  readonly sectionLink: SectionLink
+}) {
+  if (choice.view === 'mandate') return <MandateFigures judet={choice.judet ?? undefined} sectionLink={sectionLink} />
+  const selectCounty = (county: string) => {
+    onJudet(county)
+    document.getElementById(pickerId)?.focus()
+  }
+  return <CurseFigures judet={choice.judet ?? undefined} sectionLink={sectionLink} onJudet={selectCounty} />
+}
+
 function TabBody({ view, tab, judet, onJudet }: { readonly view: ViewKey; readonly tab: TabSpec; readonly judet: string | null; readonly onJudet: (code: string | null) => void }) {
+  if (view === 'curse') return <CurseSection section={tab.key} judet={judet ?? undefined} />
   if (view === 'mandate' && (tab.state === 'built' || tab.state === 'partly')) return <MandateSection section={tab.key} judet={judet ?? undefined} onJudet={(code) => onJudet(code ?? null)} />
   return <TabPending state={tab.state === 'built' ? 'later' : tab.state}>{tab.note}</TabPending>
 }
 
 function sectionNames(view: ViewKey, tab: TabSpec, county: string | null) {
-  if (view === 'mandate') {
+  if (view === 'mandate' || view === 'curse') {
     const section = viewSpec(view, county ?? undefined).sections.find((entry) => entry.key === tab.key)
     if (section) return section
   }
@@ -127,7 +153,7 @@ export function AnalyticsBudgetHead() {
   const [choice, set] = useChoice()
   const spec = specOf(choice.view)
   const pickerId = useId()
-  const notes = useMandateNotes(choice.judet)
+  const notes = useViewNotes(choice.view, choice.judet)
   const ids = spec.tabs.map((tab) => `${spec.key}-${tab.key}`)
   const active = useActiveSection(ids)
   return (
@@ -141,14 +167,14 @@ export function AnalyticsBudgetHead() {
             {spec.question}
             {choice.view === 'mandate' || choice.view === 'curse' ? (
               <>
-                , <CountyPhrase judet={choice.judet} pickerId={pickerId} />
+                , <CountyPhrase judet={choice.judet} pickerId={pickerId} country={choice.view !== 'curse'} />
               </>
             ) : null}
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <CountyPicker id={pickerId} judet={choice.judet} onChange={(judet) => set({ judet })} />
-            <CopyLink />
-            {choice.view === 'mandate' && notes.length ? <CaveatsMarker notes={notes} /> : null}
+            <CountyPicker country={choice.view !== 'curse'} id={pickerId} judet={choice.judet} onChange={(judet) => set({ judet })} />
+            <CopyLink choice={choice} section={active?.startsWith(choice.view + '-') ? active.slice(choice.view.length + 1) : choice.tab} />
+            {notes.length ? <CaveatsMarker notes={notes} /> : null}
           </div>
           <span className="absolute inset-x-0 top-full z-30 mt-px">
             <CruxMarks />
@@ -209,10 +235,10 @@ export function AnalyticsBudgetHead() {
         </nav>
       </div>
 
-      {choice.view === 'mandate' ? (
+      {choice.view === 'mandate' || choice.view === 'curse' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
-            <MandateFigures judet={choice.judet ?? undefined} sectionLink={sectionAnchor} />
+            <ViewFigures choice={choice} pickerId={pickerId} onJudet={(judet) => set({ judet })} sectionLink={sectionAnchor(choice.view)} />
           </RuledFrame>
         </section>
       ) : null}
@@ -246,7 +272,7 @@ export function AnalyticsLegalShell() {
   const spec = specOf(choice.view)
   const tab = spec.tabs.find((item) => item.key === choice.tab) ?? spec.tabs[0]
   const pickerId = useId()
-  const notes = useMandateNotes(choice.judet)
+  const notes = useViewNotes(choice.view, choice.judet)
   const day = useSourceDay()
   return (
     <div className="relative min-h-screen w-full min-w-0 overflow-x-clip bg-background [font-feature-settings:'ss03']" data-dev-marker={PROTOTYPE_MARKER}>
@@ -294,14 +320,14 @@ export function AnalyticsLegalShell() {
               {spec.question}
               {choice.view === 'mandate' || choice.view === 'curse' ? (
                 <>
-                  , <CountyPhrase judet={choice.judet} pickerId={pickerId} />
+                  , <CountyPhrase judet={choice.judet} pickerId={pickerId} country={choice.view !== 'curse'} />
                 </>
               ) : null}
             </h2>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-              <CountyPicker id={pickerId} judet={choice.judet} onChange={(judet) => set({ judet })} />
-              <CopyLink />
-              {choice.view === 'mandate' && notes.length ? <CaveatsMarker notes={notes} /> : null}
+              <CountyPicker country={choice.view !== 'curse'} id={pickerId} judet={choice.judet} onChange={(judet) => set({ judet })} />
+              <CopyLink choice={choice} section={choice.tab} />
+              {notes.length ? <CaveatsMarker notes={notes} /> : null}
             </div>
           </section>
           <div className="flex flex-col gap-4">
@@ -323,9 +349,9 @@ export function AnalyticsLegalShell() {
               options={spec.tabs.map((item) => ({ key: item.key, label: item.state === 'waits' ? `${item.label} · ${t`încă nu`}` : sectionNames(spec.key, item, choice.judet).label }))}
             />
           </div>
-          {choice.view === 'mandate' ? (
+          {choice.view === 'mandate' || choice.view === 'curse' ? (
             <div className="border-y">
-              <MandateFigures judet={choice.judet ?? undefined} sectionLink={(key) => (label, className) => (
+              <ViewFigures choice={choice} pickerId={pickerId} onJudet={(judet) => set({ judet })} sectionLink={(key) => (label, className) => (
                 <button type="button" className={className} onClick={() => set({ tab: key })}>{label}</button>
               )} />
             </div>

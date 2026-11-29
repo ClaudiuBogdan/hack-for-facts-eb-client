@@ -17,8 +17,8 @@ export function localMandatesQueryOptions() {
 }
 
 /** The local mandates, seeded from the server's read when it succeeded. */
-export function useLocalMandates(initialData?: LocalMandates) {
-  return useQuery({ ...localMandatesQueryOptions(), ...(initialData ? { initialData } : {}) })
+export function useLocalMandates(initialData?: LocalMandates, enabled = true) {
+  return useQuery({ ...localMandatesQueryOptions(), enabled, ...(initialData ? { initialData } : {}) })
 }
 
 /** One county's mayor races; idle without a county. */

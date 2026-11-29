@@ -306,7 +306,7 @@ export function ElectionsAnalyticsPage({
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
   const spec = viewSpec(view, judet)
-  const mandates = useLocalMandates(initialMandates)
+  const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
 
