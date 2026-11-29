@@ -52860,6 +52860,10 @@ msgstr "Ultimul contract, încheiat"
 msgid "Ultimul număr din date: {0}"
 msgstr "Ultimul număr din date: {0}"
 
+#: src/features/challenges/components/analysis/challenge-entity-latest-report-line.tsx:25
+msgid "Ultimul raport: {month}"
+msgstr "Ultimul raport: {month}"
+
 #: src/features/private-companies/components/analytics/analytics-head.tsx:321
 msgid "Un 0 este valoarea numerică păstrată din sursă. Unele situații au câmpul gol într-o sursă și 0 în alta, așa că valorile din surse și ani diferiți nu sunt neapărat comparabile."
 msgstr "Un 0 este valoarea numerică păstrată din sursă. Unele situații au câmpul gol într-o sursă și 0 în alta, așa că valorile din surse și ani diferiți nu sunt neapărat comparabile."
