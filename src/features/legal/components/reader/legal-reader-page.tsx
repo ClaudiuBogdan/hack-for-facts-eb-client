@@ -60,13 +60,14 @@ import {
   LegalRenderFailureError,
 } from '../../lib/legal-render-error'
 import type { LegalRenderFailure } from '../../lib/legal-render-error'
-import { headPublication } from '../../lib/act-facts'
+import { headPublication, portalAddress } from '../../lib/act-facts'
 import { CONTENTS_FOLD_FROM, isArticleEntry } from '../../lib/legal-outline'
 import {
   defaultReadingOf,
   findVersion,
   isConsolidationVersion,
   resolveDocOverride,
+  namedNewestUnavailable,
   shownVersionDate,
   versionName,
   withServedForm,
@@ -611,15 +612,7 @@ export function ActReadingLayout({
             </div>
 
             <div>
-              {documentId === null && !probePending && (
-                <StateCard title={t`Fără expresie canonică`}>
-                  <Trans>
-                    Ținem metadatele acestui act, dar nu o expresie de text
-                    căreia să îi servim conținutul.
-                  </Trans>
-                  <SourceLink url={sourceUrl} />
-                </StateCard>
-              )}
+              {documentId === null && !probePending && <NoTextState act={act} sourceUrl={sourceUrl} />}
               {nodMissed && (
                 <p role="note" className="mb-4 border-l-2 border-status-blocked-fg py-0.5 pl-4 text-sm font-medium leading-6 text-foreground">
                   <Trans>Nu am găsit fragmentul cerut în acest text.</Trans>
@@ -736,13 +729,57 @@ function EnvelopeReader({
   )
 }
 
+/**
+ * The act has no text to show, said in the warning contract's words (legislation-prod and root, 29 November 2026;
+ * owner: public with warnings, each with the Portal):
+ *  - D, `no_known_form`: no form at all, so no page to link;
+ *  - `latest_not_available` with no form that has text: no version has text here, with the newest form's Portal page;
+ *  - otherwise (the legacy source): no expression served, with the Portal page if one is known.
+ */
+function NoTextState({ act, sourceUrl }: { readonly act: LegalActDetail; readonly sourceUrl: string | null }) {
+  if (act.defaultBasis === 'no_known_form') {
+    return (
+      <StateCard title={t`Textul nu este disponibil aici`}>
+        <Trans>Nu avem nicio formă a textului acestui act.</Trans>
+      </StateCard>
+    )
+  }
+  if (act.defaultBasis === 'latest_not_available') {
+    // The newest form's Portal page only when that form is certain (B and D share the rule; Codex, warnings round 2).
+    const newest = portalAddress(namedNewestUnavailable(act)?.sourceUrl ?? null)
+    return (
+      <StateCard title={t`Fără text încă`}>
+        <Trans>Nicio versiune a acestui act nu are încă text aici.</Trans>
+        {newest !== null && (
+          <p className="mt-3">
+            <a href={newest} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+              <Trans>Versiunea cea mai nouă pe Portalul Legislativ</Trans>
+              <ExternalLink className="size-3" aria-hidden />
+            </a>
+          </p>
+        )}
+      </StateCard>
+    )
+  }
+  return (
+    <StateCard title={t`Fără expresie canonică`}>
+      <Trans>
+        Ținem metadatele acestui act, dar nu o expresie de text
+        căreia să îi servim conținutul.
+      </Trans>
+      <SourceLink url={sourceUrl} />
+    </StateCard>
+  )
+}
+
 /** The shown text's Portal page — the escape hatch on every failure state. */
 function SourceLink({ url }: { readonly url: string | null }) {
-  if (url === null) return null
+  const portal = portalAddress(url)
+  if (portal === null) return null
   return (
     <p className="mt-3">
       <a
-        href={url}
+        href={portal}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 underline"

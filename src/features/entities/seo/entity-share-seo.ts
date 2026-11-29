@@ -7,6 +7,7 @@ import {
 } from "@/features/entities/page-core/seo/entity-page-route-policy";
 import type { EntityPageRouteId } from "@/features/entities/page-core/types";
 import { formatEntityDisplayName } from "@/features/entities/lib/entity-display-name";
+import { isPartialYear } from "@/components/entities/partial-year";
 import { translatorFor } from "@/lib/i18n";
 import { buildRouteHead, DESCRIPTION_MAX_LENGTH, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
 
@@ -36,6 +37,8 @@ export type EntitySeoSnapshot = {
   readonly totalIncome?: number | null;
   readonly totalExpenses?: number | null;
   readonly budgetBalance?: number | null;
+  /** The data's newest year with all twelve months loaded (`EntityDetailsData.latestCompleteYear`): a later year is partial. */
+  readonly latestCompleteYear?: number | null;
   readonly filterContext: EntityShareFilterContext;
 };
 
@@ -229,8 +232,9 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
   // The placeholders keep the name `subject`: it is part of each message's catalogue id.
   const genericSentence = (subject: string) =>
     translator._(msg`${subject}: execuția bugetară în ${year}, veniturile, cheltuielile și evoluția lor, din datele oficiale.`);
-  // The current calendar year covers only the months reported so far: its totals are never quoted as the year's.
-  const quotable = showsBudget && isPlainYearView(snapshot) && year < now.getUTCFullYear();
+  // A partial year covers only the months reported so far: its totals are never quoted as the year's. The page's own
+  // rule (`partial-year.ts`): the data's newest complete year, else the calendar.
+  const quotable = showsBudget && isPlainYearView(snapshot) && !isPartialYear(String(year), 'YEAR', now, snapshot.latestCompleteYear);
   let description: string;
   if (quotable && hasReadNoYearFigures(snapshot)) {
     // The page shows "N/A" for the year: say so, never imply figures it does not have.

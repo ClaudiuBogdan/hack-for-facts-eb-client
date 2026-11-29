@@ -95,6 +95,27 @@ describe('buildEntityWebMcpTools', () => {
     })
   })
 
+  it('marks a year partial until the details read has all its months, also in January', async () => {
+    // December 2026 not loaded in January 2027: 2026 is still partial (the calendar alone would call it whole).
+    const details = {
+      cui: '4267117',
+      name: 'MUNICIPIUL BUCURESTI',
+      totalIncome: 70,
+      totalExpenses: 60,
+      budgetBalance: 10,
+      latestCompleteYear: 2025,
+      incomeTrend: series([['2025', 100], ['2026', 70]]),
+      expenseTrend: series([['2025', 90], ['2026', 60]]),
+      balanceTrend: series([['2025', 10], ['2026', 10]]),
+    }
+    const { byName, signal } = tools({ readDetails: () => details as never, search: { year: 2026 }, now: new Date('2027-01-15T12:00:00Z') })
+
+    expect(await byName('get_entity_summary').execute({}, { signal })).toMatchObject({ partialYear: true })
+    expect(await byName('get_entity_budget_evolution').execute({}, { signal })).toMatchObject({
+      periods: [{ period: '2025', partial: false }, { period: '2026', partial: true }],
+    })
+  })
+
   it('changes the view through the URL state, and refuses what the page does not accept', async () => {
     const { byName, navigate, signal } = tools()
 

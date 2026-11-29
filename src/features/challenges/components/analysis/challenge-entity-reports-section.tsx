@@ -67,10 +67,6 @@ const REPORTS_COPY = {
   },
 } as const
 
-function toLocaleTag(locale: ChallengeLocale) {
-  return locale === 'en' ? 'en-US' : 'ro-RO'
-}
-
 function parseReportDate(reportDate: string) {
   const numericValue = Number(reportDate)
   const normalizedDate = Number.isFinite(numericValue)
@@ -80,16 +76,14 @@ function parseReportDate(reportDate: string) {
   return Number.isNaN(normalizedDate.getTime()) ? null : normalizedDate
 }
 
-function formatReportMonthYear(reportDate: string, locale: ChallengeLocale) {
-  const parsedDate = parseReportDate(reportDate)
-  if (!parsedDate) return reportDate
-
-  const formatted = new Intl.DateTimeFormat(toLocaleTag(locale), {
-    month: 'long',
-    year: 'numeric',
-  }).format(parsedDate)
-
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+/**
+ * The month a report covers, for its heading ("Octombrie 2025") and its links ("octombrie 2025"): one UTC reading
+ * for both, so they cannot name different months. A report without a readable date is named by its reporting year.
+ */
+function reportMonth(report: ReportNode, locale: ChallengeLocale): { readonly heading: string; readonly inSentence: string } {
+  const month = reportMonthLabel(report.report_date, locale)
+  if (!month) return { heading: String(report.reporting_year), inSentence: String(report.reporting_year) }
+  return { heading: month.charAt(0).toUpperCase() + month.slice(1), inSentence: month }
 }
 
 function toTimestamp(reportDate: string) {
@@ -147,16 +141,15 @@ function ChallengeEntityReportsRow({
   readonly report: ReportNode
 }) {
   const copy = REPORTS_COPY[locale]
-  const formattedMonthYear = formatReportMonthYear(report.report_date, locale)
   // A report's date is the last day of the month it covers, not the day it was published: say the month only.
-  const month = reportMonthLabel(report.report_date, locale) ?? formattedMonthYear
+  const month = reportMonth(report, locale)
   const sortedDownloadLinks = sortDownloadLinks(report.download_links)
 
   return (
     <li className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="text-sm font-semibold tabular-nums text-foreground">
-          {formattedMonthYear}
+          {month.heading}
         </p>
       </div>
 
@@ -170,7 +163,7 @@ function ChallengeEntityReportsRow({
               href={link}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={copy.downloadAriaLabel(fileType, month)}
+              aria-label={copy.downloadAriaLabel(fileType, month.inSentence)}
               className="inline-flex h-8 touch-manipulation items-center justify-center rounded-full border border-border/60 bg-background px-3 text-xs font-semibold tracking-[0.12em] text-foreground transition-colors hover:border-border hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
             >
               {fileType}

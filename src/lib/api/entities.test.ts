@@ -163,6 +163,27 @@ describe("entities api", () => {
         "isTerritorialExecutive",
       );
       expect(result?.incomeTrend?.data).toEqual([{ x: "2024", y: 1000.5 }]);
+      // An answer without the newest complete year (older recordings, mocks) still parses; the calendar then decides.
+      expect(vi.mocked(graphqlQuery).mock.calls[0]?.[0]).toContain("latestCompleteYear");
+      expect(result?.latestCompleteYear).toBeNull();
+    });
+
+    it("carries the data's newest complete year, which decides the partial year", async () => {
+      vi.mocked(graphqlQuery)
+        .mockResolvedValueOnce({
+          entity: {
+            cui: "123456",
+            organization: { name: "Test Entity" },
+            territory: null,
+            reference: null,
+            budget: { presence: true, reportType: "EXECUTION_AGG_PRINCIPAL", latestCompleteYear: 2025 },
+          },
+        })
+        .mockResolvedValueOnce({ summary: [] });
+
+      const result = await getEntityDetails(mockParams);
+
+      expect(result?.latestCompleteYear).toBe(2025);
     });
 
     it("scopes summary values to a requested main creditor", async () => {

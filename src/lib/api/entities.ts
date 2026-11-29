@@ -48,6 +48,12 @@ export interface EntityDetailsData {
   /** Query projections expire with their oldest metadata or budget source. */
   sourceExpiresAt?: number;
   annualPopulation?: AnnualPopulation | null;
+  /**
+   * The newest year whose twelve months of budget reports are loaded: the
+   * dataset's, the same for every entity (`Entity.budget.latestCompleteYear`).
+   * A later year is partial (`isPartialYear`). Absent: the calendar decides.
+   */
+  latestCompleteYear?: number | null;
   cui: string;
   name: string;
   address?: string | null;

@@ -33,6 +33,20 @@ describe('EntityFinancialTrendsTable', () => {
     expect(table).toHaveTextContent('Valori în RON.')
   })
 
+  it('marks a year partial until the data has all its months, also in January', () => {
+    render(
+      <EntityFinancialTrendsTable
+        incomeTrend={series([['2025', 100], ['2026', 120]])}
+        normalizationOptions={{ normalization: 'total', currency: 'RON' }}
+        now={new Date('2027-01-15T12:00:00Z')}
+        latestCompleteYear={2025}
+      />,
+    )
+
+    const headers = within(screen.getByRole('table')).getAllByRole('rowheader').map((cell) => cell.textContent)
+    expect(headers).toEqual(['2025', '2026 (parțial)'])
+  })
+
   it('sits collapsed in a details element, so it does not crowd the page', () => {
     const { container } = render(
       <EntityFinancialTrendsTable incomeTrend={series([['2025', 1]])} normalizationOptions={{ normalization: 'total', currency: 'RON' }} now={NOW} />,

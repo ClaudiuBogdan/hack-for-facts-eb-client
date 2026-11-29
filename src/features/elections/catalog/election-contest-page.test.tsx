@@ -39,6 +39,17 @@ beforeEach(() => {
 })
 
 describe('a contest’s page', () => {
+  it('identifies the 2016 protected Chamber seats on the national contest page', () => {
+    const eventKey = 'ro:parliamentary:2016'
+    const occurrenceKey = eventKey + ':2016-12-11'
+    const allocation = contest({
+      eventKey, occurrenceKey, contestKey: occurrenceKey + ':chamber:national', office: 'chamber', race: null,
+      jurisdiction: { placeKey: 'national', placeType: 'national', name: 'România', countyName: null, countyCode: null, sirutaCode: null },
+    })
+    renderContest({ initialContest: allocation, initialEvent: event({ eventKey, family: 'parliamentary', year: 2016 }), initialResult: result() })
+    expect(screen.getByRole('heading', { level: 1, name: 'Mandate ale minorităților alocate la nivel național' })).toBeInTheDocument()
+  })
+
   it('names the place and office, and states the contest’s facts with its ballot day', async () => {
     fetchElectionContest.mockResolvedValue(CONTEST)
     fetchElectionResult.mockResolvedValue(RESULT)

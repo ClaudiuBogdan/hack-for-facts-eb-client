@@ -92,6 +92,29 @@ describe('renderEntityMarkdown', () => {
     expect(markdown).toMatch(/\| 2025 \| 100/u)
   })
 
+  it('marks a year partial until the data has all its months, as the chart does', () => {
+    // In January 2027 with December 2026 not loaded, 2026 is still partial (the calendar alone would call it whole).
+    const markdown = renderEntityMarkdown({
+      loaderData: {
+        entityPageBootstrap: {
+          executionContext: { effectiveReportType: 'PRINCIPAL_AGGREGATED' },
+          exactQueryInputs: { entityDetails: {} as never },
+          loaderPayload: { entitySeoSnapshot: { ...SNAPSHOT, filterContext: { ...SNAPSHOT.filterContext, year: 2026 } } },
+        },
+        ssrBootstrapStatus: 'complete',
+      },
+      queryClient: { getQueryData: (() => ({ ...DETAILS, latestCompleteYear: 2025 })) as never },
+      head: { title: 'Municipiul Bucuresti — Buget 2026 — Transparenta.eu', description: 'Descriere.' },
+      locale: 'ro',
+      siteUrl: 'https://transparenta.eu',
+      search: '',
+      now: new Date('2027-01-15T12:00:00Z'),
+    })
+
+    expect(markdown).toMatch(/\| 2026 \(parțial\) \| 70/u)
+    expect(markdown).toMatch(/\| 2025 \| 100/u)
+  })
+
   it('names the per-capita unit and drops the year-on-year column for a quarter view', () => {
     const perCapita = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, normalization: 'per_capita' } } })
     const quarter = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, period: 'QUARTER', quarter: 'Q2' } } })

@@ -8,6 +8,7 @@ import {
   isConsolidationVersion,
   isSelectableVersion,
   listedVersionDate,
+  namedNewestUnavailable,
   orderVersionsNewestFirst,
   portalConsolidationNote,
   resolveDocOverride,
@@ -132,5 +133,42 @@ describe('the date a version is named and ordered by (legislation session, 26 No
     ])
     expect(ordered.map((doc) => doc.documentId)).toEqual(['latest', 'middle', 'original', 'undated'])
     expect(ordered.map((doc) => listedVersionDate(doc))).toEqual(['2024-11-17', '2020-02-12', '2016-05-23', null])
+  })
+})
+
+/** The newest form without text, only when it is certain (Codex, the warnings' round 2): B and D share it. */
+describe('namedNewestUnavailable', () => {
+  const base = legalActDetailV2Fixture.documents[0]
+  if (base === undefined) throw new Error('the legal_v2 fixture lost its versions')
+  const doc = (documentId: string, versionDate: string, readable: boolean): LegalActDocumentVersion => ({
+    ...base,
+    documentId,
+    versionKind: 'republicare',
+    versionDate,
+    firstPublicationDate: null,
+    portalLabelDate: null,
+    caveat: null,
+    readable,
+  })
+  const act = (latestDocumentId: string | null, documents: readonly LegalActDocumentVersion[]) => ({
+    defaultBasis: 'latest_not_available',
+    latestDocumentId,
+    documents: [...documents],
+  })
+
+  it("takes the server's named form, wherever it sits in the list", () => {
+    expect(namedNewestUnavailable(act('fB', [doc('fA', '2020-01-01', false), doc('fB', '2025-01-01', false)]))?.documentId).toBe('fB')
+  })
+
+  it('infers a single newest unavailable form when the server names none', () => {
+    expect(namedNewestUnavailable(act(null, [doc('fA', '2020-01-01', false), doc('fR', '2019-01-01', true)]))?.documentId).toBe('fA')
+  })
+
+  it('names none for a tie on the newest date', () => {
+    expect(namedNewestUnavailable(act(null, [doc('fA', '2025-01-01', false), doc('fB', '2025-01-01', false)]))).toBeNull()
+  })
+
+  it('names none unless the server says the latest form is unavailable', () => {
+    expect(namedNewestUnavailable({ ...act('fA', [doc('fA', '2025-01-01', false)]), defaultBasis: null })).toBeNull()
   })
 })

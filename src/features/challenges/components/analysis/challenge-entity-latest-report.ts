@@ -10,12 +10,18 @@ export type LatestReportParams = {
 
 export type LatestReportStatus = 'pending' | 'ready' | 'none' | 'error'
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/
+// A whole ISO date, optionally with a time; nothing trails it.
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/
 const TIMESTAMP = /^\d+$/
 
 function toUtcDate(reportDate: string): Date | null {
   const iso = ISO_DATE.exec(reportDate)
-  if (iso) return new Date(Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])))
+  if (iso) {
+    const [year, month, day] = [Number(iso[1]), Number(iso[2]), Number(iso[3])]
+    const date = new Date(Date.UTC(year, month - 1, day))
+    // A day the month does not have (2025-02-31) would roll into the next month: refuse it.
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null
+  }
   if (TIMESTAMP.test(reportDate)) return new Date(Number(reportDate))
   return null
 }

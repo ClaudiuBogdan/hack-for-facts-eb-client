@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { portalAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import { portalConsolidationNote, type ShownVersion } from '../lib/legal-versions'
 import { ACT_LINK, ACT_MORE } from './reader/act-page-grid'
@@ -26,8 +27,9 @@ type Props = {
  * Set as the box's small print (owner, 26 November 2026, the act page's
  * redesign), folded: what the form is and the Portal's own dated note ALWAYS
  * stay in sight (the data owner's rule: the date the text reflects is what a
- * reader sets against the date they ask about); only the guidance sentence and
- * the Portal link open under „Detalii".
+ * reader sets against the date they ask about), and so does the Portal link
+ * (owner, 29 November 2026: public with warnings, each with a link to the
+ * Portal); only the guidance sentence opens under „Detalii".
  *
  * It sits OUTSIDE `#reader-content`: the article holds only the law's text,
  * so find-in-page, copy and citation never pick the label up as law.
@@ -37,6 +39,8 @@ export function ActConsolidationBanner({ version }: Props) {
   const [open, setOpen] = useState(false)
   const details = useId()
   const note = portalConsolidationNote(version, (value) => formatLegalDate(value, i18n.locale))
+  // Only the official Portal is the place to verify, never our own page (Codex, the warnings' round 1).
+  const portal = portalAddress(version.sourceUrl)
 
   return (
     <div role="note" className="border-l-2 border-status-partial-fg pl-4 text-sm leading-6 min-[88rem]:pl-3 min-[88rem]:leading-5">
@@ -46,6 +50,16 @@ export function ActConsolidationBanner({ version }: Props) {
       {note !== null && (
         <p className="mt-1 text-muted-foreground">
           <Trans>Portalul Legislativ indică „{note}”.</Trans>
+        </p>
+      )}
+      {/* In sight, not folded (owner, 29 November 2026: public with warnings, each with a link to the Portal). */}
+      {portal !== null && (
+        <p className="mt-1 text-xs leading-5">
+          {/* Inline, so the arrow stays with the last word when the link wraps in a narrow column. */}
+          <a href={portal} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-xs')}>
+            <Trans>Forma consolidată pe Portalul Legislativ</Trans>
+            <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+          </a>
         </p>
       )}
       <button
@@ -66,15 +80,6 @@ export function ActConsolidationBanner({ version }: Props) {
             dispozițiile tranzitorii relevante.
           </Trans>
         </p>
-        {version.sourceUrl !== null && (
-          <p className="mt-1.5">
-            {/* Inline, so the arrow stays with the last word when the link wraps in a narrow column. */}
-            <a href={version.sourceUrl} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-xs')}>
-              <Trans>Forma consolidată pe Portalul Legislativ</Trans>
-              <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
-            </a>
-          </p>
-        )}
       </div>
     </div>
   )
