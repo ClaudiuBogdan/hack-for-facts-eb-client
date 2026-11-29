@@ -1,7 +1,7 @@
 # PROC-006: Restore the front door's joint-venture share and take its national supplier breakdown off every render
 
-**Status:** fixed on branch (2026-11-29), awaiting push: the share reads totals' `joint_win`, and no supplier
-breakdown rides the front door's render. **Type:** defect. **Priority:** P1, before the public
+**Status:** pushed to dev (2026-11-29, 41d76925), awaiting the live check on Chronos dev: the share reads totals'
+`joint_win`, and no supplier breakdown rides the front door's render. **Type:** defect. **Priority:** P1, before the public
 switch. **Owner:** procurement-da-client. **Related:** PROC-005, PROC-82X4 (server speed-up), PROC-KB0Z slice (b), D6.
 
 ## Problem
@@ -49,6 +49,12 @@ Since slice (b), two things changed.
 Closure criterion: the front door shows the joint-venture share from slice (b)'s shape, and its server render no longer
 runs the national supplier breakdown per render, or that read is bounded in a way procurement-prod accepts.
 
+**Production deploy order (root, 29 November 2026).** Production's API must serve the `joint_win` totals disclosure
+(server dev a57c7a0f) before this client (41d76925 or later) goes out. With the client first, the share reads as no joint
+win and the sentence stays hidden; nothing wrong is shown. On a server without `procurementTotals` at all, only the
+totals request fails and the national figures stand. The launch checklist carries this line
+(scrapper `docs/platform/runbooks/public-launch-checklist.md`, Data gates).
+
 ## Log
 
 - 2026-11-28 · opened · Sol review of PROC-005, round 1 (P2: home not under the cap); checked live on Chronos dev
@@ -88,3 +94,5 @@ runs the national supplier breakdown per render, or that read is bounded in a wa
   a mutation check shows the test fails without the guard. P2: the totals get their own 2.5 s deadline, so a stalled
   totals read never holds the national figures. P3, accepted: if the national read fails first, the totals request runs
   on until its deadline.
+- 2026-11-29 · pushed to dev · 41d76925 (root, the owner's word, 10:40Z). Deploy order recorded above and on the launch
+  checklist (root's ask).
