@@ -80,11 +80,18 @@ describe('routeAgentRequest', () => {
     expect(readMarkdownRequest(routed)).toBeNull()
   })
 
-  it('leaves server routes their own Accept: APIs, server functions, files', () => {
-    for (const url of ['/api/v1/graphql?x=1', '/_serverFn/abc', '/entities/1/share-image.png', '/ai/entities-parameters.json']) {
+  it('leaves APIs and server functions their own Accept', () => {
+    for (const url of ['/api/v1/graphql?x=1', '/_serverFn/abc']) {
       const original = request(url, { headers: { accept: 'application/json' } })
       expect(routeAgentRequest(original)).toBe(original)
     }
+  })
+
+  it('keeps a file route’s own types first: the fallback only adds text/html at the lowest weight', () => {
+    const routed = routeAgentRequest(request('/entities/1/share-image.png', { headers: { accept: 'image/png' } }))
+
+    expect(routed.headers.get('accept')).toBe('image/png, text/html;q=0.01')
+    expect(readMarkdownRequest(routed)).toBeNull()
   })
 
   it('carries the runtime extensions (client IP, runtime) onto a rebuilt request', () => {

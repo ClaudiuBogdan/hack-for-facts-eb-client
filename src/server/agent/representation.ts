@@ -66,14 +66,15 @@ export function stripMarkdownSuffix(pathname: string): string | null {
 }
 
 /**
- * A path that is a page, as far as the address tells: not an API or a server
- * function, and no file extension (images, JSON, feeds). Only pages get the
- * HTML fallback: a server route keeps the `Accept` its client sent.
+ * Whether the router may render this path: not an API or a server function
+ * (those keep the `Accept` their client sent, untouched). Image and JSON server
+ * routes (`share-image.png`, `portfolio.json`) ignore `Accept`, so the lowest-
+ * weight `text/html` added below changes nothing for them, while any path the
+ * router does render (a page, or the 404 for `/national-budget.md`) is served
+ * instead of TanStack's 500.
  */
 function looksLikePage(pathname: string): boolean {
-  if (/^\/(api|_serverFn|_build|assets)(\/|$)/u.test(pathname)) return false
-  const last = pathname.slice(pathname.lastIndexOf('/') + 1)
-  return !last.includes('.')
+  return !/^\/(api|_serverFn|_build|assets)(\/|$)/u.test(pathname)
 }
 
 /** What the runtime hangs on its request besides the Fetch API's own fields (Nitro/srvx: the client IP, the runtime). */
