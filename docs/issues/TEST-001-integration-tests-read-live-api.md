@@ -1,15 +1,16 @@
 # TEST-001: Integration tests read the live API
 
 **Status:** open (filed 2026-11-25). Browser side: fixes by spec owner (table below), then the API guard (client-entity-analytics),
-held back on 2026-11-27 until three specs mock their reads (see the guard's section).
+held back on 2026-11-27 until three specs mock their reads, back on `test/api-guard-back-20261128` (2026-11-29; see the guard's section).
 Server side: measured; the ssr-api fixture origin is client-dev-polish's. **Priority:** P2: a test that reaches the live dev API depends on its data, its speed and its rate limit,
 and sends traffic to it from every CI run. **Related:** `tests/utils/integration-base.ts` (the `mockApi` fixture),
-`tests/utils/api-guard.ts` (c440eb3ba; not on dev while held back), `tests/utils/map-mocks.ts`, `scripts/find-unmocked-graphql-reads.mjs`. Reported by root
+`tests/utils/api-guard.ts` (c440eb3ba; held back in d70dda656, back with its revert), `tests/utils/map-mocks.ts`, `scripts/find-unmocked-graphql-reads.mjs`. Reported by root
 (refactor-architecture), after a flaky-spec report on `entity-analytics.spec.ts`.
 
 ## What happens
 
-The integration project is meant to run on mocks (`E2E_MODE=mock`), but the live API is read from two places.
+As filed on 2026-11-25; the guard's section says what changed. The integration project is meant to run on mocks
+(`E2E_MODE=mock`), but the live API is read from two places.
 
 **The browser.** The `mockApi` fixture answers the GraphQL operations a test registers with `mockGraphQL`. For any other operation
 it prints `[mockApi] No mock found for operation: X` and calls `route.fallback()`, so the request goes out to `VITE_API_URL`: on CI,
@@ -84,6 +85,23 @@ run with zero catches.
 The guard (c440eb3ba) was reverted in d70dda656, so the shared hydration wait (TEST-003) and the server recordings landed
 without it (on dev in c07941c31, 2026-11-27). Reverting d70dda656 brings the guard back, once those specs mock their reads
 and a CI-style run catches none.
+
+**Back (2026-11-29).** The three specs answer every browser read now: legislation-act from its recordings (a95a702f3), and both
+procurement specs from theirs, with PROC-002 and PROC-003 fixed (6b62017ee, live on Chronos dev at 63c70d73c). d70dda656 is
+reverted on `test/api-guard-back-20261128`, from dev 5c2a6c5c3. Every integration spec builds on a guarded base
+(`integration-base`, `ssr-api/test` or `api-guard`). The whole suite, run as CI runs it, with the guard failing a test under
+`CI`, one worker and no retries:
+- step 1 (all but the statistics specs, dev API): 357 passed, 12 skipped, none failed;
+- step 2 (the statistics specs, unreachable API): 59 passed;
+- the guard caught 0 browser requests (no `[api-guard] no mock` line).
+Closure criterion 1 is met once this is on dev and dev's CI run is green.
+
+What the guard does not see (Codex, review of the return): a spec on the ssr-api harness (`tests/utils/ssr-api/test.ts`) answers
+every browser GraphQL read with its own page route, which runs before the guard's context route. In CI's mode (passthrough),
+a read with no recording is forwarded once to the dev API, and the harness's check then fails the test at teardown ("reads not
+answered from a fixture"). Such a test still fails, but that one read reaches the network. Closing that gap is the harness's
+change (client-dev-polish): answer a browser miss with the missing-fixture error, as strict mode does. Done in
+client-dev-polish's 085d998bb (`tests/utils/ssr-api/source.mjs`; a browser miss is never forwarded), on dev when root pushes it.
 
 ## Server reads (measured 2026-11-25)
 
