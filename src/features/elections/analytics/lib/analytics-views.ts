@@ -48,8 +48,8 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
         timp: { label: t`În timp`, title: t`Câți au votat la fiecare zi de vot, în toată țara`, state: 'drawn', note: t`Bara: câți au votat. Lângă ea, rata, unde e în date. Anii 1992–2019 apar când sunt publicați.` },
         judete: { label: t`Județe`, title: t`Prezența pe județe, la cinci zile de vot`, state: 'drawn', note: t`Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile.` },
         localitati: { label: t`Localități`, title: t`Localitățile unui județ, la Cameră`, state: 'drawn', note: t`Rata de la Cameră, pe baza Camerei: se compară 2020 cu 2024, nu cu alte alegeri.` },
-        strainatate: { label: t`Străinătate`, title: t`Votul din străinătate, din toate voturile`, state: 'drawn', note: t`Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată.` },
-        tip: { label: t`Tip`, title: t`Prezența după felul localității, la Cameră`, state: 'drawn', note: '' },
+        strainatate: { label: t`Străinătate`, title: t`Votul din străinătate, din toate voturile, în toată țara`, state: 'drawn', note: t`Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată.` },
+        tip: { label: t`Tip`, title: t`Prezența după felul localității, la Cameră`, state: 'drawn', note: t`Rata fiecărui fel: cei care au votat împărțiți la înscriși, adunați din localitățile lui, pe baza Camerei.` },
       }
     case 'curse':
       return {

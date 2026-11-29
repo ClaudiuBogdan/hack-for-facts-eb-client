@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils'
 import type { TurnoutDayKey } from '@/schemas/elections-results'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { COUNTY_TILES } from '../lib/county-tiles'
-import { placeKindLabel } from '../lib/races'
-import { RATE_BIN, dayDate, dayLabel, rateBins, ratesByKind, type CountyRates, type CountyDay, type PlaceTurnout, type TurnoutDay } from '../lib/turnout'
+import { PLACE_KINDS, placeKindLabel } from '../lib/races'
+import { COUNTY_DAYS, RATE_BIN, dayDate, dayLabel, rateBins, ratesByKind, type CountyRates, type PlaceTurnout, type TurnoutDay } from '../lib/turnout'
 import { Absent } from './analytics-charts'
 
 /**
@@ -94,11 +94,10 @@ export function CountyTurnoutMaps({
   readonly onChoose: (code: string) => void
 }) {
   const format = useAnalyticsFormat()
-  const days = Object.keys(counties) as CountyDay[]
   return (
     <div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-5">
-        {days.map((key) => {
+        {COUNTY_DAYS.map((key) => {
           const rates = new Map(counties[key].map((county) => [county.code, county.rate]))
           return (
             <figure key={key} className="min-w-0">
@@ -110,7 +109,8 @@ export function CountyTurnoutMaps({
                 {Object.entries(COUNTY_TILES).map(([code, [column, row]]) => {
                   const rate = rates.get(code)
                   const name = countyNameRo(code) ?? code
-                  const label = rate === undefined ? t`${name}: nu e încă în date` : `${name}: ${format.pct(rate)}`
+                  // The served precision (two decimals): 44,96 % never reads as the 45 % its step leaves out.
+                  const label = rate === undefined ? t`${name}: nu e încă în date` : `${name}: ${format.pct(rate, 2)}`
                   return (
                     <li key={code} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
                       <button
@@ -141,7 +141,7 @@ export function CountyTurnoutMaps({
           return (
             <li key={step.from} className="inline-flex items-center gap-1.5">
               <span className={cn('size-3 rounded-[2px]', step.className)} aria-hidden="true" />
-              {index === 0 ? t`sub ${format.pct(next?.from ?? 0, 0)}` : next ? `${format.pct(step.from, 0)}–${format.pct(next.from, 0)}` : t`peste ${format.pct(step.from, 0)}`}
+              {index === 0 ? t`sub ${format.pct(next?.from ?? 0, 0)}` : next ? t`de la ${format.pct(step.from, 0)}, sub ${format.pct(next.from, 0)}` : t`de la ${format.pct(step.from, 0)}`}
             </li>
           )
         })}
@@ -150,20 +150,23 @@ export function CountyTurnoutMaps({
   )
 }
 
-/** Votes cast abroad, each day: the count and its share of all votes; never a rate. */
-export function AbroadBars({ days }: { readonly days: readonly TurnoutDay[] }) {
+/** Votes cast abroad, each day: the count and its share of all votes; never a rate. The annulled round marked. */
+export function AbroadBars({ days, annulled }: { readonly days: readonly TurnoutDay[]; readonly annulled: ReadonlySet<TurnoutDayKey> }) {
   const format = useAnalyticsFormat()
   const millions = useMillions()
   const rows = days.filter((day) => day.abroad !== null && day.abroadShare !== null)
   if (rows.length === 0) return <Absent label={t`Votul din străinătate`} />
   const widest = Math.max(...rows.map((day) => day.abroadShare ?? 0), 1e-9)
   return (
-    <ol className="max-w-3xl space-y-2">
+    <ol className="max-w-3xl space-y-3">
       {rows.map((day) => (
-        <li key={day.key} className="grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-          <span className="truncate text-foreground">{dayLabel(day.key)}</span>
-          <span className="h-4 bg-muted" aria-hidden="true">
-            <span className="block h-full bg-primary/80" style={{ width: `${(100 * (day.abroadShare ?? 0)) / widest}%` }} />
+        <li key={day.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm sm:grid-cols-[16rem_minmax(0,1fr)_auto] sm:items-center">
+          <span className="min-w-0 text-foreground">
+            {dayLabel(day.key)}
+            {annulled.has(day.key) ? <span className="ml-2 whitespace-nowrap text-xs text-amber-800 dark:text-amber-300">{t`tur anulat`}</span> : null}
+          </span>
+          <span className="col-span-2 row-start-2 h-4 bg-muted sm:col-span-1 sm:row-start-auto" aria-hidden="true">
+            <span className={cn('block h-full', annulled.has(day.key) ? cn(HATCH, 'border border-muted-foreground/60') : 'bg-primary/80')} style={{ width: `${(100 * (day.abroadShare ?? 0)) / widest}%` }} />
           </span>
           <span className="text-right tabular-nums text-foreground">
             {format.pct(day.abroadShare ?? 0)}
@@ -245,31 +248,35 @@ export function PlaceRates({ c2020, c2024, span }: { readonly c2020: readonly Pl
 /** The rate by type of place, 2020 and 2024 at the Chamber: each type's votes over its registered. */
 export function KindRates({ c2020, c2024, kinds, sectors }: { readonly c2020: readonly PlaceTurnout[]; readonly c2024: readonly PlaceTurnout[]; readonly kinds: ReadonlyMap<string, string>; readonly sectors: boolean }) {
   const format = useAnalyticsFormat()
-  const before = ratesByKind(c2020, kinds)
-  const after = ratesByKind(c2024, kinds)
-  const rows = after.kinds.map((row) => ({ ...row, was: before.kinds.find((item) => item.kind === row.kind)?.rate ?? null }))
-  const apart = after.unknown ? (sectors ? t`${format.n(after.unknown)} sectoare, fără un fel în nomenclator` : t`${format.n(after.unknown)} fără un fel în nomenclator`) : null
-  if (rows.length === 0) return <Absent label={t`Felul localităților`}>{apart ? t`Nicio localitate de împărțit după fel: ${apart}.` : t`Nicio localitate de împărțit după fel.`}</Absent>
+  const years = [
+    { year: '2020', ...ratesByKind(c2020, kinds) },
+    { year: '2024', ...ratesByKind(c2024, kinds) },
+  ]
+  // Every type either year names, each year with its own count of localities: a type missing one year says so.
+  const shown = PLACE_KINDS.filter((kind) => years.some((year) => year.kinds.some((row) => row.kind === kind)))
+  const unknown = Math.max(...years.map((year) => year.unknown))
+  const apart = unknown ? (sectors ? t`${format.n(unknown)} sectoare, fără un fel în nomenclator` : t`${format.n(unknown)} fără un fel în nomenclator`) : null
+  if (shown.length === 0) return <Absent label={t`Felul localităților`}>{apart ? t`Nicio localitate de împărțit după fel: ${apart}.` : t`Nicio localitate de împărțit după fel.`}</Absent>
   return (
     <div className="max-w-3xl space-y-5">
-      {rows.map((row) => (
-        <figure key={row.kind} className="min-w-0">
-          <figcaption className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="font-medium text-foreground">{placeKindLabel(row.kind)}</span>
-            <span className="tabular-nums text-muted-foreground">{t`${format.n(row.places)} localități`}</span>
-          </figcaption>
-          {[
-            { year: '2020', rate: row.was },
-            { year: '2024', rate: row.rate },
-          ].map(({ year, rate }) => (
-            <div key={year} className="mt-1.5 grid grid-cols-[2.5rem_minmax(0,1fr)_4rem] items-center gap-3 text-sm">
-              <span className="tabular-nums text-muted-foreground">{year}</span>
-              <span className="h-3 bg-muted" aria-hidden="true">
-                {rate === null ? null : <span className={cn('block h-full', year === '2024' ? 'bg-primary/80' : 'bg-primary/40')} style={{ width: `${100 * rate}%` }} />}
-              </span>
-              <span className="text-right tabular-nums text-foreground">{rate === null ? t`nu e în date` : format.pct(rate)}</span>
-            </div>
-          ))}
+      {shown.map((kind) => (
+        <figure key={kind} className="min-w-0">
+          <figcaption className="text-sm font-medium text-foreground">{placeKindLabel(kind)}</figcaption>
+          {years.map(({ year, kinds: rows }) => {
+            const row = rows.find((item) => item.kind === kind)
+            return (
+              <div key={year} className="mt-1.5 grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                <span className="tabular-nums text-muted-foreground">{year}</span>
+                <span className="h-3 bg-muted" aria-hidden="true">
+                  {row ? <span className={cn('block h-full', year === '2024' ? 'bg-primary/80' : 'bg-primary/40')} style={{ width: `${100 * row.rate}%` }} /> : null}
+                </span>
+                <span className="min-w-[9rem] text-right tabular-nums text-foreground">
+                  {row ? format.pct(row.rate) : t`nu e în date`}
+                  {row ? <span className="ml-2 text-xs text-muted-foreground">{t`${format.n(row.places)} localități`}</span> : null}
+                </span>
+              </div>
+            )
+          })}
         </figure>
       ))}
       {apart ? <p className="text-xs text-muted-foreground">{t`În afara barelor: ${apart}.`}</p> : null}

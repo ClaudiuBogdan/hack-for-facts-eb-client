@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { countyTurnoutResponseSchema, placeTurnoutResponseSchema, turnoutDaysResponseSchema } from '@/schemas/elections-results'
 import fixture from './fixtures/turnout-2020-2025.json'
 import { countyPlacesOf, countyTurnoutOf, rateBins, rateSpan, ratesByKind, turnoutDaysOf } from './turnout'
+
+vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: vi.fn() }))
+const { assertWholePlaces } = await import('../api/elections-analytics-api')
 
 const DAYS = turnoutDaysResponseSchema.parse(fixture.days)
 const byKey = Object.fromEntries(turnoutDaysOf(DAYS).map((day) => [day.key, day]))
@@ -26,6 +29,15 @@ describe('turnoutDaysOf', () => {
   it('gives the parliamentary days no rate, only how many voted', () => {
     expect(byKey.c2024).toMatchObject({ voted: 9454678, rate: null, rateKind: null })
     expect(byKey.c2020).toMatchObject({ voted: 6059113, rate: null, rateKind: null })
+  })
+
+  it('keeps a parliamentary day count-only even if the API serves a rate one day', () => {
+    const served = turnoutDaysOf({ ...DAYS, c2024: DAYS.c2024 && { ...DAYS.c2024, participation: { percent: '48.48' } } })
+    expect(served.find((day) => day.key === 'c2024')).toMatchObject({ rate: null, rateKind: null })
+  })
+
+  it('flags only the counts a day’s figures use: a parliamentary registered is not shown, so its flags are not raised', () => {
+    expect(byKey.c2020?.issues).not.toContain('OFFICIAL_TOTAL_DIFFERS')
   })
 
   it('reads abroad as votes and their share of all votes, never a rate; the local elections have none', () => {
@@ -85,5 +97,35 @@ describe('the localities, one county at the Chamber', () => {
     const { kinds: rows, unknown } = ratesByKind(places.c2024, kinds)
     expect(rows).toEqual([{ kind: 'resedinta', rate: 156743 / 281339, places: 1 }])
     expect(unknown).toBe(80)
+  })
+
+  it('weighs each type by its rolls, not by a mean of its places’ rates', () => {
+    const towns = [
+      { siruta: '1', name: 'A', voted: 900, registered: 1000, rate: 0.9 },
+      { siruta: '2', name: 'B', voted: 10, registered: 100, rate: 0.1 },
+    ]
+    expect(ratesByKind(towns, new Map([['1', 'oras'], ['2', 'oras']])).kinds).toEqual([{ kind: 'oras', rate: 910 / 1100, places: 2 }])
+  })
+
+  it('leaves out a locality without a served rate: the client never makes one', () => {
+    const raw = placeTurnoutResponseSchema.parse(fixture.placesCJ)
+    const gap = { ...raw, c2024: { ...raw.c2024, items: raw.c2024.items.map((item) => (item.place.sirutaCode === '54975' ? { ...item, participation: null } : item)) } }
+    expect(countyPlacesOf([gap]).c2024.find((place) => place.siruta === '54975')).toBeUndefined()
+    expect(places.unchecked).toBe(true)
+  })
+})
+
+describe('assertWholePlaces', () => {
+  const raw = placeTurnoutResponseSchema.parse(fixture.placesCJ)
+  it('accepts whole lists, and fails a repeated locality even when the count adds up', () => {
+    expect(() => assertWholePlaces([raw], 'CJ')).not.toThrow()
+    const first = raw.c2024.items[0]
+    const repeated = { ...raw, c2024: { ...raw.c2024, items: [...raw.c2024.items.slice(0, -1), ...(first ? [first] : [])] } }
+    expect(() => assertWholePlaces([repeated], 'CJ')).toThrow(/changed while they were read/u)
+  })
+
+  it('accepts a year that finished a page early, its later page empty', () => {
+    const empty = { ...raw, c2020: { ...raw.c2020, items: [] }, c2024: { ...raw.c2024, items: [] } }
+    expect(() => assertWholePlaces([raw, empty], 'CJ')).not.toThrow()
   })
 })

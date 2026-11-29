@@ -199,6 +199,21 @@ export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyRa
   return countyTurnoutOf(countyTurnoutResponseSchema.parse(data))
 }
 
+/**
+ * Each year's pages add up to one list: the same total on every page, every locality once. A year that finished
+ * early answers its later pages empty, which still adds up.
+ */
+export function assertWholePlaces(pages: readonly PlaceTurnoutResponse[], county: string): void {
+  for (const year of ['c2020', 'c2024'] as const) {
+    const items = pages.flatMap((page) => page[year].items)
+    const total = pages[0]?.[year].total ?? 0
+    const places = new Set(items.map((item) => item.place.sirutaCode ?? item.place.name))
+    if (items.length !== total || places.size !== items.length || pages.some((page) => page[year].total !== total)) {
+      throw new Error(`The localities of county ${county} changed while they were read (${year}: ${items.length} of ${total})`)
+    }
+  }
+}
+
 /** The most pages one county's localities take at 100 a page (Suceava, the largest, has 114). */
 const MAX_PLACE_PAGES = 3
 
@@ -217,10 +232,7 @@ export async function fetchPlaceTurnout(county: string, signal?: AbortSignal): P
     const parsed = placeTurnoutResponseSchema.parse(data)
     pages.push(parsed)
     if (!parsed.c2020.hasMore && !parsed.c2024.hasMore) {
-      for (const year of ['c2020', 'c2024'] as const) {
-        const items = pages.reduce((sum, item) => sum + item[year].items.length, 0)
-        if (items !== parsed[year].total) throw new Error(`The localities of county ${county} changed while they were read (${items} of ${parsed[year].total})`)
-      }
+      assertWholePlaces(pages, county)
       return countyPlacesOf(pages)
     }
   }

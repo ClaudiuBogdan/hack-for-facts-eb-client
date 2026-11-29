@@ -412,7 +412,11 @@ describe('the Prezență view', () => {
     renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
     const maps = section('judete')
     expect(await within(maps).findByRole('list', { name: 'Prezidențiale 2025, turul 2' })).toBeInTheDocument()
-    expect(within(maps).getAllByRole('button', { name: 'Cluj: 69.6%' })[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(within(maps).getAllByRole('button', { name: 'Cluj: 69.61%' })[0]).toHaveAttribute('aria-pressed', 'true')
+    // Served precision: Ialomița's 44.96% sits in the step under 45% and says 44.96%, never 45.0%.
+    const ialomita = within(maps).getAllByRole('button', { name: 'Ialomița: 44.96%' })
+    expect(ialomita.length).toBeGreaterThan(0)
+    expect(ialomita[0]?.className).toContain('bg-sky-100')
     expect(within(maps).getAllByRole('list')).toHaveLength(6)
   })
 
@@ -425,12 +429,28 @@ describe('the Prezență view', () => {
     expect(fetchPlaceTurnout).toHaveBeenCalledTimes(1)
   })
 
-  it('shows a failed read as a failure with a retry, never as zero', async () => {
-    fetchTurnoutDays.mockRejectedValue(new Error('down'))
+  it('shows a failed read as a failure with a retry, never as zero, and the retry draws the days', async () => {
+    fetchTurnoutDays.mockRejectedValueOnce(new Error('down')).mockResolvedValue(TURNOUT_DAYS)
     renderPage({ tip: 'prezenta' }, null)
     await waitFor(() => expect(screen.getAllByText('Nu am putut citi prezența.')).toHaveLength(2))
     expect(within(section('timp')).getByText('Nu am putut citi prezența.')).toBeInTheDocument()
     expect(within(section('strainatate')).getByText('Nu am putut citi prezența.')).toBeInTheDocument()
     expect(screen.queryByText('0 mil.')).not.toBeInTheDocument()
+    fireEvent.click(within(section('timp')).getByRole('button', { name: 'Încearcă din nou' }))
+    expect(await within(section('timp')).findByRole('img')).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024'))
+  })
+
+  it('marks the annulled round on the abroad rows too, even before the events load', async () => {
+    fetchElectionEvents.mockReturnValue(new Promise(() => undefined))
+    renderPage({ tip: 'prezenta' }, null)
+    const row = (await within(section('strainatate')).findByText('Prezidențiale 2024, turul 1')).closest('li') as HTMLElement
+    expect(within(row).getByText('tur anulat')).toBeInTheDocument()
+  })
+
+  it('shows every type of place either year names, each year with its own count of localities', async () => {
+    renderPage({ tip: 'prezenta', judet: 'CJ' }, null)
+    const kinds = section('tip')
+    expect(await within(kinds).findByText('Comune')).toBeInTheDocument()
+    expect(within(kinds).getAllByText('75 localități')).toHaveLength(2)
   })
 })

@@ -181,6 +181,8 @@ test.describe('Elections analysis — the Prezență view', () => {
     // No parliamentary rate (owner, 29 November 2026): how many voted, and the rate only where the data gives one.
     await expect(page.locator('#prezenta-timp [role="img"]')).toHaveAttribute('aria-label', /Parlamentare 2024, [^;]*: 9,45 mil\., rata nu e în date/u)
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2025, turul 2"] li')).toHaveCount(42)
+    // The tiles carry the served rates, not just the grid.
+    await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2025, turul 2"]').getByRole('button', { name: 'Cluj: 69,61 %' })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('#prezenta-localitati [role="img"]')).toHaveCount(2)
     await expect(page.locator('#prezenta-strainatate')).toContainText('Prezidențiale 2025, turul 2')
     await expect(page.locator('#prezenta-tip')).toContainText('Comune')

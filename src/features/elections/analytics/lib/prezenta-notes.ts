@@ -1,15 +1,23 @@
 import { t } from '@lingui/core/macro'
-import { dayLabel, type TurnoutDay } from './turnout'
+import { dayLabel, type CountyPlaces, type CountyRates, type TurnoutDay } from './turnout'
 
 /**
  * What a reader should know before the Prezență view's numbers: alerts in amber, read from the figures; then the
  * platform's choices (owner, 29 November 2026: no parliamentary rate; abroad never a rate; the Chamber's base).
  */
-export function prezentaNotes(days: readonly TurnoutDay[] | undefined): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
+export function prezentaNotes(
+  days: readonly TurnoutDay[] | undefined,
+  counties?: CountyRates,
+  places?: CountyPlaces,
+): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
   if (days) {
     const unchecked = days.filter((day) => day.unchecked)
-    if (unchecked.length) alerts.push(t`Neverificate încă de platformă: ${unchecked.map((day) => dayLabel(day.key)).join(', ')}.`)
+    if (unchecked.length) alerts.push(t`Neverificate încă de platformă, pe țară: ${unchecked.map((day) => dayLabel(day.key)).join(', ')}.`)
+  }
+  if (counties?.unchecked.length) alerts.push(t`Neverificate încă de platformă, pe județe: ${counties.unchecked.map(dayLabel).join(', ')}.`)
+  if (places?.unchecked) alerts.push(t`Cifrele localităților de la Cameră nu sunt încă toate verificate de platformă.`)
+  if (days) {
     const postal = days.filter((day) => day.issues.includes('POSTAL_VOTED_ENVELOPES'))
     if (postal.length) alerts.push(t`Cei care au votat cuprind și plicurile votului prin corespondență, cum le marchează sursa: ${postal.map((day) => dayLabel(day.key)).join(', ')}.`)
     const differs = days.filter((day) => day.issues.includes('OFFICIAL_TOTAL_DIFFERS'))

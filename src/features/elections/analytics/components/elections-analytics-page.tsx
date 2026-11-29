@@ -8,7 +8,7 @@ import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
 import { useElectionEvents } from '../../hooks/use-elections-catalog'
-import { useLocalMandates, usePartyResults, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useCountyTurnout, useLocalMandates, usePartyResults, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
@@ -342,7 +342,10 @@ export function ElectionsAnalyticsPage({
   // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
   const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
+  // The Prezență notes read the flags of every figure the view shows: the days, the counties and the chosen county's localities.
   const days = useTurnoutDays(view === 'prezenta')
+  const countyTurnout = useCountyTurnout(view === 'prezenta')
+  const placeTurnout = usePlaceTurnout(view === 'prezenta' ? judet : undefined)
   const notes =
     view === 'mandate'
       ? mandateNotes(mandates.data)
@@ -351,7 +354,7 @@ export function ElectionsAnalyticsPage({
         : view === 'partide'
           ? partideNotes(parties.data)
           : view === 'prezenta'
-            ? prezentaNotes(days.data)
+            ? prezentaNotes(days.data, countyTurnout.data, placeTurnout.data)
             : null
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })

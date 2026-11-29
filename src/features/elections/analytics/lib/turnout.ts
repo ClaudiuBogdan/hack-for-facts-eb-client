@@ -36,6 +36,12 @@ export const TURNOUT_OCCURRENCES: Readonly<Record<TurnoutDayKey, string>> = {
   p2025b: 'ro:presidential:2025:2025-05-18',
 }
 
+/**
+ * The days whose round is annulled, as the events named them on 2026-11-29: the mark stands while the events are
+ * still loading or fail to load; the page adds any round the events name annulled later.
+ */
+export const ANNULLED_DAYS: readonly TurnoutDayKey[] = ['p2024']
+
 /** A day as the view names it. */
 export const dayLabel = (key: TurnoutDayKey): string =>
   ({
@@ -75,23 +81,23 @@ export type TurnoutDay = {
   readonly abroadShare: number | null
   /** Whether a count behind the day's figures is not yet verified by the platform. */
   readonly unchecked: boolean
-  /** The issue codes on the counts the day's figures use (voted, registered). */
+  /** The issue codes on the counts the day's figures use: voted always, registered only where it makes the rate. */
   readonly issues: readonly string[]
 }
 
 function dayOf(key: TurnoutDayKey, result: Turnout | null, abroadResult: Turnout | null | undefined): TurnoutDay {
   const voted = measureOf(result?.turnout, 'voted')
   const registered = measureOf(result?.turnout, 'registered')
-  const served = servedOf(result)
+  // The owner's rule first (29 November 2026): a parliamentary day stays count-only even if a rate is served one day.
   const base = RATE_BASE[key]
-  const rate = served ?? (base === 'derived' && voted !== null && registered ? voted / registered : null)
+  const rate = base === 'served' ? servedOf(result) : base === 'derived' && voted !== null && registered ? voted / registered : null
   const abroad = abroadResult ? measureOf(abroadResult.turnout, 'voted') : null
-  const used = (result?.turnout ?? []).filter((row) => row.measure === 'voted' || row.measure === 'registered')
+  const used = (result?.turnout ?? []).filter((row) => row.measure === 'voted' || (row.measure === 'registered' && base === 'derived'))
   return {
     key,
     voted,
     rate,
-    rateKind: rate === null ? null : served !== null ? 'served' : 'derived',
+    rateKind: rate === null ? null : base === 'served' ? 'served' : 'derived',
     abroad,
     abroadShare: abroad !== null && voted ? abroad / voted : null,
     unchecked: used.some((row) => row.status !== 'VERIFIED'),
@@ -116,7 +122,12 @@ export const COUNTY_DAYS = ['eu2024', 'lc2024', 'p2024', 'p2025a', 'p2025b'] as 
 export type CountyDay = (typeof COUNTY_DAYS)[number]
 
 /** Each county's served rate on a day; a county with none is left out (missing, never zero). */
-export type CountyRates = Readonly<Record<CountyDay, readonly { readonly code: string; readonly rate: number }[]>>
+export type CountyRates = Readonly<Record<CountyDay, readonly { readonly code: string; readonly rate: number }[]>> & {
+  /** The days with a county count not yet verified by the platform. */
+  readonly unchecked: readonly CountyDay[]
+}
+
+const uncheckedOf = (items: readonly Turnout[]) => items.some((item) => item.turnout.some((row) => (row.measure === 'voted' || row.measure === 'registered') && row.status !== 'VERIFIED'))
 
 export function countyTurnoutOf(raw: CountyTurnoutResponse): CountyRates {
   const ratesOf = (scopes: CountyTurnoutResponse[CountyDay]) =>
@@ -124,27 +135,45 @@ export function countyTurnoutOf(raw: CountyTurnoutResponse): CountyRates {
       const rate = servedOf(item)
       return item.place.countyCode && rate !== null ? [{ code: item.place.countyCode, rate }] : []
     })
-  return { eu2024: ratesOf(raw.eu2024), lc2024: ratesOf(raw.lc2024), p2024: ratesOf(raw.p2024), p2025a: ratesOf(raw.p2025a), p2025b: ratesOf(raw.p2025b) }
+  return {
+    eu2024: ratesOf(raw.eu2024),
+    lc2024: ratesOf(raw.lc2024),
+    p2024: ratesOf(raw.p2024),
+    p2025a: ratesOf(raw.p2025a),
+    p2025b: ratesOf(raw.p2025b),
+    unchecked: COUNTY_DAYS.filter((day) => uncheckedOf(raw[day].items)),
+  }
 }
 
-/** One locality's Chamber turnout: the rate served on the Chamber's own base, or voted ÷ registered on the same base. */
+/** One locality's Chamber turnout: the rate the API serves, on the Chamber's own base. */
 export type PlaceTurnout = { readonly siruta: string; readonly name: string; readonly voted: number; readonly registered: number; readonly rate: number }
 
-export type CountyPlaces = { readonly c2020: readonly PlaceTurnout[]; readonly c2024: readonly PlaceTurnout[] }
+export type CountyPlaces = {
+  readonly c2020: readonly PlaceTurnout[]
+  readonly c2024: readonly PlaceTurnout[]
+  /** Whether a locality count is not yet verified by the platform. */
+  readonly unchecked: boolean
+}
 
+/** A locality counts only with a served rate and both counts: the client never makes a rate the API did not give. */
 function placesOf(pages: readonly PlaceTurnoutResponse['c2020'][]): readonly PlaceTurnout[] {
   return pages.flatMap((page) =>
     page.items.flatMap((item) => {
       const voted = measureOf(item.turnout, 'voted')
       const registered = measureOf(item.turnout, 'registered')
-      if (!item.place.sirutaCode || voted === null || !registered) return []
-      return [{ siruta: item.place.sirutaCode, name: item.place.name, voted, registered, rate: servedOf(item) ?? voted / registered }]
+      const rate = servedOf(item)
+      if (!item.place.sirutaCode || voted === null || !registered || rate === null) return []
+      return [{ siruta: item.place.sirutaCode, name: item.place.name, voted, registered, rate }]
     }),
   )
 }
 
 export function countyPlacesOf(pages: readonly PlaceTurnoutResponse[]): CountyPlaces {
-  return { c2020: placesOf(pages.map((page) => page.c2020)), c2024: placesOf(pages.map((page) => page.c2024)) }
+  return {
+    c2020: placesOf(pages.map((page) => page.c2020)),
+    c2024: placesOf(pages.map((page) => page.c2024)),
+    unchecked: pages.some((page) => uncheckedOf(page.c2020.items) || uncheckedOf(page.c2024.items)),
+  }
 }
 
 export const RATE_BIN = 0.05
