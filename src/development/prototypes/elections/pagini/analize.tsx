@@ -4,12 +4,15 @@ import { Link2 } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
-import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
+import { MandateFigures, MandateSection, type SectionLink } from '@/features/elections/analytics/components/mandate-view'
+import { useLocalMandates } from '@/features/elections/analytics/hooks/use-elections-analytics'
+import { viewSpec } from '@/features/elections/analytics/lib/analytics-views'
+import { mandateNotes } from '@/features/elections/analytics/lib/mandate-notes'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { CaveatsMarker, useFormat } from '../shared/parts'
-import { total, useCountyCouncil, useElectionEvents, useLocalMandates, type LineCount, type LocalMandates } from './data'
-import { Absent, CountyTiles, PROTOTYPE_MARKER, PhasePair, TabPending, Waffle, WayHome, useActiveSection } from './parts'
+import { useElectionEvents } from './data'
+import { PROTOTYPE_MARKER, TabPending, WayHome, useActiveSection } from './parts'
 import { views, type TabSpec, type ViewKey, type ViewSpec } from './tabs'
 
 /**
@@ -36,7 +39,7 @@ function useChoice(): readonly [Choice, (patch: Partial<Choice>) => void] {
 }
 
 const specOf = (view: ViewKey) => views().find((spec) => spec.key === view) ?? (views()[0] as ViewSpec)
-const COUNTIES = ROMANIA_COUNTIES.filter((county) => county.code !== 'B').slice().sort((a, b) => a.nameRo.localeCompare(b.nameRo, 'ro'))
+const COUNTIES = ROMANIA_COUNTIES.slice().sort((a, b) => a.nameRo.localeCompare(b.nameRo, 'ro'))
 
 // ───────────────────────────────────────────────────────────── shared pieces ──
 
@@ -44,7 +47,7 @@ const COUNTIES = ROMANIA_COUNTIES.filter((county) => county.code !== 'B').slice(
 function CountyPhrase({ judet, pickerId }: { readonly judet: string | null; readonly pickerId: string }) {
   return (
     <label htmlFor={pickerId} className="cursor-pointer underline decoration-muted-foreground/35 decoration-dotted decoration-2 underline-offset-[0.18em]">
-      {judet ? t`în județul ${countyNameRo(judet) ?? judet}` : t`în toată țara`}
+      {judet === 'B' ? t`în București` : judet ? t`în județul ${countyNameRo(judet) ?? judet}` : t`în toată țara`}
     </label>
   )
 }
@@ -82,15 +85,9 @@ function CopyLink() {
   )
 }
 
-function caveats(data: LocalMandates | undefined): readonly ReactNode[] {
-  if (!data) return []
-  return [
-    ...(data.missing.length ? [t`Fără ${data.missing.map((code) => countyNameRo(code) ?? code).join(', ')}: nu e încă în date. Totalurile pe țară nu îl includ.`] : []),
-    ...(data.suspect ? [t`Unele cifre au un defect cunoscut (contestații anulate); sunt marcate acolo unde apar.`] : []),
-    t`Consiliile județene au două repartizări de mandate, arătate separat: nu se adună.`,
-    t`Independenții sunt o singură linie, fără nume; numele de pe buletin rămân pe pagina fiecărei curse.`,
-    t`Alianțele Dreapta Unită și PSD + PNL sunt linii proprii; celelalte alianțe și partidele mici sunt „Alte partide".`,
-  ]
+function useMandateNotes(county: string | null): readonly ReactNode[] {
+  const { alerts, facts } = mandateNotes(useLocalMandates().data, county ?? undefined)
+  return [...alerts, ...facts]
 }
 
 function useSourceDay(): string | null {
@@ -107,87 +104,22 @@ function SourcesLine({ className }: { readonly className?: string }) {
 
 // ───────────────────────────────────────────────────────────── the Mandate view ──
 
-type Scoped = { readonly mayors: readonly LineCount[] | null; readonly councillors: readonly LineCount[] | null; readonly first: readonly LineCount[] | null; readonly second: readonly LineCount[] | null; readonly pending: boolean }
-
-function useScoped(judet: string | null): Scoped & { readonly data: LocalMandates | undefined; readonly error: boolean } {
-  const mandates = useLocalMandates()
-  const council = useCountyCouncil(judet)
-  const data = mandates.data
-  if (!judet) return { data, error: mandates.isError, pending: mandates.isPending, mayors: data?.mayors ?? null, councillors: data?.councillors ?? null, first: data?.countyCouncil.first ?? null, second: data?.countyCouncil.second ?? null }
-  const county = data?.counties.find((row) => row.code === judet)
-  return { data, error: mandates.isError || council.isError, pending: mandates.isPending || (judet !== 'B' && council.isPending), mayors: county?.mayors ?? null, councillors: county?.councillors ?? null, first: council.data?.first ?? null, second: council.data?.second ?? null }
-}
-
-function MandateFigures({ judet }: { readonly judet: string | null }) {
-  const format = useFormat()
-  const scoped = useScoped(judet)
-  if (scoped.pending) return <div className="h-36 animate-pulse bg-muted/30" aria-hidden="true" />
-  const link = (hash: string) => (label: ReactNode, className: string) => (
-    <a href={`#mandate-${hash}`} className={className}>
-      {label}
-    </a>
-  )
-  const facts: HubFact[] = [
-    { key: 'primari', value: total(scoped.mayors), digits: 0, label: t`Primari`, note: judet ? t`în județ` : t`fără București`, link: link('primarii') },
-    { key: 'consilieri', value: total(scoped.councillors), digits: 0, label: t`Consilieri locali`, note: judet ? t`în județ` : t`fără București`, link: link('consilieri') },
-    { key: 'cj', value: total(scoped.first), digits: 0, label: t`Consilieri județeni, prima repartizare`, note: t`a doua repartizare: ${format.n(total(scoped.second))}; nu se adună`, link: link('consiliu') },
-    {
-      key: 'judete',
-      value: judet ? 1 : (scoped.data?.counties.filter((county) => county.mayors).length ?? 0),
-      digits: 0,
-      label: judet ? t`Județ` : t`Județe cu date`,
-      note: judet ? (countyNameRo(judet) ?? judet) : t`București nu e încă în date`,
-      link: link('judete'),
-    },
-  ]
-  return <HubFiguresBand facts={facts} locale={format.locale} plain arrow />
-}
-
-function MandateTab({ tab, judet, onJudet }: { readonly tab: TabSpec; readonly judet: string | null; readonly onJudet: (code: string | null) => void }) {
-  const scoped = useScoped(judet)
-  if (scoped.pending) return <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
-  if (scoped.error) return <Absent label={t`Nu am putut citi mandatele`}>{t`Reîncearcă peste câteva secunde.`}</Absent>
-  switch (tab.key) {
-    case 'primarii':
-      return scoped.mayors ? <Waffle rows={scoped.mayors} per={judet ? 1 : 10} columns={judet ? 25 : 50} /> : <Absent label={t`Primarii`} />
-    case 'consilieri':
-      return scoped.councillors ? <Waffle rows={scoped.councillors} per={judet ? 10 : 100} columns={judet ? 30 : 50} /> : <Absent label={t`Consilierii locali`} />
-    case 'consiliu':
-      return judet === 'B' ? <Absent label={t`Consiliul General al Municipiului București`}>{t`Nu e încă în date.`}</Absent> : <PhasePair first={scoped.first} second={scoped.second} />
-    case 'judete':
-      return (
-        <div className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)]">
-          <CountyTiles counties={new Map((scoped.data?.counties ?? []).map((county) => [county.code, county.mayors]))} chosen={judet} onChoose={(code) => onJudet(code === judet ? null : code)} />
-          <p className="max-w-[46ch] text-sm leading-relaxed text-muted-foreground">
-            {t`Fiecare județ în culoarea liniei cu cele mai multe primării. Un județ fără date e punctat, la fel o egalitate. Alege un județ ca să vezi doar cifrele lui.`}
-          </p>
-        </div>
-      )
-    case 'alegeri':
-      return (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Absent label="2016">{t`Localele din 2016 nu sunt încă în date.`}</Absent>
-          <Absent label="2020">{t`Localele din 2020 nu sunt încă în date.`}</Absent>
-          <div className="min-w-0">
-            <p className="mb-3 text-sm font-medium">2024</p>
-            {scoped.mayors ? <Waffle rows={scoped.mayors} per={judet ? 1 : 20} columns={25} /> : <Absent label="2024" />}
-          </div>
-        </div>
-      )
-    default:
-      return null
-  }
-}
+const sectionAnchor: SectionLink = (key) => (label, className) => (
+  <a href={`#mandate-${key}`} className={className}>{label}</a>
+)
 
 function TabBody({ view, tab, judet, onJudet }: { readonly view: ViewKey; readonly tab: TabSpec; readonly judet: string | null; readonly onJudet: (code: string | null) => void }) {
-  if (view === 'mandate' && (tab.state === 'built' || tab.state === 'partly')) return <MandateTab tab={tab} judet={judet} onJudet={onJudet} />
+  if (view === 'mandate' && (tab.state === 'built' || tab.state === 'partly')) return <MandateSection section={tab.key} judet={judet ?? undefined} onJudet={(code) => onJudet(code ?? null)} />
   return <TabPending state={tab.state === 'built' ? 'later' : tab.state}>{tab.note}</TabPending>
 }
 
-const tabTitle = (view: ViewKey, tab: TabSpec) =>
-  view === 'mandate'
-    ? ({ primarii: t`Primăriile, pe partide`, alegeri: t`Primăriile, la ultimele trei alegeri locale`, consiliu: t`Consiliile județene, cele două repartizări`, judete: t`Cine are cele mai multe primării, pe județe`, consilieri: t`Consilierii locali, pe partide` }[tab.key] ?? tab.label)
-    : tab.label
+function sectionNames(view: ViewKey, tab: TabSpec, county: string | null) {
+  if (view === 'mandate') {
+    const section = viewSpec(view, county ?? undefined).sections.find((entry) => entry.key === tab.key)
+    if (section) return section
+  }
+  return { label: tab.label, title: tab.label }
+}
 
 // ───────────────────────────────────────────────────────────── head A: the national budget's ──
 
@@ -195,7 +127,7 @@ export function AnalyticsBudgetHead() {
   const [choice, set] = useChoice()
   const spec = specOf(choice.view)
   const pickerId = useId()
-  const notes = caveats(useLocalMandates().data)
+  const notes = useMandateNotes(choice.judet)
   const ids = spec.tabs.map((tab) => `${spec.key}-${tab.key}`)
   const active = useActiveSection(ids)
   return (
@@ -266,7 +198,7 @@ export function AnalyticsBudgetHead() {
                         active === id ? 'text-foreground after:opacity-100' : 'text-muted-foreground',
                       )}
                     >
-                      {tab.label}
+                      {sectionNames(spec.key, tab, choice.judet).label}
                       {tab.state === 'waits' ? <span className="size-1.5 rounded-full border border-current" aria-label={t`încă nu e în date`} /> : null}
                     </a>
                   </li>
@@ -280,7 +212,7 @@ export function AnalyticsBudgetHead() {
       {choice.view === 'mandate' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
-            <MandateFigures judet={choice.judet} />
+            <MandateFigures judet={choice.judet ?? undefined} sectionLink={sectionAnchor} />
           </RuledFrame>
         </section>
       ) : null}
@@ -289,7 +221,7 @@ export function AnalyticsBudgetHead() {
         <section key={tab.key} id={`${spec.key}-${tab.key}`} className="scroll-mt-28 border-b" aria-labelledby={`${spec.key}-${tab.key}-titlu`}>
           <RuledFrame className="py-12 sm:py-16">
             <h2 id={`${spec.key}-${tab.key}-titlu`} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              {tabTitle(spec.key, tab)}
+              {sectionNames(spec.key, tab, choice.judet).title}
             </h2>
             <div className="mt-8">
               <TabBody view={spec.key} tab={tab} judet={choice.judet} onJudet={(judet) => set({ judet })} />
@@ -314,7 +246,7 @@ export function AnalyticsLegalShell() {
   const spec = specOf(choice.view)
   const tab = spec.tabs.find((item) => item.key === choice.tab) ?? spec.tabs[0]
   const pickerId = useId()
-  const notes = caveats(useLocalMandates().data)
+  const notes = useMandateNotes(choice.judet)
   const day = useSourceDay()
   return (
     <div className="relative min-h-screen w-full min-w-0 overflow-x-clip bg-background [font-feature-settings:'ss03']" data-dev-marker={PROTOTYPE_MARKER}>
@@ -388,17 +320,19 @@ export function AnalyticsLegalShell() {
               label={t`Secțiunea`}
               value={tab?.key ?? ''}
               onChange={(key) => set({ tab: key })}
-              options={spec.tabs.map((item) => ({ key: item.key, label: item.state === 'waits' ? `${item.label} · ${t`încă nu`}` : item.label }))}
+              options={spec.tabs.map((item) => ({ key: item.key, label: item.state === 'waits' ? `${item.label} · ${t`încă nu`}` : sectionNames(spec.key, item, choice.judet).label }))}
             />
           </div>
           {choice.view === 'mandate' ? (
             <div className="border-y">
-              <MandateFigures judet={choice.judet} />
+              <MandateFigures judet={choice.judet ?? undefined} sectionLink={(key) => (label, className) => (
+                <button type="button" className={className} onClick={() => set({ tab: key })}>{label}</button>
+              )} />
             </div>
           ) : null}
           {tab ? (
-            <section aria-label={tab.label}>
-              <h3 className="text-xl font-semibold tracking-tight text-foreground">{tabTitle(spec.key, tab)}</h3>
+            <section aria-label={sectionNames(spec.key, tab, choice.judet).label}>
+              <h3 className="text-xl font-semibold tracking-tight text-foreground">{sectionNames(spec.key, tab, choice.judet).title}</h3>
               <div className="mt-6">
                 <TabBody view={spec.key} tab={tab} judet={choice.judet} onJudet={(judet) => set({ judet })} />
               </div>

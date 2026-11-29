@@ -1,3 +1,4 @@
+import { hasFinalMandateIssue } from '@/features/elections/analytics/lib/mandates'
 import { useQuery } from '@tanstack/react-query'
 import { fetchElectionEventsPage } from '@/features/elections/api/elections-catalog-api'
 import type { ElectionEvent } from '@/schemas/elections-catalog'
@@ -278,6 +279,8 @@ export type LocalMandates = {
   /** Counties the national figures leave out (`MISSING_SCOPE:county:XX`). */
   readonly missing: readonly string[]
   readonly suspect: boolean
+  readonly includesAnnulledMayorContest: boolean
+  readonly nationalCouncilReportOmission: boolean
 }
 
 function missingCounties(results: readonly RawResult[]): readonly string[] {
@@ -318,27 +321,11 @@ async function readLocalMandates(signal: AbortSignal): Promise<LocalMandates> {
     counties,
     missing: missingCounties([data.mayor, data.council]),
     suspect: (mayors ?? []).some((row) => row.suspect),
+    nationalCouncilReportOmission: hasFinalMandateIssue(data.council?.tallies, 'NATIONAL_REPORT_OMITS_COMPETITOR'),
+    includesAnnulledMayorContest: hasFinalMandateIssue(data.mayor?.tallies, 'CONTAINS_ANNULLED_CONTEST'),
   }
 }
 
 export function useLocalMandates() {
   return useQuery({ queryKey: ['prototype', 'elections-pages', 'mandates', LOCAL_2024], queryFn: ({ signal }) => readLocalMandates(signal), staleTime: 10 * 60 * 1000 })
-}
-
-/** One county's council, read from its own contest (the county aggregate answers nothing for this office). */
-export function useCountyCouncil(code: string | null) {
-  return useQuery({
-    queryKey: ['prototype', 'elections-pages', 'county-council', code],
-    enabled: code !== null && code !== 'B',
-    staleTime: 10 * 60 * 1000,
-    queryFn: async ({ signal }) => {
-      const data = await graphqlQuery<{ electionResult: RawResult }>(
-        `query PagesCountyCouncil($o: ID!, $s: ID!, $c: ID!) { electionResult(occurrenceKey: $o, office: "county_council", scopeKey: $s, contestKey: $c) { tallies { ${TALLY} } } }`,
-        { o: LOCAL_2024, s: `county:${code}`, c: `${LOCAL_2024}:county_council:county:${code}` },
-        { operationName: 'PagesCountyCouncil', signal, auth: 'none' },
-      )
-      const tallies = data.electionResult?.tallies ?? []
-      return { first: foldLines(tallies, 'mandates', 'man_1'), second: foldLines(tallies, 'mandates', 'man_2') }
-    },
-  })
 }

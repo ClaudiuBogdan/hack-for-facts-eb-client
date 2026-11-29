@@ -56586,3 +56586,40 @@ msgstr "Participanții includ și alegători care au votat pe alte liste decât 
 #: src/features/elections/catalog/election-contest-page.tsx
 msgid "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
 msgstr "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
+
+#: src/features/elections/analytics/lib/mandate-notes.ts
+msgid "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
+msgstr "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
+
+#: src/features/elections/analytics/lib/mandate-notes.ts
+msgid "Cifrele cu probleme cunoscute sunt marcate acolo unde apar."
+msgstr "Cifrele cu probleme cunoscute sunt marcate acolo unde apar."
+
+#: src/development/prototypes/elections/pagini/harta.tsx:152
+msgid "Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe."
+msgstr "Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe."
+
+#: src/development/prototypes/elections/pagini/harta.tsx:153
+msgid "În București sunt numărate mandatele primarilor de sector."
+msgstr "În București sunt numărate mandatele primarilor de sector."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:177
+msgid "include scrutinul anulat din Costinești"
+msgstr "include scrutinul anulat din Costinești"
+
+#: src/development/prototypes/elections/pagini/principal.tsx:177
+msgid "Mandate de primar, 9 iunie 2024"
+msgstr "Mandate de primar, 9 iunie 2024"
+
+#: src/development/prototypes/elections/pagini/principal.tsx:286
+msgid "Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat."
+msgstr "Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:251
+msgid "Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%."
+msgstr "Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%."
+
+#. placeholder {0}: chamberBefore.year
+#: src/development/prototypes/elections/pagini/principal.tsx:252
+msgid "Semnul scurt indică ponderea din {0}."
+msgstr "Semnul scurt indică ponderea din {0}."

@@ -174,7 +174,7 @@ function Figures({ events, days }: { readonly events: readonly ElectionEvent[]; 
     ...(runoff?.turnout
       ? [{ key: 'prezenta', value: runoff.turnout.value * 100, digits: 1, unit: '%', label: t`Prezență, ${dayName(runoff, roundsOf(events, runoff.eventKey))}`, note: t`au votat ÷ înscriși`, link: link('prezenta') }]
       : []),
-    ...(mandates?.mayors ? [{ key: 'primari', value: total(mandates.mayors), digits: 0, label: t`Mandate de primar, 2024`, note: t`repartizarea finală`, link: link('primarii') }] : []),
+    ...(mandates?.mayors ? [{ key: 'primari', value: total(mandates.mayors), digits: 0, label: t`Mandate de primar, 9 iunie 2024`, note: mandates.includesAnnulledMayorContest ? t`include scrutinul anulat din Costinești` : t`repartizarea finală`, link: link('primarii') }] : []),
     ...(first?.percent != null && chamber
       ? [{ key: 'camera', value: first.percent, digits: 2, unit: '%', label: t`${lineLabel(first.line)}, cele mai multe voturi la Cameră`, note: t`parlamentare ${chamber.year}`, link: link('parlament') }]
       : []),
@@ -248,7 +248,8 @@ function ParliamentBand({ days }: { readonly days: readonly DaySummary[] }) {
         title={t`Parlamentul votat în ${chamber.year}`}
         lede={
           <>
-            {t`Voturile la Camera Deputaților și la Senat. Linia subțire e pragul de 5%; semnul scurt, ponderea din ${chamberBefore?.year ?? ''}.`}{' '}
+            {t`Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%.`}
+            {chamberBefore ? ' ' + t`Semnul scurt indică ponderea din ${chamberBefore.year}.` : null}{' '}
             <HubInfoNote>{t`Ponderile sunt cele servite de rezultate. O alianță din 2020 și un partid din 2024 sunt aceeași linie doar când au aceeași cheie de partid; listele nu au încă membri în date.`}</HubInfoNote>
           </>
         }
@@ -282,11 +283,12 @@ function LocalBand() {
         title={t`Primăriile și consiliile, 2024`}
         lede={
           <>
-            {t`Mandatele pe partide la alegerile locale din 2024. Consiliile județene au două repartizări, arătate alăturat.`}{' '}
+            {t`Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat.`}{' '}
             <HubInfoNote>
               {t`Candidații independenți sunt grupați.`}
               {data?.missing.length ? ' ' + t`În totalurile raportate lipsesc date pentru: ${data.missing.join(', ')}.` : null}
               {data?.suspect ? ' ' + t`Unele mandate de primar au un defect cunoscut.` : null}
+              {data?.nationalCouncilReportOmission ? ' ' + t`Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3.` : null}
             </HubInfoNote>
           </>
         }

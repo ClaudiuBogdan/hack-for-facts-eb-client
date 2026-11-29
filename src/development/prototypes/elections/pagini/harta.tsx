@@ -149,7 +149,8 @@ export function FrontDoorMaps({ runoff, european }: { readonly runoff: DaySummar
 
   const runoffName = runoff ? t`prezidențiale ${runoff.year}, turul ${runoff.round.replace(/^r/, '')}` : t`prezidențiale`
   const caption = {
-    primarii: t`Competitorul cu cele mai multe mandate de primar în fiecare județ cu rezultate, la localele din 2024.`,
+    primarii: t`Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe.` +
+      (mandates.data?.counties.some((county) => county.code === 'B' && county.mayors !== null) ? ' ' + t`În București sunt numărate mandatele primarilor de sector.` : ''),
     presedinte: t`Cine a avut cele mai multe voturi în fiecare județ, ${runoffName}. Fără voturile din străinătate.`,
     prezenta: t`Prezența în fiecare județ, ${runoffName}: au votat ÷ înscriși. Cinci trepte între cel mai mic și cel mai mare județ.`,
     europarlamentare: t`Lista cu cele mai multe voturi în fiecare județ, europarlamentare ${european?.year ?? ''}. Fără voturile din străinătate.`,
