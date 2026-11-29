@@ -2834,6 +2834,16 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'false')
   })
 
+  it('takes the partial year from the data shown, not the calendar', () => {
+    // Last year's December not loaded yet (as in January): the data's newest complete year is the one before, so last
+    // year is still partial, which the calendar alone would call whole.
+    const year = new Date().getUTCFullYear()
+    useEntityDetailsMock.mockReturnValue({ data: { ...entityDetails, latestCompleteYear: year - 2 }, isLoading: false, isError: false, error: null, refetch: vi.fn() })
+
+    renderAnalysisPage({ state: { selectedYear: year - 1 } })
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'true')
+  })
+
   it('keeps a whole year whole while the year not yet over loads (QA SEO-036)', () => {
     const year = new Date().getUTCFullYear()
     const props = {

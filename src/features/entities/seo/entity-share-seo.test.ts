@@ -55,6 +55,7 @@ function headFor(params: {
   readonly isStateVariant?: boolean
   readonly showsBudget?: boolean
   readonly routeId?: 'entities' | 'primarie'
+  readonly now?: Date
 }) {
   return buildEntityRouteHead({
     contract: resolveEntityPageRouteHeadContract({
@@ -67,7 +68,7 @@ function headFor(params: {
     locale: params.locale ?? 'ro',
     isStateVariant: params.isStateVariant ?? false,
     showsBudget: params.showsBudget,
-    now: new Date('2026-11-28T12:00:00Z'),
+    now: params.now ?? new Date('2026-11-28T12:00:00Z'),
   })
 }
 
@@ -139,6 +140,19 @@ describe('buildEntityRouteHead', () => {
 
     expect(description).not.toMatch(/RON/u)
     expect(description).toContain('2026')
+  })
+
+  it('follows the data on which year is partial, as the page does, also in January', () => {
+    const january = new Date('2027-01-15T12:00:00Z')
+    const year2026 = (latestCompleteYear: number) => ({ ...BUCHAREST, latestCompleteYear, filterContext: { ...BUCHAREST.filterContext, year: 2026 } })
+    // December 2026 not loaded yet: 2026 is partial, its totals are not the year's (the calendar alone would quote them).
+    const partial = metaContent(headFor({ snapshot: year2026(2025), now: january }).meta, { name: 'description' })
+    // Once its twelve months are in, they are.
+    const whole = metaContent(headFor({ snapshot: year2026(2026), now: january }).meta, { name: 'description' })
+
+    expect(partial).not.toMatch(/RON/u)
+    expect(partial).toContain('2026')
+    expect(whole).toMatch(/RON/u)
   })
 
   it('quotes no budget figures on a view that shows other data (contracts, INS, profile)', () => {
