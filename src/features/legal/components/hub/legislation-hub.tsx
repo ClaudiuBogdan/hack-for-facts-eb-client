@@ -16,6 +16,7 @@ import { useLegalAnalytics } from '../../hooks/use-legislation-analytics'
 import { formatLegalDate } from '../../lib/legal-format'
 import { AnalyticsProblem } from '../analytics/analytics-notes'
 import { ChangesBand, FelulBand, IssuersBand, LinksBand, YearsBand } from './legislation-hub-bands'
+import { CodesBand } from './legislation-hub-codes-band'
 import { LegalSectionHead, LegalSectionNav } from './legislation-hub-chrome'
 import { HubFiguresBand, HubHeadActs, HubHeadSearch, HubHeadSources } from './legislation-hub-head'
 import {
@@ -38,6 +39,8 @@ import {
  * - The head: the way home, the title, the site's search scoped to legislation with one row of shortcuts, and
  *   the five leading acts in the hubs' leaders' card. Its sources are their names alone.
  * - The pinned bar without running numbers (`LegalSectionNav`), then four figures in their own band.
+ * - The codes and basic laws first, each linked only when its current text is here (owner and root, 29 November
+ *   2026; `CodesBand`).
  * - Five bands, each a summary with the link to the page that holds the rest: what changed, what the acts do,
  *   who issues them, the acts year by year, how they link (the Monitorul Oficial band retired with its page, owner,
  *   27 November 2026).
@@ -184,6 +187,7 @@ export function LegislationHub({
         </RuledFrame>
       </section>
 
+      <CodesBand />
       <ChangesBand />
       <FelulBand />
       <IssuersBand />

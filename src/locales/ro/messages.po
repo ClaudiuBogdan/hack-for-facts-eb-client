@@ -4513,6 +4513,10 @@ msgstr "<= mediană"
 msgid "<0>{classified}</0> în registrul ONRC, niciuna selectată."
 msgstr "<0>{classified}</0> în registrul ONRC, niciuna selectată."
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:46
+msgid "<0>{current}</0> din {total} au aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus."
+msgstr "<0>{current}</0> din {total} au aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus."
+
 #: src/features/private-companies/components/profile/company-profile-head.tsx:134
 msgid "<0>{form}</0> din <1>{where}</1>, înregistrat la ONRC în <2>{year}</2>."
 msgstr "<0>{form}</0> din <1>{where}</1>, înregistrat la ONRC în <2>{year}</2>."
@@ -4536,6 +4540,10 @@ msgstr "<0>{form}</0>, înregistrată la ONRC în <1>{year}</1>."
 #: src/features/private-companies/components/profile/company-profile-head.tsx:165
 msgid "<0>{form}</0>."
 msgstr "<0>{form}</0>."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:40
+msgid "<0>1</0> din {total} are aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus."
+msgstr "<0>1</0> din {total} are aici textul la zi; celelalte îl vor avea când textul lor ajunge în corpus."
 
 #: src/components/entities/EntityEmployeesDataInfo.tsx:52
 msgid "<0>Plafon legal cu excepții (P)</0> este valoarea „TOTAL ACTUAL” din fișierul sursă și include posturile exceptate. Pentru numărul de posturi aprobate este nevoie de organigrama autorității."
@@ -4765,6 +4773,10 @@ msgstr "10.000–100.000"
 #: src/features/ngos/hub/ngo-hub-labels.ts:50
 msgid "100.000–1 mil."
 msgstr "100.000–1 mil."
+
+#: src/features/legal/lib/legal-hub-codes.ts:31
+msgid "1991, revizuită în 2003"
+msgstr "1991, revizuită în 2003"
 
 #: src/features/procurement/components/procurement-pagination.tsx:127
 #~ msgid "1000+ results · page {page}"
@@ -9115,6 +9127,10 @@ msgstr "Arată toate cele {0} evenimente"
 #: src/features/ngos/organization/components/service-lists.tsx:180
 msgid "Arată toate cele {count}"
 msgstr "Arată toate cele {count}"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:77
+msgid "Arată toate cele {total}"
+msgstr "Arată toate cele {total}"
 
 #: src/features/national-budget/home/components/person-rows.tsx:136
 msgid "Arată toate rândurile"
@@ -13931,6 +13947,10 @@ msgstr "Cine vinde medicamente instituțiilor?"
 msgid "Circulară"
 msgstr "Circulară"
 
+#: src/features/legal/lib/legal-hub-codes.ts:43
+msgid "Circulația pe drumurile publice"
+msgstr "Circulația pe drumurile publice"
+
 #: src/features/elections/catalog/elections-catalog-text.ts:43
 #~ msgid "Circumscripție din sursă"
 #~ msgstr "Circumscripție din sursă"
@@ -14615,6 +14635,10 @@ msgstr "Codul"
 msgid "codul {code}"
 msgstr "codul {code}"
 
+#: src/features/legal/lib/legal-hub-codes.ts:36
+msgid "Codul administrativ"
+msgstr "Codul administrativ"
+
 #: src/features/private-companies/lib/company-activity-text.ts:172
 msgid "Codul ANAF are trei cifre în sursă; normalizatorul îl completează cu un zero, iar interpretarea lui nu e calificată."
 msgstr "Codul ANAF are trei cifre în sursă; normalizatorul îl completează cu un zero, iar interpretarea lui nu e calificată."
@@ -14692,9 +14716,17 @@ msgstr "Codul civil"
 msgid "Codul de procedură civilă"
 msgstr "Codul de procedură civilă"
 
+#: src/features/legal/lib/legal-hub-codes.ts:39
+msgid "Codul de procedură fiscală"
+msgstr "Codul de procedură fiscală"
+
 #: src/features/justice/lib/judicial-labels.ts:237
 msgid "Codul de procedură penală"
 msgstr "Codul de procedură penală"
+
+#: src/features/legal/lib/legal-hub-codes.ts:34
+msgid "Codul fiscal"
+msgstr "Codul fiscal"
 
 #. placeholder {0}: chain.token
 #. placeholder {1}: chain.key
@@ -14703,17 +14735,37 @@ msgstr "Codul de procedură penală"
 msgid "Codul fiscal la ANAF: <0>„{0}”</0>. Activitatea din registrul ONRC: <1>{1}</1>, {2}."
 msgstr "Codul fiscal la ANAF: <0>„{0}”</0>. Activitatea din registrul ONRC: <1>{1}</1>, {2}."
 
+#: src/features/legal/lib/legal-hub-codes.ts:35
+msgid "Codul muncii"
+msgstr "Codul muncii"
+
 #: src/features/justice/lib/judicial-labels.ts:235
 msgid "Codul penal"
 msgstr "Codul penal"
+
+#: src/features/legal/lib/legal-hub-codes.ts:41
+msgid "Codul silvic"
+msgstr "Codul silvic"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:327
 msgid "Codul unui ordonator în lege nu e CUI-ul lui și se poate schimba de la o lege la alta."
 msgstr "Codul unui ordonator în lege nu e CUI-ul lui și se poate schimba de la o lege la alta."
 
+#: src/features/legal/lib/legal-hub-codes.ts:40
+msgid "Codul vamal"
+msgstr "Codul vamal"
+
 #: src/features/procurement/lib/analytics-text.ts:325
 msgid "coduri"
 msgstr "coduri"
+
+#: src/features/legal/components/hub/legislation-hub-lib.ts:167
+msgid "Coduri"
+msgstr "Coduri"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:59
+msgid "Codurile și legile de bază"
+msgstr "Codurile și legile de bază"
 
 #. placeholder {0}: dateText(anaf.anafObservedFrom)
 #: src/features/private-companies/components/hub/hub-sectors.tsx:150
@@ -15473,6 +15525,14 @@ msgstr "Consolidat, înainte de operațiuni financiare"
 #: src/components/charts/components/series-config/CustomSeriesValueEditor.tsx:34
 msgid "Constant Value"
 msgstr "Valoare constantă"
+
+#: src/features/legal/lib/legal-hub-codes.ts:31
+msgid "Constituția României"
+msgstr "Constituția României"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:51
+msgid "Constituția, codurile și legile pe care le caută cei mai mulți."
+msgstr "Constituția, codurile și legile pe care le caută cei mai mulți."
 
 #: src/features/procurement/lib/home-categories.ts:31
 msgid "Construcția și renovarea clădirilor"
@@ -19635,6 +19695,10 @@ msgstr "Despre anii pe formularul IFRS"
 #: src/features/legal/components/legislation-search-filters.tsx:336
 msgid "Despre ce"
 msgstr "Despre ce"
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:61
+msgid "Despre coduri"
+msgstr "Despre coduri"
 
 #: src/features/national-budget/home/components/national-budget-home-page.tsx:100
 msgid "Despre date"
@@ -31205,6 +31269,10 @@ msgstr "Legea bugetului, pe capitole"
 msgid "Legea cere fiecărei firme o activitate principală înregistrată, dar fișierele ONRC publicate pe care le citim nu o marchează: activitatea de aici e selecția platformei, nu activitatea principală înregistrată. Fiecare clasă e în revizia CAEN a înscrierii ei; aceleași cifre în două revizii sunt două rânduri."
 msgstr "Legea cere fiecărei firme o activitate principală înregistrată, dar fișierele ONRC publicate pe care le citim nu o marchează: activitatea de aici e selecția platformei, nu activitatea principală înregistrată. Fiecare clasă e în revizia CAEN a înscrierii ei; aceleași cifre în două revizii sunt două rânduri."
 
+#: src/features/legal/lib/legal-hub-codes.ts:46
+msgid "Legea contenciosului administrativ"
+msgstr "Legea contenciosului administrativ"
+
 #: src/features/national-budget/home/components/home-law.tsx:224
 #~ msgid "Legea inițială, așa cum a fost publicată; rectificările din cursul anului nu sunt încă în date, așa că nu o comparăm cu ce s-a plătit."
 #~ msgstr "Legea inițială, așa cum a fost publicată; rectificările din cursul anului nu sunt încă în date, așa că nu o comparăm cu ce s-a plătit."
@@ -31212,6 +31280,18 @@ msgstr "Legea cere fiecărei firme o activitate principală înregistrată, dar 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:324
 msgid "Legea inițială, fără rectificări: nu se compară cu execuția și nu dă un grad de realizare."
 msgstr "Legea inițială, fără rectificări: nu se compară cu execuția și nu dă un grad de realizare."
+
+#: src/features/legal/lib/legal-hub-codes.ts:42
+msgid "Legea insolvenței"
+msgstr "Legea insolvenței"
+
+#: src/features/legal/lib/legal-hub-codes.ts:44
+msgid "Legea învățământului preuniversitar"
+msgstr "Legea învățământului preuniversitar"
+
+#: src/features/legal/lib/legal-hub-codes.ts:45
+msgid "Legea învățământului superior"
+msgstr "Legea învățământului superior"
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:131
 msgid "legea nu are acest an"
@@ -50335,6 +50415,10 @@ msgstr "Text aliniat pe coloane, derulabil orizontal"
 msgid "Text ascuns în registru"
 msgstr "Text ascuns în registru"
 
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:116
+msgid "Text la zi, {date}"
+msgstr "Text la zi, {date}"
+
 #: src/features/legal/components/act-versions-band.tsx:123
 #~ msgid "text indisponibil încă — reper de consolidare, fără corp de text"
 #~ msgstr "text indisponibil încă — reper de consolidare, fără corp de text"
@@ -50392,6 +50476,14 @@ msgstr ""
 #: src/features/parliament/lib/stenogram-presentation.ts:59
 msgid "Textul integral al ședinței, în ordinea din stenograma oficială."
 msgstr ""
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:64
+msgid "Textul la zi e cea mai nouă formă a actului, cu modificările lui. Un act al cărui text la zi nu e încă în corpus nu are legătură: pagina lui ar arăta un text vechi sau niciunul. Starea se citește din corpus la fiecare vizită."
+msgstr "Textul la zi e cea mai nouă formă a actului, cu modificările lui. Un act al cărui text la zi nu e încă în corpus nu are legătură: pagina lui ar arăta un text vechi sau niciunul. Starea se citește din corpus la fiecare vizită."
+
+#: src/features/legal/components/hub/legislation-hub-codes-band.tsx:116
+msgid "Textul la zi nu e încă aici"
+msgstr "Textul la zi nu e încă aici"
 
 #: src/features/legal/components/act-versions-band.tsx:248
 msgid "textul nu este încă disponibil"
