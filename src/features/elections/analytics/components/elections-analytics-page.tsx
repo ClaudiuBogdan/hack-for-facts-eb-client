@@ -13,7 +13,9 @@ import { sectionId, viewSpec, viewSpecs, type SectionSpec } from '../lib/analyti
 import type { LocalMandates } from '../lib/mandates'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { SectionPending } from './analytics-charts'
+import { curseNotes } from '../lib/curse-notes'
 import { mandateNotes } from '../lib/mandate-notes'
+import { CurseFigures, CurseSection } from './curse-view'
 import { MandateFigures, MandateSection, type SectionLink } from './mandate-view'
 
 /**
@@ -33,7 +35,9 @@ const SEP = (
   </span>
 )
 /** The views that read a county: the others answer for the country, and the head says nothing of one. */
-const COUNTY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate']
+const COUNTY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate', 'curse']
+/** The county views that also answer for the whole country; the others read one county at a time (Curse, owner 2026-11-28). */
+const COUNTRY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate']
 const COUNTIES = [...ROMANIA_COUNTIES].sort((a, b) => a.nameRo.localeCompare(b.nameRo, 'ro'))
 
 /** The way site-wide keys travel: the language only. */
@@ -71,7 +75,18 @@ function SourcesLine() {
   return <p className="text-sm text-muted-foreground">{day ? t`Surse: rezultatele oficiale, publicate în platformă pe ${day}.` : t`Surse: rezultatele oficiale.`}</p>
 }
 
-function CountyPicker({ id, judet, onChange }: { readonly id: string; readonly judet: string | undefined; readonly onChange: (code: string | undefined) => void }) {
+function CountyPicker({
+  id,
+  judet,
+  country,
+  onChange,
+}: {
+  readonly id: string
+  readonly judet: string | undefined
+  /** Whether the view answers for the whole country too; otherwise the empty choice asks for a county. */
+  readonly country: boolean
+  readonly onChange: (code: string | undefined) => void
+}) {
   return (
     <select
       id={id}
@@ -80,7 +95,7 @@ function CountyPicker({ id, judet, onChange }: { readonly id: string; readonly j
       className="h-11 rounded-md border bg-background px-2 text-base text-foreground sm:h-9 sm:text-sm"
       aria-label={t`Județul`}
     >
-      <option value="">{t`Toată țara`}</option>
+      <option value="">{country ? t`Toată țara` : t`Alege un județ`}</option>
       {COUNTIES.map((county) => (
         <option key={county.code} value={county.code}>
           {county.nameRo}
@@ -104,6 +119,7 @@ function Head({
   const pickerId = useId()
   const spec = viewSpec(view, judet)
   const byCounty = COUNTY_VIEWS.includes(view)
+  const country = COUNTRY_VIEWS.includes(view)
   return (
     <section className="relative border-b" aria-labelledby="alegeri-analize-titlu">
       <TwoLayerLattice idPrefix="alegeri-analize" />
@@ -126,13 +142,13 @@ function Head({
             <>
               ,{' '}
               <label htmlFor={pickerId} className={PHRASE}>
-                {judet === 'B' ? t`în București` : judet ? t`în județul ${countyNameRo(judet) ?? judet}` : t`în toată țara`}
+                {judet === 'B' ? t`în București` : judet ? t`în județul ${countyNameRo(judet) ?? judet}` : country ? t`în toată țara` : t`într-un județ`}
               </label>
             </>
           ) : null}
         </h1>
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-          {byCounty ? <CountyPicker id={pickerId} judet={judet} onChange={onJudet} /> : null}
+          {byCounty ? <CountyPicker id={pickerId} judet={judet} country={country} onChange={onJudet} /> : null}
           <ShareIcon className={cn(LINK, 'size-11 justify-center sm:size-auto')} />
           {notes ? <NotesMarker alerts={notes.alerts} facts={notes.facts} /> : null}
         </div>
@@ -264,7 +280,12 @@ function SectionBody({
   readonly onJudet: (code: string | undefined) => void
 }) {
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
-  const body: ReactNode = view === 'mandate' ? <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} /> : null
+  const body: ReactNode =
+    view === 'mandate' ? (
+      <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} />
+    ) : view === 'curse' ? (
+      <CurseSection section={section.key} judet={judet} />
+    ) : null
   return (
     <>
       {body}
@@ -309,12 +330,12 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} judet={judet} notes={view === 'mandate' ? mandateNotes(mandates.data, judet) : null} onJudet={onJudet} />
+      <Head view={view} judet={judet} notes={view === 'mandate' ? mandateNotes(mandates.data, judet) : view === 'curse' ? curseNotes() : null} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onView={(next) => onSearchChange({ tip: next, dupa: undefined, judet: search.judet })} onSection={onSection} />
-      {view === 'mandate' ? (
+      {view === 'mandate' || view === 'curse' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
-            <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} />
+            {view === 'mandate' ? <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} /> : <CurseFigures judet={judet} sectionLink={sectionLink} onJudet={onJudet} />}
           </RuledFrame>
         </section>
       ) : null}

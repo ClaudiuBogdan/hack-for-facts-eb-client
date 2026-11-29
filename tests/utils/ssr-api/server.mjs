@@ -5,8 +5,10 @@
  *
  * The app's server reads `INTERNAL_API_URL` (src/config/env.ts); playwright.config.ts points it here. A GraphQL read
  * is answered from its recorded fixture (tests/fixtures/ssr-api/<operation>-<hash>.json.gz, by operation and
- * variables; gzipped, as ANAF's line-item answers run to some 700 kB each: `zcat <file> | jq` reads one). One without a fixture is forwarded to `VITE_API_URL`, as the tests did before (`passthrough`), except
- * the national budget's reads, which never reach the live API (`missing`, answered with an error). With
+ * variables; gzipped, as ANAF's line-item answers run to some 700 kB each: `zcat <file> | jq` reads one). A server
+ * render's read without a fixture is forwarded to `VITE_API_URL`, as the tests did before (`passthrough`). The national
+ * budget's reads and the browser's reads never reach the live API: without a fixture they get an error (`missing`),
+ * and the check fails their test (`source.mjs`). With
  * `SSR_API_MODE=strict` nothing is forwarded; with `SSR_API_MODE=record` every read is forwarded and its answer saved,
  * with every independent candidate's name replaced by the API's own placeholder (`redact.mjs`).
  *
@@ -21,6 +23,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { redactPeople } from './redact.mjs'
+import { sourceOf } from './source.mjs'
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../fixtures/ssr-api')
 const PORT = Number(process.env.PLAYWRIGHT_SSR_API_PORT ?? 3199)
@@ -121,8 +124,9 @@ createServer(async (request, response) => {
   const key = keyOf(operation, variables)
   const from = request.headers['x-ssr-api-from'] === 'browser' ? 'browser' : 'server'
   const budget = nationalBudget(operation, variables)
+  const source = sourceOf({ mode: MODE, recorded: fixtures.has(key), nationalBudget: budget, from })
   try {
-    if (MODE === 'record') {
+    if (source === 'recorded') {
       const answer = await forward(raw)
       if (answer.status === 200 && !JSON.parse(answer.text).errors) {
         // Saved and answered without any person's name: the run that records reads what every later run will.
@@ -135,11 +139,11 @@ createServer(async (request, response) => {
       note('recorded', operation, key, from, budget)
       return send(response, answer.status, answer.text)
     }
-    if (fixtures.has(key)) {
+    if (source === 'fixture') {
       note('fixture', operation, key, from, budget)
       return send(response, 200, JSON.stringify(fixtures.get(key)))
     }
-    if (MODE === 'strict' || budget) {
+    if (source === 'missing') {
       note('missing', operation, key, from, budget)
       // In full: a cursor alone runs to a thousand characters, and the variables are what a recording needs.
       console.log(`[ssr-api] missing ${key} asked ${stable(variables)}`)

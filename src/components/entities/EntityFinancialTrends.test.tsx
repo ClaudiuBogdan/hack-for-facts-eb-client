@@ -14,9 +14,10 @@
  * - Test loading state
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@/test/test-utils'
 import { EntityFinancialTrends } from './EntityFinancialTrends'
+import { isPartialYear } from './partial-year'
 import type { AnalyticsSeries } from '@/schemas/charts'
 import type { NormalizationOptions } from '@/lib/normalization'
 
@@ -29,9 +30,10 @@ vi.mock('@lingui/react/macro', () => ({
   Trans: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }))
 
+// The message with its values in place, as Lingui's source text would read.
 vi.mock('@lingui/core/macro', () => ({
-  t: (strings: TemplateStringsArray) => strings[0],
-  msg: (strings: TemplateStringsArray) => strings[0],
+  t: (strings: TemplateStringsArray, ...values: unknown[]) => String.raw({ raw: strings }, ...values),
+  msg: (strings: TemplateStringsArray, ...values: unknown[]) => String.raw({ raw: strings }, ...values),
 }))
 
 // Mock TanStack Router
@@ -106,38 +108,68 @@ vi.mock('@/lib/utils', () => ({
   cn: (...classes: (string | undefined)[]) => classes.filter(Boolean).join(' '),
 }))
 
-// Mock Recharts - simplified for testing
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: any) => (
-    <div data-testid="responsive-container">{children}</div>
-  ),
-  ComposedChart: ({ children, data, onClick, onMouseMove }: any) => (
-    <div
-      data-testid="composed-chart"
-      data-points={data?.length}
-      data-values={JSON.stringify(data)}
-      onClick={() => onClick?.({ activeLabel: '2024' })}
-      onMouseMove={() => onMouseMove?.({ activeLabel: '2023' })}
-    >
-      {children}
-    </div>
-  ),
-  Bar: ({ dataKey, name }: any) => (
-    <div data-testid={`bar-${dataKey}`} data-name={name} />
-  ),
-  Line: ({ dataKey, name }: any) => (
-    <div data-testid={`line-${dataKey}`} data-name={name} />
-  ),
-  XAxis: () => <div data-testid="x-axis" />,
-  YAxis: () => <div data-testid="y-axis" />,
-  CartesianGrid: () => <div data-testid="cartesian-grid" />,
-  Tooltip: () => <div data-testid="tooltip" />,
-  Legend: () => <div data-testid="legend" />,
-  ReferenceLine: ({ x, y }: any) => (
-    <div data-testid="reference-line" data-x={x} data-y={y} />
-  ),
-  LabelList: () => null,
-}))
+// Mock Recharts - simplified for testing. The chart's data reaches the axis and the tooltip through a context,
+// so the x-axis draws its tick for each label and the tooltip its content for the last one.
+vi.mock('recharts', async () => {
+  const React = await import('react')
+  const ChartData = React.createContext<readonly { label: string }[]>([])
+  return {
+    ResponsiveContainer: ({ children }: any) => (
+      <div data-testid="responsive-container">{children}</div>
+    ),
+    ComposedChart: ({ children, data, onClick, onMouseMove, 'aria-labelledby': labelledBy }: any) => (
+      <div
+        data-testid="composed-chart"
+        aria-labelledby={labelledBy}
+        data-points={data?.length}
+        data-values={JSON.stringify(data)}
+        onClick={() => onClick?.({ activeLabel: '2024' })}
+        onMouseMove={() => onMouseMove?.({ activeLabel: '2023' })}
+      >
+        <ChartData.Provider value={data ?? []}>{children}</ChartData.Provider>
+      </div>
+    ),
+    Bar: ({ dataKey, name, children }: any) => (
+      <div data-testid={`bar-${dataKey}`} data-name={name}>{children}</div>
+    ),
+    Cell: ({ strokeDasharray }: any) => <span data-testid="cell" data-dash={strokeDasharray ?? ''} />,
+    Line: ({ dataKey, name }: any) => (
+      <div data-testid={`line-${dataKey}`} data-name={name} />
+    ),
+    XAxis: function XAxis({ tick, height }: any) {
+      const data = React.useContext(ChartData)
+      return (
+        <svg data-testid="x-axis" data-height={height}>
+          {React.isValidElement(tick)
+            ? data.map((point) => (
+                <g key={point.label} data-testid={`tick-${point.label}`}>
+                  {React.cloneElement(tick as React.ReactElement<any>, { payload: { value: point.label }, x: 0, y: 0 })}
+                </g>
+              ))
+            : null}
+        </svg>
+      )
+    },
+    YAxis: () => <div data-testid="y-axis" />,
+    CartesianGrid: () => <div data-testid="cartesian-grid" />,
+    Tooltip: function Tooltip({ content }: any) {
+      const data = React.useContext(ChartData)
+      const last = data[data.length - 1]
+      return (
+        <div data-testid="tooltip">
+          {React.isValidElement(content) && last
+            ? React.cloneElement(content as React.ReactElement<any>, { active: true, label: last.label, payload: [{ name: 'Income', value: 1, color: '#000', dataKey: 'income' }] })
+            : null}
+        </div>
+      )
+    },
+    Legend: () => <div data-testid="legend" />,
+    ReferenceLine: ({ x, y }: any) => (
+      <div data-testid="reference-line" data-x={x} data-y={y} />
+    ),
+    LabelList: () => null,
+  }
+})
 
 // ============================================================================
 // TEST DATA FACTORIES
@@ -594,6 +626,22 @@ describe('EntityFinancialTrends', () => {
       expect(screen.getByLabelText('Open in chart editor')).toBeInTheDocument()
     })
 
+    it('names the chart by its title (its surface is role="application")', () => {
+      render(
+        <EntityFinancialTrends
+          incomeTrend={createMockTrendSeries('income')}
+          currentYear={2024}
+          entityName="Test Entity"
+          normalizationOptions={createDefaultNormalizationOptions()}
+          onNormalizationChange={mockOnNormalizationChange}
+        />
+      )
+
+      const id = screen.getByTestId('composed-chart').getAttribute('aria-labelledby')
+      expect(id).toBeTruthy()
+      expect(document.getElementById(id ?? '')).toHaveTextContent('Financial Trends')
+    })
+
     it('growth checkbox has associated label', () => {
       render(
         <EntityFinancialTrends
@@ -650,3 +698,69 @@ describe('financial trend availability', () => {
     expect(screen.queryByTestId('composed-chart')).not.toBeInTheDocument();
   });
 });
+
+// A year not yet over holds only the months reported so far (root, owner, 28 November 2026).
+describe('a year not yet over', () => {
+  const props = { currentYear: 2026, entityName: 'Test', normalizationOptions: createDefaultNormalizationOptions() }
+  const years = (type: 'income' | 'expense', labels: readonly string[]) =>
+    createMockTrendSeries(type, { data: labels.map((x, index) => ({ x, y: 100 + index })) })
+  const dashes = (bar: string) => Array.from(screen.getByTestId(bar).querySelectorAll('[data-testid="cell"]')).map((cell) => cell.getAttribute('data-dash'))
+  // The tick's lines, as drawn (one <tspan> a line).
+  const tickLines = (label: string) => Array.from(screen.getByTestId(`tick-${label}`).querySelectorAll('tspan')).map((line) => line.textContent)
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-28T12:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('is the calendar year and any later one, in the year view only', () => {
+    expect(isPartialYear('2026', 'YEAR')).toBe(true)
+    expect(isPartialYear('2027', 'YEAR')).toBe(true)
+    expect(isPartialYear('2025', 'YEAR')).toBe(false)
+    expect(isPartialYear('2026', 'QUARTER')).toBe(false)
+    expect(isPartialYear('2026-11', 'MONTH')).toBe(false)
+    expect(isPartialYear('2026-Q4', 'YEAR')).toBe(false)
+    // The year just ended is whole again from 1 January (no month is known to say otherwise).
+    expect(isPartialYear('2026', 'YEAR', new Date('2027-01-01T00:00:00Z'))).toBe(false)
+  })
+
+  it('says „(parțial)” under its tick and in the tooltip, and dashes its bars', () => {
+    render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} expenseTrend={years('expense', ['2024', '2025', '2026'])} />)
+    expect(tickLines('2026')).toEqual(['2026', '(parțial)'])
+    expect(tickLines('2025')).toEqual(['2025'])
+    // Recharts reads the tick's font size from the default tick's class to decide which ticks fit.
+    expect(screen.getByTestId('tick-2026').querySelector('text')).toHaveClass('recharts-cartesian-axis-tick-value')
+    expect(screen.getByTestId('x-axis')).toHaveAttribute('data-height', '44')
+    expect(screen.getByTestId('tooltip')).toHaveTextContent('Year: 2026 (parțial)')
+    expect(dashes('bar-income')).toEqual(['', '', '5 3'])
+    expect(dashes('bar-expense')).toEqual(['', '', '5 3'])
+  })
+
+  it('leaves whole years and the quarter and month views as they were', () => {
+    const views = [
+      { periodType: 'YEAR', labels: ['2023', '2024', '2025'] },
+      { periodType: 'QUARTER', labels: ['2026-Q1', '2026-Q2', '2026-Q3'] },
+      { periodType: 'MONTH', labels: ['2026-09', '2026-10', '2026-11'] },
+    ] as const
+    for (const { periodType, labels } of views) {
+      const { unmount } = render(<EntityFinancialTrends {...props} periodType={periodType} incomeTrend={years('income', labels)} />)
+      for (const label of labels) expect(tickLines(label)).toEqual([label])
+      expect(screen.getByTestId('x-axis')).toHaveAttribute('data-height', '30')
+      expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
+      expect(dashes('bar-income')).toEqual(['', '', ''])
+      unmount()
+    }
+  })
+
+  it('is whole again from 1 January, in the bars, the tick and the tooltip alike', () => {
+    vi.setSystemTime(new Date('2027-01-01T00:00:00Z'))
+    render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} />)
+    expect(tickLines('2026')).toEqual(['2026'])
+    expect(dashes('bar-income')).toEqual(['', '', ''])
+    expect(screen.getByTestId('tooltip')).toHaveTextContent(/^Year: 2026/)
+    expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
+  })
+})

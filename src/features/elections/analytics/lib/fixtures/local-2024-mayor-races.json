@@ -1,0 +1,2520 @@
+{
+ "CJ": {
+  "electionContests": {
+   "total": 81,
+   "hasMore": false,
+   "items": [
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "54975",
+      "name": "MUNICIPIUL CLUJ-NAPOCA"
+     },
+     "race": {
+      "competitorCount": 10,
+      "tied": false,
+      "marginVotes": "16464",
+      "marginPoints": "13.08",
+      "leader": {
+       "votes": "53481",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "37017",
+       "competitor": {
+        "kind": "independent",
+        "actorKey": null,
+        "label": "INDEPENDENT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55008",
+      "name": "MUNICIPIUL DEJ"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "1664",
+      "marginPoints": "12.17",
+      "leader": {
+       "votes": "5425",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "3761",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55062",
+      "name": "CUZDRIOARA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "394",
+      "marginPoints": "33.14",
+      "leader": {
+       "votes": "634",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "240",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55106",
+      "name": "JICHIȘU DE JOS"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "516",
+      "marginPoints": "66.58",
+      "leader": {
+       "votes": "616",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "100",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55160",
+      "name": "MICA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "1129",
+      "marginPoints": "64.29",
+      "leader": {
+       "votes": "1325",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "196",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55259",
+      "name": "MUNICIPIUL TURDA"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "463",
+      "marginPoints": "2.40",
+      "leader": {
+       "votes": "5785",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "5322",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55277",
+      "name": "MIHAI VITEAZU"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "158",
+      "marginPoints": "5.93",
+      "leader": {
+       "votes": "1032",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "874",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55311",
+      "name": "SĂNDULEȘTI"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "583",
+      "marginPoints": "56.60",
+      "leader": {
+       "votes": "759",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "176",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55357",
+      "name": "MUNICIPIUL CÂMPIA TURZII"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "1576",
+      "marginPoints": "18.07",
+      "leader": {
+       "votes": "3804",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "2228",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55384",
+      "name": "MUNICIPIUL GHERLA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "2364",
+      "marginPoints": "29.91",
+      "leader": {
+       "votes": "4203",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "1839",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55446",
+      "name": "ORAȘ HUEDIN"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "137",
+      "marginPoints": "3.78",
+      "leader": {
+       "votes": "1106",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "969",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55473",
+      "name": "AGHIREȘU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "149",
+      "marginPoints": "5.97",
+      "leader": {
+       "votes": "1323",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "1174",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55598",
+      "name": "AITON"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "202",
+      "marginPoints": "36.46",
+      "leader": {
+       "votes": "378",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "176",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55623",
+      "name": "ALUNIȘ"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "312",
+      "marginPoints": "54.83",
+      "leader": {
+       "votes": "394",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "82",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55687",
+      "name": "APAHIDA"
+     },
+     "race": {
+      "competitorCount": 7,
+      "tied": false,
+      "marginVotes": "371",
+      "marginPoints": "4.96",
+      "leader": {
+       "votes": "2594",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "2223",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55776",
+      "name": "AȘCHILEU"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "131",
+      "marginPoints": "17.75",
+      "leader": {
+       "votes": "425",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "294",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55838",
+      "name": "BACIU"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "1665",
+      "marginPoints": "26.75",
+      "leader": {
+       "votes": "3153",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "1488",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "55918",
+      "name": "BĂIȘOARA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "215",
+      "marginPoints": "19.04",
+      "leader": {
+       "votes": "490",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "275",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56014",
+      "name": "BELIȘ"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "115",
+      "marginPoints": "15.48",
+      "leader": {
+       "votes": "333",
+       "competitor": {
+        "kind": "independent",
+        "actorKey": null,
+        "label": "INDEPENDENT"
+       }
+      },
+      "runnerUp": {
+       "votes": "218",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56096",
+      "name": "BOBÂLNA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "328",
+      "marginPoints": "38.68",
+      "leader": {
+       "votes": "567",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "239",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56210",
+      "name": "BONȚIDA"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "531",
+      "marginPoints": "24.56",
+      "leader": {
+       "votes": "1115",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "584",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56265",
+      "name": "BORȘA"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "545",
+      "marginPoints": "78.64",
+      "leader": {
+       "votes": "619",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "74",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56327",
+      "name": "BUZA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "128",
+      "marginPoints": "19.60",
+      "leader": {
+       "votes": "361",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "233",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56354",
+      "name": "CĂIANU"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "543",
+      "marginPoints": "50.09",
+      "leader": {
+       "votes": "788",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "245",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56425",
+      "name": "CĂLĂRAȘI"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "457",
+      "marginPoints": "44.76",
+      "leader": {
+       "votes": "739",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "282",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56461",
+      "name": "CĂLĂȚELE"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "93",
+      "marginPoints": "7.39",
+      "leader": {
+       "votes": "429",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "336",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56522",
+      "name": "CĂMĂRAȘU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "744",
+      "marginPoints": "70.59",
+      "leader": {
+       "votes": "899",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "155",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56568",
+      "name": "CĂPUȘU MARE"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "181",
+      "marginPoints": "11.10",
+      "leader": {
+       "votes": "724",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "543",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56666",
+      "name": "CĂȘEIU"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "390",
+      "marginPoints": "16.59",
+      "leader": {
+       "votes": "1196",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "806",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56773",
+      "name": "CĂTINA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "182",
+      "marginPoints": "22.01",
+      "leader": {
+       "votes": "423",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "241",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-miscarea-populara",
+        "label": "PARTIDUL MIȘCAREA POPULARĂ"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56844",
+      "name": "CEANU MARE"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "67",
+      "marginPoints": "3.84",
+      "leader": {
+       "votes": "459",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "392",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "56988",
+      "name": "CHINTENI"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "246",
+      "marginPoints": "10.91",
+      "leader": {
+       "votes": "1214",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "968",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57083",
+      "name": "CHIUIEȘTI"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "406",
+      "marginPoints": "34.76",
+      "leader": {
+       "votes": "787",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "381",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57163",
+      "name": "CIUCEA"
+     },
+     "race": {
+      "competitorCount": 1,
+      "tied": false,
+      "marginVotes": null,
+      "marginPoints": null,
+      "leader": {
+       "votes": "768",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": null
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57225",
+      "name": "CIURILA"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "133",
+      "marginPoints": "12.48",
+      "leader": {
+       "votes": "417",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "284",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57314",
+      "name": "CÂȚCĂU"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "1003",
+      "marginPoints": "76.74",
+      "leader": {
+       "votes": "1100",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "97",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57350",
+      "name": "COJOCNA"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "394",
+      "marginPoints": "18.92",
+      "leader": {
+       "votes": "1068",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      },
+      "runnerUp": {
+       "votes": "674",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57449",
+      "name": "CORNEȘTI"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "354",
+      "marginPoints": "46.83",
+      "leader": {
+       "votes": "555",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "201",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57546",
+      "name": "DĂBÂCA"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "138",
+      "marginPoints": "17.34",
+      "leader": {
+       "votes": "467",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "329",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57582",
+      "name": "FELEACU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "1345",
+      "marginPoints": "63.06",
+      "leader": {
+       "votes": "1739",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "394",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57644",
+      "name": "FIZEȘU GHERLII"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "442",
+      "marginPoints": "40.81",
+      "leader": {
+       "votes": "682",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "240",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57706",
+      "name": "FLOREȘTI"
+     },
+     "race": {
+      "competitorCount": 7,
+      "tied": false,
+      "marginVotes": "5248",
+      "marginPoints": "30.57",
+      "leader": {
+       "votes": "9128",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "3880",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA UNIȚI PENTRU FLOREȘTI USR + ARI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57742",
+      "name": "FRATA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "966",
+      "marginPoints": "51.77",
+      "leader": {
+       "votes": "1395",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "429",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57831",
+      "name": "GEACA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "122",
+      "marginPoints": "11.84",
+      "leader": {
+       "votes": "573",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "451",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57902",
+      "name": "GILĂU"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "2725",
+      "marginPoints": "68.85",
+      "leader": {
+       "votes": "3127",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "402",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "57948",
+      "name": "GÂRBĂU"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "78",
+      "marginPoints": "6.57",
+      "leader": {
+       "votes": "410",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "332",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58008",
+      "name": "IARA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "644",
+      "marginPoints": "35.74",
+      "leader": {
+       "votes": "1206",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "562",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58142",
+      "name": "ICLOD"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "1094",
+      "marginPoints": "73.32",
+      "leader": {
+       "votes": "1293",
+       "competitor": {
+        "kind": "independent",
+        "actorKey": null,
+        "label": "INDEPENDENT"
+       }
+      },
+      "runnerUp": {
+       "votes": "199",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-umanist-social-liberal",
+        "label": "PARTIDUL UMANIST SOCIAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58204",
+      "name": "IZVORU CRIȘULUI"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "619",
+      "marginPoints": "81.55",
+      "leader": {
+       "votes": "689",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "70",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58259",
+      "name": "JUCU"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "734",
+      "marginPoints": "26.76",
+      "leader": {
+       "votes": "1571",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "837",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58311",
+      "name": "LUNA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "175",
+      "marginPoints": "9.02",
+      "leader": {
+       "votes": "839",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "664",
+       "competitor": {
+        "kind": "independent",
+        "actorKey": null,
+        "label": "INDEPENDENT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58357",
+      "name": "MĂGURI-RĂCĂTĂU"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "184",
+      "marginPoints": "14.64",
+      "leader": {
+       "votes": "654",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "470",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58393",
+      "name": "MĂNĂSTIRENI"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "276",
+      "marginPoints": "32.66",
+      "leader": {
+       "votes": "521",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "245",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58464",
+      "name": "MĂRGĂU"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "17",
+      "marginPoints": "1.63",
+      "leader": {
+       "votes": "497",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "480",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58534",
+      "name": "MĂRIȘEL"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "556",
+      "marginPoints": "54.46",
+      "leader": {
+       "votes": "754",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "198",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58552",
+      "name": "MINTIU GHERLII"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "225",
+      "marginPoints": "13.00",
+      "leader": {
+       "votes": "785",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "560",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58623",
+      "name": "MOCIU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "390",
+      "marginPoints": "22.41",
+      "leader": {
+       "votes": "1065",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "675",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-conservator-roman",
+        "label": "PARTIDUL NAȚIONAL CONSERVATOR ROMÂN"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58721",
+      "name": "MOLDOVENEȘTI"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "323",
+      "marginPoints": "19.85",
+      "leader": {
+       "votes": "905",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "582",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58794",
+      "name": "PĂLATCA"
+     },
+     "race": {
+      "competitorCount": 1,
+      "tied": false,
+      "marginVotes": null,
+      "marginPoints": null,
+      "leader": {
+       "votes": "554",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": null
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58856",
+      "name": "PANTICEU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "732",
+      "marginPoints": "86.12",
+      "leader": {
+       "votes": "791",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "59",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58918",
+      "name": "PETREȘTII DE JOS"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "45",
+      "marginPoints": "4.79",
+      "leader": {
+       "votes": "412",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      },
+      "runnerUp": {
+       "votes": "367",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "58990",
+      "name": "PLOSCOȘ"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "142",
+      "marginPoints": "36.32",
+      "leader": {
+       "votes": "220",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "78",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59041",
+      "name": "POIENI"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "185",
+      "marginPoints": "8.30",
+      "leader": {
+       "votes": "1143",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "958",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59130",
+      "name": "RECEA-CRISTUR"
+     },
+     "race": {
+      "competitorCount": 1,
+      "tied": false,
+      "marginVotes": null,
+      "marginPoints": null,
+      "leader": {
+       "votes": "697",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": null
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59238",
+      "name": "RÂȘCA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "346",
+      "marginPoints": "39.36",
+      "leader": {
+       "votes": "575",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "229",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59283",
+      "name": "SĂCUIEU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "242",
+      "marginPoints": "31.35",
+      "leader": {
+       "votes": "507",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "265",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59327",
+      "name": "SĂVĂDISLA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "129",
+      "marginPoints": "5.42",
+      "leader": {
+       "votes": "1149",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "1020",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59416",
+      "name": "SIC"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "509",
+      "marginPoints": "39.12",
+      "leader": {
+       "votes": "905",
+       "competitor": {
+        "kind": "independent",
+        "actorKey": null,
+        "label": "INDEPENDENT"
+       }
+      },
+      "runnerUp": {
+       "votes": "396",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA MAGHIARĂ DIN TRANSILVANIA - ERDÉLYI MAGYAR SZÖVETSÉG"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59434",
+      "name": "SÂNCRAIU"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "808",
+      "marginPoints": "84.52",
+      "leader": {
+       "votes": "882",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "74",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59498",
+      "name": "SÂNMĂRTIN"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "552",
+      "marginPoints": "64.19",
+      "leader": {
+       "votes": "677",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "125",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "alianta-pentru-unirea-romanilor",
+        "label": "ALIANȚA PENTRU UNIREA ROMÂNILOR"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59586",
+      "name": "SÂNPAUL"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "32",
+      "marginPoints": "2.73",
+      "leader": {
+       "votes": "347",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "315",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59657",
+      "name": "SUATU"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "554",
+      "marginPoints": "72.32",
+      "leader": {
+       "votes": "636",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      },
+      "runnerUp": {
+       "votes": "82",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59693",
+      "name": "TRITENII DE JOS"
+     },
+     "race": {
+      "competitorCount": 5,
+      "tied": false,
+      "marginVotes": "52",
+      "marginPoints": "2.55",
+      "leader": {
+       "votes": "826",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      },
+      "runnerUp": {
+       "votes": "774",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59764",
+      "name": "TURENI"
+     },
+     "race": {
+      "competitorCount": 2,
+      "tied": false,
+      "marginVotes": "269",
+      "marginPoints": "24.34",
+      "leader": {
+       "votes": "687",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "418",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59826",
+      "name": "ȚAGA"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "290",
+      "marginPoints": "35.67",
+      "leader": {
+       "votes": "473",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "183",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59880",
+      "name": "UNGURAȘ"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "210",
+      "marginPoints": "15.33",
+      "leader": {
+       "votes": "707",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "497",
+       "competitor": {
+        "kind": "minority_org",
+        "actorKey": "uniunea-democrata-maghiara-din-romania",
+        "label": "UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "59942",
+      "name": "VAD"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "598",
+      "marginPoints": "50.04",
+      "leader": {
+       "votes": "835",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "237",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "60026",
+      "name": "VALEA IERII"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "249",
+      "marginPoints": "42.13",
+      "leader": {
+       "votes": "347",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "98",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-reinnoim-proiectul-european-al-romaniei",
+        "label": "PARTIDUL REÎNNOIM PROIECTUL EUROPEAN AL ROMÂNIEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "60062",
+      "name": "VIIȘOARA"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "215",
+      "marginPoints": "9.64",
+      "leader": {
+       "votes": "1104",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "889",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "60099",
+      "name": "VULTURENI"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "469",
+      "marginPoints": "49.16",
+      "leader": {
+       "votes": "688",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      },
+      "runnerUp": {
+       "votes": "219",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "60169",
+      "name": "NEGRENI"
+     },
+     "race": {
+      "competitorCount": 3,
+      "tied": false,
+      "marginVotes": "406",
+      "marginPoints": "30.66",
+      "leader": {
+       "votes": "855",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-national-liberal",
+        "label": "PARTIDUL NAȚIONAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "449",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-social-democrat",
+        "label": "PARTIDUL SOCIAL DEMOCRAT"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "B": {
+  "electionContests": {
+   "total": 6,
+   "hasMore": false,
+   "items": [
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "179141",
+      "name": "SECTORUL 1"
+     },
+     "race": {
+      "competitorCount": 9,
+      "tied": false,
+      "marginVotes": "673",
+      "marginPoints": "0.69",
+      "leader": {
+       "votes": "35910",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA ELECTORALĂ PSD PNL"
+       }
+      },
+      "runnerUp": {
+       "votes": "35237",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "179150",
+      "name": "SECTORUL 2"
+     },
+     "race": {
+      "competitorCount": 4,
+      "tied": false,
+      "marginVotes": "402",
+      "marginPoints": "0.33",
+      "leader": {
+       "votes": "52966",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA ELECTORALĂ PSD PNL"
+       }
+      },
+      "runnerUp": {
+       "votes": "52564",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "179169",
+      "name": "SECTORUL 3"
+     },
+     "race": {
+      "competitorCount": 6,
+      "tied": false,
+      "marginVotes": "50802",
+      "marginPoints": "33.27",
+      "leader": {
+       "votes": "82381",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA ELECTORALĂ PSD PNL"
+       }
+      },
+      "runnerUp": {
+       "votes": "31579",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "179178",
+      "name": "SECTORUL 4"
+     },
+     "race": {
+      "competitorCount": 7,
+      "tied": false,
+      "marginVotes": "47205",
+      "marginPoints": "40.65",
+      "leader": {
+       "votes": "69971",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA ELECTORALĂ PSD PNL"
+       }
+      },
+      "runnerUp": {
+       "votes": "22766",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "179187",
+      "name": "SECTORUL 5"
+     },
+     "race": {
+      "competitorCount": 10,
+      "tied": false,
+      "marginVotes": "22009",
+      "marginPoints": "22.30",
+      "leader": {
+       "votes": "43292",
+       "competitor": {
+        "kind": "party",
+        "actorKey": "partidul-umanist-social-liberal",
+        "label": "PARTIDUL UMANIST SOCIAL LIBERAL"
+       }
+      },
+      "runnerUp": {
+       "votes": "21283",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    },
+    {
+     "status": "held",
+     "jurisdiction": {
+      "sirutaCode": "179196",
+      "name": "SECTORUL 6"
+     },
+     "race": {
+      "competitorCount": 10,
+      "tied": false,
+      "marginVotes": "87222",
+      "marginPoints": "61.26",
+      "leader": {
+       "votes": "103779",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA ELECTORALĂ PSD PNL"
+       }
+      },
+      "runnerUp": {
+       "votes": "16557",
+       "competitor": {
+        "kind": "list",
+        "actorKey": null,
+        "label": "ALIANȚA DREAPTA UNITĂ USR - PMP - FORȚA DREPTEI"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

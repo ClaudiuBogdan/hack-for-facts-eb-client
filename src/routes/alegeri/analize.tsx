@@ -5,7 +5,7 @@ import type { LocalMandates } from '@/features/elections/analytics/lib/mandates'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { parseElectionsAnalyticsSearch } from '@/schemas/elections-search'
+import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, parseElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 export interface ElectionsAnalyticsLoaderData {
   /** The local mandates, on a server render whose read succeeded; the page's own query reads them otherwise. */
@@ -17,13 +17,16 @@ export interface ElectionsAnalyticsLoaderData {
  * the address (`tip`, `dupa`, `judet`). The local mandates are read on the
  * server under the elections pages' deadline and reach the page already
  * folded into party lines; in the browser the loader starts the read and
- * returns at once. The reads do not depend on the address, so a change of
- * view or county never runs the loader again.
+ * returns at once. Only the Mandate view draws them (about 780 KB read, S7),
+ * so another view reads nothing here; the loader runs again only when the
+ * view moves to or from Mandate, never on a county or a section.
  */
 export const Route = createFileRoute('/alegeri/analize')({
   ssr: true,
   validateSearch: parseElectionsAnalyticsSearch,
-  loader: async ({ context, abortController }): Promise<ElectionsAnalyticsLoaderData> => {
+  loaderDeps: ({ search }) => ({ mandates: (search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW) === 'mandate' }),
+  loader: async ({ context, deps, abortController }): Promise<ElectionsAnalyticsLoaderData> => {
+    if (!deps.mandates) return {}
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/elections/analytics/hooks/use-elections-analytics')
       void context.queryClient.prefetchQuery(hooks.localMandatesQueryOptions()).catch(() => undefined)

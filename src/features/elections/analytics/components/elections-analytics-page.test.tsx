@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
-import { localMandatesResponseSchema, countyCouncilResponseSchema } from '@/schemas/elections-results'
+import { localMandatesResponseSchema, countyCouncilResponseSchema, countyMayorRacesResponseSchema } from '@/schemas/elections-results'
 import type { ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 import fixture from '../lib/fixtures/local-2024-mandates.json'
+import racesFixture from '../lib/fixtures/local-2024-mayor-races.json'
 import { countyCouncilOf, localMandatesOf } from '../lib/mandates'
+import { countyRacesOf } from '../lib/races'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchElectionEvents } = vi.hoisted(() => ({
   fetchLocalMandates: vi.fn(),
   fetchCountyCouncil: vi.fn(),
+  fetchCountyMayorRaces: vi.fn(),
   fetchElectionEvents: vi.fn(),
 }))
 
@@ -39,13 +42,14 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces }))
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents }))
 
 const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
 
 const MANDATES = localMandatesOf(localMandatesResponseSchema.parse(fixture.mandates))
 const CJ_COUNCIL = countyCouncilOf(countyCouncilResponseSchema.parse(fixture.countyCouncilCJ))
+const CJ_RACES = countyRacesOf([countyMayorRacesResponseSchema.parse(racesFixture.CJ)])
 const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined }
 const onSearchChange = vi.fn()
 
@@ -60,6 +64,7 @@ const sectionTitles = () => screen.getAllByRole('heading', { level: 2 }).map((he
 beforeEach(() => {
   fetchLocalMandates.mockReset()
   fetchCountyCouncil.mockReset()
+  fetchCountyMayorRaces.mockReset()
   fetchElectionEvents.mockReset().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false })
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
@@ -176,5 +181,49 @@ describe('the analysis page', () => {
     const errors = await screen.findAllByText('Nu am putut citi mandatele.')
     expect(errors).toHaveLength(5)
     expect(screen.queryByText('0')).not.toBeInTheDocument()
+  })
+})
+
+describe('the Curse view', () => {
+  it('asks for a county first, reads nothing, and a tile chooses one', () => {
+    renderPage({ tip: 'curse' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cât de strânse au fost cursele pentru primărie, într-un județ')
+    expect(screen.getByRole('combobox', { name: 'Județul' })).toHaveDisplayValue('Alege un județ')
+    expect(screen.getAllByText('Alege un județ mai sus.')).toHaveLength(4)
+    expect(fetchCountyMayorRaces).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('list', { name: 'Alege un județ' })).getByRole('button', { name: 'Cluj' }))
+    expect(onSearchChange).toHaveBeenCalledWith({ ...BARE, tip: 'curse', judet: 'CJ' })
+  })
+
+  it('draws a county’s races: the figures, the gaps, the closest races and the candidates', async () => {
+    fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+    renderPage({ tip: 'curse', judet: 'CJ' })
+    const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
+    expect(await within(figures).findByText('Curse pentru primărie')).toBeInTheDocument()
+    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('CJ', expect.any(AbortSignal))
+    const closest = within(document.getElementById('curse-stranse') as HTMLElement).getAllByRole('listitem')
+    expect(closest).toHaveLength(10)
+    expect(closest[0]).toHaveTextContent('1.63 puncte')
+    expect(within(document.getElementById('curse-candidati') as HTMLElement).getByText('10+')).toBeInTheDocument()
+    expect(within(document.getElementById('curse-diferente') as HTMLElement).getByText(/3 cu un singur candidat/u)).toBeInTheDocument()
+  })
+
+  it('names an independent „independent", never by a name', async () => {
+    const withIndependent = {
+      ...CJ_RACES,
+      races: [{ ...CJ_RACES.races[0], marginPoints: 0.01, leader: { line: 'ind' as const, label: null, votes: 10 } } as (typeof CJ_RACES.races)[number], ...CJ_RACES.races.slice(1)],
+    }
+    fetchCountyMayorRaces.mockResolvedValue(withIndependent)
+    renderPage({ tip: 'curse', judet: 'CJ', dupa: 'stranse' })
+    const first = (await within(document.getElementById('curse-stranse') as HTMLElement).findAllByRole('listitem'))[0]
+    expect(first).toHaveTextContent('independent')
+  })
+
+  it('shows a failed read as a failure with a retry, never as no races', async () => {
+    fetchCountyMayorRaces.mockRejectedValue(new Error('down'))
+    renderPage({ tip: 'curse', judet: 'CJ' })
+    await screen.findAllByText('Nu am putut citi cursele.')
+    const failed = ['diferente', 'stranse', 'candidati', 'tip'].filter((key) => within(document.getElementById(`curse-${key}`) as HTMLElement).queryByText('Nu am putut citi cursele.'))
+    expect(failed).toEqual(['diferente', 'stranse', 'candidati', 'tip'])
   })
 })

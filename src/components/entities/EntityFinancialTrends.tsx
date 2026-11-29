@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useMemo, useRef, useEffect, useCallback, useId } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   ComposedChart,
@@ -10,7 +10,8 @@ import {
   Tooltip,
   Legend,
   ReferenceLine,
-  LabelList
+  LabelList,
+  Cell
 } from 'recharts';
 import { ExternalLink } from 'lucide-react';
 import { yValueFormatter } from '../charts/components/chart-renderer/utils';
@@ -35,6 +36,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { NormalizationModeSelect } from '@/components/normalization/normalization-mode-select';
 import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-container';
 import { ChartCoverageNotice } from '@/components/charts/components/chart-coverage-notice';
+import { isPartialYear } from './partial-year';
 
 /**
  * Given the merged chart data and the currently-selected year, return the Set
@@ -97,6 +99,32 @@ function MultiLineYAxisTick(props: {
   )
 }
 
+/** A partial year's bars: the outline dashed, the fill as the other years'. */
+const PARTIAL_DASH = '5 3'
+
+/** „2026 (parțial)” for a partial year, the label itself otherwise. */
+function periodWords(label: string, partial: ReadonlySet<string>): string {
+  return partial.has(label) ? t`${label} (parțial)` : label
+}
+
+/**
+ * The x-axis tick: the period, and „(parțial)” on a line under a partial year, so the tick stays a year wide.
+ * The class is the default tick's: recharts reads the tick's font size from it to decide which ticks fit.
+ */
+function PeriodTick(props: { x?: number; y?: number; payload?: { value: string | number }; partial: ReadonlySet<string>; fontSize: number }) {
+  const { x = 0, y = 0, payload, partial, fontSize } = props
+  const label = String(payload?.value ?? '')
+  const words = periodWords(label, partial)
+  // Both languages say it as „{label} (…)”: the label on the first line, the rest under it.
+  const rest = words !== label && words.startsWith(label) ? words.slice(label.length).trim() : null
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={fontSize} fill="#666" className="recharts-cartesian-axis-tick-value">
+      <tspan x={x} dy="0.71em">{rest == null ? words : label}</tspan>
+      {rest ? <tspan x={x} dy="1.2em">{rest}</tspan> : null}
+    </text>
+  )
+}
+
 interface EntityFinancialTrendsProps {
   entityCui?: string;
   incomeTrend?: AnalyticsSeries | null;
@@ -141,6 +169,8 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   showChartEditorLink = true,
 }) => {
   const isMobile = useMediaQuery('(max-width: 768px)');
+  // The chart is named by the card's title: recharts gives its surface role="application", which needs a name.
+  const titleId = useId();
   const normalized = normalizeNormalizationOptions(normalizationOptions)
   const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
   const showPeriodGrowth = normalized.show_period_growth
@@ -171,6 +201,13 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
     }));
   }, [incomeTrend, expenseTrend, balanceTrend]);
 
+  // Which points are a year not yet over: their bars get a dashed outline, their tick a second line and their
+  // tooltip the same words. Decided once per render, so the bars, the ticks and the tooltip always agree.
+  const now = new Date()
+  const partialPoints = mergedData.map(point => isPartialYear(point.label, periodType, now))
+  const partialLabels: ReadonlySet<string> = new Set(mergedData.filter((_, index) => partialPoints[index]).map(point => point.label))
+  const hasPartialYear = partialLabels.size > 0
+
   const yAxisWidth = useMemo(() => {
     if (!mergedData.length) return 40
     const allValues = mergedData.flatMap((d) => [d.income, d.expense, d.balance])
@@ -188,7 +225,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
         '07': t`July`, '08': t`August`, '09': t`September`, '10': t`October`, '11': t`November`, '12': t`December`,
       }
       const heading = periodType === 'YEAR' ? t`Year` : periodType === 'QUARTER' ? t`Quarter` : t`Month`
-      const prettyLabel = periodType === 'MONTH' ? (monthNames[label ?? ''] ?? String(label)) : String(label)
+      const prettyLabel = periodType === 'MONTH' ? (monthNames[label ?? ''] ?? String(label)) : periodWords(String(label), partialLabels)
       return (
         <div className="bg-white/80 dark:bg-slate-800/90 backdrop-blur-sm p-3 border border-slate-300 dark:border-slate-700 rounded-lg shadow-lg">
           <p className="label font-bold mb-2">{heading}: {prettyLabel}</p>
@@ -328,7 +365,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 w-full">
           <CardTitle className="flex items-center gap-2">
-            <span><Trans>Financial Trends</Trans></span>
+            <span id={titleId}><Trans>Financial Trends</Trans></span>
             {showChartEditorLink && incomeExpenseChartLink ? (
               <Button asChild variant="ghost" size="icon" className="h-7 w-7 ml-1" aria-label={t`Open in chart editor`}>
                 <Link to={incomeExpenseChartLink.to} params={incomeExpenseChartLink.params as unknown as { chartId: string }} search={incomeExpenseChartLink.search as unknown as Record<string, string>} preload="intent">
@@ -381,6 +418,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
         ) : (
           <SafeResponsiveContainer width="100%" height={ENTITY_FINANCIAL_TRENDS_CHART_HEIGHT}>
             <ComposedChart
+              aria-labelledby={titleId}
               data={mergedData}
               margin={isMobile
                 ? { top: 30, right: 8, left: 0, bottom: 5 }
@@ -394,7 +432,8 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
               <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: isMobile ? 10 : 12 }}
+                tick={<PeriodTick partial={partialLabels} fontSize={isMobile ? 10 : 12} />}
+                height={hasPartialYear ? 44 : 30}
                 tickLine={false}
                 axisLine={false}
               />
@@ -431,6 +470,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
                 animationEasing='ease-in-out'
                 animationBegin={shouldAnimate ? 300 : 0}
               >
+                {mergedData.map((point, index) => <Cell key={point.label} strokeDasharray={partialPoints[index] ? PARTIAL_DASH : undefined} />)}
                 {!isMobile && <LabelList dataKey="income" content={makeSelectiveLabelContent(periodType === 'QUARTER' ? 0 : -45, 24, false) as unknown as React.ReactElement} />}
               </Bar>
               <Bar
@@ -445,6 +485,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
                 animationEasing='ease-in-out'
                 animationBegin={shouldAnimate ? 300 : 0}
               >
+                {mergedData.map((point, index) => <Cell key={point.label} strokeDasharray={partialPoints[index] ? PARTIAL_DASH : undefined} />)}
                 {!isMobile && <LabelList dataKey="expense" content={makeSelectiveLabelContent(periodType === 'QUARTER' ? 0 : -45, 24, true) as unknown as React.ReactElement} />}
               </Bar>
 

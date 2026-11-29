@@ -1,6 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
-import { fetchCountyCouncil, fetchLocalMandates } from '../api/elections-analytics-api'
+import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
+import { quietImport } from '@/lib/chunk-recovery'
+import { fetchCountyCouncil, fetchCountyMayorRaces, fetchLocalMandates } from '../api/elections-analytics-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
@@ -17,6 +19,34 @@ export function localMandatesQueryOptions() {
 /** The local mandates, seeded from the server's read when it succeeded. */
 export function useLocalMandates(initialData?: LocalMandates) {
   return useQuery({ ...localMandatesQueryOptions(), ...(initialData ? { initialData } : {}) })
+}
+
+/** One county's mayor races; idle without a county. */
+export function useCountyMayorRaces(county: string | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.countyMayorRaces(LOCAL_2024, county ?? ''),
+    queryFn: ({ signal }) => fetchCountyMayorRaces(county ?? '', signal),
+    enabled: county !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/**
+ * Each place's type by SIRUTA (`resedinta`, `municipiu`, `oras`, `comuna`), from the INS hub's map data: today's
+ * nomenclature, not the electoral source. Loaded in the browser only when a section asks for it (the file is about
+ * 470 KB, the INS map's own chunk); a failed load is the section's to show (`quietImport`), never a reload.
+ */
+export function usePlaceKinds(enabled: boolean) {
+  return useQuery({
+    queryKey: ['elections-analytics', 'place-kinds'],
+    queryFn: async (): Promise<ReadonlyMap<string, string>> => {
+      const geometry = (await quietImport(() => import('@/features/statistics/data/uat-map-geometry.json'))).default as unknown as UatMapGeometry
+      return new Map(geometry.siruta.map((code, index) => [code, geometry.kind[index] ?? '']))
+    },
+    enabled,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
 }
 
 /** The county council or Bucharest General Council at its own jurisdiction. */
