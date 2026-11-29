@@ -79,6 +79,12 @@ describe('legacy achizitii redirects', () => {
     redirectMock.mockClear()
   })
 
+  it.each(['contract', 'procedure'] as const)('answers the old %s alias with a 404 while its page is hidden (PROC-001), redirecting nowhere', async (legacyRoute) => {
+    const route = await importLegacyRoute(legacyRoute)
+    expect(() => route.beforeLoad({ params: { id: 'key-001' }, search: { q: 'spital' } } as never)).toThrow(notFoundError)
+    expect(redirectMock).not.toHaveBeenCalled()
+  })
+
   it('answers the old category alias with a 404 for a code that is no CPV code, and drops a check digit', async () => {
     const route = (await importLegacyRoute('category')) as unknown as { readonly params: { readonly parse: (params: { readonly code: string }) => { readonly code: string } } }
     for (const code of ['abc', '45 33', '45,33']) expect(() => route.params.parse({ code })).toThrow(notFoundError)
@@ -95,8 +101,6 @@ describe('legacy achizitii redirects', () => {
   it.each([
     ['index', '/procurement', undefined],
     ['search', '/procurement/analytics', undefined],
-    ['contract', '/procurement/contracts/$id', { id: 'contract-key-001' }],
-    ['procedure', '/procurement/procedures/$id', { id: 'proc-001' }],
     [
       'direct-acquisition',
       '/procurement/direct-acquisitions/$id',

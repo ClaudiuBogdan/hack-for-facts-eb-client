@@ -160,7 +160,7 @@ test.describe('Elections analysis — the Partide view, the whole country', () =
     await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /SOS România: 2020 nu apare în date, 2024 /u)
     await expect(page.locator('#partide-fise ul > li')).toHaveCount(9)
     await expect(page.locator('#partide-castiguri').getByText('Doar în 2024: SOS România, POT.', { exact: false }).first()).toBeVisible()
-    await expect(page.locator('#partide-ponderi')).toContainText('fără București')
+    await expect(page.locator('#partide-ponderi')).not.toContainText('fără București')
     await expect(page.locator('#partide-clasament')).toContainText('Încă nu e în date')
     expect(reads.filter((operation) => operation === 'ElectionsPartyResults')).toHaveLength(1)
     expect(reads).not.toContain('ElectionsLocalMandates')

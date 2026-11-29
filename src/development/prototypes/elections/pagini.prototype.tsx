@@ -21,7 +21,7 @@ export const prototype = {
     'analize-buget': {
       title: 'Analize, capul bugetului național',
       component: AnalyticsBudgetHead,
-      note: 'The question as the headline over the lattice, the controls row with the one caveats marker, the pinned bar of five views, the view’s tabs as stacked sections under a jump row. Mandate drawn live; the other tabs say what they draw and when.',
+      note: 'The question as the headline over the lattice, the controls row with the one caveats marker, the pinned bar of five views, the view’s tabs as stacked sections under a jump row. Mandate and Curse drawn live; the remaining tabs say what they draw and when.',
     },
     'analize-legislatie': {
       title: 'Analize, capul legislației',

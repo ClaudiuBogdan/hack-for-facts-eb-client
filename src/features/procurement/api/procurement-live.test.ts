@@ -181,6 +181,23 @@ describe('live procurement adapter', () => {
     }
   })
 
+  it('stands on its v3 figures with legacy procurement refused: it sends no legacy search and lists no records (PROC-001)', async () => {
+    answerByOperation()
+    const answered = graphqlQueryMock.getMockImplementation()
+    // The API with legacy retired: every legacy read refused, as procurement-da-api serves it.
+    graphqlQueryMock.mockImplementation(async (query, variables, options) => {
+      if ((options as { legacy?: boolean } | undefined)?.legacy) throw new Error('legacy procurement data is not served by this API')
+      return answered?.(query, variables, options)
+    })
+
+    const slice = await fetchAuthorityProcurementSliceLive('111')
+
+    expect(slice.recentRecords).toEqual([])
+    expect(slice.analysisByGrain.contract.topSuppliers.length).toBeGreaterThan(0)
+    expect(callsOf('ProcurementContracts')).toHaveLength(0)
+    expect(graphqlQueryMock.mock.calls.some((call) => (call[2] as { legacy?: boolean } | undefined)?.legacy)).toBe(false)
+  })
+
   it('asks an institution’s slice for money order, and passes the order on', async () => {
     answerByOperation()
 

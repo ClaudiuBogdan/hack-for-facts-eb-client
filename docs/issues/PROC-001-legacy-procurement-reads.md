@@ -1,6 +1,7 @@
 # PROC-001: Move the remaining legacy procurement reads to v3 before the public switch
 
-**Status:** open (2026-11-25). **Priority:** P1, gate: before the public switch (root). **Owner:** procurement-da-client (root,
+**Status:** partly fixed (2026-11-29): the legacy pages are hidden for the launch (owner's choice); their move to v3
+is open. **Priority:** P1, gate: before the public switch (root). **Owner:** procurement-da-client (root,
 25 November 2026). **Related:** TEL-001; the server's `legacy-retired.ts` (SEC-GRANTS-PROC-2211, owner-approved 2026-11-22).
 
 ## Problem
@@ -105,3 +106,16 @@ coming back fails them. The fix depends on procurement-da-api serving the floor 
   recorded above as blocking closure (root)
 - 2026-11-25 · the contract-award 2021 floor added as an item that must land before the release-2 publish (owner decision
   aa9d21c0a, root)
+- 2026-11-29 · audit (root's ask, read-only, live on Chronos dev): broken were the contract and procedure pages (legacy
+  only; an empty shell, then the error state), search's contract and procedure results, and the institution slice (its
+  read ran the legacy contracts search with no catch, so the whole slice failed). Already safe: direct-purchase pages
+  (release ids read v3; old numeric ids 404), the buyer page's contracts list and frameworks figure, /procurement/search
+  (301 to analytics).
+- 2026-11-29 · decided · owner (question tool, via root): "Hide pages, telemetry off" for today's go-live; the move to v3
+  waits.
+- 2026-11-29 · hidden, on branch `fix/proc-001-hide-legacy-pages-20261129` · `LEGACY_RECORD_PAGES_HIDDEN`
+  (`src/features/procurement/lib/legacy-pages.ts`): the contract and procedure pages answer 404 without reading, on the
+  server and in the browser, and their 404 names no record; record cards, the analytics records list and the buyer's and
+  supplier's record rows show those rows unlinked; search leaves out the `procurement_contract` and
+  `procurement_procedure` kinds; the institution slice reads no legacy search and lists no records (its v3 figures stand).
+  Closure criterion unchanged: the pages read v3, and the switch goes back to false.

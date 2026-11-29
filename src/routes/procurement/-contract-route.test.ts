@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// The pages and links under test as they are once shown again (PROC-001); hidden, `src/routes/procurement/-legacy-pages-hidden.test.ts` covers them.
+vi.mock('@/features/procurement/lib/legacy-pages', () => ({ LEGACY_RECORD_PAGES_HIDDEN: false }))
 import { cniRead, ctContext } from '@/features/procurement/lib/contract.fixture'
 import { contractSheetOf } from '@/features/procurement/lib/contract-model'
 import { procurementContractKeys } from '@/features/procurement/lib/contract-keys'

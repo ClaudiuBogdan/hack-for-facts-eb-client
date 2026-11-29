@@ -96,6 +96,22 @@ export function resolveEntityPageRoutePolicy(
   }
 }
 
+/**
+ * Whether a URL carries view state beyond its language: any of the page's own
+ * search keys other than `lang` with a value (`?year=2023`, `?view=ins`,
+ * `?normalization=per_capita`). Keys the page does not own (a campaign's
+ * `utm_*`, the root's search) are not view state. Owner's rule D1
+ * (2026-11-28): such a variant is `noindex,follow` and names no canonical, as
+ * on `/national-budget/analytics`.
+ */
+export function isEntityPageStateVariant(
+  search: Readonly<Record<string, unknown>> | undefined,
+  pageSearchKeys: readonly string[],
+): boolean {
+  if (!search) return false
+  return pageSearchKeys.some((key) => key !== 'lang' && search[key] !== undefined)
+}
+
 export function resolveEntityPageRouteHeadContract<TSeoSnapshot = unknown>(
   input: ResolveEntityPageRouteHeadContractInput<TSeoSnapshot>,
 ): EntityPageRouteHeadContract<TSeoSnapshot> {

@@ -54,6 +54,7 @@ export function nationalRead(overrides: Partial<NationalRead> = {}): NationalRea
     ],
     cutoff: { contract: '2026-05', direct: '2026-05' },
     consortium: { joint: 54_297_167_559, total: 103_594_626_884 },
+    roadsConsortium: { joint: 33_830_000_000, total: 38_010_000_000 },
     ...overrides,
   }
 }
@@ -71,7 +72,6 @@ export function categoriesRead(overrides: Partial<HomeCategoriesRead> = {}): Hom
       { category: UNKNOWN_CATEGORY, value: 0, count: 1, share: 0 },
     ],
     direct: [figure('proiectare', 2_110_000_000, 77_776, 0.117), figure('cladiri', 1_800_000_000, 28_223, 0.1)],
-    roadsConsortium: { joint: 33_830_000_000, total: 38_010_000_000 },
     ...overrides,
   }
 }

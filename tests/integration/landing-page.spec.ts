@@ -25,9 +25,6 @@ const LAW = /lege, justiție și alegeri|law, justice and elections/i
 test.describe('Landing Page', () => {
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
-    // Pages a test opens from the landing read these in the browser (TEST-001): the elections list (the dev
-    // API's answer of 2026-11-25) and the entity page's metadata (the entity details flow's fixture).
-    await mockApi.mockGraphQL('ElectionEvents', 'election-events')
     await mockApi.mockGraphQL('GetEntityMetadata', 'entity-metadata')
     await page.goto('/')
     await expect(page.getByRole('heading', { name: HERO_HEADING, level: 1 })).toBeVisible({
@@ -89,8 +86,6 @@ test.describe('Landing Page', () => {
   })
 
   test('links the elections catalog, which opens on its list of elections', async ({ page }) => {
-    // `src/config/feature-flags.ts`: elections is on. The list reads the API's events; a failed
-    // read still renders the page with its retry, so no check depends on the API's rows.
     expect((await page.request.get('/alegeri')).status()).toBe(200)
     const law = page.getByRole('region', { name: LAW })
     await law.scrollIntoViewIfNeeded()
@@ -98,12 +93,9 @@ test.describe('Landing Page', () => {
     await expect(page).toHaveURL(/\/alegeri\/?$/)
     await expect(page.getByRole('heading', { name: /^(alegeri|elections)$/i, level: 1 })).toBeVisible()
     await expect(page.getByRole('heading', { name: /^(alegerile din date|elections in the data)$/i })).toBeVisible()
-    await expect(
-      page
-        .getByRole('list', { name: /^(alegeri|elections)$/i })
-        .or(page.getByRole('alert').filter({ hasText: /lista alegerilor nu s-a încărcat|the list of elections did not load/i }))
-        .or(page.getByText(/nu există încă alegeri cu rezultate publicate|there are no elections with published results yet/i)),
-    ).toBeVisible()
+    const catalog = page.getByRole('list', { name: /^(alegeri|elections)$/i })
+    await expect(catalog).toBeVisible()
+    await expect(catalog.locator('a[href*="european"][href*="2024"]').first()).toBeVisible()
   })
 
   test('keyword chips send the UAT filter before rendering results', async ({ page }) => {

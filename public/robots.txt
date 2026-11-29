@@ -1,7 +1,12 @@
+# The site's AI usage policy, decided by the owner on 2026-11-28: search yes,
+# AI answers (input) yes, training no. Stated as Content Signals
+# (draft-romm-aipref-contentsignals; contentsignals.org), and repeated in the
+# Content-Signal header of every page and markdown response.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
-# Allow AI search/retrieval crawlers (citations)
+# AI search and retrieval crawlers (citations)
 User-agent: OAI-SearchBot
 Allow: /
 
@@ -11,7 +16,7 @@ Allow: /
 User-agent: Claude-SearchBot
 Allow: /
 
-# Optionally block model training crawlers
+# Model-training crawlers (ai-train=no)
 User-agent: GPTBot
 Disallow: /
 
@@ -24,5 +29,5 @@ Disallow: /
 User-agent: Google-Extended
 Disallow: /
 
-# Sitemap reference
+# A guide for agents: https://transparenta.eu/llms.txt
 Sitemap: https://transparenta.eu/sitemap.xml

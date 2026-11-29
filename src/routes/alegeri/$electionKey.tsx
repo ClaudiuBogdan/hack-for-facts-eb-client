@@ -1,3 +1,4 @@
+import type { NationalResultSeed } from '@/features/elections/api/elections-catalog-ssr'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
@@ -15,6 +16,7 @@ export interface ElectionEditionLoaderData {
   /** Present on a server render whose read succeeded; the page's own query reads it otherwise. */
   readonly event?: ElectionEvent
   /** The first contests of the day the address names, with the key they were read under: they seed the list only under the same key. */
+  readonly national?: NationalResultSeed
   readonly contests?: { readonly occurrenceKey: string; readonly seedKey: string; readonly page: ElectionContestPage }
 }
 
@@ -52,6 +54,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
     return {
       electionKey,
       ...(read.event ? { event: read.event } : {}),
+      ...(read.national ? { national: read.national } : {}),
       ...(read.contests
         ? {
             contests: {
@@ -72,7 +75,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
     const name = event ? eventName(translator, event) : params.electionKey
     return electionsPageHead({
       title: buildEventDocumentTitle(translator, { eventKey: params.electionKey, event }),
-      description: translator._(msg`${name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot.`),
+      description: translator._(msg`Rezultatele și prezența la vot pentru ${name}.`),
       canonical: `${getSiteUrl()}/alegeri/${encodeURIComponent(params.electionKey)}`,
     })
   },

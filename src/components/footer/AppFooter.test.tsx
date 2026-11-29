@@ -8,6 +8,13 @@ const state = vi.hoisted(() => ({
   pathname: '/',
   searchStr: '',
   sentryConsent: false,
+  telemetryOff: false,
+}))
+// TEL-001's switch, set per test: the feedback button as it is with telemetry on, and gone while it is off.
+vi.mock('@/lib/telemetry-switch', () => ({
+  get TELEMETRY_OFF() {
+    return state.telemetryOff
+  },
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -137,6 +144,18 @@ describe('AppFooter', () => {
     render(<AppFooter />)
     screen.getByRole('button', { name: 'Trimite feedback' }).click()
     expect(openSentryFeedback).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers no feedback dialog while telemetry is off, consent or not (TEL-001)', async () => {
+    state.telemetryOff = true
+    state.sentryConsent = true
+    try {
+      const { AppFooter } = await import('./AppFooter')
+      render(<AppFooter />)
+      expect(screen.queryByRole('button', { name: 'Trimite feedback' })).not.toBeInTheDocument()
+    } finally {
+      state.telemetryOff = false
+    }
   })
 
   it('server-renders the scene as decoration and the links as content', async () => {

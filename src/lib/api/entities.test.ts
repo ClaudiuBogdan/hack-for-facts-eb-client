@@ -234,6 +234,36 @@ describe("entities api", () => {
       expect(result).toBeNull();
     });
 
+    it("treats an echoed CUI with no record, organisation, territory or budget as missing", async () => {
+      vi.mocked(graphqlQuery).mockResolvedValue({
+        entity: {
+          cui: "999999991",
+          annualPopulation: null,
+          organization: null,
+          territory: null,
+          reference: null,
+          budget: { presence: false, reportType: null },
+        },
+      });
+
+      await expect(getEntityDetails(mockParams)).resolves.toBeNull();
+    });
+
+    it("keeps an entity known only from the registry (no budget)", async () => {
+      vi.mocked(graphqlQuery).mockResolvedValue({
+        entity: {
+          cui: "1",
+          annualPopulation: null,
+          organization: { name: "NICULAE PAVEL AF" },
+          territory: null,
+          reference: null,
+          budget: { presence: false, reportType: null },
+        },
+      });
+
+      await expect(getEntityDetails(mockParams)).resolves.toMatchObject({ cui: "1", name: "NICULAE PAVEL AF", totalIncome: null });
+    });
+
     it("should rethrow errors", async () => {
       const error = new Error("API Error");
       vi.mocked(graphqlQuery).mockRejectedValue(error);

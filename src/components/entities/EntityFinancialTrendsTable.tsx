@@ -1,0 +1,71 @@
+import { t } from '@lingui/core/macro'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import type { NormalizationOptions } from '@/lib/normalization'
+import { normalizeNormalizationOptions } from '@/lib/normalization'
+import { formatNumber, getNormalizationUnit } from '@/lib/utils'
+import type { AnalyticsSeries } from '@/schemas/charts'
+import { isPartialYear as isPartialYearOf } from './partial-year'
+
+type EntityFinancialTrendsTableProps = {
+  readonly incomeTrend?: AnalyticsSeries | null
+  readonly expenseTrend?: AnalyticsSeries | null
+  readonly balanceTrend?: AnalyticsSeries | null
+  readonly normalizationOptions: NormalizationOptions
+  /** Today, for the partial-year mark; injectable for tests. */
+  readonly now?: Date
+}
+
+/**
+ * The financial evolution chart's data as a table: the same series the chart
+ * draws (`EntityFinancialTrends`), in the HTML the server sends, so a reader
+ * without JavaScript, a screen reader or an agent gets the figures, not an
+ * empty chart frame (QA SEO-013). Collapsed under the chart; the unit is the
+ * chart's own. The current calendar year is marked partial, as the chart marks
+ * it: its reports cover only the months published so far.
+ */
+export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceTrend, normalizationOptions, now = new Date() }: EntityFinancialTrendsTableProps) {
+  const byPeriod = (series: AnalyticsSeries | null | undefined) => new Map((series?.data ?? []).map((point) => [point.x, point.y]))
+  const income = byPeriod(incomeTrend)
+  const expenses = byPeriod(expenseTrend)
+  const balance = byPeriod(balanceTrend)
+  // The chart's own axis: the periods with data and the ones it marks missing (a gap, never a jump).
+  const missing = [...(incomeTrend?.missingPeriods ?? []), ...(expenseTrend?.missingPeriods ?? []), ...(balanceTrend?.missingPeriods ?? [])]
+  const periods = [...new Set([...income.keys(), ...expenses.keys(), ...balance.keys(), ...missing])].sort()
+  if (periods.length === 0) return null
+
+  const normalized = normalizeNormalizationOptions(normalizationOptions)
+  const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
+  // The chart's own rule (`partial-year.ts`): a year row whose year is not over yet.
+  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
+  const periodLabel = (label: string) => (isPartialYear(label) ? t`${label} (parțial)` : label)
+  // Whole lei (the chart rounds its labels too); a growth series keeps its two decimals.
+  const value = (amount: number | undefined) =>
+    amount === undefined ? '—' : formatNumber(unit === '%' ? Math.round(amount * 100) / 100 : Math.round(amount), 'standard')
+
+  return (
+    <details className="group rounded-lg border border-border/60 px-4 py-3 text-sm">
+      <summary className="cursor-pointer select-none font-medium text-foreground">{t`Vezi datele graficului`}</summary>
+      <Table className="mt-3">
+        <TableCaption className="text-left">{t`Valori în ${unit}.`}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">{t`Perioadă`}</TableHead>
+            <TableHead scope="col" className="text-right">{t`Venituri`}</TableHead>
+            <TableHead scope="col" className="text-right">{t`Cheltuieli`}</TableHead>
+            <TableHead scope="col" className="text-right">{t`Venituri − cheltuieli`}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {periods.map((label) => (
+            <TableRow key={label}>
+              <TableHead scope="row" className="font-normal">{periodLabel(label)}</TableHead>
+              <TableCell className="text-right tabular-nums">{value(income.get(label))}</TableCell>
+              <TableCell className="text-right tabular-nums">{value(expenses.get(label))}</TableCell>
+              <TableCell className="text-right tabular-nums">{value(balance.get(label))}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </details>
+  )
+}

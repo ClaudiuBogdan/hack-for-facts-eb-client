@@ -1,88 +1,48 @@
-# Transparenta.eu — AI Usage Guide
+# Transparenta.eu
 
-Base URL:
-- https://transparenta.eu
+> Romania's public money in one place: the budget execution of every public institution, the national budget, public procurement, the companies, NGOs and public enterprises that public money reaches, and parliament, legislation, courts, elections and official statistics. Every figure comes from an official source; each page names the source and the period.
 
-## Documentation
-- Parameters index (JSON): https://transparenta.eu/ai/index.json
-- URL/API guide (Markdown): https://transparenta.eu/api-guide.md
-- Sitemap: https://transparenta.eu/sitemap.xml
+How to use the site:
 
-## Routes Overview
-- /entities/{cui}: Single entity details and analytics
-- /public-institutions: Cross-entity analytics (table, treemap, line-items)
-- /national-budget: The national budget for citizens: revenue, spending, deficit, ministries and the budget law, by year
-- /national-budget/analytics: The national budget in depth: every bulletin line, budget and period, the budget laws and the ministries
-- /budget-explorer: Budget exploration by categories (functional/economic), with filters (a bare link goes to /national-budget)
-- /public-enterprises: Romania's public enterprises as ANAF's S1001 list and the AMEPIP register list them: the authorities the sources name as controlling them, their seat, activity, size, status by source, and their part in public procurement
-- /public-enterprises/authorities/{cui}: One controlling authority's public enterprises, as ANAF's S1001 list and AMEPIP's selection announcements put them under it: each enterprise's status in each source, its admitted turnover, headcount and net result for the last complete financial year, and where the two sources name different authorities (a snapshot, dated on the page)
-- /public-enterprises/{cui}: One public enterprise: the authority each source names as controlling it, its status in each source, its company figures, its AMEPIP indicators as written, and what it buys and sells in public procurement
-- /pnrr: PNRR project dashboard by component, geography, beneficiary, progress, and risk signals
+- Pages are in Romanian. Add `?lang=en` for the English version of a page.
+- A page's state (year, period, unit, filters, view) lives in its URL query, so a link reproduces exactly what it shows. A URL with view parameters is a variant of the page and is not indexed; the bare URL is.
+- Entity pages answer in markdown: send `Accept: text/markdown`, or add `.md` to the path (`/entities/4267117.md`, `/entities/4267117.md?year=2023&lang=en`). The markdown has the page's figures as tables, its sources and its links. Other pages answer in HTML.
+- Some figures are partial or provisional. The current year covers only the months reported so far, and pages mark it.
+- Usage policy: search yes, AI answers yes, training no (`Content-Signal` in robots.txt and in every response).
 
-## Entities Page (/entities/{cui})
-How to query:
-1) Put the entity CUI in the path: /entities/4267117
-2) Add filters as query params. Common examples:
-   - ?year=2025
-   - ?period=YEAR | QUARTER | MONTH
-   - ?view=overview | map | income-trends | expense-trends
-   - ?normalization=total | total_euro | per_capita | per_capita_euro
+## Public budgets
 
-Parameters (full docs):
-- https://transparenta.eu/ai/entities-parameters.json
+- [Entity page: one public institution](https://transparenta.eu/entities/4267117): `/entities/{cui}`. Budget execution by year (revenue, spending, revenue minus spending), its evolution, subordinate institutions, procurement contracts, budget commitments and statistics. Markdown at `/entities/{cui}.md`. The example is Municipiul București.
+- [Entity page parameters](https://transparenta.eu/ai/entities-parameters.json): every URL parameter `/entities/{cui}` accepts, as JSON Schema generated from the route.
+- [Public institutions](https://transparenta.eu/public-institutions): compare institutions by revenue and spending, with filters by year, period, category, territory and unit.
+- [National budget](https://transparenta.eu/national-budget): the national budget for citizens: revenue, spending, deficit, ministries and the budget law, by year.
+- [National budget analytics](https://transparenta.eu/national-budget/analytics): every line of the budget bulletins, budget and period, the budget laws and the ministries.
+- [Map](https://transparenta.eu/map): budget figures by county and locality.
 
-Examples:
-- https://transparenta.eu/entities/4267117?view=overview&year=2024
-- https://transparenta.eu/entities/4267117?year=2025&view=map&normalization=per_capita
-- https://transparenta.eu/entities/4267117?period=QUARTER&quarter=Q4
+## Public procurement
 
-## Public institutions (/public-institutions)
-Purpose: Compare entities with filters and switch views (table/line-items/treemap)
-Common params:
-- filter.report_period.type=YEAR|QUARTER|MONTH
-- filter.account_category=ch|vn
-- filter.normalization=total|per_capita|total_euro|per_capita_euro
-- view=table|line-items
-- treemapPrimary=fn|ec, treemapDepth=chapter|subchapter|paragraph
+- [Public procurement](https://transparenta.eu/procurement): contracts, direct purchases, procedures, suppliers and contracting institutions, from SEAP / e-licitatie.ro.
 
-Parameters JSON: (coming from schema)
-- https://transparenta.eu/ai/entities-analytics-parameters.json
+## Companies, NGOs and public enterprises
 
-Example:
-- https://transparenta.eu/public-institutions?view=line-items
+- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements; a company page is `/companies/{cui}`.
+- [NGOs](https://transparenta.eu/ngos): non-governmental organisations and their published financial statements; the national NGO registry at `/ngos/registry`.
+- [Public enterprises](https://transparenta.eu/public-enterprises): enterprises controlled by the state or local authorities, by controlling authority (ANAF S1001 and AMEPIP lists).
 
-## Budget Explorer (/budget-explorer)
-Purpose: Explore budget composition across categories and years
-Common params:
-- view=overview|treemap|sankey|list
-- primary=fn|ec, depth=main|detail
-- filter.{report_period, account_category, normalization, report_type}
+## Parliament, law and justice
 
-Parameters JSON:
-- https://transparenta.eu/ai/budget-explorer-parameters.json
+- [Parliament](https://transparenta.eu/parlament): votes, bills, members, parliamentary groups, committees, agenda and transcripts.
+- [Legislation](https://transparenta.eu/legislation): legal acts and their versions, changes and search.
+- [Justice](https://transparenta.eu/justice): courts and case statistics, and the ECHR judgments against Romania.
 
-Examples:
-- https://transparenta.eu/budget-explorer?view=treemap&primary=fn
-- https://transparenta.eu/budget-explorer?view=list&filter.account_category=vn
+## Elections and statistics
 
-## PNRR (/pnrr)
-Purpose: Explore National Recovery and Resilience Plan projects, funding, progress, beneficiaries, geography, and risk signals.
-Common params:
-- view=overview|projects|beneficiaries|map|anomalies
-- components, counties, fundingSources, measures, cris
-- progressCategories=completed|advanced|mid|under30|not-started|unknown
-- onlyAnomalies=true, excludeMicro=true, includeNational=false
-- search, beneficiarySearch, beneficiaryCui, uatSiruta, uatSirutas
+- [Elections](https://transparenta.eu/alegeri): election results by contest, party and territory.
+- [Official statistics (INS)](https://transparenta.eu/ins): INS datasets and territorial indicators.
+- [PNRR](https://transparenta.eu/pnrr): projects of the National Recovery and Resilience Plan: funding, progress, beneficiaries and geography.
 
-Parameters JSON:
-- https://transparenta.eu/ai/pnrr-parameters.json
+## Optional
 
-Examples:
-- https://transparenta.eu/pnrr
-- https://transparenta.eu/pnrr?onlyAnomalies=true&view=anomalies
-- https://transparenta.eu/pnrr?view=map&granularity=county
-
-Notes:
-- Year range supported: dynamic; see parameter JSON files for min/max.
-- All parameters are optional unless stated; defaults are inferred from the UI.
- - For API integration, prefer `/ai/*.json` schemas and `api-guide.md` patterns.
+- [URL and API guide](https://transparenta.eu/api-guide.md): URL patterns and parameters for the budget pages.
+- [Parameter index](https://transparenta.eu/ai/index.json): parameter files for the budget pages (`/ai/*-parameters.json`).
+- [Sitemap](https://transparenta.eu/sitemap.xml): the site's main pages.

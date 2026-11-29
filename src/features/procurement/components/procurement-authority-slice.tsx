@@ -9,11 +9,7 @@ import type {
   ProcurementGrain,
 } from '@/schemas/procurement'
 import type { ProcurementAuthoritySliceScope } from '../api/procurement-api'
-import {
-  useProcurementAuthoritySlice,
-  useProcurementSearch,
-} from '../hooks/use-procurement-data'
-import { withProcurementSearchDefaults } from '@/schemas/procurement-search'
+import { useProcurementAuthoritySlice } from '../hooks/use-procurement-data'
 import { formatFlowCount, formatRon } from '../lib/formatting'
 import { monthEndDate } from '../lib/institution-scopes'
 import {
@@ -27,7 +23,6 @@ import {
   type CategorySelection,
 } from './procurement-category-bars'
 import { ProcurementMonthlyChart } from './procurement-monthly-chart'
-import { ProcurementRecordList } from './procurement-record-card'
 import { ProcurementErrorState } from './procurement-error-state'
 import { SupplierSliceSkeleton } from './procurement-skeletons'
 import { ProcurementAnswerabilityNotice } from './procurement-answerability-notice'
@@ -197,23 +192,6 @@ function SliceContent({
   const categoriesByValue = analytics.meta.categoriesRankedBy === 'value'
   const valueSeriesServed = analytics.meta.valueSeries.answerability !== 'abstained'
 
-  // Only re-ask when the caller wants a population the built-in list cannot
-  // be: the slice already ships contracts.
-  const needsOwnRecords =
-    analysis?.recordGrain !== undefined && analysis.recordGrain !== 'contracts'
-  const recordsQuery = useProcurementSearch(
-    withProcurementSearchDefaults({
-      grain: analysis?.recordGrain ?? 'contracts',
-      authority_cui: slice.authorityCui,
-      ...(scope?.monthFrom ? { dateFrom: `${scope.monthFrom}-01` } : {}),
-      ...(scope?.monthTo ? { dateTo: monthEndDate(scope.monthTo) } : {}),
-      ...(scope?.cpvDivision ? { cpv_division: scope.cpvDivision } : {}),
-      sort: 'date_desc',
-      page: 1,
-      pageSize: 10,
-    }),
-    { enabled: needsOwnRecords },
-  )
   // The full-table affordance is the analytics page's ranking carrying this
   // page's filters — not a side sheet that dead-ends in a second copy of the list.
   const rankingsSearch = analysis
@@ -224,10 +202,6 @@ function SliceContent({
         ...(scope?.cpvDivision ? { cpv_division: scope.cpvDivision } : {}),
       }
     : undefined
-
-  const records = needsOwnRecords
-    ? (recordsQuery.data?.records ?? [])
-    : slice.recentRecords
 
   return (
     <div className={cn('space-y-5', className)}>
@@ -378,18 +352,7 @@ function SliceContent({
         }
       />
 
-      {records.length > 0 ? (
-        <section className="space-y-2">
-          <h2 className={procurementSectionLabelClassName}>
-            {analysis?.recordLabel ? (
-              <Trans>Înregistrări recente · {analysis.recordLabel}</Trans>
-            ) : (
-              <Trans>Recent contracts</Trans>
-            )}
-          </h2>
-          <ProcurementRecordList records={records} />
-        </section>
-      ) : null}
+      {/* PROC-001: no records list: its search is legacy procurement, which the API retired. The analytics link below lists them. */}
 
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         <Link

@@ -3245,6 +3245,7 @@ msgstr "{label} — înregistrări comune după valoare"
 #~ msgstr "{label} · posibil neactualizat"
 
 #: src/components/entities/partial-year.ts:17
+#: src/features/entities/agent/entity-markdown.ts:95
 msgid "{label} (parțial)"
 msgstr "{label} (parțial)"
 
@@ -3602,8 +3603,8 @@ msgid "{name}: întreprinderile publice"
 msgstr "{name}: întreprinderile publice"
 
 #: src/routes/alegeri/$electionKey.tsx:75
-msgid "{name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot."
-msgstr "{name}: zilele de vot și scrutinele lor, cu voturile la nivel de partid și prezența la vot."
+msgid "Rezultatele și prezența la vot pentru {name}."
+msgstr "Rezultatele și prezența la vot pentru {name}."
 
 #: src/features/procurement/lib/contract-award-text.ts:33
 msgid "{native}, fără echivalent în lei"
@@ -7235,16 +7236,16 @@ msgid "Alegeri prezidențiale"
 msgstr "Alegeri prezidențiale"
 
 #: src/features/elections/catalog/elections-catalog-page.tsx:45
-msgid "Alegerile cu rezultate publicate pe platformă, la nivel de partid: fiecare cu zilele ei de vot și scrutinele lor."
-msgstr "Alegerile cu rezultate publicate pe platformă, la nivel de partid: fiecare cu zilele ei de vot și scrutinele lor."
+msgid "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
+msgstr "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
 
 #: src/features/elections/catalog/elections-catalog-page.tsx:53
 msgid "Alegerile din date"
 msgstr "Alegerile din date"
 
 #: src/routes/alegeri/index.tsx:47
-msgid "Alegerile din România cu rezultate publicate pe platformă, la nivel de partid: zilele de vot, scrutinele, voturile și prezența la vot."
-msgstr "Alegerile din România cu rezultate publicate pe platformă, la nivel de partid: zilele de vot, scrutinele, voturile și prezența la vot."
+msgid "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
+msgstr "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
 
 #: src/features/privacy/components/cookie-settings-page.tsx:159
 msgid "Alegerile tale"
@@ -13721,8 +13722,8 @@ msgid "Cifrele naționale nu includ diaspora."
 msgstr "Cifrele naționale nu includ diaspora."
 
 #: src/features/elections/catalog/contest-figures.ts:81
-msgid "Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în {included} și nu e inclusă în {excluded}."
-msgstr "Cifrele naționale nu numără aceiași votanți: diaspora e inclusă în {included} și nu e inclusă în {excluded}."
+msgid "Secțiile din străinătate contribuie la {included}. Pentru {excluded} se folosesc evidențele din țară."
+msgstr "Secțiile din străinătate contribuie la {included}. Pentru {excluded} se folosesc evidențele din țară."
 
 #: src/features/statistics/components/landing/landing-hero.tsx:167
 #~ msgid "Cifrele naționale rămân disponibile mai jos."
@@ -30847,8 +30848,8 @@ msgid "la media națională"
 msgstr "la media națională"
 
 #: src/features/elections/catalog/election-contest-page.tsx:173
-msgid "La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc."
-msgstr "La nivel de partid, în locul scrutinului. Procentele sunt din voturile valabile ale aceluiași loc."
+msgid "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
+msgstr "Ponderea fiecărui competitor se calculează din voturile valabile. Prezența arată câți au votat din totalul înscrișilor, când cifrele sunt comparabile."
 
 #: src/features/procurement/lib/direct-purchase-text.ts:91
 #: src/features/procurement/lib/procedure-text.ts:88
@@ -53134,8 +53135,8 @@ msgid "Unele cifre nu acoperă tot locul scrutinului."
 msgstr "Unele cifre nu acoperă tot locul scrutinului."
 
 #: src/features/elections/catalog/contest-figures.ts:70
-msgid "Unele cifre nu au un total publicat separat cu care să fie comparate."
-msgstr "Unele cifre nu au un total publicat separat cu care să fie comparate."
+msgid "Verificarea unora dintre cifre este incompletă."
+msgstr "Verificarea unora dintre cifre este incompletă."
 
 #: src/features/procurement/components/procurement-answerability-notice.tsx:54
 msgid "Unele cifre nu sunt disponibile."
@@ -55877,6 +55878,99 @@ msgstr "Programul SAFE"
 msgid "spending reported by the Ministry of Finance for the SAFE programme"
 msgstr "cheltuieli raportate de Ministerul Finanțelor pentru planul SAFE"
 
+#: src/features/entities/seo/entity-share-seo.ts:193
+msgid "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
+msgstr "Execuția bugetară a entității publice cu CUI {cui}, din datele oficiale."
+
+#: src/features/entities/seo/entity-share-seo.ts:200
+msgid "Buget {year}"
+msgstr "Buget {year}"
+
+#: src/features/entities/seo/entity-share-seo.ts:205
+msgid "{subject}: fără date de execuție bugetară pentru {year}."
+msgstr "{subject}: fără date de execuție bugetară pentru {year}."
+
+#: src/features/entities/seo/entity-share-seo.ts:211
+msgid "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
+msgstr "{subject}: execuția bugetară în {year}, cu venituri de {income}, cheltuieli de {expenses} și un sold de {balance}."
+
+#: src/features/entities/seo/entity-share-seo.ts:214
+msgid "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
+msgstr "{subject}: execuția bugetară în {year}, veniturile, cheltuielile și evoluția lor, din datele oficiale."
+
+#: src/features/entities/seo/entity-share-seo.ts:271
+msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+msgstr "Bugetul {name} în {year}: venituri, cheltuieli și sold"
+
+#: src/features/entities/agent/entity-markdown.ts:195
+msgid "Alte forme ale paginii"
+msgstr "Alte forme ale paginii"
+
+#: src/features/entities/agent/entity-markdown.ts:200
+msgid "Alți ani"
+msgstr "Alți ani"
+
+#: src/features/entities/agent/entity-markdown.ts:84
+msgid "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
+msgstr "Datele acestei entități nu au putut fi citite acum. Încercați din nou peste câteva secunde."
+
+#: src/features/entities/agent/entity-markdown.ts:163
+msgid "Evoluție {first}–{last}"
+msgstr "Evoluție {first}–{last}"
+
+#: src/features/entities/agent/entity-markdown.ts:128
+msgid "Execuția bugetară {periodLabel}"
+msgstr "Execuția bugetară {periodLabel}"
+
+#: src/features/entities/agent/entity-markdown.ts:188
+msgid "Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor."
+msgstr "Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor."
+
+#: src/features/entities/agent/entity-markdown.ts:145
+msgid "Față de anul anterior"
+msgstr "Față de anul anterior"
+
+#: src/features/entities/agent/entity-markdown.ts:203
+msgid "Ghidul site-ului pentru agenți"
+msgstr "Ghidul site-ului pentru agenți"
+
+#: src/features/entities/agent/entity-markdown.ts:133
+msgid "Nu există date de execuție bugetară pentru această perioadă."
+msgstr "Nu există date de execuție bugetară pentru această perioadă."
+
+#: src/features/entities/agent/entity-markdown.ts:197
+msgid "Pagina (HTML)"
+msgstr "Pagina (HTML)"
+
+#: src/features/entities/agent/entity-markdown.ts:202
+msgid "Parametrii adresei"
+msgstr "Parametrii adresei"
+
+#: src/features/entities/agent/entity-markdown.ts:190
+#: src/features/entities/agent/entity-markdown.ts:190
+msgid "Populația, INS"
+msgstr "Populația, INS"
+
+#: src/features/entities/agent/entity-markdown.ts:100
+msgid "Sume în {currency} pe locuitor, la prețuri constante."
+msgstr "Sume în {currency} pe locuitor, la prețuri constante."
+
+#: src/features/entities/agent/entity-markdown.ts:101
+msgid "Sume în {currency} pe locuitor, la prețuri curente."
+msgstr "Sume în {currency} pe locuitor, la prețuri curente."
+
+#: src/features/entities/agent/entity-markdown.ts:103
+msgid "Sume în {currency}, la prețuri constante."
+msgstr "Sume în {currency}, la prețuri constante."
+
+#: src/features/entities/agent/entity-markdown.ts:104
+msgid "Sume în {currency}, la prețuri curente."
+msgstr "Sume în {currency}, la prețuri curente."
+
+#: src/features/entities/agent/entity-markdown.ts:119
+msgid "Venituri − cheltuieli"
+msgstr "Venituri − cheltuieli"
+
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "Lista națională a contractelor atribuite vine în curând."
@@ -56419,6 +56513,50 @@ msgstr "Votul din străinătate, față de cel din țară."
 msgid "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 msgstr "Zilele de vot din 2020–2025; anii 1992–2019 apar când sunt publicați."
 
+#: src/features/entities/agent/entity-markdown.ts:139
+msgid "valoare din {sourceYear}"
+msgstr "valoare din {sourceYear}"
+
+#: src/features/entities/agent/entity-markdown.ts:210
+msgid "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
+msgstr "Valorile evoluției sunt creșterea față de perioada anterioară, în %."
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:41
+msgid "Vezi datele graficului"
+msgstr "Vezi datele graficului"
+
+#: src/components/entities/EntityFinancialTrendsTable.tsx:43
+msgid "Valori în {unit}."
+msgstr "Valori în {unit}."
+
+#: src/features/entities/agent/entity-markdown.ts:331
+msgid "Capitol"
+msgstr "Capitol"
+
+#: src/features/entities/agent/entity-markdown.ts:323
+msgid "Cheltuieli pe capitole funcționale"
+msgstr "Cheltuieli pe capitole funcționale"
+
+#: src/features/entities/agent/entity-markdown.ts:325
+msgid "Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată."
+msgstr "Cheltuielile pe capitole nu au putut fi citite acum; pagina le arată."
+
+#: src/features/entities/agent/entity-markdown.ts:339
+msgid "Instituții subordonate"
+msgstr "Instituții subordonate"
+
+#: src/features/entities/agent/entity-markdown.ts:341
+msgid "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
+msgstr "Instituțiile subordonate nu au putut fi citite acum; pagina le arată."
+
+#: src/features/entities/agent/entity-markdown.ts:330
+msgid "Primele {shown} din {total} capitole, după sumă."
+msgstr "Primele {shown} din {total} capitole, după sumă."
+
+#: src/features/entities/agent/entity-markdown.ts:346
+msgid "Primele {shown} din {total} instituții, după cheltuielile raportate."
+msgstr "Primele {shown} din {total} instituții, după cheltuielile raportate."
+
 #. placeholder {0}: format.n(ties)
 #: src/features/elections/analytics/components/curse-view.tsx:133
 msgid "{0} la egalitate."
@@ -56648,6 +56786,10 @@ msgstr "Cifrele sunt finale, dar încă neverificate de platformă; cel mai vota
 msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
 msgstr "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
 
+#: src/features/entities/agent/entity-markdown.ts:374
+msgid "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."
+msgstr "Primele {shown} instituții, după cheltuielile raportate; pagina are lista completă."
+
 #. placeholder {0}: format.n(seats)
 #. placeholder {0}: format.signed(seats - wasSeats)
 #: src/features/elections/analytics/components/partide-charts.tsx:134
@@ -56859,3 +57001,228 @@ msgstr "Surse: rezultatele oficiale, publicate în platformă: {list}."
 #: src/features/elections/analytics/components/partide-charts.tsx:190
 msgid "Una dintre cele două alegeri nu e încă în date."
 msgstr "Una dintre cele două alegeri nu e încă în date."
+
+msgid "Întrebarea {question}"
+msgstr "Întrebarea {question}"
+
+msgid "Opțiune"
+msgstr "Opțiune"
+
+msgid "Alege o întrebare pentru a vedea voturile și prezența."
+msgstr "Alege o întrebare pentru a vedea voturile și prezența."
+
+msgid "Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3."
+msgstr "Raportul național omite trei mandate de consilier local. Totalul afișat le include pe baza procesului-verbal al Sectorului 3."
+
+msgid "Consilieri generali, prima repartizare"
+msgstr "Consilieri generali, prima repartizare"
+
+msgid "Mandate în repartizarea finală"
+msgstr "Mandate în repartizarea finală"
+
+msgid "Consiliul General"
+msgstr "Consiliul General"
+
+msgid "Repartizarea mandatelor în Consiliul General"
+msgstr "Repartizarea mandatelor în Consiliul General"
+
+msgid "Validitatea referendumului"
+msgstr "Validitatea referendumului"
+
+msgid "Nevalidat. Cvorumul de participare nu a fost atins."
+msgstr "Nevalidat. Cvorumul de participare nu a fost atins."
+
+msgid "Validat. Referendumul a fost consultativ."
+msgstr "Validat. Referendumul a fost consultativ."
+
+msgid "Participanți peste totalul voturilor valabile și nule"
+msgstr "Participanți peste totalul voturilor valabile și nule"
+
+msgid "Perioada de vot"
+msgstr "Perioada de vot"
+
+msgid "Validat. Rezultatul referendumului a fost obligatoriu."
+msgstr "Validat. Rezultatul referendumului a fost obligatoriu."
+
+msgid "Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite."
+msgstr "Rezultatele locale folosesc limitele administrative de la data votului. Numele și limitele actuale pot fi diferite."
+
+msgid "Aria rezultatelor"
+msgstr "Aria rezultatelor"
+
+msgid "Alege zona"
+msgstr "Alege zona"
+
+msgid "Rezultatul întregului scrutin"
+msgstr "Rezultatul întregului scrutin"
+
+msgid "Arie geografică"
+msgstr "Arie geografică"
+
+msgid "Nume sau cod"
+msgstr "Nume sau cod"
+
+msgid "Zonele nu s-au încărcat."
+msgstr "Zonele nu s-au încărcat."
+
+msgid "Zone cu rezultate"
+msgstr "Zone cu rezultate"
+
+msgid "Nu există zone cu rezultate pentru selecția curentă."
+msgstr "Nu există zone cu rezultate pentru selecția curentă."
+
+msgid "Zona selectată nu are rezultate pentru acest scrutin."
+msgstr "Zona selectată nu are rezultate pentru acest scrutin."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană."
+msgstr "BEC a repartizat 33 de mandate. La ședința constitutivă, România avea 32 de eurodeputați, dintre care opt ai PSD. Victor Negrescu a preluat al nouălea mandat al PSD la 1 februarie 2020, după retragerea Regatului Unit din Uniunea Europeană."
+
+#: src/features/elections/catalog/contest-figures.ts
+msgid "Mandatele pentru Parlamentul European se repartizează la nivel național."
+msgstr "Mandatele pentru Parlamentul European se repartizează la nivel național."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
+msgstr "Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
+msgstr "Formularul însumează mai multe liste, inclusiv rubrica pentru listele suplimentare. Totalul nu stabilește singur electoratul dinaintea votării."
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot."
+msgstr "Pentru edițiile afișate nu sunt disponibile procente naționale comparabile de prezență la vot."
+
+#: src/features/elections/catalog/elections-catalog-text.ts
+msgid "Mandate ale minorităților alocate la nivel național"
+msgstr "Mandate ale minorităților alocate la nivel național"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate naționale pe funcție"
+msgstr "Rezultate naționale pe funcție"
+
+#: src/development/prototypes/elections/pagini/principal.tsx
+msgid "Rezultate naționale complete"
+msgstr "Rezultate naționale complete"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile pentru această selecție nu sunt disponibile în date."
+msgstr "Totalurile pentru această selecție nu sunt disponibile în date."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Totalurile nu s-au încărcat."
+msgstr "Totalurile nu s-au încărcat."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Rezultate pe funcție și zonă"
+msgstr "Rezultate pe funcție și zonă"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Aria totalurilor"
+msgstr "Aria totalurilor"
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Lista județelor nu s-a încărcat."
+msgstr "Lista județelor nu s-a încărcat."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+msgstr "Pentru această funcție sunt disponibile aici doar totalurile naționale."
+
+#: src/features/elections/catalog/national-office-results.tsx
+msgid "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
+msgstr "În București, aceste rezultate privesc sectoarele. Primarul general și Consiliul General au scrutine separate."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
+msgstr "Participanții includ și alegători care au votat pe alte liste decât lista permanentă a zonei."
+
+#: src/features/elections/catalog/election-contest-page.tsx
+msgid "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
+msgstr "În această zonă, o secție obișnuită figurează în arhivă cu zero alegători înscriși, zero voturi și zero buletine primite."
+
+#: src/features/elections/analytics/lib/mandate-notes.ts
+msgid "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
+msgstr "Centralizarea mandatelor de primar din 9 iunie include scrutinul anulat din Costinești."
+
+#: src/features/elections/analytics/lib/mandate-notes.ts
+msgid "Cifrele cu probleme cunoscute sunt marcate acolo unde apar."
+msgstr "Cifrele cu probleme cunoscute sunt marcate acolo unde apar."
+
+#: src/development/prototypes/elections/pagini/harta.tsx:152
+msgid "Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe."
+msgstr "Competitorul cu cele mai multe mandate de primar la scrutinul din 9 iunie 2024, pe județe."
+
+#: src/development/prototypes/elections/pagini/harta.tsx:153
+msgid "În București sunt numărate mandatele primarilor de sector."
+msgstr "În București sunt numărate mandatele primarilor de sector."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:177
+msgid "include scrutinul anulat din Costinești"
+msgstr "include scrutinul anulat din Costinești"
+
+#: src/development/prototypes/elections/pagini/principal.tsx:177
+msgid "Mandate de primar, 9 iunie 2024"
+msgstr "Mandate de primar, 9 iunie 2024"
+
+#: src/development/prototypes/elections/pagini/principal.tsx:286
+msgid "Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat."
+msgstr "Mandatele pe partide la scrutinul din 9 iunie 2024. Consiliile județene au două repartizări, arătate alăturat."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:251
+msgid "Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%."
+msgstr "Voturile la Camera Deputaților și la Senat. Linia subțire marchează 5%."
+
+#. placeholder {0}: chamberBefore.year
+#: src/development/prototypes/elections/pagini/principal.tsx:252
+msgid "Semnul scurt indică ponderea din {0}."
+msgstr "Semnul scurt indică ponderea din {0}."
+
+#: src/development/prototypes/elections/pagini/principal.tsx:82
+msgid "prezență · {place}"
+msgstr "prezență · {place}"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:56
+msgid "Diferențele dintre primii doi, toate localitățile, 2024."
+msgstr "Diferențele dintre primii doi, toate localitățile, 2024."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:57
+msgid "Cele mai strânse curse, pe partide; un independent apare ca „independent\"."
+msgstr "Cele mai strânse curse, pe partide; un independent apare ca „independent\"."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:58
+msgid "Câți candidați a avut fiecare cursă."
+msgstr "Câți candidați a avut fiecare cursă."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:59
+msgid "Ponderea partidelor după felul localității."
+msgstr "Ponderea partidelor după felul localității."
+
+#: src/features/elections/analytics/components/curse-view.tsx
+msgid "{withoutRace} fără clasament disponibil"
+msgstr "{withoutRace} fără clasament disponibil"
+
+msgid "Camera și Senatul, 2020 → 2024."
+msgstr "Camera și Senatul, 2020 → 2024."
+
+msgid "Fișa fiecărui partid: voturi și mandate în 2024, schimbarea față de 2020."
+msgstr "Fișa fiecărui partid: voturi și mandate în 2024, schimbarea față de 2020."
+
+msgid "Câștigurile și pierderile fiecărui partid, 2020 → 2024."
+msgstr "Câștigurile și pierderile fiecărui partid, 2020 → 2024."
+
+msgid "Ponderile partidelor la fiecare alegere: parlamentare, europarlamentare, locale."
+msgstr "Ponderile partidelor la fiecare alegere: parlamentare, europarlamentare, locale."
+
+msgid "Consilii locale 2024 · voturi: {votes}."
+msgstr "Consilii locale 2024 · voturi: {votes}."
+
+msgid "Consilii locale 2024 · mandate: {seats}."
+msgstr "Consilii locale 2024 · mandate: {seats}."
+
+msgid "Raportul național omite trei mandate de consilier local. Cifrele naționale includ aceste mandate pe baza procesului-verbal al Sectorului 3."
+msgstr "Raportul național omite trei mandate de consilier local. Cifrele naționale includ aceste mandate pe baza procesului-verbal al Sectorului 3."
+
+msgid "ponderea voturilor"
+msgstr "ponderea voturilor"

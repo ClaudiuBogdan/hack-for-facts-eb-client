@@ -12,7 +12,18 @@ vi.mock('../api/elections-catalog-api', () => ({
   fetchElectionResult: vi.fn(),
 }))
 
-const { electionContestsQueryOptions } = await import('../hooks/use-elections-catalog')
+const { electionContestsQueryOptions, electionResultQueryOptions } = await import('../hooks/use-elections-catalog')
+
+it('separates office totals by publication, place, office and contest identity', () => {
+  const target = { occurrenceKey: 'day', office: 'chamber', contestKey: null, jurisdiction: { placeKey: 'national' }, activatedAt: 'first' }
+  const key = hashKey(electionResultQueryOptions(target).queryKey)
+  for (const other of [
+    { ...target, activatedAt: 'later' },
+    { ...target, office: 'senate' },
+    { ...target, jurisdiction: { placeKey: 'county:AB' } },
+    { ...target, contestKey: 'minority-allocation' },
+  ]) expect(hashKey(electionResultQueryOptions(other).queryKey)).not.toBe(key)
+})
 
 describe('the events key', () => {
   it('carries the page and the page size, one entry however the address spells the first page', () => {

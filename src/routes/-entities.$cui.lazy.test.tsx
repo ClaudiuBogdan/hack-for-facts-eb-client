@@ -65,6 +65,9 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ invalidate: invalidateMock }),
 }))
 
+// The page's WebMCP tools have their own tests (entity-webmcp-tools, use-webmcp-tools): here they render nothing.
+vi.mock('@/features/entities/agent/entity-page-agent-tools', () => ({ EntityPageAgentTools: () => null }))
+
 vi.mock('@/features/campaigns/buget/components/CampaignAccessShareCard', () => ({
   CampaignAccessShareCard: ({
     entityCui,

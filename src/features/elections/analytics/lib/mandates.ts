@@ -12,7 +12,7 @@ import { foldLines, type LineCount } from './lines'
 export const LOCAL_2024 = 'ro:local:2024:2024-06-09'
 
 /** A county council's two allocation phases, side by side: never summed. */
-export type PhasePair = { readonly first: readonly LineCount[] | null; readonly second: readonly LineCount[] | null }
+export type PhasePair = { readonly final?: readonly LineCount[]; readonly first: readonly LineCount[] | null; readonly second: readonly LineCount[] | null }
 
 export type CountyMandates = { readonly code: string; readonly mayors: readonly LineCount[] | null; readonly councillors: readonly LineCount[] | null }
 
@@ -26,6 +26,8 @@ export type LocalMandates = {
   /** Counties the national figures leave out (`MISSING_SCOPE:county:XX`). */
   readonly missing: readonly string[]
   /** Whether any national mandate line has a SUSPECT member. */
+  readonly includesAnnulledMayorContest?: boolean
+  readonly nationalCouncilReportOmission?: boolean
   readonly suspect: boolean
 }
 
@@ -50,6 +52,10 @@ const phasesOf = (tallies: readonly ElectionResultTally[] | undefined): PhasePai
   second: tallies ? foldLines(tallies, 'mandates', 'man_2') : null,
 })
 
+export function hasFinalMandateIssue(tallies: readonly { measure: string; allocationPhase: string; issues: readonly string[] }[] | undefined, issue: string): boolean {
+  return tallies?.some((row) => row.measure === 'mandates' && row.allocationPhase === 'final' && row.issues.includes(issue)) ?? false
+}
+
 export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
   const councillorsBy = new Map(raw.councilCounties.items.flatMap((item) => (item.place.countyCode ? [[item.place.countyCode, item.tallies] as const] : [])))
   const counties = raw.mayorCounties.items.flatMap((item) => {
@@ -62,6 +68,8 @@ export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
     mayors,
     councillors,
     countyCouncil: phasesOf(raw.county?.tallies),
+    ...(hasFinalMandateIssue(raw.mayor?.tallies, 'CONTAINS_ANNULLED_CONTEST') ? { includesAnnulledMayorContest: true } : {}),
+    ...(hasFinalMandateIssue(raw.council?.tallies, 'NATIONAL_REPORT_OMITS_COMPETITOR') ? { nationalCouncilReportOmission: true } : {}),
     counties,
     missing: missingCounties([raw.mayor?.tallies ?? [], raw.council?.tallies ?? []]),
     suspect: [...(mayors ?? []), ...(councillors ?? [])].some((row) => row.suspect),
@@ -69,5 +77,7 @@ export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
 }
 
 export function countyCouncilOf(raw: CountyCouncilResponse): PhasePair {
-  return phasesOf(raw.electionResult?.tallies)
+  const tallies = raw.electionResult?.tallies
+  const final = mandatesOf(tallies)
+  return { ...phasesOf(tallies), ...(final ? {final} : {}) }
 }

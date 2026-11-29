@@ -21,6 +21,7 @@ import {
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
+import { EntityFinancialTrendsTable } from '@/components/entities/EntityFinancialTrendsTable'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -965,11 +966,19 @@ function toChallengeEntityReportType(
   return toExecutionReportType(reportType ?? undefined)
 }
 
-function MapPreviewSectionFallback() {
+/**
+ * The map's frame while its code and data load. With the map's own description
+ * as its words, a reader without JavaScript (or an agent) learns what the map
+ * shows instead of a "loading" note that never ends (QA SEO-014).
+ */
+function MapPreviewSectionFallback({ description }: { readonly description?: string }) {
+  const text = description?.replace(/\*\*/g, '').trim()
   return (
     <Card className="overflow-hidden rounded-[28px] border-border/50">
-      <CardContent className="flex h-[420px] items-center justify-center p-6 sm:h-[460px]">
-        <LoadingSpinner text={t`Loading map...`} />
+      <CardContent className="flex h-[420px] flex-col items-center justify-center gap-1 p-6 sm:h-[460px]">
+        {/* The spinner is the status; the description is plain text a screen reader reads once, not a live region. */}
+        <LoadingSpinner />
+        {text ? <p className="max-w-md text-center text-sm text-muted-foreground">{text}</p> : <span className="sr-only">{t`Loading map...`}</span>}
       </CardContent>
     </Card>
   )
@@ -2982,6 +2991,13 @@ export function ChallengeEntityAnalysisPage({
               showControls={false}
               showChartEditorLink={false}
             />
+            {/* The chart's figures as a table, in the server's HTML (SEO pilot, SEO-013). */}
+            <EntityFinancialTrendsTable
+              incomeTrend={overviewBudget?.incomeTrend ?? null}
+              expenseTrend={overviewBudget?.expenseTrend ?? null}
+              balanceTrend={overviewBudget?.balanceTrend ?? null}
+              normalizationOptions={overviewNormalization}
+            />
 
             <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
               {canChangeReportType ? (
@@ -3012,7 +3028,7 @@ export function ChallengeEntityAnalysisPage({
             {supportsEntityMapPreview ? (
               <div className="space-y-3">
                 {isPublicMapPreviewReady ? (
-                  <Suspense fallback={<MapPreviewSectionFallback />}>
+                  <Suspense fallback={<MapPreviewSectionFallback description={locale === 'ro' ? selectedMapPreviewCopy.mapDescription : undefined} />}>
                     <DeferredMapAnalyticsPublicPreviewCard
                       mapKey={selectedMapPreviewDefinition.key}
                       mapDescription={selectedMapPreviewCopy.mapDescription}
@@ -3032,7 +3048,7 @@ export function ChallengeEntityAnalysisPage({
                     />
                   </Suspense>
                 ) : (
-                  <MapPreviewSectionFallback />
+                  <MapPreviewSectionFallback description={locale === 'ro' ? selectedMapPreviewCopy.mapDescription : undefined} />
                 )}
 
                 <div
@@ -3311,6 +3327,7 @@ export function ChallengeEntityAnalysisPage({
 
             <ChallengeEntitySubordinatesSection
               locale={locale}
+              subject={isUatEntity ? 'city-hall' : 'entity'}
               items={
                 showParentMainCreditorSection
                   ? parentMainCreditorCards

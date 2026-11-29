@@ -81,7 +81,7 @@ export const turnout = (measure: ElectionTurnoutFigure['measure'], value: string
 export const result = (extra: Partial<ElectionResult> = {}): ElectionResult => ({
   tallies: [votes('PARTIDUL NAȚIONAL LIBERAL', '1124', '61.62'), votes('PARTIDUL SOCIAL DEMOCRAT', '584', '32.02')],
   turnout: [turnout('registered', '3624'), turnout('voted', '1912'), turnout('valid', '1824'), turnout('invalid', '88')],
-  participation: { percent: '52.76' },
+  participation: { percent: '52.76', numerator: '1912', denominator: '3624', basis: 'registered_same_scope' },
   race: { tied: false, marginVotes: '540', marginPoints: '29.61', issues: [] },
   coverage: [{ measure: 'mandates', allocationPhase: 'final', placeSpecific: false, state: 'absent', issues: ['NO_ALLOCATION_EVIDENCE'] }],
   ...extra,
