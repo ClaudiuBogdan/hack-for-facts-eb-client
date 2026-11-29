@@ -172,9 +172,12 @@ export const Route = createFileRoute('/primarie/$cui/')({
     const loaderModules = loadLoaderModules()
     loaderModules.catch(() => undefined)
     const requestSiteUrl = await readEntityPageRequestOrigin()
+    // The validated search, not `location.search` (the address as parsed): a key the schema dropped
+    // (`?year=1990`) must not reach the reads.
+    const validated = ChallengeEntityAnalysisRouteSearchSchema.safeParse(location.search)
     const primarieRoute = resolvePrimarieEntityRouteAdapter({
       cui: params.cui,
-      search: location.search as ChallengeEntityAnalysisRouteSearch | undefined,
+      search: validated.success ? validated.data : undefined,
     })
     const { normalizedSearch, initialSettings, executionContext, exactQueryInputs } =
       primarieRoute

@@ -590,6 +590,24 @@ describe('primarie index route', () => {
     expect(readClientInflationAdjustedPreferenceMock).not.toHaveBeenCalled()
   })
 
+  it('reads the validated search: a year the schema drops never reaches the reads', async () => {
+    const route = await importRoute()
+    const loaderResult = await route.loader({
+      context: {
+        queryClient: {
+          ensureQueryData: vi.fn().mockResolvedValue(undefined),
+          prefetchQuery: vi.fn().mockResolvedValue(undefined),
+          getQueryData: vi.fn().mockReturnValue({ cui: '12345678', entity_type: 'admin_municipality' }),
+        },
+      },
+      params: { cui: '12345678' },
+      location: { search: { year: 1990, currency: 'USD' } },
+    })
+
+    expect(loaderResult.entityPageBootstrap.executionContext.year).not.toBe(1990)
+    expect(loaderResult.initialSettings).toEqual({ currency: 'USD', inflationAdjusted: false })
+  })
+
   it('starts non-blocking subordinate, map-series, and GeoJSON prefetches only on the client', async () => {
     ;(globalThis as { window?: { location: { origin: string } } }).window = {
       location: {
