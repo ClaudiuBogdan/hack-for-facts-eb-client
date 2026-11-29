@@ -7,7 +7,7 @@ How to use the site:
 - Pages are in Romanian. Add `?lang=en` for the English version of a page.
 - A page's state (year, period, unit, filters, view) lives in its URL query, so a link reproduces exactly what it shows. A URL with view parameters is a variant of the page and is not indexed; the bare URL is.
 - Entity pages answer in markdown: send `Accept: text/markdown`, or add `.md` to the path (`/entities/4267117.md`, `/entities/4267117.md?year=2023&lang=en`). The markdown has the page's figures as tables, its sources and its links. Other pages answer in HTML.
-- Some figures are partial or provisional. The current year covers only the months reported so far, and pages mark it.
+- Some figures are partial or provisional. A year whose twelve months are not all loaded yet covers only the months reported so far, and pages mark it partial.
 - Usage policy: search yes, AI answers yes, training no (`Content-Signal` in robots.txt and in every response).
 
 ## Public budgets

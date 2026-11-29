@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReportConnection } from '@/lib/api/entities'
 import type { PeriodDate, ReportPeriodInput } from '@/schemas/reporting'
 import { ChallengeEntityReportsSection } from './challenge-entity-reports-section'
@@ -172,9 +172,9 @@ describe('ChallengeEntityReportsSection', () => {
     const reportRows = screen.getAllByRole('listitem')
 
     expect(reportRows).toHaveLength(5)
-    expect(reportRows[0]).toHaveTextContent('octombrie 2025')
-    expect(reportRows[1]).toHaveTextContent('septembrie 2025')
-    expect(reportRows[2]).toHaveTextContent('iulie 2025')
+    expect(reportRows[0]).toHaveTextContent('Octombrie 2025')
+    expect(reportRows[1]).toHaveTextContent('Septembrie 2025')
+    expect(reportRows[2]).toHaveTextContent('Iulie 2025')
     expect(screen.queryByText('Aprilie 2025')).not.toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Arată încă 1 raport' }),
@@ -374,19 +374,96 @@ describe('ChallengeEntityReportsSection', () => {
     expect(screen.getByRole('button', { name: 'Arată încă 1 raport' })).toBeInTheDocument()
     expect(
       screen.getByRole('link', {
-        name: 'Descarcă PDF publicat la 31 octombrie 2025',
+        name: 'Descarcă PDF pentru octombrie 2025',
       }),
     ).toHaveAttribute('href', 'https://example.com/report-1.pdf')
     expect(
       screen.getByRole('link', {
-        name: 'Descarcă XLSX publicat la 31 octombrie 2025',
+        name: 'Descarcă XLSX pentru octombrie 2025',
       }),
     ).toHaveAttribute('href', 'https://example.com/report-1.xlsx')
     expect(
       screen.getByRole('link', {
-        name: 'Descarcă XML publicat la 31 octombrie 2025',
+        name: 'Descarcă XML pentru octombrie 2025',
       }),
     ).toHaveAttribute('href', 'https://example.com/report-1.xml')
+  })
+
+  describe('east of UTC (Codex review)', () => {
+    const originalTimezone = process.env.TZ
+    beforeAll(() => {
+      process.env.TZ = 'Europe/Bucharest'
+    })
+    afterAll(() => {
+      process.env.TZ = originalTimezone
+    })
+
+    it('names a report by the same month in its heading and its links, read in UTC', () => {
+      useReportsConnectionMock.mockReturnValue({
+        data: {
+          nodes: [
+            {
+              report_id: 'late',
+              reporting_year: 2025,
+              report_type: 'PRINCIPAL_AGGREGATED',
+              // 31 October 23:30 UTC is already 1 November in Bucharest.
+              report_date: String(Date.UTC(2025, 9, 31, 23, 30)),
+              download_links: ['https://example.com/late.pdf'],
+              main_creditor: { cui: '4305857', name: 'Municipiul Cluj-Napoca' },
+              budgetSector: { sector_id: '2', sector_description: 'Buget local' },
+            },
+          ],
+          pageInfo: { totalCount: 1, hasNextPage: false, hasPreviousPage: false },
+        },
+        isLoading: false,
+        isError: false,
+        isPlaceholderData: false,
+        isFetching: false,
+        refetch: vi.fn(),
+      })
+      renderReportsSection()
+
+      expect(screen.getByText('Octombrie 2025')).toBeInTheDocument()
+      expect(screen.queryByText('Noiembrie 2025')).toBeNull()
+      expect(screen.getByRole('link', { name: 'Descarcă PDF pentru octombrie 2025' })).toBeInTheDocument()
+    })
+  })
+
+  it('names a report without a date by its reporting year, never by 1970 (Codex review)', () => {
+    useReportsConnectionMock.mockReturnValue({
+      data: {
+        nodes: [
+          {
+            report_id: 'undated',
+            reporting_year: 2024,
+            report_type: 'PRINCIPAL_AGGREGATED',
+            report_date: '',
+            download_links: ['https://example.com/undated.pdf'],
+            main_creditor: { cui: '4305857', name: 'Municipiul Cluj-Napoca' },
+            budgetSector: { sector_id: '2', sector_description: 'Buget local' },
+          },
+        ],
+        pageInfo: { totalCount: 1, hasNextPage: false, hasPreviousPage: false },
+      },
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    })
+    renderReportsSection()
+
+    expect(screen.getByText('2024')).toBeInTheDocument()
+    expect(screen.queryByText(/1970/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Descarcă PDF pentru 2024' })).toBeInTheDocument()
+  })
+
+  it('shows the reporting month only, never a publication date', () => {
+    renderReportsSection()
+
+    // A report's date is the last day of the month it covers, not the day it was published.
+    expect(screen.queryByText(/Publicat/)).toBeNull()
+    expect(screen.getByText('Octombrie 2025')).toBeInTheDocument()
   })
 
   it('uses report publication date ranges for quarterly filters and shows the selected period label', () => {

@@ -28,6 +28,7 @@ type EntityPageSeoEntity = Pick<
   | 'totalIncome'
   | 'totalExpenses'
   | 'budgetBalance'
+  | 'latestCompleteYear'
 >
 
 export type EntityPageLoaderPayload = {
@@ -166,6 +167,7 @@ export function buildEntityPageSeoSnapshot(params: {
     totalIncome: params.entity.totalIncome,
     totalExpenses: params.entity.totalExpenses,
     budgetBalance: params.entity.budgetBalance,
+    latestCompleteYear: params.entity.latestCompleteYear,
   }
 }
 

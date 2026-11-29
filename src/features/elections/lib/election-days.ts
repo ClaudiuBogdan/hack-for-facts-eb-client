@@ -20,15 +20,18 @@ export function nationalOffices(event: ElectionEvent, day: ElectionOccurrence | 
   if (!day) return []
   const offices = event.family === 'parliamentary' ? ['chamber', 'senate']
     : event.family === 'local' ? ['mayor', 'local_council', 'county_council', 'county_council_president'] : []
-  return offices.filter(office => day.offices.some(entry => entry.office === office && (entry.hasNationalTotals ?? day.kind === 'general')))
+  return offices.filter(office => day.offices.some(entry => entry.office === office && (entry.firstCountyTotal || (entry.hasNationalTotals ?? day.kind === 'general'))))
 }
 
-export const hasCountyOfficeTotals = (office: string) => office === 'mayor' || office === 'local_council'
+export const hasCountyOfficeTotals = (office: string, day?: ElectionOccurrence) =>
+  !!day?.offices.find(item => item.office === office)?.firstCountyTotal || office === 'mayor' || office === 'local_council'
 
 export function officeTotalTarget(event: ElectionEvent, day: ElectionOccurrence | null, search: ElectionContestsSearch) {
   const office = search.total
   if (!day || !office || !nationalOffices(event, day).includes(office)) return null
-  if (search.zona && !hasCountyOfficeTotals(office)) return null
-  const placeKey = search.zona ? 'county:' + search.zona : 'national'
+  if (search.zona && !hasCountyOfficeTotals(office, day)) return null
+  const entry = day.offices.find(item => item.office === office)
+  const first = entry?.hasNationalTotals === false ? entry.firstCountyTotal : null
+  const placeKey = search.zona ? 'county:' + search.zona : (first ?? 'national')
   return { occurrenceKey: day.occurrenceKey, office, contestKey: null, jurisdiction: { placeKey }, activatedAt: event.publication.activatedAt }
 }

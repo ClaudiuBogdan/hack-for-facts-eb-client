@@ -74,7 +74,7 @@ const countSchema = z.string().regex(/^\d+$/u)
 const isoDateSchema = z.string().regex(ISO_DATE)
 const issuesSchema = z.array(z.string())
 
-const officeCountSchema = z.object({ office: z.string(), contests: z.number().int().nonnegative(), hasNationalTotals: z.boolean().nullish() })
+const officeCountSchema = z.object({ office: z.string(), contests: z.number().int().nonnegative(), hasNationalTotals: z.boolean().nullish(), firstCountyTotal: z.string().regex(/^county:[A-Z]{1,2}$/).nullish() })
 
 /** One ballot day of an event: the date is its identity, the round and kind are attributes. */
 const occurrenceSchema = z.object({

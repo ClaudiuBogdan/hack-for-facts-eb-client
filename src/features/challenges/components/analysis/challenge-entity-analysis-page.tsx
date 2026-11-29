@@ -2957,7 +2957,7 @@ export function ChallengeEntityAnalysisPage({
               trends={summaryTrends}
               trendLabel={summaryTrendLabel}
               // The shown overview's period, not the requested one: a retained overview can be another year (QA SEO-036).
-              partial={isPartialYear(String(overviewYear), overviewPeriod.type)}
+              partial={isPartialYear(String(overviewYear), overviewPeriod.type, undefined, overviewBudget?.latestCompleteYear)}
               density="compact-desktop"
               isRefreshing={Boolean(retainedOverview) && !entityDetailsQuery.isError}
             />
@@ -2990,6 +2990,7 @@ export function ChallengeEntityAnalysisPage({
               onCancelPrefetchPeriod={canPrefetchPeriod ? cancelPeriodPrefetch : undefined}
               showControls={false}
               showChartEditorLink={false}
+              latestCompleteYear={overviewBudget?.latestCompleteYear}
             />
             {/* The chart's figures as a table, in the server's HTML (SEO pilot, SEO-013). */}
             <EntityFinancialTrendsTable
@@ -2997,6 +2998,7 @@ export function ChallengeEntityAnalysisPage({
               expenseTrend={overviewBudget?.expenseTrend ?? null}
               balanceTrend={overviewBudget?.balanceTrend ?? null}
               normalizationOptions={overviewNormalization}
+              latestCompleteYear={overviewBudget?.latestCompleteYear}
             />
 
             <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
@@ -3420,6 +3422,9 @@ export function ChallengeEntityAnalysisPage({
         onViewChange={handleViewChange}
         showInflationBadge={appliedInflationAdjusted}
         languageQuery={languageQuery}
+        // The newest report of the kind the view's reports list shows: commitments on that view, execution elsewhere.
+        reportType={activeView === 'commitments' ? (toCommitmentReportType(selectedReportType) ?? selectedReportType) : selectedReportType}
+        mainCreditorCui={inferredMainCreditorCui}
       />
 
       {normalizationCaveats !== null ? (

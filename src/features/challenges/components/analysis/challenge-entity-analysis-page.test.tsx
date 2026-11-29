@@ -383,7 +383,7 @@ vi.mock('@/components/entities/views/ins-stats-view', () => ({
 
 vi.mock('./challenge-entity-analysis-header', () => ({
   ChallengeEntityAnalysisHeader: (props: any) => (
-    <div data-testid="analysis-header">
+    <div data-testid="analysis-header" data-report-type={props.reportType ?? ''} data-main-creditor={props.mainCreditorCui ?? ''}>
       <div>{props.entity?.name}</div>
       <div>{props.reportControlsLabel}</div>
       <div>{props.activeView}</div>
@@ -1328,6 +1328,20 @@ describe('ChallengeEntityAnalysisPage', () => {
         '12345678:false:false:2024:YEAR:Q1:01',
       )
     })
+  })
+
+  it('gives the header the report type and main creditor of the reports the page lists (latest-report line)', () => {
+    render(<ChallengeEntityAnalysisPage entityCui="12345678" state={DEFAULT_PAGE_STATE} onStateChange={vi.fn()} />)
+
+    const header = screen.getByTestId('analysis-header')
+    expect(header).toHaveAttribute('data-report-type', 'PRINCIPAL_AGGREGATED')
+    expect(header).toHaveAttribute('data-main-creditor', '')
+  })
+
+  it('gives the header the commitment report type on the commitments view, as its reports list uses', () => {
+    render(<ChallengeEntityAnalysisPage entityCui="12345678" state={{ ...DEFAULT_PAGE_STATE, activeView: 'commitments' }} onStateChange={vi.fn()} />)
+
+    expect(screen.getByTestId('analysis-header')).toHaveAttribute('data-report-type', 'COMMITMENT_PRINCIPAL_AGGREGATED')
   })
 
   it('prefetches reports before the viewport and delays deferred sections until the render threshold', async () => {
@@ -2832,6 +2846,16 @@ describe('ChallengeEntityAnalysisPage', () => {
 
     renderAnalysisPage({ state: { selectedYear: new Date().getUTCFullYear() - 1 } })
     expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'false')
+  })
+
+  it('takes the partial year from the data shown, not the calendar', () => {
+    // Last year's December not loaded yet (as in January): the data's newest complete year is the one before, so last
+    // year is still partial, which the calendar alone would call whole.
+    const year = new Date().getUTCFullYear()
+    useEntityDetailsMock.mockReturnValue({ data: { ...entityDetails, latestCompleteYear: year - 2 }, isLoading: false, isError: false, error: null, refetch: vi.fn() })
+
+    renderAnalysisPage({ state: { selectedYear: year - 1 } })
+    expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-partial', 'true')
   })
 
   it('keeps a whole year whole while the year not yet over loads (QA SEO-036)', () => {

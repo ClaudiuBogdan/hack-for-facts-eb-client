@@ -100,7 +100,8 @@ buildRouteHead({
   - data text through `mdText`, link targets through `mdUrl` (http(s) only, percent-encoded);
   - every address built from the entity's id and a re-encoded query, never the raw request;
   - units named (per capita, constant prices, growth %);
-  - the current year marked with the shared `isPartialYear` (`src/components/entities/partial-year.ts`).
+  - partial years marked with the shared `isPartialYear` (`src/components/entities/partial-year.ts`), from the
+    data's newest complete year when the details carry it.
 
 ### WebMCP
 
@@ -187,8 +188,13 @@ curl -s "$B/ai/entities-parameters.json" | head -5
 
 ## Known limits
 
-- **Partial years:** the current year is marked "(parțial)" without a month. The API exposes no
-  "last reported month"; root has logged it as a server ask.
+- **Partial years:** a year later than the data's newest complete year is marked "(parțial)", without a
+  month.
+  - The year is `Entity.budget.latestCompleteYear`: the newest year with twelve months loaded. It is
+    the dataset's, the same for every entity, not the entity's own, so an entity that stopped reporting
+    mid-year is not caught.
+  - Without the year (no budget profile, an older API), the calendar decides: its current year and later.
+  - The API exposes no "last reported month"; root has logged it as a server ask.
 - **Server-rendered sections:** expenses and subordinates stay browser-rendered in the HTML.
   They reach agents through the markdown (D2).
 - **Accessibility carve-outs:** muted-text contrast (SEO-027) and nested accordion triggers

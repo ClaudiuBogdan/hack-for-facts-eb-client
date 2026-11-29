@@ -89,14 +89,14 @@ export function originalPortalUrl(act: LegalActDetail, issued: string | null): s
   const pages = new Set(
     [...act.documents, ...(act.canonical === null ? [] : [act.canonical])]
       .filter(publishedThatDay)
-      .map((doc) => webAddress(doc.sourceUrl))
+      .map((doc) => portalAddress(doc.sourceUrl))
       .filter((url): url is string => url !== null),
   )
   if (pages.size > 1) return null
   const [own] = pages
   if (own !== undefined) return own
   if (act.dataSource === 'legal_v2' || act.canonical === null || !publishedThatDay(act.canonical)) return null
-  return webAddress(act.officialTextUrl)
+  return portalAddress(act.officialTextUrl)
 }
 
 /**
@@ -114,6 +114,16 @@ export function webAddress(url: string | null): string | null {
   } catch {
     return null
   }
+}
+
+/**
+ * A served address kept only when it is the official Portal's (legislatie.just.ro): the place a warning sends the
+ * reader to verify, never one of our own pages or another site (Codex, the warnings' round 1).
+ */
+export function portalAddress(url: string | null): string | null {
+  const whole = webAddress(url)
+  if (whole === null) return null
+  return new URL(whole).hostname.toLowerCase() === 'legislatie.just.ro' ? whole : null
 }
 
 /** Empty and whitespace-only are absence, not content. */

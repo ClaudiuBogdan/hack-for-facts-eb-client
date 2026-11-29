@@ -1,15 +1,20 @@
 import { useLingui } from '@lingui/react'
+import { plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { ArrowUpRight } from 'lucide-react'
 import type { LegalActDetail } from '@/schemas/legal'
+import { cn } from '@/lib/utils'
+import { portalAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import {
   isSelectableVersion,
-  latestUnavailableVersion,
+  namedNewestUnavailable,
   listedVersionDate,
   shownVersionDate,
   versionKindLabel,
   type ShownVersion,
 } from '../lib/legal-versions'
+import { ACT_LINK } from './reader/act-page-grid'
 
 /** A notice about the text shown: a rule in the caution colour, the sentence in full weight, no box. */
 const NOTICE = 'border-l-2 border-status-partial-fg py-0.5 pl-4'
@@ -33,7 +38,10 @@ type Props = {
  *
  *  - the latest form has no text yet, so the page shows the latest form that
  *    has one — which is NOT the current version, said in plain words, with
- *    the latest form's kind and date when the list names it;
+ *    the latest form's kind and date when the list names it, how many newer
+ *    versions have no text here (`newerNotAvailable`), and the newest one's
+ *    Portal page, else the shown one's (contract B, legislation-prod and root,
+ *    29 November 2026; owner: public with warnings, each with the Portal);
  *  - same-day versions were ordered by the fixed tie rule rather than by a
  *    reviewer (`defaultOrderReviewed: false`) — a quiet note.
  */
@@ -45,7 +53,8 @@ export function ActDefaultNotices({
 }: Props) {
   const { i18n } = useLingui()
   const date = (value: string | null) => (value === null ? null : formatLegalDate(value, i18n.locale))
-  const latest = latestUnavailableVersion(act)
+  // The newest form without text, only when certain: on a same-day tie it is neither named nor linked.
+  const latest = namedNewestUnavailable(act)
   const latestKind = latest !== null ? versionKindLabel(latest.versionKind) : null
   // A consolidation is dated by the Portal's own note's date, never by the
   // list's ordering date (LEG-X3AV); without one the sentence names no date.
@@ -56,6 +65,12 @@ export function ActDefaultNotices({
   const shownDateValue = shown === null ? null : shownVersionDate(act, shown)
   const shownDate = date(shownDateValue)
   const readableCount = act.documents.filter(isSelectableVersion).length
+  const newer = act.newerNotAvailable ?? 0
+  // The place to read what we cannot show: the newest form's own Portal page when that form is certain, else the
+  // shown form's; only ever the Portal (Codex, the warnings' rounds 1 and 2).
+  const newest = portalAddress(latest?.sourceUrl ?? null)
+  const portal = newest ?? portalAddress(shown?.sourceUrl ?? null)
+  const portalIsNewest = newest !== null
 
   return (
     <>
@@ -80,7 +95,27 @@ export function ActDefaultNotices({
                 Afișăm cea mai recentă versiune cu text, care nu este versiunea curentă.
               </Trans>
             )}
+            {newer > 0 ? (
+              <>
+                {' '}
+                {/* „of the same date or newer", as the versions list counts them: the server counts same-day ties too. */}
+                {plural(newer, {
+                  one: 'O versiune de la aceeași dată sau mai nouă nu are încă text aici.',
+                  few: '# versiuni de la aceeași dată sau mai noi nu au încă text aici.',
+                  other: '# de versiuni de la aceeași dată sau mai noi nu au încă text aici.',
+                })}
+              </>
+            ) : null}
           </p>
+          {portal !== null && (
+            <p className="mt-1 text-sm leading-6">
+              {/* Inline, so the arrow stays with the last word when the link wraps. */}
+              <a href={portal} target="_blank" rel="noopener noreferrer" className={cn(ACT_LINK, 'text-sm')}>
+                {portalIsNewest ? <Trans>Versiunea cea mai nouă pe Portalul Legislativ</Trans> : <Trans>Pe Portalul Legislativ</Trans>}
+                <ArrowUpRight className="ml-1 inline size-3.5 align-[-2px]" aria-hidden />
+              </a>
+            </p>
+          )}
         </div>
       )}
       {onlyReadableDefault && (

@@ -96,8 +96,9 @@ function entityUrl({ siteUrl, cui, search, locale, markdown = false }: { siteUrl
 export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly WebMcpTool[] {
   const { cui, locale, siteUrl } = context
   const now = context.now ?? new Date()
-  // The chart's own rule (`partial-year.ts`), for year rows.
-  const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now)
+  // The chart's own rule (`partial-year.ts`), for year rows: the newest complete year of the details read, else the calendar.
+  const isPartialYear = (label: string, details: EntityDetailsData | null | undefined) =>
+    isPartialYearOf(label, 'YEAR', now, details?.latestCompleteYear)
 
   const showsBudget = isEntityBudgetView(typeof context.search.view === 'string' ? context.search.view : undefined)
 
@@ -148,7 +149,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       view,
       figures,
       status: showsBudget && !details ? 'loading' : 'ready',
-      partialYear: view ? view.period === 'YEAR' && isPartialYear(String(view.year)) : false,
+      partialYear: view ? view.period === 'YEAR' && isPartialYear(String(view.year), details) : false,
       sources: ['Budget execution reports of public entities, published by the Ministry of Finance', 'Population: INS'],
       url: entityUrl({ siteUrl, cui, search: context.search, locale }),
       markdownUrl: showsBudget ? entityUrl({ siteUrl, cui, search: context.search, locale, markdown: true }) : null,
@@ -172,7 +173,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
         revenue: revenue.get(period) ?? null,
         spending: spending.get(period) ?? null,
         balance: balance.get(period) ?? null,
-        partial: isPartialYear(period),
+        partial: isPartialYear(period, details),
       })),
     }
   }
@@ -195,7 +196,7 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
       name: 'get_entity_budget_evolution',
       title: 'Budget evolution',
       description:
-        "The entity's revenue, spending and balance for every period the page's evolution chart shows, in the chart's unit. The current calendar year is partial: its reports cover only the months published so far.",
+        "The entity's revenue, spending and balance for every period the page's evolution chart shows, in the chart's unit. A year whose twelve months are not all loaded yet is partial (`partial: true`): its reports cover only the months published so far.",
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true },
       execute: async (input: Record<string, unknown>) => {

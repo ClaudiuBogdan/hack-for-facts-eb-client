@@ -46,6 +46,7 @@ function createEntityDetails(): EntityDetailsData {
     totalIncome: 1234567,
     totalExpenses: 1200000,
     budgetBalance: 34567,
+    latestCompleteYear: 2025,
   }
 }
 
@@ -112,6 +113,7 @@ describe('entity-page-bootstrap', () => {
         totalIncome: 1234567,
         totalExpenses: 1200000,
         budgetBalance: 34567,
+        latestCompleteYear: 2025,
         filterContext: {
           year: 2024,
           period: 'MONTH',
@@ -150,6 +152,7 @@ describe('entity-page-bootstrap', () => {
       totalIncome: 1234567,
       totalExpenses: 1200000,
       budgetBalance: 34567,
+      latestCompleteYear: 2025,
     })
     expect(buildEntityPageSeoSnapshot({
       executionContext,
