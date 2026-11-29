@@ -214,7 +214,6 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
         year={year}
         read={read}
         national={nationalState}
-        roadsConsortium={categories.data?.roadsConsortium ?? null}
         sellers={pick.firme}
         onSellers={(value) => choose('firme', value)}
       />

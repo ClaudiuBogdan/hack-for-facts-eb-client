@@ -10,10 +10,11 @@
  * - the newest complete month's largest contract awards, or direct purchases.
  */
 import { daSupplierReads } from './procurement-da-release-status'
-import { newestKey } from '@/lib/disclosure-key'
+import { isOlderThanNewest, newestKey, StaleDisclosureError } from '@/lib/disclosure-key'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { readLargestDirect } from './procurement-direct-records'
 import { partyOf } from '../lib/home-party'
-import { caReservedSupplierBucket, daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
+import { daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
 import type { z } from 'zod'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
@@ -22,14 +23,17 @@ import {
 } from './graphql/procurement-queries'
 import {
   PROCUREMENT_HOME_CONTRACTS_QUERY,
+  PROCUREMENT_HOME_JOINT_QUERY,
   PROCUREMENT_HOME_NATIONAL_QUERY,
   procurementHomeCategoriesQuery,
   procurementHomeCategoriesResponseSchema,
   procurementHomeContractsResponseSchema,
+  procurementHomeJointResponseSchema,
   procurementHomeNationalResponseSchema,
   type homeBreakdownBlockSchema,
   type homeContractItemSchema,
   type homeSeriesBlockSchema,
+  type RawHomeJointTotals,
   type RawProcurementHomeNational,
 } from './graphql/procurement-home-queries'
 import {
@@ -168,38 +172,47 @@ export interface JointShare {
   readonly total: number
 }
 
-/** The verdicts that answer: `degraded` answers with a gap the API discloses; `abstained`, or none, does not. */
-const ANSWERED = new Set(['served', 'degraded'])
+/** The roads category of the reader's categories: its prefixes' joint share is said beside the national one. */
+const ROADS = READER_CATEGORIES.find((category) => category.key === 'drumuri')
 
-/**
- * A contract supplier breakdown's joint-award money and the money its buckets reconcile to (PROC-006). Two shapes:
- * - the money build (slice (b), server dev since 28 November 2026; its blocks' `dateBasis` starts `award_day`): joint wins
- *   are a group of their own, `joint`, returned beside the ranked firms whenever there is one; every bucket together is
- *   the awards' money, so a block with no joint group had no joint win;
- * - before it: joint wins sat beside the buckets as `valueWithheldAssociationSum`, which the buckets leave out.
- * Null, never a 0%, when the share can't be said: no block, an abstention (its buckets are empty, not a zero), a joint
- * group of unknown money, or an older block holding money with no consortium sum (D6 off). An older block holding no
- * money is a share of nothing.
- */
-export function jointShareOf(block: RawBreakdown | undefined): JointShare | null {
-  if (!block || !ANSWERED.has(block.meta?.answerability ?? '')) return null
-  const buckets = block.buckets ?? []
-  const sum = buckets.reduce((total, bucket) => total + (bucket.valueSum ?? 0), 0)
-  const joint = buckets.find((bucket) => caReservedSupplierBucket(bucket) === 'joint')
-  if (joint) return joint.valueSum === null ? null : { joint: joint.valueSum, total: sum }
-  const held = block.valueWithheldAssociationSum
-  if (held !== null && held !== undefined) return { joint: held, total: held + sum }
-  // The server's own test for the money build (`award_day (contract conclusion, money build)`).
-  if (block.meta?.dateBasis?.startsWith('award_day')) return { joint: 0, total: sum }
-  return sum > 0 ? null : { joint: 0, total: 0 }
+/** The share's requests (PROC-006): the year's awarded ordinary and call-off contract money, nationally and per roads prefix. */
+export function jointTotalsRequests(year: number) {
+  const filters = { procurementKinds: ['contract_award'], contractKinds: ['ordinary', 'call_off'], from: `${year}-01-01`, to: `${year}-12-31` }
+  return [
+    { id: 'national', filters, valueKinds: ['awarded'] },
+    ...(ROADS?.prefixes ?? []).map((prefix, index) => ({ id: `roads${index}`, filters: { ...filters, cpvPrefix: prefix }, valueKinds: ['awarded'] })),
+  ]
 }
 
-function consortium(blocks: readonly RawBreakdown[]): NationalRead['consortium'] {
-  const share = jointShareOf(first(blocks))
+/**
+ * One request's joint share from totals (PROC-006, procurement-da-api, 29 November 2026): the awarded money's
+ * `joint_win` disclosure over its awarded total. The disclosure is listed only when some money was won jointly, so its
+ * absence is a zero; it already sits inside the total, and disclosures are never added up. Null when the request has no
+ * answer or no awarded total.
+ */
+export function jointShareFromTotals(answers: RawHomeJointTotals, id: string): JointShare | null {
+  const answer = answers?.find((entry) => entry.id === id)
+  const total = answer?.totals.find((figure) => figure.valueKind === 'awarded')?.sumLei
+  if (!answer || total === null || total === undefined) return null
+  const joint = answer.disclosures.find((entry) => entry.key === 'joint_win' && entry.valueKind === 'awarded')
+  if (joint && joint.valueLei === null) return null
+  return { joint: joint?.valueLei ?? 0, total }
+}
+
+/** The roads category's share: every prefix's, summed; a prefix without an answer leaves it unknown. */
+function roadsShare(answers: RawHomeJointTotals): JointShare | null {
+  const shares = (ROADS?.prefixes ?? []).map((_, index) => jointShareFromTotals(answers, `roads${index}`))
+  if (shares.length === 0 || !shares.every((share) => share !== null)) return null
+  const sum = shares.reduce<JointShare>((acc, share) => ({ joint: acc.joint + share.joint, total: acc.total + share.total }), { joint: 0, total: 0 })
+  return sum.total > 0 ? sum : null
+}
+
+function consortium(answers: RawHomeJointTotals): NationalRead['consortium'] {
+  const share = jointShareFromTotals(answers, 'national')
   return share && share.total > 0 ? share : null
 }
 
-export function mapProcurementHomeNational(raw: RawProcurementHomeNational, year: number, names: ReadonlyMap<string, string>): NationalRead {
+export function mapProcurementHomeNational(raw: RawProcurementHomeNational, year: number, names: ReadonlyMap<string, string>, joint: RawHomeJointTotals = null): NationalRead {
   const bucket = String(year)
   const party = (kind: 'authority' | 'supplier') => (cui: string) => names.get(`${kind}:${cui}`) ?? cui
   const stats = (block: RawProcurementHomeNational['awards']) => first(block.blocks)
@@ -241,11 +254,28 @@ export function mapProcurementHomeNational(raw: RawProcurementHomeNational, year
       contract: cutoffMonth(months(raw.awardsMonthCount), year),
       direct: directCutoff,
     },
-    consortium: consortium(raw.awardsSellers),
+    consortium: consortium(joint),
+    roadsConsortium: roadsShare(joint),
+  }
+}
+
+/** How long the share's totals may take: past it, the share goes unsaid and the national figures stand. */
+const JOINT_DEADLINE_MS = 2_500
+
+/** The share's totals, read beside the national picture: any failure leaves only the share unsaid (null). */
+async function readJointTotals(year: number, signal?: AbortSignal): Promise<RawHomeJointTotals> {
+  try {
+    // A deadline of its own (warm, it answers in about 150 ms): a slow totals read never holds the national figures.
+    const raw = await graphqlQuery<unknown>(PROCUREMENT_HOME_JOINT_QUERY, { joint: jointTotalsRequests(year) }, { operationName: 'ProcurementHomeJoint', signal: withDeadline(signal, JOINT_DEADLINE_MS) })
+    return procurementHomeJointResponseSchema.parse(raw).joint
+  } catch {
+    return null
   }
 }
 
 export async function fetchProcurementHomeNational(year: number, signal?: AbortSignal): Promise<NationalRead> {
+  // Started at once, side by side with the national picture; it never rejects.
+  const jointRead = readJointTotals(year, signal)
   const raw = procurementHomeNationalResponseSchema.parse(
     await graphqlQuery<unknown>(
       PROCUREMENT_HOME_NATIONAL_QUERY,
@@ -264,6 +294,10 @@ export async function fetchProcurementHomeNational(year: number, signal?: AbortS
   )
   // D6: the names lookup sends the rankings' codes; none is sent once a newer publication has been seen since they were read.
   const seenWithRanking = newestKey()
+  // The share's totals land before the last guard, so waiting on them never widens the window after it.
+  const joint = await jointRead
+  // D6: a newer publication seen while the totals ran: the rankings are of before, and this read is not kept.
+  if (isOlderThanNewest(seenWithRanking)) throw new StaleDisclosureError(seenWithRanking)
   const names = await loadPartyNames(
     [...topKeys(raw.awardsBuyers), ...topKeys(raw.directBuyers)],
     // DA-009: no supplier is looked up — a DA supplier bucket carries its own gated name.
@@ -271,7 +305,7 @@ export async function fetchProcurementHomeNational(year: number, signal?: AbortS
     signal,
     seenWithRanking,
   )
-  return mapProcurementHomeNational(raw, year, names)
+  return mapProcurementHomeNational(raw, year, names, joint)
 }
 
 // ─────────────────────────────────────────────────── the category tree ──
@@ -279,11 +313,8 @@ export async function fetchProcurementHomeNational(year: number, signal?: AbortS
 export interface HomeCategoriesRead {
   readonly contract: readonly CategoryFigure[]
   readonly direct: readonly CategoryFigure[]
-  /** Contract money of the roads category that went to consortia. */
-  readonly roadsConsortium: JointShare | null
 }
 
-const ROADS = READER_CATEGORIES.find((category) => category.key === 'drumuri')
 
 function cpvBuckets(blocks: readonly RawBreakdown[] | undefined): readonly CpvBucket[] {
   return (first(blocks)?.buckets ?? []).map((bucket) => ({ key: bucket.key, kind: bucket.kind, count: bucket.recordCount ?? 0, value: bucket.valueSum }))
@@ -295,12 +326,7 @@ export function mapProcurementHomeCategories(raw: Readonly<Record<string, readon
     const { leaves, unknown } = cpvLeaves(cpvBuckets(raw[`${grain}Divisions`]), refinements)
     return readerCategories(leaves, unknown)
   }
-  // Every prefix's share must be known: a part missing, abstaining or unknown would misstate the whole.
-  const shares = (ROADS?.prefixes ?? []).map((_, index) => jointShareOf(first(raw[`roads${index}`])))
-  const roads = shares.every((share) => share !== null)
-    ? shares.reduce<JointShare>((sum, share) => ({ joint: sum.joint + share.joint, total: sum.total + share.total }), { joint: 0, total: 0 })
-    : null
-  return { contract: tree('awards'), direct: tree('direct'), roadsConsortium: roads && roads.total > 0 ? roads : null }
+  return { contract: tree('awards'), direct: tree('direct') }
 }
 
 export async function fetchProcurementHomeCategories(year: number, signal?: AbortSignal): Promise<HomeCategoriesRead> {
@@ -310,12 +336,8 @@ export async function fetchProcurementHomeCategories(year: number, signal?: Abor
     variables[`${grain}Divisions`] = scopes[grain]
     for (const drill of CPV_DRILL) variables[`${grain}_${drill.key}`] = { ...scopes[grain], ...cpvScope(drill.parent) }
   }
-  const roads = ROADS?.prefixes ?? []
-  roads.forEach((prefix, index) => {
-    variables[`roads${index}`] = { ...scopes.awards, ...cpvScope(prefix) }
-  })
   const raw = procurementHomeCategoriesResponseSchema.parse(
-    await graphqlQuery<unknown>(procurementHomeCategoriesQuery(roads.length), variables, { operationName: 'ProcurementHomeCategories', signal }),
+    await graphqlQuery<unknown>(procurementHomeCategoriesQuery(), variables, { operationName: 'ProcurementHomeCategories', signal }),
   )
   return mapProcurementHomeCategories(raw)
 }
