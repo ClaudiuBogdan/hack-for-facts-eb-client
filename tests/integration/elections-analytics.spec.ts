@@ -104,15 +104,15 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.getByText('București: mandatele nu sunt încă în date.')).toBeVisible()
   })
 
-  test('another view lists all its sections, each saying what it will draw', async ({ page }) => {
+  test('another view lists all its sections, the ones still waiting saying what for', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
 
     await views(page).getByRole('link', { name: 'Hartă' }).click()
     await expect(page).toHaveURL(/tip=harta/u)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în toată țara')
     await expect(page.getByRole('navigation', { name: 'Secțiunile vederii' }).getByRole('link')).toHaveCount(6)
-    await expect(page.getByText('În curând')).toHaveCount(4)
+    await expect(page.getByText('În curând')).toHaveCount(0)
     await expect(page.getByText('Încă nu e în date')).toHaveCount(2)
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toHaveCount(0)
   })
@@ -196,6 +196,34 @@ test.describe('Elections analysis — the Prezență view', () => {
     await expect(page.locator('#prezenta-strainatate')).toContainText('Prezidențiale 2025, turul 2')
     await expect(page.locator('#prezenta-tip')).toContainText('API-ul nu dă rate pe localitățile acestui județ')
     expect(reads.filter((operation) => operation === 'ElectionsPlaceTurnout')).toHaveLength(1)
+    expect(reads).not.toContain('ElectionsLocalMandates')
+  })
+})
+
+test.describe('Elections analysis — the Hartă view', () => {
+  test('maps a party by county and a county’s localities, the Chamber change, the turnout change and the mayor gaps', async ({ page }) => {
+    const reads: string[] = []
+    page.on('request', (request) => {
+      const operation = /query\s+(Elections\w+)/u.exec(request.postData() ?? '')?.[1]
+      if (request.method() === 'POST' && operation) reads.push(operation)
+    })
+    await page.goto(`${ROUTE}?tip=harta&judet=CJ`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în județul Cluj')
+    // Putere: the Chamber 2024's most voted party by county, then Cluj's localities.
+    await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
+    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s%$/u)
+    await expect(page.locator('#harta-putere svg path[data-siruta]')).toHaveCount(81)
+    // Schimbare and Prezență: change maps by county; the turnout one from the rates the API serves.
+    await expect(page.locator('#harta-schimbare svg path[data-county]')).toHaveCount(42)
+    await expect(page.locator('#harta-schimbare path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD [−+-]?\d+,\d\spp$/u)
+    await expect(page.locator('#harta-prezenta path[data-county="CJ"] title')).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
+    // Diferențe: Cluj's localities from its mayor races.
+    await expect(page.locator('#harta-diferente svg path[data-siruta]')).toHaveCount(81)
+    await expect(page.getByText('Nu am putut citi', { exact: false })).toHaveCount(0)
+    expect(reads.filter((operation) => operation === 'ElectionsChamberCounties')).toHaveLength(2)
+    expect(reads.filter((operation) => operation === 'ElectionsChamberPlaces')).toHaveLength(1)
     expect(reads).not.toContain('ElectionsLocalMandates')
   })
 })

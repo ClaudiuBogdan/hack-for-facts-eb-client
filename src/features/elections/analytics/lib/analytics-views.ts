@@ -24,7 +24,7 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
         fise: { label: t`Fișe`, title: t`Partid cu partid`, state: 'drawn', note: t`Sub cifră: schimbarea față de 2020, în puncte procentuale și în mandate.` },
         castiguri: { label: t`Câștiguri`, title: t`Cine a câștigat și cine a pierdut`, state: 'drawn', note: '' },
         ponderi: { label: t`Ponderi`, title: t`Cum s-au împărțit voturile la fiecare alegere`, state: 'drawn', note: '' },
-        clasament: { label: t`Clasament`, state: 'waits', note: t`Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă localele din 2016 și 2020.` },
+        clasament: { label: t`Clasament`, state: 'waits', note: t`Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
       }
     case 'mandate':
       return {
@@ -36,12 +36,12 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       }
     case 'harta':
       return {
-        putere: { label: t`Putere`, state: 'later', note: t`Ponderea unui partid pe județe; pe localități, în interiorul unui județ.` },
-        schimbare: { label: t`Schimbare`, state: 'later', note: t`Cât a câștigat sau a pierdut un partid între 2020 și 2024 (Camera), pe județe.` },
-        primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă localele din 2016 și 2020 și primarul pe localitate.` },
-        fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date.` },
-        prezenta: { label: t`Prezență`, state: 'later', note: t`Schimbarea prezenței între două zile de vot, pe județe.` },
-        diferente: { label: t`Diferențe`, state: 'later', note: t`Diferența dintre primii doi la primărie, 2024, în interiorul unui județ.` },
+        putere: { label: t`Putere`, title: t`Unde e puternic un partid`, state: 'drawn', note: t`Partea partidului din voturile valabile ale fiecărui județ; cu un județ ales, la Camera 2024, a fiecărei localități.` },
+        schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ.` },
+        primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
+        fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate.` },
+        prezenta: { label: t`Prezență`, title: t`Cum s-a schimbat prezența între cele două tururi din 2025`, state: 'drawn', note: t`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.` },
+        diferente: { label: t`Diferențe`, title: t`Diferența dintre primii doi la primărie, în localitățile unui județ`, state: 'drawn', note: t`Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat.` },
       }
     case 'prezenta':
       return {

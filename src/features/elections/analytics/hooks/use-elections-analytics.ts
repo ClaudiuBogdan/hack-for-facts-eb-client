@@ -2,7 +2,8 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
-import { fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchPartyResults, fetchPlaceTurnout, fetchTurnoutDays } from '../api/elections-analytics-api'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyResults, fetchPlaceTurnout, fetchTurnoutDays } from '../api/elections-analytics-api'
+import { DEFAULT_MAP_BALLOT, type MapBallot } from '../lib/party-map'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
@@ -73,6 +74,40 @@ export function usePlaceKinds(enabled: boolean) {
       const geometry = (await quietImport(() => import('@/features/statistics/data/uat-map-geometry.json'))).default as unknown as UatMapGeometry
       return new Map(geometry.siruta.map((code, index) => [code, geometry.kind[index] ?? '']))
     },
+    enabled,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+}
+
+/** One election's votes by county, folded into party lines (the Hartă view); idle without an election. */
+export function useMapCounties(ballot: MapBallot | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.mapCounties(ballot ?? ''),
+    queryFn: ({ signal }) => fetchMapCounties(ballot ?? DEFAULT_MAP_BALLOT, signal),
+    enabled: ballot !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** One county's localities at the Chamber 2024, by party line; idle without a county. */
+export function useChamberPlaces(county: string | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.chamberPlaces(county ?? ''),
+    queryFn: ({ signal }) => fetchChamberPlaces(county ?? '', signal),
+    enabled: county !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/**
+ * The INS hub's locality shapes (about 170 KB compressed, the same chunk the place kinds load), read in the browser
+ * when a map asks for them; a failed load is the map's to show, never a reload.
+ */
+export function useMapGeometry(enabled = true) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.mapGeometry(),
+    queryFn: async () => (await quietImport(() => import('@/features/statistics/data/uat-map-geometry.json'))).default as unknown as UatMapGeometry,
     enabled,
     staleTime: Infinity,
     gcTime: Infinity,

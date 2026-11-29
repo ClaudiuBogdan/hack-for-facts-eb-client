@@ -150,6 +150,38 @@ const placeTurnoutSchema = z.object({
 export const placeTurnoutResponseSchema = z.object({ c2020: placeTurnoutSchema, c2024: placeTurnoutSchema })
 export type PlaceTurnoutResponse = z.infer<typeof placeTurnoutResponseSchema>
 
+/**
+ * The Hartă view's reads: party votes per county (the Chamber's 42 county contests in one request, aliased by
+ * county; the European election's and the local councils' county scopes), and one county's localities at the
+ * Chamber. The map needs no issue codes, so they are not read; a tally read without them carries none.
+ */
+const mapTallySchema = electionResultTallySchema.extend({ issues: z.array(z.string()).default([]) })
+const mapTalliesSchema = z.object({ tallies: z.array(mapTallySchema) })
+
+/** The Chamber by county: one alias per county contest (`c_AB` … `c_B`); `null` where the contest serves nothing. */
+export const chamberCountiesResponseSchema = z.record(z.string().regex(/^c_[A-Z]{1,2}$/u), mapTalliesSchema.nullable())
+export type ChamberCountiesResponse = z.infer<typeof chamberCountiesResponseSchema>
+
+/** An election's county scopes, all on one page (42 counties at most). */
+export const scopeCountiesResponseSchema = z.object({
+  counties: z.object({
+    total: z.number().int(),
+    hasMore: z.boolean(),
+    items: z.array(z.object({ place: z.object({ countyCode: z.string().nullable() }), tallies: z.array(mapTallySchema) })),
+  }),
+})
+export type ScopeCountiesResponse = z.infer<typeof scopeCountiesResponseSchema>
+
+/** One page of a county's localities at the Chamber 2024, from the county's own contest. */
+export const chamberPlacesResponseSchema = z.object({
+  places: z.object({
+    total: z.number().int(),
+    hasMore: z.boolean(),
+    items: z.array(z.object({ place: z.object({ sirutaCode: z.string().nullable(), name: z.string() }), tallies: z.array(mapTallySchema) })),
+  }),
+})
+export type ChamberPlacesResponse = z.infer<typeof chamberPlacesResponseSchema>
+
 /** One county's council, read from its own contest. */
 export const countyCouncilResponseSchema = z.object({ electionResult: talliesSchema.nullable() })
 export type CountyCouncilResponse = z.infer<typeof countyCouncilResponseSchema>

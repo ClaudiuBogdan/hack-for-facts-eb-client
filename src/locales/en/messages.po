@@ -56405,10 +56405,6 @@ msgstr "Candidates"
 msgid "Câștiguri"
 msgstr "Gains"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:40
-msgid "Cât a câștigat sau a pierdut un partid între 2020 și 2024 (Camera), pe județe."
-msgstr "How much a party gained or lost between 2020 and 2024 (Chamber), by county."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:69
 msgid "Cât de strânse au fost cursele pentru primărie"
 msgstr "How close the mayoral races were"
@@ -56428,10 +56424,6 @@ msgstr "Who won the mayoralties and council seats in Romania’s 2024 local elec
 #: src/features/elections/analytics/lib/analytics-views.ts:34
 msgid "Cine are cele mai multe primării, pe județe"
 msgstr "Who holds the most mayoralties, by county"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:27
-msgid "Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă localele din 2016 și 2020."
-msgstr "The mayoralties ranking for 2016 / 2020 / 2024 waits for the 2016 and 2020 local elections."
 
 #: src/features/elections/analytics/components/mandate-view.tsx:44
 msgid "Consilieri județeni, prima repartizare"
@@ -56471,10 +56463,6 @@ msgid "Curse"
 msgstr "Races"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:44
-msgid "Diferența dintre primii doi la primărie, 2024, în interiorul unui județ."
-msgstr "The gap between the top two for mayor, 2024, within a county."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:44
 #: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Diferențe"
 msgstr "Gaps"
@@ -56499,10 +56487,6 @@ msgstr "Cards"
 #: src/features/elections/analytics/lib/analytics-views.ts:42
 msgid "Fluxuri"
 msgstr "Flows"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:42
-msgid "Fluxurile între partide așteaptă aceleași date."
-msgstr "The flows between parties wait for the same data."
 
 #: src/features/elections/analytics/components/analytics-charts.tsx:173
 msgid "În curând"
@@ -56552,10 +56536,6 @@ msgstr "Parties"
 msgid "Pe alegeri"
 msgstr "By election"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:39
-msgid "Ponderea unui partid pe județe; pe localități, în interiorul unui județ."
-msgstr "A party’s share by county; by locality, within a county."
-
 #: src/features/elections/analytics/components/analytics-charts.tsx:102
 msgid "Prima repartizare"
 msgstr "First allocation"
@@ -56568,10 +56548,6 @@ msgstr "Mayors"
 msgid "Primarii"
 msgstr "The mayors"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:41
-msgid "Primăriile păstrate sau schimbate așteaptă localele din 2016 și 2020 și primarul pe localitate."
-msgstr "Mayoralties kept or changed wait for the 2016 and 2020 local elections and the mayor by locality."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:32
 msgid "Primăriile, la ultimele trei alegeri locale"
 msgstr "Mayoralties, at the last three local elections"
@@ -56583,10 +56559,6 @@ msgstr "Mayoralties, by party"
 #: src/features/elections/analytics/lib/analytics-views.ts:39
 msgid "Putere"
 msgstr "Strength"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:43
-msgid "Schimbarea prezenței între două zile de vot, pe județe."
-msgstr "The change in turnout between two ballot days, by county."
 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:189
 msgid "Secțiunile vederii"
@@ -57571,3 +57543,328 @@ msgstr "For each type: from the lowest to the highest rate the API gives its loc
 #: src/features/elections/analytics/lib/prezenta-notes.ts:28
 msgid "Rata: doar cea dată de API. Unde lipsește, arătăm cei care au votat și înscrișii pe liste, cu ce cuprinde fiecare, după sursă."
 msgstr "Rate: only the one the API gives. Where it is missing, we show who voted and who is on the lists, with what each covers, according to the source."
+
+#. placeholder {0}: lineLabel(partid)
+#. placeholder {1}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:56
+msgid "{0} nu are o listă proprie la {election}; harta arată {1}."
+msgstr "{0} has no list of its own in {election}; the map shows {1}."
+
+#. placeholder {0}: lineLabel(line)
+#. placeholder {1}: mapBallotLabel(ballot)
+#: src/features/elections/analytics/components/harta-view.tsx:185
+#: src/features/elections/analytics/components/harta-view.tsx:191
+msgid "{0}, {1}: partea din voturile valabile, pe județe"
+msgstr "{0}, {1}: share of the valid votes, by county"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:237
+#: src/features/elections/analytics/components/harta-view.tsx:246
+msgid "{0}, Camera 2024: partea din voturile valabile, în localitățile din {name}"
+msgstr "{0}, Chamber 2024: share of the valid votes, in the localities of {name}"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:318
+msgid "{0}, Camera: partea din voturi în 2020 și 2024, pe județe"
+msgstr "{0}, Chamber: share of the votes in 2020 and 2024, by county"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:313
+msgid "{0}, Camera: schimbarea părții din voturi, 2020–2024, pe județe"
+msgstr "{0}, Chamber: change in vote share, 2020–2024, by county"
+
+#. placeholder {0}: mapBallotLabel(map.ballot)
+#. placeholder {1}: 42 - map.counties.length
+#: src/features/elections/analytics/lib/harta-notes.ts:28
+msgid "{0}: {1} județe nu sunt în date; pe hartă sunt punctate."
+msgstr "{0}: {1} counties are not in the data; they are dashed on the map."
+
+#. placeholder {0}: mapBallotLabel(map.ballot)
+#: src/features/elections/analytics/lib/harta-notes.ts:27
+msgid "{0}: cifrele din {unchecked} județe nu sunt încă toate verificate de platformă."
+msgstr "{0}: the figures of {unchecked} counties are not all verified by the platform yet."
+
+#. placeholder {0}: place.name
+#: src/features/elections/analytics/components/harta-maps.tsx:119
+msgid "{0}: nu e în date"
+msgstr "{0}: not in the data"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:234
+msgid "{name}, pe localități: {0}, Camera 2024"
+msgstr "{name}, by locality: {0}, Chamber 2024"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:297
+msgid "{name}: {0} doar în 2020"
+msgstr "{name}: {0} only in 2020"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:107
+msgid "{name}: {0} fără listă aici"
+msgstr "{name}: {0} had no list here"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:299
+msgid "{name}: {0} fără listă în niciun an"
+msgstr "{name}: {0} had no list in either year"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:298
+msgid "{name}: {0} nou în 2024"
+msgstr "{name}: {0} new in 2024"
+
+#: src/features/elections/analytics/components/harta-maps.tsx:76
+msgid "{name}: nu e în date"
+msgstr "{name}: not in the data"
+
+#: src/features/elections/analytics/components/harta-view.tsx:210
+msgid "{name}: rezultatele vin pe unități care nu au contur separat pe hartă (sectoarele); cifrele lor sunt în tabel."
+msgstr "{name}: the results come by units without an outline of their own on the map (the sectors); their figures are in the table."
+
+#: src/features/elections/analytics/components/harta-view.tsx:421
+msgid "10–20 puncte"
+msgstr "10–20 points"
+
+#: src/features/elections/analytics/components/harta-view.tsx:422
+msgid "20–40 puncte"
+msgstr "20–40 points"
+
+#: src/features/elections/analytics/components/harta-view.tsx:423
+msgid "40 de puncte sau mai mult"
+msgstr "40 points or more"
+
+#: src/features/elections/analytics/components/harta-view.tsx:420
+msgid "5–10 puncte"
+msgstr "5–10 points"
+
+#: src/features/elections/analytics/components/harta-view.tsx:365
+msgid "albastru: au venit mai mulți în turul 2"
+msgstr "blue: more came in the second round"
+
+#: src/features/elections/analytics/components/harta-view.tsx:202
+msgid "Alege un județ pe hartă ca să-i vezi localitățile."
+msgstr "Choose a county on the map to see its localities."
+
+#: src/features/elections/analytics/components/harta-view.tsx:143
+msgid "Alegerea"
+msgstr "Election"
+
+#: src/features/elections/analytics/components/harta-view.tsx:311
+msgid "Camera 2020 și 2024"
+msgstr "Chamber 2020 and 2024"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:33
+msgid "Camera 2024, {county}: cifrele din {unchecked} localități nu sunt încă toate verificate de platformă."
+msgstr "Chamber 2024, {county}: the figures of {unchecked} localities are not all verified by the platform yet."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:43
+msgid "Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă."
+msgstr "Chamber by county: the 42 constituencies in the country; the constituency abroad is not on the map."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:40
+msgid "Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024"
+msgstr "How much a party gained or lost at the Chamber, 2020–2024"
+
+#: src/features/elections/analytics/components/harta-view.tsx:314
+msgid "chihlimbar: a pierdut; albastru: a câștigat"
+msgstr "amber: lost; blue: gained"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:27
+msgid "Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
+msgstr "The 2016 / 2020 / 2024 mayoralty ranking waits for the API to name the elected mayor in each locality; the 2016 and 2020 local elections are already in the data."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:43
+msgid "Cum s-a schimbat prezența între cele două tururi din 2025"
+msgstr "How turnout changed between the two rounds of 2025"
+
+#: src/features/elections/analytics/components/harta-view.tsx:404
+msgid "Cursele se citesc județ cu județ: alege un județ pe hartă sau din întrebare."
+msgstr "Races are read one county at a time: choose a county on the map or in the question."
+
+#: src/features/elections/analytics/components/harta-view.tsx:441
+msgid "Diferența"
+msgstr "Gap"
+
+#: src/features/elections/analytics/components/harta-view.tsx:431
+#: src/features/elections/analytics/components/harta-view.tsx:440
+msgid "Diferența dintre primii doi la primărie, 2024, în localitățile din {name}"
+msgstr "Gap between the top two for mayor, 2024, in the localities of {name}"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:44
+msgid "Diferența dintre primii doi la primărie, în localitățile unui județ"
+msgstr "Gap between the top two for mayor, in a county's localities"
+
+#: src/features/elections/analytics/components/harta-view.tsx:391
+msgid "diferența nu e în date"
+msgstr "gap not in the data"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:47
+msgid "Diferențe: diferența dintre primii doi o calculează API-ul din voturile numărate; primul la voturi nu e numit „ales\"."
+msgstr "Gaps: the API computes the gap between the top two from the counted votes; the most voted is not called \"elected\"."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:43
+msgid "Din ratele date de API pe județe, pe aceeași bază în ambele tururi."
+msgstr "From the county rates the API gives, on the same base in both rounds."
+
+#: src/features/elections/analytics/components/harta-view.tsx:444
+msgid "fără cursă în date"
+msgstr "no race in the data"
+
+#: src/features/elections/analytics/components/harta-view.tsx:92
+#: src/features/elections/analytics/components/harta-view.tsx:302
+msgid "fără listă"
+msgstr "no list"
+
+#: src/features/elections/analytics/components/harta-view.tsx:272
+msgid "fără schimbare (0,0 pp)"
+msgstr "no change (0.0 pp)"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:42
+msgid "Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate."
+msgstr "Flows between parties wait for the same data: the elected mayor in each locality."
+
+#: src/features/elections/analytics/components/harta-view.tsx:187
+msgid "gri: fără listă în județ"
+msgstr "grey: no list in the county"
+
+#: src/features/elections/analytics/components/harta-view.tsx:314
+msgid "gri: fără listă într-unul din ani sau în amândoi"
+msgstr "grey: no list in one of the years or in both"
+
+#: src/features/elections/analytics/components/harta-view.tsx:432
+msgid "gri: un singur candidat sau diferența nu e în date"
+msgstr "grey: a single candidate or the gap is not in the data"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:42
+msgid "Listele legate de partide de Transparenta.eu: „Alianța USR PLUS\" (2020) la USR, „Alianța AUR\" (europarlamentare 2024) la AUR."
+msgstr "Lists linked to parties by Transparenta.eu: \"Alianța USR PLUS\" (2020) with USR, \"Alianța AUR\" (European 2024) with AUR."
+
+#: src/features/elections/analytics/components/harta-view.tsx:199
+msgid "Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ."
+msgstr "A county's localities show only for the Chamber 2024: for the other elections the API does not give them by county."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:44
+msgid "Localitățile unui județ: doar la Camera 2024; la celelalte alegeri, API-ul nu le dă pe județ. Bucureștiul are un singur contur, deci sectoarele lui sunt doar în tabel."
+msgstr "A county's localities: only for the Chamber 2024; for the other elections the API does not give them by county. Bucharest has a single outline, so its sectors are in the table only."
+
+#: src/features/elections/analytics/components/harta-view.tsx:287
+msgid "Niciun partid în date."
+msgstr "No party in the data."
+
+#: src/features/elections/analytics/components/harta-view.tsx:166
+msgid "Niciun partid în datele acestei alegeri."
+msgstr "No party in this election's data."
+
+#: src/features/elections/analytics/components/harta-view.tsx:408
+msgid "Nu am putut citi cursele județului."
+msgstr "We couldn't read the county's races."
+
+#: src/features/elections/analytics/components/harta-view.tsx:153
+#: src/features/elections/analytics/components/harta-view.tsx:283
+msgid "Nu am putut citi harta."
+msgstr "We couldn't read the map."
+
+#: src/features/elections/analytics/components/harta-view.tsx:192
+#: src/features/elections/analytics/components/harta-view.tsx:247
+msgid "Partea din voturi"
+msgstr "Share of the votes"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:39
+msgid "Partea partidului din voturile valabile ale fiecărui județ; cu un județ ales, la Camera 2024, a fiecărei localități."
+msgstr "The party's share of each county's valid votes; with a county chosen, at the Chamber 2024, of each locality's."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:41
+msgid "Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide."
+msgstr "A party's share: its votes divided by the place's valid votes, as on Parties."
+
+#: src/features/elections/analytics/components/harta-view.tsx:149
+#: src/features/elections/analytics/components/harta-view.tsx:309
+msgid "Partidul"
+msgstr "Party"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:45
+msgid "Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă."
+msgstr "The map's steps: five equal steps between the lowest and the highest county (or locality) on the map."
+
+#: src/features/elections/analytics/components/harta-view.tsx:238
+msgid "pașii: doar localitățile din {name}"
+msgstr "steps: the localities of {name} only"
+
+#: src/features/elections/analytics/components/harta-view.tsx:369
+msgid "Prezența la prezidențiale 2025, turul 1 și turul 2, pe județe"
+msgstr "Turnout at the 2025 presidential election, first and second round, by county"
+
+#: src/features/elections/analytics/components/harta-view.tsx:364
+msgid "Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe"
+msgstr "Presidential turnout, second round against first round, 2025, by county"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:36
+msgid "Prezența pe județe la prezidențialele din 2025 nu e încă toată verificată de platformă."
+msgstr "County turnout at the 2025 presidential election is not all verified by the platform yet."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:46
+msgid "Prezența: ratele date de API pe județe, nicio rată calculată din cifre."
+msgstr "Turnout: the county rates the API gives; no rate computed from the counts."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:41
+msgid "Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
+msgstr "Mayoralties kept or changed wait for the API to name the elected mayor in each locality; the 2016 and 2020 local elections are already in the data."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:44
+msgid "Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat."
+msgstr "The most voted is not a mandate: the gap is the count, not the validated result."
+
+#. placeholder {0}: format.n(without)
+#: src/features/elections/analytics/components/harta-view.tsx:432
+msgid "punctat: fără cursă în date ({0})"
+msgstr "dashed: no race in the data ({0})"
+
+#: src/features/elections/analytics/components/harta-view.tsx:187
+#: src/features/elections/analytics/components/harta-view.tsx:238
+#: src/features/elections/analytics/components/harta-view.tsx:314
+#: src/features/elections/analytics/components/harta-view.tsx:432
+msgid "punctat: nu e în date"
+msgstr "dashed: not in the data"
+
+#: src/features/elections/analytics/components/harta-view.tsx:365
+msgid "punctat: rata nu e în date"
+msgstr "dashed: rate not in the data"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:40
+msgid "Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ."
+msgstr "The change in share of the valid votes, in percentage points, county by county."
+
+#: src/features/elections/analytics/components/harta-view.tsx:419
+msgid "sub 5 puncte"
+msgstr "under 5 points"
+
+#: src/features/elections/analytics/components/harta-view.tsx:439
+msgid "Toate cursele din {name}"
+msgstr "All races in {name}"
+
+#: src/features/elections/analytics/components/harta-view.tsx:190
+#: src/features/elections/analytics/components/harta-view.tsx:317
+#: src/features/elections/analytics/components/harta-view.tsx:368
+msgid "Toate județele"
+msgstr "All counties"
+
+#: src/features/elections/analytics/components/harta-view.tsx:245
+msgid "Toate localitățile din {name}"
+msgstr "All localities in {name}"
+
+#: src/features/elections/analytics/components/harta-view.tsx:370
+msgid "Turul 1"
+msgstr "Round 1"
+
+#: src/features/elections/analytics/components/harta-view.tsx:370
+msgid "Turul 2"
+msgstr "Round 2"
+
+#: src/features/elections/analytics/components/harta-view.tsx:390
+msgid "un singur candidat"
+msgstr "a single candidate"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:39
+msgid "Unde e puternic un partid"
+msgstr "Where a party is strong"

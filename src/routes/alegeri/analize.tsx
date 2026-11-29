@@ -14,7 +14,7 @@ export interface ElectionsAnalyticsLoaderData {
 
 /**
  * `/alegeri/analize`: the elections' analysis page, one question per view in
- * the address (`tip`, `dupa`, `judet`). The local mandates are read on the
+ * the address (`tip`, `dupa`, `judet`; Hartă adds `alegere` and `partid`). The local mandates are read on the
  * server under the elections pages' deadline and reach the page already
  * folded into party lines; in the browser the loader starts the read and
  * returns at once. Only the Mandate view draws them (about 780 KB read, S7),
@@ -42,7 +42,7 @@ export const Route = createFileRoute('/alegeri/analize')({
     const translator = translatorFor(match.context.locale)
     const search = match.search as Record<string, unknown>
     // Only the page's own keys make a question; the language (`lang`) is the site's, and leaves the page bare.
-    const bare = ['tip', 'dupa', 'judet'].every((key) => search[key] === undefined)
+    const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid'].every((key) => search[key] === undefined)
     // Named for what the page draws today (the SEO session, 2026-11-28): the title grows with the views.
     return electionsPageHead({
       title: translator._(msg`Analiza alegerilor locale 2024 — Transparenta.eu`),

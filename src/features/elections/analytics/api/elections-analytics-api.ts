@@ -1,5 +1,9 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
+  chamberCountiesResponseSchema,
+  chamberPlacesResponseSchema,
+  scopeCountiesResponseSchema,
+  type ChamberPlacesResponse,
   countyCouncilResponseSchema,
   countyMayorRacesResponseSchema,
   localMandatesResponseSchema,
@@ -11,6 +15,7 @@ import {
   type PlaceTurnoutResponse,
 } from '@/schemas/elections-results'
 import {
+  COUNTY_DAYS,
   TURNOUT_OCCURRENCES,
   countyPlacesOf,
   countyTurnoutOf,
@@ -22,6 +27,7 @@ import {
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
 import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024, partyResultsOf, type PartyResults } from '../lib/parties'
 import { countyRacesOf, type CountyRaces } from '../lib/races'
+import { chamberCountiesOf, chamberPlacesOf, scopeCountiesOf, type MapBallot, type MapCounties, type PlaceLines } from '../lib/party-map'
 
 /**
  * The analysis page's reads. Each is one request, parsed and folded into
@@ -196,7 +202,15 @@ export async function fetchTurnoutDays(signal?: AbortSignal): Promise<readonly T
 
 export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyTurnout> {
   const data = await graphqlQuery<unknown>(COUNTY_TURNOUT_QUERY, {}, { operationName: 'ElectionsCountyTurnout', signal, auth: 'none' })
-  return countyTurnoutOf(countyTurnoutResponseSchema.parse(data))
+  const parsed = countyTurnoutResponseSchema.parse(data)
+  // Each day's counties in one page, each once: a short or repeated list would show a county as having no rate.
+  for (const day of COUNTY_DAYS) {
+    const { items, total, hasMore } = parsed[day]
+    if (hasMore || items.length !== total || new Set(items.map((item) => item.place.countyCode)).size !== items.length) {
+      throw new Error(`The county turnout for ${day} is not whole (${items.length} of ${total})`)
+    }
+  }
+  return countyTurnoutOf(parsed)
 }
 
 /**
@@ -234,6 +248,89 @@ export async function fetchPlaceTurnout(county: string, signal?: AbortSignal): P
     if (!parsed.c2020.hasMore && !parsed.c2024.hasMore) {
       assertWholePlaces(pages, county)
       return countyPlacesOf(pages)
+    }
+  }
+  throw new Error(`More than ${MAX_PLACE_PAGES} pages of localities in county ${county}`)
+}
+
+/** The map's tallies: no issue codes, which the map does not use (the Chamber by county is about 250 KB without them). */
+const MAP_TALLY = 'measure allocationPhase value status competitor { kind actorKey label }'
+
+/** The 41 counties and Bucharest, by the code their contests carry. */
+const COUNTY_CODES = ['AB', 'AR', 'AG', 'BC', 'BH', 'BN', 'BT', 'BV', 'BR', 'B', 'BZ', 'CS', 'CL', 'CJ', 'CT', 'CV', 'DB', 'DJ', 'GL', 'GR', 'GJ', 'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SM', 'SJ', 'SB', 'SV', 'TR', 'TM', 'TL', 'VS', 'VL', 'VN'] as const
+
+/**
+ * The Chamber by county: each county is its own contest (no county aggregate, server ask S8), so one request asks all
+ * 42, aliased by code; the occurrence is the one variable, so each year is its own read.
+ */
+export const chamberCountiesQuery = (occurrence: string) => /* GraphQL */ `
+  query ElectionsChamberCounties($occurrenceKey: ID!) {
+    ${COUNTY_CODES.map((code) => `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "chamber", scopeKey: "county:${code}", contestKey: "${occurrence}:chamber:county:${code}") { tallies { ${MAP_TALLY} } }`).join('\n    ')}
+  }
+`
+
+/** An election's county scopes in one page: the European one inside its national contest, the local councils' aggregate. */
+export const SCOPE_COUNTIES_QUERY = /* GraphQL */ `
+  query ElectionsScopeCounties($occurrenceKey: ID!, $office: String!, $contestKey: ID) {
+    counties: electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, scopeType: county, contestKey: $contestKey, page: 1, pageSize: 100) {
+      total hasMore items { place { countyCode } tallies { ${MAP_TALLY} } }
+    }
+  }
+`
+
+/** A county's localities at the Chamber 2024, a page at a time. */
+export const CHAMBER_PLACES_QUERY = /* GraphQL */ `
+  query ElectionsChamberPlaces($occurrenceKey: ID!, $contestKey: ID!, $page: Int) {
+    places: electionResultScopes(occurrenceKey: $occurrenceKey, office: "chamber", scopeType: uat, contestKey: $contestKey, page: $page, pageSize: 100) {
+      total hasMore items { place { sirutaCode name } tallies { ${MAP_TALLY} } }
+    }
+  }
+`
+
+/** One election's votes by county, folded into party lines. */
+export async function fetchMapCounties(ballot: MapBallot, signal?: AbortSignal): Promise<MapCounties> {
+  if (ballot === 'c2020' || ballot === 'c2024') {
+    const occurrence = ballot === 'c2020' ? PARLIAMENT_2020 : PARLIAMENT_2024
+    const data = await graphqlQuery<unknown>(chamberCountiesQuery(occurrence), { occurrenceKey: occurrence }, { operationName: 'ElectionsChamberCounties', signal, auth: 'none' })
+    const parsed = chamberCountiesResponseSchema.parse(data)
+    // Every county asked must answer, if only `null` (a contest that serves nothing): an alias left out is a broken read.
+    if (COUNTY_CODES.some((code) => !(`c_${code}` in parsed))) throw new Error(`The Chamber's county read for ${ballot} left out a county`)
+    return chamberCountiesOf(ballot, parsed)
+  }
+  const variables =
+    ballot === 'eu2024'
+      ? { occurrenceKey: EUROPEAN_2024, office: 'european_parliament', contestKey: `${EUROPEAN_2024}:european_parliament:national` }
+      : { occurrenceKey: LOCAL_2024, office: 'local_council' }
+  const data = await graphqlQuery<unknown>(SCOPE_COUNTIES_QUERY, variables, { operationName: 'ElectionsScopeCounties', signal, auth: 'none' })
+  const parsed = scopeCountiesResponseSchema.parse(data)
+  // One page holds every county; a second page would be a read that changed shape, not fewer counties.
+  const codes = new Set(parsed.counties.items.map((item) => item.place.countyCode))
+  if (parsed.counties.hasMore || parsed.counties.items.length !== parsed.counties.total || codes.size !== parsed.counties.items.length) throw new Error(`The county read for ${ballot} is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
+  return scopeCountiesOf(ballot, parsed)
+}
+
+/**
+ * One county's localities at the Chamber 2024, one page after another (never fanned out). The pages must add up to
+ * the first page's total, each locality once, or the read fails and is tried again.
+ */
+export async function fetchChamberPlaces(county: string, signal?: AbortSignal): Promise<readonly PlaceLines[]> {
+  const pages: ChamberPlacesResponse[] = []
+  for (let page = 1; page <= MAX_PLACE_PAGES; page += 1) {
+    const data = await graphqlQuery<unknown>(
+      CHAMBER_PLACES_QUERY,
+      { occurrenceKey: PARLIAMENT_2024, contestKey: `${PARLIAMENT_2024}:chamber:county:${county}`, page },
+      { operationName: 'ElectionsChamberPlaces', signal, auth: 'none' },
+    )
+    const parsed = chamberPlacesResponseSchema.parse(data)
+    pages.push(parsed)
+    if (!parsed.places.hasMore) {
+      const items = pages.flatMap((each) => each.places.items)
+      const total = pages[0]?.places.total ?? 0
+      const codes = new Set(items.map((item) => item.place.sirutaCode ?? item.place.name))
+      if (items.length !== total || codes.size !== items.length || pages.some((each) => each.places.total !== total)) {
+        throw new Error(`The localities of county ${county} changed while they were read (${items.length} of ${total})`)
+      }
+      return chamberPlacesOf(pages)
     }
   }
   throw new Error(`More than ${MAX_PLACE_PAGES} pages of localities in county ${county}`)
