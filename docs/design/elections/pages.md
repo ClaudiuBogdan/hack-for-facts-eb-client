@@ -26,6 +26,9 @@ All of these were taken by the owner in the session on 28 November 2026.
 | ADU line | **Only the full alliance** (owner, 28 November 2026): the list „USR - PMP - Forța Dreptei" is ADU; the Dreapta Unită lists with fewer parties stay in „Alte partide", and the notes say so |
 | Known defects | **Mark every affected line** „defect cunoscut" (owner, 28 November 2026), and the county tiles |
 | Partide lines | (owner, 28 November 2026) The 2020 list „Alianța USR PLUS" goes **on the USR line**; SOS România and POT get **their own lines**; the European 2024 list „Alianța AUR" goes **on the AUR line**. The notes say each grouping. The European column is votes only: its seats are not served |
+| Prezență localities | **County first, Chamber** (owner, 29 November 2026): „Localități" and „Tip" read one county at a time from the Chamber's county contests, 2020 and 2024; the European and presidential elections join with the server cache (no county filter on the localities today) |
+| Turnout rate | **A rate only where the API serves one** (owner, 29 November 2026, superseding the same day's „no rate for Parliament" and the derived presidential rate): `participation` where served; otherwise who voted and who is on the lists, each numbered to what the source says it takes in: `PROTOCOL_LIST_TOTAL` (the protocol totals several lists), a roll inside Romania beside attendance that takes in abroad (`includesDiaspora` false against true; European 2024), `TURNOUT_INCLUDES_SUPPLEMENTARY_VOTERS`, `POSTAL_VOTED_ENVELOPES`. No register is called wider or narrower in general: the base depends on the year and the office (2004: the presidential roll adds 552,327 special-list entries to the Chamber's 17,897,017). Counties: a rate map for a day with served county rates, the counties' counts as a table for a day without (local councils 2024). Localities: every one kept as a row of counts (Cluj-Napoca, Chamber 2024: 156,743 voted, 281,339 on the lists); the rate steps, the extremes and the rate by type only from served rates |
+| Annulled round | **Shown, marked annulled** (owner, 29 November 2026): the presidential first round of 24 November 2024 stays on the turnout timeline, hatched and labelled „tur anulat" |
 | Order | Analytics first, with all five views in the bar from the first push, filled view by view (Mandate, Curse, Partide, Prezență, Hartă); then the front door; then the place page |
 
 ## Page shapes
@@ -68,8 +71,9 @@ Per client-dev-polish, 28 November 2026:
 - Missing is never zero: a county without figures is dashed (București in local 2024). National totals say „fără
   București" from `MISSING_SCOPE:county:B`.
 - A line with any SUSPECT member carries „defect cunoscut" in its legend.
-- Turnout: the served rate where it exists (local, European). Elsewhere, voted ÷ registered from the served
-  counts, said in the band's note. Diaspora is included where the source includes it.
+- Turnout: the served rate only; elsewhere the two counts with what each takes in (see Turnout rate above). The
+  client never divides two counts.
+  Abroad: votes cast and their share of all votes, never a rate. Diaspora is included where the source includes it.
 - Sources: the official results with the publication's `activatedAt`. No source links until the API names the
   publisher (server ask S6).
 
