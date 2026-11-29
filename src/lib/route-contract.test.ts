@@ -41,3 +41,25 @@ describe('lazySchema', () => {
     expect(typeof standard.validate).toBe('function')
   })
 })
+
+describe('lazySchema with dropUnreadableKeys', () => {
+  const lenientSearchSchema = <T extends z.ZodType>(build: () => T) => lazySchema(build, { dropUnreadableKeys: true })
+  const build = () => z.object({ year: z.coerce.number().min(2016).max(2026).optional(), cui: z.string().optional(), lang: z.enum(['ro', 'en']).optional() })
+
+  it('drops only the keys it cannot read, keeping the rest', () => {
+    const schema = lenientSearchSchema(build)
+
+    expect(schema.parse({ year: 1990, cui: 4267117, lang: 'en' })).toEqual({ lang: 'en' })
+    expect(schema.safeParse({ year: 2025, cui: '4267117' })).toMatchObject({ success: true, data: { year: 2025, cui: '4267117' } })
+  })
+
+  it('validates through ~standard the same way (what the router calls)', () => {
+    const result = lenientSearchSchema(build)['~standard'].validate({ year: 1990, lang: 'ro' })
+
+    expect(result).toEqual({ value: { lang: 'ro' } })
+  })
+
+  it('still fails when the value is not an object at all', () => {
+    expect(lenientSearchSchema(build).safeParse('nope').success).toBe(false)
+  })
+})

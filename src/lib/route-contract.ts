@@ -25,7 +25,24 @@ export interface LazySchema<T extends z.ZodType> {
 /** What a lazy schema parses to: its Zod schema's output (`z.infer`). */
 export type LazyOutput<L extends LazySchema<z.ZodType>> = z.output<ReturnType<L['schema']>>
 
-export function lazySchema<T extends z.ZodType>(build: () => T): LazySchema<T> {
+export function lazySchema<T extends z.ZodType>(build: () => T, options?: LazySchemaOptions): LazySchema<T> {
+  return options?.dropUnreadableKeys ? dropsUnreadableKeys(strictLazySchema(build)) : strictLazySchema(build)
+}
+
+export interface LazySchemaOptions {
+  /**
+   * For a page's search: drop a value the schema cannot read instead of failing.
+   * The router answers a failed `validateSearch` with a 500 for the whole page,
+   * and a hand-typed or agent-built address meets that easily (the router reads
+   * values as JSON, so `?main_creditor_cui=4267117` is a number; a year out of
+   * range). The keys the first validation names are removed and the rest
+   * validated again, so the page shows its defaults for those keys. A second
+   * failure stands, as before.
+   */
+  readonly dropUnreadableKeys?: boolean
+}
+
+function strictLazySchema<T extends z.ZodType>(build: () => T): LazySchema<T> {
   let built: T | undefined
   const schema = () => (built ??= build())
   // `types` is type-level only in Zod (absent at run time); the router reads it only in types.
@@ -40,4 +57,44 @@ export function lazySchema<T extends z.ZodType>(build: () => T): LazySchema<T> {
     safeParse: ((data: unknown, params?: unknown) => schema().safeParse(data, params as never)) as T['safeParse'],
     schema,
   }
+}
+
+type StandardIssue = { readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> }
+
+/** The top-level keys a failed validation names (each issue's first path segment). */
+function keysAtIssue(issues: ReadonlyArray<StandardIssue>): Set<PropertyKey> {
+  const keys = new Set<PropertyKey>()
+  for (const issue of issues) {
+    const segment = issue.path?.[0]
+    if (segment === undefined) continue
+    keys.add(typeof segment === 'object' ? segment.key : segment)
+  }
+  return keys
+}
+
+/** `lazySchema`'s `dropUnreadableKeys`: one retry without the keys the first validation named. */
+function dropsUnreadableKeys<T extends z.ZodType>(lazy: LazySchema<T>): LazySchema<T> {
+  const readable = (value: unknown, issues: ReadonlyArray<StandardIssue>): unknown => {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
+    const unreadable = keysAtIssue(issues)
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !unreadable.has(key)))
+  }
+  const standard = {
+    ...lazy['~standard'],
+    validate: (value: unknown) => {
+      const first = lazy['~standard'].validate(value)
+      if (first instanceof Promise || !first.issues) return first
+      return lazy['~standard'].validate(readable(value, first.issues))
+    },
+  } as T['~standard']
+  const safeParse = ((data: unknown, params?: unknown) => {
+    const first = lazy.safeParse(data, params as never)
+    return first.success ? first : lazy.safeParse(readable(data, first.error.issues as ReadonlyArray<StandardIssue>), params as never)
+  }) as T['safeParse']
+  const parse = ((data: unknown, params?: unknown) => {
+    const result = safeParse(data, params as never)
+    if (result.success) return result.data
+    throw result.error
+  }) as T['parse']
+  return { '~standard': standard, parse, safeParse, schema: lazy.schema }
 }

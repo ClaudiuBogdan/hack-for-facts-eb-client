@@ -24,6 +24,14 @@ export const normalizeSearchEncoding = (search: string): string => {
 export const monthSearchValue = (value: unknown): unknown =>
   typeof value === 'number' && Number.isInteger(value) ? String(value).padStart(2, '0') : value
 
+/**
+ * A text search value (a CUI, a search term) back to its text: the router reads
+ * `?main_creditor_cui=4267117` as the number 4267117. Whole numbers only, where
+ * the text is exact; a code like "65.10" written unquoted has already lost its 0.
+ */
+export const textSearchValue = (value: unknown): unknown =>
+  typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value
+
 export const parseSearchParamJson = (value: unknown): unknown => {
   if (typeof value !== "string") return value;
 

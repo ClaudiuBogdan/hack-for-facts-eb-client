@@ -1,5 +1,5 @@
 import { entityInsSourceSearchSchema } from "@/lib/ins/entity-source-search";
-import { monthSearchValue } from "@/lib/router-search";
+import { monthSearchValue, textSearchValue } from "@/lib/router-search";
 import { z } from "zod";
 import { analyticsFilterSchema, currencySchema, normalizationSchema } from "@/schemas/analytics-filter-search";
 import { defaultYearRange } from "@/schemas/chart-defaults";
@@ -47,15 +47,15 @@ export const entitySearchSchema = lazySchema(() => z.object({
         .optional()
         .describe('Report type. Mirrors GraphQL GqlReportType. Example: Executie bugetara agregata la nivel de ordonator principal'),
     main_creditor_cui: z
-        .string()
+        .preprocess(textSearchValue, z.string())
         .optional()
         .describe('CUI of the main creditor to filter by.'),
     expenseSearch: z
-        .string()
+        .preprocess(textSearchValue, z.string())
         .optional()
         .describe('Full-text search term for expenses table.'),
     incomeSearch: z
-        .string()
+        .preprocess(textSearchValue, z.string())
         .optional()
         .describe('Full-text search term for income table.'),
     analyticsChartType: z
@@ -182,9 +182,10 @@ export const entitySearchSchema = lazySchema(() => z.object({
         .describe('Challenge-style commitments table detail level.'),
 
     ...entityInsSourceSearchSchema.shape,
-    insSearch: z.string().optional(),
+    insSearch: z.preprocess(textSearchValue, z.string()).optional(),
     insRoot: z.coerce.string().optional(),
     insExplorer: z.string().optional(),
-}));
+// A hand-typed or agent-built address must not fail the page: an unreadable key falls back to its default.
+}), { dropUnreadableKeys: true });
 
 export type EntitySearchSchema = LazyOutput<typeof entitySearchSchema>;

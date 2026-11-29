@@ -16,7 +16,7 @@ import {
   type BudgetItemAnalyticsSearchState,
 } from '@/features/challenges/components/analysis/budget-item-analytics-search-state'
 import { commitmentsMetricSchema } from '@/schemas/analytics-filter-search'
-import { monthSearchValue, parseSearchParamJson } from '@/lib/router-search'
+import { monthSearchValue, parseSearchParamJson, textSearchValue } from '@/lib/router-search'
 import type { ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
 
 export const CHALLENGE_ENTITY_ANALYSIS_VIEW_VALUES = [
@@ -155,7 +155,7 @@ export const ChallengeEntityAnalysisRouteSearchSchema = lazySchema(() => {
     month: z.preprocess(monthSearchValue, z.string()).optional(),
     quarter: z.string().optional(),
     report_type: ChallengeEntityAnalysisReportTypeSchema.schema().optional(),
-    main_creditor_cui: z.string().optional(),
+    main_creditor_cui: z.preprocess(textSearchValue, z.string()).optional(),
     normalization: ChallengeEntityAnalysisNormalizationSchema.schema().optional(),
     treemap_account: ChallengeEntityAnalysisAccountCategorySchema.schema().optional(),
     expense_type: z.string().optional(),
@@ -180,11 +180,12 @@ export const ChallengeEntityAnalysisRouteSearchSchema = lazySchema(() => {
     show_period_growth: BooleanSearchParamSchema.optional(),
 
     ...entityInsSourceSearchSchema.shape,
-    insSearch: z.string().optional(),
+    insSearch: z.preprocess(textSearchValue, z.string()).optional(),
     insRoot: z.coerce.string().optional(),
     insExplorer: z.string().optional(),
   })
-})
+  // A hand-typed or agent-built address must not fail the page: an unreadable key falls back to its default.
+}, { dropUnreadableKeys: true })
 
 
 export type ChallengeEntityAnalysisRouteSearch = LazyOutput<typeof ChallengeEntityAnalysisRouteSearchSchema>

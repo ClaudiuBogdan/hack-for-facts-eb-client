@@ -17,4 +17,12 @@ describe('entitySearchSchema: the reporting period', () => {
     expect(parsed.quarter).toBeUndefined()
     expect(parsed.normalization).toBe('per_capita')
   })
+
+  it('reads a CUI or a search term typed without quotes (the router hands over a number)', () => {
+    expect(entitySearchSchema.parse({ main_creditor_cui: 4267117, expenseSearch: 65 })).toMatchObject({ main_creditor_cui: '4267117', expenseSearch: '65' })
+  })
+
+  it('drops any other key it cannot read rather than failing the page', () => {
+    expect(entitySearchSchema.parse({ view: 65, lang: 'en' })).toEqual({ lang: 'en' })
+  })
 })
