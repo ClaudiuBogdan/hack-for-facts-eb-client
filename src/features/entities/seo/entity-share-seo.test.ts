@@ -80,6 +80,12 @@ describe('buildEntityRouteHead', () => {
     expect(metaContent(head.meta, { name: 'twitter:title' })).toBe(titleOf(head.meta))
   })
 
+  it('writes the name in the title as the heading does: small words in lower case', () => {
+    const head = headFor({ snapshot: { ...BUCHAREST, cui: '4288081', name: 'SPITALUL MUNICIPAL DE URGENTA TARGU SECUIESC', countyName: 'COVASNA' } })
+
+    expect(titleOf(head.meta)).toBe('Spitalul Municipal de Urgenta Targu Secuiesc — Buget 2025 — Transparenta.eu')
+  })
+
   it('gives the year figures in the description, without repeating a county the name already carries', () => {
     const description = metaContent(headFor({ snapshot: BUCHAREST }).meta, { name: 'description' }) ?? ''
 
