@@ -68,7 +68,14 @@ type MatchLike = {
   readonly loaderData?: unknown
   readonly meta?: readonly HeadEntry[]
   readonly links?: readonly HeadEntry[]
+  readonly headScripts?: readonly HeadEntry[]
   readonly context?: { readonly locale?: string }
+}
+
+/** The page's own JSON-LD (the deepest match's head), written after the markdown as a fenced block, as Cloudflare's converter does. */
+function jsonLdBlock(leaf: MatchLike): string {
+  const blocks = (leaf.headScripts ?? []).filter((script) => script.type === 'application/ld+json' && script.children).map((script) => script.children)
+  return blocks.length > 0 ? `\n\`\`\`json\n${blocks.join('\n')}\n\`\`\`\n` : ''
 }
 
 /** Whether the deepest matched route can answer in markdown (the HTML answer then names its alternate). */
@@ -196,7 +203,7 @@ export async function respondWithMarkdown({
   const queryClient = (router.options.context as { queryClient: QueryClient }).queryClient
   // A HEAD sends no body: nothing more to read for it.
   const extras = renderer.prepare && request.method !== 'HEAD' && status === 200 ? await renderer.prepare({ loaderData: leaf.loaderData, queryClient }) : undefined
-  const body = renderer.render({
+  const rendered = renderer.render({
     loaderData: leaf.loaderData,
     queryClient,
     extras,
@@ -205,6 +212,7 @@ export async function respondWithMarkdown({
     siteUrl: origin,
     search,
   })
+  const body = `${rendered}${jsonLdBlock(leaf)}`
   return new Response(bodyFor(body), {
     status,
     headers: markdownHeaders({

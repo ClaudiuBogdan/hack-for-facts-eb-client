@@ -269,6 +269,13 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
               inLanguage: locale,
               isPartOf: { "@type": "WebSite", name: SITE_NAME, url: siteUrl },
               about: { "@id": entityId },
+              // The source the figures come from (official Romanian names, untranslated); no dateModified, as the API
+              // serves no reliable date for the data.
+              isBasedOn: {
+                "@type": "Dataset",
+                name: "Execuții bugetare ale entităților publice",
+                publisher: { "@type": "GovernmentOrganization", name: "Ministerul Finanțelor" },
+              },
               breadcrumb: {
                 "@type": "BreadcrumbList",
                 itemListElement: [

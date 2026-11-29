@@ -3025,7 +3025,7 @@ export function ChallengeEntityAnalysisPage({
             {supportsEntityMapPreview ? (
               <div className="space-y-3">
                 {isPublicMapPreviewReady ? (
-                  <Suspense fallback={<MapPreviewSectionFallback description={selectedMapPreviewCopy.mapDescription} />}>
+                  <Suspense fallback={<MapPreviewSectionFallback description={locale === 'ro' ? selectedMapPreviewCopy.mapDescription : undefined} />}>
                     <DeferredMapAnalyticsPublicPreviewCard
                       mapKey={selectedMapPreviewDefinition.key}
                       mapDescription={selectedMapPreviewCopy.mapDescription}
@@ -3045,7 +3045,7 @@ export function ChallengeEntityAnalysisPage({
                     />
                   </Suspense>
                 ) : (
-                  <MapPreviewSectionFallback description={selectedMapPreviewCopy.mapDescription} />
+                  <MapPreviewSectionFallback description={locale === 'ro' ? selectedMapPreviewCopy.mapDescription : undefined} />
                 )}
 
                 <div

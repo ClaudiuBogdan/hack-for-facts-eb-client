@@ -75,12 +75,29 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   return defaultStreamHandler(ctx)
 })
 
-const fetch: RequestHandler<Register> = (
+const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
   const [request, ...rest] = args
   const routed = routeAgentRequest(request)
-  return runWithRequestI18n(() => withDaNameScope(() => startFetch(routed, ...rest)))
+  const response = await runWithRequestI18n(() => withDaNameScope(() => startFetch(routed, ...rest)))
+  return readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response
+}
+
+/**
+ * A `.md` address the router redirects (`/entities/RO4267117.md` → the digits)
+ * keeps asking for markdown: the router saw the address without its suffix, so
+ * its `Location` gets the `.md` back.
+ */
+function keepMarkdownSuffix(response: Response): Response {
+  const location = response.headers.get('location')
+  if (response.status < 300 || response.status >= 400 || !location) return response
+  const url = new URL(location, 'http://placeholder.invalid')
+  if (url.pathname.endsWith('.md')) return response
+  url.pathname = `${url.pathname}.md`
+  const headers = new Headers(response.headers)
+  headers.set('location', location.startsWith('/') ? `${url.pathname}${url.search}${url.hash}` : url.toString())
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
 export default { fetch }

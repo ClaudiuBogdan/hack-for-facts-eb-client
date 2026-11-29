@@ -155,8 +155,19 @@ export const Route = createFileRoute('/primarie/$cui/')({
     // Started now, alongside the reads; awaited where they are needed. The
     // INS view returns before that, so a failed download there is not reported.
     // No CUI at all is a 404 before any read (the entity page's rule).
-    if (canonicalEntityCui(params.cui) === null) {
+    const canonicalCui = canonicalEntityCui(params.cui)
+    if (canonicalCui === null) {
       throw notFound()
+    }
+    // "RO4267117" or "0004267117" is the same city hall: one address, as on /entities.
+    if (canonicalCui !== params.cui) {
+      throw redirect({
+        to: '/primarie/$cui',
+        params: { cui: canonicalCui },
+        search: location.search as never,
+        replace: true,
+        statusCode: 301,
+      })
     }
     const loaderModules = loadLoaderModules()
     loaderModules.catch(() => undefined)

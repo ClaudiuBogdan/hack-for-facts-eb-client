@@ -230,7 +230,12 @@ describe('buildEntityRouteHead', () => {
     const graph = (JSON.parse(script?.children ?? '{}') as { '@graph': Array<Record<string, unknown>> })['@graph']
     const page = graph.find((node) => node['@type'] === 'WebPage')
     const entity = graph.find((node) => node['@type'] === 'GovernmentOrganization')
-    expect(page).toMatchObject({ url: 'https://transparenta.eu/entities/4267117', inLanguage: 'ro', about: { '@id': entity?.['@id'] } })
+    expect(page).toMatchObject({
+      url: 'https://transparenta.eu/entities/4267117',
+      inLanguage: 'ro',
+      about: { '@id': entity?.['@id'] },
+      isBasedOn: { '@type': 'Dataset', publisher: { name: 'Ministerul Finanțelor' } },
+    })
     expect(entity).toMatchObject({
       legalName: name,
       taxID: '4267117',

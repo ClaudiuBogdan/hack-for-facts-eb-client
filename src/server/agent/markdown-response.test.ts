@@ -103,6 +103,13 @@ describe('respondWithMarkdown', () => {
     expect(await respond(ENTITY_LEAF)).toBeNull()
   })
 
+  it('ends with the page\'s own JSON-LD, as a fenced block', async () => {
+    const leaf = { ...ENTITY_LEAF, headScripts: [{ type: 'application/ld+json', children: '{"@context":"https://schema.org","@graph":[]}' }] }
+    const body = await (await respond(leaf))?.text()
+
+    expect(body).toMatch(/```json\n\{"@context":"https:\/\/schema\.org","@graph":\[\]\}\n```\n$/u)
+  })
+
   it('keeps the degraded 503 (past the SSR deadline) as a 503, with its Retry-After', async () => {
     const response = await respondWithMarkdown({
       router: routerWith(ENTITY_LEAF),

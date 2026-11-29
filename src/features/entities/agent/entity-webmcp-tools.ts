@@ -105,6 +105,8 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
     const pick = <T,>(key: string, fallback: T): T => (context.search[key] === undefined ? fallback : (context.search[key] as T))
     const view = base
       ? {
+          // The tab the page shows (main-info is the budget view).
+          tab: typeof context.search.view === 'string' ? context.search.view : 'main-info',
           year: pick('year', base.year),
           period: pick('period', base.period),
           quarter: pick('quarter', base.quarter ?? null),

@@ -361,6 +361,10 @@ test.describe('Entity Details - SEO, SSR and agents (pilot contract)', () => {
     const moved = await request.get(`/entities/RO0${TEST_ENTITY_CUI}?year=2025`, { maxRedirects: 0 })
     expect(moved.status()).toBe(301)
     expect(moved.headers()['location']).toContain(`/entities/${TEST_ENTITY_CUI}?year=2025`)
+    // A .md address keeps asking for markdown through the redirect.
+    const movedMarkdown = await request.get(`/entities/RO0${TEST_ENTITY_CUI}.md`, { maxRedirects: 0 })
+    expect(movedMarkdown.status()).toBe(301)
+    expect(movedMarkdown.headers()['location']).toMatch(new RegExp(`/entities/${TEST_ENTITY_CUI}\\.md$`))
   })
 
   test('C12: no serious or critical axe violations beyond the owner\'s carve-outs', async ({ page }) => {
