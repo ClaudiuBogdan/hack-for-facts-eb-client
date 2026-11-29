@@ -31,8 +31,11 @@ test.describe('Elections analysis — the server render', () => {
     expect(canonicals).toHaveLength(1)
     expect(canonicals[0]).toMatch(/\/alegeri\/analize"$/u)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cine a obținut mandatele la alegerile locale din 2024, în toată țara')
-    await expect(views(page).getByRole('button')).toHaveText(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
-    await expect(views(page).getByRole('button', { name: 'Mandate' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(views(page).getByRole('link')).toHaveText(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
+    await expect(views(page).getByRole('link', { name: 'Mandate' })).toHaveAttribute('aria-current', 'page')
+    // Real links in the server's HTML: a crawler or an agent reaches every view (each one noindex).
+    const html = await (await page.request.get(ROUTE)).text()
+    expect(html).toMatch(/<a [^>]*href="\/alegeri\/analize\?tip=partide"/u)
     await expect(page.getByRole('navigation', { name: 'Secțiunile vederii' }).getByRole('link')).toHaveText(['Primării', 'Pe alegeri', 'Consiliul județean', 'Județe', 'Consilieri locali'])
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Primari')
     await expect(page.locator('#mandate-primarii [role="img"]')).toHaveAttribute('aria-label', /^PSD /u)
@@ -70,7 +73,7 @@ test.describe('Elections analysis — the server render', () => {
     await page.goto(`${ROUTE}?tip=nimic&dupa=nimic&judet=XX`)
     await waitForPageReady(page)
 
-    await expect(views(page).getByRole('button', { name: 'Mandate' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(views(page).getByRole('link', { name: 'Mandate' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('în toată țara')
     // Nothing readable was asked: it is the bare page, under its one canonical address.
     const canonicals = await serverCanonicals(page, `${ROUTE}?tip=nimic&dupa=nimic&judet=XX`)
@@ -105,7 +108,7 @@ test.describe('Elections analysis — the server render', () => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
 
-    await views(page).getByRole('button', { name: 'Hartă' }).click()
+    await views(page).getByRole('link', { name: 'Hartă' }).click()
     await expect(page).toHaveURL(/tip=harta/u)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid')
     await expect(page.getByRole('navigation', { name: 'Secțiunile vederii' }).getByRole('link')).toHaveCount(6)
@@ -138,5 +141,28 @@ test.describe('Elections analysis — the Curse view, one county at a time', () 
     await expect(page.locator('#curse-candidati li').filter({ hasText: '10+' })).toHaveCount(1)
     await expect(page.locator('#curse-tip')).toContainText('Comune')
     await expect(page.locator('#curse-stranse')).not.toContainText('INDEPENDENT')
+  })
+})
+
+test.describe('Elections analysis — the Partide view, the whole country', () => {
+  test('reads the six national results once, never the mandates, and draws four sections', async ({ page }) => {
+    const reads: string[] = []
+    page.on('request', (request) => {
+      const operation = /query\s+(Elections\w+)/u.exec(request.postData() ?? '')?.[1]
+      if (request.method() === 'POST' && operation) reads.push(operation)
+    })
+    await page.goto(`${ROUTE}?tip=partide`)
+    await waitForPageReady(page)
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cum au votat românii partidele, de la o alegere la alta')
+    await expect(page.getByRole('combobox', { name: 'Județul' })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Cel mai votat la Cameră, 2024: PSD')
+    await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /SOS România: 2020 nu apare în date, 2024 /u)
+    await expect(page.locator('#partide-fise ul > li')).toHaveCount(9)
+    await expect(page.locator('#partide-castiguri').getByText('Doar în 2024: SOS România, POT.', { exact: false }).first()).toBeVisible()
+    await expect(page.locator('#partide-ponderi')).not.toContainText('fără București')
+    await expect(page.locator('#partide-clasament')).toContainText('Încă nu e în date')
+    expect(reads.filter((operation) => operation === 'ElectionsPartyResults')).toHaveLength(1)
+    expect(reads).not.toContain('ElectionsLocalMandates')
   })
 })

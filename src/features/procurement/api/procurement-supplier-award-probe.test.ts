@@ -3,7 +3,7 @@ import type { SupplierAwardsAnswer } from './procurement-supplier-awards'
 
 vi.mock('./procurement-supplier-awards', () => ({ fetchSupplierHasAwards: vi.fn() }))
 
-const { AwardProbeBusyError, createAwardProbe, probeInFlight } = await import('./procurement-supplier-award-probe')
+const { AwardProbeBusyError, AwardProbeDroppedError, createAwardProbe, probeInFlight } = await import('./procurement-supplier-award-probe')
 
 const S1 = '2026-11-28T09:00:00Z'
 const S2 = '2026-11-30T16:00:00Z'
@@ -130,6 +130,38 @@ describe('createAwardProbe', () => {
     await expect(b).resolves.toBe(false)
     await expect(c).resolves.toBe(true)
     expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('forgets a code’s kept answer on request: the next ask reads again, and other codes keep theirs', async () => {
+    const { probe, read, settle } = setup()
+    const a = probe('1001')
+    await settle('1001', yes())
+    await a
+    const b = probe('1002')
+    await settle('1002', yes())
+    await b
+    probe.forget('1001')
+    probe.forget('9999')
+    await expect(probe('1002')).resolves.toBe(true)
+    expect(read).toHaveBeenCalledTimes(2)
+    const again = probe('1001')
+    await settle('1001', no())
+    await expect(again).resolves.toBe(false)
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('fails, unkept, a read that lands after its code was forgotten, for every asker that joined it', async () => {
+    const { probe, read, settle } = setup()
+    const pending = probe('1001')
+    const joined = probe('1001')
+    probe.forget('1001')
+    await settle('1001', yes())
+    await expect(pending).rejects.toBeInstanceOf(AwardProbeDroppedError)
+    await expect(joined).rejects.toBeInstanceOf(AwardProbeDroppedError)
+    const again = probe('1001')
+    await settle('1001', no())
+    await expect(again).resolves.toBe(false)
+    expect(read).toHaveBeenCalledTimes(2)
   })
 
   it('frees the slot of a read that failed', async () => {

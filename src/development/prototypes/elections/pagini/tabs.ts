@@ -20,7 +20,7 @@ export function views(): readonly ViewSpec[] {
       icon: Users,
       question: t`Cum au votat românii partidele, de la o alegere la alta`,
       tabs: [
-        { key: 'timp', label: t`În timp`, state: 'later', note: t`Camera și Senatul, 2020 → 2024; anii dinainte apar când sunt publicați.` },
+        { key: 'timp', label: t`În timp`, state: 'later', note: t`Camera și Senatul, 2020 → 2024.` },
         { key: 'fise', label: t`Fișe`, state: 'later', note: t`Fișa fiecărui partid: voturi și mandate în 2024, schimbarea față de 2020.` },
         { key: 'castiguri', label: t`Câștiguri`, state: 'later', note: t`Câștigurile și pierderile fiecărui partid, 2020 → 2024.` },
         { key: 'ponderi', label: t`Ponderi`, state: 'later', note: t`Ponderile partidelor la fiecare alegere: parlamentare, europarlamentare, locale.` },

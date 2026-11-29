@@ -45,6 +45,7 @@ export const electionsAnalyticsKeys = {
   localMandates: (occurrenceKey: string) => ['elections-analytics', 'local-mandates', occurrenceKey] as const,
   countyCouncil: (occurrenceKey: string, county: string) => ['elections-analytics', 'county-council', occurrenceKey, county] as const,
   countyMayorRaces: (occurrenceKey: string, county: string) => ['elections-analytics', 'county-mayor-races', occurrenceKey, county] as const,
+  partyResults: () => ['elections-analytics', 'party-results'] as const,
 }
 
 /** A key as one string: a server read seeds the page only when it was read for the key the page asks under. */

@@ -178,6 +178,36 @@ describe('/procurement/suppliers/$cui', () => {
     expect(route.head({ params: { cui: '9813902' }, loaderData: { choice: 2025, profile: PROFILE }, match: { context } }).meta).not.toContainEqual(noindex)
   })
 
+  it('keeps a code the API answers as withheld out of search engines, served once, whatever an award answer says (PROC-DG0B, D5)', async () => {
+    const route = await importRoute()
+    vi.stubEnv('DEV', false)
+    try {
+      const context = { locale: 'ro', queryClient: { getQueriesData: () => [] } }
+      const withheld = { ...PROFILE, directYears: [], withheld: true as const }
+      const noindex = { name: 'robots', content: 'noindex' }
+      for (const awarded of [undefined, true]) {
+        const loaderData = { choice: 2025, profile: withheld, direct: [], disclosure: 'v1', ...(awarded === undefined ? {} : { awarded }) }
+        expect(route.head({ params: { cui: '37443961' }, loaderData, match: { context } }).meta).toContainEqual(noindex)
+        expect(route.headers({ loaderData })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+      }
+      // A server render whose profile failed (a withheld code's figures timing out, say) can't tell: noindex, served once.
+      // The loader carries the render's publication through whatever the read returned.
+      readForSsrMock.mockResolvedValueOnce({ choice: 2025, direct: [] })
+      const rendered = await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '37443961' }, deps: {} }))
+      expect(rendered).not.toHaveProperty('profile')
+      expect(route.head({ params: { cui: '37443961' }, loaderData: rendered, match: { context } }).meta).toContainEqual(noindex)
+      for (const disclosure of ['v1', null]) {
+        const failed = { choice: 2025, direct: [], disclosure }
+        expect(route.head({ params: { cui: '37443961' }, loaderData: failed, match: { context } }).meta).toContainEqual(noindex)
+        expect(route.headers({ loaderData: failed })).toMatchObject({ 'Cache-Control': 'no-store', 'CDN-Cache-Control': 'no-store' })
+      }
+      // A client navigation's loader returns only the choice: no robots line of its own.
+      expect(route.head({ params: { cui: '37443961' }, loaderData: { choice: 2025 }, match: { context } }).meta).not.toContainEqual(noindex)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('serves once, as noindex, a render whose robots line could not be settled: no direct purchase, the awards question failed or over the cap', async () => {
     const route = await importRoute()
     vi.stubEnv('DEV', false)

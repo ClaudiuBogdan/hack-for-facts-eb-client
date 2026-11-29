@@ -153,7 +153,8 @@ export function supplierFigureFields(cui: string, period: Period): BuyerField[] 
   const own = { supplierCui: cui }
   const inPeriod = { ...own, ...period.scope }
   return [
-    { alias: 'direct', kind: 'stats', scope: { ...inPeriod, ...DIRECT } },
+    // The echo tells a withheld code (PROC-DG0B): its figures are empty, as a cleared firm's with no direct purchase.
+    { alias: 'direct', kind: 'stats', scope: { ...inPeriod, ...DIRECT }, withScope: true },
     ...(period.before ? [{ alias: 'directPrev', kind: 'stats' as const, scope: { ...own, ...period.before, ...DIRECT } }] : []),
     // The institutions: a year's distinct count; over the last twelve months (two calendar years, whose counts do not add up) the ranking's, cut at a hundred.
     period.kind === 'recent'
@@ -416,8 +417,24 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
     cutoff: cutoff.cutoff,
     cutoffFailed: cutoff.failed,
   })
+  const withheld = echoWithholds(figuresRaw.direct, cui) ? { withheld: true as const } : {}
   // The last twelve months could not be told (no cutoff): the page describes the last complete year, served once and read again.
-  return choice === RECENT && period.kind !== 'recent' ? { ...profile, partial: true } : profile
+  return choice === RECENT && period.kind !== 'recent' ? { ...profile, ...withheld, partial: true } : { ...profile, ...withheld }
+}
+
+/**
+ * Whether the API answered a supplier-scoped read for another code than the one asked: its `canonicalScope` echo says
+ * `supplierCui=withheld` for a code D6 withholds or the names view does not show (PROC-DG0B, procurement-da-api,
+ * 29 November 2026). The API answers such a code, never refuses it, so that a caller can't tell which codes are hidden.
+ * Its figures are empty, as those of a cleared firm with no direct purchase, so the echo is the only sign. No echo, or
+ * one naming no supplier, says nothing.
+ */
+export function echoWithholds(raw: unknown, cui: string): boolean {
+  const parsed = buyerStatsSchema.safeParse(raw)
+  const echo = parsed.success ? parsed.data.blocks[0]?.meta?.canonicalScope : null
+  if (!echo) return false
+  const echoed = new URLSearchParams(echo).get('supplierCui')
+  return echoed !== null && echoed !== cui
 }
 
 /**

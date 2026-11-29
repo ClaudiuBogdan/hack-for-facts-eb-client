@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
-import { fetchCountyCouncil, fetchCountyMayorRaces, fetchLocalMandates } from '../api/elections-analytics-api'
+import { fetchCountyCouncil, fetchCountyMayorRaces, fetchLocalMandates, fetchPartyResults } from '../api/elections-analytics-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
@@ -16,9 +16,19 @@ export function localMandatesQueryOptions() {
   })
 }
 
-/** The local mandates, seeded from the server's read when it succeeded. */
+/** The local mandates, seeded from the server's read when it succeeded; idle when `enabled` is false (another view). */
 export function useLocalMandates(initialData?: LocalMandates, enabled = true) {
-  return useQuery({ ...localMandatesQueryOptions(), enabled, ...(initialData ? { initialData } : {}) })
+  return useQuery({ ...localMandatesQueryOptions(), ...(initialData ? { initialData } : {}), enabled })
+}
+
+/** The Partide view's six national results, read in the browser (the view's addresses are not indexed). */
+export function usePartyResults(enabled = true) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.partyResults(),
+    queryFn: ({ signal }) => fetchPartyResults(signal),
+    enabled,
+    staleTime: STALE_TIME,
+  })
 }
 
 /** One county's mayor races; idle without a county. */

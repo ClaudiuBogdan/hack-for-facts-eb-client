@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
+import { retryOnlyWhenAsked } from '@/lib/queryClient'
 import { isOlderThanNewest, newestKey, StaleDisclosureError, subscribeNewestKey } from '@/lib/disclosure-key'
 import { DisclosureMismatchError } from '../api/procurement-da-release-status'
 import { privacyPartOf } from '../lib/disclosure-seed'
@@ -525,7 +526,8 @@ export function useRecords(query: Query, cutoff: AnalyticsCutoff | null, sort: R
     queryFn: ({ signal }) => plan.read(signal),
     enabled: plan.enabled,
     ...DA_QUERY_CACHE,
-    retry: false,
+    // DA-007: a busy API's answer is read once more after the wait it asks; any other failure is the pin guard's.
+    retry: retryOnlyWhenAsked,
     ...seeded(plan),
   })
   const guard = usePinGuard([read])

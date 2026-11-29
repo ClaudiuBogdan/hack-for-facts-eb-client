@@ -79,6 +79,11 @@ export interface SupplierProfile {
   readonly names: ReadonlyMap<string, string>
   /** Some part could not be read (the registry, names, the matrix, the weights, the cutoff): served once, never kept. */
   readonly partial: boolean
+  /**
+   * The API answered for a withheld code (D6, or not shown by its names view: PROC-DG0B): its figures are empty, and the
+   * page is not one for a search engine (owner, D5). Absent for a cleared code.
+   */
+  readonly withheld?: true
 }
 
 /**
