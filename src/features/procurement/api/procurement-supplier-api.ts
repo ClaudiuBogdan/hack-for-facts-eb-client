@@ -16,25 +16,9 @@ import {
   type RawBuyerSeries,
   type RawBuyerStats,
 } from './graphql/procurement-buyer-queries'
-import {
-  SUPPLIER_DAYS_PER_REQUEST,
-  SUPPLIER_NAMES_QUERY,
-  supplierDirectNameSchema,
-  supplierDirectNamesQuery,
-  type SupplierDay,
-} from './graphql/procurement-supplier-queries'
+import { SUPPLIER_DAYS_PER_REQUEST, SUPPLIER_NAMES_QUERY, supplierDirectNameSchema, supplierDirectNamesQuery } from './graphql/procurement-supplier-queries'
 import { readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
 import { partyOf } from './procurement-home-api'
-import {
-  SUPPLIER_LARGEST_RECORDS,
-  SUPPLIER_ROWS_READ,
-  chunks,
-  firmName,
-  readSupplierDays,
-  readSupplierRows,
-  supplierContractPicture,
-  type SupplierRowsRead,
-} from './procurement-supplier-contracts'
 import { buyerName } from '../lib/buyer-model'
 import { levelCpvLeaves, readerCategories, type CpvBucket } from '../lib/home-categories'
 import { DIRECT_COMPARABLE_FROM, homeYear, truncatePartYear, type RecentRecord, type YearPoint } from '../lib/home-model'
@@ -43,31 +27,32 @@ import { RECENT, needsCutoff, periodOf, profilePeriodOf, throughMonth, type Cuto
 import type { ClientRanking, ClientWeight, GrainFigures, SupplierProfile } from '../lib/supplier-model'
 import { markDaSupplierNamed } from '@/lib/da-supplier-name-mark'
 
-export { SUPPLIER_LARGEST_RECORDS, SUPPLIER_ROWS_READ, supplierContractPicture }
+/** Records „Cele mai mari" lists of the period's direct purchases. */
+export const SUPPLIER_LARGEST_RECORDS = 8
+
+/** In chunks of `size`: the API's caps on one request. */
+export function chunks<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = []
+  for (let start = 0; start < items.length; start += size) out.push(items.slice(start, start + size))
+  return out
+}
 
 /**
- * One firm's page, read as the buyer page is: requests side by side (the API
- * resolves one request's fields one after another) and follow-ups on the
- * first answers.
+ * One firm's page as a supplier of direct purchases, read as the buyer page
+ * is: requests side by side (the API resolves one request's fields one after
+ * another) and follow-ups on the first answers. Its contract awards are read
+ * apart, in the browser only (`procurement-supplier-awards.ts`, PROC-KB0Z
+ * step 1): this read carries none.
  *
- * 1. Side by side: the keys (the period's clients), the figures
- *    (populations, buyers' counties, procedures, the months since 2019, the
- *    top clients since 2019), the CPV levels, the firm's contract rows (the
- *    largest hundred, with a total per year and per month of the year in
- *    progress) and the company registry's record. The last twelve months and
- *    the year in progress first wait for SEAP's cutoff month (kept for every
- *    firm), which bounds their reads; the registry does not wait.
+ * 1. Side by side: the keys (the period's clients), the figures (the period's
+ *    purchases, buyers' counties, the months since 2019, the top clients since
+ *    2019), the CPV levels and the company registry's record. The last twelve
+ *    months and the year in progress first wait for SEAP's cutoff month (kept
+ *    for every firm), which bounds their reads; the registry does not wait.
  * 2. On the clients: what the firm was to its largest direct-purchase clients
  *    (their own totals, and who led them).
  * 3. On the top clients since 2019: their years.
- * 4. On the rows: each row's buyer's awards of that day, which tell its
- *    co-winners (see `procurement-supplier-contracts.ts`) — and, when every
- *    row was read, the buyers' counties.
- * 5. On the clients, the top clients and the rows: the names.
- *
- * Measured on the dev API (2026-09-28, production build): a large firm's
- * uncached page takes ~1.0–2.2 s to first byte with three analysis requests;
- * split into six it was slower — the API queues one client's requests.
+ * 4. On the clients and the top clients: the names.
  *
  * A follow-up, the registry or the cutoff that fails leaves the page
  * `partial` (served once, never kept) — as does the last twelve months
@@ -77,7 +62,6 @@ export { SUPPLIER_LARGEST_RECORDS, SUPPLIER_ROWS_READ, supplierContractPicture }
  */
 
 const DIRECT = { grain: 'direct_acquisition' } as const
-const AWARDS = { grain: 'contract', recordKind: 'contract_award' } as const
 /** The CPV levels read flat for the reader's categories, coarsest first: each alias ends with its level. */
 const CPV_LEVELS = [
   ['Divisions', 'cpvDivision'],
@@ -89,8 +73,6 @@ const CPV_LEVELS = [
 const SPAN_CLIENTS = 8
 /** Direct-purchase clients whose own totals the page reads, for the firm's weight in them. */
 const WEIGHED_CLIENTS = 5
-/** Buyers placed per request: a county breakdown is nine fields, so fifty stay under the API's 500. */
-const PLACES_PER_REQUEST = 50
 /** The company registry's `CUI` takes at most ten digits; a longer identifier has no record to read. */
 const REGISTRY_CUI = /^\d{1,10}$/
 
@@ -151,7 +133,6 @@ export function supplierKeyFields(cui: string, period: Period): BuyerField[] {
   const own = { supplierCui: cui, ...period.scope }
   return [
     { alias: 'directClients', kind: 'breakdown', scope: { ...own, ...DIRECT }, args: 'dimension: authority, topN: 10, rankBy: value' },
-    { alias: 'awardClients', kind: 'breakdown', scope: { ...own, ...AWARDS }, args: 'dimension: authority, topN: 10, rankBy: count' },
   ]
 }
 
@@ -167,21 +148,18 @@ export function supplierSpanFields(cui: string, latest: number): BuyerField[] {
   ]
 }
 
-/** The period's populations, the buyers' counties, the procedures. */
+/** The period's direct purchases and their buyers' counties. */
 export function supplierFigureFields(cui: string, period: Period): BuyerField[] {
   const own = { supplierCui: cui }
   const inPeriod = { ...own, ...period.scope }
   return [
     { alias: 'direct', kind: 'stats', scope: { ...inPeriod, ...DIRECT } },
     ...(period.before ? [{ alias: 'directPrev', kind: 'stats' as const, scope: { ...own, ...period.before, ...DIRECT } }] : []),
-    { alias: 'awards', kind: 'stats', scope: { ...inPeriod, ...AWARDS } },
     // The institutions: a year's distinct count; over the last twelve months (two calendar years, whose counts do not add up) the ranking's, cut at a hundred.
     period.kind === 'recent'
       ? { alias: 'directBuyers', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: `dimension: authority, topN: ${CLIENTS_COUNTED}, rankBy: count` }
       : { alias: 'directBuyers', kind: 'series' as const, scope: { ...inPeriod, ...DIRECT }, args: 'bucket: year, measure: distinctAuthorities' },
     { alias: 'counties', kind: 'breakdown', scope: { ...inPeriod, ...DIRECT }, args: 'dimension: buyerCounty, topN: 42, rankBy: value' },
-    { alias: 'contractCounties', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: buyerCounty, topN: 42, rankBy: count' },
-    { alias: 'procedures', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: procedureType, topN: 8, rankBy: count' },
   ]
 }
 
@@ -198,13 +176,12 @@ export function supplierMonthFields(cui: string, latest: number): BuyerField[] {
   ]
 }
 
-/** One population's CPV levels, read flat for the reader's categories (`direct…` or `awards…`). */
-export function supplierCategoryFields(cui: string, period: Period, grain: 'direct' | 'awards'): BuyerField[] {
-  const base = grain === 'direct' ? DIRECT : AWARDS
+/** The direct purchases' CPV levels, read flat for the reader's categories (`direct…`). */
+export function supplierCategoryFields(cui: string, period: Period): BuyerField[] {
   return CPV_LEVELS.map(([level, dimension]) => ({
-    alias: `${grain}${level}`,
+    alias: `direct${level}`,
     kind: 'breakdown',
-    scope: { supplierCui: cui, ...period.scope, ...base },
+    scope: { supplierCui: cui, ...period.scope, ...DIRECT },
     args: `dimension: ${dimension}, topN: 100, rankBy: value`,
   }))
 }
@@ -230,10 +207,6 @@ function weightFields(period: Period, clients: readonly string[], rankSuppliers:
   ])
 }
 
-function placeFields(buyers: readonly string[]): BuyerField[] {
-  return buyers.map((buyer, index) => ({ alias: `c${index}`, kind: 'breakdown', scope: { authorityCui: buyer, ...AWARDS }, args: 'dimension: buyerCounty, topN: 1, rankBy: count' }))
-}
-
 /** The names the release gives the firm's own direct purchases from institutions the spine cannot name, in requests of forty. */
 async function readDirectNames(cui: string, buyers: readonly string[], signal?: AbortSignal, disclosureSeen?: string | null): Promise<ReadonlyMap<string, string>> {
   const answers = await Promise.all(
@@ -246,29 +219,12 @@ async function readDirectNames(cui: string, buyers: readonly string[], signal?: 
   return new Map(answers.flat().flatMap(([buyer, served]) => (served?.name?.trim() ? [[buyer, partyOf({ cui: served.fiscalCode, name: served.name, displayName: null }).name] as const] : [])))
 }
 
-/** Where each buyer sits: the county on its own contract records, in requests of fifty. */
-async function readPlaces(buyers: readonly string[], signal?: AbortSignal): Promise<ReadonlyMap<string, string>> {
-  const answers = await Promise.all(
-    chunks(buyers, PLACES_PER_REQUEST).map(async (batch) => {
-      const raw = await analysis('ProcurementSupplierPlaces', placeFields(batch), signal)
-      return batch.map((buyer, index) => [buyer, topBuckets(buyerBreakdownSchema.parse(raw[`c${index}`]))[0]?.key] as const)
-    }),
-  )
-  return new Map(answers.flat().flatMap(([buyer, county]) => (county ? [[buyer, county] as const] : [])))
-}
-
 // ─────────────────────────────────────────────────────── the mapping ──
 
 /** Everything a profile is read from; a follow-up that failed is null. */
 export interface SupplierReads {
   /** The keys, the figures (with the months and the span) and the CPV levels, merged. */
   readonly raw: Raw
-  readonly rows: SupplierRowsRead
-  /** Each row's buyer's awards of that day (the consortium scan); null when the read failed. */
-  readonly days: ReadonlyMap<string, SupplierDay> | null
-  /** Null when the rows were not all read, or the read failed (`placesFailed`). */
-  readonly places: ReadonlyMap<string, string> | null
-  readonly placesFailed: boolean
   /** The spine's labels, positional over `cuis`, and the names on the firm's direct purchases for the rest. */
   readonly names: { readonly cuis: readonly string[]; readonly raw: Raw | null; readonly fallback: ReadonlyMap<string, string> }
   /** The top clients since 2019 and their years (`s0`, `s1`, …). */
@@ -311,13 +267,13 @@ export function showsDirectPurchases(profile: { readonly directYears: readonly u
 }
 
 export function mapSupplierProfile(cui: string, period: Period, latest: number, reads: SupplierReads): SupplierProfile {
-  const { raw, rows: read } = reads
+  const { raw } = reads
   const part = latest + 1
   const stats = (alias: string) => buyerStatsSchema.parse(raw[alias])
   const series = (alias: string) => buyerSeriesSchema.parse(raw[alias])
   const breakdown = (alias: string) => buyerBreakdownSchema.parse(raw[alias])
 
-  // Names: the spine's labels, positional; the rows' own names where the spine has none.
+  // Names: the spine's labels, positional; the names on the firm's direct purchases where the spine has none.
   const names = new Map<string, string>()
   if (reads.names.raw) {
     buyerLabelsSchema.parse(reads.names.raw.labels ?? []).forEach((label, index) => {
@@ -325,14 +281,9 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
       if (key && label.status === 'named' && label.canonicalName) names.set(key, buyerName(label.canonicalName, null, false))
     })
   }
-  for (const row of read.rows) {
-    const buyer = row.authority.cui
-    if (buyer && !names.has(buyer)) names.set(buyer, partyOf(row.authority).name)
-  }
   for (const [buyer, known] of reads.names.fallback) if (!names.has(buyer)) names.set(buyer, known)
-  // The registry's name, as the company page writes it; else the firm's own records', else the spine's label.
-  const ownRow = read.rows[0]
-  const name = reads.registry ? displayCompanyName(reads.registry.legalName) : ownRow ? firmName(ownRow.supplier).name : (names.get(cui) ?? cui)
+  // The registry's name, as the company page writes it; else the spine's label, else the code.
+  const name = reads.registry ? displayCompanyName(reads.registry.legalName) : (names.get(cui) ?? cui)
 
   // The years and the year in progress, both from the months. The year in
   // progress ends where the page's reads of it end: the earlier cutoff.
@@ -348,8 +299,6 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
   }
   const partMonths = monthsOf(part).map((month) => ({ month, value: monthValues.get(month) ?? null, count: monthCounts.get(month) ?? null }))
   const directYears = truncatePartYear(directPoints, partMonths, part, partThrough)
-  const contractYears: YearPoint[] = [...read.years.entries()].map(([year, count]) => ({ year, value: null, count }))
-  if (partThrough) contractYears.push({ year: part, value: null, count: sumOf([...read.partMonths.entries()].filter(([month]) => month <= partThrough).map(([, rows]) => rows)) })
 
   const directClients = ranking(breakdown('directClients'))
   if (showsDirectPurchases({ directYears: directPoints, directClients })) markDaSupplierNamed()
@@ -375,15 +324,7 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
       })
     : []
 
-  const tree = (grain: 'direct' | 'awards') => {
-    const { leaves, unknown } = levelCpvLeaves(CPV_LEVELS.map(([level]) => cpvBuckets(breakdown(`${grain}${level}`))))
-    return readerCategories(leaves, unknown)
-  }
-  const contracts = supplierContractPicture(cui, name, read, reads.days, reads.places)
-  // Where the clients are: the direct purchases' money; for a firm with none, its contracts — every one when all were read, else those it won alone.
-  const directCounties = countyRows(breakdown('counties'))
-  const procedures = breakdown('procedures')
-  const firstYear = [...directYears, ...contractYears].filter((point) => (point.count ?? 0) > 0).reduce<number | null>((first, point) => (first === null || point.year < first ? point.year : first), null)
+  const { leaves, unknown } = levelCpvLeaves(CPV_LEVELS.map(([level]) => cpvBuckets(breakdown(`direct${level}`))))
 
   return {
     cui,
@@ -394,32 +335,20 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
     registryFailed: reads.registry === undefined,
     direct: { ...figures(stats('direct')), ...clientsOf(raw.directBuyers, period) },
     directPrev: period.before ? figures(stats('directPrev')) : null,
-    awards: figures(stats('awards')),
-    contracts,
     directYears,
-    contractYears,
-    partYear: directYears.some((point) => point.year === part) || contractYears.some((point) => point.year === part) ? part : null,
     cutoff: partThrough ? { direct: partThrough, contract: partThrough } : reads.cutoff,
     directClients,
-    analysisClients: ranking(breakdown('awardClients')),
     weights,
     clientYears,
-    categories: { direct: tree('direct'), contract: tree('awards') },
-    counties: directCounties.length > 0 ? directCounties : (contracts.counties ?? countyRows(breakdown('contractCounties'))),
-    countiesRankedBy: directCounties.length > 0 && breakdown('counties')[0]?.rankedBy === 'value' ? 'value' : 'count',
-    countiesOf: directCounties.length > 0 ? 'direct' : 'contracts',
-    procedures: topBuckets(procedures).map((bucket) => ({ key: bucket.key, count: bucket.recordCount ?? 0 })),
-    proceduresUnlisted: (procedures[0]?.buckets ?? []).filter((bucket) => bucket.kind !== 'top' || bucket.key === null).reduce((sum, bucket) => sum + (bucket.recordCount ?? 0), 0),
-    firstYear,
+    directCategories: readerCategories(leaves, unknown),
+    directCounties: countyRows(breakdown('counties')),
+    directCountiesRankedBy: breakdown('counties')[0]?.rankedBy === 'value' ? 'value' : 'count',
     names,
-    contractsUnavailable: read.unavailable === true,
     partial:
       reads.registry === undefined ||
       !reads.names.raw ||
       !reads.span.raw ||
       !reads.weights.raw ||
-      reads.days === null ||
-      reads.placesFailed ||
       // The chart's year in progress and the data's date hang on it, whichever year the page shows.
       reads.cutoffFailed,
   }
@@ -441,8 +370,7 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   // The year's clients go alone, so the weights they start begin early; the slow span since 2019 rides with the figures.
   const keysRead = analysis('ProcurementSupplierKeys', supplierKeyFields(cui, period), signal)
   const figuresRead = analysis('ProcurementSupplierFigures', [...supplierFigureFields(cui, period), ...supplierMonthFields(cui, latest), ...supplierSpanFields(cui, latest)], signal)
-  const categoriesRead = analysis('ProcurementSupplierCategories', [...supplierCategoryFields(cui, period, 'direct'), ...supplierCategoryFields(cui, period, 'awards')], signal)
-  const rowsRead = readSupplierRows(cui, period, latest, signal)
+  const categoriesRead = analysis('ProcurementSupplierCategories', supplierCategoryFields(cui, period), signal)
 
   const weightsRead = keysRead.then(async (keys) => {
     const clients = ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.slice(0, WEIGHED_CLIENTS).map((row) => row.cui)
@@ -455,36 +383,24 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
     const raw = clients.length > 0 ? await settle(() => analysis('ProcurementSupplierSpanYears', spanFields(cui, latest, clients), signal), signal) : {}
     return { clients, raw }
   })
-  const daysRead = rowsRead.then((read) => settle(() => readSupplierDays(read.rows, signal), signal))
-  // The buyers' counties only when every row was read: a list cut at a hundred would place only its largest contracts.
-  const placesRead = rowsRead.then(async (read) => {
-    if (!read.counted || read.rows.length < read.total) return { places: null, failed: false }
-    const buyers = [...new Set(read.rows.flatMap((row) => (row.authority.cui ? [row.authority.cui] : [])))]
-    const places = await settle(() => readPlaces(buyers, signal), signal)
-    return { places, failed: places === null }
-  })
-  const namesRead = Promise.all([keysRead, spanClients, rowsRead]).then(async ([keys, span, read]) => {
+  const namesRead = Promise.all([keysRead, spanClients]).then(async ([keys, span]) => {
     // D6: the publication the institutions' codes were read under; the release names fallback sends them, so it goes under it.
     const seenWithKeys = newestKey()
-    const listed = [...ranking(buyerBreakdownSchema.parse(keys.directClients)).rows, ...ranking(buyerBreakdownSchema.parse(keys.awardClients)).rows].map((row) => row.cui)
-    const rowBuyers = read.rows.flatMap((row) => (row.authority.cui ? [row.authority.cui] : []))
-    const cuis = [...new Set([cui, ...listed, ...span, ...rowBuyers])]
+    const listed = ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui)
+    const cuis = [...new Set([cui, ...listed, ...span])]
     const raw = await settle(() => graphqlQuery<Raw>(SUPPLIER_NAMES_QUERY, { cuis }, { operationName: 'ProcurementSupplierNames', signal }), signal)
     // The spine holds a placeholder for some institutions; the firm's own direct purchases from them carry their name.
     const labelled = new Set(raw ? buyerLabelsSchema.parse(raw.labels ?? []).flatMap((label, index) => (label.status === 'named' && label.canonicalName ? [cuis[index]] : [])) : [])
     const directCuis = new Set([...ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.map((row) => row.cui), ...span])
-    const unnamed = [...directCuis].filter((client) => !labelled.has(client) && !rowBuyers.includes(client))
+    const unnamed = [...directCuis].filter((client) => !labelled.has(client))
     const fallback = raw && unnamed.length > 0 ? await settle(() => readDirectNames(cui, unnamed, signal, seenWithKeys), signal) : null
     return { cuis, raw, fallback: fallback ?? new Map<string, string>() }
   })
 
-  const [keys, figuresRaw, categoriesRaw, rows, days, placed, names, span, weights, registry, cutoff] = await Promise.all([
+  const [keys, figuresRaw, categoriesRaw, names, span, weights, registry, cutoff] = await Promise.all([
     keysRead,
     figuresRead,
     categoriesRead,
-    rowsRead,
-    daysRead,
-    placesRead,
     namesRead,
     spanRead,
     weightsRead,
@@ -493,10 +409,6 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   ])
   const profile = mapSupplierProfile(cui, period, latest, {
     raw: { ...keys, ...figuresRaw, ...categoriesRaw },
-    rows,
-    days,
-    places: placed.places,
-    placesFailed: placed.failed,
     names,
     span,
     weights,

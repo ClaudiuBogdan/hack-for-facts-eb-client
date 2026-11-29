@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import { contractsCount, moneyText, monthText } from './home-format'
+import { contractsCount, directPurchasesCount, moneyText, monthText } from './home-format'
 import { recentWindow, type Cutoff, type ProfilePeriod } from './profile-period'
 
 /**
@@ -30,8 +30,10 @@ export function monthSpanText(from: string, through: string): string {
 }
 
 /** A period's line in the period list: „4,8 mil. lei · 1 contract"; null for a period with neither. */
-export function periodFiguresText(directValue: number | null, contracts: number): string | null {
-  const parts = [directValue ? moneyText(directValue) : null, contracts > 0 ? contractsCount(contracts) : null].filter(Boolean)
+export function periodFiguresText(directValue: number | null, contracts: number, directCount = 0): string | null {
+  // Purchases with no published value are purchases still: said by their count, never as a period with none (PROC-001).
+  const direct = directValue ? moneyText(directValue) : directCount > 0 ? directPurchasesCount(directCount) : null
+  const parts = [direct, contracts > 0 ? contractsCount(contracts) : null].filter(Boolean)
   return parts.length > 0 ? parts.join(' · ') : null
 }
 

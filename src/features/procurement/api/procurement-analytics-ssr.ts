@@ -1,10 +1,13 @@
 import { hashKey } from '@tanstack/react-query'
+import { env } from '@/config/env'
 import { newestKey } from '@/lib/disclosure-key'
+import { createInFlightCap, perPodInFlight } from '@/lib/ssr/in-flight-cap'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { createServerMemo } from '@/lib/ssr/server-memo'
 import type { AnalyticsSeed } from '../hooks/use-procurement-analytics'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
-import { analyticsSearchOf, cpvKey, POPULATION_ORDER, populationQuestion, queryOf, recordsViewOf, recordsViewSearch, repaired, urlSearchOf } from '../lib/analytics-model'
+import { analyticsSearchOf, cpvKey, POPULATION_ORDER, POPULATIONS, populationQuestion, queryOf, recordsViewOf, recordsViewSearch, repaired, urlSearchOf } from '../lib/analytics-model'
+import type { PopulationId } from '../lib/analytics-model'
 import { homeYear } from '../lib/home-model'
 import {
   isStaleBuild,
@@ -61,6 +64,21 @@ export interface ProcurementAnalyticsServerRead {
   readonly landingName?: { readonly ro: string | null; readonly en: string | null }
 }
 
+/**
+ * A contract-grain supplier ranking (contracts, frameworks) takes the API three to six seconds nationally, past this
+ * render's budget: a render that asks for one usually goes out without it, and the browser asks again. So the server asks
+ * for at most a pod's bound of them at once (PROC-005; procurement-prod via procurement-da-api, 28 November 2026). Past it
+ * the server does not ask, the render goes out incomplete (`no-store`) and the browser reads the ranking, as when the
+ * budget runs out. Any scope counts: a narrow one is quick and holds its slot briefly. Not a cache: no question is kept
+ * (D6, below).
+ */
+const contractSupplierRankings = createInFlightCap('contract supplier ranking', perPodInFlight(env.VITE_APP_ENVIRONMENT))
+
+/** Whether a plan's ranking is a contract-grain supplier ranking (PROC-005). */
+export function isContractSupplierRanking(tip: PopulationId, dimension: string | null): boolean {
+  return dimension === 'supplier' && POPULATIONS[tip].cutoff !== 'direct'
+}
+
 // No question is kept in the server process: every one carries direct purchases' figures, its own or its tabs' counts
 // (D6, root 19 November 2026; design §24.4). The reference lists are kept.
 const reference = createServerMemo<unknown>(KEEP_REFERENCE_MS, { maxEntries: 4 })
@@ -113,7 +131,7 @@ export async function readProcurementAnalyticsForSsr(search: Readonly<Record<str
     const [settled, listed] = await Promise.all([
       Promise.allSettled(
         answer.map((read) =>
-          seeded(read).then((value) => {
+          (read === plan.ranking && isContractSupplierRanking(query.tip, plan.dimension) ? contractSupplierRankings(() => seeded(read)) : seeded(read)).then((value) => {
             if (read === plan.ranking) rankingSeen = newestKey()
             return value
           }),

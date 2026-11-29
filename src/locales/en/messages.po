@@ -3244,6 +3244,11 @@ msgstr "{label} — shared records by value"
 #~ msgid "{label} · posibil neactualizat"
 #~ msgstr "{label} · may be out of date"
 
+#: src/components/entities/EntityFinancialTrends.tsx:107
+#: src/features/entities/agent/entity-markdown.ts:95
+msgid "{label} (parțial)"
+msgstr "{label} (partial)"
+
 #: src/features/ngos/hub/ngo-year-chart.tsx:120
 msgid "{label}, {firstYear}–{lastYear}"
 msgstr "{label}, {firstYear}–{lastYear}"
@@ -55892,10 +55897,6 @@ msgstr "{subject}: budget execution in {year}, revenue, spending and how they ch
 msgid "Bugetul {name} în {year}: venituri, cheltuieli și sold"
 msgstr "{name}'s budget in {year}: revenue, spending and balance"
 
-#: src/features/entities/agent/entity-markdown.ts:95
-msgid "{label} (parțial)"
-msgstr "{label} (partial)"
-
 #: src/features/entities/agent/entity-markdown.ts:195
 msgid "Alte forme ale paginii"
 msgstr "Other forms of this page"
@@ -55968,6 +55969,221 @@ msgstr "Revenue − spending"
 #: src/features/procurement/lib/home-text.ts:115
 msgid "Lista națională a contractelor atribuite vine în curând."
 msgstr "The national list of contract awards is coming soon."
+
+#. placeholder {0}: contracts.valued
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:83
+msgid "{0} cu valoare publicată"
+msgstr "{0} with a published value"
+
+#. placeholder {0}: countText(profile.contracts.undated)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:422
+msgid "{0} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă."
+msgstr "{0} of the firm’s contracts have no award date and appear in no period."
+
+#. placeholder {0}: contracts.together
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:82
+msgid "{0} în asociere"
+msgstr "{0} in a consortium"
+
+#. placeholder {0}: contractsCount(count)
+#: src/features/procurement/lib/supplier-text.ts:262
+msgid "{together} din cele {0} din {year} au fost câștigate împreună cu alți câștigători, în asociere."
+msgstr "{together} of the {0} in {year} were won together with other winners, in a consortium."
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:92
+msgid "a câștigat {0}, {together} în asociere"
+msgstr "won {0}, {together} in a consortium"
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:88
+msgid "a câștigat {0}, în asociere"
+msgstr "won {0}, in a consortium"
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:89
+msgid "a câștigat {0}, toate în asociere"
+msgstr "won {0}, all in a consortium"
+
+#. placeholder {0}: contractsCount(contracts)
+#: src/features/procurement/lib/supplier-text.ts:91
+msgid "a câștigat {0}, unul în asociere"
+msgstr "won {0}, one in a consortium"
+
+#. placeholder {0}: profile.contracts.scanned
+#: src/features/procurement/components/supplier/supplier-bands.tsx:201
+msgid "Categoriile numără cele mai mari {0} contracte ale perioadei după codul lor CPV, și pe cele câștigate în asociere."
+msgstr "The categories count the period’s {0} largest contracts by their CPV code, including those won in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:199
+msgid "Categoriile numără contractele după codul lor CPV, și pe cele câștigate în asociere."
+msgstr "The categories count the contracts by their CPV code, including those won in a consortium."
+
+#. placeholder {0}: contracts.together
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:82
+msgid "cel puțin {0} în asociere"
+msgstr "at least {0} in a consortium"
+
+#. placeholder {0}: profile.contracts.scanned
+#. placeholder {1}: periodText(profile.period)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:95
+msgid "Cele mai mari {0} contracte câștigate, după număr, {1}"
+msgstr "The {0} largest contracts won, by number, {1}"
+
+#. placeholder {0}: profile.contracts.scanned
+#. placeholder {1}: periodText(profile.period)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:229
+msgid "Cele mai mari {0} contracte, după județul instituției, {1}"
+msgstr "The {0} largest contracts, by the institution’s county, {1}"
+
+#: src/features/procurement/lib/supplier-text.ts:50
+msgid "Contractele atribuite înainte de {year} nu sunt încă publicate."
+msgstr "Contracts awarded before {year} are not published yet."
+
+#: src/features/procurement/lib/supplier-text.ts:45
+msgid "Contractele câștigate printr-o procedură se încarcă."
+msgstr "The contracts won through a procedure are loading."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:355
+msgid "Contractele cu cea mai mare valoare, fiecare cu toți câștigătorii lui, așa cum îi arată sursa."
+msgstr "The contracts with the largest value, each with all its winners, as the source shows them."
+
+#. placeholder {0}: contractsCount(profile.contracts.scanned)
+#. placeholder {1}: contractsCount(first.count)
+#: src/features/procurement/lib/supplier-text.ts:134
+msgid "Dintre cele mai mari {0} din {year}, {firstName} i-a atribuit {1}."
+msgstr "Of the {0} largest in {year}, {firstName} awarded it {1}."
+
+#. placeholder {0}: contractsCount(scanned)
+#: src/features/procurement/lib/supplier-text.ts:255
+msgid "Dintre cele mai mari {0} din {year}, {together} au fost câștigate împreună cu alți câștigători, în asociere."
+msgstr "Of the {0} largest in {year}, {together} were won together with other winners, in a consortium."
+
+#. placeholder {0}: contractsCount(scanned)
+#: src/features/procurement/lib/supplier-text.ts:254
+msgid "Dintre cele mai mari {0} din {year}, unul a fost câștigat împreună cu alți câștigători, în asociere."
+msgstr "Of the {0} largest in {year}, one was won together with other winners, in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:311
+msgid "Într-o asociere, câțiva câștigători semnează împreună un singur contract. SEAP publică valoarea întregului contract, nu partea fiecăruia, așa că totalurile în lei ale firmei lasă aceste contracte deoparte."
+msgstr "In a consortium, several winners sign a single contract together. SEAP publishes the whole contract’s value, not each one’s share, so the firm’s totals in lei leave these contracts aside."
+
+#. placeholder {0}: firmsCount(contracts.partners.length)
+#: src/features/procurement/lib/supplier-text.ts:267
+msgid "Partenerii cu cod fiscal sunt {0}, fiecare într-un singur contract."
+msgstr "The partners with a fiscal code are {0}, each in a single contract."
+
+#: src/features/procurement/lib/supplier-text.ts:47
+msgid "Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură."
+msgstr "No contracts awarded through a procedure are listed for this fiscal code."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:285
+msgid "Procedura prin care a fost atribuit fiecare contract nu este servită încă."
+msgstr "The procedure each contract was awarded through is not served yet."
+
+#: src/features/procurement/lib/supplier-text.ts:258
+msgid "Singurul contract din {year} a fost câștigat împreună cu alți câștigători, în asociere."
+msgstr "The only contract in {year} was won together with other winners, in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:430
+msgid "Toate contractele câștigate"
+msgstr "All contracts won"
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:430
+msgid "Toate contractele din {listYear}"
+msgstr "All contracts in {listYear}"
+
+#: src/features/procurement/lib/supplier-text.ts:259
+msgid "Toate contractele din {year} au fost câștigate împreună cu alți câștigători, în asociere."
+msgstr "All the contracts in {year} were won together with other winners, in a consortium."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:461
+msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt listate mai jos."
+msgstr "Totals in lei are not published for this supplier yet. Its contracts are listed below."
+
+#. placeholder {0}: contractsCount(count)
+#: src/features/procurement/lib/supplier-text.ts:261
+msgid "Unul din cele {0} din {year} a fost câștigat împreună cu alți câștigători, în asociere."
+msgstr "One of the {0} in {year} was won together with other winners, in a consortium."
+
+#. placeholder {0}: contractsCount(profile.contracts.scanned)
+#. placeholder {1}: countyName(top.code)
+#: src/features/procurement/lib/supplier-text.ts:216
+msgid "Dintre cele mai mari {0} din {year}, cele mai multe sunt de la instituții din {1}."
+msgstr "Of the {0} largest in {year}, most are from institutions in {1}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:73
+msgid "Instituțiile care au cumpărat direct în {period} nu sunt listate."
+msgstr "The institutions that bought directly in {period} are not listed."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:77
+msgid "Instituțiile contractelor citite nu sunt publicate."
+msgstr "The institutions of the contracts read are not published."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:73
+msgid "Județul instituțiilor nu este publicat pentru achizițiile directe din {period}."
+msgstr "The institutions’ county is not published for the direct purchases in {period}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:77
+msgid "Județul instituțiilor nu este publicat pentru contractele citite."
+msgstr "The institutions’ county is not published for the contracts read."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:80
+msgid "Nicio achiziție directă în {period}."
+msgstr "No direct purchase in {period}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:80
+msgid "Nicio vânzare în {period}."
+msgstr "No sale in {period}."
+
+#. placeholder {0}: periodText(profile.period)
+#: src/features/procurement/components/supplier/supplier-bands.tsx:427
+msgid "Niciun contract atribuit publicat în {0}."
+msgstr "No published contract award in {0}."
+
+#: src/features/procurement/lib/supplier-text.ts:81
+msgid "Nu apare în achizițiile directe (SEAP) din {DIRECT_COMPARABLE_FROM} încoace, nici în contractele atribuite numărate din {from}."
+msgstr "Does not appear in direct purchases (SEAP) since {DIRECT_COMPARABLE_FROM}, nor in the contract awards counted from {from}."
+
+#: src/features/procurement/components/supplier/procurement-supplier-page.tsx:413
+msgid "SEAP nu are achiziții directe cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
+msgstr "SEAP has no direct purchases with this fiscal code as supplier since {DIRECT_COMPARABLE_FROM}."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:481
+msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor. Contractele lui sunt în lista completă, la legătura de mai jos."
+msgstr "The totals in lei are not published for this supplier yet. Its contracts are in the full list, at the link below."
+
+#: src/features/procurement/components/supplier/supplier-bands.tsx:483
+msgid "Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor."
+msgstr "The totals in lei are not published for this supplier yet."
+
+#: src/features/procurement/lib/supplier-text.ts:71
+msgid "Contractele se numără de la {day}; cele de dinainte nu sunt încă publicate."
+msgstr "Contracts are counted from {day}; earlier ones are not published yet."
+
+#. placeholder {0}: contractsCount(profile.contracts.scanned)
+#. placeholder {1}: countiesCount(rows.length)
+#: src/features/procurement/lib/supplier-text.ts:236
+msgid "Cele mai mari {0} din {year} sunt de la instituții din {1}."
+msgstr "The largest {0} of {year} come from institutions in {1}."
+
+#: src/features/procurement/lib/supplier-text.ts:258
+msgid "{share} din contracte au venit de la instituții din {where}, județul firmei."
+msgstr "{share} of the contracts came from institutions in {where}, the firm's county."
+
+#. placeholder {0}: countiesCount(rows.length)
+#: src/features/procurement/lib/supplier-text.ts:264
+msgid "A câștigat contracte de la instituții din {0}."
+msgstr "It won contracts from institutions in {0}."
+
+#. placeholder {0}: countiesCount(rows.length)
+#: src/features/procurement/lib/supplier-text.ts:268
+msgid "A vândut direct instituțiilor din {0}."
+msgstr "It sold directly to institutions in {0}."
+
+#: src/features/procurement/lib/supplier-text.ts:105
+msgid "Nicio achiziție directă în {year} și niciun contract atribuit publicat; contractele se numără de la {floor}."
+msgstr "No direct purchase in {year} and no published contract award; contracts are counted from {floor}."
 
 #: src/features/procurement/lib/withheld-party.ts:220
 msgid "Contracte în asociere, neatribuite unei firme"
@@ -56068,14 +56284,6 @@ msgstr "How close the mayoral races were"
 msgid "Câți au votat, unde și când"
 msgstr "How many voted, where and when"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:58
-msgid "Câți candidați a avut fiecare cursă."
-msgstr "How many candidates each race had."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:57
-msgid "Cele mai strânse curse, pe partide; un independent apare ca „independent\"."
-msgstr "The closest races, by party; an independent appears as “independent”."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:66
 msgid "Cine a obținut mandatele la alegerile locale din 2024"
 msgstr "Who won the mandates in the 2024 local elections"
@@ -56137,10 +56345,6 @@ msgstr "The gap between the top two for mayor, 2024, within a county."
 #: src/features/elections/analytics/lib/analytics-views.ts:56
 msgid "Diferențe"
 msgstr "Gaps"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:56
-msgid "Diferențele dintre primii doi, toate localitățile, 2024."
-msgstr "The gaps between the top two, every locality, 2024."
 
 #: src/features/elections/analytics/components/mandate-view.tsx:51
 msgid "din 41 și București"
@@ -56226,10 +56430,6 @@ msgstr "Parties"
 #: src/features/elections/analytics/lib/analytics-views.ts:32
 msgid "Pe alegeri"
 msgstr "By election"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:59
-msgid "Ponderea partidelor după felul localității."
-msgstr "The parties’ shares by type of locality."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:39
 msgid "Ponderea unui partid pe județe; pe localități, în interiorul unui județ."
@@ -56367,3 +56567,232 @@ msgstr "The top {shown} of {total} chapters, by amount."
 #: src/features/entities/agent/entity-markdown.ts:346
 msgid "Primele {shown} din {total} instituții, după cheltuielile raportate."
 msgstr "The top {shown} of {total} institutions, by reported spending."
+
+#. placeholder {0}: format.n(ties)
+#: src/features/elections/analytics/components/curse-view.tsx:133
+msgid "{0} la egalitate."
+msgstr "{0} tied."
+
+#. placeholder {0}: format.n(whole)
+#: src/features/elections/analytics/components/curse-view.tsx:216
+msgid "{0} localități"
+msgstr "{0} localities"
+
+#. placeholder {0}: points.format(race.marginPoints ?? 0)
+#: src/features/elections/analytics/components/curse-view.tsx:172
+msgid "{0} puncte"
+msgstr "{0} points"
+
+#. placeholder {0}: format.n(race.marginVotes)
+#: src/features/elections/analytics/components/curse-view.tsx:173
+msgid "{0} voturi"
+msgstr "{0} votes"
+
+#: src/features/elections/analytics/components/curse-view.tsx:121
+msgid "100 puncte"
+msgstr "100 points"
+
+#: src/features/elections/analytics/components/analytics-charts.tsx:172
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:98
+msgid "Alege un județ"
+msgstr "Choose a county"
+
+#: src/features/elections/analytics/components/curse-view.tsx:60
+msgid "Alege un județ mai sus."
+msgstr "Choose a county above."
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Alte municipii"
+msgstr "Other cities"
+
+#: src/features/elections/analytics/components/curse-view.tsx:196
+msgid "Candidați la primărie în fiecare localitate; bara închisă: un singur candidat."
+msgstr "Candidates for mayor in each locality; dark bar: a single candidate."
+
+#: src/features/elections/analytics/components/curse-view.tsx:52
+msgid "Candidați pe cursă, în medie"
+msgstr "Candidates per race, on average"
+
+#: src/features/elections/analytics/components/curse-view.tsx:232
+msgid "Câte primării a avut fiecare partid pe primul loc, după felul localității."
+msgstr "How many mayoralties each party came first in, by type of locality."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:58
+msgid "Câți candidați a avut fiecare cursă"
+msgstr "How many candidates each race had"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:59
+msgid "Cel mai votat, după felul localității"
+msgstr "Most voted, by type of locality"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:57
+msgid "Cele mai strânse curse"
+msgstr "The closest races"
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Comune"
+msgstr "Communes"
+
+#: src/features/elections/analytics/components/curse-view.tsx:50
+msgid "Cu un singur candidat"
+msgstr "With a single candidate"
+
+#: src/features/elections/analytics/components/curse-view.tsx:48
+msgid "Curse pentru primărie"
+msgstr "Mayoral races"
+
+#: src/features/elections/analytics/components/curse-view.tsx:38
+msgid "Cursele pentru primărie se citesc județ cu județ: alege unul pe hartă sau din întrebare. Țara întreagă vine odată cu harta alegerilor."
+msgstr "Mayoral races are read county by county: choose one on the map or in the question. The whole country comes with the elections map."
+
+#: src/features/elections/analytics/components/curse-view.tsx:99
+msgid "Cursele, după diferența dintre primii doi, în pași de {BIN_POINTS} puncte"
+msgstr "Races by the gap between the top two, in steps of {BIN_POINTS} points"
+
+#: src/features/elections/analytics/components/curse-view.tsx:186
+msgid "Cursele, după numărul de candidați"
+msgstr "Races by number of candidates"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:56
+msgid "Diferența dintre primii doi, în fiecare localitate"
+msgstr "The gap between the top two, in each locality"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:9
+msgid "Diferența: punctele dintre primii doi, din aceleași voturi valabile, cum le calculează API-ul."
+msgstr "The gap: the points between the top two, out of the same valid votes, as the API computes them."
+
+#: src/features/elections/analytics/components/curse-view.tsx:172
+msgid "egalitate"
+msgstr "tie"
+
+#: src/features/elections/analytics/components/curse-view.tsx:50
+msgid "fără al doilea"
+msgstr "no runner-up"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:11
+msgid "Felul localității: din nomenclatorul INS de azi, nu din sursa electorală."
+msgstr "Type of locality: from today’s INS nomenclature, not from the electoral source."
+
+#: src/features/elections/analytics/components/curse-view.tsx:207
+msgid "Felul localităților"
+msgstr "Types of locality"
+
+#: src/features/elections/analytics/components/curse-view.tsx:132
+msgid "Fiecare coloană: {BIN_POINTS} puncte de diferență, în culoarea celui mai votat."
+msgstr "Each column: {BIN_POINTS} points of gap, in the colour of the most voted."
+
+#. placeholder {0}: format.n(solo)
+#: src/features/elections/analytics/components/curse-view.tsx:132
+msgid "În afara graficului: {0} cu un singur candidat."
+msgstr "Outside the chart: {0} with a single candidate."
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:145
+msgid "într-un județ"
+msgstr "in one county"
+
+#: src/features/elections/analytics/components/curse-view.tsx:49
+msgid "între primii doi"
+msgstr "between the top two"
+
+#: src/features/elections/analytics/components/curse-view.tsx:68
+msgid "Nu am putut citi cursele."
+msgstr "We couldn’t read the races."
+
+#: src/features/elections/analytics/components/curse-view.tsx:80
+msgid "Nu am putut citi felul localităților."
+msgstr "We couldn’t read the types of locality."
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Orașe"
+msgstr "Towns"
+
+#: src/features/elections/analytics/components/curse-view.tsx:107
+msgid "puncte"
+msgstr "points"
+
+#: src/features/elections/analytics/components/curse-view.tsx:202
+msgid "Reședința de județ"
+msgstr "County seat"
+
+#: src/features/elections/analytics/components/curse-view.tsx:46
+msgid "sectoarele Bucureștiului"
+msgstr "Bucharest’s sectors"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:10
+msgid "Un independent apare ca „independent\", fără nume; un partid din afara liniilor numite, cu numele de pe buletin."
+msgstr "An independent appears as “independent”, without a name; a party outside the named lines, by its ballot name."
+
+#. placeholder {0}: format.n(withoutRace)
+#: src/features/elections/analytics/components/curse-view.tsx:52
+msgid "{0} fără cifre"
+msgstr "{0} without figures"
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:163
+msgid "{0} fără diferență în date."
+msgstr "{0} without a gap in the data."
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:240
+msgid "{0} fără un fel în nomenclator"
+msgstr "{0} without a type in the nomenclature"
+
+#. placeholder {0}: format.n(ties)
+#: src/features/elections/analytics/components/curse-view.tsx:239
+msgid "{0} la egalitate"
+msgstr "{0} tied"
+
+#. placeholder {0}: format.n(unknown)
+#: src/features/elections/analytics/components/curse-view.tsx:240
+msgid "{0} sectoare, fără un fel în nomenclator"
+msgstr "{0} sectors, without a type in the nomenclature"
+
+#: src/features/elections/analytics/components/curse-view.tsx:74
+msgid "{county}: nicio cursă cu cifre; {withoutRace} fără cifre."
+msgstr "{county}: no race with figures; {withoutRace} without figures."
+
+#: src/features/elections/analytics/components/curse-view.tsx:75
+msgid "{county}: nu e nicio cursă pentru primărie în date."
+msgstr "{county}: there is no mayoral race in the data."
+
+#: src/features/elections/analytics/components/curse-view.tsx:59
+msgid "Diferență sub {BIN_POINTS} puncte"
+msgstr "Gap under {BIN_POINTS} points"
+
+#: src/features/elections/analytics/components/curse-view.tsx:269
+msgid "În afara barelor: {apart}."
+msgstr "Outside the bars: {apart}."
+
+#. placeholder {0}: format.n(summary.gapUnknown)
+#: src/features/elections/analytics/components/curse-view.tsx:60
+msgid "între primii doi; {0} fără diferență în date"
+msgstr "between the top two; {0} without a gap in the data"
+
+#: src/features/elections/analytics/components/curse-view.tsx:188
+msgid "Nicio cursă cu o diferență în date"
+msgstr "No race with a gap in the data"
+
+#: src/features/elections/analytics/components/curse-view.tsx:244
+msgid "Nicio localitate de împărțit după fel: {apart}."
+msgstr "No locality to split by type: {apart}."
+
+#: src/features/elections/analytics/components/curse-view.tsx:244
+msgid "Nicio localitate de împărțit după fel."
+msgstr "No locality to split by type."
+
+#: src/features/elections/analytics/components/curse-view.tsx:72
+msgid "{count, plural, one {# anulată} few {# anulate} other {# de anulate}}"
+msgstr "{count, plural, one {# annulled} other {# annulled}}"
+
+#. placeholder {0}: annulledText(annulled)
+#: src/features/elections/analytics/components/curse-view.tsx:76
+msgid "{county}: nicio cursă de numărat; {0}, {withoutRace} fără cifre."
+msgstr "{county}: no race to count; {0}, {withoutRace} without figures."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:10
+msgid "Cifrele sunt finale, dar încă neverificate de platformă; cel mai votat nu e numit „ales\"."
+msgstr "The figures are final but not yet verified by the platform; the most voted is not called “elected”."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:12
+msgid "Doar ziua de vot din 9 iunie 2024: cele 2 curse pentru primărie din 23 iunie și cea din 7 iulie nu sunt cuprinse."
+msgstr "Only the 9 June 2024 ballot day: the 2 mayoral races of 23 June and the one of 7 July are not included."

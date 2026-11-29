@@ -53,10 +53,10 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       }
     case 'curse':
       return {
-        diferente: { label: t`Diferențe`, state: 'later', note: t`Diferențele dintre primii doi, toate localitățile, 2024.` },
-        stranse: { label: t`Strânse`, state: 'later', note: t`Cele mai strânse curse, pe partide; un independent apare ca „independent".` },
-        candidati: { label: t`Candidați`, state: 'later', note: t`Câți candidați a avut fiecare cursă.` },
-        tip: { label: t`Tip`, state: 'later', note: t`Ponderea partidelor după felul localității.` },
+        diferente: { label: t`Diferențe`, title: t`Diferența dintre primii doi, în fiecare localitate`, state: 'drawn', note: '' },
+        stranse: { label: t`Strânse`, title: t`Cele mai strânse curse`, state: 'drawn', note: '' },
+        candidati: { label: t`Candidați`, title: t`Câți candidați a avut fiecare cursă`, state: 'drawn', note: '' },
+        tip: { label: t`Tip`, title: t`Cel mai votat, după felul localității`, state: 'drawn', note: '' },
       }
   }
 }
