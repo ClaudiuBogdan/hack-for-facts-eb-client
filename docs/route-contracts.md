@@ -30,7 +30,10 @@ construction about half of it ([landing note](performance/2026-11-17-landing/REA
    nothing heavier than `zod` and other contract modules.
 3. **Contract schemas are built on first use.** They go through `lazySchema` (`src/lib/route-contract.ts`): the
    schema is built the first time a route of the family is matched, then cached. Types are still inferred, so typed
-   links and `useSearch` are unchanged.
+   links and `useSearch` are unchanged. A page's search schema may pass `{ dropUnreadableKeys: true }`: a key that
+   fails validation is dropped and the rest validated again, so a hand-typed or agent-built address gets the page's
+   defaults for that key instead of a 500 (the entity pages since 2026-11-29; see `docs/seo-agent-readiness.md`).
+   It is the one deliberate exception to rule 5: such an address used to fail, and now renders.
 4. **Data schemas stay out of the route tree.** They are imported only from `api/` code, from loaders through
    `await import(...)`, and from lazy components.
 5. **The URL behaviour does not change.** Same params, same defaults, same rejections and same redirects. Each

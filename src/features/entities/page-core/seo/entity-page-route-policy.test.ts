@@ -1,11 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isEntityPageStateVariant,
   resolveEntityPageCanonicalPathname,
   resolveEntityPageIndexability,
   resolveEntityPageRouteHeadContract,
   resolveEntityPageRoutePolicy,
   resolveEntityPageShareImagePathname,
 } from './entity-page-route-policy'
+
+describe('isEntityPageStateVariant', () => {
+  const keys = ['lang', 'year', 'view', 'normalization']
+
+  it('treats the bare page and its language twin as the page itself', () => {
+    expect(isEntityPageStateVariant(undefined, keys)).toBe(false)
+    expect(isEntityPageStateVariant({}, keys)).toBe(false)
+    expect(isEntityPageStateVariant({ lang: 'en' }, keys)).toBe(false)
+  })
+
+  it('treats any of the page own view keys as a variant', () => {
+    expect(isEntityPageStateVariant({ year: 2023 }, keys)).toBe(true)
+    expect(isEntityPageStateVariant({ lang: 'en', view: 'ins' }, keys)).toBe(true)
+  })
+
+  it('ignores keys the page does not own', () => {
+    expect(isEntityPageStateVariant({ utm_source: 'x', q: 'cluj' }, keys)).toBe(false)
+  })
+})
 
 describe('entity-page-route-policy', () => {
   it('keeps /entities as the indexed canonical owner', () => {

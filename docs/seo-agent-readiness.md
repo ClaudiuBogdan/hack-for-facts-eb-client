@@ -1,0 +1,192 @@
+# SEO, SSR and agent readiness: the reference model
+
+How a public page of Transparenta.eu serves search engines, link unfurlers and AI agents. The
+model was built and tested on `/entities/$cui` (the pilot, November 2026); every other domain
+follows it.
+- **Plan:** `docs/seo-agent-readiness/entities-pilot-plan.md`, with the owner's decisions D1–D5
+  and the carve-outs.
+- **Markdown spike:** `docs/seo-agent-readiness/markdown-spike.md`.
+
+There are three kinds of agent, and a page serves all three:
+- **Retrieval agents** fetch over HTTP and run no JavaScript. They need the content in the HTML,
+  a truthful head, and a markdown answer.
+- **Browser agents** read and drive the React page. They need semantic HTML, accessible
+  controls and URL state.
+- **Tool agents** call the page's WebMCP tools.
+
+## Decisions every domain inherits (owner, 2026-11-28)
+
+| Decision | Rule |
+|---|---|
+| AI policy | Search yes, AI answers yes, training no: `Content-Signal: search=yes, ai-input=yes, ai-train=no` in `public/robots.txt` and on every page and markdown response (`CONTENT_SIGNAL` in `src/server/agent/markdown-response.ts`). The training crawlers stay disallowed. |
+| D1, variants | The bare URL (and its `?lang=en` twin) is the indexed page. Any of the page's own view-state search keys other than `lang` makes a variant: `noindex,follow`, no canonical, no `og:url`, no hreflang. |
+| D3, markdown | A page answers markdown only from its **own renderer**, written from its loader data. There is no HTML-to-markdown converter. A page without one answers markdown requests with HTML (never TanStack's 500). |
+| D5 | Entities named after a person are treated like any other; nothing beyond what the page prints goes anywhere (C13). |
+| Titles | "Name — Context — Transparenta.eu", using the page heading's casing. |
+| Held | Page caching (all pages stay `private, no-store`), generated sitemaps, indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
+
+## The page contract, and how `/entities/$cui` meets it
+
+| # | Rule | Where it lives |
+|---|---|---|
+| C1 status | 200 for a real entity. **404** only on a definite "no such entity": the API's `null`, or an echoed CUI with no record, organisation, territory or budget. A failed read stays an error and the SSR deadline stays a 503. No CUI at all is a 404 before any read; `RO…` and zero-padded CUIs 301 to the digits. | `beforeLoad` + loader in `src/routes/entities.$cui.tsx`; `canonicalEntityCui` (`src/features/entities/lib/entity-page-views.ts`); the null rule in `fetchRedesignEntityDetails` |
+| C2–C4 head | One title, a description of 160 characters or fewer in the request's language (Lingui `translatorFor(locale)`), canonical + hreflang ro/en/x-default, og/twitter incl. `og:locale` and image alt. Figures only when they mean what the sentence says: a whole year, reported amounts, not the current (partial) year, on the budget view. A description that is too long drops the county, then the figures; it never cuts a figure. | `buildRouteHead` (`src/lib/page-head.ts`), `buildEntityRouteHead` (`src/features/entities/seo/entity-share-seo.ts`) |
+| C5 JSON-LD | `WebPage` (with `about` and a breadcrumb) plus the entity, typed by its category (`GovernmentOrganization`, `EducationalOrganization`, `Hospital`… else `Organization`), with the CUI as `taxID`/`identifier`. Indexed pages only; always through `serializeForInlineScript`. | `schemaOrgTypeForEntity`, `buildEntityRouteHead` |
+| C6 body | The h1, the KPI cards, and the chart's data **as a table** in the server's HTML (collapsed `<details>` under the chart). A loading frame says what will load, never only "Se încarcă". | `EntityFinancialTrendsTable`, `MapPreviewSectionFallback` |
+| C7 semantics | One `<main>` (the shell's); the site notice is no heading; charts have an accessible name. | `src/components/app/app-shell.tsx`, `SidebarInset asChild`, `page-notice.tsx` |
+| C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
+| C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
+| C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
+| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts` |
+| C12 a11y | No serious or critical axe violation in `<main>`, beyond the carve-outs (contrast SEO-027, nested accordion SEO-028). | the integration spec |
+| C13 privacy | Head, JSON-LD, markdown and tool outputs carry only what the page prints. | tests in each renderer |
+| C14 cost | No browser read repeats data the server sent. TTFB within +10% and HTML within +15% of the baseline on a production build. | measured on the build behind `scripts/delay-graphql-proxy.mjs` |
+
+## The building blocks
+
+### Head: `buildRouteHead`
+
+```ts
+buildRouteHead({
+  siteUrl,                 // the request origin carried in loader data, the same on server and client
+  path: '/entities/4267117',
+  locale,                  // match.context.locale
+  title, description,      // Lingui, request language; the description is clamped at 160
+  indexable,               // route policy && !isStateVariant (D1)
+  image: { url, alt, width, height },
+  jsonLd: [graph],
+  markdownAlternate: true, // only for routes with a markdown renderer
+})
+```
+
+- **`siteUrl`:** never pass `getSiteUrl()` alone. Its fallback differs between server and
+  browser when `VITE_SITE_URL` is unset, and the browser's head re-run then adds a second
+  canonical. Pass the request origin from loader data.
+- **Missing match:** return `{}` from `head` when there is no loader data. The server renders
+  only the root head for a not-found match, so the browser must not add one.
+- **Variants:** `isEntityPageStateVariant(search, Object.keys(schema.shape))` counts only the
+  page's own keys (never `utm_*` or the root's search).
+
+### Not found, without false 404s
+
+- **Before any read:** validate the route param (`canonicalEntityCui`): an impossible value is a
+  404, and an equivalent spelling is a 301.
+- **On the answer:** 404 only on the API's definite "does not exist" (`null`, or the agreed
+  echo rule). Never on a thrown, failed or timed-out read; rethrow `isNotFound` from any
+  catch-all in the loader.
+- **Every view:** apply the same rule on each loader branch (the entity page's INS view uses the
+  identity read; `/primarie/$cui` shares the rule).
+
+### Markdown: one registry, one renderer per data page
+
+- **Request routing** (`representation.ts`): a GET or HEAD that prefers `text/markdown`, or a
+  `.md` address on a path in `MARKDOWN_PAGE_PATHS`, goes to the router as a marked HTML
+  request. Any other `Accept` gets `text/html;q=0.01` added, except on APIs and server
+  functions. The marker is honoured for GET and HEAD only, and a client cannot set it.
+- **Registry** (`markdown-response.ts`): `MARKDOWN_RENDERERS['<routeId>'] = { covers, prepare?, render }`.
+  - `covers(loaderData)`: which views have a markdown form; the other tabs answer in HTML.
+  - `prepare`: reads made for the markdown only, each under its own deadline, never for a
+    browser's HTML. On a miss the section says "could not be read just now", never "none".
+  - `render`: a pure function of the loader data, the query cache and the head the route
+    already computed. No React render.
+- **Response:** it keeps the HTML path's status and cache headers. On top:
+  - a negotiated answer is always `private, no-store` + `CDN-Cache-Control: no-store` (it shares
+    the HTML URL; Cloudflare keys HTML without `Vary`); a `.md` answer keeps the route's
+    headers;
+  - `X-Robots-Tag: noindex` when the HTML is noindex;
+  - `Link: canonical` only when the page has one;
+  - a markdown 404 that echoes nothing from the request.
+- **Inside the renderer:**
+  - data text through `mdText`, link targets through `mdUrl` (http(s) only, percent-encoded);
+  - every address built from the entity's id and a re-encoded query, never the raw request;
+  - units named (per capita, constant prices, growth %);
+  - the current year marked with the shared `isPartialYear` (`src/components/entities/partial-year.ts`).
+
+### WebMCP
+
+- **Hook:** `useWebMcpTools(tools)` feature-detects, registers in an effect, aborts on unmount,
+  and calls the latest definition through a ref.
+- **Tool design** (Chrome's guidance, Nov 2026):
+  - snake_case names of 30 characters or fewer; descriptions of 500 or fewer, saying what the
+    tool does, not how;
+  - `readOnlyHint` on readers; `untrustedContentHint` when the output carries registry text
+    (names);
+  - no `consequentialHint`: nothing on the site writes;
+  - inputs as zod → `z.toJSONSchema`, validated again in `execute`;
+  - navigation through the router with the whole search object (the router-search merge trap);
+  - figures only from the data the page shows now: while a new view loads, a tool answers
+    `status: "loading"` with no figures, never the previous view's; the summary names the
+    `tab` the page shows.
+- **Origin trial:** the token is supplied through the runtime config var
+  `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
+  nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
+  Model Context Tool Inspector.
+
+### Discovery files
+
+- **`public/llms.txt`** follows the llmstxt.org shape: H1, summary blockquote, notes, then an H2
+  per domain with `[name](url): notes`. A domain adds its line when it gains markdown or tools.
+- **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
+  deliberate. Chronos dev still answers disallow-all through the crawl guard.
+- **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
+
+## Rollout checklist for a domain
+
+1. **Baseline:** run a Codex QA audit of the domain's pages against C1–C14 (tracker under
+   `~/projects/devostack/qa-trackers/`, a production build, read-only limits).
+2. **Status:** param validation before reads; 404 on the API's definite miss; rethrow
+   `isNotFound`; test both directions (miss → 404, failure → error or 503).
+   - Search values arrive as JSON: `?month=10` is the number 10, `?cui=4267117` a number,
+     while `?month=09` stays text. A failed `validateSearch` is a 500 for the whole page.
+     Read text keys through `monthSearchValue` / `textSearchValue` (`src/lib/router-search.ts`),
+     build the search schema with `lazySchema(build, { dropUnreadableKeys: true })`, and test
+     each text key with a bare number.
+3. **Head:** move the page to `buildRouteHead`, then:
+   - make titles and descriptions truthful per view, in Lingui (tell root before the extract;
+     own ids only; ro and en by hand);
+   - add JSON-LD with the real type;
+   - define the variant rule (D1);
+   - return `{}` for a missing match.
+4. **Body:** every chart gets its data as a table in the HTML; no endless loading notes; one
+   `<main>`, headings in order.
+5. **Markdown:** for a data page, a renderer in `MARKDOWN_RENDERERS` and its path pattern in
+   `MARKDOWN_PAGE_PATHS`, with unit tests (tables, units, partial periods, escaping, only
+   displayed fields). Other pages need nothing: they answer HTML.
+6. **Tools:** two to five tools at most, from the page's own data and URL state.
+7. **Discovery:** add the domain's lines to `llms.txt`, and a parameters route if its URL
+   state is rich.
+8. **Tests:** an integration describe like `entity-details.spec.ts`'s "pilot contract",
+   covering the head, the HTML without JS, markdown, 404, axe and tools. Record new server
+   reads with `SSR_API_MODE=record`. The recorder redacts only the fields it knows (election
+   candidates), so before committing, open every new `tests/fixtures/ssr-api/*.json.gz` and
+   check it holds no person's name the page does not print. Replace any such value with a
+   synthetic one.
+9. **Review and acceptance:** Opus 5.5 xhigh and Codex Sol 6.2 xhigh over the diff; Codex
+   re-verification on a fresh build; full suite; pre-push note to root.
+
+## Checking a page by hand
+
+```bash
+B=http://127.0.0.1:3013   # a production build, never the Vite dev server (it intercepts .md)
+curl -s -D - -o /dev/null "$B/entities/4267117"                          # Content-Signal, Vary, Link
+curl -s -H 'Accept: text/markdown' "$B/entities/4267117" | head -40       # the markdown
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Accept: application/json' "$B/entities/4267117"   # 200, never 500
+curl -s -o /dev/null -w '%{http_code}\n' "$B/entities/999999991"          # 404
+curl -s "$B/ai/entities-parameters.json" | head -5
+```
+
+## Known limits
+
+- **Partial years:** the current year is marked "(parțial)" without a month. The API exposes no
+  "last reported month"; root has logged it as a server ask.
+- **Server-rendered sections:** expenses and subordinates stay browser-rendered in the HTML.
+  They reach agents through the markdown (D2).
+- **Accessibility carve-outs:** muted-text contrast (SEO-027) and nested accordion triggers
+  (SEO-028).
+- **Privacy carve-out:** institutional addresses in the hydration data stay (SEO-030).
+- **URL state:** the expense search term is not in the URL (SEO-032).
+- **Sidebar headings:** the group titles stay `<h2>` inside the navigation (deliberate; they
+  come before the page's `<h1>` in source order).
+- **Origin trial:** WebMCP is behind Chrome's origin trial until the owner registers a token.
+- **Caching:** pages are `no-store`. If caching returns, a negotiated markdown answer stays
+  `no-store` and the `.md` URL is the one to cache.

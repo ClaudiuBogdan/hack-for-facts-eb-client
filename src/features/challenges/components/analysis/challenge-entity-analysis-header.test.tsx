@@ -300,10 +300,10 @@ describe('ChallengeEntityAnalysisHeader', () => {
       screen.queryByRole('link', { name: 'Schimbă Primăria' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Deschide filtrele de raportare' }),
+      screen.getByRole('button', { name: / — Deschide filtrele de raportare$/ }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Alege vizualizarea entității' }),
+      screen.getByRole('button', { name: / — Alege vizualizarea entității$/ }),
     ).toHaveTextContent('Execuții Bugetare')
   })
 
@@ -311,9 +311,9 @@ describe('ChallengeEntityAnalysisHeader', () => {
     renderHeader('en')
 
     expect(screen.getByText('134,309 inhabitants')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Open reporting filters' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: / — Open reporting filters$/ })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Choose entity view' }),
+      screen.getByRole('button', { name: / — Choose entity view$/ }),
     ).toHaveTextContent('Budget Execution')
     expect(screen.queryByText('My City Hall')).not.toBeInTheDocument()
     expect(screen.queryByText('Municipality')).not.toBeInTheDocument()
@@ -373,7 +373,7 @@ describe('ChallengeEntityAnalysisHeader', () => {
     renderHeader()
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Alege vizualizarea entității' }),
+      screen.getByRole('button', { name: / — Alege vizualizarea entității$/ }),
     )
 
     const menu = screen.getByTestId('challenge-entity-view-menu')
@@ -409,7 +409,7 @@ describe('ChallengeEntityAnalysisHeader', () => {
     )
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Alege vizualizarea entității' }),
+      screen.getByRole('button', { name: / — Alege vizualizarea entității$/ }),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Contracte' }))
 
@@ -423,7 +423,7 @@ describe('ChallengeEntityAnalysisHeader', () => {
     renderHeader()
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Deschide filtrele de raportare' }),
+      screen.getByRole('button', { name: / — Deschide filtrele de raportare$/ }),
     )
 
     expect(
@@ -448,7 +448,7 @@ describe('ChallengeEntityAnalysisHeader', () => {
     )
 
     expect(
-      screen.getByRole('button', { name: 'Deschide filtrele de raportare' }),
+      screen.getByRole('button', { name: / — Deschide filtrele de raportare$/ }),
     ).toHaveTextContent('2025-Q2')
   })
 
@@ -479,7 +479,7 @@ describe('ChallengeEntityAnalysisHeader', () => {
 
     fireEvent.click(
       within(compactHeader).getByRole('button', {
-        name: 'Deschide filtrele de raportare',
+        name: / — Deschide filtrele de raportare$/,
       }),
     )
 

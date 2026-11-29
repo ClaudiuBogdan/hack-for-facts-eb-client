@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { buildRouteHead, clampDescription, localizedPageUrl } from './page-head'
+
+const BASE = {
+  siteUrl: 'https://transparenta.eu',
+  path: '/entities/4267117',
+  title: 'Municipiul Bucuresti — Buget 2025 — Transparenta.eu',
+  description: 'Execuția bugetară.',
+} as const
+
+describe('localizedPageUrl', () => {
+  it('is the bare path in Romanian and ?lang=en in English, never anything else', () => {
+    expect(localizedPageUrl({ siteUrl: 'https://transparenta.eu/', path: '/x', locale: 'ro' })).toBe('https://transparenta.eu/x')
+    expect(localizedPageUrl({ siteUrl: 'https://transparenta.eu', path: '/x', locale: 'en' })).toBe('https://transparenta.eu/x?lang=en')
+  })
+})
+
+describe('clampDescription', () => {
+  it('keeps a short text and collapses its whitespace', () => {
+    expect(clampDescription('  a\n b  ')).toBe('a b')
+  })
+
+  it('cuts a long text at a word, under the limit, with an ellipsis', () => {
+    const text = 'cuvânt '.repeat(40)
+    const clamped = clampDescription(text)
+    expect(clamped.length).toBeLessThanOrEqual(160)
+    expect(clamped.endsWith('cuvânt…')).toBe(true)
+  })
+})
+
+describe('buildRouteHead', () => {
+  it('gives an indexed page robots, one canonical, og:url and the three language alternates', () => {
+    const head = buildRouteHead({ ...BASE, locale: 'ro', indexable: true })
+
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    expect(head.meta).toContainEqual({ property: 'og:url', content: 'https://transparenta.eu/entities/4267117' })
+    expect(head.meta).toContainEqual({ property: 'og:locale', content: 'ro_RO' })
+    expect(head.meta).toContainEqual({ property: 'og:locale:alternate', content: 'en_US' })
+    expect(head.links.filter((link) => link.rel === 'canonical')).toHaveLength(1)
+    expect(head.links.map((link) => link.hrefLang).filter(Boolean)).toEqual(['ro', 'en', 'x-default'])
+  })
+
+  it('names nothing for a page kept out of the index', () => {
+    const head = buildRouteHead({ ...BASE, locale: 'en', indexable: false })
+
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(head.links).toEqual([])
+    expect(head.meta.some((entry) => entry.property === 'og:url' || entry.property === 'og:locale:alternate')).toBe(false)
+  })
+
+  it('can leave out language alternates for a page that exists in one language', () => {
+    const head = buildRouteHead({ ...BASE, locale: 'ro', indexable: true, languageAlternates: false })
+
+    expect(head.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/entities/4267117' }])
+  })
+
+  it('sets every image tag the root sets, so none of the site defaults survives', () => {
+    const head = buildRouteHead({
+      ...BASE,
+      locale: 'ro',
+      indexable: true,
+      image: { url: 'https://transparenta.eu/i.png', alt: 'Bugetul', width: 1200, height: 630 },
+    })
+
+    for (const key of ['og:image', 'og:image:alt', 'og:image:width', 'og:image:height']) {
+      expect(head.meta.some((entry) => entry.property === key)).toBe(true)
+    }
+    for (const key of ['twitter:image', 'twitter:image:alt', 'twitter:card']) {
+      expect(head.meta.some((entry) => entry.name === key)).toBe(true)
+    }
+  })
+
+  it('writes JSON-LD that cannot close its script tag', () => {
+    const head = buildRouteHead({ ...BASE, locale: 'ro', indexable: true, jsonLd: [{ name: '</script><b>' }] })
+
+    expect(head.scripts).toHaveLength(1)
+    expect(head.scripts[0]?.children).not.toContain('<')
+    expect(JSON.parse(head.scripts[0]?.children ?? '{}')).toEqual({ name: '</script><b>' })
+  })
+})

@@ -2,7 +2,7 @@ import { isRedesignOnlyApiDeployment } from '@/lib/api/api-mode'
 import { entityDetailsQueryOptions } from '@/lib/hooks/useEntityDetails'
 import { entityIdentityQueryOptions } from '@/lib/queries/entity-identity'
 import { isCancelledError } from '@tanstack/react-query'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute, isNotFound, notFound, redirect } from '@tanstack/react-router'
 import { entitySearchSchema, type EntitySearchSchema } from '@/components/entities/validation'
 import {
   abandonServerQuery,
@@ -19,9 +19,13 @@ import {
   type EntityPageLoaderPayload,
 } from '@/features/entities/page-core'
 import { EntityPagePending } from '@/features/entities/components/entity-page-pending'
-import { resolveEntityPageRouteHeadContract } from '@/features/entities/page-core/seo/entity-page-route-policy'
+import {
+  isEntityPageStateVariant,
+  resolveEntityPageRouteHeadContract,
+} from '@/features/entities/page-core/seo/entity-page-route-policy'
 import { resolveEntitiesEntityRouteAdapter } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import { buildEntityRouteHead } from '@/features/entities/seo/entity-share-seo'
+import { canonicalEntityCui, isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import {
   parseBooleanParam,
   parseCurrencyParam,
@@ -176,6 +180,24 @@ function resolveAdapterWithEffectiveReportType(
 export const Route = createFileRoute('/entities/$cui')({
   validateSearch: entitySearchSchema,
   beforeLoad: ({ params, search, location }) => {
+    // One address per entity: no CUI at all is a 404 before any read, and
+    // "RO4267117" or "04267117" move to /entities/4267117 (the API reads them as
+    // the same entity). The CUI that reaches the loader, the head and the
+    // markdown is digits only.
+    const canonicalCui = canonicalEntityCui(params.cui)
+    if (canonicalCui === null) {
+      throw notFound()
+    }
+    if (canonicalCui !== params.cui) {
+      throw redirect({
+        to: '/entities/$cui',
+        params: { cui: canonicalCui },
+        search: location.search,
+        hash: location.hash,
+        replace: true,
+        statusCode: 301,
+      })
+    }
     if (search.normalization === 'percent_gdp') {
       // The entity view supports total and per-capita values.
       throw redirect({
@@ -243,8 +265,36 @@ export const Route = createFileRoute('/entities/$cui')({
           await abandonServerQuery(queryClient, identityOptions.queryKey)
           return timedOut(adapter)
         }
+        // The API answered that there is no such entity: a 404, as on the
+        // default view. A failed read throws instead (the error page). The
+        // identity read echoes any CUI back, its name falling back to the CUI:
+        // one with neither an organisation nor a territory is no entity here
+        // either (`fetchRedesignEntityDetails` applies the same rule).
+        if (identity.value === null || (identity.value.name === params.cui && identity.value.uat === null)) {
+          throw notFound()
+        }
 
-        return withoutEntityDetails(adapter, 'complete')
+        // The head names the entity from its identity (the budget is not read on this view).
+        const insPayload = withoutEntityDetails(adapter, 'complete')
+        const identityName = identity.value.name !== params.cui ? identity.value.name : undefined
+        if (!identityName) {
+          return insPayload
+        }
+        const { loaderPayload } = insPayload.entityPageBootstrap
+        return {
+          ...insPayload,
+          entityPageBootstrap: {
+            ...insPayload.entityPageBootstrap,
+            loaderPayload: {
+              ...loaderPayload,
+              entitySeoSnapshot: {
+                ...loaderPayload.entitySeoSnapshot,
+                name: identityName,
+                countyName: identity.value.uat?.county_name ?? undefined,
+              },
+            },
+          },
+        }
       }
 
       let activeAdapter = adapter
@@ -260,6 +310,10 @@ export const Route = createFileRoute('/entities/$cui')({
       }
 
       let bootstrapResult = bootstrapOutcome.result
+      // Same rule on the default path: `null` is the API's "no such entity".
+      if (bootstrapResult.entityDetails === null) {
+        throw notFound()
+      }
       const defaultExecutionReportType = toExecutionReportType(
         bootstrapResult.entityDetails?.default_report_type,
       )
@@ -322,6 +376,10 @@ export const Route = createFileRoute('/entities/$cui')({
         ssrBootstrapStatus: 'complete',
       }
     } catch (error) {
+      // A missing entity is the answer, not a failed prefetch: never swallowed below.
+      if (isNotFound(error)) {
+        throw error
+      }
       // Now that the entity query consumes its abort signal, the cache cancels
       // an in-flight fetch when its last observer leaves (the reader changed
       // year or navigated while a client-side reload — the SSR recovery, or a
@@ -361,17 +419,31 @@ export const Route = createFileRoute('/entities/$cui')({
     })
   },
   head: ({ params, match }) => {
-    const loaderPayload = match.loaderData?.entityPageBootstrap.loaderPayload
+    // A not-found match has no loader data. The server runs heads only up to the
+    // not-found boundary (the root), so the browser must not add one here
+    // either: a second title would not match the server's.
+    if (!match.loaderData) {
+      return {}
+    }
+    const loaderPayload = match.loaderData.entityPageBootstrap.loaderPayload
 
-    return buildEntityRouteHead(resolveEntityPageRouteHeadContract({
-      routeId: 'entities',
-      cui: params.cui,
-      seoSnapshot: loaderPayload?.entitySeoSnapshot,
-      requestOrigin: loaderPayload?.requestSiteUrl,
-      localeSearchContext: {
-        lang: match.search.lang,
-      },
-    }))
+    return buildEntityRouteHead({
+      contract: resolveEntityPageRouteHeadContract({
+        routeId: 'entities',
+        cui: params.cui,
+        seoSnapshot: loaderPayload?.entitySeoSnapshot,
+        requestOrigin: loaderPayload?.requestSiteUrl,
+        localeSearchContext: {
+          lang: match.search.lang,
+        },
+      }),
+      locale: match.context.locale,
+      showsBudget: isEntityBudgetView(match.search.view),
+      isStateVariant: isEntityPageStateVariant(
+        match.search,
+        Object.keys(entitySearchSchema.schema().shape),
+      ),
+    })
   },
   pendingComponent: EntityPagePending,
   component: () => null,

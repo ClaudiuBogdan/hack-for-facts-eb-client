@@ -51,6 +51,7 @@ const readClientInflationAdjustedPreferenceMock = vi.fn(() => {
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
   redirect: redirectMock,
+  notFound: () => Object.assign(new Error('NotFound'), { isNotFound: true }),
 }))
 
 vi.mock('@tanstack/react-start', () => ({
@@ -272,6 +273,19 @@ describe('primarie index route', () => {
     )
   })
 
+  it('moves an address whose year the schema dropped (?year=1990) to the validated search', async () => {
+    const route = await importRoute()
+    let thrown: unknown
+    try {
+      route.beforeLoad({ params: { cui: '4305857' }, search: { lang: 'en' }, location: { search: { year: 1990, lang: 'en' } } } as never)
+    } catch (error) {
+      thrown = error
+    }
+
+    expect(thrown).toMatchObject({ __redirect: true, to: '/primarie/$cui', search: expect.objectContaining({ lang: 'en' }) })
+    expect((thrown as { search: Record<string, unknown> }).search).not.toHaveProperty('year')
+  })
+
   it('does not redirect clean primarie URLs that omit default search params', async () => {
     const route = await importRoute()
 
@@ -301,20 +315,34 @@ describe('primarie index route', () => {
       params: { cui: '4305857' },
       match: {
         search: { lang: 'en' },
+        context: { locale: 'en' },
         loaderData,
       },
     })
 
     expect(buildEntityRouteHeadMock).toHaveBeenCalledWith({
-      cui: '4305857',
-      routePolicy: expect.objectContaining({
-        routeId: 'primarie',
-        canonicalPathname: '/entities/4305857',
-      }),
-      seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
-      requestOrigin: loaderData.entityPageBootstrap.loaderPayload.requestSiteUrl,
-      localeSearchContext: { lang: 'en' },
+      contract: {
+        cui: '4305857',
+        routePolicy: expect.objectContaining({
+          routeId: 'primarie',
+          canonicalPathname: '/entities/4305857',
+        }),
+        seoSnapshot: loaderData.entityPageBootstrap.loaderPayload.entitySeoSnapshot,
+        requestOrigin: loaderData.entityPageBootstrap.loaderPayload.requestSiteUrl,
+        localeSearchContext: { lang: 'en' },
+      },
+      locale: 'en',
+      isStateVariant: false,
     })
+  })
+
+  it('answers 404 for no CUI at all and for an entity the API does not know', async () => {
+    const route = await importRoute()
+    const queryClient = { ensureQueryData: vi.fn().mockResolvedValue(null), prefetchQuery: vi.fn(), getQueryData: vi.fn().mockReturnValue(null) }
+
+    await expect(route.loader({ context: { queryClient }, params: { cui: 'abc' }, location: { search: {} } })).rejects.toMatchObject({ isNotFound: true })
+    expect(queryClient.ensureQueryData).not.toHaveBeenCalled()
+    await expect(route.loader({ context: { queryClient }, params: { cui: '999999991' }, location: { search: {} } })).rejects.toMatchObject({ isNotFound: true })
   })
 
   it('warms blocking queries without starting cancellable background work on the server', async () => {
@@ -573,6 +601,24 @@ describe('primarie index route', () => {
     })
     expect(readClientCurrencyPreferenceMock).not.toHaveBeenCalled()
     expect(readClientInflationAdjustedPreferenceMock).not.toHaveBeenCalled()
+  })
+
+  it('reads the validated search: a year the schema drops never reaches the reads', async () => {
+    const route = await importRoute()
+    const loaderResult = await route.loader({
+      context: {
+        queryClient: {
+          ensureQueryData: vi.fn().mockResolvedValue(undefined),
+          prefetchQuery: vi.fn().mockResolvedValue(undefined),
+          getQueryData: vi.fn().mockReturnValue({ cui: '12345678', entity_type: 'admin_municipality' }),
+        },
+      },
+      params: { cui: '12345678' },
+      location: { search: { year: 1990, currency: 'USD' } },
+    })
+
+    expect(loaderResult.entityPageBootstrap.executionContext.year).not.toBe(1990)
+    expect(loaderResult.initialSettings).toEqual({ currency: 'USD', inflationAdjusted: false })
   })
 
   it('starts non-blocking subordinate, map-series, and GeoJSON prefetches only on the client', async () => {

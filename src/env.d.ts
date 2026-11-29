@@ -20,6 +20,7 @@ interface ImportMetaEnv {
   readonly VITE_SENTRY_FEEDBACK_ENABLED?: string;
   readonly VITE_CLERK_PUBLISHABLE_KEY?: string;
   readonly VITE_BETTER_STACK_STATUS_WIDGET_ID?: string;
+  readonly VITE_WEBMCP_ORIGIN_TRIAL_TOKEN?: string;
   readonly VITE_DISCOURSE_BASE_URL?: string;
   readonly VITE_CAMPAIGN_SELF_SEND_CC_EMAILS?: string;
   readonly VITE_USE_MOCK_DATA?: string;
@@ -57,6 +58,7 @@ declare namespace NodeJS {
     readonly VITE_SENTRY_FEEDBACK_ENABLED?: string;
     readonly VITE_CLERK_PUBLISHABLE_KEY?: string;
     readonly VITE_BETTER_STACK_STATUS_WIDGET_ID?: string;
+    readonly VITE_WEBMCP_ORIGIN_TRIAL_TOKEN?: string;
     readonly VITE_DISCOURSE_BASE_URL?: string;
     readonly VITE_CAMPAIGN_SELF_SEND_CC_EMAILS?: string;
     readonly VITE_USE_MOCK_DATA?: string;
