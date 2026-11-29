@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LegalActSummaryData } from '@/schemas/legal'
-import { cleanSummaryText } from '../lib/act-facts'
+import { cleanSummaryText, portalAddress } from '../lib/act-facts'
 import { ACT_ABOUT_WARNINGS, ACT_LINK, ACT_MORE } from './reader/act-page-grid'
 
 type Props = {
@@ -53,7 +53,9 @@ type Props = {
  * and a card with neither is
  * `hasSummaryContent === false` — the caller skips it entirely.
  */
-export function ActPlainSummary({ summary, officialTextUrl = null, qualifiers }: Props) {
+export function ActPlainSummary({ summary, officialTextUrl: served = null, qualifiers }: Props) {
+  // Labelled as legislatie.just.ro, so only a Portal address (Codex, the warnings' round 2).
+  const officialTextUrl = portalAddress(served)
   const [expanded, setExpanded] = useState(false)
   // `null` = not yet measured. The distinction matters on the first paint
   // (and under SSR, where no measurement ever runs): an unmeasured summary

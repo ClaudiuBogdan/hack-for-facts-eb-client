@@ -65,6 +65,71 @@ describe('ActVersionsBand', () => {
     expect(screen.getByText(/reproduceri neoficiale/)).toBeInTheDocument()
   })
 
+  // Contract C (legislation-prod and root, 29 November 2026): a version without text here says so, with its own Portal
+  // page as the place to read it; never our page.
+  it('links a version without text to its own Portal page, and only a whole web address', () => {
+    const [first, second] = legalActDetailV2LatestNotAvailableFixture.documents
+    if (first === undefined || second === undefined) throw new Error('the fixture lost its versions')
+    const act = {
+      ...legalActDetailV2LatestNotAvailableFixture,
+      documents: [
+        { ...first, documentId: 'fA', readable: false, sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/300001' },
+        { ...second, documentId: 'fB', readable: false, sourceUrl: 'javascript:alert(1)' },
+      ],
+    }
+    render(<ActVersionsBand act={act} />)
+    open()
+    const portal = screen.getAllByRole('link', { name: /pe Portalul Legislativ/ })
+    expect(portal).toHaveLength(1)
+    expect(portal[0]).toHaveAttribute('href', 'https://legislatie.just.ro/Public/DetaliiDocument/300001')
+    expect(portal[0]).toHaveAttribute('target', '_blank')
+    expect(portal[0]).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('names each version Portal link by its version, so a links list tells them apart (Codex, warnings round 1)', () => {
+    const [first, second] = legalActDetailV2LatestNotAvailableFixture.documents
+    if (first === undefined || second === undefined) throw new Error('the fixture lost its versions')
+    const act = {
+      ...legalActDetailV2LatestNotAvailableFixture,
+      documents: [
+        { ...first, documentId: 'fA', readable: false, versionKind: 'republicare', versionDate: '2025-03-01', portalLabelDate: null, sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/300001' },
+        { ...second, documentId: 'fB', readable: false, versionKind: 'original', versionDate: '2020-01-01', firstPublicationDate: '2020-01-01', portalLabelDate: null, sourceUrl: 'https://legislatie.just.ro/Public/DetaliiDocument/300002' },
+      ],
+    }
+    render(<ActVersionsBand act={act} />)
+    open()
+    const names = screen.getAllByRole('link', { name: /pe Portalul Legislativ/ }).map((link) => link.getAttribute('aria-label'))
+    expect(new Set(names).size).toBe(2)
+    expect(names.every((name) => name !== null && /pe Portalul Legislativ$/.test(name))).toBe(true)
+  })
+
+  it('compares to no undated readable version (Codex, warnings round 2)', () => {
+    const [first, second] = legalActDetailV2LatestNotAvailableFixture.documents
+    if (first === undefined || second === undefined) throw new Error('the fixture lost its versions')
+    const act = {
+      ...legalActDetailV2LatestNotAvailableFixture,
+      newerNotAvailable: 1,
+      documents: [
+        { ...first, documentId: 'fA', readable: false },
+        { ...second, documentId: 'fR', versionKind: 'original', readable: true, versionDate: null, firstPublicationDate: null, portalLabelDate: null },
+      ],
+    }
+    render(<ActVersionsBand act={act} />)
+    open()
+    expect(screen.queryByText(/cea mai recentă versiune cu text/)).not.toBeInTheDocument()
+    expect(screen.getByText('O versiune fără text disponibil.')).toBeInTheDocument()
+  })
+
+  it('counts the versions without text without comparing to a text that is not there (Codex, warnings round 1)', () => {
+    const [first] = legalActDetailV2LatestNotAvailableFixture.documents
+    if (first === undefined) throw new Error('the fixture lost its versions')
+    const act = { ...legalActDetailV2LatestNotAvailableFixture, newerNotAvailable: 1, documents: [{ ...first, documentId: 'fA', readable: false }] }
+    render(<ActVersionsBand act={act} />)
+    open()
+    expect(screen.queryByText(/cea mai recentă versiune cu text/)).not.toBeInTheDocument()
+    expect(screen.getByText('O versiune fără text disponibil.')).toBeInTheDocument()
+  })
+
   it('marks the default (canonical) form', () => {
     render(<ActVersionsBand act={legalActDetailRichFixture} />)
     open()

@@ -5,11 +5,14 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans } from '@lingui/react/macro'
 import type { LegalActDetail, LegalActDocumentVersion } from '@/schemas/legal'
+import { ArrowUpRight } from 'lucide-react'
+import { portalAddress } from '../lib/act-facts'
 import { formatLegalDate } from '../lib/legal-format'
 import {
   defaultReadingOf,
   isConsolidationVersion,
   isReadableVersion,
+  isSelectableVersion,
   listedVersionDate,
   orderVersionsNewestFirst,
   portalConsolidationNote,
@@ -85,12 +88,17 @@ export function ActVersionsBand({ act, shownDocumentId }: Props) {
     >
       {newerNotAvailable > 0 && (
         <p className="pb-2 text-muted-foreground">
-          <Plural
-            value={newerNotAvailable}
-            one="O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text."
-            few="# versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text."
-            other="# de versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text."
-          />
+          {/* With no dated version that has text, there is nothing to compare to (Codex, the warnings' rounds 1 and 2). */}
+          {documents.some((doc) => isSelectableVersion(doc) && listedVersionDate(doc) !== null) ? (
+            <Plural
+              value={newerNotAvailable}
+              one="O versiune fără text disponibil, de la aceeași dată sau mai nouă decât cea mai recentă versiune cu text."
+              few="# versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text."
+              other="# de versiuni fără text disponibil, de la aceeași dată sau mai noi decât cea mai recentă versiune cu text."
+            />
+          ) : (
+            <Plural value={newerNotAvailable} one="O versiune fără text disponibil." few="# versiuni fără text disponibil." other="# de versiuni fără text disponibil." />
+          )}
         </p>
       )}
       <VersionLines
@@ -186,6 +194,8 @@ function VersionRow({
   // page: the Portal's for a consolidation, its own for any other.
   const date = listedVersionDate(doc)
   const note = isConsolidationVersion(doc) ? portalConsolidationNote(doc, formatDate) : null
+  const portal = portalAddress(doc.sourceUrl)
+  const rowName = `${versionKindLabel(doc.versionKind)}, ${date !== null ? formatDate(date) : t`fără dată`}`
 
   return (
     <li className={ACT_RECORD_LINE}>
@@ -246,6 +256,17 @@ function VersionRow({
         ) : (
           <span className="block text-muted-foreground">
             <Trans>textul nu este încă disponibil</Trans>
+            {/* Contract C (legislation-prod and root, 29 November 2026): the version's own Portal page, never ours. */}
+            {portal !== null && (
+              <>
+                {' '}
+                {/* Named by its version, so a links list tells the rows apart (Codex, warnings round 1). */}
+                <a href={portal} target="_blank" rel="noopener noreferrer" aria-label={t`${rowName} pe Portalul Legislativ`} className={ACT_LINK}>
+                  <Trans>pe Portalul Legislativ</Trans>
+                  <ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px]" aria-hidden />
+                </a>
+              </>
+            )}
           </span>
         )}
       </div>

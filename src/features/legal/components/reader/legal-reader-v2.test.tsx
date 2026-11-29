@@ -301,7 +301,7 @@ describe('ActReadingLayout on legal_v2', () => {
     )
   })
 
-  it('keeps the notice\'s first sentence and the Portal\'s dated note in sight when folded; only the guidance and the link fold', async () => {
+  it('keeps the notice\'s first sentence, the Portal\'s dated note and the Portal link in sight when folded; only the guidance folds', async () => {
     render(<ActReadingLayout act={legalActDetailV2Fixture} lead={null} fisa={null} />)
     const first = await screen.findByText('Formă consolidată neoficială, cu caracter informativ.')
     const note = first.closest('[role="note"]') as HTMLElement
@@ -312,8 +312,12 @@ describe('ActReadingLayout on legal_v2', () => {
     expect(dated.closest('.hidden')).toBeNull()
     const fold = guidance.closest('.hidden')
     expect(fold).not.toBeNull()
-    expect(fold).toContainElement(within(note).getByText(/Forma consolidată pe Portalul Legislativ/))
-    // folded on screen only: on paper the guidance and the link are printed, and the switch is not
+    // The Portal link stays in sight (owner, 29 November 2026: public with warnings, each with a link to the Portal).
+    const portal = within(note).getByRole('link', { name: /Forma consolidată pe Portalul Legislativ/ })
+    expect(portal.closest('.hidden')).toBeNull()
+    expect(portal).toHaveAttribute('target', '_blank')
+    expect(portal).toHaveAttribute('rel', 'noopener noreferrer')
+    // folded on screen only: on paper the guidance is printed, and the switch is not
     expect(fold).toHaveClass('print:block')
     expect(fold).not.toHaveAttribute('hidden')
     const details = within(note).getByRole('button', { name: 'Detalii' })
@@ -534,15 +538,33 @@ describe('ActReadingLayout on legal_v2', () => {
     })
 
     it.each([
-      ['latest_not_available with no form that has text', legalActDetailV2NoTextFixture],
-      ['no_known_form', legalActDetailV2NoKnownFormFixture],
-    ])('%s: keeps the no-text state and requests no text', async (_case, act) => {
+      ['latest_not_available with no form that has text', legalActDetailV2NoTextFixture, 'Fără text încă'],
+      ['no_known_form', legalActDetailV2NoKnownFormFixture, 'Textul nu este disponibil aici'],
+    ])('%s: keeps the no-text state and requests no text', async (_case, act, title) => {
       render(<ActReadingLayout act={act} lead={null} fisa={null} />)
-      expect(await screen.findByText('Fără expresie canonică')).toBeInTheDocument()
+      expect(await screen.findByText(title)).toBeInTheDocument()
       // an act with no text is not said to be a text without contents
       expect(screen.queryByText('Acest text nu are un cuprins.')).not.toBeInTheDocument()
       expect(requestedIds()).toEqual([])
       expect(screen.queryByText(/Afișăm versiunea/)).not.toBeInTheDocument()
+    })
+
+    // Contract C/D (legislation-prod and root, 29 November 2026): no text here, said in the contract's words, with the
+    // newest form's Portal page when there is one; an act with no known form has no page to link.
+    it('latest_not_available with no text at all: says no version has text here, linking the newest on the Portal', async () => {
+      render(<ActReadingLayout act={legalActDetailV2NoTextFixture} lead={null} fisa={null} />)
+      expect(await screen.findByText('Nicio versiune a acestui act nu are încă text aici.')).toBeInTheDocument()
+      const newest = screen.getByRole('link', { name: /Versiunea cea mai nouă pe Portalul Legislativ/ })
+      expect(newest).toHaveAttribute('href', 'https://legislatie.just.ro/Public/DetaliiDocumentAfis/900014')
+      expect(newest).toHaveAttribute('target', '_blank')
+      expect(newest).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(screen.queryByText('Fără expresie canonică')).not.toBeInTheDocument()
+    })
+
+    it('no_known_form: says the text is not available here, and links nothing', async () => {
+      render(<ActReadingLayout act={legalActDetailV2NoKnownFormFixture} lead={null} fisa={null} />)
+      expect(await screen.findByText('Nu avem nicio formă a textului acestui act.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Portalul Legislativ|legislatie\.just\.ro/ })).not.toBeInTheDocument()
     })
 
     it('no default named, but a readable undated original: shows its text with the date notice, never "no text"', async () => {
