@@ -1,6 +1,7 @@
 import { AnalyticsFilterType, SeriesConfiguration } from "@/schemas/charts";
 import { FilterPill } from "./FilterPill";
 import { FilterValueDisplay } from "./FilterValueDisplay";
+import { hasFilterValue } from "./filter-values";
 import {
   createDataDiscoveryUrl,
   createEntityUrl,
@@ -78,7 +79,7 @@ export function LineItemsAggregatedYearlySeriesFilter({ series }: LineItemsAggre
 
   // Check if there are any exclude filters
   const hasExcludeFilters = series.filter.exclude && Object.entries(series.filter.exclude).some(
-    ([, value]) => value !== undefined && value !== null && (Array.isArray(value) ? value.length > 0 : String(value) !== "")
+    ([, value]) => hasFilterValue(value)
   );
 
   return (
@@ -95,14 +96,7 @@ export function LineItemsAggregatedYearlySeriesFilter({ series }: LineItemsAggre
         ))}
         {Object.entries(series.filter)
           .sort(([keyA], [keyB]) => getSortOrder(keyA as keyof AnalyticsFilterType, keyB as keyof AnalyticsFilterType))
-          .filter(
-            ([, value]) =>
-              value !== undefined &&
-              value !== null &&
-              (Array.isArray(value)
-                ? value.length > 0
-                : String(value) !== "")
-          )
+          .filter(([, value]) => hasFilterValue(value))
           .map(([key, value]) => {
             if (key === 'report_period' || key === 'exclude') return null;
             if (key === 'report_type') {
@@ -159,14 +153,7 @@ export function LineItemsAggregatedYearlySeriesFilter({ series }: LineItemsAggre
           <div className="flex flex-wrap gap-2">
             {Object.entries(series.filter.exclude!)
               .sort(([keyA], [keyB]) => getSortOrder(keyA as keyof AnalyticsFilterType, keyB as keyof AnalyticsFilterType))
-              .filter(
-                ([, value]) =>
-                  value !== undefined &&
-                  value !== null &&
-                  (Array.isArray(value)
-                    ? value.length > 0
-                    : String(value) !== "")
-              )
+              .filter(([, value]) => hasFilterValue(value))
               .map(([key, value]) => {
                 if (key === 'main_creditor_cui' && typeof value === 'string') {
                   return (
