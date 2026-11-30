@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@/test/test-utils'
+import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 
 /**
  * The route's page picks one of four states off the profile query: loading, a
@@ -20,6 +21,7 @@ const query = vi.hoisted(() => ({
   },
 }))
 const loaderData = vi.hoisted(() => ({ current: { cui: '2816464' } as { cui: string; profile?: unknown } | undefined }))
+const routeParams = vi.hoisted(() => ({ current: { cui: 'RO2816464' } }))
 const pageProps = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
@@ -29,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
     useSearch: () => ({ masura: 'profit' }),
     useLoaderData: () => loaderData.current,
   }),
-  useParams: () => ({ cui: 'RO2816464' }),
+  useParams: () => routeParams.current,
 }))
 
 vi.mock('@/features/private-companies/hooks/use-private-company-profile', () => ({
@@ -65,6 +67,8 @@ async function routePage() {
 describe('/companies/$cui page', () => {
   beforeEach(() => {
     pageProps.mockClear()
+    vi.mocked(useClientDocumentTitle).mockClear()
+    routeParams.current = { cui: 'RO2816464' }
     loaderData.current = { cui: '2816464' }
     query.current = { data: undefined, isLoading: false, isSuccess: false, isError: false, isFetching: false, refetch: vi.fn() }
   })
@@ -104,5 +108,15 @@ describe('/companies/$cui page', () => {
     const { options } = await routePage()
     render(<options.notFoundComponent />)
     expect(screen.getByText('No company 2816464')).toBeInTheDocument()
+  })
+
+  it('not-found title carries no long code: a personal code in the address is never repeated', async () => {
+    routeParams.current = { cui: '1234567890123' }
+    const { options } = await routePage()
+    render(<options.notFoundComponent />)
+    expect(screen.getByText('No company at all')).toBeInTheDocument()
+    const titles = vi.mocked(useClientDocumentTitle).mock.calls.map(([title]) => String(title))
+    expect(titles.length).toBeGreaterThan(0)
+    expect(titles.join(' ')).not.toContain('1234567890123')
   })
 })

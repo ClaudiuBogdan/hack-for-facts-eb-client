@@ -1,6 +1,6 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
-import { normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
+import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { parsePrivateCompanySearch } from '@/schemas/private-company-profile-search'
@@ -20,6 +20,15 @@ export const Route = createFileRoute('/companies/$cui')({
   // D6: its public money carries direct purchases — no loader data kept once the page is left. The document itself
   // goes out `no-store` (the layout's headers; this route sets none), stricter than the DA CDN headers.
   ...DA_ROUTE_CACHE,
+  // One address per company: "RO1590082", " 1590082" or "01590082" move to /companies/1590082 with a 301 (the API
+  // reads them as the same company), and what cannot be a CUI (a personal code among them) is a 404 before any read.
+  beforeLoad: ({ params, location }) => {
+    const cui = canonicalCompanyCui(params.cui)
+    if (cui === null) throw notFound()
+    if (cui !== params.cui) {
+      throw redirect({ to: '/companies/$cui', params: { cui }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
+  },
   // Awaited on the SSR path only, so crawlers still get a full document with
   // the company's name in the head. In the browser the same await cost a dead
   // click of ~0.3–0.6s on the previous page; `PrivateCompanyRoutePage` already

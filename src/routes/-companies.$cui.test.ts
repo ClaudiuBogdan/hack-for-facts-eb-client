@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
 const notFoundMock = vi.fn(() => notFoundError)
+const redirectMock = vi.fn((options: Record<string, unknown>) => ({ redirect: options }))
 const fetchPrivateCompanyProfileMock = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
   notFound: notFoundMock,
+  redirect: redirectMock,
 }))
 
 vi.mock('@/features/private-companies/api/private-company-api', () => ({
@@ -70,6 +72,49 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
     })
   }
 }
+
+type BeforeLoadInput = {
+  readonly params: { readonly cui: string }
+  readonly search: Record<string, unknown>
+  readonly location: { readonly search: Record<string, unknown>; readonly hash: string }
+}
+
+async function importBeforeLoad() {
+  const { Route } = await import('./companies.$cui')
+  return (Route as unknown as { beforeLoad: (input: BeforeLoadInput) => void }).beforeLoad
+}
+
+describe('/companies/$cui address', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    notFoundMock.mockClear()
+    redirectMock.mockClear()
+  })
+
+  it('moves an equivalent spelling to the digits with a 301, keeping the view', async () => {
+    const beforeLoad = await importBeforeLoad()
+    const search = { plati: 'contracte' }
+
+    expect(() => beforeLoad({ params: { cui: 'RO1590082' }, search, location: { search, hash: 'bani-publici' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search, hash: 'bani-publici', statusCode: 301 }),
+    )
+  })
+
+  it('answers 404 before any read for a code longer than a CUI', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    expect(() => beforeLoad({ params: { cui: '1234567890123' }, search: {}, location: { search: {}, hash: '' } })).toThrow(notFoundError)
+    expect(redirectMock).not.toHaveBeenCalled()
+    expect(fetchPrivateCompanyProfileMock).not.toHaveBeenCalled()
+  })
+
+  it('lets the canonical address through', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    expect(() => beforeLoad({ params: { cui: '1590082' }, search: {}, location: { search: {}, hash: '' } })).not.toThrow()
+  })
+})
 
 describe('/companies/$cui loader', () => {
   beforeEach(() => {
