@@ -2817,6 +2817,10 @@ msgstr "{count, plural, one {# record} few {# records} other {# records}}"
 msgid "{count, plural, one {# ședință} few {# ședințe} other {# de ședințe}}"
 msgstr "{count, plural, one {# hearing} other {# hearings}}"
 
+#: src/components/charts/redesign/list/list-format.ts:28
+msgid "{count, plural, one {# serie} few {# serii} other {# de serii}}"
+msgstr "{count, plural, one {# series} other {# series}}"
+
 #: src/features/statistics/components/landing/landing-themes-section.tsx:55
 #~ msgid "{count, plural, one {# set de date} few {# seturi de date} other {# de seturi de date}}"
 #~ msgstr "{count, plural, one {# dataset} few {# datasets} other {# datasets}}"
@@ -2980,6 +2984,10 @@ msgstr "{domainCount, plural, one {One field} other {All # fields}}"
 msgid "{elsewhere, plural, one {Pentru una dintre cele din listă, anunțurile numesc altă autoritate.} other {Pentru # dintre cele din listă, anunțurile numesc altă autoritate.}}"
 msgstr "{elsewhere, plural, one {For one of those on the list, the announcements name another authority.} other {For # of those on the list, the announcements name another authority.}}"
 
+#: src/components/charts/redesign/series-section.tsx:65
+msgid "{enabled} afișate"
+msgstr "{enabled} shown"
+
 #: src/features/private-companies/components/private-company-summary-highlights.tsx:116
 #~ msgid "{euBranchCount} EU branches"
 #~ msgstr "{euBranchCount} EU branches"
@@ -3008,6 +3016,10 @@ msgstr "{extra, plural, one {ANAF’s list of public enterprises puts it under a
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:79
 msgid "{extra, plural, one {și pentru încă una, pe care lista nu o pune sub ea.} other {și pentru încă #, pe care lista nu le pune sub ea.}}"
 msgstr "{extra, plural, one {and for one more, which the list does not put under it.} other {and for # more, which the list does not put under it.}}"
+
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:118
+msgid "{favoritesCount, plural, one {# favorit} few {# favorite} other {# de favorite}}"
+msgstr "{favoritesCount, plural, one {# favourite} other {# favourites}}"
 
 #: src/features/procurement/lib/home-format.ts:111
 msgid "{figure} de achiziții directe"
@@ -4044,6 +4056,10 @@ msgstr "{total}, none to this firm"
 #: src/features/legal/components/act-anchors-band.tsx:62
 msgid "{totalCount, plural, one {# ancoră} few {# ancore} other {# de ancore}}"
 msgstr "{totalCount, plural, one {# ancoră} few {# ancore} other {# de ancore}}"
+
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:117
+msgid "{totalCount, plural, one {# grafic salvat în acest browser} few {# grafice salvate în acest browser} other {# de grafice salvate în acest browser}}"
+msgstr "{totalCount, plural, one {# chart saved in this browser} other {# charts saved in this browser}}"
 
 #: src/features/statistics/components/detail/detail-dimension-panel.tsx:178
 #~ msgid "{totalCount, plural, one {o opțiune} few {# opțiuni} other {# de opțiuni}}"
@@ -5915,6 +5931,18 @@ msgctxt "national budget classification"
 msgid "Acțiuni generale economice, comerciale și de muncă"
 msgstr "General economic, commercial and labour affairs"
 
+#: src/components/charts/redesign/list/chart-list-items.tsx:156
+msgid "Acțiuni pentru „{title}”"
+msgstr "Actions for “{title}”"
+
+#: src/components/charts/redesign/annotation-section.tsx:69
+msgid "Acțiuni pentru adnotarea {name}"
+msgstr "Actions for annotation {name}"
+
+#: src/components/charts/redesign/series-section.tsx:169
+msgid "Acțiuni pentru seria {name}"
+msgstr "Actions for series {name}"
+
 #: src/features/ngos/components/ngo-profile-page.tsx:714
 #: src/features/ngos/components/ngo-services-page.tsx:86
 #~ msgid "Activ"
@@ -6525,6 +6553,10 @@ msgstr "The act provides for sanctions."
 msgid "Adaugă"
 msgstr "Add"
 
+#: src/components/charts/redesign/list/chart-list-items.tsx:131
+msgid "Adaugă „{title}” la favorite"
+msgstr "Add “{title}” to favourites"
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:297
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:312
 msgid "Adaugă o firmă"
@@ -6763,6 +6795,10 @@ msgstr "admitted: profit minus loss, as the evaluator computed it"
 msgid "admisă"
 msgstr "admitted"
 
+#: src/components/charts/redesign/annotation-section.tsx:46
+msgid "Adnotare fără titlu"
+msgstr "Untitled annotation"
+
 #: src/components/errors/not-found-page.tsx:32
 msgid "Adresa <0/> nu duce la nicio pagină. Poate s-a mutat, sau adresa are o greșeală."
 msgstr "The address <0/> doesn't lead to any page. It may have moved, or the address has a typo."
@@ -6832,6 +6868,10 @@ msgstr "Afișăm cea mai recentă versiune cu text, care nu este versiunea curen
 msgid "Afișăm versiunea din {shownDate} ({shownKind}), care nu este versiunea curentă."
 msgstr "Afișăm versiunea din {shownDate} ({shownKind}), care nu este versiunea curentă."
 
+#: src/components/charts/redesign/chart-view-redesign.tsx:58
+msgid "Afișare"
+msgstr "Display"
+
 #: src/features/legal/components/act-versions-band.tsx:211
 msgid "afișată implicit"
 msgstr "afișată implicit"
@@ -6852,6 +6892,18 @@ msgstr "Afișate <0>{0}</0> din <1>{total}</1> intervenții"
 #: src/features/parliament/components/parliament-stenogram-interventions-view.tsx:120
 msgid "Afișate <0>{shown}</0> din <1>{total}</1> intervenții"
 msgstr "Afișate <0>{shown}</0> din <1>{total}</1> intervenții"
+
+#: src/components/charts/redesign/annotation-section.tsx:68
+msgid "Afișează adnotarea {name}"
+msgstr "Show annotation {name}"
+
+#: src/components/charts/redesign/series-section.tsx:167
+msgid "Afișează seria {name}"
+msgstr "Show series {name}"
+
+#: src/components/charts/redesign/display-settings.tsx:111
+msgid "Afișează-le pe grafic"
+msgstr "Show them on the chart"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:596
 msgid "Afișezi o versiune anume a textului."
@@ -8210,6 +8262,10 @@ msgstr "the annex is not loaded"
 msgid "Anexe"
 msgstr "Annexes"
 
+#: src/components/charts/redesign/series-kind.ts:10
+msgid "Angajamente"
+msgstr "Commitments"
+
 #: src/features/private-companies/lib/company-profile-text.ts:447
 msgid "Angajamente PNRR"
 msgstr "PNRR commitments"
@@ -9027,6 +9083,14 @@ msgstr "Show the current data"
 msgid "Arată doar acest județ"
 msgstr "Show only this county"
 
+#: src/components/charts/redesign/series-section.tsx:177
+msgid "Arată etichetele de date"
+msgstr "Show data labels"
+
+#: src/components/charts/redesign/series-section.tsx:76
+msgid "Arată filtrele"
+msgstr "Show filters"
+
 #: src/components/provenance/source-provenance.tsx:489
 #~ msgid "Arată dovada"
 #~ msgstr "Arată dovada"
@@ -9249,6 +9313,14 @@ msgstr "as of the release"
 #: src/features/parliament/components/member-interventii-tab.tsx:229
 msgid "Ascunde"
 msgstr "Ascunde"
+
+#: src/components/charts/redesign/series-section.tsx:177
+msgid "Ascunde etichetele de date"
+msgstr "Hide data labels"
+
+#: src/components/charts/redesign/series-section.tsx:76
+msgid "Ascunde filtrele"
+msgstr "Hide filters"
 
 #: src/features/legal/components/legislation-gazette-directory.tsx:380
 #~ msgid "ascunde cuprinsul"
@@ -10126,6 +10198,10 @@ msgstr "Birth rate tracks demographic renewal and future pressure on schools, ch
 msgid "Birth, mortality, and migration balance."
 msgstr "Birth, mortality, and migration balance."
 
+#: src/components/charts/redesign/annotation-section.tsx:66
+msgid "Blocată"
+msgstr "Locked"
+
 #: src/components/provenance/source-provenance.tsx:65
 #~ msgid "Blocat"
 #~ msgstr "Blocat"
@@ -10823,6 +10899,10 @@ msgstr "Railways and metro"
 #: src/features/justice/components/case/justice-case-page.tsx:192
 msgid "Căile de atac"
 msgstr "Appeals"
+
+#: src/components/charts/redesign/series-kind.ts:12
+msgid "Calcul"
+msgstr "Calculation"
 
 #: src/features/private-companies/lib/company-main-activity-text.ts:238
 msgid "Calculat de platformă la {derived}; nu e o dată legală."
@@ -13253,6 +13333,7 @@ msgid "Chart view"
 msgstr "Chart view"
 
 #: src/components/ui/shortcuts.tsx:38
+#: src/routes/charts/$chartId/route.tsx:50
 #: src/routes/charts/index.lazy.tsx:192
 msgid "Charts"
 msgstr "Charts"
@@ -15049,9 +15130,13 @@ msgstr "Company figures are annual: choose fiscal years for this series, not mon
 msgid "Company figures are annual. This chart also has monthly or quarterly series, so the company series is not drawn; disable those series to show it."
 msgstr "Company figures are annual. This chart also has monthly or quarterly series, so the company series is not drawn; disable those series to show it."
 
+#: src/lib/companies-chart-guards.ts:116
+msgid "Company figures are compared for a single fiscal year: set this series' period or the chart's year range to one year. Balances, headcounts and counts cannot be added across years."
+msgstr "Company figures are compared for a single fiscal year: set this series' period or the chart's year range to one year. Balances, headcounts and counts cannot be added across years."
+
 #: src/lib/companies-chart-guards.ts:114
-msgid "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
-msgstr "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
+#~ msgid "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
+#~ msgstr "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
 
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:136
 #: src/lib/companies-chart-guards.ts:83
@@ -16315,6 +16400,11 @@ msgstr "Copiază linkul către vizualizarea curentă"
 msgid "Copiază vizualizarea"
 msgstr "Copiază vizualizarea"
 
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:140
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:141
+msgid "Copie de rezervă"
+msgstr "Backup"
+
 #: src/features/challenges/components/interactive/CivicModuleShareCta.tsx:102
 msgid "Copied"
 msgstr "Copied"
@@ -17306,6 +17396,14 @@ msgstr "The CUI appears under several registration identifiers; each is listed w
 msgid "CUI-ul declarat"
 msgstr "the declared CUI"
 
+#: src/components/charts/redesign/annotation-section.tsx:54
+msgid "Culoarea adnotării {name}"
+msgstr "Colour of annotation {name}"
+
+#: src/components/charts/redesign/series-section.tsx:150
+msgid "Culoarea seriei {name}"
+msgstr "Colour of series {name}"
+
 #: src/features/ngos/hub/ngo-hub-labels.ts:34
 msgid "Culte și organizații religioase"
 msgstr "Religious bodies"
@@ -18212,6 +18310,10 @@ msgstr "data to {0} (ÎCCJ archive: {1})"
 #: src/features/public-institutions/lib/public-institutions-text.ts:167
 msgid "date pentru tot anul {0}"
 msgstr "data for the whole of {0}"
+
+#: src/components/charts/redesign/series-kind.ts:14
+msgid "Date proprii"
+msgstr "Own data"
 
 #: src/features/ngos/organization/components/purpose-section.tsx:52
 #~ msgid "Date personale ascunse"
@@ -19453,6 +19555,18 @@ msgstr "Often compared"
 msgid "Descarcă CSV"
 msgstr "Download CSV"
 
+#: src/components/charts/redesign/chart-toolbar.tsx:84
+msgid "Descarcă imaginea (PNG)"
+msgstr "Download the image (PNG)"
+
+#: src/components/charts/redesign/chart-toolbar.tsx:88
+msgid "Descarcă imaginea (SVG)"
+msgstr "Download the image (SVG)"
+
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:149
+msgid "Descarcă o copie de rezervă"
+msgstr "Download a backup"
+
 #: src/features/legal/components/legislation-gazette-directory.tsx:404
 #~ msgid "deschide"
 #~ msgstr "open"
@@ -19899,6 +20013,10 @@ msgstr "Differs from lot to lot"
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:36
 msgid "diferența dintre buletinele din {0} și {1}, verificată de server"
 msgstr "the difference between the {0} and {1} bulletins, checked by the server"
+
+#: src/components/charts/redesign/display-settings.tsx:113
+msgid "Diferența dintre două perioade"
+msgstr "Difference between two periods"
 
 #: src/features/elections/catalog/contest-figures.ts:88
 msgid "Diferența dintre primii doi nu e calculată: voturile locului nu numără aceiași votanți sau au un defect cunoscut."
@@ -20629,6 +20747,11 @@ msgstr "Disable series"
 msgid "Disable Series"
 msgstr "Disable Series"
 
+#: src/components/charts/redesign/display-settings.tsx:55
+#: src/components/charts/redesign/list/list-format.ts:17
+msgid "Disc, total"
+msgstr "Pie, total"
+
 #: src/routes/cookies.lazy.tsx:187
 #: src/routes/cookies.lazy.tsx:219
 #~ msgid "Disabled"
@@ -20670,6 +20793,10 @@ msgstr "Display Options"
 #: src/features/parliament/components/parliament-stenogram-controls.tsx:185
 msgid "Disponibilitate: {availability}"
 msgstr "Disponibilitate: {availability}"
+
+#: src/components/charts/redesign/chart-toolbar.tsx:73
+msgid "Distribuie"
+msgstr "Share"
 
 #: src/features/ngos/registry/registry-page.tsx:293
 #~ msgid "Dissolved"
@@ -22917,6 +23044,10 @@ msgstr "Execution (MF bulletins)"
 msgid "execuție"
 msgstr "execution"
 
+#: src/components/charts/redesign/series-kind.ts:8
+msgid "Execuție bugetară"
+msgstr "Budget execution"
+
 #: src/components/commitments/DetailTable.tsx:604
 msgid "Execution %"
 msgstr "Execution %"
@@ -23159,6 +23290,14 @@ msgstr "Export failed. Try again."
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:87
 msgid "Exportul curent al registrului național ONG nu are o intrare cu acest număr. Numărul se caută exact cum e scris în registru (de exemplu 1471/A/2012); în registru o organizație se poate găsi și după nume."
 msgstr "The current export of the National NGO Registry has no entry with this number. The number is looked up exactly as the registry writes it (for example 1471/A/2012); in the registry, an organisation can also be found by name."
+
+#: src/components/charts/redesign/use-share-chart.ts:72
+msgid "Exportul PNG nu a reușit. Încearcă din nou."
+msgstr "The PNG export failed. Try again."
+
+#: src/components/charts/redesign/use-share-chart.ts:72
+msgid "Exportul SVG nu a reușit. Încearcă din nou."
+msgstr "The SVG export failed. Try again."
 
 #: src/features/legal/components/act-versions-band.tsx:78
 msgid "Expresiile de text pe care le ținem pentru acest act, cu data lor și ce anume putem afișa."
@@ -25871,6 +26010,10 @@ msgstr "Use Ctrl + scroll to zoom the map"
 msgid "Folosește două degete pentru a muta harta"
 msgstr "Use two fingers to move the map"
 
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:220
+msgid "Folosește meniul „Categorii” al unui grafic ca să-l adaugi aici."
+msgstr "Use a chart's Categories menu to add it here."
+
 #: src/features/privacy/components/consent-card.tsx:300
 msgid "Folosim doar ce e nevoie ca site-ul să meargă. Statisticile de utilizare și rapoartele de erori pornesc numai dacă alegi tu."
 msgstr "We use only what the site needs to work. Usage statistics and error reports turn on only if you choose them."
@@ -26551,6 +26694,15 @@ msgstr "gradient"
 msgid "Gradient"
 msgstr "Gradient"
 
+#: src/components/charts/redesign/chart-view-redesign.tsx:101
+#: src/components/charts/redesign/list/chart-list-items.tsx:40
+msgid "Grafic"
+msgstr "Chart"
+
+#: src/components/charts/redesign/use-share-chart.ts:69
+msgid "Grafic salvat ca {name}"
+msgstr "Chart saved as {name}"
+
 #. placeholder {0}: series.length
 #: src/features/statistics/components/comparison-line-chart.tsx:134
 #~ msgid "Grafic cu linii: evoluția indicatorului pentru {0} teritorii. Datele exacte sunt disponibile în tabelul de comparație de mai sus."
@@ -26574,6 +26726,10 @@ msgstr "Gradient"
 msgid "Grafice"
 msgstr "Charts"
 
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:119
+msgid "Graficele tale, salvate în acest browser."
+msgstr "Your charts, saved in this browser."
+
 #. placeholder {0}: series.points.length
 #. placeholder {1}: marks.count
 #: src/features/statistics/components/detail/detail-observations-chart.tsx:583
@@ -26592,6 +26748,14 @@ msgstr "The chart shows the latest {0} periods. Narrow the range to see earlier 
 #: src/features/national-budget/home/components/person-debt.tsx:39
 msgid "Graficul arată deficitul cash al bugetului general consolidat, din buletinele de execuție ale Ministerului Finanțelor: cât au depășit plățile încasările, fiecare socotită în luna în care banii ies din conturile statului sau intră în ele."
 msgstr "The chart shows the cash deficit of the general consolidated budget, from the Ministry of Finance's budget execution bulletins: how far payments exceeded receipts, each counted in the month the money leaves or enters the state's accounts."
+
+#: src/components/charts/redesign/use-share-chart.ts:38
+msgid "Graficul nu a fost găsit pe pagină. Așteaptă să se încarce."
+msgstr "The chart was not found on the page. Wait for it to load."
+
+#: src/components/charts/redesign/use-share-chart.ts:43
+msgid "Graficul nu este vizibil."
+msgstr "The chart is not visible."
 
 #: src/features/national-budget/home/components/person-debt.tsx:35
 #~ msgid "Graficul arată deficitul cash al bugetului general consolidat, din buletinele de execuție ale Ministerului Finanțelor: încasările minus plățile, socotite în luna în care banii intră sau ies din conturile statului."
@@ -31780,6 +31944,11 @@ msgstr "Line Items"
 msgid "Line Items Aggregated Yearly"
 msgstr "Line Items Aggregated Yearly"
 
+#: src/components/charts/redesign/display-settings.tsx:46
+#: src/components/charts/redesign/list/list-format.ts:9
+msgid "Linie"
+msgstr "Line"
+
 #: src/features/procurement/components/procurement-detail-sections.tsx:680
 #~ msgid "Line total"
 #~ msgstr "Line total"
@@ -31869,6 +32038,14 @@ msgstr "Linkul duce la înregistrarea capturii pe care o păstrăm, nu la o pagi
 #: src/features/procurement/components/direct-purchase/procurement-direct-purchase-page.tsx:122
 msgid "Linkul duce la noua publicare a achizițiilor directe, pe care platforma nu o servește încă. Revino mai târziu."
 msgstr "This link leads to the new publication of direct purchases, which the platform does not serve yet. Check back later."
+
+#: src/components/charts/redesign/use-share-chart.ts:106
+msgid "Linkul graficului a fost copiat"
+msgstr "Chart link copied"
+
+#: src/components/charts/redesign/use-share-chart.ts:109
+msgid "Linkul nu a putut fi copiat. Copiază-l din bara de adrese."
+msgstr "The link could not be copied. Copy it from the address bar."
 
 #: src/features/parliament/components/parliament-speech-detail-page.tsx:141
 msgid "Linkul vechi indică această ședință, dar nu am putut dovedi care anume este intervenția din ea. Deschidem stenograma completă, fără să evidențiem un bloc ghicit."
@@ -33052,6 +33229,14 @@ msgstr "Several acts bear this number: the issuer tells them apart."
 msgid "Mai multe acte poartă acest nume: alege actul"
 msgstr "Several acts bear this name: choose the act"
 
+#: src/components/charts/redesign/chart-toolbar.tsx:102
+msgid "Mai multe acțiuni"
+msgstr "More actions"
+
+#: src/components/charts/redesign/chart-toolbar.tsx:102
+msgid "Mai multe acțiuni pentru grafic"
+msgstr "More chart actions"
+
 #: src/features/private-companies/lib/company-activity-text.ts:252
 msgid "Mai multe activități clasificate ONRC, niciuna selectată"
 msgstr "Several classified ONRC activities, none selected"
@@ -33857,6 +34042,10 @@ msgstr "Methodology"
 #: src/features/national-budget/home/components/person-debt.tsx:58
 msgid "Metoda Eurostat: procedura de deficit excesiv"
 msgstr "Eurostat's method: the excessive deficit procedure"
+
+#: src/components/charts/redesign/chart-figure.tsx:150
+msgid "Metodologia populației"
+msgstr "Population methodology"
 
 #: src/features/legal/lib/legal-vocabulary.ts:137
 #: src/features/statistics/components/detail/detail-metadata-section.tsx:85
@@ -34723,6 +34912,18 @@ msgstr "Bucharest Municipality"
 #: src/features/procurement/lib/analytics-places.ts:38
 msgid "Municipiul București, fără sectoare (instituțiile municipiului)"
 msgstr "Bucharest Municipality, without the sectors (the municipality's institutions)"
+
+#: src/components/charts/redesign/series-section.tsx:140
+msgid "Mută seria {name}"
+msgstr "Move series {name}"
+
+#: src/components/charts/redesign/display-settings.tsx:112
+msgid "Mută-le cu mouse-ul pe grafic"
+msgstr "Move them with the mouse on the chart"
+
+#: src/components/charts/redesign/display-settings.tsx:105
+msgid "Mutare cu mouse-ul"
+msgstr "Move with the mouse"
 
 #: src/features/statistics/components/uat-map/uat-map-series.ts:135
 msgid "Mutări"
@@ -36162,6 +36363,10 @@ msgstr "No change"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1006
 msgid "No changes to save"
 msgstr "No changes to save"
+
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:218
+msgid "No charts in “{categoryName}”"
+msgstr "No charts in “{categoryName}”"
 
 #. placeholder {0}: cat.name
 #: src/routes/charts/index.lazy.tsx:326
@@ -38373,6 +38578,10 @@ msgstr "an unverified value"
 msgid "o valoare nu poate fi reprezentată exact"
 msgstr "a value cannot be represented exactly"
 
+#: src/components/charts/redesign/display-settings.tsx:40
+msgid "O valoare pe perioadă"
+msgstr "One value per period"
+
 #: src/features/procurement/lib/contract-text.ts:141
 msgid "o valoare publicată doar în valută"
 msgstr "a value published only in a foreign currency"
@@ -40234,6 +40443,10 @@ msgstr "By form"
 #: src/features/private-companies/lib/company-profile-text.ts:279
 msgid "Pe formularul IFRS, cifra de afaceri este rândul „Cifra de afaceri netă\" din formularul depus, nu linia de venituri din vânzări din situația IFRS a companiei."
 msgstr "On the IFRS form, turnover is the row „Cifra de afaceri netă\" (net turnover) of the form filed, not the sales revenue line of the company's IFRS statements."
+
+#: src/components/charts/redesign/display-settings.tsx:105
+msgid "Pe grafic"
+msgstr "On the chart"
 
 #: src/features/procurement/lib/analytics-text.ts:271
 msgid "pe grupe de categorii"
@@ -43866,6 +44079,10 @@ msgstr "Redo"
 msgid "Redo successful"
 msgstr "Redo successful"
 
+#: src/components/charts/redesign/chart-toolbar.tsx:63
+msgid "Refă modificarea (Ctrl+Shift+Z)"
+msgstr "Redo the change (Ctrl+Shift+Z)"
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-head.tsx:178
 msgid "Refăcută {when}: aceeași achiziție, de la aceeași firmă, finalizată cu {value}."
 msgstr "Redone {when}: the same purchase, from the same firm, completed for {value}."
@@ -44792,6 +45009,10 @@ msgstr "Food and beverage service activities"
 msgid "Restaurante și baruri"
 msgstr "Restaurants and bars"
 
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:153
+msgid "Restaurează dintr-o copie"
+msgstr "Restore from a backup"
+
 #: src/components/charts/components/backup-restore/ChartsBackupRestore.tsx:185
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:557
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:651
@@ -45589,6 +45810,11 @@ msgstr "Health, social services and training"
 msgid "Sancțiuni"
 msgstr "Penalties"
 
+#: src/components/charts/redesign/display-settings.tsx:57
+#: src/components/charts/redesign/list/list-format.ts:21
+msgid "Sankey, total"
+msgstr "Sankey, total"
+
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1076
 #~ msgid "Sancțiuni AMEPIP"
 #~ msgstr "Sancțiuni AMEPIP"
@@ -45749,6 +45975,10 @@ msgstr "Remove “{0}”"
 #: src/features/ngos/registry/components/registry-head.tsx:251
 msgid "Scoate „{phrase}”"
 msgstr "Remove “{phrase}”"
+
+#: src/components/charts/redesign/list/chart-list-items.tsx:131
+msgid "Scoate „{title}” de la favorite"
+msgstr "Remove “{title}” from favourites"
 
 #. placeholder {0}: chip.label
 #: src/features/justice/components/analysis/analysis-head.tsx:127
@@ -47432,6 +47662,11 @@ msgstr "Series Type"
 msgid "Series with different units will be displayed on separate Y-axes"
 msgstr "Series with different units will be displayed on separate Y-axes"
 
+#: src/components/charts/redesign/series-section.tsx:63
+#: src/components/charts/redesign/series-section.tsx:64
+msgid "Serii"
+msgstr "Series"
+
 #. placeholder {0}: unavailable.join(', ')
 #: src/features/statistics/components/comparison-bar-chart.tsx:185
 #~ msgid "Serii indisponibile pentru comparație: {0}. Verifică observațiile sursă în tabel."
@@ -47596,6 +47831,10 @@ msgstr "Set active bins preset"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:120
 msgid "Set active series"
 msgstr "Set active series"
+
+#: src/components/charts/redesign/series-kind.ts:18
+msgid "Set de date"
+msgstr "Dataset"
 
 #: src/features/statistics/components/territory/ins-provenance-drawer.tsx:74
 #~ msgid "Set de date"
@@ -49075,6 +49314,10 @@ msgstr "Static Series"
 #: src/features/statistics/lib/landing-constants.ts:30
 msgid "Statistică economică"
 msgstr "Economic statistics"
+
+#: src/components/charts/redesign/series-kind.ts:20
+msgid "Statistică INS"
+msgstr "INS statistic"
 
 #: src/features/statistics/pages/statistics-hub-page.tsx:193
 #~ msgid "Statistica oficială a României — populație, muncă, locuire, educație, turism — pentru țară, județe și fiecare localitate. Caută un indicator după nume sau cod de matrice, sau pornește de la un loc."
@@ -51077,6 +51320,10 @@ msgstr "This change would create a circular dependency."
 msgid "This chart has company series, which are annual. While this series is monthly or quarterly, the company series are not drawn: choose yearly periods, or disable this series."
 msgstr "This chart has company series, which are annual. While this series is monthly or quarterly, the company series are not drawn: choose yearly periods, or disable this series."
 
+#: src/routes/charts/$chartId/route.tsx:47
+msgid "This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full."
+msgstr "This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full."
+
 #: src/components/classification-explorer/ClassificationChildren.tsx:27
 msgid "This classification has no subcategories"
 msgstr "This classification has no subcategories"
@@ -51217,6 +51464,10 @@ msgstr "This saved series uses territory filters. Reselect its dataset to choose
 #: src/features/challenges/components/player/ChallengeStepPlayer.tsx:217
 msgid "This sectioned step has no sections to render."
 msgstr "This sectioned step has no sections to render."
+
+#: src/components/charts/hooks/useChartData.ts:870
+msgid "This series has no data in the selected years."
+msgstr "This series has no data in the selected years."
 
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:104
 msgid "This snapshot will be visible on the public map URL."
@@ -52334,6 +52585,10 @@ msgstr "Everything on"
 msgid "Tour Complete!"
 msgstr "Tour Complete!"
 
+#: src/components/charts/redesign/series-section.tsx:141
+msgid "Trage pentru a schimba ordinea"
+msgstr "Drag to change the order"
+
 #: src/features/ngos/components/ngo-profile-page.tsx:1034
 #~ msgid "Trail de dovezi"
 #~ msgstr "Trail de dovezi"
@@ -52500,6 +52755,11 @@ msgstr "Treasury payments"
 #: src/components/classification-explorer/ClassificationExplorer.tsx:220
 msgid "Tree view"
 msgstr "Tree view"
+
+#: src/components/charts/redesign/display-settings.tsx:56
+#: src/components/charts/redesign/list/list-format.ts:19
+msgid "Treemap, total"
+msgstr "Treemap, total"
 
 #: src/components/charts/components/chart-quick-config/ChartQuickConfig.tsx:53
 msgid "Treemap Chart (Aggregated)"
@@ -53165,6 +53425,10 @@ msgstr "A single line, {name}, takes more than half the money."
 #: src/features/private-companies/lib/company-analytics-text.ts:82
 msgid "Un sold la data bilanțului, în lei nominali: nu se adună peste ani."
 msgstr "A balance at the balance-sheet date, in nominal lei: never added across years."
+
+#: src/components/charts/redesign/display-settings.tsx:41
+msgid "Un total pe serie"
+msgstr "One total per series"
 
 #: src/features/procurement/lib/direct-purchase-text.ts:267
 msgid "una dintre părți a refuzat-o."
@@ -53995,6 +54259,10 @@ msgstr "valoare atribuită"
 #: src/features/procurement/components/procurement-authority-slice.tsx:376
 msgid "Valoare atribuită pe lună pentru acest cumpărător public."
 msgstr "Valoare atribuită pe lună pentru acest cumpărător public."
+
+#: src/components/charts/redesign/series-kind.ts:16
+msgid "Valoare constantă"
+msgstr "Constant value"
 
 #: src/features/procurement/components/procurement-supplier-slice.tsx:262
 #~ msgid "Valoare atribuită pe lună pentru acest furnizor."
@@ -56664,6 +56932,10 @@ msgstr "See the chart's data"
 msgid "Valori în {unit}."
 msgstr "Values in {unit}."
 
+#: src/components/charts/redesign/display-settings.tsx:110
+msgid "Valori la trecerea cu mouse-ul"
+msgstr "Values on hover"
+
 #: src/features/entities/agent/entity-markdown.ts:331
 msgid "Capitol"
 msgstr "Chapter"
@@ -57188,6 +57460,11 @@ msgstr "Results by office and area"
 #: src/features/elections/catalog/national-office-results.tsx
 msgid "Aria totalurilor"
 msgstr "Area for totals"
+
+#: src/components/charts/redesign/display-settings.tsx:48
+#: src/components/charts/redesign/list/list-format.ts:13
+msgid "Arie"
+msgstr "Area"
 
 #: src/features/elections/catalog/national-office-results.tsx
 msgid "Lista județelor nu s-a încărcat."
@@ -57844,6 +58121,16 @@ msgstr "Alliances, as on the ballot: CDR (led by PNȚCD), USD (PD and PSDR), Pol
 msgid "Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
 msgstr "The bar: how many voted, on one scale for every day. Beside it, the rate, where the API gives one; under it, who is on the lists."
 
+#: src/components/charts/redesign/display-settings.tsx:47
+#: src/components/charts/redesign/list/list-format.ts:11
+msgid "Bare"
+msgstr "Bars"
+
+#: src/components/charts/redesign/display-settings.tsx:54
+#: src/components/charts/redesign/list/list-format.ts:15
+msgid "Bare, total"
+msgstr "Bars, total"
+
 #. placeholder {0}: key.slice(1)
 #: src/features/elections/analytics/lib/partide-notes.ts:25
 msgid "Camera {0}"
@@ -58096,6 +58383,10 @@ msgstr "The {0} election was annulled and rerun in 2025. The published results k
 #: src/features/elections/front-door/components/front-door-lists.tsx:30
 msgid "anulate"
 msgstr "annulled"
+
+#: src/components/charts/redesign/chart-toolbar.tsx:51
+msgid "Anulează ultima modificare (Ctrl+Z)"
+msgstr "Undo the last change (Ctrl+Z)"
 
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:88
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:109

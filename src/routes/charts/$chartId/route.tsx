@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { Trans } from "@lingui/react/macro";
 import { chartUrlStateSchema } from "@/schemas/chart-search";
 
 type GetChartsStore = typeof import("@/components/charts/chartsStore").getChartsStore;
@@ -17,6 +18,9 @@ export const Route = createFileRoute("/charts/$chartId")({
     },
     // After the loader: the URL's chart is saved before the first edit. A preload never saves.
     onEnter: ({ params, search }) => {
+        // A link whose chart could not be read shows only that; nothing is saved under this id.
+        if (search.z !== undefined) return { ...search };
+
         if (search.chart.id !== params.chartId) {
             search.chart.id = params.chartId;
         }
@@ -30,5 +34,21 @@ export const Route = createFileRoute("/charts/$chartId")({
 });
 
 function RouteComponent() {
-    return <Outlet />
+    // A damaged link shows the notice alone: no empty chart to edit in its place, so nothing can be lost or saved.
+    const damaged = Route.useSearch({ select: (search) => search.z !== undefined });
+    return damaged ? <DamagedChartLink /> : <Outlet />;
+}
+
+/** The address held a compressed chart that could not be read: most often a link cut short when it was copied. */
+function DamagedChartLink() {
+    return (
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 md:px-6">
+            <p role="alert" className="text-sm text-destructive">
+                <Trans>This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full.</Trans>
+            </p>
+            <Link to="/charts" className="mt-3 inline-block text-sm font-medium underline underline-offset-4">
+                <Trans>Charts</Trans>
+            </Link>
+        </div>
+    );
 }

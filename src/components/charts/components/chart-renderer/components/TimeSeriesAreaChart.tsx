@@ -8,9 +8,18 @@ import { useChartDiff } from '../hooks/useChartDiff';
 import { DiffArea } from './diff-select/DiffArea';
 import { useChartAnimation } from '../hooks/useChartAnimation';
 import { useMemo } from 'react';
+import { useChartStyle } from '../chart-style';
 import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-container';
 
+const CLASSIC_MARGIN = { top: 30, right: 50, left: 50, bottom: 20 };
+/** Refined style: the axes size themselves to their ticks, so the plot needs only a little room around it. */
+const REFINED_MARGIN = { top: 28, right: 12, left: 12, bottom: 4 };
+const THUMBNAIL_MARGIN = { top: 6, right: 6, left: 6, bottom: 6 };
+
 export function TimeSeriesAreaChart({ chart, unitMap, timeSeriesData, onAnnotationPositionChange, margins, ariaLabelledBy }: ChartRendererProps) {
+  const style = useChartStyle();
+  const refined = style === 'refined';
+  const thumbnail = style === 'thumbnail';
   const enabledSeries = useMemo(() => chart.series.filter(s => s.enabled), [chart.series]);
   const { isAnimationActive, animationDuration } = useChartAnimation({ duration: 600 });
   const {
@@ -36,7 +45,7 @@ export function TimeSeriesAreaChart({ chart, unitMap, timeSeriesData, onAnnotati
       <AreaChart
         aria-labelledby={ariaLabelledBy}
         data={timeSeriesData}
-        margin={{ top: 30, right: 50, left: 50, bottom: 20, ...margins }}
+        margin={thumbnail ? THUMBNAIL_MARGIN : { ...(refined ? REFINED_MARGIN : CLASSIC_MARGIN), ...margins }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -55,7 +64,7 @@ export function TimeSeriesAreaChart({ chart, unitMap, timeSeriesData, onAnnotati
                   fill={series.config.color}
                   type="monotone"
                   strokeWidth={2}
-                  fillOpacity={0.6}
+                  fillOpacity={refined || thumbnail ? 0.16 : 0.6}
                   isAnimationActive={isAnimationActive}
                   animationDuration={animationDuration}
                   animationEasing="ease-in-out"

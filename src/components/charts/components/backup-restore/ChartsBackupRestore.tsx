@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Upload } from "lucide-react";
@@ -21,13 +22,15 @@ export type ConflictStrategy = 'skip' | 'replace' | 'keep-both';
 
 type ChartsBackupRestoreProps = {
   readonly onAfterImport?: () => void;
+  /** Draws the two actions some other way (a menu, for one); without it, the two buttons as before. */
+  readonly renderTriggers?: (actions: { readonly exportBackup: () => void; readonly startImport: () => void }) => ReactNode;
 };
 
 /**
  * ChartsBackupRestore renders the UI actions and dialog to backup and restore charts.
  * It encapsulates file handling, validation, conflict preview, and import strategies.
  */
-export function ChartsBackupRestore({ onAfterImport }: ChartsBackupRestoreProps) {
+export function ChartsBackupRestore({ onAfterImport, renderTriggers }: ChartsBackupRestoreProps) {
   const chartsStore = getChartsStore();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -176,14 +179,20 @@ export function ChartsBackupRestore({ onAfterImport }: ChartsBackupRestoreProps)
 
   return (
     <>
-      <Button variant="outline" onClick={handleExportBackup} className="h-11 px-4">
-        <Download className="mr-2 h-5 w-5" />
-        <Trans>Backup</Trans>
-      </Button>
-      <Button variant="outline" onClick={handleStartImport} className="h-11 px-4">
-        <Upload className="mr-2 h-5 w-5" />
-        <Trans>Restore</Trans>
-      </Button>
+      {renderTriggers ? (
+        renderTriggers({ exportBackup: () => void handleExportBackup(), startImport: handleStartImport })
+      ) : (
+        <>
+          <Button variant="outline" onClick={handleExportBackup} className="h-11 px-4">
+            <Download className="mr-2 h-5 w-5" />
+            <Trans>Backup</Trans>
+          </Button>
+          <Button variant="outline" onClick={handleStartImport} className="h-11 px-4">
+            <Upload className="mr-2 h-5 w-5" />
+            <Trans>Restore</Trans>
+          </Button>
+        </>
+      )}
       <input
         ref={fileInputRef}
         type="file"
