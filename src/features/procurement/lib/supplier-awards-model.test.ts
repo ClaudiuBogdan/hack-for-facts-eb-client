@@ -43,6 +43,18 @@ const input = (rows: readonly RawSupplierAwardRow[], over: Partial<Parameters<ty
   mapSupplierAwards({ cui: CUI, summary: counts(rows.length), years: [], rows, total: rows.length, depthLimited: false, askedFrom: '2025-01-01', ...over })
 
 describe('mapSupplierAwards', () => {
+  it('lists a named foreign co-winner (PROC-7MDE) as a partner, by its name and country, as plain text', () => {
+    const foreign = { order: 2, displayKind: 'foreign', fiscalCode: null, name: 'ANKARA YAPI A.S.', disclosed: null, country: 'TR' }
+    const picture = input([
+      row('a', { winnerCount: 2, winners: [winner(CUI, 'CONSTRUCT TEST SRL', true), foreign] }),
+      row('b', { winnerCount: 2, winners: [winner(CUI, 'CONSTRUCT TEST SRL', true), foreign] }),
+    ]).picture
+    expect(picture.together).toBe(2)
+    expect(picture.partners).toHaveLength(1)
+    expect(picture.partners[0]).toMatchObject({ key: 'foreign:TR:ANKARA YAPI A.S.', link: null, contracts: 2 })
+    expect(picture.partners[0]?.label).toContain('ANKARA YAPI A.S. (Câștigător străin · ')
+  })
+
   it('reads a joint award from the API’s winners, never from a scan of other records', () => {
     const joint = row('a', { winnerCount: 2, winners: [winner(CUI, 'CONSTRUCT TEST SRL', true), winner('206474936', 'PATSTROY VDH EAD', false)] })
     const picture = input([joint, row('b')]).picture

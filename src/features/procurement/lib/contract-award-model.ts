@@ -1,5 +1,7 @@
+import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
+import { COUNTRY_NAMES } from './country-names'
 import { lastDayOf, type ProfilePeriod } from './profile-period'
 
 /**
@@ -67,7 +69,9 @@ export function floorCut(asked: { readonly from: string; readonly to: string }, 
  * - `masked`: a masked name the API gave, with its code when given;
  * - `code`: a code the API gives with no name;
  * - `withheld`: the API names no one and gives no code;
- * - `unidentified`: SEAP gave no usable code.
+ * - `unidentified`: SEAP gave no usable Romanian code;
+ * - `foreign`: a foreign winner (PROC-7MDE; owner, 30 November 2026): its name as published, and its country (ISO
+ *   3166-1 alpha-2); never a code, never a link.
  */
 export type CaPartyShown =
   | { readonly kind: 'company'; readonly name: string | null; readonly code: string | null }
@@ -75,11 +79,12 @@ export type CaPartyShown =
   | { readonly kind: 'code'; readonly code: string }
   | { readonly kind: 'withheld' }
   | { readonly kind: 'unidentified' }
+  | { readonly kind: 'foreign'; readonly name: string | null; readonly country: string | null }
 
 const clean = (value: string | null | undefined): string | null => value?.trim() || null
 
 /** A winner as served. A kind the client does not know is withheld: a code or a name under it is not known to be shown. */
-export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'>): CaPartyShown {
+export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'> & { readonly country?: string | null }): CaPartyShown {
   const code = clean(winner.fiscalCode)
   const name = clean(winner.name)
   switch (winner.displayKind) {
@@ -91,6 +96,11 @@ export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalC
       return code ? { kind: 'code', code } : { kind: 'withheld' }
     case 'unidentified':
       return { kind: 'unidentified' }
+    case 'foreign': {
+      // Never Romania, never anything but two capitals: anything else is no country to say.
+      const country = winner.country && /^[A-Z]{2}$/u.test(winner.country) && winner.country !== 'RO' ? winner.country : null
+      return { kind: 'foreign', name, country }
+    }
     default:
       return { kind: 'withheld' }
   }
@@ -155,7 +165,31 @@ export function caPartyLabel(shown: CaPartyShown, role: 'winner' | 'buyer' = 'wi
       // Owner, 30 November 2026 (via procurement-prod): most such winners are foreign firms whose own tax numbers fail
       // the Romanian check, so „no valid fiscal code" was wrong for them; „no valid Romanian CUI" is right for both.
       return t`Câștigător fără CUI românesc valid`
+    case 'foreign': {
+      // The name as published (owner, 30 November 2026: no masking), with „Câștigător străin · <țară>".
+      const tag = foreignTag(shown.country)
+      const name = shown.name
+      return name ? t`${name} (${tag})` : tag
+    }
   }
+}
+
+/**
+ * A country's name in the page's language („Turcia", „Polonia"), from a pinned table (`country-names.ts`, generated
+ * from ICU), never the runtime's own locale data: the server render and the browser must say it alike. An unknown code
+ * is said as itself.
+ */
+export function countryName(code: string): string {
+  const names = COUNTRY_NAMES[code]
+  if (!names) return code
+  return i18n.locale === 'en' ? names[1] : names[0]
+}
+
+/** „Câștigător străin · Turcia", or „Câștigător străin" where the API gives no country. */
+function foreignTag(country: string | null): string {
+  if (country === null) return t`Câștigător străin`
+  const place = countryName(country)
+  return t`Câștigător străin · ${place}`
 }
 
 // ──────────────────────────────────────────────────────────── records ──
