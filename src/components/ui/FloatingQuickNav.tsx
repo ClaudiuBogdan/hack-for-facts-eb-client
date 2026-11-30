@@ -12,6 +12,7 @@ import { LabelStore } from '@/hooks/filters/interfaces';
 import { t } from '@lingui/core/macro';
 import { toast } from 'sonner';
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks';
+import { shareableUrl } from '@/lib/shareable-url';
 import { getSiteUrl } from '@/config/env';
 import { useAuth } from '@/lib/auth';
 import { useState } from 'react';
@@ -65,7 +66,8 @@ export function FloatingQuickNav({ className, mapViewType, mapActive, tableActiv
 
     const handleShare = async () => {
         try {
-            const url = window.location.href;
+            // The address with its big values compressed: what is copied, and what a short link points to.
+            const url = shareableUrl(window.location.href);
             let linkToCopy = url;
             if (isSignedIn) {
                 try {

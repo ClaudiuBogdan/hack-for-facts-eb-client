@@ -13236,6 +13236,7 @@ msgid "Chart view"
 msgstr "Vizualizare grafică"
 
 #: src/components/ui/shortcuts.tsx:38
+#: src/routes/charts/$chartId/route.tsx:50
 #: src/routes/charts/index.lazy.tsx:192
 msgid "Charts"
 msgstr "Grafice"
@@ -51013,6 +51014,10 @@ msgstr "Această modificare ar crea o dependență circulară."
 #: src/components/charts/components/views/SeriesConfigView.tsx:355
 msgid "This chart has company series, which are annual. While this series is monthly or quarterly, the company series are not drawn: choose yearly periods, or disable this series."
 msgstr "Graficul are serii despre firme, care sunt anuale. Cât timp această serie e lunară sau trimestrială, seriile firmelor nu sunt desenate: alege perioade anuale sau dezactivează această serie."
+
+#: src/routes/charts/$chartId/route.tsx:47
+msgid "This chart link is damaged or incomplete, so its chart could not be read. Ask for the link again, or copy it in full."
+msgstr "Linkul acestui grafic este deteriorat sau incomplet, așa că graficul nu a putut fi citit. Cere din nou linkul sau copiază-l întreg."
 
 #: src/components/classification-explorer/ClassificationChildren.tsx:27
 msgid "This classification has no subcategories"

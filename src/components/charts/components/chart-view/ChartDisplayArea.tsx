@@ -15,6 +15,7 @@ import { DataPointPayload, DataSeriesMap, TimeSeriesDataPoint, UnitMap } from ".
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
+import { shareableUrl } from "@/lib/shareable-url";
 
 // --- Type Definitions ---
 
@@ -210,7 +211,7 @@ function chartSources(series: Series[]): { readonly budget: boolean; readonly co
  */
 const ChartFooter = ({ series }: { series: Series[] }) => {
   // Get current URL on every render to ensure it's always up-to-date
-  const currentUrl = typeof window !== "undefined" ? window.location.href : getSiteUrl();
+  const currentUrl = typeof window !== "undefined" ? shareableUrl(window.location.href) : getSiteUrl();
   const sources = chartSources(series);
   const budgetSource = (
     <a href="https://mfinante.gov.ro/transparenta-bugetara" target="_blank" rel="noopener noreferrer">

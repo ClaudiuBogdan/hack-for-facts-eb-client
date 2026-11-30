@@ -1,5 +1,6 @@
 import { parseSearchWith, stringifySearchWith } from "@tanstack/react-router";
 import { normalizeSearchEncoding } from "@/lib/router-search";
+import { packSearch, unpackSearch } from "@/lib/compressed-search";
 
 /**
  * The app's search-param codec (the router's `parseSearch`/`stringifySearch`).
@@ -24,9 +25,12 @@ const searchParser = (value: string) => {
   }
 };
 
-export const parseAppSearch = parseSearchWith(searchParser);
+const baseParseSearch = parseSearchWith(searchParser);
+
+/** Values listed in src/lib/compressed-search.ts travel compressed in the address and are read back here. */
+export const parseAppSearch = (searchStr: string): Record<string, unknown> => unpackSearch(baseParseSearch(searchStr));
 
 const baseStringifySearch = stringifySearchWith(JSON.stringify, searchParser);
 
 export const stringifyAppSearch = (search: Record<string, unknown>): string =>
-  normalizeSearchEncoding(baseStringifySearch(search));
+  normalizeSearchEncoding(baseStringifySearch(packSearch(search)));
