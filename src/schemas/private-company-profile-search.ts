@@ -9,8 +9,9 @@ import { lazySchema, type LazyOutput } from '@/lib/route-contract'
  */
 
 /**
- * What the business band's chart shows: `toate`, turnover, net result and
- * people together (the default); the others each alone, in detail.
+ * The business figures' names (`measureLabel`): turnover, net result and
+ * people, and all of them together. Not a URL key: the band shows one combined
+ * chart (owner's choice), so `masura` left the profile's search.
  */
 export const COMPANY_FINANCIAL_MEASURES = ['toate', 'cifra-de-afaceri', 'profit', 'salariati'] as const
 export type CompanyFinancialMeasure = (typeof COMPANY_FINANCIAL_MEASURES)[number]
@@ -22,19 +23,18 @@ export type CompanyPaymentGrain = (typeof COMPANY_PAYMENT_GRAINS)[number]
 /**
  * The profile's choices, each in the URL so a view can be shared. A value the
  * page does not know is dropped rather than failing the route, so an old link
- * (`?tab=financials`) still opens the page.
+ * (`?tab=financials`, `?masura=profit`) still opens the page; the route then
+ * redirects an unreadable `plati` out of the address (`droppedSearchKeys`).
  *
- * - `masura`: the business chart's measure (unset: `toate`);
  * - `plati`: contracts or direct purchases (unset: whichever the company has,
- *   contracts first).
+ *   contracts first). Any value makes a view-state variant (D1, noindex).
  */
-export const privateCompanySearchSchema = lazySchema(() =>
-  z
-    .object({
-      masura: z.enum(COMPANY_FINANCIAL_MEASURES).optional().catch(undefined),
+export const privateCompanySearchSchema = lazySchema(
+  () =>
+    z.object({
       plati: z.enum(COMPANY_PAYMENT_GRAINS).optional().catch(undefined),
-    })
-    .catch({}),
+    }),
+  { dropUnreadableKeys: true },
 )
 
 export type PrivateCompanySearchState = LazyOutput<typeof privateCompanySearchSchema>

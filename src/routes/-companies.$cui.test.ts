@@ -109,6 +109,13 @@ describe('/companies/$cui address', () => {
     expect(fetchPrivateCompanyProfileMock).not.toHaveBeenCalled()
   })
 
+  it('drops an unreadable view value from the address, so it says what the page renders', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    expect(() => beforeLoad({ params: { cui: '1590082' }, search: {}, location: { search: { plati: 'x', lang: 'en' }, hash: '' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search: { lang: 'en' } }))
+  })
+
   it('lets the canonical address through', async () => {
     const beforeLoad = await importBeforeLoad()
 

@@ -3,7 +3,8 @@ import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { parsePrivateCompanySearch } from '@/schemas/private-company-profile-search'
+import { droppedSearchKeys } from '@/lib/route-contract'
+import { parsePrivateCompanySearch, privateCompanySearchSchema } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 
 export type PrivateCompanyRouteLoaderData = {
@@ -22,11 +23,18 @@ export const Route = createFileRoute('/companies/$cui')({
   ...DA_ROUTE_CACHE,
   // One address per company: "RO1590082", " 1590082" or "01590082" move to /companies/1590082 with a 301 (the API
   // reads them as the same company), and what cannot be a CUI (a personal code among them) is a 404 before any read.
-  beforeLoad: ({ params, location }) => {
+  beforeLoad: ({ params, search, location }) => {
     const cui = canonicalCompanyCui(params.cui)
     if (cui === null) throw notFound()
     if (cui !== params.cui) {
       throw redirect({ to: '/companies/$cui', params: { cui }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
+    // A view value the schema dropped as unreadable (`?plati=x`) leaves the address too: the browser reads the address
+    // after hydration, and must render what the server did.
+    const dropped = droppedSearchKeys(privateCompanySearchSchema, location.search, search)
+    if (dropped.length > 0) {
+      const kept = Object.fromEntries(Object.entries(location.search as Record<string, unknown>).filter(([key]) => !dropped.includes(key)))
+      throw redirect({ to: '/companies/$cui', params: { cui }, search: kept as never, hash: location.hash, replace: true })
     }
   },
   // Awaited on the SSR path only, so crawlers still get a full document with
