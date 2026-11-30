@@ -2,9 +2,11 @@
 
 How a public page of Transparenta.eu serves search engines, link unfurlers and AI agents. The
 model was built and tested on `/entities/$cui` (the pilot, November 2026); every other domain
-follows it.
+follows it. `/companies/$cui` is the second worked example (below).
 - **Plan:** `docs/seo-agent-readiness/entities-pilot-plan.md`, with the owner's decisions D1–D5
   and the carve-outs.
+- **Company profile plan:** `docs/seo-agent-readiness/companies-profile-plan.md` (owner,
+  2026-11-30).
 - **Markdown spike:** `docs/seo-agent-readiness/markdown-spike.md`.
 
 There are three kinds of agent, and a page serves all three:
@@ -171,9 +173,71 @@ buildRouteHead({
    reads with `SSR_API_MODE=record`. The recorder redacts only the fields it knows (election
    candidates), so before committing, open every new `tests/fixtures/ssr-api/*.json.gz` and
    check it holds no person's name the page does not print. Replace any such value with a
-   synthetic one.
+   synthetic one. Traps met on the company profile:
+   - record mode rewrites every read it forwards, shared ones included: restore the existing
+     recordings it changed (`git checkout`) and keep only the new files;
+   - it keeps only answers without GraphQL errors, so a read the API answers with `NOT_FOUND`
+     (a company with no contract awards) stays unrecorded and fails the strict run. Save the
+     API's own answer by hand under the key the strict run names;
+   - `mockApi.mockGraphQL` reads fixtures from `tests/fixtures/<spec-name>-flow/`, and a missing
+     file only prints a warning, so the browser's reads then go unmocked. Another spec's
+     fixtures are read in place as `../<other>-flow/<name>`;
+   - new Lingui strings render as message ids in a production build until the catalogue has
+     them, so run the extract before the spec asserts copy.
 9. **Review and acceptance:** Opus 5.5 xhigh and Codex Sol 6.2 xhigh over the diff; Codex
    re-verification on a fresh build; full suite; pre-push note to root.
+
+## The second worked example: `/companies/$cui`
+
+What the company profile adds to the model (plan: `companies-profile-plan.md`):
+
+- **A privacy switch that fails closed** (PRIV-GC4D, open with the owner; root's interim rule
+  of 2026-11-30):
+  - `isCompanyProfileOpen(profile)` (`src/features/private-companies/seo/company-profile-access.ts`)
+    is true only when the registry is published and `legalPersonEligibility` is `eligible`.
+  - Everything else is closed: a person trading under their own name (PFA, II, IF, AF, PF), an
+    unresolved or unverified form, a missing field (an older API, an old recording), a failed
+    read. It is never keyed on the legal-form text or the CUI's length.
+  - Closed means `noindex,follow`, and no canonical, `og:url`, hreflang, route og/twitter tags
+    (`buildRouteHead({ social: false })`) or JSON-LD. There is no markdown either: `covers()` is
+    false, so the `Link` header advertises no `.md`. And no WebMCP tools.
+  - The closed title carries no name: "Profil firmă — CUI <cui> — Transparenta.eu". The page
+    body is unchanged. The owner's answer flips the switch in one place.
+  - The field rides on the `CompanyProfile` document. An API that refuses it gets the same
+    document again without it, and that answer reads closed.
+- **Status (C1):** `canonicalCompanyCui`. `RO`, spaces and leading zeros 301 to the digits.
+  More than 10 digits (a CNP has 13) is a 404 before any read, and its head and tab title
+  repeat no code. A timed-out read is a 503, and only the API's `null` is a 404. The shared
+  response helpers live in `src/lib/ssr/page-response.ts`.
+- **Head (C2–C5):**
+  - The title is "Name — CUI <cui> — Transparenta.eu".
+  - The description names the form, the place, and the latest filed year's turnover and
+    employees. Too long: the place goes first, then the figures.
+  - The JSON-LD is a `WebPage` (`isBasedOn` the ONRC and Ministry of Finance datasets) plus an
+    `Organization` with `name`, `legalName`, `taxID`, the CUI as identifier, and county and
+    country only. It carries no street, founding date, url or people.
+  - The variant key is `plati`.
+- **Body (C6):** the public-money chart's data as a collapsed table (`company-money-table.tsx`),
+  with the current year marked partial.
+- **Markdown (C8):**
+  - The statements year by year, with their gaps and publisher.
+  - Public money by year, with PNRR commitments apart: they are obligations, never summed with
+    payments.
+  - The full CAEN list and the sources.
+  - A markdown-only extra (owner's Q1): who pays the company, read by `prepare`
+    (`company-markdown-extras.ts`). The read has its own cap of one in flight per pod and a 4 s
+    deadline, and its slot stays held until it settles or 15 s pass. There is no retry. A miss
+    says the payers "could not be read just now".
+- **Withheld codes (PROC-DG0B):** when the API withholds a code's direct purchases
+  (`CompanyDirectPart.withheld`), the page, the markdown and the tools say nothing about direct
+  purchases: no tab, no count, no "none found", no field. Contract awards still show.
+- **Tools (C11):** `get_company_summary`, `get_company_financials`, `get_company_public_money`
+  and `show_company_payments`. The public-money tool answers its payers as `loading` until the
+  page has read them. A closed company has no tools.
+- **Carve-outs (owner, 2026-11-30):**
+  - CSEO-029: the internal ids in the hydration data (`registry.scopeKey`,
+    `mainActivity.activity.cacheKey`). They hold no personal data and the page relies on them.
+  - CSEO-030: the two re-reads after hydration, the D6 publication check and the registry pin.
 
 ## Checking a page by hand
 
@@ -218,3 +282,12 @@ curl -s "$B/ai/entities-parameters.json" | head -5
   - SEO-021: state variants advertise their markdown in the `Link` header only, with no HTML
     alternate.
   - SEO-033: the campaign link text doesn't name its campaign.
+- **Deferred from the company profile** (Codex tracker `companies-seo`, 2026-11-30):
+  - CSEO-014, the statement files' provenance: the files come from a read that runs only in the
+    browser, when a Ministry year opens (owner's rule of 28 Nov), so neither the HTML nor the
+    markdown names them.
+  - The markdown's statements table carries turnover, net result and employees per year. The
+    statement matrix's detail lines, which the page shows behind a click, are not in it.
+- **Company withdrawn after the server render:** when the browser later hides a company the
+  server rendered open, that document keeps the server's meta tags and JSON-LD. The tab title and
+  the tools drop it.

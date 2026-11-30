@@ -161,6 +161,28 @@ carve-outs "Accept both", and the plan "Approve, start building".
   - no retries, and `private, no-store` kept.
 
   procurement-da-api confirms the per-call cost and budget; procurement-da-client is told.
+
+  **As built (2026-11-30)** (`company-markdown-extras.ts`):
+  - **The cap.** procurement-da-api's answer replaced the shared-cap wording above. The payer
+    read has its own cap of one read in flight per pod, not the award probe's slots. Past it,
+    no read is started.
+  - **The deadline.** It is 4 s until procurement-da-api's measurement sets it. Past it, the
+    markdown says the payers could not be read just now.
+  - **The slot.** It stays held until the read settles or 15 s pass, because the database keeps
+    working after the client gives up. A burst can never stack more than the cap there.
+  - **The withheld rule.** procurement-da-client exposes withholding as
+    `CompanyDirectPart.withheld` (3a093e71, from the API's PROC-DG0B echo), so this branch reads
+    the flag rather than `meta.canonicalScope` itself. A withheld code's direct purchases appear
+    nowhere:
+    - the page shows no direct-purchase tab, count or "none found";
+    - the markdown has no direct-purchase line;
+    - the tools have no `directPurchases` field;
+    - asked for direct purchases (by `show_company_payments` or the address), the page shows
+      its first available view instead (`effectiveGrain`): the contract awards when there are
+      any, otherwise no SEAP list.
+
+    Contract awards show as usual. The rule applies to the page, the markdown and the tools
+    alike, so none of them says more than another.
   (b) Server-render it in the HTML too: every page view pays the read, which likely breaks the
   TTFB budget and the probe's concurrency budget. (c) Leave it to the browser only; agents then
   get the yearly totals but not who pays.
