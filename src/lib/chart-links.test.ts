@@ -359,6 +359,17 @@ describe('chart-links', () => {
       expect(town.config.color).toBe('#2a78d6');
     });
 
+    it('asks for the listed periods alone when a series names them, so a period the source lacks is not asked for', () => {
+      const { chart } = buildInsComparisonChartState({
+        ...options,
+        series: [{ code: 'RO', level: 'NATIONAL' as const, label: 'România', color: '#eda100', from: '2014', to: '2018', dates: ['2014', '2015', '2017', '2018'] }],
+      });
+      const [country] = chart.series;
+      if (country?.type !== 'ins-series') throw new Error('Expected INS series');
+      expect(country.period).toEqual({ type: 'YEAR', selection: { dates: ['2014', '2015', '2017', '2018'] } });
+      expect(chart.config.yearRange).toEqual({ start: 2014, end: 2018 });
+    });
+
     it('is the same chart, at the same address, for the same comparison', () => {
       const first = buildInsComparisonChartLink(options);
       const second = buildInsComparisonChartLink(options);

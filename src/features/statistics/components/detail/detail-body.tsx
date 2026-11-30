@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { sourceRowSelection } from '@/lib/ins/source-series'
 import { t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { AlertTriangle, ArrowRight } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -20,11 +20,14 @@ import {
   type EffectiveScope,
 } from '../../lib/dataset-selection'
 import { buildCompareSearch } from '../../lib/detail-compare-link'
+import { detailChartOptions } from '../../lib/detail-chart-link'
+import { datasetDisplayName } from '../../lib/dataset-names'
 import type { ResolvedDatasetSeries } from '../../lib/detail-series-resolution'
 import { deriveDetailSeriesView } from '../../lib/detail-series-view'
 import { statisticsTheme } from '../../lib/statistics-theme'
 import { hasAnyValue } from '../../lib/time-series'
 import { parseWireDecimal } from '../../lib/value-status'
+import { DetailChartLink } from './detail-chart-link'
 import { DetailDefinition } from './detail-definition'
 import { DetailEmptyState } from './detail-empty-state'
 import { DetailExportButton, DetailExportNote } from '../detail-export-button'
@@ -86,6 +89,7 @@ export function DetailBody({
   onSearchChange,
 }: Props) {
   const tableHeadingId = useId()
+  const { i18n } = useLingui()
   const answered = seriesQuery.isSuccess
   const series = seriesQuery.data?.series ?? undefined
   const view = deriveDetailSeriesView({ series, scope, canDerive, search, answered })
@@ -109,6 +113,23 @@ export function DetailBody({
     sampleRow: view.sampleRow,
     periodicity: view.periodicity,
     complete: missingClassificationLabels.length === 0,
+  })
+
+  // The series on screen, as a chart the chart page can edit: only what the page itself draws, exactly.
+  const chartOptions = detailChartOptions({
+    dataset,
+    title: datasetDisplayName({ code: dataset.code, nameRo: dataset.name_ro ?? null, nameEn: dataset.name_en ?? null }, i18n.locale),
+    territoryLabel: labels.territoryLabel,
+    unitWord: labels.summaryUnitWord || labels.unitLabel || '',
+    scope,
+    sampleRow: view.sampleRow,
+    periodicity: view.periodicity,
+    rows: view.windowedRows,
+    drawn:
+      view.chartSeries !== null &&
+      hasAnyValue(view.chartSeries) &&
+      missingClassificationLabels.length === 0 &&
+      series?.inspectionTruncated !== true,
   })
 
   // A read that answered with nothing is a fact to name, not a selection to
@@ -307,6 +328,7 @@ export function DetailBody({
                     complete={view.completeSourceSelection}
                     showNote={false}
                   />
+                  <DetailChartLink options={chartOptions} />
                   {hasGeographyAxis ? (
                     <Button variant="outline" size="sm" asChild className="gap-1.5">
                       <Link to="/ins/comparatii" search={compareSearch}>

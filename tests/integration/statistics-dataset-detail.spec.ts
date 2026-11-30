@@ -12,6 +12,7 @@ import type { MockApiFixture } from '../utils/types'
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import Papa from 'papaparse'
+import { chartFromAddress } from '../utils/chart-address'
 const tier0Fixture = JSON.parse(
   readFileSync(
     new URL(
@@ -147,6 +148,21 @@ test.describe('Dataset detail — the disclosure ladder', () => {
     const lists = posts.optionLists()
     expect(new Set(lists).size).toBe(lists.length)
     expect(lists.length).toBeGreaterThan(0)
+  })
+
+  test('opens the series on the chart page: the icon link carries the same cell and the periods on screen', async ({ page }) => {
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    const link = page.getByRole('link', { name: 'Deschide seria în pagina de grafice' })
+    await expect(link).toBeVisible({ timeout: 15000 })
+    const href = await link.getAttribute('href')
+    expect(href).toMatch(/^\/charts\/[^?]+\?.*\bz=v1\./)
+    const chart = chartFromAddress(new URL(href ?? '', 'http://localhost').toString())
+    expect(chart.series).toHaveLength(1)
+    const [series] = chart.series
+    expect(series).toMatchObject({ type: 'ins-series', datasetCode: 'POP107D', territoryCodes: ['RO'] })
+    // Asked by name, so a period the source lacks inside the window does not empty the chart.
+    expect(series.period.selection.dates.length).toBeGreaterThan(0)
   })
 
   test('the observations table is on the page, newest period first, as its period and its value', async ({
