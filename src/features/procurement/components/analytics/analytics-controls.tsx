@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
-import { Check, ChevronDown, Plus, Search } from 'lucide-react'
+import { ChevronDown, Plus, Search } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
@@ -31,7 +31,6 @@ import {
   levelLabel,
   measureLabel,
   moneyText,
-  periodText,
   populationGloss,
   recordsTab,
   undatedText,
@@ -45,68 +44,6 @@ const LABEL = 'block text-muted-foreground'
 const CHIP = 'inline-flex min-h-9 items-center gap-1.5 border px-2.5 text-sm transition-colors hover:bg-muted/60'
 
 // ────────────────────────────────────────────────────────────── controls ──
-
-export function PeriodMenu({ query, answer, onChange, triggerClassName }: { readonly query: Query; readonly answer: Answer; readonly onChange: (query: Query) => void; readonly triggerClassName?: string }) {
-  const [open, setOpen] = useState(false)
-  const cutoff = answer.cutoff ? answer.cutoff[POPULATIONS[query.tip].cutoff] : null
-  const lastYear = cutoff ? Number(cutoff.slice(0, 4)) : new Date().getFullYear()
-  const years = Array.from({ length: lastYear - 2018 }, (_, index) => lastYear - index)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const label = answer.period ? periodText(answer.period, query) : '…'
-  const toggle = (next: boolean) => {
-    if (next && answer.period) {
-      setFrom(answer.period.from)
-      setTo(answer.period.to)
-    }
-    setOpen(next)
-  }
-  const choose = (period: Query['period']) => {
-    setOpen(false)
-    onChange({ ...query, period })
-  }
-  return (
-    <Popover open={open} onOpenChange={toggle}>
-      <PopoverTrigger className={triggerClassName ?? cn(CHIP, 'font-medium')}>
-        {label}
-        <ChevronDown className="size-3.5" aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-2">
-        <button type="button" className={cn('flex w-full items-center justify-between px-2 py-1.5 text-left text-sm hover:bg-muted', query.period.kind === 'recent' && 'font-semibold')} onClick={() => choose({ kind: 'recent' })}>
-          {t`Ultimele 12 luni`}
-          {query.period.kind === 'recent' ? <Check className="size-3.5" aria-hidden="true" /> : null}
-        </button>
-        <MonoLabel className="mt-2 block px-2 text-muted-foreground">{t`Un an`}</MonoLabel>
-        <div className="mt-1 grid grid-cols-4 gap-1 px-1">
-          {years.map((year) => (
-            <button
-              key={year}
-              type="button"
-              onClick={() => choose({ kind: 'year', year })}
-              className={cn('border px-1 py-1 text-sm tabular-nums hover:bg-muted', query.period.kind === 'year' && query.period.year === year && 'border-primary font-semibold')}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
-        <MonoLabel className="mt-3 block px-2 text-muted-foreground">{t`Între două luni`}</MonoLabel>
-        <form
-          className="mt-1 flex items-center gap-1 px-1"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (/^\d{4}-\d{2}$/u.test(from) && /^\d{4}-\d{2}$/u.test(to) && from <= to) choose({ kind: 'months', from, to })
-          }}
-        >
-          <input type="month" value={from} min="2016-01" onChange={(event) => setFrom(event.target.value)} aria-label={t`De la`} className="h-9 min-w-0 flex-1 border bg-background px-1 text-sm" />
-          <input type="month" value={to} min="2016-01" onChange={(event) => setTo(event.target.value)} aria-label={t`Până la`} className="h-9 min-w-0 flex-1 border bg-background px-1 text-sm" />
-          <button type="submit" className="h-9 border px-2 text-sm hover:bg-muted">
-            {t`Aplică`}
-          </button>
-        </form>
-      </PopoverContent>
-    </Popover>
-  )
-}
 
 const BUYER_DOC_TYPES: readonly string[] = ['organization', 'public_enterprise']
 const PARTY_DOC_TYPES_ALL: readonly string[] = ['organization', 'public_enterprise', 'company']

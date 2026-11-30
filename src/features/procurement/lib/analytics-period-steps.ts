@@ -1,0 +1,48 @@
+import type { Period } from './analytics-model'
+
+/** The analytics period menu's steps and the periods its cells stand for (`analytics-period-menu.tsx`). */
+
+export type PeriodStep = 'an' | 'trimestru' | 'luna'
+
+/** The first year the menu offers: the direct purchases' comparable years (the page's „din 2019" question). */
+export const MENU_FIRST_YEAR = 2019
+
+export const pad = (month: number) => String(month).padStart(2, '0')
+
+/** The months a quarter of a year runs, `YYYY-MM` from–to. */
+export function quarterMonths(year: number, quarter: number): { readonly from: string; readonly to: string } {
+  return { from: `${year}-${pad(quarter * 3 - 2)}`, to: `${year}-${pad(quarter * 3)}` }
+}
+
+/** A month's period: from 1 January of its year through it, or the month alone. */
+export function monthPeriod(month: string, fromJanuary: boolean): Period {
+  return { kind: 'months', from: fromJanuary ? `${month.slice(0, 4)}-01` : month, to: month }
+}
+
+/**
+ * Where the menu opens for the period asked: its step, its year, and whether a month counts from 1 January. A quarter's
+ * three months open on the quarter (January to March too, which is also March from 1 January); a run of months that is
+ * neither opens on its last month's year, with nothing marked.
+ */
+export function stepOf(period: Period, lastYear: number): { readonly step: PeriodStep; readonly year: number; readonly fromJanuary: boolean } {
+  if (period.kind === 'recent') return { step: 'an', year: lastYear, fromJanuary: true }
+  if (period.kind === 'year') return { step: 'an', year: period.year, fromJanuary: true }
+  const year = Number(period.to.slice(0, 4))
+  const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4)
+  const fromMonth = Number(period.from.slice(5))
+  const toMonth = Number(period.to.slice(5))
+  if (sameYear && toMonth - fromMonth === 2 && fromMonth % 3 === 1) return { step: 'trimestru', year, fromJanuary: true }
+  if (period.from === period.to) return { step: 'luna', year, fromJanuary: false }
+  return { step: 'luna', year, fromJanuary: true }
+}
+
+/** Whether two periods are the same choice. */
+export const samePeriod = (a: Period, b: Period): boolean =>
+  a.kind === b.kind && (a.kind !== 'year' || (b.kind === 'year' && a.year === b.year)) && (a.kind !== 'months' || (b.kind === 'months' && a.from === b.from && a.to === b.to))
+
+/** The years the menu offers, newest first: from `MENU_FIRST_YEAR` through the data's year, and the year asked whatever it is. */
+export function menuYears(lastYear: number, asked: Period): readonly number[] {
+  const years = Array.from({ length: Math.max(lastYear - MENU_FIRST_YEAR + 1, 1) }, (_, index) => lastYear - index)
+  if (asked.kind === 'year' && !years.includes(asked.year)) return [...years, asked.year].sort((a, b) => b - a)
+  return years
+}

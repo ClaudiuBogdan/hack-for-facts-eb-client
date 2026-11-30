@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { ArrowLeft, Check, ChevronDown, Info, Link2, Plus, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { HeadlinePhrase } from '@/components/filters/filter-sheet/headline-phrase'
+import { HEADLINE_ROOM, headlineSize } from '@/components/filters/filter-sheet/headline-room'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -34,26 +35,6 @@ const LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreg
 /** A dropdown in the row: a bordered value beside the quiet controls. */
 const CHOICE = 'h-9 w-auto gap-2 rounded-none border-foreground/25 bg-background px-3 text-sm shadow-none transition-colors hover:border-foreground/60 [&>svg]:opacity-70'
 
-// ─────────────────────────────────────────────────────── the headline's room ──
-
-/*
- * The headline has a room of its own height, so the controls, the bar and
- * the answer stay where they are as filters come and go: two lines of the
- * 48 px step on a wide frame, three of the 32 px step on a phone. The type
- * steps down by the sentence's length to fit that room, and every step is a
- * share of the frame's width (`cqi`, capped), so a line holds as many
- * letters at any width — about 40 at the largest step, the face being some
- * 0.43 em a letter. The headline stands at the room's foot, on its controls;
- * a sentence past every step (some 200 letters) grows the room, never clips.
- */
-const HEADLINE_ROOM = 'min-h-[min(6.12rem,24.5cqi)] sm:min-h-[min(6.12rem,8.98cqi)]'
-
-function headlineSize(length: number): string {
-  const phone = length <= 34 ? 'text-[length:min(2.5rem,10cqi)]' : length <= 66 ? 'text-[length:min(2rem,8cqi)]' : 'text-[length:min(1.5rem,6cqi)]'
-  const wide = length <= 36 ? 'sm:text-[length:min(3.75rem,5.5cqi)]' : length <= 76 ? 'sm:text-[length:min(3rem,4.4cqi)]' : length <= 100 ? 'sm:text-[length:min(2.5rem,3.67cqi)]' : 'sm:text-[length:min(2rem,2.93cqi)]'
-  return `${phone} ${wide}`
-}
-
 // ──────────────────────────────────────────────────────────────── the head ──
 
 /** The selection as the headline — „Firmele SRL radiate din Cluj, plătitoare de TVA, în 2024" — each filter a phrase that opens the filters, with its ✕. */
@@ -82,7 +63,7 @@ export function AnalyticsHead({ page, onFilters }: { readonly page: CompanyAnaly
           <Freshness page={page} />
         </div>
         <div className="mt-4 @container sm:mt-6">
-          <div className={cn('flex flex-col justify-end', HEADLINE_ROOM)}>
+          <div className={HEADLINE_ROOM}>
             {/* The leading after the size: a font size given later would drop it (tailwind-merge pairs the two). */}
             <h1 id="company-analytics-title" aria-label={plain} className={cn(headlineSize(plain.length), 'text-balance break-words font-extrabold leading-[1.02] tracking-tighter text-foreground')}>
               {t`Firmele`}

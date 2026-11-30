@@ -3663,3 +3663,43 @@ Every DA supplier ranking names a company from it alone: the front door, the ins
 more. A disclosed code without a name (343 in prod) reads „CUI … (denumire indisponibilă în registrul firmelor)",
 never worded as private.
 
+
+## 25. The analytics head, as the companies' and the national budget's analyses (30 November 2026)
+
+The owner (30 November 2026): „You need to fix the header on procurement. Check the national budget and
+private companies analytics design." Both heads put their period under the headline; the procurement page
+still had its own at the top right, under a mono „PERIOADA". It now follows them (`/companies/analytics`,
+docs/design/companies/design.md, „The head keeps its height"; `/national-budget/analytics`):
+
+- **The period goes under the headline**, as the companies' fiscal year and the budget's period: a
+  bordered menu, „Perioada: decembrie 2025 – noiembrie 2026", first in the controls row, before
+  „+ Adaugă un filtru", „Filtre", „Întrebări", the link and the notes. On a phone it shows the period alone
+  (the name stays for a screen reader), so it fits a 390 px screen. The top right keeps only the data's date
+  („Date actualizate până la …"), on a phone too, beside the way back.
+- **The menu is the national budget's** (`analytics-period-menu.tsx`): three steps, An / Trimestru / Lună.
+  „An" has „Ultimele 12 luni" (the default) and the years from 2019 through the data's (a year asked by an
+  older address is listed too); „Trimestru" and „Lună" step through the years with ‹ ›, and „Lună" picks a
+  month „De la 1 ianuarie" or „Doar luna". A quarter and a month are the page's own months from–to, so an
+  address is unchanged in form; what runs past the data is dimmed. Any other run of months is the filter
+  panel's („De la", „Până la", in the page's language): the menu's foot says how far SEAP's data runs and
+  links there („Alte luni, în Filtre"). The browser's own month input, which read in English, is gone.
+- **The headline has a room of a minimum height** (`HEADLINE_ROOM` and `headlineSize` in
+  `src/components/filters/filter-sheet/headline-room.ts`, now shared by both pages): two lines of the 48 px
+  step on a wide frame, three of the 32 px step on a phone, the type stepping down by the sentence's length
+  in shares of the frame's width. The headline stands at the room's foot. A sentence past every step (some
+  200 letters, a long category name with several filters) grows the room rather than clip.
+- **What loads keeps its place.** The period's dropdown is there from the first paint (a bone for the
+  period until it is read, and a dropdown that still works if the read fails); on a phone the top row has
+  two lines' room for the date.
+- **A category's CPV path has a line of its own height** over the room, empty without a category, and
+  scrolls rather than wraps. Choosing a category no longer pushes the head down (it grew 52 px on a
+  desktop).
+- **A filter the sentence folds into another** („instituții din Cluj" under a chosen institution) is a chip
+  in the controls row, not a line under the headline. It can still take the row onto another line on a
+  phone; it is rare, and follows the reader's own choice.
+- **Phone targets are 44 px**: the period's dropdown, each CPV code (focus drawn inside the code, so the
+  path's sideways scroll does not clip it), the chip's ✕ (a wider hit area, the chip the same size).
+
+Measured on the local dev server against the dev API, for these headlines: the head is 335 px on a desktop (1440) and 408 px on
+a phone (390) for „Achizițiile directe, pe categorii", for a 79-letter category headline and for the
+contracts. Before, it was 289 to 341 px on a desktop and 361 to 429 px on a phone.

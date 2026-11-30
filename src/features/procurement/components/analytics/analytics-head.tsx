@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { ArrowLeft, ChevronRight, FileSignature, Layers, Plus, ShoppingCart, X, type LucideIcon } from 'lucide-react'
 import { HeadlinePhrase } from '@/components/filters/filter-sheet/headline-phrase'
+import { HEADLINE_ROOM, headlineSize } from '@/components/filters/filter-sheet/headline-room'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
@@ -15,10 +16,11 @@ import { HubFiguresBand, type HubFact } from '@/features/statistics/components/h
 import { cn } from '@/lib/utils'
 import { AXIS_ORDER, cpvPath, POPULATION_ORDER, POPULATIONS, withCategory, withoutFilter, withPopulation, withTitle, type AxisId, type PopulationId, type Query } from '../../lib/analytics-model'
 import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analytics'
-import { AddFilter, PeriodMenu, QuestionsMenu } from './analytics-controls'
+import { AddFilter, QuestionsMenu } from './analytics-controls'
+import { PeriodMenu } from './analytics-period-menu'
 import { NotesMarker, ShareIcon } from './analytics-answer'
 import { FiltersButton } from './analytics-filters'
-import { cpvLabel, droppedCountText, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
+import { cpvLabel, droppedCountText, headline, headlineParts, kindSplitNote, moneyText, monthsText, buyerFilterLabel, periodText, populationLabel, supplierFilterLabel, type HeadlinePart, type Namer } from '../../lib/analytics-text'
 import { figuresOf, filterChipLabel, type Figure } from './analytics-view'
 
 /**
@@ -66,14 +68,9 @@ function SentencePart({ part, query, onChange, onFilters }: { readonly part: Hea
   return <HeadlinePhrase text={part.text} removeLabel={t`Scoate „${part.text}"`} onOpen={onFilters} onRemove={() => onChange(without(query, key))} />
 }
 
-/** The headline's size by its length, as the profiles size a name: a short question large, a long one a step down. */
-function headlineSize(text: string): string {
-  if (text.length <= 36) return 'text-4xl sm:text-6xl'
-  if (text.length <= 72) return 'text-3xl sm:text-5xl'
-  return 'text-2xl sm:text-4xl'
-}
-
 const LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:min-h-0'
+/** The period's dropdown, as the companies page's fiscal year: a bordered value beside the quiet controls. */
+const CHOICE = 'inline-flex h-11 min-w-0 max-w-full items-center gap-2 whitespace-nowrap border border-foreground/25 bg-background px-3 text-sm tabular-nums transition-colors hover:border-foreground/60 sm:h-9 [&>svg]:shrink-0 [&>svg]:opacity-70'
 
 /**
  * A category's place in the CPV tree, over the headline that names it: its
@@ -85,12 +82,13 @@ const LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreg
 function CategoryPath({ query, namer, onChange }: { readonly query: Query; readonly namer: Namer; readonly onChange: (query: Query) => void }) {
   const path = cpvPath(query.filters.cpv?.values[0] ?? '')
   return (
-    <MonoLabel className="mt-6 flex flex-wrap items-center gap-x-0.5 text-muted-foreground sm:mt-8">
-      <span className="mr-1">CPV</span>
+    // One line that scrolls sideways, its scrollbar hidden so the line keeps its height; the focus ring drawn inside each code, where the scroller cannot clip it.
+    <MonoLabel className="flex min-w-0 items-center gap-x-0.5 overflow-x-auto whitespace-nowrap text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <span className="mr-1 shrink-0">CPV</span>
       {path.map((step, index) => {
         const label = cpvLabel(step, namer)
-        // A whole target: 44 px tall on a phone, 24 from a small screen up, a little wider than its digits.
-        const target = 'inline-flex min-h-11 items-center px-1 sm:min-h-6'
+        // A whole target: 44 px on a phone, 24 px tall from a small screen up, a little wider than its digits.
+        const target = 'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:min-h-6 sm:min-w-0'
         return (
           <Fragment key={step}>
             {index > 0 ? <ChevronRight className="size-3 shrink-0" aria-hidden="true" /> : null}
@@ -119,11 +117,14 @@ function CategoryPath({ query, namer, onChange }: { readonly query: Query; reado
 
 /**
  * The page's head, in the procurement profiles' shape and on their grid: the
- * lattice, the corner ticks; the top row with the way back and the period
- * (with the date its data runs through); the question as the headline —
- * each filter's phrase opens the panel, its ✕ drops it; under it, what
- * adds to the query and the caveats' marker; the cross where the head's
- * bottom rule meets the frame, over the bar below.
+ * lattice, the corner ticks; the top row with the way back and the date
+ * its data runs through; a category's place in the CPV tree, in a line of
+ * its own height; the question as the headline in a room of fixed height
+ * (`HEADLINE_ROOM`) — each filter's phrase opens the panel, its ✕ drops it;
+ * under it one row, as the companies' analysis has it: the period as a
+ * dropdown, then what adds to the query, the link and the caveats' marker;
+ * the cross where the head's bottom rule meets the frame, over the bar
+ * below. The head keeps its height as the question changes.
  */
 export function AnalyticsHead({
   query,
@@ -144,14 +145,18 @@ export function AnalyticsHead({
   const unsaid = activeKeys(query).filter((key) => !said.has(key))
   const cutoff = answer.cutoff?.[POPULATIONS[query.tip].cutoff] ?? null
   const fresh = cutoff ? t`Date actualizate până la ${dayText(lastDayOf(cutoff))} ${cutoff.slice(0, 4)}` : null
+  // The sentence in plain words, for its size.
+  const plain = parts.map((part) => part.before + part.text).join('')
+  const periodLabel = answer.period ? periodText(answer.period, query) : null
   return (
     <section className="relative border-b" aria-labelledby="analytics-title">
       <TwoLayerLattice idPrefix="analytics-head" />
       <RuledFrame className="py-10 sm:py-12 lg:py-14">
         <CornerTicks />
-        <div className="flex items-center justify-between gap-4">
+        {/* Two lines' room on a phone, where the date wraps beside the way back: the headline does not move when it arrives. */}
+        <div className="flex min-h-8 items-center justify-between gap-4 sm:min-h-0">
           <MonoLabel className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Link to="/procurement" className="group inline-flex items-center gap-1.5 hover:text-foreground">
+            <Link to="/procurement" className="group inline-flex items-center gap-1.5 whitespace-nowrap hover:text-foreground">
               <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
               <span>{t`Achiziții publice`}</span>
             </Link>
@@ -160,58 +165,65 @@ export function AnalyticsHead({
               <span>{t`Analize`}</span>
             </span>
           </MonoLabel>
-          <div className="flex items-center gap-4">
-            {fresh ? <span className="hidden text-xs text-muted-foreground sm:inline">{fresh}</span> : null}
-            <span className="flex items-center gap-2">
-              <MonoLabel className="sr-only text-muted-foreground sm:not-sr-only">{t`Perioada`}</MonoLabel>
-              <PeriodMenu
-                query={query}
-                answer={answer}
-                onChange={onChange}
-                triggerClassName="inline-flex h-9 items-center gap-2 whitespace-nowrap border border-foreground/25 bg-background px-3 text-sm font-semibold tabular-nums transition-colors hover:border-foreground/60"
-              />
-            </span>
+          {fresh ? <span className="text-right text-xs text-muted-foreground">{fresh}</span> : null}
+        </div>
+        <div className="mt-2 @container sm:mt-4">
+          {/* The category's path, or its empty line: the headline under it never moves. */}
+          <div className="flex h-11 items-end sm:h-8">{query.filters.cpv ? <CategoryPath query={query} namer={namer} onChange={onChange} /> : null}</div>
+          <div className={HEADLINE_ROOM}>
+            {/* The leading after the size: a font size given later would drop it (tailwind-merge pairs the two). */}
+            <h1 id="analytics-title" className={cn(headlineSize(plain.length), 'text-balance break-words font-extrabold leading-[1.02] tracking-tighter text-foreground')}>
+              {parts.map((part) => (
+                <Fragment key={part.role}>
+                  {part.before}
+                  <SentencePart part={part} query={query} onChange={onChange} onFilters={onFilters} />
+                </Fragment>
+              ))}
+            </h1>
           </div>
         </div>
-        {fresh ? <p className="mt-2 text-right text-xs text-muted-foreground sm:hidden">{fresh}</p> : null}
-        {query.filters.cpv ? <CategoryPath query={query} namer={namer} onChange={onChange} /> : null}
-        <h1 id="analytics-title" className={cn(query.filters.cpv ? 'mt-2' : 'mt-6 sm:mt-8', 'max-w-5xl font-extrabold leading-[1.02] tracking-tighter text-foreground', headlineSize(parts.map((part) => part.before + part.text).join('')))}>
-          {parts.map((part) => (
-            <Fragment key={part.role}>
-              {part.before}
-              <SentencePart part={part} query={query} onChange={onChange} onFilters={onFilters} />
-            </Fragment>
-          ))}
-        </h1>
-        {unsaid.length > 0 ? (
-          <p className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* Mounted while the period is read and if its read fails: a period can be chosen either way. */}
+          <PeriodMenu
+            query={query}
+            answer={answer}
+            onChange={onChange}
+            onFilters={onFilters}
+            triggerClassName={CHOICE}
+            label={
+              // On a phone the period alone: its name would push the dropdown past the screen.
+              <span className="min-w-0 truncate">
+                <span className="sr-only text-muted-foreground sm:not-sr-only">{t`Perioada`}: </span>
+                {periodLabel ? <span className="font-semibold text-foreground">{periodLabel}</span> : <Bone className="w-40" />}
+              </span>
+            }
+          />
+          <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
             {unsaid.map((key) => (
               <span key={key} className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-sm">
                 {chipLabel(query, key, namer)}
-                <button type="button" onClick={() => onChange(without(query, key))} aria-label={t`Scoate`} className="text-muted-foreground hover:text-foreground">
+                <button type="button" onClick={() => onChange(without(query, key))} aria-label={t`Scoate`} className="relative text-muted-foreground after:absolute after:-inset-3.5 after:content-[''] hover:text-foreground sm:after:-inset-1">
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
               </span>
             ))}
-          </p>
-        ) : null}
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <AddFilter
-            query={query}
-            namer={namer}
-            onChange={onChange}
-            triggerClassName={LINK}
-            trigger={
-              <>
-                <Plus className="size-3.5" aria-hidden="true" />
-                {t`Adaugă un filtru`}
-              </>
-            }
-          />
-          <FiltersButton query={query} onClick={onFilters} className="min-h-11 border-0 px-0 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground sm:min-h-0" />
-          <QuestionsMenu onChange={onChange} triggerClassName={LINK} />
-          <ShareIcon query={query} answer={answer} namer={namer} className={cn(LINK, 'size-11 justify-center sm:size-auto')} />
-          <NotesMarker query={query} answer={answer} />
+            <AddFilter
+              query={query}
+              namer={namer}
+              onChange={onChange}
+              triggerClassName={LINK}
+              trigger={
+                <>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  {t`Adaugă un filtru`}
+                </>
+              }
+            />
+            <FiltersButton query={query} onClick={onFilters} className="min-h-11 border-0 px-0 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground sm:min-h-0" />
+            <QuestionsMenu onChange={onChange} triggerClassName={LINK} />
+            <ShareIcon query={query} answer={answer} namer={namer} className={cn(LINK, 'size-11 justify-center sm:size-auto')} />
+            <NotesMarker query={query} answer={answer} />
+          </span>
         </div>
         {/* The crux on the head's bottom rule, where the bar begins; above the bar, which would cover its top half. */}
         <span className="absolute inset-x-0 top-full z-30 mt-px">

@@ -7557,6 +7557,10 @@ msgstr "Other central public institutions"
 msgid "Alte lucrări de construcții"
 msgstr "Other construction work"
 
+#: src/features/procurement/components/analytics/analytics-period-menu.tsx:164
+msgid "Alte luni, în Filtre"
+msgstr "Other months, in Filters"
+
 #: src/features/justice/lib/judicial-labels.ts:56
 msgid "Alte materii"
 msgstr "Other matters"
