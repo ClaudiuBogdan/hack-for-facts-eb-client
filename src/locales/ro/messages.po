@@ -8308,6 +8308,10 @@ msgstr "Ani"
 msgid "Ani de la cerere (mediană)"
 msgstr "Ani de la cerere (mediană)"
 
+#: src/components/charts/components/ChartDataError.tsx:74
+msgid "Ani fără date"
+msgstr "Ani fără date"
+
 #: src/features/statistics/pages/statistics-hub-page.tsx:152
 #~ msgid "ani de serie anuală"
 #~ msgstr ""
@@ -9600,6 +9604,10 @@ msgstr "Indicatori de achiziții ai autorității"
 #: src/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal.tsx:139
 msgid "Auto"
 msgstr "Automat"
+
+#: src/components/charts/components/ChartDataError.tsx:73
+msgid "Auto-adjusted value"
+msgstr "Valoare ajustată automat"
 
 #: src/components/data-trust/source-provenance-drawer.tsx:89
 msgid "Autoritate"
@@ -19695,6 +19703,10 @@ msgstr ""
 msgid "Deschide ședința la sursă ({host})"
 msgstr ""
 
+#: src/features/statistics/components/detail/detail-chart-link.tsx:23
+msgid "Deschide seria în pagina de grafice"
+msgstr "Deschide seria în pagina de grafice"
+
 #: src/features/ngos/components/ngo-landing-page.tsx:348
 #~ msgid "Deschide serviciile"
 #~ msgstr ""
@@ -22396,6 +22408,10 @@ msgstr "Payload link gol"
 #: src/features/advanced-map-datasets/components/dataset-editor-uat-dialog.tsx:174
 msgid "Empty markdown payload"
 msgstr "Payload markdown gol"
+
+#: src/components/charts/components/ChartDataError.tsx:71
+msgid "Empty series"
+msgstr "Serie goală"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-uat-dialog.tsx:170
 msgid "Empty text payload"
@@ -30359,6 +30375,10 @@ msgstr "întrerupere temporară de activitate"
 msgid "Întunecată"
 msgstr "Întunecată"
 
+#: src/components/charts/components/ChartDataError.tsx:72
+msgid "Invalid aggregated value"
+msgstr "Valoare agregată invalidă"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:59
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:164
 msgid "Invalid bins configuration."
@@ -30391,6 +30411,14 @@ msgstr "Număr invalid"
 #: src/routes/share.$code.tsx:81
 msgid "Invalid or expired link"
 msgstr "Link invalid sau expirat"
+
+#: src/components/charts/components/ChartDataError.tsx:68
+msgid "Invalid X value"
+msgstr "Valoare X invalidă"
+
+#: src/components/charts/components/ChartDataError.tsx:69
+msgid "Invalid Y value"
+msgstr "Valoare Y invalidă"
 
 #: src/features/private-companies/lib/caen-rev3-divisions.ts:121
 msgctxt "CAEN Rev.3 division"
@@ -34369,6 +34397,10 @@ msgstr "Lipsă"
 msgid "Missing content id"
 msgstr "Lipsește ID-ul conținutului"
 
+#: src/components/charts/components/ChartDataError.tsx:70
+msgid "Missing data"
+msgstr "Date lipsă"
+
 #: src/components/classification-explorer/ClassificationDescription.tsx:30
 #: src/components/classification-explorer/ClassificationDescription.tsx:39
 msgid "Missing description"
@@ -37521,6 +37553,10 @@ msgstr "Nu apare în listă"
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:61
 msgid "Nu arătăm cifre parțiale sau de test în locul lor."
 msgstr "Nu arătăm cifre parțiale sau de test în locul lor."
+
+#: src/components/charts/hooks/chart-year-coverage.ts:72
+msgid "Nu are date pentru {runs}."
+msgstr "Nu are date pentru {runs}."
 
 #: src/features/procurement/components/procurement-institution-signals.tsx:182
 #~ msgid "nu are acorduri-cadru"
@@ -52539,6 +52575,12 @@ msgstr "Totalurile legii sunt rândurile lor tipărite (un descriptor revizuit),
 msgid "Toți anii"
 msgstr ""
 
+#. placeholder {0}: localValue[0]
+#. placeholder {1}: localValue[1]
+#: src/components/charts/components/chart-config/YearRangeSlider.tsx:40
+msgid "Toți anii ({0}–{1})"
+msgstr "Toți anii ({0}–{1})"
+
 #. placeholder {0}: firstCaseYear(snapshot)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:368
 msgid "Toți anii preluați, din {0}, în analiză"
@@ -53624,6 +53666,10 @@ msgstr "Unele înregistrări nu au valoare publicată, deci totalurile disponibi
 #: src/features/elections/catalog/contest-figures.ts:85
 msgid "Unele procente lipsesc: API-ul nu le calculează din voturile valabile ale locului."
 msgstr "Unele procente lipsesc: API-ul nu le calculează din voturile valabile ale locului."
+
+#: src/components/charts/components/ChartDataError.tsx:247
+msgid "Unele serii nu au date în toți anii graficului."
+msgstr "Unele serii nu au date în toți anii graficului."
 
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:106
 msgid "Unele valori din adresă nu au putut fi citite"
