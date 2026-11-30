@@ -7,6 +7,7 @@ import type { Chart, Series } from '@/schemas/charts'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { getSiteUrl } from '@/config/env'
+import { shareableUrl } from '@/lib/shareable-url'
 import { POPULATION_METHODOLOGY, POPULATION_SOURCE_URL } from '@/lib/population-methodology'
 import { cn } from '@/lib/utils'
 import { chartSources } from '../chart-sources'
@@ -113,7 +114,7 @@ function Message({ title, detail, role, children }: { readonly title: string; re
  * budget site; company figures name their publishers, unlinked (no single file holds them).
  */
 function SourceLine({ series, populationNote }: { readonly series: Series[]; readonly populationNote: boolean }) {
-  const address = typeof window !== 'undefined' ? window.location.href : getSiteUrl()
+  const address = typeof window !== 'undefined' ? shareableUrl(window.location.href) : getSiteUrl()
   const sources = chartSources(series)
   const budget = (
     <a href="https://mfinante.gov.ro/transparenta-bugetara" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">

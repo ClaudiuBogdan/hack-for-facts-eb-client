@@ -7,6 +7,7 @@ import { t } from '@lingui/core/macro'
 import { useAuth } from '@/lib/auth'
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks'
 import { getSiteUrl } from '@/config/env'
+import { shareableUrl } from '@/lib/shareable-url'
 
 /** The element the image export captures: the figure, with its title, source line and link. */
 export const CHART_EXPORT_TARGET_ID = 'chart-display-area'
@@ -78,7 +79,8 @@ export function useShareChart({ title }: { readonly title: string }) {
 
   const copyLink = useCallback(async () => {
     setBusy('link')
-    const address = window.location.href
+    // The address with the chart compressed: what is copied without an account, and what a short link points to.
+    const address = shareableUrl(window.location.href)
     let link = address
     if (isSignedIn) {
       try {
