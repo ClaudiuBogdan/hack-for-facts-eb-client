@@ -74,6 +74,7 @@ export function analyticsSearch(tip?: ElectionsAnalyticsView, dupa?: string) {
     judet: undefined,
     alegere: undefined,
     partid: undefined,
+    candidat: undefined,
   })
 }
 

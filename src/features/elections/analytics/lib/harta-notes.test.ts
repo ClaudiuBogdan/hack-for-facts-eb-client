@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+import { hartaNotes } from './harta-notes'
+import type { MapCounties, PresidentMap } from './party-map'
+
+const CODES = ['AB', 'AR', 'AG', 'BC', 'BH', 'BN', 'BT', 'BV', 'BR', 'B', 'BZ', 'CS', 'CL', 'CJ', 'CT', 'CV', 'DB', 'DJ', 'GL', 'GR', 'GJ', 'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SM', 'SJ', 'SB', 'SV', 'TR', 'TM', 'TL', 'VS', 'VL', 'VN']
+
+describe('hartaNotes, the older elections', () => {
+  it('counts the counties a county-council year does not serve (2004: Constanța and Iași)', () => {
+    const map: MapCounties = { ballot: 'cj2004', counties: CODES.filter((code) => code !== 'CT' && code !== 'IS').map((code) => ({ code, votes: [{ line: 'psd', value: 1, suspect: false }], whole: 1, verified: true })) }
+    expect(hartaNotes({ maps: [map] }).alerts).toContain('Consilii județene 2004: 2 județe nu sunt în date; pe hartă sunt punctate.')
+  })
+
+  it('reads a presidential round’s flags: counties not verified, counties missing', () => {
+    const president: PresidentMap = {
+      ballot: 'p2019b',
+      candidates: [{ label: 'PNL', line: 'pnl', votes: 2 }],
+      counties: [
+        { code: 'CJ', votes: [1], whole: 1, verified: false, suspect: [false] },
+        { code: 'AB', votes: [1], whole: 1, verified: true, suspect: [false] },
+      ],
+    }
+    const alerts = hartaNotes({ maps: [], president }).alerts
+    expect(alerts).toContain('Președinte 2019, turul 2: cifrele din 1 județe nu sunt încă toate verificate de platformă.')
+    expect(alerts).toContain('Președinte 2019, turul 2: 40 județe nu sunt în date; pe hartă sunt punctate.')
+  })
+
+  it('says how the county councils’ lists and the presidential candidates are named', () => {
+    const facts = hartaNotes({ maps: [] }).facts.join(' ')
+    expect(facts).toContain('Consiliile județene')
+    expect(facts).toContain('Președinte')
+  })
+})

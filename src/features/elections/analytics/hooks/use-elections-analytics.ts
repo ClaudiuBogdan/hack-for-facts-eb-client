@@ -3,8 +3,8 @@ import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
-import { DEFAULT_MAP_BALLOT, type MapBallot } from '../lib/party-map'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
 import type { PartyResults } from '../lib/parties'
@@ -114,10 +114,20 @@ export function usePlaceKinds(enabled: boolean) {
 }
 
 /** One election's votes by county, folded into party lines (the Hartă view); idle without an election. */
-export function useMapCounties(ballot: MapBallot | undefined) {
+export function useMapCounties(ballot: PartyBallot | undefined) {
   return useQuery({
     queryKey: electionsAnalyticsKeys.mapCounties(ballot ?? ''),
-    queryFn: ({ signal }) => fetchMapCounties(ballot ?? DEFAULT_MAP_BALLOT, signal),
+    queryFn: ({ signal }) => fetchMapCounties(ballot ?? 'c2024', signal),
+    enabled: ballot !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** A presidential round by county, by candidate (the Hartă view; the browser's read); idle without a round. */
+export function usePresidentMap(ballot: PresidentBallot | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.presidentMap(ballot ?? ''),
+    queryFn: ({ signal }) => fetchPresidentMap(ballot ?? 'p2025b', signal),
     enabled: ballot !== undefined,
     staleTime: STALE_TIME,
   })

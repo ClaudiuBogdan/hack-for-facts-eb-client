@@ -45,6 +45,12 @@ export type President2025 = {
 
 type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competitor'>
 
+/** A candidate's name on the page: an independent as on the ballot; a party's candidate (served as the party) by its short name, or the list's ballot name where it has no line. */
+export function candidateLabel(competitor: ElectionResultTally['competitor']): string {
+  const line = lineOfCompetitor(competitor)
+  return competitor.kind === 'independent' || line === 'other' || line === 'ind' ? competitor.label : lineLabel(line)
+}
+
 function candidatesOf(tallies: readonly Tally[]): { readonly candidates: readonly Candidate[]; readonly whole: number } | null {
   const rows = tallies.filter((tally) => tally.measure === 'votes')
   if (rows.length === 0) return null
@@ -52,9 +58,7 @@ function candidatesOf(tallies: readonly Tally[]): { readonly candidates: readonl
   const candidates = rows
     .map((tally) => {
       const line = lineOfCompetitor(tally.competitor)
-      // An independent is named as on the ballot; a party's candidate is served as the party, so by its short name.
-      const label = tally.competitor.kind === 'independent' || line === 'other' || line === 'ind' ? tally.competitor.label : lineLabel(line)
-      return { label, line, votes: Number(tally.value), share: whole > 0 ? Number(tally.value) / whole : 0 }
+      return { label: candidateLabel(tally.competitor), line, votes: Number(tally.value), share: whole > 0 ? Number(tally.value) / whole : 0 }
     })
     .sort((a, b) => b.votes - a.votes || a.label.localeCompare(b.label, 'ro'))
   return { candidates, whole }

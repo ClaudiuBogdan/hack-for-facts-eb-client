@@ -123,13 +123,21 @@ const COUNTY_CODES: readonly string[] = [
   'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SJ', 'SM', 'SB', 'SV', 'TR', 'TM', 'TL', 'VL', 'VS', 'VN',
 ]
 
-/** The Hartă view's election (`alegere`): the Putere map switches between these. */
-export const ELECTIONS_MAP_BALLOTS = ['c2024', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'lc2024'] as const
+/**
+ * The Hartă view's election (`alegere`): every election the API serves by county, which the Putere map switches
+ * between by kind, newest first within each (owner, 30 November 2026): the Chamber (`c`), the European Parliament
+ * (`eu`), the county councils (`cj`), the local councils (`lc`) and the presidential rounds (`p`, `a`/`b` the first
+ * and the second round). The one list: the map's code reads its kinds and ballot days from it.
+ */
+export const ELECTIONS_MAP_BALLOTS = [
+  'c2024', 'c2020', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004', 'lc2024',
+  'p2025b', 'p2025a', 'p2024a', 'p2019b', 'p2019a', 'p2014b', 'p2014a', 'p2000b',
+] as const
 export type ElectionsMapBallotKey = (typeof ELECTIONS_MAP_BALLOTS)[number]
 /** The Hartă view's party (`partid`): a party line's key (`src/features/elections/analytics/lib/lines.ts`). */
 export const ELECTIONS_MAP_PARTIES = [
   'psd', 'pnl', 'pdl', 'usr', 'udmr', 'aur', 'pmp', 'alde', 'pro', 'prm', 'adu', 'psdpnl', 'sos', 'pot',
-  'fdsn', 'fsn', 'cdr', 'cdr2000', 'punr', 'psm', 'pdar', 'pdsr', 'pdsr2000', 'usd', 'pd', 'apr', 'psdpur', 'da', 'psdpc', 'pngcd', 'pld', 'usl', 'ard', 'ppdd', 'psdunprpc', 'reper',
+  'fdsn', 'fsn', 'cdr', 'cdr2000', 'punr', 'psm', 'pdar', 'pdsr', 'pdsr2000', 'usd', 'pd', 'apr', 'psdpur', 'da', 'psdpc', 'pngcd', 'pld', 'usl', 'ard', 'ppdd', 'psdunprpc', 'reper', 'pur',
 ] as const
 export type ElectionsMapParty = (typeof ELECTIONS_MAP_PARTIES)[number]
 
@@ -140,10 +148,18 @@ export type ElectionsAnalyticsSearch = {
   /** Hartă only: the election and the party the maps draw; another view drops both. */
   readonly alegere: ElectionsMapBallotKey | undefined
   readonly partid: ElectionsMapParty | undefined
+  /** Hartă only, a presidential round: the candidate the map draws, by place in the national vote (1 = most voted). */
+  readonly candidat: number | undefined
 }
 
 const isView = (value: unknown): value is ElectionsAnalyticsView => typeof value === 'string' && Object.prototype.hasOwnProperty.call(ELECTIONS_ANALYTICS_VIEWS, value)
 const oneOf = <T extends string>(values: readonly T[], value: unknown): T | undefined => (typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : undefined)
+
+/** A candidate's place, written bare or as text: a whole number from 1 to 40 (a round has at most 14 candidates). */
+const placeOf = (value: unknown): number | undefined => {
+  const place = typeof value === 'number' ? value : typeof value === 'string' && /^\d+$/u.test(value) ? Number(value) : Number.NaN
+  return Number.isInteger(place) && place >= 1 && place <= 40 ? place : undefined
+}
 
 export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyticsSearch {
   const raw = (search ?? {}) as Record<string, unknown>
@@ -152,7 +168,14 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
   const dupa = typeof raw.dupa === 'string' && tabs.includes(raw.dupa) ? raw.dupa : undefined
   const judet = typeof raw.judet === 'string' && COUNTY_CODES.includes(raw.judet) ? raw.judet : undefined
   const map = tip === 'harta'
-  return { tip, dupa, judet, alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined, partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined }
+  return {
+    tip,
+    dupa,
+    judet,
+    alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined,
+    partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
+    candidat: map ? placeOf(raw.candidat) : undefined,
+  }
 }
 
 /** Optional reporting area within the contest. The contest's own jurisdiction is the default. */

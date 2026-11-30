@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { mapBallotLabel, type MapCounties, type PlaceLines } from './party-map'
+import { mapBallotLabel, type MapCounties, type PlaceLines, type PresidentMap } from './party-map'
 import type { CountyTurnout } from './turnout'
 
 /** What the Hartă view draws, as far as it has been read: each figure's flags feed the alerts. */
@@ -11,6 +11,8 @@ export type HartaFigures = {
   readonly places?: { readonly county: string; readonly places: readonly PlaceLines[] }
   /** The county turnout read whose two presidential 2025 rounds the Prezență map compares. */
   readonly turnout?: CountyTurnout
+  /** The presidential round the Putere map draws, when it draws one. */
+  readonly president?: PresidentMap
 }
 
 /**
@@ -20,7 +22,7 @@ export type HartaFigures = {
 export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
   const seen = new Set<string>()
-  for (const map of figures.maps) {
+  for (const map of [...figures.maps, figures.president]) {
     if (!map || seen.has(map.ballot)) continue
     seen.add(map.ballot)
     const unchecked = map.counties.filter((county) => !county.verified).length
@@ -41,6 +43,8 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
       t`Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide.`,
       t`Listele legate de partide de Transparenta.eu: „Alianța USR PLUS" (2020) la USR, „Alianța AUR" (europarlamentare 2024) la AUR.`,
       t`Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă.`,
+      t`Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj") rămâne la „Alte partide", iar partidul ei apare „fără listă" în acel județ. Bucureștiul: Consiliul General.`,
+      t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat.`,
       t`Localitățile unui județ: doar la Camera 2024; la celelalte alegeri, API-ul nu le dă pe județ. Bucureștiul are un singur contur, deci sectoarele lui sunt doar în tabel.`,
       t`Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă.`,
       t`Prezența: ratele date de API pe județe, nicio rată calculată din cifre.`,
