@@ -29,6 +29,7 @@ import {
   statusNotice,
   statusText,
 } from './company-profile-text'
+import { companyFigures } from '../components/profile/company-figures'
 import { balanceSummary, companyProfile, financialYear } from './company-profile.fixture'
 import { notAssessed } from './financial-qualification'
 import { MOCK_REGISTRY_ENVELOPE, mockRegistryEvidence, registryStateEvidence } from '../mocks/fixtures/registry'
@@ -315,6 +316,7 @@ describe('public money', () => {
         ],
         [],
       )
+      expect(all.money.received).toBe(150)
       expect(moneyFigureLabel(all)).toBe('Valori din contracte, achiziții directe, plăți PNRR, subcontracte PNRR și plăți din buget')
       // A record with no published amount adds nothing to the sum, so it is not named; a reversal adds, so it is.
       const someUnvalued = withMoney(
@@ -324,7 +326,15 @@ describe('public money', () => {
         ],
         [],
       )
+      expect(someUnvalued.money.received).toBe(-500)
       expect(moneyFigureLabel(someUnvalued)).toBe('Valori din plăți PNRR')
+    })
+
+    it('shows no figure for commitments alone, or for receipts with no published amount', () => {
+      const publicFigure = (model: ReturnType<typeof withMoney>) => companyFigures(model, { business: 'afacerea', money: 'bani-publici' }).find((fact) => fact.key === 'public')
+      expect(publicFigure(withMoney([{ flowType: 'pnrr_commitment', totalRon: 822_500_000, count: 3 }], []))).toBeUndefined()
+      expect(publicFigure(withMoney([{ flowType: 'procurement_contract', totalRon: null, count: 4 }, { flowType: 'direct_acquisition', totalRon: 0, count: 2 }], []))).toBeUndefined()
+      expect(publicFigure(withMoney([{ flowType: 'direct_acquisition', totalRon: 5_000, count: 2 }], []))?.label).toBe('Valori din achiziții directe')
     })
   })
 

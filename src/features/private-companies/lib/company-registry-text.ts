@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro'
-import type { PRIVATE_COMPANY_STATUS_OPTIONS } from '@/schemas/private-company-search'
+import { PRIVATE_COMPANY_STATUS_OPTIONS } from '@/schemas/private-company-search'
 import type {
   CompanyRegistrationDiff,
   CompanyRegistryBasis,
@@ -75,14 +75,29 @@ function statusNames(): Record<KnownStatusCode, string> {
   }
 }
 
+/** A status code's name in the application's nomenclature, in the reader's language; null for a code it does not name. */
+function statusName(code: string): string | null {
+  const names = statusNames()
+  return Object.prototype.hasOwnProperty.call(names, code) ? names[code as KnownStatusCode] : null
+}
+
+/**
+ * The API's presentation name of a status code, in the reader's language when it is the nomenclature's own name for
+ * the code („insolvență"); a more specific name the API serves („dizolvare judiciară conform Legii 31/1990 …") stays
+ * as served.
+ */
+export function statusLabelText(code: string | null, label: string | null): string | null {
+  const own = code === null ? undefined : PRIVATE_COMPANY_STATUS_OPTIONS.find((option) => option.code === code)
+  return own !== undefined && own.label === label ? (statusName(own.code) ?? label) : label
+}
+
 /**
  * A status code with this application's presentation name when it has one
  * („1048 · funcțiune", „1048 · in business"). The name is the application's
  * nomenclature, not the label ONRC published with the row.
  */
 export function statusCodeText(code: string): string {
-  const names: Partial<Record<string, string>> = statusNames()
-  const name = names[code]
+  const name = statusName(code)
   return name ? `${code} · ${name}` : code
 }
 

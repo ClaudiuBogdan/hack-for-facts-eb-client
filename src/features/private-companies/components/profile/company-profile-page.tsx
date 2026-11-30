@@ -26,7 +26,7 @@ import { CompanyMoneyBand, type ProcurementState } from './company-money-band'
 import { CompanyProfileHead } from './company-profile-head'
 import { CompanyProfileError, CompanyProfileRegistryMoved, CompanyProfileSkeleton } from './company-profile-states'
 import { CompanyRegistryBand } from './company-registry-band'
-import { PROFILE_SECTIONS } from './company-profile-sections'
+import { PROFILE_SECTIONS, type ProfileSectionId } from './company-profile-sections'
 import { ProfileSectionBar } from './company-section-bar'
 import { CompanyYearsBand } from './company-years-band'
 
@@ -66,6 +66,9 @@ type CompanyProfilePageProps = {
   readonly cui: string
   readonly search: PrivateCompanySearchState
 }
+
+/** The public-money band's section: where the SEAP choice is made. */
+const MONEY_SECTION = 'bani-publici' satisfies ProfileSectionId
 
 /** One registry pin per profile page: every registry read under it shares the same scope. */
 export function CompanyProfilePage(props: CompanyProfilePageProps) {
@@ -107,9 +110,16 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   // Only a comparison that says something about the company: not „unchanged", not „no earlier edition".
   const diffText = diff.data && !diff.isError && registrationDiffSaysSomething(diff.data) ? registrationDiffText(diff.data) : null
 
-  // A choice keeps the address's section (#bani-publici) and leaves the reader where they are: no scroll to it.
+  // A choice is made in the public-money band: the address keeps that band's fragment, drops another band's (a shared
+  // link opens where the choice is), and leaves the reader where they are, with no scroll to it.
   const choose = (patch: Partial<PrivateCompanySearchState>, replace = true) =>
-    void navigate({ search: (previous) => ({ ...previous, ...patch }), hash: true, hashScrollIntoView: false, replace, resetScroll: false })
+    void navigate({
+      search: (previous) => ({ ...previous, ...patch }),
+      hash: (previous) => (previous === MONEY_SECTION ? previous : ''),
+      hashScrollIntoView: false,
+      replace,
+      resetScroll: false,
+    })
 
   const read = slice.data ? toCompanyProcurementRead(slice.data) : null
   const grains = read ? paymentGrainsOf(read) : []
@@ -118,12 +128,15 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
     : slice.isError
       ? { status: 'failed', retry: () => void slice.refetch() }
       : { status: 'pending' }
-  // The company's own first grain stays out of the URL, like any default.
-  const onGrain = (grain: CompanyPaymentGrain) => choose({ plati: grain === grains[0] ? undefined : grain })
+  // The company's own first grain stays out of the URL, like any default. The grain shown already is no navigation.
+  const onGrain = (grain: CompanyPaymentGrain) => {
+    if (procurement.status === 'ready' && grain === procurement.grain) return
+    choose({ plati: grain === grains[0] ? undefined : grain })
+  }
 
   const years = model.qualification.statements.length > 0
   const sections = PROFILE_SECTIONS.filter((section) => (section.id !== 'litigii' || litigation) && (section.id !== 'an-cu-an' || years))
-  const figures = companyFigures(model, { business: 'afacerea', money: 'bani-publici' })
+  const figures = companyFigures(model, { business: 'afacerea', money: MONEY_SECTION })
 
   return (
     <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">

@@ -207,13 +207,15 @@ function navigated(previous: PrivateCompanySearchState = {}, replace = true) {
     search: (previous: PrivateCompanySearchState) => PrivateCompanySearchState
     replace: boolean
     resetScroll: boolean
-    hash: unknown
+    hash: (previous: string) => string
     hashScrollIntoView: unknown
   }
   expect(call.replace).toBe(replace)
   expect(call.resetScroll).toBe(false)
-  // The address keeps its section (CSEO-020/021), and the reader stays where they are.
-  expect(call.hash).toBe(true)
+  // The address keeps the public-money band's fragment (CSEO-020/021), drops another band's, and the reader stays put.
+  expect(call.hash('bani-publici')).toBe('bani-publici')
+  expect(call.hash('registru')).toBe('')
+  expect(call.hash('')).toBe('')
   expect(call.hashScrollIntoView).toBe(false)
   return call.search(previous)
 }
@@ -388,6 +390,9 @@ describe('CompanyProfilePage', () => {
     const { rerender } = render(page(builder()))
     await registryPinned()
     const toggle = screen.getByRole('radiogroup', { name: 'Înregistrările SEAP' })
+    // The grain shown already is no navigation.
+    fireEvent.click(within(toggle).getByRole('radio', { name: 'Contracte atribuite' }))
+    expect(navigate).not.toHaveBeenCalled()
     fireEvent.click(within(toggle).getByRole('radio', { name: 'Achiziții directe' }))
     expect(navigated()).toEqual({ plati: 'achizitii-directe' })
 

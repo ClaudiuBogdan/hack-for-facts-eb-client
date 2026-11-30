@@ -285,7 +285,7 @@ describe('buildCompanyProfileModel', () => {
     expect(kind('1049')).toBe('dissolution')
     expect(kind('9999')).toBe('other')
     // No consensus: never a guessed kind.
-    expect(buildCompanyProfileModel(companyProfile({ status: null })).status).toEqual({ kind: 'unqualified', label: null })
+    expect(buildCompanyProfileModel(companyProfile({ status: null })).status).toEqual({ kind: 'unqualified', code: null, label: null })
   })
 
   it('keeps an „în funcțiune" observation beside a conflicting one a conflict, choosing neither', () => {
@@ -297,7 +297,7 @@ describe('buildCompanyProfileModel', () => {
       statusCodes: ['1048', '1070'],
     })
     const model = buildCompanyProfileModel(companyProfile({ status: null, registry }))
-    expect(model.status).toEqual({ kind: 'conflict', label: null })
+    expect(model.status).toEqual({ kind: 'conflict', code: null, label: null })
     expect(model.activeObservation).toBe(true)
     expect(model.registry.identifiers[0]?.statusCodes).toEqual(['1048', '1070'])
   })

@@ -2,13 +2,25 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PRIVATE_COMPANY_STATUS_OPTIONS } from '@/schemas/private-company-search'
-import { statusCodeText } from './company-registry-text'
+import { statusCodeText, statusLabelText } from './company-registry-text'
 
 describe('statusCodeText', () => {
   it('names a code of the nomenclature, and leaves any other code bare', () => {
     expect(statusCodeText('1048')).toBe('1048 · funcțiune')
     expect(statusCodeText('1074')).toBe('1074 · întrerupere temporară de activitate')
     expect(statusCodeText('9999')).toBe('9999')
+    // No inherited property is a name.
+    expect(statusCodeText('__proto__')).toBe('__proto__')
+    expect(statusCodeText('toString')).toBe('toString')
+  })
+
+  it('translates the API’s name of a status only when it is the nomenclature’s own, and keeps a more specific one', () => {
+    expect(statusLabelText('1107', 'insolvență')).toBe('insolvență')
+    const judicial = 'dizolvare judiciară conform Legii 31/1990 (fără lichidare) - radiere din oficiu'
+    expect(statusLabelText('1049', judicial)).toBe(judicial)
+    expect(statusLabelText('1139', 'faliment')).toBe('faliment')
+    expect(statusLabelText(null, null)).toBeNull()
+    expect(statusLabelText('1107', null)).toBeNull()
   })
 
   it('names every code of the nomenclature as the nomenclature does', () => {
