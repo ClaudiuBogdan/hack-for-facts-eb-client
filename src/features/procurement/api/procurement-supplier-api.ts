@@ -1,4 +1,5 @@
 import { daSupplierReads } from './procurement-da-release-status'
+import { scopeEchoWithholds } from '../lib/scope-echo'
 import { newestKey } from '@/lib/disclosure-key'
 import { readLargestDirect } from './procurement-direct-records'
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
@@ -431,10 +432,7 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
  */
 export function echoWithholds(raw: unknown, cui: string): boolean {
   const parsed = buyerStatsSchema.safeParse(raw)
-  const echo = parsed.success ? parsed.data.blocks[0]?.meta?.canonicalScope : null
-  if (!echo) return false
-  const echoed = new URLSearchParams(echo).get('supplierCui')
-  return echoed !== null && echoed !== cui
+  return scopeEchoWithholds(parsed.success ? parsed.data.blocks[0]?.meta?.canonicalScope : null, cui)
 }
 
 /**
