@@ -8,6 +8,7 @@ import {
   caWinnerShown,
   isContractAwardId,
   caWinnerLinkOf,
+  countryName,
   mapBuyerContractAwards,
   mapContractAward,
 } from './contract-award-model'
@@ -171,12 +172,12 @@ describe('a foreign winner (PROC-7MDE)', () => {
   it('is said by its published name and its country, with no code and no link', () => {
     const shown = caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: 'ANKARA YAPI A.S.', country: 'TR' })
     expect(shown).toEqual({ kind: 'foreign', name: 'ANKARA YAPI A.S.', country: 'TR' })
-    expect(caPartyLabel(shown)).toMatch(/^ANKARA YAPI A\.S\. \(Câștigător străin · (Turcia|Turkey|Türkiye)\)$/u)
+    expect(caPartyLabel(shown)).toBe(`ANKARA YAPI A.S. (Câștigător străin · ${countryName('TR')})`)
     expect(caWinnerLinkOf(shown, null)).toBeNull()
   })
 
   it('says the country alone without a name, and „Câștigător străin" without a country', () => {
-    expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: null, country: 'PL' }))).toMatch(/^Câștigător străin · (Polonia|Poland)$/u)
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: null, country: 'PL' }))).toBe(`Câștigător străin · ${countryName('PL')}`)
     expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: 'X GMBH', country: null }))).toBe('X GMBH (Câștigător străin)')
     // Before the API serves the field: no country, still a foreign winner.
     expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: null }))).toBe('Câștigător străin')
@@ -190,5 +191,24 @@ describe('a foreign winner (PROC-7MDE)', () => {
 
   it('leaves every other winner as it was: a code-less one keeps its own label', () => {
     expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null, country: 'TR' }))).toBe('Câștigător fără CUI românesc valid')
+  })
+})
+
+describe('countryName', () => {
+  it('says a country in the page’s language from the pinned table, the same on the server and in the browser', async () => {
+    // The test double of Lingui keeps its locale in a plain field (src/test/mocks/lingui-core.ts): set it as the page would.
+    const { i18n } = await import('@lingui/core')
+    const page = i18n as { locale: string }
+    const before = page.locale
+    try {
+      page.locale = 'ro'
+      expect([countryName('TR'), countryName('PL'), countryName('GB')]).toEqual(['Turcia', 'Polonia', 'Regatul Unit'])
+      page.locale = 'en'
+      expect([countryName('TR'), countryName('PL'), countryName('GB')]).toEqual(['Türkiye', 'Poland', 'United Kingdom'])
+      // An unknown code is said as itself.
+      expect(countryName('QZ')).toBe('QZ')
+    } finally {
+      page.locale = before
+    }
   })
 })

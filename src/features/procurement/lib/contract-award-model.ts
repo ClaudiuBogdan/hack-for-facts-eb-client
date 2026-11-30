@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
+import { COUNTRY_NAMES } from './country-names'
 import { lastDayOf, type ProfilePeriod } from './profile-period'
 
 /**
@@ -173,23 +174,15 @@ export function caPartyLabel(shown: CaPartyShown, role: 'winner' | 'buyer' = 'wi
   }
 }
 
-const regionNames = new Map<string, Intl.DisplayNames | null>()
-
-/** A country's name in the page's language („Turcia", „Polonia"); the code itself where the browser has no name for it. */
+/**
+ * A country's name in the page's language („Turcia", „Polonia"), from a pinned table (`country-names.ts`, generated
+ * from ICU), never the runtime's own locale data: the server render and the browser must say it alike. An unknown code
+ * is said as itself.
+ */
 export function countryName(code: string): string {
-  const locale = i18n.locale || 'ro'
-  if (!regionNames.has(locale)) {
-    try {
-      regionNames.set(locale, new Intl.DisplayNames([locale], { type: 'region' }))
-    } catch {
-      regionNames.set(locale, null)
-    }
-  }
-  try {
-    return regionNames.get(locale)?.of(code) ?? code
-  } catch {
-    return code
-  }
+  const names = COUNTRY_NAMES[code]
+  if (!names) return code
+  return i18n.locale === 'en' ? names[1] : names[0]
 }
 
 /** „Câștigător străin · Turcia", or „Câștigător străin" where the API gives no country. */
