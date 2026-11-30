@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { MoreVertical, Plus, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, MoreVertical, Plus, Trash2 } from 'lucide-react'
 import { Trans } from '@lingui/react/macro'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,12 +28,12 @@ export function SectionHead({
   readonly className?: string
 }) {
   return (
-    <div className={cn('flex min-h-9 items-center gap-2', className)}>
+    <div className={cn('flex min-h-9 flex-wrap items-center gap-x-2', className)}>
       <h2 className="text-sm font-semibold">
         {title}
         {count !== undefined ? <span className="ml-1.5 font-normal tabular-nums text-muted-foreground">{count}</span> : null}
       </h2>
-      <div className="ml-auto flex items-center gap-1">{children}</div>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-1">{children}</div>
     </div>
   )
 }
@@ -42,6 +42,28 @@ export function AddButton({ label, onClick }: { readonly label: string; readonly
   return (
     <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground" onClick={onClick} aria-label={label} title={label}>
       <Plus className="size-4" aria-hidden="true" />
+    </Button>
+  )
+}
+
+/**
+ * Whether a row is drawn: an eye that is a switch to assistive technology, quieter than a coloured toggle repeated
+ * on every row. Off, the eye is struck through and dimmed, as the row's name is.
+ */
+export function VisibilitySwitch({ checked, label, onCheckedChange }: { readonly checked: boolean; readonly label: string; readonly onCheckedChange: (checked: boolean) => void }) {
+  return (
+    <Button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      title={label}
+      variant="ghost"
+      size="icon"
+      onClick={() => onCheckedChange(!checked)}
+      className={cn('size-8 shrink-0 hover:text-foreground', checked ? 'text-foreground/70' : 'text-muted-foreground/60')}
+    >
+      {checked ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4" aria-hidden="true" />}
     </Button>
   )
 }

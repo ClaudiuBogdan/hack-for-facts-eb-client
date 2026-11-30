@@ -9,12 +9,11 @@ import { Trans } from '@lingui/react/macro'
 import type { Chart, Series } from '@/schemas/charts'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
-import { Switch } from '@/components/ui/switch'
 import { useClipboard } from '@/lib/hooks/useClipboard'
 import { cn } from '@/lib/utils'
 import { SeriesFilterDisplay } from '../components/filters-details/SeriesFilterDisplay'
 import type { useChartStore } from '../hooks/useChartStore'
-import { AddButton, ColourSwatch, DeleteMenuItem, RowMenu, SectionHead } from './row-parts'
+import { AddButton, ColourSwatch, DeleteMenuItem, RowMenu, SectionHead, VisibilitySwitch } from './row-parts'
 import { seriesKindLabel } from './series-kind'
 
 type ChartStore = ReturnType<typeof useChartStore>
@@ -144,7 +143,7 @@ function SeriesRow({ chart, series, layout, showFilters, store, isFirst, isLast,
       {...listeners}
       aria-label={t`Mută seria ${name}`}
       title={t`Trage pentru a schimba ordinea`}
-      className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/60 transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none md:opacity-0 md:group-hover/row:opacity-100"
     >
       <GripVertical className="size-4" aria-hidden="true" />
     </button>
@@ -169,7 +168,7 @@ function SeriesRow({ chart, series, layout, showFilters, store, isFirst, isLast,
       {name}
     </button>
   )
-  const toggle = <Switch checked={series.enabled} onCheckedChange={setEnabled} aria-label={t`Afișează seria ${name}`} />
+  const toggle = <VisibilitySwitch checked={series.enabled} onCheckedChange={setEnabled} label={t`Afișează seria ${name}`} />
   const menu = (
     <RowMenu label={t`Acțiuni pentru seria ${name}`}>
       <DropdownMenuItem onSelect={open}>
@@ -218,7 +217,7 @@ function SeriesRow({ chart, series, layout, showFilters, store, isFirst, isLast,
       <li
         {...rowProps}
         className={cn(
-          'relative flex items-center gap-2 rounded-md py-0.5 pl-0.5 pr-0.5 outline-hidden hover:bg-muted/70',
+          'group/row relative flex items-center gap-2 rounded-md py-0.5 pl-0.5 pr-0.5 outline-hidden hover:bg-muted/70',
           isSelected && 'bg-muted/70',
           isDragging && 'z-10 bg-background shadow-md',
         )}
@@ -232,23 +231,25 @@ function SeriesRow({ chart, series, layout, showFilters, store, isFirst, isLast,
     )
   }
 
+  // Table: the name with what the series is right after it, the row's controls at its end, and the filters, when
+  // asked for, under the name.
   return (
-    <li
-      {...rowProps}
-      className={cn(
-        'relative grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1.5 border-b py-1.5 outline-hidden md:grid-cols-[auto_auto_minmax(0,15rem)_minmax(0,1fr)_auto_auto]',
-        isSelected && 'bg-muted/50',
-        isDragging && 'z-10 bg-background shadow-md',
-      )}
-    >
-      {handle}
-      {swatch}
-      <div className="flex min-w-0">{title}</div>
-      {toggle}
-      {menu}
-      <div className="col-span-full min-w-0 pb-1 pl-[3.25rem] text-xs text-muted-foreground md:col-span-1 md:col-start-4 md:row-start-1 md:pb-0 md:pl-0">
-        {showFilters && series.enabled ? <SeriesFilterDisplay series={series} chart={chart} /> : seriesKindLabel(series.type)}
+    <li {...rowProps} className={cn('group/row relative border-b outline-hidden hover:bg-muted/40', isSelected && 'bg-muted/50', isDragging && 'z-10 bg-background shadow-md')}>
+      <div className="flex min-h-10 items-center gap-2 py-1">
+        {handle}
+        {swatch}
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 pl-0.5">
+          {title}
+          <span className={cn('min-w-0 truncate text-xs text-muted-foreground', !series.enabled && 'opacity-70')}>{seriesKindLabel(series.type)}</span>
+        </div>
+        {toggle}
+        {menu}
       </div>
+      {showFilters && series.enabled ? (
+        <div className="min-w-0 pb-3 pl-[3.875rem] pr-10 text-xs text-muted-foreground">
+          <SeriesFilterDisplay series={series} chart={chart} />
+        </div>
+      ) : null}
     </li>
   )
 }

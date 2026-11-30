@@ -1,6 +1,7 @@
 import {
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine,
 } from 'recharts';
+import type { LegendPayload } from 'recharts';
 import { Chart } from '@/schemas/charts';
 import { CustomSeriesTooltip } from './Tooltips';
 import { ReactNode, useCallback, useMemo, memo } from 'react';
@@ -9,6 +10,7 @@ import { AnnotationPositionChange } from './interfaces';
 import { yTickFormatter } from '../utils';
 import { UnitMap } from '@/components/charts/hooks/useChartData';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useChartStyle } from '../chart-style';
 
 function YAxisUnitLabel({ viewBox, value }: { viewBox?: { x: number; y: number; width: number; height: number }; value?: string }) {
   if (!viewBox || !value) return null;
@@ -29,6 +31,45 @@ function YAxisUnitLabel({ viewBox, value }: { viewBox?: { x: number; y: number; 
         {value}
       </text>
     </g>
+  );
+}
+
+/**
+ * Refined style: the axis's unit written once, level, above its top tick, on the side the ticks are on
+ * (the classic label is turned up the axis and can run into the lowest tick).
+ */
+function YAxisUnitCaption({ viewBox, value, side }: { viewBox?: { x: number; y: number; width: number; height: number }; value?: string; side: 'left' | 'right' | 'inside' }) {
+  if (!viewBox || !value) return null;
+  const x = side === 'left' ? viewBox.x + viewBox.width - 4 : side === 'right' ? viewBox.x + 4 : viewBox.x + 2;
+  return (
+    <text
+      x={x} y={viewBox.y - 14}
+      fontSize={11} fontWeight={500}
+      textAnchor={side === 'left' ? 'end' : 'start'}
+      fill="#737373"
+      className="fill-muted-foreground select-none"
+    >
+      {value}
+    </text>
+  );
+}
+
+/** Refined style: the series' names in a left-aligned row under the plot, each with the mark it is drawn with. */
+function RefinedLegend({ payload, mark, formatter }: { payload?: readonly LegendPayload[]; mark: 'line' | 'block'; formatter: (value: string | number) => string }) {
+  if (!payload?.length) return null;
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-1 pt-3 text-xs text-muted-foreground">
+      {payload.map((entry, index) => (
+        <li key={`${String(entry.value)}-${index}`} className="flex items-center gap-1.5 whitespace-nowrap" title={String(entry.value ?? '')}>
+          <span
+            aria-hidden="true"
+            className={mark === 'line' ? 'h-[3px] w-3 shrink-0 rounded-full' : 'size-2.5 shrink-0 rounded-[2px]'}
+            style={{ backgroundColor: entry.color }}
+          />
+          <span>{formatter(entry.value ?? '')}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -67,6 +108,7 @@ function arePropsEqual(
 
 export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ unitMap, chart, children, onAnnotationPositionChange, disableTooltip }: MultiAxisChartContainerProps) {
   const isMobile = useIsMobile();
+  const refined = useChartStyle() === 'refined';
 
   // Group series by unit with stable, sorted order for consistent axis IDs/orientation
   const unitGroups = useMemo(() => {
@@ -120,23 +162,68 @@ export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ u
   const tooltipWrapperStyle = useMemo(() => ({ zIndex: 10 }), []);
   const tooltipCursor = useMemo(() => ({ stroke: 'rgba(0, 0, 0, 0.1)', strokeWidth: 1 }), []);
   const legendWrapperStyle = useMemo(() => ({ zIndex: 1 }), []);
+  const refinedTick = useMemo(() => ({ fontSize: 11 }), []);
+  const refinedAxisLine = useMemo(() => ({ className: 'stroke-border' }), []);
+  const refinedCursor = useMemo(() => ({ className: 'stroke-muted-foreground/40', strokeWidth: 1 }), []);
+  const legendMark = chart.config.chartType === 'line' ? 'line' as const : 'block' as const;
+  const refinedLegendContent = useCallback(
+    (props: { payload?: readonly LegendPayload[] }) => <RefinedLegend payload={props.payload} mark={legendMark} formatter={legendFormatter} />,
+    [legendMark, legendFormatter],
+  );
   const tooltipContent = useMemo(() => (
     <CustomSeriesTooltip chartConfig={chart.config} chart={chart} />
   ), [chart]);
 
   return (
     <>
-      {chart.config.showGridLines && <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />}
-      <XAxis
-        dataKey="year"
-        className="text-xs fill-muted-foreground select-none"
-        tick={xAxisTickProps}
-        allowDataOverflow={false}
-      />
+      {chart.config.showGridLines && (refined
+        ? <CartesianGrid vertical={false} className="stroke-border/70" />
+        : <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />)}
+      {refined ? (
+        <XAxis
+          dataKey="year"
+          className="fill-muted-foreground select-none tabular-nums"
+          tick={refinedTick}
+          tickLine={false}
+          axisLine={refinedAxisLine}
+          tickMargin={8}
+          allowDataOverflow={false}
+        />
+      ) : (
+        <XAxis
+          dataKey="year"
+          className="text-xs fill-muted-foreground select-none"
+          tick={xAxisTickProps}
+          allowDataOverflow={false}
+        />
+      )}
 
       {/* Render Y-axes for each unit */}
       {unitGroups.map((group) => {
         const axisIndex = unitToAxisIndex.get(group.unit) ?? 0;
+        const side = axisIndex % 2 === 0 ? 'left' : 'right';
+        if (refined) {
+          return (
+            <YAxis
+              key={`yaxis-${group.unit || 'none'}`}
+              yAxisId={`yaxis-${axisIndex}`}
+              orientation={side}
+              className="fill-muted-foreground select-none tabular-nums"
+              tick={refinedTick}
+              tickLine={false}
+              axisLine={false}
+              tickMargin={6}
+              tickFormatter={(value: number) => yTickFormatter(value, group.unit)}
+              allowDataOverflow={false}
+              mirror={isMobile}
+              // Mirrored inside the plot on a phone: the width only keeps a tick such as „4,5 mii” on one line.
+              width={isMobile ? 80 : 'auto'}
+              label={group.unit && !group.unit.includes('%')
+                ? <YAxisUnitCaption value={group.unit} side={isMobile ? 'inside' : side} />
+                : undefined}
+            />
+          );
+        }
         return (
           <YAxis
             key={`yaxis-${group.unit || 'none'}`}
@@ -154,17 +241,41 @@ export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ u
         );
       })}
 
+      {/* Refined style: zero drawn as the one stronger line, where an axis crosses it. */}
+      {refined && unitGroups.map((group) => {
+        const axisIndex = unitToAxisIndex.get(group.unit) ?? 0;
+        return (
+          <ReferenceLine
+            key={`zero-${group.unit || 'none'}`}
+            y={0}
+            yAxisId={`yaxis-${axisIndex}`}
+            className="stroke-foreground/30"
+            strokeWidth={1}
+            ifOverflow="discard"
+          />
+        );
+      })}
+
       {chart.config.showTooltip && !disableTooltip && !isMobile && (
         <Tooltip
           reverseDirection={tooltipReverseDirection}
           animationDuration={100}
           content={tooltipContent}
           wrapperStyle={tooltipWrapperStyle}
-          cursor={tooltipCursor}
+          cursor={refined ? refinedCursor : tooltipCursor}
+          offset={refined ? 16 : undefined}
         />
       )}
 
-      {chart.config.showLegend && <Legend
+      {chart.config.showLegend && refined && <Legend
+        verticalAlign="bottom"
+        align="left"
+        wrapperStyle={legendWrapperStyle}
+        itemSorter={legendItemSorter}
+        content={refinedLegendContent}
+      />}
+
+      {chart.config.showLegend && !refined && <Legend
         verticalAlign="bottom"
         height={legendHeight}
         wrapperStyle={legendWrapperStyle}

@@ -3,11 +3,10 @@ import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import type { TAnnotation } from '@/schemas/charts'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
-import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import type { useChartStore } from '../hooks/useChartStore'
 import { DisplaySwitches } from './display-settings'
-import { AddButton, ColourSwatch, DeleteMenuItem, RowMenu, SectionHead } from './row-parts'
+import { AddButton, ColourSwatch, DeleteMenuItem, RowMenu, SectionHead, VisibilitySwitch } from './row-parts'
 
 type ChartStore = ReturnType<typeof useChartStore>
 
@@ -24,6 +23,8 @@ export function AnnotationSection({ store, layout, onCopy, className }: Annotati
   return (
     <section className={className} aria-label={t`Annotations`}>
       <SectionHead title={t`Annotations`} count={chart.annotations.length}>
+        {/* Table: the two switches that apply to every annotation sit with the section's name, not under its last row. */}
+        {layout === 'table' ? <DisplaySwitches store={store} group="annotations" inline className="mr-2" /> : null}
         <AddButton label={t`Add Annotation`} onClick={addAnnotation} />
       </SectionHead>
       {chart.annotations.length === 0 ? (
@@ -37,7 +38,7 @@ export function AnnotationSection({ store, layout, onCopy, className }: Annotati
           ))}
         </ul>
       )}
-      <DisplaySwitches store={store} group="annotations" className={cn('mt-1', layout === 'table' && 'md:grid-cols-2')} />
+      {layout === 'rail' ? <DisplaySwitches store={store} group="annotations" className="mt-1" /> : null}
     </section>
   )
 }
@@ -61,7 +62,9 @@ function AnnotationRow({
   const toggleLocked = () => updateAnnotation(annotation.id, (previous) => ({ ...previous, locked: !previous.locked }))
 
   return (
-    <li className={cn('flex items-center gap-2', layout === 'rail' ? 'rounded-md py-0.5 pl-2.5 pr-0.5 hover:bg-muted/70' : 'border-b py-1.5 pl-[2.375rem]')}>
+    <li
+      className={cn('flex items-center gap-2', layout === 'rail' ? 'rounded-md py-0.5 pl-2.5 pr-0.5 hover:bg-muted/70' : 'min-h-10 border-b py-1 pl-[2.25rem] hover:bg-muted/40')}
+    >
       <ColourSwatch value={annotation.color} label={t`Culoarea adnotării ${name}`} onCommit={(color) => updateAnnotation(annotation.id, { ...annotation, color })} />
       <button
         type="button"
@@ -76,7 +79,7 @@ function AnnotationRow({
         {detail ? <span className="shrink-0 text-xs text-muted-foreground">{detail}</span> : null}
         {annotation.locked ? <Lock className="size-3 shrink-0 self-center text-muted-foreground" aria-label={t`Blocată`} /> : null}
       </button>
-      <Switch checked={annotation.enabled} onCheckedChange={toggleEnabled} aria-label={t`Afișează adnotarea ${name}`} />
+      <VisibilitySwitch checked={annotation.enabled} onCheckedChange={toggleEnabled} label={t`Afișează adnotarea ${name}`} />
       <RowMenu label={t`Acțiuni pentru adnotarea ${name}`}>
         <DropdownMenuItem onSelect={open}>
           <Pencil className="mr-2 size-4" aria-hidden="true" />

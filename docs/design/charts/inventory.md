@@ -1,6 +1,6 @@
 # Charts pages: inventory before the redesign
 
-Written 2026-11-30 10:27 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
+Written 2026-11-30 11:50 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
 
 This is the checklist for the redesign of `/charts`, `/charts/new` and `/charts/$chartId`. The task keeps every
 feature, URL, URL parameter, data call and behaviour, and changes layout, hierarchy, spacing, typography, controls
@@ -234,7 +234,7 @@ charts-only components, and root is told before one is edited.
 
 | Part | Also used by |
 |---|---|
-| `ChartPreview` | alert cards and previews, the map's UAT charts |
+| `ChartPreview` | alert cards and previews, the map's UAT charts (line and bar charts only, never a total-per-series one) |
 | `ChartRenderer`, `useChartData` | the challenges' analysis views |
 | `chart-coverage-notice` | entity financial trends, challenges |
 | `SeriesFilter` | the alert editor, the map's series editor |
@@ -329,8 +329,17 @@ Sent only with consent. A rebuilt card, menu or editor must keep sending the sam
 - F18. In an exported image the legend's last letter drops to a second line („Venitur / i”): the export skips
   the page's fonts, so the words are measured in one face and drawn in another. The same on today's page.
 - F19. A dragged annotation is not saved when the mouse is released over a line or a dot (they are drawn above
-  the layer that takes the drag), and on today's page it was not saved with the difference tool switched on.
-  Shared drawing code; the same in the new layouts.
+  the layer that takes the drag), and it is not saved either when the difference tool is on: the press on the
+  annotation also starts a difference range, whose shaded area takes the release. Fixed in the redesign's chart
+  style (section 15, round 2); today's page and the other pages keep it.
+- F20. Annotations are drawn under the lines and dots: a line crosses an annotation's title, and the hover dot
+  sits on its text. Today's page and the chart previews. Fixed in the redesign's chart style only; logged for the
+  classic style (root, 30 November).
+- F21. On a phone the left axis shows no values at all (the mirrored axis is given no width, so its ticks are not
+  drawn): a reader sees lines with no scale. Every page that draws these charts on a phone. Fixed in the
+  redesign's chart style only.
+- F22. An exported image reads an SVG's attributes, not its classes: anything inside the plot coloured or hidden
+  by a class comes out in the attribute's colour, or shown. The redesign's chart style sets an attribute for each.
 
 ## 15. Round 1: the chart view in two layouts (`view=overview`)
 
@@ -357,7 +366,7 @@ looked at in 1024×768 and 1920×1080 windows.
 
 Not in this round: the editors (`view=config`, `series-config`, `annotation-config` still open today's modals),
 the list, `/charts/new`, and the drawing inside the plot (axes, legend, tooltip, annotation marks), which is code
-other pages share.
+other pages share (round 2 below).
 
 Presentation changes made on purpose, for the owner to accept or refuse:
 
@@ -382,7 +391,94 @@ Decided by the owner on 30 November 2026:
   the same steps as Ctrl+Z and Ctrl+Shift+Z.
 - The year range of total-per-series charts (F5): to be fixed as its own change, ahead of the redesign. The rule
   is written first and root approves it before the shared function is touched.
-- Layout A or B: open; the owner is looking at the prototypes.
+- Layout B, with a polish round on the panel, the layout and the chart (the owner: „I like b but it feels like it
+  needs more polish”). The chart's size in B stays as it is („chart size was ok on b”).
+
+### Round 2: the chart and the tables (layout B)
+
+The owner asked to polish „annotation z index, chart style, axes, the series sections”.
+
+The chart: a style switch in the shared renderer, `chart-renderer/chart-style.ts`, a React context whose default
+is today's drawing („classic”); only the redesign's figure sets „refined”, so every other page and today's chart
+page draw exactly as before (pixel-identical captures of today's page before and after, and a unit test that
+fails if the default changes). Root agreed to the opt-in on 30 November. Refined:
+
+- annotations in their own layer above lines, dots and labels (F20), with an opaque label, a quieter point ring,
+  the label moved by a small dot on its anchor line, and the two drag handles shown only while the pointer is over
+  the chart and never in an exported image; a press on an annotation no longer starts a difference range (F19);
+- horizontal hairlines only, no axis lines or tick marks on the value axis, a light baseline, smaller tabular
+  tick numbers, the axis sized to its ticks, the unit written once above its axis (today it is turned up the axis
+  and runs into the lowest tick), and zero as the one stronger line;
+- a left-aligned legend with each series' mark (a short line, or a square for bars and areas), in the muted text
+  colour;
+- a compact tooltip: the year, then one row per series with its colour, name, value and, smaller, the unrounded
+  value (today the panel covers a third of the plot);
+- dots only up to 24 points per series, a ringed hover dot, bar tops rounded by 2 px, areas filled at 16 %;
+- on a phone the values of the left axis sit inside the plot (F21) and the unit above them.
+
+The tables: a series row reads name, then its kind, with the eye (show or hide, a switch to a screen reader) and
+the „⋮” at its end; the drag handle shows on hover from `md`. With „Arată filtrele” each series' filters go under
+its name. The two annotation switches sit in the section's head („Pe grafic”, „Mutare cu mouse-ul”; the full
+wording is their title). Annotation rows match the series rows.
+
+Checked: scripted pass on B (desktop and phone, all pass); annotation drag released over empty plot, over a line
+and by its label handle, all saved; the difference range still works; the four B links on a laptop and a phone
+(line, bars, treemap), no script errors, no horizontal scroll; the exported image.
+
+### F5: the rule for the year-range fix (root agreed on 30 November; on its own branch)
+
+One function changes: `convertToAggregatedData` in `src/components/charts/hooks/useChartData.ts`. Nothing is
+edited there before root agrees to this text.
+
+The rule:
+
+1. A total-per-series chart adds, for each series, the points whose year lies inside the chart's year range
+   (`config.yearRange`).
+2. No range: every point the series returned, which is today's sum. One bound missing: open on that side, as the
+   over-time path does (`useChartData.ts:566`). The default range 2016–2026 is never used as a bound: it would cut
+   company years from 2008 and older INS years.
+3. Monthly and quarterly points count by their year: `2025-03` and `2025-Q1` are inside 2025–2025. The over-time
+   path applies the range to yearly charts only, so a monthly line chart ignores it today and a total of the same
+   series would be stricter. Root picks: by year for every granularity (recommended), or yearly only, as the
+   over-time path.
+4. A series with its own period (INS and company series, the top-level `period`): both apply, a point has to be
+   inside both. Budget and commitments periods are applied by the API (`filter.report_period`); the range then
+   narrows what came back.
+5. Gaps (`missingPeriods`) are narrowed by the same test, before the „some periods are unavailable” check and
+   before the company guard. A gap outside the range no longer withholds a total; a gap inside it still does.
+6. Nothing left: a series that has points, none of them inside the range, is left out with a warning that names
+   the years. It is never drawn as 0. A series that returned no points at all keeps today's behaviour.
+7. Company figures: the guard asks for one fiscal year. A one-year chart range now meets it without a period on
+   the series (today only the series' own period does, and the message says „set this series' period to one
+   year”). A consequence for the companies session to agree to.
+8. Unchanged in kind, different in number:
+   - a constant series has one point per year 2016–2026, so its total today is the value × 11; inside a range it
+     is the value × the years of the range;
+   - a series of own data: the sum of its points in the range;
+   - relative values: the base is the first series' total over the same range;
+   - a calculation is still added period by period (a ratio added over several years stays meaningless; a
+     one-year range makes it right).
+9. Not part of this change: printing the years on the page. Today's page never names them; the new figure can
+   (a line under the title), which goes to the owner with the next round.
+
+Who draws a total-per-series chart, checked in the code on 30 November 2026:
+
+- the chart page (today's view and the new one) and the list page's preview cards (`ChartCard` → `ChartPreview`),
+  so also any shared link to such a chart;
+- not the alerts: `alert-links.ts` builds a line chart and the three previews' `customizeChart` leave the type
+  alone;
+- not the map: every builder in `chart-links.ts` sets `line` or `bar`;
+- not the challenges' analysis: its view state sets `line`; the `bar-aggr` branch in
+  `budget-item-analytics.tsx:702` cannot be reached from it, and its test asserts the function is not called.
+
+Which charts change their figures: a saved or shared total-per-series chart whose range is narrower than the
+years its series return. A chart with no range, or one that covers every returned year, keeps its figures.
+
+Existing tests: none changes. The four `useChartData.*.test.tsx` files set ranges that contain their fixtures'
+years. Tests to add, one per case: the Cluj-Napoca case (yearly points 2016–2025, range 2025–2025, only 2025
+counted); no range; one bound; monthly and quarterly points; own period and range together; a gap outside and a
+gap inside the range; nothing left; a company series under a one-year range; a constant series; the relative
+base. And one look in the browser: the sample treemap against the API's 2025 figures.
 
 ## 16. Sample charts used for the captures
 

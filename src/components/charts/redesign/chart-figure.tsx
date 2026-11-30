@@ -8,6 +8,7 @@ import { PopulationMethodologyNote } from '@/components/normalization/population
 import { getSiteUrl } from '@/config/env'
 import { cn } from '@/lib/utils'
 import { chartSources } from '../chart-sources'
+import { ChartStyleContext } from '../components/chart-renderer/chart-style'
 import { ChartRenderer } from '../components/chart-renderer/components/ChartRenderer'
 import type { AnnotationPositionChange } from '../components/chart-renderer/components/interfaces'
 import { CHART_EXPORT_TARGET_ID } from './use-share-chart'
@@ -61,16 +62,19 @@ export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChan
       return <Message title={t`No Data Available`} detail={t`Check your series filters and try again.`} />
     }
     return (
-      <ChartRenderer
-        chart={chart}
-        dataMap={dataSeriesMap}
-        timeSeriesData={data.timeSeriesData}
-        aggregatedData={data.aggregatedData}
-        unitMap={data.unitMap}
-        height={plotHeight}
-        onAnnotationPositionChange={onAnnotationPositionChange}
-        ariaLabelledBy={titleId}
-      />
+      // The redesign's chart look; every other page keeps the classic one.
+      <ChartStyleContext.Provider value="refined">
+        <ChartRenderer
+          chart={chart}
+          dataMap={dataSeriesMap}
+          timeSeriesData={data.timeSeriesData}
+          aggregatedData={data.aggregatedData}
+          unitMap={data.unitMap}
+          height={plotHeight}
+          onAnnotationPositionChange={onAnnotationPositionChange}
+          ariaLabelledBy={titleId}
+        />
+      </ChartStyleContext.Provider>
     )
   })()
 

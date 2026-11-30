@@ -88,9 +88,21 @@ const GROUPS: Record<'plot' | 'annotations', readonly SwitchKey[]> = {
 }
 
 /** The things the chart can show or allow, each one switch, in the group that sits where it applies. */
-export function DisplaySwitches({ store, group, className }: { readonly store: ChartStore; readonly group: 'plot' | 'annotations'; readonly className?: string }) {
+export function DisplaySwitches({
+  store,
+  group,
+  inline = false,
+  className,
+}: {
+  readonly store: ChartStore
+  readonly group: 'plot' | 'annotations'
+  /** In a row, with short names (the full ones stay as each switch's title): for a section's head. */
+  readonly inline?: boolean
+  readonly className?: string
+}) {
   const { chart, updateChart } = store
   const set = (key: SwitchKey, checked: boolean) => updateChart({ config: { ...chart.config, [key]: checked } as Chart['config'] })
+  const short: Partial<Record<SwitchKey, string>> = { showAnnotations: t`Pe grafic`, editAnnotations: t`Mutare cu mouse-ul` }
   const switches: readonly { readonly key: SwitchKey; readonly id: string; readonly label: string }[] = [
     { key: 'showDataLabels', id: 'show-data-labels', label: t`Data Labels` },
     { key: 'showLegend', id: 'show-legend', label: t`Legend` },
@@ -100,6 +112,22 @@ export function DisplaySwitches({ store, group, className }: { readonly store: C
     { key: 'editAnnotations', id: 'edit-annotations', label: t`Mută-le cu mouse-ul pe grafic` },
     { key: 'showDiffControl', id: 'enable-diff-control', label: t`Diferența dintre două perioade` },
   ]
+  if (inline) {
+    return (
+      <ul className={cn('flex flex-wrap items-center gap-x-4 gap-y-1', className)}>
+        {switches
+          .filter((item) => GROUPS[group].includes(item.key))
+          .map((item) => (
+            <li key={item.key} className="flex items-center gap-2" title={item.label}>
+              <Label htmlFor={item.id} className="cursor-pointer text-xs font-normal text-muted-foreground">
+                {short[item.key] ?? item.label}
+              </Label>
+              <Switch id={item.id} checked={Boolean(chart.config[item.key])} onCheckedChange={(checked) => set(item.key, checked)} />
+            </li>
+          ))}
+      </ul>
+    )
+  }
   return (
     <ul className={cn('grid gap-x-6', className)}>
       {switches
