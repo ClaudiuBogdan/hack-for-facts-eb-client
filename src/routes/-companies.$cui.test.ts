@@ -12,6 +12,27 @@ vi.mock('@tanstack/react-router', () => ({
   redirect: redirectMock,
 }))
 
+// The request's origin and the 503 mark live in a request; here they are stand-ins.
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
+  readRequestOrigin: async () => 'https://transparenta.eu',
+  markResponseDegraded: vi.fn(async () => undefined),
+}))
+
+// The head's snapshot reads the full profile model; these minimal profiles stand in for it.
+vi.mock('@/features/private-companies/seo/company-seo-snapshot', () => ({
+  buildCompanySeoSnapshot: (profile: { readonly legalName: string }, cui: string) => ({
+    cui,
+    name: profile.legalName,
+    legalName: profile.legalName,
+    open: true,
+    legalForm: null,
+    place: null,
+    county: null,
+    latest: null,
+  }),
+}))
+
 vi.mock('@/features/private-companies/api/private-company-api', () => ({
   fetchPrivateCompanyProfile: fetchPrivateCompanyProfileMock,
 }))
@@ -34,11 +55,13 @@ async function importRoute() {
     loader: (input: LoaderInput) => Promise<{
       readonly profile?: unknown
       readonly cui: string
+      readonly ssrStatus?: string
     }>
     head: (input: {
       readonly params: { readonly cui: string }
       readonly loaderData?: unknown
-    }) => { readonly meta: ReadonlyArray<Record<string, unknown>> }
+    }) => { readonly meta?: ReadonlyArray<Record<string, unknown>> }
+    headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
   }
 }
 
@@ -240,13 +263,28 @@ describe('/companies/$cui loader', () => {
     expect(queryClient.prefetchQuery).not.toHaveBeenCalled()
   })
 
-  it('falls back to a CUI placeholder head when the client loader returned no profile', async () => {
+  it('adds no head without the server’s profile: a client navigation’s tab is named by the page, a 404 by its frame', async () => {
     const route = await importRoute()
 
-    // Not "Company not found" — the profile is merely still in flight, and the
-    // page corrects the title once its query lands.
-    expect(
-      route.head({ params: { cui: '2816464' }, loaderData: { cui: '2816464' } }),
-    ).toEqual({ meta: [{ title: 'CUI 2816464' }] })
+    expect(route.head({ params: { cui: '2816464' }, loaderData: { cui: '2816464' } })).toEqual({})
+    expect(route.head({ params: { cui: '1234567890123' }, loaderData: undefined })).toEqual({})
+  })
+
+  it('serves the shell as a 503 past the SSR deadline, never as a missing company', async () => {
+    vi.doMock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')>()
+      return { ...actual, createEntityPageSsrDeadline: () => ({ deadlineMs: 5, startedAt: Date.now(), now: Date.now }) }
+    })
+    fetchPrivateCompanyProfileMock.mockReturnValue(new Promise(() => undefined))
+    const route = await importRoute()
+    const queryClient = createQueryClient()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cui: '2816464' } }))
+
+    expect(data).toMatchObject({ cui: '2816464', ssrStatus: 'timed-out' })
+    expect(data.profile).toBeUndefined()
+    expect(notFoundMock).not.toHaveBeenCalled()
+    expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'Retry-After': '5' })
+    vi.doUnmock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
   })
 })

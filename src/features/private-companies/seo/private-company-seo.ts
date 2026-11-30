@@ -1,17 +1,23 @@
-import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import type { MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead, DESCRIPTION_MAX_LENGTH, formatCompactAmount, localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import type { PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
+import { legalFormName } from '../lib/company-legal-forms'
+import { isCompanyProfileStateVariant } from './company-profile-variants'
+import type { CompanySeoSnapshot } from './company-seo-snapshot'
+
+const SITE_NAME = 'Transparenta.eu'
+
+type Translator = { readonly _: (descriptor: MessageDescriptor) => string }
 
 /**
- * Shared because the title is built twice: by the route `head` on the SSR path,
- * and by the page in the browser once its query resolves (client-side
- * navigation no longer blocks on the loader, so `head` has no profile there).
- * Two copies of the format would drift.
+ * The page's title, for the head (server path) and the browser tab (`useClientDocumentTitle`), one format so the two
+ * cannot drift: "OMV Petrom SA — CUI 1590082 — Transparenta.eu" (owner's D4, the heading's casing; the CUI is what
+ * people search a company by). A closed company (PRIV-GC4D: a person's business) is not named in it.
  */
-export function buildPrivateCompanyDocumentTitle(
-  profile: Pick<PrivateCompanyProfile, 'cui' | 'legalName'>,
-): string {
-  return profile.cui
-    ? `${profile.legalName} (CUI ${profile.cui})`
-    : profile.legalName
+export function buildPrivateCompanyDocumentTitle({ cui, name, open }: Pick<CompanySeoSnapshot, 'cui' | 'name' | 'open'>, translator: Translator): string {
+  return `${open ? name : translator._(msg`Profil firmă`)} — CUI ${cui} — ${SITE_NAME}`
 }
 
 /**
@@ -24,16 +30,118 @@ export function buildPrivateCompanyNeutralTitle(cui: string): string {
   return `CUI ${cui}`
 }
 
-export function buildPrivateCompanyRouteHead(profile: PrivateCompanyProfile) {
-  const title = buildPrivateCompanyDocumentTitle(profile)
+function lowerFirst(text: string, locale: SeoLocale): string {
+  return text.charAt(0).toLocaleLowerCase(locale === 'en' ? 'en-GB' : 'ro-RO') + text.slice(1)
+}
 
-  return {
-    meta: [
-      { title },
-      {
-        name: 'description',
-        content: `Company profile for ${profile.legalName} — ONRC registry and ANAF public fiscal data on Transparenta.eu.`,
-      },
-    ],
+/**
+ * At most 160 characters, from what the page prints: the company, its form and place, and its last filed year's
+ * turnover and employees (a whole year, reported amounts). Too long: the place goes first, then the figures; a figure
+ * is never cut. No public-money figure until its label names what it sums (CSEO-011).
+ */
+function describeCompany(seo: CompanySeoSnapshot, translator: Translator, locale: SeoLocale): string {
+  const { name, place, latest } = seo
+  const form = lowerFirst(legalFormName(seo.legalForm, (descriptor) => translator._(descriptor)) ?? translator._(msg`Firmă`), locale)
+  const subject = (withPlace: boolean) => (withPlace && place ? translator._(msg`${name}, ${form} din ${place}.`) : translator._(msg`${name}, ${form}.`))
+
+  const year = latest?.year ?? 0
+  const turnover = latest?.turnover != null ? formatCompactAmount(latest.turnover, 'RON', locale) : null
+  const employees = latest?.employees != null ? new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO').format(latest.employees) : null
+  const figures = !latest
+    ? null
+    : turnover && employees
+      ? translator._(msg`Cifra de afaceri de ${turnover} și ${employees} salariați în ${year}.`)
+      : turnover
+        ? translator._(msg`Cifra de afaceri de ${turnover} în ${year}.`)
+        : employees
+          ? translator._(msg`${employees} salariați în ${year}.`)
+          : null
+
+  const candidates = [
+    figures ? `${subject(true)} ${figures}` : null,
+    figures ? `${subject(false)} ${figures}` : null,
+    subject(true),
+    subject(false),
+    translator._(msg`Profilul firmei ${name} în registrul ONRC și datele fiscale publice ANAF.`),
+  ].filter((text): text is string => text !== null)
+  return candidates.find((text) => text.length <= DESCRIPTION_MAX_LENGTH) ?? candidates[candidates.length - 1]
+}
+
+/**
+ * The company profile's head (contract C2–C5; companies-profile-plan §2, §4).
+ *
+ * - **Open** (`seo.open`): title, description, one canonical, language alternates, social tags and the markdown
+ *   alternate; JSON-LD `WebPage` + `Organization` from what the page prints (no street, no founding date: ONRC
+ *   records a date, not a founding). A view (`?plati=`, D1) is `noindex,follow` and names no other address.
+ * - **Closed** (PRIV-GC4D): it publishes less than the page shows: a title without the name, a generic description,
+ *   `noindex,follow`, and no social tags, JSON-LD or markdown, so no link preview or index carries the person's name.
+ */
+export function buildPrivateCompanyRouteHead({
+  seo,
+  locale,
+  siteUrl,
+  search,
+}: {
+  readonly seo: CompanySeoSnapshot
+  readonly locale: SeoLocale
+  readonly siteUrl: string
+  readonly search: PrivateCompanySearchState
+}) {
+  const translator = translatorFor(locale)
+  const path = `/companies/${seo.cui}`
+  const title = buildPrivateCompanyDocumentTitle(seo, translator)
+
+  if (!seo.open) {
+    const description = translator._(msg`Profilul firmei în registrul ONRC și datele fiscale publice ANAF.`)
+    return buildRouteHead({ siteUrl, path, locale, title, description, indexable: false, social: false })
   }
+
+  const description = describeCompany(seo, translator, locale)
+  const indexable = !isCompanyProfileStateVariant(search)
+  const canonical = localizedPageUrl({ siteUrl, path, locale })
+  const companyId = `${localizedPageUrl({ siteUrl, path, locale: 'ro' })}#company`
+  const jsonLd = indexable
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'WebPage',
+              '@id': canonical,
+              url: canonical,
+              name: title,
+              description,
+              inLanguage: locale,
+              isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: siteUrl },
+              about: { '@id': companyId },
+              // The sources the page names (official Romanian names, untranslated); no dateModified: the API serves no
+              // reliable date for the data.
+              isBasedOn: [
+                { '@type': 'Dataset', name: 'Registrul comerțului', publisher: { '@type': 'GovernmentOrganization', name: 'Oficiul Național al Registrului Comerțului' } },
+                { '@type': 'Dataset', name: 'Situațiile financiare anuale', publisher: { '@type': 'GovernmentOrganization', name: 'Ministerul Finanțelor' } },
+              ],
+              breadcrumb: {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: translator._(msg`Acasă`), item: localizedPageUrl({ siteUrl, path: '/', locale }) },
+                  { '@type': 'ListItem', position: 2, name: translator._(msg`Firme`), item: localizedPageUrl({ siteUrl, path: '/companies', locale }) },
+                  { '@type': 'ListItem', position: 3, name: seo.name, item: canonical },
+                ],
+              },
+            },
+            {
+              '@type': 'Organization',
+              '@id': companyId,
+              name: seo.name,
+              legalName: seo.legalName,
+              taxID: seo.cui,
+              identifier: { '@type': 'PropertyValue', propertyID: 'CUI', value: seo.cui },
+              ...(seo.county ? { address: { '@type': 'PostalAddress', addressRegion: seo.county, addressCountry: 'RO' } } : {}),
+            },
+          ],
+        },
+      ]
+    : []
+
+  return buildRouteHead({ siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true })
 }

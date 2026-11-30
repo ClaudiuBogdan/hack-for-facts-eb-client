@@ -1,10 +1,13 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
+import type { CompanySeoSnapshot } from '@/features/private-companies/seo/company-seo-snapshot'
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
+import { getSiteUrl } from '@/config/env'
+import { createDegradedHeaders, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { droppedSearchKeys } from '@/lib/route-contract'
-import { parsePrivateCompanySearch, privateCompanySearchSchema } from '@/schemas/private-company-profile-search'
+import { parsePrivateCompanySearch, privateCompanySearchSchema, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 
 export type PrivateCompanyRouteLoaderData = {
@@ -14,6 +17,12 @@ export type PrivateCompanyRouteLoaderData = {
   /** D6 (root, scope B): the publication the server read under, and when — its public money carries direct purchases. */
   readonly disclosure?: string | null
   readonly disclosureReadAt?: number
+  /** What the head says, read by the server's loader from the profile it rendered (absent on the client path). */
+  readonly seo?: CompanySeoSnapshot
+  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
+  readonly siteUrl?: string
+  /** `timed-out`: the server rendered the shell past the SSR deadline, as a 503. */
+  readonly ssrStatus?: 'timed-out'
 }
 
 export const Route = createFileRoute('/companies/$cui')({
@@ -72,24 +81,54 @@ export const Route = createFileRoute('/companies/$cui')({
     // Fetched directly, not through the query client — see the note on the
     // institution loader: seeding the server cache dehydrates the server's
     // `dataUpdatedAt`, which would make every CDN hit refetch on mount.
-    const { fetchPrivateCompanyProfile } = await import('@/features/private-companies/api/private-company-api')
+    const [{ fetchPrivateCompanyProfile }, { seededUnder }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
+      import('@/features/private-companies/api/private-company-api'),
+      import('@/features/procurement/api/procurement-da-release-status'),
+      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+    ])
     // Read under the publication read first, and stamped: the page drops a seed the open tab no longer accepts (D6).
-    const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
-    const { profile, disclosure, disclosureReadAt } = await seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui) }))
+    // Under the SSR deadline: past it the shell goes out as a 503 and the page reads the company itself; only the
+    // API's null is a missing company.
+    const outcome = await settleWithinDeadline(
+      seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui) })),
+      createEntityPageSsrDeadline(),
+    )
+    if (outcome.status === 'timed-out') {
+      await markResponseDegraded()
+      return { cui, ssrStatus: 'timed-out' } satisfies PrivateCompanyRouteLoaderData
+    }
+    const { profile, disclosure, disclosureReadAt } = outcome.value
     if (!profile) {
       throw notFound()
     }
-    return { profile, cui, disclosure, disclosureReadAt } satisfies PrivateCompanyRouteLoaderData
+    const [{ buildCompanySeoSnapshot }, siteUrl] = await Promise.all([
+      import('@/features/private-companies/seo/company-seo-snapshot'),
+      Promise.resolve()
+        .then(() => readRequestOrigin())
+        .catch(() => undefined),
+    ])
+    return {
+      profile,
+      cui,
+      disclosure,
+      disclosureReadAt,
+      seo: buildCompanySeoSnapshot(profile, cui),
+      ...(siteUrl ? { siteUrl } : {}),
+    } satisfies PrivateCompanyRouteLoaderData
   },
-  head: ({ params, loaderData }) => {
+  // A shell served past the SSR deadline is temporary: no-store and Retry-After (the layout's no-store stands otherwise).
+  headers: ({ loaderData }) => ((loaderData as PrivateCompanyRouteLoaderData | undefined)?.ssrStatus === 'timed-out' ? createDegradedHeaders() : {}),
+  // The server's render names the company (or, closed, does not: PRIV-GC4D). Without the server's profile — a client
+  // navigation, a 404, a shell past the deadline — the route adds no head: the page names the tab itself, and a
+  // not-found never repeats the address it was given.
+  head: ({ loaderData, match }) => {
     const data = loaderData as PrivateCompanyRouteLoaderData | undefined
-    if (!data?.profile) {
-      // Reached on a client-side navigation, where the profile has not been
-      // fetched yet — a CUI placeholder, not "not found". The page corrects it
-      // via `useClientDocumentTitle` once the query resolves. The SSR path
-      // always has the profile, so crawlers never see this.
-      return { meta: [{ title: `CUI ${data?.cui ?? params.cui}` }] }
-    }
-    return buildPrivateCompanyRouteHead(data.profile)
+    if (!data?.seo) return {}
+    return buildPrivateCompanyRouteHead({
+      seo: data.seo,
+      locale: match.context.locale,
+      siteUrl: data.siteUrl ?? getSiteUrl(),
+      search: match.search as PrivateCompanySearchState,
+    })
   },
 })
