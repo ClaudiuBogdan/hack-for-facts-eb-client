@@ -1,7 +1,8 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
 import { ChartConfigView } from "@/components/charts/components/views/ChartConfigView";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { ChartView } from "@/components/charts/components/views/ChartView";
+import { ChartViewSwitch } from "@/components/charts/redesign/chart-view-switch";
+import { DesignSwitch } from "@/components/charts/redesign/design-switch";
 import { SeriesConfigView } from "@/components/charts/components/views/SeriesConfigView";
 import { useChartStore } from "@/components/charts/hooks/useChartStore";
 import { useCallback } from "react";
@@ -61,7 +62,8 @@ function ChartDetailPage() {
         }}
       />
       {/* Head handled by Route.head */}
-      {view === "overview" && <ChartView />}
+      {view === "overview" && <ChartViewSwitch history={{ canUndo, canRedo, onUndo: handleUndo, onRedo: handleRedo }} />}
+      <DesignSwitch />
       <Dialog open={view === 'config' || view === 'series-config' || view === 'annotation-config'} onOpenChange={handleCloseDialog}>
         <DialogTitle className="sr-only"><Trans>Configure Chart</Trans></DialogTitle>
         <DialogContent hideCloseButton className="max-w-4xl h-full overflow-y-auto">

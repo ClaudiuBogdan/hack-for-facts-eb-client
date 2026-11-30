@@ -1,0 +1,138 @@
+import { useId, type ReactNode } from 'react'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import type { Chart, Series } from '@/schemas/charts'
+import { Button } from '@/components/ui/button'
+import { PopulationMethodologyNote } from '@/components/normalization/population-methodology-note'
+import { getSiteUrl } from '@/config/env'
+import { cn } from '@/lib/utils'
+import { chartSources } from '../chart-sources'
+import { ChartRenderer } from '../components/chart-renderer/components/ChartRenderer'
+import type { AnnotationPositionChange } from '../components/chart-renderer/components/interfaces'
+import { CHART_EXPORT_TARGET_ID } from './use-share-chart'
+import { useElementHeight } from './use-element-height'
+import type { ChartViewData } from './use-chart-view-data'
+
+interface ChartFigureProps {
+  readonly chart: Chart
+  readonly data: ChartViewData
+  readonly onAddSeries: () => void
+  readonly onAnnotationPositionChange: (change: AnnotationPositionChange) => void
+  /** The plot takes the height its column has left (a full-window layout); otherwise a share of the window. */
+  readonly fill?: boolean
+  readonly className?: string
+}
+
+/**
+ * The chart as a figure: its title and description, the plot, the population note and the source line.
+ * This element is what the image export captures, so everything a reader needs to trust the picture is inside it.
+ */
+export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChange, fill = false, className }: ChartFigureProps) {
+  const titleId = useId()
+  const [plotRef, plotHeight] = useElementHeight<HTMLDivElement>(400)
+  const { dataSeriesMap, isLoadingData, dataError } = data
+
+  const plot = (() => {
+    if (chart.series.length === 0) {
+      return (
+        <Message title={t`No Data Series`} detail={t`Add a series to visualize your data.`}>
+          <Button onClick={onAddSeries} className="no-export mt-1">
+            <Trans>Add Data Series</Trans>
+          </Button>
+        </Message>
+      )
+    }
+    if (isLoadingData) {
+      return (
+        <Message title={t`Loading chart data...`} role="status">
+          <Loader2 className="order-first size-5 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden="true" />
+        </Message>
+      )
+    }
+    if (dataError) {
+      return (
+        <Message title={t`Error Loading Chart Data`} detail={dataError.message} role="alert">
+          <AlertCircle className="order-first size-5 text-destructive" aria-hidden="true" />
+        </Message>
+      )
+    }
+    if (!dataSeriesMap || dataSeriesMap.size === 0) {
+      return <Message title={t`No Data Available`} detail={t`Check your series filters and try again.`} />
+    }
+    return (
+      <ChartRenderer
+        chart={chart}
+        dataMap={dataSeriesMap}
+        timeSeriesData={data.timeSeriesData}
+        aggregatedData={data.aggregatedData}
+        unitMap={data.unitMap}
+        height={plotHeight}
+        onAnnotationPositionChange={onAnnotationPositionChange}
+        ariaLabelledBy={titleId}
+      />
+    )
+  })()
+
+  return (
+    <figure id={CHART_EXPORT_TARGET_ID} className={cn('flex min-w-0 flex-col bg-background', fill && 'lg:flex-1', className)}>
+      <figcaption className="px-4 pt-5 md:px-6">
+        <h1 id={titleId} className="text-balance text-xl font-semibold tracking-tight md:text-2xl">
+          {chart.title || t`Untitled Chart`}
+        </h1>
+        {chart.description ? <p className="mt-1.5 max-w-[76ch] text-pretty text-sm text-muted-foreground">{chart.description}</p> : null}
+      </figcaption>
+      {/* The plot is laid out by this box and drawn inside it at the box's measured height. */}
+      <div ref={plotRef} className={cn('relative mt-4', fill ? 'h-[340px] lg:h-auto lg:min-h-[360px] lg:flex-1' : 'h-[clamp(320px,56vh,540px)]')}>
+        <div className="absolute inset-0 flex items-center justify-center px-1 md:px-3">{plot}</div>
+      </div>
+      {chart.series.some((series) => series.type === 'line-items-aggregated-yearly') ? (
+        <div className="px-4 md:px-6">
+          <PopulationMethodologyNote />
+        </div>
+      ) : null}
+      <SourceLine series={chart.series} />
+    </figure>
+  )
+}
+
+function Message({ title, detail, role, children }: { readonly title: string; readonly detail?: string; readonly role?: 'status' | 'alert'; readonly children?: ReactNode }) {
+  return (
+    <div role={role} className="flex max-w-sm flex-col items-center gap-2 px-4 text-center">
+      <p className="text-sm font-medium">{title}</p>
+      {detail ? <p className="text-sm text-muted-foreground">{detail}</p> : null}
+      {children}
+    </div>
+  )
+}
+
+/**
+ * Who made the picture and whose data it shows. The link is the page's address, which carries the whole chart,
+ * so an exported image leads back to the chart as it was drawn. Budget data cites the Ministry of Finance's
+ * budget site; company figures name their publishers, unlinked (no single file holds them).
+ */
+function SourceLine({ series }: { readonly series: Series[] }) {
+  const address = typeof window !== 'undefined' ? window.location.href : getSiteUrl()
+  const sources = chartSources(series)
+  const budget = (
+    <a href="https://mfinante.gov.ro/transparenta-bugetara" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+      <Trans>Source: </Trans>
+      <span className="font-medium text-foreground">Ministerul Finanțelor</span>
+    </a>
+  )
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 px-4 pb-4 pt-2 text-xs text-muted-foreground md:px-6">
+      {sources.companies ? (
+        <>
+          <span className="max-w-[76ch]">{t`Surse: registrul ONRC, declarațiile fiscale ANAF, situațiile financiare depuse la Ministerul Finanțelor (2008–2018) și la ANAF (2019 încoace)`}</span>
+          {sources.budget ? budget : null}
+        </>
+      ) : (
+        budget
+      )}
+      <a href={address} target="_blank" rel="noopener noreferrer" id="chart-footer-link" className="font-medium text-foreground">
+        Transparenta.eu
+      </a>
+    </p>
+  )
+}
