@@ -147,6 +147,12 @@ describe('buildCompanyWebMcpTools', () => {
     expect((result.years as readonly object[])[0]).not.toHaveProperty('netProfit')
   })
 
+  it('gives no directPurchases field when no year has a direct purchase: never a row of zeros (CSEO-034)', async () => {
+    const money = await run(buildCompanyWebMcpTools(context()), 'get_company_public_money')
+    expect(money.byYear).toEqual([expect.objectContaining({ year: 2024, contracts: 514_500 })])
+    expect(JSON.stringify(money.byYear)).not.toContain('directPurchases')
+  })
+
   it('keeps PNRR commitments with no published value: a count, a null total, never "none"', async () => {
     const shown = companyProfile({
       publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_commitment', totalRon: null, count: 2 }], byYear: [] },

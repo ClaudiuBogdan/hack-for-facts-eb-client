@@ -146,7 +146,8 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     if (!model) return { status: 'unavailable' }
     const { money } = model
     const procurement = context.procurement
-    const direct = directShown()
+    // No year with a direct purchase: no directPurchases field, never a row of zeros (CSEO-034).
+    const direct = directShown() && money.byYear.some((year) => year.direct !== 0)
     const payers =
       procurement.status === 'pending'
         ? { status: 'loading' }

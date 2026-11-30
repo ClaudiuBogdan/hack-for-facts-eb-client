@@ -6,12 +6,14 @@ import { createFileRoute } from '@tanstack/react-router'
  */
 async function respond(): Promise<Response> {
   const [{ z }, { privateCompanySearchSchema }] = await Promise.all([import('zod'), import('@/schemas/private-company-profile-search')])
-  const schema = z.toJSONSchema(privateCompanySearchSchema.schema(), { io: 'input', unrepresentable: 'any' })
+  const schema = z.toJSONSchema(privateCompanySearchSchema.schema(), { io: 'input', unrepresentable: 'any' }) as { readonly properties?: Readonly<Record<string, unknown>> }
   const body = {
     ...schema,
+    // The site's language key, read by every page (the root route), not by this route's own schema (CSEO-018).
+    properties: { ...schema.properties, lang: { type: 'string', enum: ['ro', 'en'], description: 'The page’s language; Romanian when absent.' } },
     title: 'Company profile parameters (/companies/{cui})',
     description:
-      'Query parameters accepted by https://transparenta.eu/companies/{cui}, generated from the route schema. All are optional; with none, the page shows the company. plati picks the public-money records listed: contracte (contract awards) or achizitii-directe (direct purchases). Any parameter other than lang makes the page a view-state variant (noindex). Ask for markdown with Accept: text/markdown or the .md address (/companies/{cui}.md); a company that is a person trading under their own name has no markdown and is not indexed.',
+      'Query parameters accepted by https://transparenta.eu/companies/{cui}, generated from the route schema. All are optional; with none, the page shows the company. plati picks the public-money records listed: contracte (contract awards) or achizitii-directe (direct purchases); any plati makes the page a view-state variant (noindex). lang picks the language and keeps the page indexed. Ask for markdown with Accept: text/markdown or the .md address (/companies/{cui}.md); a company that is not an eligible legal person (a person trading under their own name among them) has no markdown and is not indexed.',
   }
   return new Response(JSON.stringify(body, null, 2), {
     headers: {

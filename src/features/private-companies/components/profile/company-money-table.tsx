@@ -12,6 +12,9 @@ import { flowLabel } from '../../lib/company-profile-text'
  */
 export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileModel['money'] }) {
   const cell = (value: number) => (value ? moneyCell(value) : '—')
+  // A kind no year has is no column: a column of dashes would say "none", which a withheld supplier's answer is not
+  // (D6: the API drops its direct purchases from the profile's public money; CSEO-034).
+  const direct = money.byYear.some((year) => year.direct !== 0)
   return (
     <details className="mt-4 rounded-lg border border-border/60 px-4 py-3 text-sm">
       <summary className="cursor-pointer select-none font-medium text-foreground">{t`Vezi datele graficului`}</summary>
@@ -23,9 +26,11 @@ export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileMod
             <TableHead scope="col" className="text-right">
               {flowLabel('procurement_contract')}
             </TableHead>
-            <TableHead scope="col" className="text-right">
-              {flowLabel('direct_acquisition')}
-            </TableHead>
+            {direct ? (
+              <TableHead scope="col" className="text-right">
+                {flowLabel('direct_acquisition')}
+              </TableHead>
+            ) : null}
             <TableHead scope="col" className="text-right">{t`PNRR și buget`}</TableHead>
           </TableRow>
         </TableHeader>
@@ -36,7 +41,7 @@ export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileMod
                 {year.year === money.openYear ? t`${year.year} (parțial)` : String(year.year)}
               </TableHead>
               <TableCell className="text-right tabular-nums">{cell(year.contracts)}</TableCell>
-              <TableCell className="text-right tabular-nums">{cell(year.direct)}</TableCell>
+              {direct ? <TableCell className="text-right tabular-nums">{cell(year.direct)}</TableCell> : null}
               <TableCell className="text-right tabular-nums">{cell(year.other)}</TableCell>
             </TableRow>
           ))}

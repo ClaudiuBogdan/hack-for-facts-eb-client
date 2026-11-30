@@ -5,7 +5,7 @@ import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
 import { legalFormName } from '../lib/company-legal-forms'
-import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { buildCompanyProfileModel, caenEdition } from '../lib/company-profile-model'
 import { flowLabel, statusText } from '../lib/company-profile-text'
 import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
 
@@ -125,9 +125,11 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   // The API's public money already drops a D6-withheld code's direct money (server `withSupplierDisclosure`); a code
   // the payer read answers as withheld (PROC-DG0B) gets no direct-purchase line here either, never "none".
   const payers = input.extras?.payers
-  const directShown = !(payers?.status === 'ok' && payers.directWithheld)
   const { money } = model
-  const receipts = money.flows.filter((flow) => flow.receipt && (directShown || flow.flowType !== 'direct_acquisition'))
+  const directWithheld = payers?.status === 'ok' && payers.directWithheld
+  // No year with a direct purchase: no column of dashes either, which would read as "none" (CSEO-034).
+  const directShown = !directWithheld && money.byYear.some((year) => year.direct !== 0)
+  const receipts = money.flows.filter((flow) => flow.receipt && (!directWithheld || flow.flowType !== 'direct_acquisition'))
   const years = money.byYear.filter((year) => directShown || year.contracts !== 0 || year.other !== 0)
   if (receipts.length > 0 || money.commitments.count > 0) {
     lines.push(`## ${t._(msg`Bani publici`)}`, '')
@@ -169,7 +171,9 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   if (model.activities.groups.length > 0) {
     lines.push(`## ${t._(msg`Activități înregistrate (CAEN)`)}`, '')
     for (const group of model.activities.groups) {
-      lines.push(`### ${mdText(group.label)}`, '', ...group.activities.map((row) => `- ${mdText(row.code)}${row.label ? ` ${mdText(row.label)}` : ''}`), '')
+      // Each group's CAEN edition, as the page names it: the same digits mean different activities in Rev.2 and Rev.3.
+      const edition = group.revision ? ` (CAEN ${caenEdition(group.revision)})` : ''
+      lines.push(`### ${mdText(group.label)}${edition}`, '', ...group.activities.map((row) => `- ${mdText(row.code)}${row.label ? ` ${mdText(row.label)}` : ''}`), '')
     }
   }
 

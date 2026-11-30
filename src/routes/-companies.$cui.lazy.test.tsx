@@ -110,6 +110,13 @@ describe('/companies/$cui page', () => {
     expect(screen.getByText('No company 2816464')).toBeInTheDocument()
   })
 
+  it('titles a not-found tab as not found, never with the CUI asked (CSEO-032)', async () => {
+    const { options } = await routePage()
+    render(<options.notFoundComponent />)
+    const titles = vi.mocked(useClientDocumentTitle).mock.calls.map(([title]) => String(title))
+    expect(titles[titles.length - 1]).toBe('Firmă negăsită')
+  })
+
   it('not-found title carries no long code: a personal code in the address is never repeated', async () => {
     routeParams.current = { cui: '1234567890123' }
     const { options } = await routePage()

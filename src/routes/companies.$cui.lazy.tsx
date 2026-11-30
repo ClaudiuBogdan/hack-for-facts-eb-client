@@ -22,9 +22,9 @@ export const Route = createLazyFileRoute('/companies/$cui')({
 function PrivateCompanyRouteNotFound() {
   const { cui } = useParams({ strict: false }) as { readonly cui?: string }
   const companyCui = cui ? normalizeCompanyCui(cui) : null
-  // The tab names no company here, whatever an earlier page of this route wrote. A path that is not a CUI (a personal
-  // code among them) is never repeated in the title.
-  useClientDocumentTitle(companyCui ? buildPrivateCompanyNeutralTitle(companyCui) : t`Firmă negăsită`)
+  // The tab says not found, naming no company and repeating no code, whatever an earlier page of this route wrote
+  // (CSEO-032; a path that is not a CUI may be a personal code).
+  useClientDocumentTitle(t`Firmă negăsită`)
   // Named only when it is a CUI: the path of a mistyped link is not one.
   return <CompanyProfileNotFound cui={companyCui} />
 }

@@ -149,6 +149,12 @@ describe('renderCompanyMarkdown', () => {
     expect(markdown).not.toMatch(/activitat\p{L}* principal/iu)
   })
 
+  it('has no direct-purchase column when no year has a direct purchase (D6: the API drops a withheld code’s; CSEO-034)', () => {
+    const money = section(render({ payers: { status: 'ok', read: READ, directWithheld: false } }, loaderData(companyProfile({ publicMoney: { ...PROFILE.publicMoney!, byFlowType: PROFILE.publicMoney!.byFlowType.filter((flow) => flow.flowType !== 'direct_acquisition'), byYear: PROFILE.publicMoney!.byYear.filter((row) => row.flowType !== 'direct_acquisition') } }))), 'Bani publici')
+    expect(money).toContain('514.500 lei')
+    expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
+  })
+
   it('names PNRR commitments with no published value, never dropping them', () => {
     const profile = companyProfile({
       publicMoney: {
@@ -162,6 +168,13 @@ describe('renderCompanyMarkdown', () => {
       },
     })
     expect(section(render(undefined, loaderData(profile)), 'Bani publici')).toContain('Angajamente PNRR, de valoare nepublicată: obligații asumate')
+  })
+
+  it('names each activity group’s CAEN edition: the same code means different things in Rev.2 and Rev.3 (CSEO-015)', () => {
+    const activities = section(markdown, 'Activități înregistrate')
+    expect(activities).toMatch(/^### .+ \(CAEN Rev\.2\)$/mu)
+    const headings = activities.split('\n').filter((line) => line.startsWith('### '))
+    expect(headings.length).toBeGreaterThan(0)
   })
 
   it('carries the full activity list', () => {

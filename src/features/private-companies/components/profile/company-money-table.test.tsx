@@ -35,6 +35,14 @@ describe('CompanyMoneyTable', () => {
     expect(rowHeaders).toEqual(['2024', '2025', '2026 (parțial)'])
   })
 
+  it('has no direct-purchase column when no year has a direct purchase: a column of dashes would say "none" (D6, CSEO-034)', () => {
+    const none = { ...money, byYear: money.byYear.map((year) => ({ ...year, direct: 0 })) } as unknown as CompanyProfileModel['money']
+    render(<CompanyMoneyTable money={none} />)
+    const table = within(screen.getByRole('table'))
+    expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toHaveLength(3)
+    expect(table.queryByRole('columnheader', { name: 'Achiziții directe' })).toBeNull()
+  })
+
   it('shows a year with no payment of a kind as a dash, not a zero', () => {
     render(<CompanyMoneyTable money={money} />)
     const row2025 = within(screen.getByRole('rowheader', { name: '2025' }).closest('tr') as HTMLElement)

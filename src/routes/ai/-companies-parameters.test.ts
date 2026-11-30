@@ -12,11 +12,15 @@ describe('/ai/companies-parameters.json', () => {
     const body = (await response.json()) as { properties: Record<string, { enum?: readonly string[] }>; title: string; description: string }
 
     expect(response.headers.get('content-type')).toBe('application/schema+json; charset=utf-8')
-    expect(Object.keys(body.properties).sort()).toEqual(Object.keys(privateCompanySearchSchema.schema().shape).sort())
+    // The route's own keys, plus the site's language key (CSEO-018), which every page reads.
+    expect(Object.keys(body.properties).sort()).toEqual([...Object.keys(privateCompanySearchSchema.schema().shape), 'lang'].sort())
     expect(body.properties.plati?.enum).toEqual(['contracte', 'achizitii-directe'])
+    expect(body.properties.lang?.enum).toEqual(['ro', 'en'])
     expect(body.properties).not.toHaveProperty('masura')
     expect(body.title).toBe('Company profile parameters (/companies/{cui})')
-    expect(body.description).toMatch(/noindex/u)
+    // Only plati makes a view-state variant: lang and other keys keep the page indexed.
+    expect(body.description).toMatch(/plati[^.]*noindex/u)
+    expect(body.description).not.toMatch(/Any parameter other than lang/u)
   })
 
   it('answers HEAD with the headers and no body', async () => {
