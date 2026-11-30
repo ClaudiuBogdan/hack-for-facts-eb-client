@@ -152,7 +152,9 @@ export function caPartyLabel(shown: CaPartyShown, role: 'winner' | 'buyer' = 'wi
     case 'withheld':
       return role === 'buyer' ? t`Cumpărător nepublicat` : t`Câștigător nepublicat`
     case 'unidentified':
-      return t`Câștigător fără cod fiscal valid`
+      // Owner, 30 November 2026 (via procurement-prod): most such winners are foreign firms whose own tax numbers fail
+      // the Romanian check, so „no valid fiscal code" was wrong for them; „no valid Romanian CUI" is right for both.
+      return t`Câștigător fără CUI românesc valid`
   }
 }
 

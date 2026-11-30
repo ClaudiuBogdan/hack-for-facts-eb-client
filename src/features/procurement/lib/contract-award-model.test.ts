@@ -54,7 +54,7 @@ describe('contract-award parties', () => {
     // A code or a name under a withheld kind, or one the client does not know, is never shown.
     expect(caPartyLabel(caWinnerShown({ displayKind: 'withheld', fiscalCode: '1850101123456', name: 'Ion Popescu' }))).toBe('Câștigător nepublicat')
     expect(caPartyLabel(caWinnerShown({ displayKind: 'natural_person', fiscalCode: '1850101123456', name: 'Ion Popescu' }))).toBe('Câștigător nepublicat')
-    expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null }))).toBe('Câștigător fără cod fiscal valid')
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null }))).toBe('Câștigător fără CUI românesc valid')
   })
 
   it('links a buyer only as an authority, and says a person or an unknown buyer by what the API gives', () => {
