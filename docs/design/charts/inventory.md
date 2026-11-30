@@ -1,6 +1,6 @@
 # Charts pages: inventory before the redesign
 
-Written 2026-11-30 08:52 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
+Written 2026-11-30 09:52 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
 
 This is the checklist for the redesign of `/charts`, `/charts/new` and `/charts/$chartId`. The task keeps every
 feature, URL, URL parameter, data call and behaviour, and changes layout, hierarchy, spacing, typography, controls
@@ -269,7 +269,8 @@ Sent only with consent. A rebuilt card, menu or editor must keep sending the sam
 | `ChartUpdated` | any edit (with series and annotation counts); bulk edit (`bulk_filter_replace`, with field, from, to, occurrences) |
 | `ChartDeleted`, `ChartDuplicated` | from the list or the chart page |
 | `ChartFavoritedToggled`, `ChartCategoryToggled` | on a card |
-| `ChartSeriesAdded`, `…Deleted`, `…Duplicated`, `…Reordered` (up / down), `…EnabledAll`, `…DisabledAll` | series actions |
+| `ChartSeriesAdded`, `…Deleted`, `…Reordered` (move up / down; not on drag), `…EnabledAll`, `…DisabledAll` | series actions |
+| `ChartSeriesDuplicated` | never: the event exists, but every „duplicate” on the pages goes through the clipboard hook, which does not send it |
 | `ChartAnnotationAdded`, `…Updated`, `…Deleted`, `…Duplicated` | annotation actions |
 | `ChartUndoPerformed`, `ChartRedoPerformed` | the shortcuts |
 | `ChartsBackupExported`, `ChartsBackupImported` | backup and restore, with their counts |
@@ -318,8 +319,57 @@ Sent only with consent. A rebuilt card, menu or editor must keep sending the sam
   no horizontal scroll at 360 px on any captured state.
 - F15. Three components are in the folder but no page uses them: `chart-config/SeriesItem`, `DeleteSeriesDialog`
   and `chart-list/ChartSection`.
+- F16. **Fixed (c2ff7810c).** Moving a series up or down while „Informații filtre” was open crashed the whole
+  page to the error screen. The router returns some of the chart's objects without a prototype after such a
+  change, and the filter pills turned every filter value into text. Found by the control-by-control pass on the
+  prototypes and reproduced on today's page; fixed in the two filter displays, with a unit test.
+- F17. A bar that sticks to the top of the page loses its place while one of its menus is open: an open menu
+  locks the page's scroll, the bar goes back to where it sits in the page, and the menu opens off screen. The
+  charts pages therefore use no sticky bars with menus.
+- F18. In an exported image the legend's last letter drops to a second line („Venitur / i”): the export skips
+  the page's fonts, so the words are measured in one face and drawn in another. The same on today's page.
 
-## 15. Sample charts used for the captures
+## 15. Round 1: the chart view in two layouts (`view=overview`)
+
+On the real address, behind a development-only switch at the top of the page („Azi / A / B”), kept per browser
+and never in a chart's link; `#design=a` or `#design=b` on a chart's address picks one on load. A production
+build renders today's page and does not include the new view. Code: `src/components/charts/redesign/`.
+
+- **A**: the chart beside a rail of its controls (series, display, annotations), filling the window; under the
+  chart, „Informații filtre”. On a phone: chart first, then the three sections.
+- **B**: the chart as a document: a bar above it (type, display, share, configure, more), then the series as a
+  table that can list each series' filters in its row, then the annotations.
+
+What both cover, each checked in the browser at 1440 px and 360 px (touch) by a scripted pass, 51 to 53 checks
+per layout and width, no script errors, no horizontal scroll: R5, R6, V1, V3–V13, D1 (line, bar), K1–K4, and the
+loading, failed-read, no-series and no-enabled-series states. A failed INS read was forced: „Retry INS data”
+appears and reads again, as on today's page. Not forced in the browser: the „some periods are unavailable” line
+(V2) and „Retry company data”; both are today's components, placed above the figure.
+
+Not in this round: the editors (`view=config`, `series-config`, `annotation-config` still open today's modals),
+the list, `/charts/new`, and the drawing inside the plot (axes, legend, tooltip, annotation marks), which is code
+other pages share.
+
+Presentation changes made on purpose, for the owner to accept or refuse:
+
+1. The title appears once, as the figure's heading, left-aligned, with the description under it (today: twice,
+   and the description under the plot, centred). An exported image therefore starts with title and description.
+2. The source and „Transparenta.eu” sit together at the left of the figure's last line (today: at its two ends).
+3. Share is one button with three entries (today: a panel with three buttons).
+4. All display switches are visible; „Show more” is gone. The two annotation switches sit in the annotations
+   section. Three are reworded to say what they do: „Valori la trecerea cu mouse-ul” (Indiciu), „Mută-le cu
+   mouse-ul pe grafic” (Editează adnotări), „Diferența dintre două perioade” (Afișează diferența).
+5. Chart types are listed in two named groups: a value per period (line, bars, area) and one total per series
+   (bars, disc, treemap, sankey).
+6. A series row no longer shows a fragment of its id. Layout B names the series' kind in words. „N afișate”
+   replaces the „N Active Series” badge; the „Relative Mode” badge is gone (the switch shows it).
+7. Layout B folds „Informații filtre” into the series table („Arată filtrele”, same remembered choice).
+8. The way home reads „Acasă / Grafice / Grafic” (today: „Charts › Chart”, untranslated).
+9. Every icon button has a spoken name, and the paste listeners are mounted once per page.
+
+Proposals switched off until approved: undo and redo buttons in the bar (F6).
+
+## 16. Sample charts used for the captures
 
 Four charts on the dev API, all about one named institution or one named INS table, with the app's default
 exclusions: Cluj-Napoca's income, expenses and balance (line, with a calculation, an annotation and the
