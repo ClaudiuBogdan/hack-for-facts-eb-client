@@ -15,10 +15,13 @@ const answerWith = (cutoff: AnalyticsCutoff | null) => ({ cutoff, period: null }
 function openMenu(search: Record<string, string>, cutoff: AnalyticsCutoff | null) {
   const onChange = vi.fn<(query: Query) => void>()
   const onFilters = vi.fn()
-  render(<PeriodMenu query={queryOf(search)} answer={answerWith(cutoff)} onChange={onChange} onFilters={onFilters} triggerClassName="" label="Perioada" />)
+  const menu = (next: Record<string, string>, nextCutoff: AnalyticsCutoff | null) => (
+    <PeriodMenu query={queryOf(next)} answer={answerWith(nextCutoff)} onChange={onChange} onFilters={onFilters} triggerClassName="" label="Perioada" />
+  )
+  const { rerender } = render(menu(search, cutoff))
   fireEvent.click(screen.getByRole('button', { name: 'Perioada' }))
   const asked = () => periodParam(onChange.mock.lastCall?.[0].period ?? { kind: 'recent' })
-  return { onChange, onFilters, asked }
+  return { onChange, onFilters, asked, update: (next: Record<string, string>, nextCutoff: AnalyticsCutoff | null) => rerender(menu(next, nextCutoff)) }
 }
 
 describe('the analytics period menu', () => {
@@ -61,6 +64,21 @@ describe('the analytics period menu', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'An' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ultimele 12 luni' }))
     expect(asked()).toBeUndefined()
+  })
+
+  it('opens the months on the data’s last year once its last month is read, and on a period changed under it', () => {
+    const { update } = openMenu({ tip: 'directe' }, null)
+    fireEvent.click(screen.getByRole('radio', { name: 'Lună' }))
+    update({ tip: 'directe' }, cutoffAt('2026-10'))
+    expect(screen.getByText('2026')).toBeInTheDocument()
+    // Back, while the menu is open: it opens on the period now asked, the trigger kept.
+    const trigger = screen.getByRole('button', { name: 'Perioada' })
+    update({ tip: 'directe', perioada: '2016' }, cutoffAt('2026-10'))
+    expect(screen.getByRole('button', { name: 'Perioada' })).toBe(trigger)
+    expect(screen.getByRole('radio', { name: 'An' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: '2016' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Trimestru' }))
+    expect(screen.getByText('2016')).toBeInTheDocument()
   })
 
   it('marks the period asked, and opens on its step', () => {

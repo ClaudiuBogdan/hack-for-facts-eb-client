@@ -20,12 +20,13 @@ export function monthPeriod(month: string, fromJanuary: boolean): Period {
 }
 
 /**
- * Where the menu opens for the period asked: its step, its year, and whether a month counts from 1 January. A quarter's
+ * Where the menu opens for the period asked: its step, its year (none for the last twelve months: the data's last year,
+ * once read), and whether a month counts from 1 January. A quarter's
  * three months open on the quarter (January to March too, which is also March from 1 January); a run of months that is
  * neither opens on its last month's year, with nothing marked.
  */
-export function stepOf(period: Period, lastYear: number): { readonly step: PeriodStep; readonly year: number; readonly fromJanuary: boolean } {
-  if (period.kind === 'recent') return { step: 'an', year: lastYear, fromJanuary: true }
+export function stepOf(period: Period): { readonly step: PeriodStep; readonly year: number | null; readonly fromJanuary: boolean } {
+  if (period.kind === 'recent') return { step: 'an', year: null, fromJanuary: true }
   if (period.kind === 'year') return { step: 'an', year: period.year, fromJanuary: true }
   const year = Number(period.to.slice(0, 4))
   const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4)
@@ -45,4 +46,10 @@ export function menuYears(lastYear: number, asked: Period): readonly number[] {
   const years = Array.from({ length: Math.max(lastYear - MENU_FIRST_YEAR + 1, 1) }, (_, index) => lastYear - index)
   if (asked.kind === 'year' && !years.includes(asked.year)) return [...years, asked.year].sort((a, b) => b - a)
   return years
+}
+
+/** The first year the menu steps back to: 2019, or an earlier year the period asked names. */
+export function firstMenuYear(asked: Period): number {
+  const year = asked.kind === 'year' ? asked.year : asked.kind === 'months' ? Number(asked.from.slice(0, 4)) : MENU_FIRST_YEAR
+  return Math.min(MENU_FIRST_YEAR, year)
 }

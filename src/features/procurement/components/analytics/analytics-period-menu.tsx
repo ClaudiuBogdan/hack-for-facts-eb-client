@@ -4,10 +4,10 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import { POPULATIONS, type Period, type Query } from '../../lib/analytics-model'
+import { periodParam, POPULATIONS, type Period, type Query } from '../../lib/analytics-model'
 import { monthText } from '../../lib/home-format'
 import type { Answer } from '../../hooks/use-procurement-analytics'
-import { MENU_FIRST_YEAR, menuYears, monthPeriod, pad, quarterMonths, samePeriod, stepOf, type PeriodStep } from '../../lib/analytics-period-steps'
+import { firstMenuYear, MENU_FIRST_YEAR, menuYears, monthPeriod, pad, quarterMonths, samePeriod, stepOf, type PeriodStep } from '../../lib/analytics-period-steps'
 import { monthsText, partialYearText } from '../../lib/analytics-text'
 
 /**
@@ -18,7 +18,7 @@ import { monthsText, partialYearText } from '../../lib/analytics-text'
  * from–to. Months and years past the data are dimmed, and until the data's last month is read only the last twelve
  * months can be chosen. The data's own year, when partial, says so („2026, până în octombrie"). Any other run of
  * months is the filter panel's (De la, Până la); the menu hands the focus to it and gets it back on its close.
- * The caller keys the menu by the period asked, so a period changed under it (Back) opens it afresh.
+ * A period or population changed under it (Back, a question) resets where it opens, the trigger kept mounted.
  */
 
 const PICK = 'border px-1 py-1.5 text-sm tabular-nums hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40'
@@ -43,17 +43,24 @@ export function PeriodMenu({
   const cutoff = answer.cutoff ? answer.cutoff[POPULATIONS[query.tip].cutoff] : null
   // The data's last year, once read; the asked year's until then (no dated cell is offered before).
   const lastYear = cutoff ? Number(cutoff.slice(0, 4)) : query.period.kind === 'year' ? query.period.year : MENU_FIRST_YEAR
-  const firstYear = Math.min(MENU_FIRST_YEAR, query.period.kind === 'months' ? Number(query.period.from.slice(0, 4)) : MENU_FIRST_YEAR)
+  const firstYear = firstMenuYear(query.period)
   const trigger = useRef<HTMLButtonElement>(null)
   const toFilters = useRef(false)
   const [open, setOpen] = useState(false)
-  const [where, setWhere] = useState(() => stepOf(query.period, lastYear))
+  const [where, setWhere] = useState(() => stepOf(query.period))
+  // The period or the population changed under the menu (Back, a question): it opens on the new one.
+  const asked = `${query.tip}:${periodParam(query.period) ?? ''}`
+  const [seen, setSeen] = useState(asked)
+  if (seen !== asked) {
+    setSeen(asked)
+    setWhere(stepOf(query.period))
+  }
   const { step, fromJanuary } = where
-  // Within the data's years, whatever was stepped to before the data's month was read.
-  const year = Math.max(firstYear, Math.min(where.year, lastYear))
+  // The last twelve months open on the data's last year, once read; any year stays within the menu's.
+  const year = Math.max(firstYear, Math.min(where.year ?? lastYear, lastYear))
   const set = (patch: Partial<typeof where>) => setWhere((current) => ({ ...current, ...patch }))
   const toggle = (next: boolean) => {
-    if (next) setWhere(stepOf(query.period, lastYear))
+    if (next) setWhere(stepOf(query.period))
     setOpen(next)
   }
   const choose = (period: Period) => {
@@ -144,9 +151,11 @@ export function PeriodMenu({
               {[1, 2, 3, 4].map((quarter) => {
                 const months = quarterMonths(year, quarter)
                 const period: Period = { kind: 'months', ...months }
+                const name = t({ message: `T${quarter}`, comment: 'A quarter in the period menu: its number' })
                 return (
-                  <button key={quarter} type="button" disabled={months.to > cutoff} aria-label={monthsText(months)} aria-pressed={isAsked(period)} onClick={() => choose(period)} className={pickClass(period)}>
-                    {t({ message: `T${quarter}`, comment: 'A quarter in the period menu: its number' })}
+                  // Its visible name first (what a voice command says), then its months.
+                  <button key={quarter} type="button" disabled={months.to > cutoff} aria-label={`${name}, ${monthsText(months)}`} aria-pressed={isAsked(period)} onClick={() => choose(period)} className={pickClass(period)}>
+                    {name}
                   </button>
                 )
               })}

@@ -7557,7 +7557,7 @@ msgstr "Alte instituții publice centrale"
 msgid "Alte lucrări de construcții"
 msgstr "Alte lucrări de construcții"
 
-#: src/features/procurement/components/analytics/analytics-period-menu.tsx:195
+#: src/features/procurement/components/analytics/analytics-period-menu.tsx:204
 msgid "Alte luni, în Filtre"
 msgstr "Alte luni, în Filtre"
 

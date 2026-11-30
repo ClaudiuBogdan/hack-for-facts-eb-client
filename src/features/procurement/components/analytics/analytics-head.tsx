@@ -14,7 +14,7 @@ import { lastDayOf } from '@/features/procurement/lib/profile-period'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { cn } from '@/lib/utils'
-import { AXIS_ORDER, cpvPath, periodParam, POPULATION_ORDER, POPULATIONS, withCategory, withoutFilter, withPopulation, withTitle, type AxisId, type PopulationId, type Query } from '../../lib/analytics-model'
+import { AXIS_ORDER, cpvPath, POPULATION_ORDER, POPULATIONS, withCategory, withoutFilter, withPopulation, withTitle, type AxisId, type PopulationId, type Query } from '../../lib/analytics-model'
 import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analytics'
 import { AddFilter, QuestionsMenu } from './analytics-controls'
 import { PeriodMenu } from './analytics-period-menu'
@@ -185,8 +185,6 @@ export function AnalyticsHead({
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           {/* Mounted while the period is read and if its read fails: a period can be chosen either way. */}
           <PeriodMenu
-            // Opened afresh when the period asked or the population changes under it (Back, a question).
-            key={`${query.tip}:${periodParam(query.period) ?? ''}`}
             query={query}
             answer={answer}
             onChange={onChange}

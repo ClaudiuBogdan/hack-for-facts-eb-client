@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { SlidersHorizontal } from 'lucide-react'
 import { afterFocusMoves, keepEscapeForOpenList } from '@/components/filters/filter-sheet/filter-sheet-focus'
@@ -522,10 +522,23 @@ export function FilterSheet({
   const phone = width > 0 && width < 640
   const records = answer.figures.data?.now?.records ?? null
   const count = filterCount(query)
+  // What had the focus when the sheet opened: it gets it back on the close. The sheet opens from a button outside a
+  // Radix trigger („Filtre", the period menu's „Alte luni, în Filtre"), so Radix has none to restore it to.
+  const opener = useRef<HTMLElement | null>(null)
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={phone ? 'bottom' : 'right'}
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          const back = opener.current
+          opener.current = null
+          if (!back?.isConnected) return
+          event.preventDefault()
+          back.focus()
+        }}
         onOverlayClick={() => onOpenChange(false)}
         onEscapeKeyDown={keepEscapeForOpenList}
         closeClassName={SHEET_CLOSE}
