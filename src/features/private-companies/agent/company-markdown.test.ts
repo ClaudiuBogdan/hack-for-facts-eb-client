@@ -177,6 +177,14 @@ describe('renderCompanyMarkdown', () => {
     expect(headings.length).toBeGreaterThan(0)
   })
 
+  it('names the edition once where the group’s own label already does (a Rev.1 division by its number; CSEO-036)', () => {
+    const profile = companyProfile({ caenActivities: [{ code: '1105', rev: 'rev1', label: 'Fabricarea berii', source: 'onrc', classState: 'class' }] })
+    const activities = section(render(undefined, loaderData(profile)), 'Activități înregistrate')
+    const heading = activities.split('\n').find((line) => line.startsWith('### ')) ?? ''
+    expect(heading).toContain('CAEN Rev.1')
+    expect(heading.match(/CAEN Rev\.1/gu)).toHaveLength(1)
+  })
+
   it('carries the full activity list', () => {
     for (const activity of PROFILE.caenActivities) expect(markdown).toContain(activity.code)
   })

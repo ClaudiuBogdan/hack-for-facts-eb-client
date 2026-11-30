@@ -172,7 +172,9 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
     lines.push(`## ${t._(msg`Activități înregistrate (CAEN)`)}`, '')
     for (const group of model.activities.groups) {
       // Each group's CAEN edition, as the page names it: the same digits mean different activities in Rev.2 and Rev.3.
-      const edition = group.revision ? ` (CAEN ${caenEdition(group.revision)})` : ''
+      // A division known only by its number already names its edition in the label (`groupLabel`): said once (CSEO-036).
+      const named = group.revision ? `CAEN ${caenEdition(group.revision)}` : null
+      const edition = named && !group.label.includes(named) ? ` (${named})` : ''
       lines.push(`### ${mdText(group.label)}${edition}`, '', ...group.activities.map((row) => `- ${mdText(row.code)}${row.label ? ` ${mdText(row.label)}` : ''}`), '')
     }
   }
