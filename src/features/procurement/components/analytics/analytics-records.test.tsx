@@ -67,6 +67,21 @@ describe('AnswerRecords', () => {
     expect(last()).toMatchObject({ sort: 'value_desc', page: 1, cutoff: CUTOFF })
   })
 
+  it('links a contract award to its page, and says a record whose details are not published yet without a title or parties', () => {
+    const award = { ...row('elicitatie_api_pub:ca:1:2', 'A SRL', 1000), href: '/procurement/contract-awards/elicitatie_api_pub:ca:1:2' }
+    const pending = { ...row('elicitatie_api_pub:ca:3:4', 'B SRL', 20), href: null, title: null, authority: { cui: null, name: null }, supplier: { cui: null, name: null }, detailsPending: true as const }
+    records.data = { total: 2, abstained: false, rows: [award, pending] }
+    render(<Records query={queryOf({ tip: 'contracte' })} />)
+    expect(screen.getByRole('link', { name: 'Lucrări de drumuri' })).toHaveAttribute('href', '/procurement/contract-awards/elicitatie_api_pub:ca:1:2')
+    const body = screen.getAllByRole('rowgroup')[1]!
+    const second = within(body).getAllByRole('row')[1]!
+    expect(within(second).getByText('Detaliile nu sunt încă publicate')).toBeTruthy()
+    expect(within(second).queryByRole('link')).toBeNull()
+    expect(second.textContent).not.toContain('→')
+    // It still counts: its value is said.
+    expect(second.textContent).toMatch(/20/u)
+  })
+
   it('pages forward and back, and starts over at page 1 on a new order', () => {
     render(<Records query={queryOf({ tip: 'directe' })} />)
     fireEvent.click(screen.getByRole('button', { name: /Pagina următoare/u }))

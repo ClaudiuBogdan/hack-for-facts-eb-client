@@ -410,19 +410,26 @@ export function AnswerRecords({
             <TableRow key={row.id}>
               <TableCell className="hidden align-top font-mono text-xs tabular-nums text-muted-foreground sm:table-cell">{first + index}</TableCell>
               <TableCell className="max-w-[12.5rem] sm:max-w-xl">
-                {row.href ? (
+                {row.detailsPending ? (
+                  // Counted by the figures, its published record not yet in this release: no title, buyer or winner to say.
+                  <span className="block truncate italic text-muted-foreground">{t`Detaliile nu sunt încă publicate`}</span>
+                ) : row.href ? (
                   <a href={row.href} className="block truncate font-medium text-foreground hover:underline" title={row.title ?? undefined}>
                     {row.title ?? t`Fără titlu în SEAP`}
                   </a>
                 ) : (
-                  // PROC-001: a contract's page is hidden for now; its row stays, unlinked.
+                  // PROC-001: a framework's page is hidden for now; its row stays, unlinked.
                   <span className="block truncate font-medium text-foreground" title={row.title ?? undefined}>
                     {row.title ?? t`Fără titlu în SEAP`}
                   </span>
                 )}
                 <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                  {row.authority.name ?? '—'} → {row.supplier.withheld ? t`Persoană fizică` : (row.supplier.name ?? '—')}
-                  <span className="sm:hidden">{row.date ? ` · ${dayText(row.date)} ${row.date.slice(0, 4)}` : ''}</span>
+                  {row.detailsPending ? null : (
+                    <>
+                      {row.authority.name ?? '—'} → {row.supplier.withheld ? t`Persoană fizică` : (row.supplier.name ?? '—')}
+                    </>
+                  )}
+                  <span className="sm:hidden">{row.date ? `${row.detailsPending ? '' : ' · '}${dayText(row.date)} ${row.date.slice(0, 4)}` : ''}</span>
                 </span>
               </TableCell>
               <TableCell className="hidden whitespace-nowrap text-right align-top tabular-nums text-muted-foreground sm:table-cell">{row.date ? `${dayText(row.date)} ${row.date.slice(0, 4)}` : '—'}</TableCell>

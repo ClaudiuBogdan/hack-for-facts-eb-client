@@ -118,11 +118,43 @@ describe('planRecords', () => {
       ['4', 'Servicii de pază', 'C SRL', null],
       ['5', null, 'D SRL', null],
     ])
-    expect(page.rows[0]!.href).toBe('/procurement/contracts/1')
+    // No `detailsAvailable` (an older API): a contract award is not linked, and not said to be pending.
+    expect(page.rows[0]!.href).toBeNull()
+    expect(page.rows[0]!.detailsPending).toBeUndefined()
     const [document, variables] = graphql.query.mock.calls[0]!
+    expect(document).toContain('valueRon detailsAvailable }')
     expect(document).toContain('procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize)')
     // Every argument a variable, so two pages or two orders are two reads to the test store too (TEST-001).
     expect(variables).toEqual({ s: scopeOf(query, { from: '2025-01', to: '2025-12' }), build: '13', sort: 'date_desc', page: 2, pageSize: 25 })
+  })
+
+  it('links a contract award to its page when the API has its details, and says when it does not yet', async () => {
+    graphql.query.mockResolvedValue({
+      l: {
+        total: '2',
+        meta: { answerability: 'served', disclosureKey: 'off' },
+        items: [
+          { id: 'elicitatie_api_pub:ca:100655743:108089363', date: '2025-03-02', title: 'Lucrări de drumuri', displayTitle: null, authority: party('4270740', 'Primăria Sibiu'), supplier: { cui: null, name: null, displayName: null }, valueRon: '1000.50', detailsAvailable: true },
+          { id: 'elicitatie_api_pub:ca:100555540:106463924', date: '2025-04-01', title: null, displayTitle: null, authority: { cui: null, name: null, displayName: null }, supplier: { cui: null, name: null, displayName: null }, valueRon: '20', detailsAvailable: false },
+        ],
+      },
+    })
+    const page = await planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)
+    expect(page.rows.map((row) => [row.href, row.detailsPending ?? false, row.value])).toEqual([
+      // As the router writes the award page's address: the id's colons as they are.
+      ['/procurement/contract-awards/elicitatie_api_pub:ca:100655743:108089363', false, 1000.5],
+      [null, true, 20],
+    ])
+  })
+
+  it('links no framework to an award page', async () => {
+    graphql.query.mockResolvedValue({
+      l: { total: '1', meta: { answerability: 'served', disclosureKey: 'off' }, items: [{ id: '9', date: null, title: 'Acord-cadru', displayTitle: null, authority: party('1', 'A'), supplier: party('2', 'B'), valueRon: null, detailsAvailable: true }] },
+    })
+    const page = await planRecords(queryOf({ tip: 'acorduri', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)
+    // As before: its legacy page while shown (this file shows them; PROC-001 hides them on the site).
+    expect(page.rows[0]!.href).toBe('/procurement/contracts/9')
+    expect(page.rows[0]!.detailsPending).toBeUndefined()
   })
 
   it('says when the figures abstain instead of listing nothing', async () => {
