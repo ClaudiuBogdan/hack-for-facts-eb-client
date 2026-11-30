@@ -1,9 +1,15 @@
 # ENT-001: The entity page compares the current quarter with a whole one
 
-**Status:** open (filed 2026-11-29 09:33 UTC). **Priority:** P2: a figure on a public page is wrong in size and sign, but only for the quarter
+**Status:** open, deferred until after go-live by the owner (filed 2026-11-29 09:33 UTC; decision logged 2026-11-29 20:27 UTC). **Priority:** P2: a figure on a public page is wrong in size and sign, but only for the quarter
 in progress. **Related:** QA SEO-036 (client-seo-ssr's tracker), `src/components/entities/partial-year.ts`,
 `EntityFinancialSummary`, `EntityFinancialTrends`, the entity page's `toTrendValues`. Filed by client-entity-analytics at root's
 request (refactor-architecture, 29 November 2026).
+
+## Decision
+
+The owner's answer, relayed to this session by root (refactor-architecture), from a question client-dev-polish put to the owner:
+**"Leave for after go-live".** The quarter view keeps its current comparison badge for the launch. The fix below is
+taken up after go-live. Logged 2026-11-29 20:27 UTC.
 
 ## What happens
 

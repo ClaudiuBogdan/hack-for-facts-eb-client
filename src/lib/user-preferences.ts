@@ -19,10 +19,20 @@ function parseStoredValue(value: string | null): unknown | null {
   }
 }
 
+/**
+ * One cookie's value in the browser, decoded; null on the server or when it is absent. A value that is not valid
+ * percent-encoding (`%E0`) is returned as written, so a bad cookie reads as no preference instead of breaking every
+ * page (ERR-003). Every browser cookie read goes through here.
+ */
 export function readCookieValue(name: string): string | null {
   if (typeof document === 'undefined') return null;
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
 }
 
 function normalizeCurrency(value: unknown): Currency | null {

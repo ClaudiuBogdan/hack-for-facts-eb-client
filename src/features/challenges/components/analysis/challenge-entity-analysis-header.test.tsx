@@ -170,6 +170,11 @@ describe('ChallengeEntityAnalysisHeader', () => {
     setScrollPosition(340)
 
     const compactHeader = await screen.findByTestId('challenge-entity-compact-header')
+    // The bar is in the page one animation frame before it is shown; until then it is aria-hidden, so its button has
+    // no accessible name yet. Wait for it to be shown, as the sibling tests do (a CI race on dev ffc1d3785).
+    await waitFor(() => {
+      expect(compactHeader).toHaveAttribute('aria-hidden', 'false')
+    })
     const nameButton = within(compactHeader).getByRole('button', { name: 'Directia Generala de Asistenta Sociala si Protectia Copilului Sector 1' })
     expect(nameButton).toHaveClass('truncate')
     expect(nameButton).toHaveAttribute('title', 'Directia Generala de Asistenta Sociala si Protectia Copilului Sector 1')

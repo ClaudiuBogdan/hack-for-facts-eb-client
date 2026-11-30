@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { normalizeLocale, readBrowserLocaleCookie } from './i18n'
 import {
   readClientCurrencyPreference,
+  readCookieValue,
   readClientInflationAdjustedPreference,
   USER_CURRENCY_STORAGE_KEY,
   USER_INFLATION_ADJUSTED_STORAGE_KEY,
@@ -52,5 +54,31 @@ describe('user preference readers', () => {
     })
 
     expect(readClientInflationAdjustedPreference()).toBe(true)
+  })
+})
+
+describe('browser cookie readers (ERR-003)', () => {
+  afterEach(() => {
+    for (const name of ['probe', 'user-locale']) document.cookie = `${name}=; max-age=0; path=/`
+  })
+
+  it('decodes a percent-encoded value', () => {
+    document.cookie = 'probe=a%2Cb'
+    expect(readCookieValue('probe')).toBe('a,b')
+  })
+
+  it('reads a value that is not valid percent-encoding as written instead of throwing', () => {
+    document.cookie = 'probe=%E0'
+    expect(readCookieValue('probe')).toBe('%E0')
+  })
+
+  it('reads null when the cookie is absent', () => {
+    expect(readCookieValue('probe')).toBeNull()
+  })
+
+  it('reads a malformed locale cookie as no locale', () => {
+    document.cookie = 'user-locale=%E0'
+    expect(readBrowserLocaleCookie()).toBe('%E0')
+    expect(normalizeLocale(readBrowserLocaleCookie())).toBeNull()
   })
 })
