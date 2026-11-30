@@ -15,14 +15,10 @@ import { AnnotationSection } from './annotation-section'
 import { ChartFigure } from './chart-figure'
 import { ChartToolbar, type ChartHistoryControls } from './chart-toolbar'
 import { ChartTypeSelect, DisplaySwitches } from './display-settings'
-import { SectionHead } from './row-parts'
-import { SERIES_FILTERS_OPEN_KEY, SeriesFilters } from './series-filters'
 import { SeriesSection } from './series-section'
 import { useChartViewData, type ChartViewData } from './use-chart-view-data'
 
 interface ChartViewRedesignProps {
-  /** A: the chart beside a rail of its controls, filling the window. B: the chart as a document, controls in a bar and tables. */
-  readonly design: 'a' | 'b'
   /** The page's one undo history: the buttons act on the same steps as Ctrl+Z and Ctrl+Shift+Z. */
   readonly history: ChartHistoryControls
 }
@@ -30,13 +26,17 @@ interface ChartViewRedesignProps {
 /** The address's keys that are the site's, not this page's (`lang`): all the way home carries. */
 const siteKeys = (previous: Record<string, unknown>): Record<string, unknown> => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
 
+/** Whether each series' filters are listed in its row: the browser key the earlier page kept it under. */
+const SERIES_FILTERS_OPEN_KEY = 'chart-filters-summary-open'
+
 /**
- * The chart page under review, in two layouts over the same parts. Both keep everything today's page does: the
- * same store actions, the same address, the same clipboard and keyboard behaviour, the same export target.
+ * The chart page: the chart as a document, a bar of what it shows and what can be done with it, then its series and
+ * annotations as tables. The store's actions, the address, the clipboard and keyboard, and the export target are the
+ * ones the chart pages have always used.
  */
-export function ChartViewRedesign({ design, history }: ChartViewRedesignProps) {
+export function ChartViewRedesign({ history }: ChartViewRedesignProps) {
   const store = useChartStore()
-  const { chart, addSeries, updateAnnotation, goToSeriesConfig } = store
+  const { chart, addSeries, updateAnnotation } = store
   const data = useChartViewData(chart)
   // Each of these listens for a paste on the whole page, so each is mounted once, here.
   const { duplicateSeries, copySeries, copyChart } = useCopyPasteChart(data.dataSeriesMap)
@@ -45,51 +45,8 @@ export function ChartViewRedesign({ design, history }: ChartViewRedesignProps) {
 
   const moveAnnotation = (change: AnnotationPositionChange) => updateAnnotation(change.annotationId, (previous) => ({ ...previous, ...change.position }))
 
-  const toolbar = <ChartToolbar store={store} onCopyChart={() => void copyChart()} history={history} />
-  const figure = <ChartFigure chart={chart} data={data} onAddSeries={addSeries} onAnnotationPositionChange={moveAnnotation} fill={design === 'a'} />
-  const series = (layout: 'rail' | 'table') => (
-    <SeriesSection
-      store={store}
-      layout={layout}
-      showFilters={filtersOpen}
-      onToggleFilters={() => setFiltersOpen(!filtersOpen)}
-      onDuplicate={duplicateSeries}
-      onCopy={(seriesId) => void copySeries(seriesId)}
-    />
-  )
-  const annotations = (layout: 'rail' | 'table') => <AnnotationSection store={store} layout={layout} onCopy={(annotationId) => void copyAnnotation(annotationId)} />
-
-  if (design === 'a') {
-    return (
-      // The chart and its rail fill the window from `lg`; below it the page reads top to bottom, chart first.
-      <div className="flex flex-col [font-feature-settings:'ss03'] lg:h-dvh" data-charts-design="a">
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5 sm:pr-20 md:pl-6">
-          <WayHome />
-          <div className="ml-auto">{toolbar}</div>
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <div className="order-2 border-t lg:order-1 lg:w-[21.5rem] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-t-0">
-            <div className="border-b px-4 pb-3 pt-2">{series('rail')}</div>
-            <section className="border-b px-4 pb-3 pt-2" aria-label={t`Afișare`}>
-              <SectionHead title={t`Afișare`} />
-              <ChartTypeSelect store={store} className="mb-1.5 mt-0.5" />
-              <DisplaySwitches store={store} group="plot" />
-            </section>
-            <div className="px-4 pb-6 pt-2 lg:pb-20">{annotations('rail')}</div>
-          </div>
-          {/* The right gutter from `sm` is where the site's floating buttons sit. */}
-          <div className="order-1 flex min-w-0 flex-1 flex-col sm:pr-[4.5rem] lg:order-2 lg:overflow-y-auto">
-            <Notices data={data} className="px-4 pt-4 md:px-6" />
-            {figure}
-            <SeriesFilters chart={chart} open={filtersOpen} onOpenChange={setFiltersOpen} onEditSeries={goToSeriesConfig} />
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-20 pt-5 [font-feature-settings:'ss03'] md:px-6" data-charts-design="b">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-20 pt-5 [font-feature-settings:'ss03'] md:px-6" data-charts-page="chart">
       <WayHome />
       {/* Not sticky: an open menu locks the page's scroll, which un-sticks a bar and takes its menu off screen with it. */}
       <div className="-mx-4 mt-3 flex flex-wrap items-center gap-2 border-y px-4 py-2 md:-mx-6 md:px-6">
@@ -105,12 +62,26 @@ export function ChartViewRedesign({ design, history }: ChartViewRedesignProps) {
             <DisplaySwitches store={store} group="plot" />
           </PopoverContent>
         </Popover>
-        <div className="ml-auto">{toolbar}</div>
+        <div className="ml-auto">
+          <ChartToolbar store={store} onCopyChart={() => void copyChart()} history={history} />
+        </div>
       </div>
       <Notices data={data} className="pt-4" />
-      <div className="-mx-4 md:-mx-6">{figure}</div>
-      <div className="mt-2 border-t pt-2">{series('table')}</div>
-      <div className="mt-6 border-t pt-2">{annotations('table')}</div>
+      <div className="-mx-4 md:-mx-6">
+        <ChartFigure chart={chart} data={data} onAddSeries={addSeries} onAnnotationPositionChange={moveAnnotation} />
+      </div>
+      <div className="mt-2 border-t pt-2">
+        <SeriesSection
+          store={store}
+          showFilters={filtersOpen}
+          onToggleFilters={() => setFiltersOpen(!filtersOpen)}
+          onDuplicate={duplicateSeries}
+          onCopy={(seriesId) => void copySeries(seriesId)}
+        />
+      </div>
+      <div className="mt-6 border-t pt-2">
+        <AnnotationSection store={store} onCopy={(annotationId) => void copyAnnotation(annotationId)} />
+      </div>
     </div>
   )
 }

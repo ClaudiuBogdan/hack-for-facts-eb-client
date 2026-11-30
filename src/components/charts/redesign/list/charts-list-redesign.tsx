@@ -22,7 +22,6 @@ export type ActiveTab = 'all' | 'favorites' | `category:${string}`
 const ChartItems = lazy(() => import('./chart-list-items'))
 
 interface ChartsListRedesignProps {
-  readonly design: 'a' | 'b'
   readonly totalCount: number
   readonly favoritesCount: number
   readonly search: string
@@ -43,25 +42,26 @@ interface ChartsListRedesignProps {
 }
 
 /**
- * The chart list under review, in two layouts over the same parts: A a gallery of pictures, B a table. Everything
- * today's list does stays: search with #categories, sort, tabs and their menus, backup, restore and paste, the star,
- * edit, categories and delete of each chart, the empty states.
+ * The chart list: a quiet head, search and sort, the category tabs, then the charts as a table. It keeps everything
+ * the list has always done: search with #categories, sort, tabs and their menus, backup, restore and paste, the star,
+ * configure, categories and delete of each chart, and the empty states.
  */
 export function ChartsListRedesign(props: ChartsListRedesignProps) {
-  const { design, totalCount, favoritesCount, activeTab, onActiveTabChange, categories, matching } = props
+  const { totalCount, favoritesCount, activeTab, onActiveTabChange, categories, matching } = props
   const category = activeTab.startsWith('category:') ? categories.find((item) => `category:${item.id}` === activeTab) : undefined
   const shown =
     activeTab === 'favorites' ? matching.filter((chart) => chart.favorite) : category ? matching.filter((chart) => (chart.categories ?? []).includes(category.id)) : matching
 
   return (
     // The right gutter between `sm` and `xl` is where the site's floating buttons sit.
-    <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 [font-feature-settings:'ss03'] sm:pr-20 md:pl-6 xl:pr-6" data-charts-design={design}>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-6 [font-feature-settings:'ss03'] sm:pr-20 md:pl-6 xl:pr-6" data-charts-page="list">
       <Head {...props} />
+      {/* Search and sort stay, as they always have, even before the first chart. */}
+      <Toolbar {...props} />
       {totalCount === 0 ? (
         <NoCharts />
       ) : (
         <>
-          <Toolbar {...props} />
           <Tabs value={activeTab} onValueChange={(value) => onActiveTabChange(value as ActiveTab)} className="mt-4">
             {/* Today's category tabs and their dialogs, drawn as a quiet underlined row. */}
             <div className="hide-scrollbar max-w-full overflow-x-auto border-b">
@@ -95,9 +95,8 @@ export function ChartsListRedesign(props: ChartsListRedesignProps) {
             {shown.length === 0 ? (
               <EmptyTab activeTab={activeTab} categoryName={category?.name} />
             ) : (
-              <Suspense fallback={<ItemsLoading design={design} />}>
+              <Suspense fallback={<ItemsLoading />}>
                 <ChartItems
-                  layout={design}
                   charts={shown}
                   categories={categories}
                   onDelete={props.onDelete}
@@ -115,12 +114,10 @@ export function ChartsListRedesign(props: ChartsListRedesignProps) {
 }
 
 function Head({ totalCount, favoritesCount, onReload }: ChartsListRedesignProps) {
-  const counts =
-    totalCount === 0
-      ? t`Graficele tale, salvate în acest browser.`
-      : favoritesCount > 0
-        ? `${plural(totalCount, { one: '# grafic salvat', few: '# grafice salvate', other: '# de grafice salvate' })} ${t`în acest browser`}, ${plural(favoritesCount, { one: '# favorit', few: '# favorite', other: '# de favorite' })}`
-        : `${plural(totalCount, { one: '# grafic salvat', few: '# grafice salvate', other: '# de grafice salvate' })} ${t`în acest browser`}`
+  // Each count is one message, whole, so a language can phrase it its own way.
+  const saved = plural(totalCount, { one: '# grafic salvat în acest browser', few: '# grafice salvate în acest browser', other: '# de grafice salvate în acest browser' })
+  const favorites = plural(favoritesCount, { one: '# favorit', few: '# favorite', other: '# de favorite' })
+  const counts = totalCount === 0 ? t`Graficele tale, salvate în acest browser.` : favoritesCount > 0 ? `${saved}, ${favorites}` : saved
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b pb-4">
       <div className="min-w-0">
@@ -229,17 +226,11 @@ function EmptyTab({ activeTab, categoryName }: { readonly activeTab: ActiveTab; 
   )
 }
 
-function ItemsLoading({ design }: { readonly design: 'a' | 'b' }) {
-  return design === 'a' ? (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
-      {[0, 1, 2].map((index) => (
-        <Skeleton key={index} className="aspect-[16/10] w-full rounded-lg" />
-      ))}
-    </div>
-  ) : (
+function ItemsLoading() {
+  return (
     <div className="space-y-3" aria-hidden="true">
       {[0, 1, 2].map((index) => (
-        <Skeleton key={index} className="h-16 w-full rounded-md" />
+        <Skeleton key={index} className="h-20 w-full rounded-md" />
       ))}
     </div>
   )

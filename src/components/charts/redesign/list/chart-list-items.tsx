@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ExternalLink, Pencil, Star, Tags } from 'lucide-react'
+import { BarChart3, ExternalLink, Pencil, Star, Tags, Waypoints } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
@@ -22,8 +22,6 @@ import { DeleteMenuItem, RowMenu } from '../row-parts'
 import { chartTypeLabel, relativeTime, seriesCountLabel } from './list-format'
 
 export interface ChartItemsProps {
-  /** A: a gallery of pictures. B: a table, one row per chart. */
-  readonly layout: 'a' | 'b'
   readonly charts: readonly StoredChart[]
   readonly categories: readonly ChartCategory[]
   readonly onDelete: (chartId: string) => void
@@ -32,19 +30,10 @@ export interface ChartItemsProps {
   readonly onOpenCategory: (categoryId: string) => void
 }
 
-type ItemProps = Omit<ChartItemsProps, 'layout' | 'charts'> & { readonly chart: StoredChart }
+type ItemProps = Omit<ChartItemsProps, 'charts'> & { readonly chart: StoredChart }
 
-/** The saved charts as a gallery (A) or a table (B). Loaded only when the browser has charts. */
-export default function ChartItems({ layout, charts, ...rest }: ChartItemsProps) {
-  if (layout === 'a') {
-    return (
-      <ul className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-        {charts.map((chart) => (
-          <GalleryItem key={chart.id} chart={chart} {...rest} />
-        ))}
-      </ul>
-    )
-  }
+/** The saved charts as a table, one row per chart. Loaded only when the browser has charts. */
+export default function ChartItems({ charts, ...rest }: ChartItemsProps) {
   return (
     <div>
       <div className="hidden grid-cols-[10rem_minmax(0,1fr)_11rem_9.5rem_5rem] gap-x-5 border-b pb-2 text-xs text-muted-foreground md:grid">
@@ -65,14 +54,25 @@ export default function ChartItems({ layout, charts, ...rest }: ChartItemsProps)
 
 const openSearch = (chart: StoredChart, view: 'overview' | 'config') => ({ view, chart })
 
-/** The chart's lines, bars or shapes, without title, axes or legend: the title is under the picture. */
+/**
+ * The chart's lines, bars or shapes, without title, axes, legend or any text: the row beside it names the chart.
+ * Where a picture this small cannot show the chart (no series yet, or a sankey's flows), a quiet icon stands in.
+ */
 function Thumbnail({ chart, height }: { readonly chart: StoredChart; readonly height: number }) {
+  if (chart.series.filter((series) => series.enabled).length === 0 || chart.config.chartType === 'sankey-aggr') {
+    const Icon = chart.config.chartType === 'sankey-aggr' ? Waypoints : BarChart3
+    return (
+      <span className="flex h-full items-center justify-center text-muted-foreground/50">
+        <Icon className="size-6" aria-hidden="true" />
+      </span>
+    )
+  }
   return (
     <ChartStyleContext.Provider value="thumbnail">
       <ChartPreview
         chart={chart}
         height={height}
-        className="h-full [&_.recharts-legend-wrapper]:hidden [&_h2]:hidden [&_svg_text]:hidden"
+        className="h-full [&_.recharts-legend-wrapper]:hidden [&_h2]:hidden [&_p]:hidden [&_svg_text]:hidden"
         customizeChart={(draft) => {
           draft.config.showLegend = false
           draft.config.showTooltip = false
@@ -219,48 +219,7 @@ function ItemMenu({
   )
 }
 
-/** A: the picture first, then the title and what it is; the star and the menu beside the title. */
-function GalleryItem(props: ItemProps) {
-  const { chart } = props
-  const { title, kind, when } = useMeta(chart)
-  return (
-    <li className="flex min-w-0 flex-col">
-      <OpenLink
-        chart={chart}
-        source="card_preview"
-        label={title}
-        className="block aspect-[16/10] overflow-hidden rounded-lg border bg-background p-2 transition-colors hover:border-foreground/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <Thumbnail chart={chart} height={220} />
-      </OpenLink>
-      <div className="mt-3 flex items-start gap-1">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-medium leading-snug">
-            <OpenLink
-              chart={chart}
-              source="card_title"
-              className="line-clamp-2 rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {title}
-            </OpenLink>
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {kind}
-            <span aria-hidden="true">, </span>
-            {when}
-          </p>
-          <div className="mt-1">
-            <CategoryChips {...props} />
-          </div>
-        </div>
-        <FavoriteButton {...props} title={title} />
-        <ItemMenu {...props} title={title} />
-      </div>
-    </li>
-  )
-}
-
-/** B: one row per chart, a small picture, then the title, what it is and when it changed. */
+/** One row per chart: a small picture, then the title, what it is and when it changed. */
 function TableRow(props: ItemProps) {
   const { chart } = props
   const { title, kind, when } = useMeta(chart)

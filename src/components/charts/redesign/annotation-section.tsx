@@ -12,19 +12,18 @@ type ChartStore = ReturnType<typeof useChartStore>
 
 interface AnnotationSectionProps {
   readonly store: ChartStore
-  readonly layout: 'rail' | 'table'
   /** The clipboard hook's, mounted once by the page. */
   readonly onCopy: (annotationId: string) => void
   readonly className?: string
 }
 
-export function AnnotationSection({ store, layout, onCopy, className }: AnnotationSectionProps) {
+export function AnnotationSection({ store, onCopy, className }: AnnotationSectionProps) {
   const { chart, addAnnotation } = store
   return (
     <section className={className} aria-label={t`Annotations`}>
       <SectionHead title={t`Annotations`} count={chart.annotations.length}>
-        {/* Table: the two switches that apply to every annotation sit with the section's name, not under its last row. */}
-        {layout === 'table' ? <DisplaySwitches store={store} group="annotations" inline className="mr-2" /> : null}
+        {/* The two switches that apply to every annotation sit with the section's name, not under its last row. */}
+        <DisplaySwitches store={store} group="annotations" inline className="mr-2" />
         <AddButton label={t`Add Annotation`} onClick={addAnnotation} />
       </SectionHead>
       {chart.annotations.length === 0 ? (
@@ -32,28 +31,17 @@ export function AnnotationSection({ store, layout, onCopy, className }: Annotati
           <Trans>No annotations yet.</Trans>
         </p>
       ) : (
-        <ul className={cn(layout === 'table' ? 'border-t' : '-mx-1.5 mt-0.5')}>
+        <ul className="border-t">
           {chart.annotations.map((annotation) => (
-            <AnnotationRow key={annotation.id} annotation={annotation} layout={layout} store={store} onCopy={() => onCopy(annotation.id)} />
+            <AnnotationRow key={annotation.id} annotation={annotation} store={store} onCopy={() => onCopy(annotation.id)} />
           ))}
         </ul>
       )}
-      {layout === 'rail' ? <DisplaySwitches store={store} group="annotations" className="mt-1" /> : null}
     </section>
   )
 }
 
-function AnnotationRow({
-  annotation,
-  layout,
-  store,
-  onCopy,
-}: {
-  readonly annotation: TAnnotation
-  readonly layout: 'rail' | 'table'
-  readonly store: ChartStore
-  readonly onCopy: () => void
-}) {
+function AnnotationRow({ annotation, store, onCopy }: { readonly annotation: TAnnotation; readonly store: ChartStore; readonly onCopy: () => void }) {
   const { updateAnnotation, deleteAnnotation, duplicateAnnotation, goToAnnotationConfig } = store
   const name = annotation.title || annotation.subtitle || t`Adnotare fără titlu`
   const detail = annotation.title ? annotation.subtitle : ''
@@ -62,9 +50,7 @@ function AnnotationRow({
   const toggleLocked = () => updateAnnotation(annotation.id, (previous) => ({ ...previous, locked: !previous.locked }))
 
   return (
-    <li
-      className={cn('flex items-center gap-2', layout === 'rail' ? 'rounded-md py-0.5 pl-2.5 pr-0.5 hover:bg-muted/70' : 'min-h-10 border-b py-1 pl-[2.25rem] hover:bg-muted/40')}
-    >
+    <li className="flex min-h-10 items-center gap-2 border-b py-1 pl-[2.25rem] hover:bg-muted/40">
       <ColourSwatch value={annotation.color} label={t`Culoarea adnotării ${name}`} onCommit={(color) => updateAnnotation(annotation.id, { ...annotation, color })} />
       <button
         type="button"

@@ -23,8 +23,6 @@ interface ChartFigureProps {
   readonly data: ChartViewData
   readonly onAddSeries: () => void
   readonly onAnnotationPositionChange: (change: AnnotationPositionChange) => void
-  /** The plot takes the height its column has left (a full-window layout); otherwise a share of the window. */
-  readonly fill?: boolean
   readonly className?: string
 }
 
@@ -32,7 +30,7 @@ interface ChartFigureProps {
  * The chart as a figure: its title and description, the plot, the population note and the source line.
  * This element is what the image export captures, so everything a reader needs to trust the picture is inside it.
  */
-export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChange, fill = false, className }: ChartFigureProps) {
+export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChange, className }: ChartFigureProps) {
   const titleId = useId()
   const [plotRef, plotHeight] = useElementHeight<HTMLDivElement>(400)
   const { dataSeriesMap, isLoadingData, dataError } = data
@@ -82,7 +80,7 @@ export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChan
   })()
 
   return (
-    <figure id={CHART_EXPORT_TARGET_ID} className={cn('flex min-w-0 flex-col bg-background', fill && 'lg:flex-1', className)}>
+    <figure id={CHART_EXPORT_TARGET_ID} className={cn('flex min-w-0 flex-col bg-background', className)}>
       <figcaption className="px-4 pt-5 md:px-6">
         <h1 id={titleId} className="text-balance text-xl font-semibold tracking-tight md:text-2xl">
           {chart.title || t`Untitled Chart`}
@@ -90,7 +88,7 @@ export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChan
         {chart.description ? <p className="mt-1.5 max-w-[76ch] text-pretty text-sm text-muted-foreground">{chart.description}</p> : null}
       </figcaption>
       {/* The plot is laid out by this box and drawn inside it at the box's measured height. */}
-      <div ref={plotRef} className={cn('relative mt-4', fill ? 'h-[340px] lg:h-auto lg:min-h-[360px] lg:flex-1' : 'h-[clamp(320px,56vh,540px)]')}>
+      <div ref={plotRef} className="relative mt-4 h-[clamp(320px,56vh,540px)]">
         <div className="absolute inset-0 flex items-center justify-center px-1 md:px-3">{plot}</div>
       </div>
       <SourceLine series={chart.series} populationNote={chart.series.some((series) => series.type === 'line-items-aggregated-yearly')} />

@@ -20,8 +20,6 @@ type ChartStore = ReturnType<typeof useChartStore>
 
 interface SeriesSectionProps {
   readonly store: ChartStore
-  /** A narrow rail of one-line rows, or a full-width table with what each series shows. */
-  readonly layout: 'rail' | 'table'
   /** Table only: each enabled series' filters are listed in its row. */
   readonly showFilters?: boolean
   readonly onToggleFilters?: () => void
@@ -31,7 +29,7 @@ interface SeriesSectionProps {
   readonly className?: string
 }
 
-export function SeriesSection({ store, layout, showFilters = false, onToggleFilters, onDuplicate, onCopy, className }: SeriesSectionProps) {
+export function SeriesSection({ store, showFilters = false, onToggleFilters, onDuplicate, onCopy, className }: SeriesSectionProps) {
   const { chart, addSeries, deleteSeries, setSeries } = store
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
@@ -65,7 +63,7 @@ export function SeriesSection({ store, layout, showFilters = false, onToggleFilt
     <section className={className} aria-label={t`Serii`}>
       <SectionHead title={t`Serii`} count={chart.series.length}>
         {enabled < chart.series.length ? <span className="mr-1 text-xs text-muted-foreground">{t`${enabled} afișate`}</span> : null}
-        {layout === 'table' && onToggleFilters && chart.series.length > 0 ? (
+        {onToggleFilters && chart.series.length > 0 ? (
           <Button
             type="button"
             variant="ghost"
@@ -88,13 +86,12 @@ export function SeriesSection({ store, layout, showFilters = false, onToggleFilt
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={chart.series.map((series) => series.id)} strategy={verticalListSortingStrategy}>
-            <ul className={cn(layout === 'table' ? 'border-t' : '-mx-1.5 mt-0.5')}>
+            <ul className="border-t">
               {chart.series.map((series, index) => (
                 <SeriesRow
                   key={series.id}
                   chart={chart}
                   series={series}
-                  layout={layout}
                   showFilters={showFilters}
                   store={store}
                   isFirst={index === 0}
@@ -117,7 +114,6 @@ export function SeriesSection({ store, layout, showFilters = false, onToggleFilt
 interface SeriesRowProps {
   readonly chart: Chart
   readonly series: Series
-  readonly layout: 'rail' | 'table'
   readonly showFilters: boolean
   readonly store: ChartStore
   readonly isFirst: boolean
@@ -129,7 +125,7 @@ interface SeriesRowProps {
   readonly onCopy: () => void
 }
 
-function SeriesRow({ chart, series, layout, showFilters, store, isFirst, isLast, isSelected, onSelect, onDeselect, onDuplicate, onCopy }: SeriesRowProps) {
+function SeriesRow({ chart, series, showFilters, store, isFirst, isLast, isSelected, onSelect, onDeselect, onDuplicate, onCopy }: SeriesRowProps) {
   const { updateSeries, deleteSeries, moveSeriesUp, moveSeriesDown, goToSeriesConfig } = store
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: series.id })
   const name = series.label
@@ -212,26 +208,7 @@ function SeriesRow({ chart, series, layout, showFilters, store, isFirst, isLast,
   // A click anywhere on the row puts it in focus, without adding it to the tab order: its controls are the stops.
   const rowProps = { ref: setNodeRef, style, tabIndex: -1, onFocus: onSelect, onBlur: onDeselect, 'data-series-id': series.id }
 
-  if (layout === 'rail') {
-    return (
-      <li
-        {...rowProps}
-        className={cn(
-          'group/row relative flex items-center gap-2 rounded-md py-0.5 pl-0.5 pr-0.5 outline-hidden hover:bg-muted/70',
-          isSelected && 'bg-muted/70',
-          isDragging && 'z-10 bg-background shadow-md',
-        )}
-      >
-        {handle}
-        {swatch}
-        <div className="flex min-w-0 flex-1 pl-0.5">{title}</div>
-        {toggle}
-        {menu}
-      </li>
-    )
-  }
-
-  // Table: the name with what the series is right after it, the row's controls at its end, and the filters, when
+  // The name with what the series is right after it, the row's controls at its end, and the filters, when
   // asked for, under the name.
   return (
     <li {...rowProps} className={cn('group/row relative border-b outline-hidden hover:bg-muted/40', isSelected && 'bg-muted/50', isDragging && 'z-10 bg-background shadow-md')}>
