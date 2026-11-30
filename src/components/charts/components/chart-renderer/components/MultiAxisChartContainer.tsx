@@ -216,8 +216,9 @@ export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ u
               tickFormatter={(value: number) => yTickFormatter(value, group.unit)}
               allowDataOverflow={false}
               mirror={isMobile}
-              // Mirrored inside the plot on a phone: the width only keeps a tick such as „4,5 mii” on one line.
-              width={isMobile ? 80 : 'auto'}
+              // Mirrored inside the plot on a phone: the width keeps a tick such as „4,5 mii” on one line, for the
+              // first left and right axes only (further ones would stack across the plot).
+              width={isMobile ? (axisIndex < 2 ? 80 : 0) : 'auto'}
               label={group.unit && !group.unit.includes('%')
                 ? <YAxisUnitCaption value={group.unit} side={isMobile ? 'inside' : side} />
                 : undefined}
