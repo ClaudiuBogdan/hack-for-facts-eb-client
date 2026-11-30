@@ -1,4 +1,5 @@
 import { Treemap, Tooltip } from 'recharts';
+import { useChartStyle } from '../../chart-style';
 import { ChartRendererProps } from '../ChartRenderer';
 import { CustomSeriesTooltip } from '../Tooltips';
 import { AlertTriangle, Info } from 'lucide-react';
@@ -99,6 +100,8 @@ export type TreemapData = {
 
 export function AggregatedTreemapChart({ chart, aggregatedData, unitMap, height, onAnnotationPositionChange }: ChartRendererProps) {
     const isMobile = useIsMobile();
+    // A chart list's small picture: the rectangles fill it, with no tooltip.
+    const thumbnail = useChartStyle() === 'thumbnail';
     const units = new Set(unitMap.values());
 
     const treemapData: TreemapData[] = useMemo(() => {
@@ -141,7 +144,7 @@ export function AggregatedTreemapChart({ chart, aggregatedData, unitMap, height,
     }
 
     return (
-        <SafeResponsiveContainer width="100%" height={height} style={{ padding: '2rem' }}>
+        <SafeResponsiveContainer width="100%" height={height} style={{ padding: thumbnail ? 0 : '2rem' }}>
             <Treemap
                 data={treemapData}
                 dataKey="value"
@@ -151,7 +154,7 @@ export function AggregatedTreemapChart({ chart, aggregatedData, unitMap, height,
                 animationBegin={0}
                 content={(props) => <CustomizedContent {...(props)} />}
             >
-                {!isMobile && <Tooltip
+                {!isMobile && !thumbnail && <Tooltip
                     content={({ active, payload }) => <CustomSeriesTooltip active={active} payload={payload.map(p => p.payload)} chartConfig={chart.config} chart={chart} />}
                 />}
                 {chart.config.showAnnotations && chart.annotations.filter(a => a.enabled).map((annotation) => (

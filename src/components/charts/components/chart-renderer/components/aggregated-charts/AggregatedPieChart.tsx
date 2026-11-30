@@ -1,4 +1,5 @@
 import { PieChart, Pie, Tooltip, Cell, Legend } from 'recharts';
+import { useChartStyle } from '../../chart-style';
 import { ChartRendererProps } from '../ChartRenderer';
 import { AlertTriangle } from 'lucide-react';
 import { CustomSeriesTooltip } from '../Tooltips';
@@ -21,6 +22,8 @@ const PIE_COLORS = [
 ];
 
 export function AggregatedPieChart({ chart, aggregatedData, unitMap, height, onAnnotationPositionChange }: ChartRendererProps) {
+    // A chart list's small picture: the slices alone.
+    const thumbnail = useChartStyle() === 'thumbnail';
     const isMobile = useIsMobile();
     const units = new Set(unitMap.values());
 
@@ -44,19 +47,19 @@ export function AggregatedPieChart({ chart, aggregatedData, unitMap, height, onA
 
     return (
         <SafeResponsiveContainer width="100%" height={height}>
-            <PieChart margin={isMobile ? { top: 20, right: 2, bottom: 50, left: 2 } : { top: 40, right: 5, bottom: 70, left: 5 }}>
+            <PieChart margin={thumbnail ? { top: 2, right: 2, bottom: 2, left: 2 } : isMobile ? { top: 20, right: 2, bottom: 50, left: 2 } : { top: 40, right: 5, bottom: 70, left: 5 }}>
                 <Pie
                     data={aggregatedData}
                     dataKey="value"
                     nameKey="series.label"
                     cx="50%"
                     cy="50%"
-                    outerRadius="110%"
+                    outerRadius={thumbnail ? '95%' : '110%'}
                     paddingAngle={2}
                     animationEasing="ease-out"
                     animationDuration={800}
                     animationBegin={0}
-                    label={({ cx, cy, midAngle, outerRadius, percent }) => {
+                    label={thumbnail ? false : ({ cx, cy, midAngle, outerRadius, percent }) => {
                         if (percent === undefined || midAngle === undefined || cx === undefined || cy === undefined) return null;
 
                         // Only show labels for slices > 5%
@@ -97,7 +100,7 @@ export function AggregatedPieChart({ chart, aggregatedData, unitMap, height, onA
                     ))}
                 </Pie>
 
-                {chart.config.showTooltip && !isMobile && (
+                {chart.config.showTooltip && !isMobile && !thumbnail && (
                     <Tooltip
                         content={(props) => (
                             <CustomSeriesTooltip
@@ -111,7 +114,7 @@ export function AggregatedPieChart({ chart, aggregatedData, unitMap, height, onA
                     />
                 )}
 
-                {chart.config.showLegend && (
+                {chart.config.showLegend && !thumbnail && (
                     <Legend
                         verticalAlign="bottom"
                         layout="horizontal"

@@ -90,6 +90,18 @@ describe('fetchCompanyProcurement', () => {
     expect(await fetchCompanyProcurement('22202108')).toMatchObject({ direct: { status: 'failed' }, contracts: { status: 'ready' } })
   })
 
+  it('fails the direct purchases only once both reads settled: one failing early leaves no read running behind the answer', async () => {
+    analytics.fetchProcurementSupplierDirectAnalytics.mockRejectedValue(new Error('down'))
+    let answerNewest: (value: unknown) => void = () => undefined
+    graphqlQuery.mockImplementation(() => new Promise((resolve) => (answerNewest = resolve)))
+    let settled = false
+    const read = fetchCompanyProcurement('22202108').finally(() => (settled = true))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(settled).toBe(false)
+    answerNewest(NEWEST)
+    expect(await read).toMatchObject({ direct: { status: 'failed' }, contracts: { status: 'ready' } })
+  })
+
   it('sends every direct-purchase read under the publication seen when the read began (D6)', async () => {
     noteKey('2026-11-19T03:10:00.123456Z')
     await fetchCompanyProcurement('22202108')

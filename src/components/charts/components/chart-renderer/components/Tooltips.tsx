@@ -5,6 +5,7 @@ import { formatDecimal } from '@/lib/exact-decimal';
 import { getUserLocale } from '@/lib/utils';
 import { SeriesId, DataPointPayload } from '../../../hooks/useChartData';
 import { Trans } from '@lingui/react/macro';
+import { useChartStyle } from '../chart-style';
 
 // ---------------------------------------------------------------------------
 // Time-Series Tooltip
@@ -34,6 +35,7 @@ export function CustomSeriesTooltip({
 }: CustomSeriesTooltipProps): ReactNode {
 
     const isAggregated = chartConfig.chartType.endsWith('-aggr');
+    const refined = useChartStyle() === 'refined';
 
     const mappedPayload = useMemo(() => {
         if (!payload) return [];
@@ -115,6 +117,35 @@ export function CustomSeriesTooltip({
 
     // Prefer the original per-series label (first payload entry) if present
     const headerLabel = (mappedPayload[0] as DataPointPayload | undefined)?.originalLabel ?? label;
+
+    if (refined) {
+        return (
+            <div className="min-w-48 max-w-xs select-none rounded-md border bg-popover/95 px-3 py-2 text-xs text-popover-foreground shadow-md backdrop-blur-sm">
+                <p className="mb-1.5 font-medium tabular-nums text-muted-foreground">
+                    {isAggregated ? <Trans>Aggregated data</Trans> : <Trans>Year {headerLabel}</Trans>}
+                </p>
+                <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1.5">
+                    {mappedPayload.map((dataPoint) => {
+                        const { value, unit, initialValue, initialUnit, exact, note } = dataPoint;
+                        const secondary = exact
+                            ? `${formatDecimal(exact, getUserLocale() === 'en' ? 'en' : 'ro')} ${initialUnit}`.trim()
+                            : yValueFormatter(initialValue, initialUnit, 'standard');
+                        return (
+                            <li key={dataPoint.id} className="col-span-3 grid grid-cols-subgrid items-baseline">
+                                <span className="size-2 translate-y-[-1px] self-center rounded-full" style={{ backgroundColor: dataPoint.series?.config.color }} aria-hidden="true" />
+                                <span className="break-words">{dataPoint.series?.label}</span>
+                                <span className="text-right">
+                                    <span className="block whitespace-nowrap font-semibold tabular-nums">{yValueFormatter(value, unit, 'compact')}</span>
+                                    <span className="block whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{secondary}</span>
+                                </span>
+                                {note ? <span className="col-start-2 col-end-4 text-muted-foreground">{note}</span> : null}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        );
+    }
 
     return (
         <div className="bg-background/50 backdrop-blur-sm border border-border rounded-lg shadow-lg p-4 important:z-50 select-none max-w-sm">

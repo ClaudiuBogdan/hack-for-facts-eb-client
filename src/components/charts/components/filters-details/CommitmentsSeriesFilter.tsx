@@ -12,6 +12,7 @@ import {
 } from "@/lib/chart-filter-utils";
 import { FilterPill } from "./FilterPill";
 import { FilterValueDisplay } from "./FilterValueDisplay";
+import { hasFilterValue } from "./filter-values";
 
 interface CommitmentsSeriesFilterProps {
   series: CommitmentsSeriesConfiguration;
@@ -47,11 +48,7 @@ export function CommitmentsSeriesFilter({ series }: CommitmentsSeriesFilterProps
   const { mapValueToLabel: mapExcludeValueToLabel } = useMapFilterValue(excludeFilters);
 
   const periodTags = getPeriodTags(series.filter.report_period as ReportPeriodInput | undefined);
-  const hasExcludeFilters = Object.entries(exclude).some(([, value]) => {
-    if (value === undefined || value === null) return false;
-    if (Array.isArray(value)) return value.length > 0;
-    return String(value) !== "";
-  });
+  const hasExcludeFilters = Object.entries(exclude).some(([, value]) => hasFilterValue(value));
 
   return (
     <div className="flex flex-col gap-3">
@@ -66,9 +63,7 @@ export function CommitmentsSeriesFilter({ series }: CommitmentsSeriesFilterProps
           )
           .filter(([key, value]) => {
             if (key === "report_period" || key === "exclude" || key === "exclude_transfers") return false;
-            if (value === undefined || value === null) return false;
-            if (Array.isArray(value)) return value.length > 0;
-            return String(value) !== "";
+            return hasFilterValue(value);
           })
           .map(([key, value]) => {
             if (key === "main_creditor_cui" && typeof value === "string") {
@@ -115,11 +110,7 @@ export function CommitmentsSeriesFilter({ series }: CommitmentsSeriesFilterProps
               .sort(([keyA], [keyB]) =>
                 getSortOrder(keyA as keyof AnalyticsFilterType, keyB as keyof AnalyticsFilterType)
               )
-              .filter(([, value]) => {
-                if (value === undefined || value === null) return false;
-                if (Array.isArray(value)) return value.length > 0;
-                return String(value) !== "";
-              })
+              .filter(([, value]) => hasFilterValue(value))
               .map(([key, value]) => {
                 if (key === "main_creditor_cui" && typeof value === "string") {
                   return (

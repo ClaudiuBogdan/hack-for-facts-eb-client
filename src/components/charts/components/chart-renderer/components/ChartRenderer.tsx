@@ -11,6 +11,7 @@ import { DataPointPayload, DataSeriesMap, TimeSeriesDataPoint, UnitMap } from '.
 import { Trans } from '@lingui/react/macro';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useMemo } from 'react';
+import { useChartStyle } from '../chart-style';
 
 export interface ChartRendererProps {
   chart: Chart;
@@ -35,10 +36,12 @@ export interface ChartRendererProps {
 
 export function ChartRenderer({ chart, dataMap, unitMap, aggregatedData, timeSeriesData, className, height = 400, isPreview, margins, onAnnotationPositionChange, xAxisMarker, onXAxisClick, onXAxisHover, ariaLabelledBy }: ChartRendererProps) {
   const isMobile = useIsMobile();
+  // The refined style writes the unit above the axis, so it keeps a little more room at the top on a phone.
+  const mobileTop = useChartStyle() === 'refined' ? 30 : 20;
   const effectiveMargins = useMemo(() => {
     if (!isMobile) return margins;
-    return { top: 20, right: 8, left: 0, bottom: 5, ...margins };
-  }, [isMobile, margins]);
+    return { top: mobileTop, right: 8, left: 0, bottom: 5, ...margins };
+  }, [isMobile, margins, mobileTop]);
 
   if (chart.series.filter(s => s.enabled).length === 0) {
     return (

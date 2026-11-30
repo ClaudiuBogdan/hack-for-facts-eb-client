@@ -27,8 +27,8 @@ test.describe('Charts Page', () => {
       page.getByRole('heading', { name: /charts|grafice/i, level: 1 })
     ).toBeVisible({ timeout: 10000 })
 
-    // Check for description
-    const description = page.locator('text=/create.*visualizations|vizualizări.*personalizate/i')
+    // The line under the heading says where the charts live (and how many there are, once there are some)
+    const description = page.locator('text=/saved in this browser|salvate în acest browser/i')
     await expect(description.first()).toBeVisible()
   })
 
@@ -111,8 +111,9 @@ test.describe('Charts Page', () => {
 
     if (await createChartButton.isVisible({ timeout: 3000 }).catch(() => false)) {
       await createChartButton.click()
-      await page.waitForURL(/\/charts\/new/)
-      expect(page.url()).toContain('/charts/new')
+      // /charts/new creates the chart and sends the reader on to its configuration.
+      await page.waitForURL(/\/charts\/(?!new\b)[^/?]+\?(.*&)?view=config/)
+      expect(page.url()).toMatch(/\/charts\/(?!new\b)[^/?]+\?(.*&)?view=config/)
     }
   })
 

@@ -57,6 +57,13 @@ export const electionsAnalyticsKeys = {
   president2025: () => ['elections-analytics', 'president-2025'] as const,
 }
 
+/** The place page's reads, by SIRUTA. */
+export const electionsPlaceKeys = {
+  identity: (siruta: string) => ['elections-place', 'identity', siruta] as const,
+  turnouts: (siruta: string) => ['elections-place', 'turnouts', siruta] as const,
+  ballots: (siruta: string) => ['elections-place', 'ballots', siruta] as const,
+}
+
 /** A key as one string: a server read seeds the page only when it was read for the key the page asks under. */
 export function seedKeyOf(queryKey: readonly unknown[]): string {
   return JSON.stringify(queryKey)

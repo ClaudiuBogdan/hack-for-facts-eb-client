@@ -42,6 +42,12 @@ const servedOf = (result: Turnout | null | undefined): number | null => (result?
 /** What the source says its two counts take in, where that keeps them from making a rate. */
 export type CountsNote = 'protocol-lists' | 'domestic-roll' | 'supplementary' | 'postal'
 
+/** The distinct notes of many rows, in the order the notes are listed. */
+export const distinctNotes = (lists: readonly (readonly CountsNote[])[]): readonly CountsNote[] => {
+  const found = new Set(lists.flat())
+  return (['protocol-lists', 'domestic-roll', 'supplementary', 'postal'] as const).filter((note) => found.has(note))
+}
+
 /** The notes on who voted and who is on the lists, read from the counts' issue codes and their reach abroad. */
 export function countsNotesOf(turnout: readonly TurnoutRow[] | undefined): readonly CountsNote[] {
   const registered = turnout?.find((row) => row.measure === 'registered')

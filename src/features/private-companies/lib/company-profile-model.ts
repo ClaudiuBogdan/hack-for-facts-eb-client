@@ -190,8 +190,8 @@ export interface CompanyProfileModel {
   readonly profile: PrivateCompanyProfile
   readonly displayName: string
   readonly legalFormName: string | null
-  /** `label`: this application's presentation name of the consensus code, never an ONRC-observed label. */
-  readonly status: { readonly kind: StatusKind; readonly label: string | null }
+  /** `label`: this application's presentation name of the consensus `code`, never an ONRC-observed label. */
+  readonly status: { readonly kind: StatusKind; readonly code: string | null; readonly label: string | null }
   /** The pinned ONRC scope and this CUI's evidence in it. */
   readonly registry: CompanyRegistryEvidence
   /** The civil date ONRC recorded, with its basis; null without a profile in the edition. Never a founding date. */
@@ -388,13 +388,13 @@ function statusOf(profile: PrivateCompanyProfile): CompanyProfileModel['status']
   const label = profile.status?.label ? commaBelow(profile.status.label) : null
   if (code === null) {
     const conflict = profile.registry.profile?.statusCode.basis === 'multiple_values'
-    return { kind: conflict ? 'conflict' : 'unqualified', label: null }
+    return { kind: conflict ? 'conflict' : 'unqualified', code: null, label: null }
   }
-  if (code === STATUS_ACTIVE) return { kind: 'active', label }
-  if (code === STATUS_STRUCK_OFF) return { kind: 'struck-off', label }
-  if ((INSOLVENCY_STATUSES as readonly string[]).includes(code)) return { kind: 'insolvency', label }
-  if ((DISSOLUTION_STATUSES as readonly string[]).includes(code)) return { kind: 'dissolution', label }
-  return { kind: 'other', label }
+  if (code === STATUS_ACTIVE) return { kind: 'active', code, label }
+  if (code === STATUS_STRUCK_OFF) return { kind: 'struck-off', code, label }
+  if ((INSOLVENCY_STATUSES as readonly string[]).includes(code)) return { kind: 'insolvency', code, label }
+  if ((DISSOLUTION_STATUSES as readonly string[]).includes(code)) return { kind: 'dissolution', code, label }
+  return { kind: 'other', code, label }
 }
 
 // ──────────────────────────────────────────── activities ──

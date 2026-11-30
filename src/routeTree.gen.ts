@@ -111,6 +111,8 @@ import { Route as AchizitiiCpvCodeRouteImport } from './routes/achizitii/cpv/$co
 import { Route as AchizitiiProceduriIdRouteImport } from './routes/achizitii/proceduri/$id'
 import { Route as AdminCampaignsCampaignKeyRouteRouteImport } from './routes/admin/campaigns/$campaignKey/route'
 import { Route as AlegeriContestContestKeyRouteImport } from './routes/alegeri/contest/$contestKey'
+import { Route as AlegeriLocIndexRouteImport } from './routes/alegeri/loc/index'
+import { Route as AlegeriLocSirutaRouteImport } from './routes/alegeri/loc/$siruta'
 import { Route as ApiPnrrOverviewRouteImport } from './routes/api/pnrr/overview'
 import { Route as ApiV1GraphqlRouteImport } from './routes/api/v1/graphql'
 import { Route as ClassificationsEconomicIndexRouteImport } from './routes/classifications/economic/index'
@@ -806,6 +808,18 @@ const AlegeriContestContestKeyRoute =
   } as any).lazy(() =>
     import('./routes/alegeri/contest/$contestKey.lazy').then((d) => d.Route),
   )
+const AlegeriLocIndexRoute = AlegeriLocIndexRouteImport.update({
+  id: '/loc/',
+  path: '/loc/',
+  getParentRoute: () => AlegeriRouteRoute,
+} as any)
+const AlegeriLocSirutaRoute = AlegeriLocSirutaRouteImport.update({
+  id: '/loc/$siruta',
+  path: '/loc/$siruta',
+  getParentRoute: () => AlegeriRouteRoute,
+} as any).lazy(() =>
+  import('./routes/alegeri/loc/$siruta.lazy').then((d) => d.Route),
+)
 const AlertsAlertIdIndexLazyRoute = AlertsAlertIdIndexLazyRouteImport.update({
   id: '/',
   path: '/',
@@ -1689,6 +1703,7 @@ export interface FileRoutesByFullPath {
   '/achizitii/cpv/$code': typeof AchizitiiCpvCodeRoute
   '/achizitii/proceduri/$id': typeof AchizitiiProceduriIdRoute
   '/alegeri/contest/$contestKey': typeof AlegeriContestContestKeyRoute
+  '/alegeri/loc/$siruta': typeof AlegeriLocSirutaRoute
   '/api/pnrr/overview': typeof ApiPnrrOverviewRoute
   '/api/v1/graphql': typeof ApiV1GraphqlRoute
   '/classifications/economic/$code': typeof ClassificationsEconomicCodeRoute
@@ -1724,6 +1739,7 @@ export interface FileRoutesByFullPath {
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/$lang/learning/': typeof LangLearningIndexRoute
+  '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional/': typeof ClassificationsFunctionalIndexRoute
   '/ins/comparatii/': typeof InsComparatiiIndexRoute
@@ -1875,6 +1891,7 @@ export interface FileRoutesByTo {
   '/achizitii/cpv/$code': typeof AchizitiiCpvCodeRoute
   '/achizitii/proceduri/$id': typeof AchizitiiProceduriIdRoute
   '/alegeri/contest/$contestKey': typeof AlegeriContestContestKeyRoute
+  '/alegeri/loc/$siruta': typeof AlegeriLocSirutaRoute
   '/api/pnrr/overview': typeof ApiPnrrOverviewRoute
   '/api/v1/graphql': typeof ApiV1GraphqlRoute
   '/classifications/economic/$code': typeof ClassificationsEconomicCodeRoute
@@ -1910,6 +1927,7 @@ export interface FileRoutesByTo {
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/$lang/learning': typeof LangLearningIndexRoute
+  '/alegeri/loc': typeof AlegeriLocIndexRoute
   '/classifications/economic': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional': typeof ClassificationsFunctionalIndexRoute
   '/ins/comparatii': typeof InsComparatiiIndexRoute
@@ -2077,6 +2095,7 @@ export interface FileRoutesById {
   '/achizitii/cpv/$code': typeof AchizitiiCpvCodeRoute
   '/achizitii/proceduri/$id': typeof AchizitiiProceduriIdRoute
   '/alegeri/contest/$contestKey': typeof AlegeriContestContestKeyRoute
+  '/alegeri/loc/$siruta': typeof AlegeriLocSirutaRoute
   '/api/pnrr/overview': typeof ApiPnrrOverviewRoute
   '/api/v1/graphql': typeof ApiV1GraphqlRoute
   '/classifications/economic/$code': typeof ClassificationsEconomicCodeRoute
@@ -2112,6 +2131,7 @@ export interface FileRoutesById {
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
   '/$lang/learning/': typeof LangLearningIndexRoute
+  '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
   '/classifications/functional/': typeof ClassificationsFunctionalIndexRoute
   '/ins/comparatii/': typeof InsComparatiiIndexRoute
@@ -2281,6 +2301,7 @@ export interface FileRouteTypes {
     | '/achizitii/cpv/$code'
     | '/achizitii/proceduri/$id'
     | '/alegeri/contest/$contestKey'
+    | '/alegeri/loc/$siruta'
     | '/api/pnrr/overview'
     | '/api/v1/graphql'
     | '/classifications/economic/$code'
@@ -2316,6 +2337,7 @@ export interface FileRouteTypes {
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
     | '/$lang/learning/'
+    | '/alegeri/loc/'
     | '/classifications/economic/'
     | '/classifications/functional/'
     | '/ins/comparatii/'
@@ -2467,6 +2489,7 @@ export interface FileRouteTypes {
     | '/achizitii/cpv/$code'
     | '/achizitii/proceduri/$id'
     | '/alegeri/contest/$contestKey'
+    | '/alegeri/loc/$siruta'
     | '/api/pnrr/overview'
     | '/api/v1/graphql'
     | '/classifications/economic/$code'
@@ -2502,6 +2525,7 @@ export interface FileRouteTypes {
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
     | '/$lang/learning'
+    | '/alegeri/loc'
     | '/classifications/economic'
     | '/classifications/functional'
     | '/ins/comparatii'
@@ -2668,6 +2692,7 @@ export interface FileRouteTypes {
     | '/achizitii/cpv/$code'
     | '/achizitii/proceduri/$id'
     | '/alegeri/contest/$contestKey'
+    | '/alegeri/loc/$siruta'
     | '/api/pnrr/overview'
     | '/api/v1/graphql'
     | '/classifications/economic/$code'
@@ -2703,6 +2728,7 @@ export interface FileRouteTypes {
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
     | '/$lang/learning/'
+    | '/alegeri/loc/'
     | '/classifications/economic/'
     | '/classifications/functional/'
     | '/ins/comparatii/'
@@ -3601,6 +3627,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlegeriContestContestKeyRouteImport
       parentRoute: typeof AlegeriRouteRoute
     }
+    '/alegeri/loc/': {
+      id: '/alegeri/loc/'
+      path: '/loc'
+      fullPath: '/alegeri/loc/'
+      preLoaderRoute: typeof AlegeriLocIndexRouteImport
+      parentRoute: typeof AlegeriRouteRoute
+    }
+    '/alegeri/loc/$siruta': {
+      id: '/alegeri/loc/$siruta'
+      path: '/loc/$siruta'
+      fullPath: '/alegeri/loc/$siruta'
+      preLoaderRoute: typeof AlegeriLocSirutaRouteImport
+      parentRoute: typeof AlegeriRouteRoute
+    }
     '/alerts/$alertId/': {
       id: '/alerts/$alertId/'
       path: '/'
@@ -4319,6 +4359,8 @@ interface AlegeriRouteRouteChildren {
   AlegeriAnalizeRoute: typeof AlegeriAnalizeRoute
   AlegeriIndexRoute: typeof AlegeriIndexRoute
   AlegeriContestContestKeyRoute: typeof AlegeriContestContestKeyRoute
+  AlegeriLocSirutaRoute: typeof AlegeriLocSirutaRoute
+  AlegeriLocIndexRoute: typeof AlegeriLocIndexRoute
 }
 
 const AlegeriRouteRouteChildren: AlegeriRouteRouteChildren = {
@@ -4326,6 +4368,8 @@ const AlegeriRouteRouteChildren: AlegeriRouteRouteChildren = {
   AlegeriAnalizeRoute: AlegeriAnalizeRoute,
   AlegeriIndexRoute: AlegeriIndexRoute,
   AlegeriContestContestKeyRoute: AlegeriContestContestKeyRoute,
+  AlegeriLocSirutaRoute: AlegeriLocSirutaRoute,
+  AlegeriLocIndexRoute: AlegeriLocIndexRoute,
 }
 
 const AlegeriRouteRouteWithChildren = AlegeriRouteRoute._addFileChildren(

@@ -13,6 +13,7 @@ import {
   institutionName,
   longFormNotice,
   metricStatusLabel,
+  moneyFigureLabel,
   moneyLede,
   moneyPeriod,
   nameLength,
@@ -28,6 +29,7 @@ import {
   statusNotice,
   statusText,
 } from './company-profile-text'
+import { companyFigures } from '../components/profile/company-figures'
 import { balanceSummary, companyProfile, financialYear } from './company-profile.fixture'
 import { notAssessed } from './financial-qualification'
 import { MOCK_REGISTRY_ENVELOPE, mockRegistryEvidence, registryStateEvidence } from '../mocks/fixtures/registry'
@@ -287,6 +289,53 @@ describe('public money', () => {
     // Awards alone, or payments alone, are no mix: the sentence stays out.
     expect(moneyLede(withMoney([{ flowType: 'procurement_contract', totalRon: 1_000_000, count: 4 }, { flowType: 'direct_acquisition', totalRon: 5_000, count: 1 }], []))).not.toMatch(/instrumente diferite/u)
     expect(moneyLede(withMoney([{ flowType: 'pnrr_payment', totalRon: 250_000, count: 2 }], []))).not.toMatch(/instrumente diferite/u)
+  })
+
+  describe("names the figure by what it adds up, and only that (CSEO-011)", () => {
+    it('leaves PNRR commitments out of the name, as they are out of the sum', () => {
+      const petrom = withMoney(
+        [
+          { flowType: 'procurement_contract', totalRon: 1_609_849_971.54, count: 120 },
+          { flowType: 'direct_acquisition', totalRon: 133_070_483.01, count: 900 },
+          { flowType: 'pnrr_commitment', totalRon: 822_500_000, count: 3 },
+        ],
+        [],
+      )
+      expect(petrom.money.received).toBeCloseTo(1_742_920_454.55, 2)
+      expect(moneyFigureLabel(petrom)).toBe('Valori din contracte și achiziții directe')
+    })
+
+    it('names every receipt with a published amount, in a fixed order, and none without one', () => {
+      const all = withMoney(
+        [
+          { flowType: 'budget_execution', totalRon: 10, count: 1 },
+          { flowType: 'pnrr_subcontract', totalRon: 20, count: 1 },
+          { flowType: 'pnrr_payment', totalRon: 30, count: 1 },
+          { flowType: 'direct_acquisition', totalRon: 40, count: 1 },
+          { flowType: 'procurement_contract', totalRon: 50, count: 1 },
+        ],
+        [],
+      )
+      expect(all.money.received).toBe(150)
+      expect(moneyFigureLabel(all)).toBe('Valori din contracte, achiziții directe, plăți PNRR, subcontracte PNRR și plăți din buget')
+      // A record with no published amount adds nothing to the sum, so it is not named; a reversal adds, so it is.
+      const someUnvalued = withMoney(
+        [
+          { flowType: 'procurement_contract', totalRon: 0, count: 4 },
+          { flowType: 'pnrr_payment', totalRon: -500, count: 1 },
+        ],
+        [],
+      )
+      expect(someUnvalued.money.received).toBe(-500)
+      expect(moneyFigureLabel(someUnvalued)).toBe('Valori din plăți PNRR')
+    })
+
+    it('shows no figure for commitments alone, or for receipts with no published amount', () => {
+      const publicFigure = (model: ReturnType<typeof withMoney>) => companyFigures(model, { business: 'afacerea', money: 'bani-publici' }).find((fact) => fact.key === 'public')
+      expect(publicFigure(withMoney([{ flowType: 'pnrr_commitment', totalRon: 822_500_000, count: 3 }], []))).toBeUndefined()
+      expect(publicFigure(withMoney([{ flowType: 'procurement_contract', totalRon: null, count: 4 }, { flowType: 'direct_acquisition', totalRon: 0, count: 2 }], []))).toBeUndefined()
+      expect(publicFigure(withMoney([{ flowType: 'direct_acquisition', totalRon: 5_000, count: 2 }], []))?.label).toBe('Valori din achiziții directe')
+    })
   })
 
   it('names an institution SEAP published without a name by what it has', () => {

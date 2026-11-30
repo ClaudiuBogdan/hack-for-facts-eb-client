@@ -307,6 +307,12 @@ export const chartUrlStateSchema = lazySchema(() => z.object({
   view: z.enum(["overview", "config", "series-config", "annotation-config"]).default("overview"),
   seriesId: z.string().optional(),
   annotationId: z.string().optional(),
+  /**
+   * The chart travels compressed under `z` in the address (src/lib/compressed-search.ts); the router's codec turns
+   * it back into `chart` before this schema reads it. `z` is left here only when its token could not be read (a
+   * link cut short or damaged, whatever it holds): the page then says so, shows no chart and saves nothing.
+   */
+  z: z.unknown().optional(),
 }));
 
 export type ChartUrlState = LazyOutput<typeof chartUrlStateSchema>;

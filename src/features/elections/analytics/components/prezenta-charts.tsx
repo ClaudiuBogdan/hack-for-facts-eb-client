@@ -10,6 +10,7 @@ import {
   RATE_BIN,
   countsNoteText,
   dayDate,
+  distinctNotes,
   dayLabel,
   familyLabel,
   specOf,
@@ -37,13 +38,13 @@ import { Absent } from './analytics-charts'
  */
 
 /** The notes' numbers beside a count: the place of each note in the section's own list. */
-function NoteMarks({ notes, all }: { readonly notes: readonly CountsNote[]; readonly all: readonly CountsNote[] }) {
+export function NoteMarks({ notes, all }: { readonly notes: readonly CountsNote[]; readonly all: readonly CountsNote[] }) {
   if (notes.length === 0) return null
   return <sup className="ml-0.5 text-[10px] text-muted-foreground">{notes.map((note) => all.indexOf(note) + 1).join(',')}</sup>
 }
 
 /** A section's notes, numbered as the marks beside its counts. */
-function CountsNotes({ notes }: { readonly notes: readonly CountsNote[] }) {
+export function CountsNotes({ notes }: { readonly notes: readonly CountsNote[] }) {
   if (notes.length === 0) return null
   return (
     <ol className="mt-4 max-w-3xl space-y-1 text-xs leading-relaxed text-muted-foreground">
@@ -57,11 +58,6 @@ function CountsNotes({ notes }: { readonly notes: readonly CountsNote[] }) {
   )
 }
 
-/** The distinct notes of many rows, in the order the notes are listed. */
-const distinctNotes = (lists: readonly (readonly CountsNote[])[]): readonly CountsNote[] => {
-  const found = new Set(lists.flat())
-  return (['protocol-lists', 'domestic-roll', 'supplementary', 'postal'] as const).filter((note) => found.has(note))
-}
 
 
 function useDayDate() {

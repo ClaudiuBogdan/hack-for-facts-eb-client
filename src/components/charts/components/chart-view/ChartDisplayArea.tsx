@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Chart, Series } from "@/schemas/charts";
-import { getAllDependencies } from "@/lib/chart-calculation-utils";
-import { getCompaniesDependentSeriesIds } from "@/lib/companies-chart-guards";
+import { chartSources } from "../../chart-sources";
 import { getChartTypeIcon } from "../../utils";
 import { ChartRenderer } from "../chart-renderer/components/ChartRenderer";
 import { AnnotationPositionChange, ChartMargins } from "../chart-renderer/components/interfaces";
@@ -15,6 +14,7 @@ import { DataPointPayload, DataSeriesMap, TimeSeriesDataPoint, UnitMap } from ".
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
+import { shareableUrl } from "@/lib/shareable-url";
 
 // --- Type Definitions ---
 
@@ -189,20 +189,6 @@ const ChartContent = React.memo(
 );
 
 /**
- * Whose data the chart draws: its enabled series and every series an enabled
- * calculation reads, at any depth (a disabled operand included).
- */
-function chartSources(series: Series[]): { readonly budget: boolean; readonly companies: boolean } {
-  const drawn = series.filter((item) => item.enabled);
-  const read = drawn.flatMap((item) => (item.type === "aggregated-series-calculation" ? [item, ...getAllDependencies(item, { series })] : [item]));
-  const companies = getCompaniesDependentSeriesIds(series);
-  return {
-    budget: read.some((item) => item.type === "line-items-aggregated-yearly" || item.type === "commitments-analytics"),
-    companies: drawn.some((item) => companies.has(item.id)),
-  };
-}
-
-/**
  * Footer component displaying chart attribution and source.
  * Uses current URL to ensure exported images contain the latest chart configuration.
  * Budget data cites the Ministry of Finance's budget site; company figures name
@@ -210,7 +196,7 @@ function chartSources(series: Series[]): { readonly budget: boolean; readonly co
  */
 const ChartFooter = ({ series }: { series: Series[] }) => {
   // Get current URL on every render to ensure it's always up-to-date
-  const currentUrl = typeof window !== "undefined" ? window.location.href : getSiteUrl();
+  const currentUrl = typeof window !== "undefined" ? shareableUrl(window.location.href) : getSiteUrl();
   const sources = chartSources(series);
   const budgetSource = (
     <a href="https://mfinante.gov.ro/transparenta-bugetara" target="_blank" rel="noopener noreferrer">
