@@ -56,7 +56,8 @@ export function passesRouterHtmlCheck(accept: string | null): boolean {
  * any other path a `.md` suffix is left alone, so it can never alias a JSON or
  * image route (`/ai/entities-parameters.json.md`).
  */
-const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u]
+// A company is addressed by its digits only (`/companies/1590082.md`): the analysis and search pages have no markdown.
+const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u, /^\/companies\/\d+$/u]
 
 /** `/entities/4267117.md` → `/entities/4267117`; null for any other path. Static `.md` files never reach the app. */
 export function stripMarkdownSuffix(pathname: string): string | null {

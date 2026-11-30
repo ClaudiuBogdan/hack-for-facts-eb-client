@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
 import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownExtras, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
+import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from '@/features/private-companies/agent/company-markdown'
+import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/company-markdown-extras'
 import type { SeoLocale } from '@/lib/page-head'
 import type { MarkdownRequest } from './representation'
 
@@ -50,6 +52,14 @@ const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
     prepare: ({ loaderData, queryClient }) => loadEntityMarkdownExtras({ loaderData: loaderData as EntityMarkdownLoaderData, queryClient }),
     render: (input) =>
       renderEntityMarkdown({ ...input, loaderData: input.loaderData as EntityMarkdownLoaderData, extras: input.extras as EntityMarkdownExtras | undefined }),
+  },
+  '/companies/$cui': {
+    // Only an open company (PRIV-GC4D): a closed one answers HTML, its `.md` a 404, and its HTML names no markdown.
+    covers: (loaderData) => hasCompanyMarkdown(loaderData as CompanyMarkdownLoaderData),
+    // Owner's Q1 (30 Nov 2026): who pays the company, read for agents only, under root's D6 conditions.
+    prepare: ({ loaderData }) => loadCompanyMarkdownExtras({ loaderData: loaderData as CompanyMarkdownLoaderData }),
+    render: (input) =>
+      renderCompanyMarkdown({ ...input, loaderData: input.loaderData as CompanyMarkdownLoaderData, extras: input.extras as CompanyMarkdownExtras | undefined }),
   },
 }
 

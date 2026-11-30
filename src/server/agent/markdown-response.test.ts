@@ -4,6 +4,11 @@ const renderEntityMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Muni
 const hasEntityMarkdown = vi.hoisted(() => vi.fn((_loaderData: unknown) => true))
 const loadEntityMarkdownExtras = vi.hoisted(() => vi.fn(async (_input: unknown) => ({ chapters: { status: 'unavailable' } })))
 vi.mock('@/features/entities/agent/entity-markdown', () => ({ renderEntityMarkdown, hasEntityMarkdown, loadEntityMarkdownExtras }))
+vi.mock('@/features/private-companies/agent/company-markdown', () => ({
+  renderCompanyMarkdown: () => '# Company\n',
+  hasCompanyMarkdown: (loaderData: { readonly seo?: { readonly open?: boolean } }) => loaderData.seo?.open === true,
+}))
+vi.mock('@/features/private-companies/agent/company-markdown-extras', () => ({ loadCompanyMarkdownExtras: async () => undefined }))
 
 const { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } = await import('./markdown-response')
 
@@ -184,5 +189,10 @@ describe('hasMarkdownRenderer', () => {
   it('is true only for a route with a renderer', async () => {
     expect(hasMarkdownRenderer(routerWith(ENTITY_LEAF))).toBe(true)
     expect(hasMarkdownRenderer(routerWith({ routeId: '/national-budget/' }))).toBe(false)
+  })
+
+  it('names a company profile’s markdown only while the company is open (PRIV-GC4D), so a closed one advertises no .md', () => {
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: true } } }))).toBe(true)
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: false } } }))).toBe(false)
   })
 })

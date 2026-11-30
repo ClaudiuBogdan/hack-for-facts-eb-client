@@ -1,0 +1,228 @@
+import { msg } from '@lingui/core/macro'
+import { translatorFor } from '@/lib/i18n'
+import { cell, mdText } from '@/lib/markdown-text'
+import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
+import { legalFormName } from '../lib/company-legal-forms'
+import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { flowLabel } from '../lib/company-profile-text'
+import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
+
+/**
+ * `/companies/$cui` for agents, in markdown (owner's D3: each data page writes its own markdown from its own data).
+ *
+ * Written from the profile the server's loader rendered, with no React render, plus the payers read for markdown
+ * only (`loadCompanyMarkdownExtras`, owner's Q1 of 30 Nov 2026). It prints only what the page shows (C13): the
+ * registry facts of the head, every filed year's turnover, net result and employees (the chart's gaps kept), public
+ * money by year with PNRR commitments apart (an obligation, not a payment), the full activity list (D2: behind a
+ * button on the page), and the sources. A closed company (PRIV-GC4D) has no markdown (`hasCompanyMarkdown`).
+ */
+
+export type CompanyMarkdownLoaderData = {
+  readonly cui: string
+  readonly profile?: PrivateCompanyProfile
+  readonly seo?: CompanySeoSnapshot
+  readonly ssrStatus?: 'timed-out'
+}
+
+/** The payers, read for this markdown request alone; `unreadable`: busy, slow or failed, said as such. */
+export type CompanyMarkdownExtras = {
+  readonly payers: { readonly status: 'ok'; readonly read: CompanyProcurementRead; readonly directWithheld: boolean } | { readonly status: 'unreadable' }
+}
+
+export type CompanyMarkdownInput = {
+  readonly loaderData: CompanyMarkdownLoaderData
+  readonly head: { readonly title?: string; readonly description?: string; readonly canonical?: string }
+  readonly locale: SeoLocale
+  readonly siteUrl: string
+  /** This view's query, re-encoded by the caller (`?plati=contracte`), or empty. */
+  readonly search: string
+  readonly extras?: CompanyMarkdownExtras
+  readonly now?: Date
+}
+
+/** An open company the server rendered: the only one with a markdown form (a closed one answers HTML, its `.md` a 404). */
+export function hasCompanyMarkdown(loaderData: CompanyMarkdownLoaderData): boolean {
+  return loaderData.seo?.open === true && loaderData.profile !== undefined && loaderData.ssrStatus !== 'timed-out'
+}
+
+const PUBLISHERS: Readonly<Record<string, string>> = { anaf: 'ANAF', mfp: 'Ministerul Finanțelor' }
+
+export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
+  const { loaderData, head, locale, siteUrl, search } = input
+  const { profile, seo } = loaderData
+  const now = input.now ?? new Date()
+  const t = translatorFor(locale)
+  const numberLocale = locale === 'en' ? 'en-GB' : 'ro-RO'
+  const cui = seo?.cui ?? loaderData.cui
+  // Every address is built from the CUI and the re-encoded query, never from the raw request.
+  const path = `/companies/${encodeURIComponent(cui)}`
+  const htmlUrl = `${siteUrl}${path}${search}`
+  const front = [
+    '---',
+    `title: ${JSON.stringify(head.title ?? `CUI ${cui}`)}`,
+    `description: ${JSON.stringify(head.description ?? '')}`,
+    `url: ${JSON.stringify(htmlUrl)}`,
+    ...(head.canonical ? [`canonical: ${JSON.stringify(head.canonical)}`] : []),
+    `language: ${locale}`,
+    `cui: ${JSON.stringify(cui)}`,
+    'currency: RON',
+    `retrieved: ${now.toISOString()}`,
+    '---',
+    '',
+  ]
+  if (!profile || !seo) {
+    return [...front, `# CUI ${mdText(cui)}`, '', t._(msg`Datele acestei firme nu au putut fi citite acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
+  }
+
+  const model = buildCompanyProfileModel(profile, { now })
+  const lei = (value: number | null | undefined) => (typeof value === 'number' ? `${new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 0 }).format(value)} lei` : '—')
+  const whole = (value: number | null | undefined) => (typeof value === 'number' ? new Intl.NumberFormat(numberLocale).format(value) : '—')
+
+  const form = legalFormName(profile.legalForm, (descriptor) => t._(descriptor))
+  const facts = [
+    form,
+    model.place.label ? mdText(model.place.label) : null,
+    `CUI ${mdText(cui)}`,
+    model.status.label ? `${t._(msg`Stare`)}: ${mdText(model.status.label)}` : null,
+    model.recordedYear ? t._(msg`înregistrată la ONRC în ${model.recordedYear}`) : null,
+  ].filter((fact): fact is string => Boolean(fact))
+  const lines = [...front, `# ${mdText(seo.name)}`, '', facts.join(' · '), '']
+  if (model.mainActivity) {
+    const label = model.mainActivity.label ? ` ${mdText(model.mainActivity.label)}` : ''
+    lines.push(`${t._(msg`Activitatea principală declarată la ANAF`)}: ${mdText(model.mainActivity.code)}${label}`, '')
+  }
+
+  // The statements, every year from the first to the last: a year with none is a gap, never a zero.
+  if (model.span.length > 0) {
+    const turnover = new Map(model.series.turnover.map((point) => [point.year, point.value]))
+    const net = new Map(model.series.net.map((point) => [point.year, point.value]))
+    const employees = new Map(model.series.employees.map((point) => [point.year, point.value]))
+    const publisher = new Map(profile.financials.map((year) => [year.fiscalYear, year.sourceSystem ? (PUBLISHERS[year.sourceSystem] ?? year.sourceSystem) : null]))
+    lines.push(
+      `## ${t._(msg`Situațiile financiare, an cu an`)}`,
+      '',
+      `| ${t._(msg`An`)} | ${t._(msg`Cifra de afaceri`)} | ${t._(msg`Rezultat net`)} | ${t._(msg`Salariați`)} | ${t._(msg`Publicat de`)} |`,
+      '|---|---:|---:|---:|---|',
+      ...model.span.map(
+        (year) => `| ${year} | ${cell(lei(turnover.get(year)))} | ${cell(lei(net.get(year)))} | ${cell(whole(employees.get(year)))} | ${cell(publisher.get(year) ?? '—')} |`,
+      ),
+      '',
+      t._(msg`Sume în lei, la prețuri curente, din situațiile financiare depuse.`),
+      '',
+    )
+  }
+
+  // Public money by year, as the chart draws it; commitments stay out of the payments, as they stay out of the bars.
+  const { money } = model
+  if (money.flows.length > 0) {
+    lines.push(`## ${t._(msg`Bani publici`)}`, '')
+    if (money.byYear.length > 0) {
+      const amount = (value: number) => (value ? lei(value) : '—')
+      lines.push(
+        `| ${t._(msg`An`)} | ${cell(flowLabel('procurement_contract'))} | ${cell(flowLabel('direct_acquisition'))} | ${t._(msg`PNRR și buget`)} |`,
+        '|---|---:|---:|---:|',
+        ...money.byYear.map(
+          (year) =>
+            `| ${year.year === money.openYear ? t._(msg`${year.year} (parțial)`) : year.year} | ${cell(amount(year.contracts))} | ${cell(amount(year.direct))} | ${cell(amount(year.other))} |`,
+        ),
+        '',
+      )
+    }
+    lines.push(
+      ...money.flows
+        .filter((flow) => flow.receipt)
+        .map((flow) => `- ${mdText(flowLabel(flow.flowType))}: ${flow.total === null ? t._(msg`valoare nepublicată`) : lei(flow.total)} (${whole(flow.count)})`),
+    )
+    if (money.commitments.total > 0) {
+      lines.push(`- ${t._(msg`Angajamente PNRR, de ${lei(money.commitments.total)}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
+    }
+    lines.push('')
+  }
+
+  const payers = input.extras?.payers
+  if (payers) {
+    lines.push(`## ${t._(msg`Cine plătește firma (SEAP)`)}`, '')
+    if (payers.status === 'unreadable') {
+      lines.push(t._(msg`Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată.`), '')
+    } else {
+      lines.push(...payerLines(payers.read, payers.directWithheld, { t, lei, whole }))
+    }
+  }
+
+  // The full activity list (D2): on the page, all but the first groups sit behind a button.
+  if (model.activities.groups.length > 0) {
+    lines.push(`## ${t._(msg`Activități înregistrate (CAEN)`)}`, '')
+    for (const group of model.activities.groups) {
+      lines.push(`### ${mdText(group.label)}`, '', ...group.activities.map((row) => `- ${mdText(row.code)}${row.label ? ` ${mdText(row.label)}` : ''}`), '')
+    }
+  }
+
+  const sources = [
+    `- ${t._(msg`Registrul comerțului (ONRC).`)}`,
+    `- ${t._(msg`Datele fiscale publice ale ANAF.`)}`,
+    ...model.statementSources.map((source) =>
+      source.publisher
+        ? `- ${t._(msg`Situațiile financiare ${source.first}–${source.last}, publicate de ${PUBLISHERS[source.publisher] ?? source.publisher}.`)}`
+        : `- ${t._(msg`Situațiile financiare ${source.first}–${source.last}.`)}`,
+    ),
+    ...(money.flows.length > 0 ? [`- ${t._(msg`Banii publici: SEAP (e-licitatie.ro), PNRR și execuția bugetară.`)}`] : []),
+  ]
+  lines.push(`## ${t._(msg`Surse`)}`, '', ...sources, '')
+  lines.push(
+    `## ${t._(msg`Alte forme ale paginii`)}`,
+    '',
+    `- [${t._(msg`Pagina (HTML)`)}](${htmlUrl})`,
+    `- [${locale === 'en' ? 'Română' : 'English'}](${localizedPageUrl({ siteUrl, path, locale: locale === 'en' ? 'ro' : 'en' })})`,
+    `- [${t._(msg`Parametrii adresei`)}](${siteUrl}/ai/companies-parameters.json)`,
+    `- [${t._(msg`Ghidul site-ului pentru agenți`)}](${siteUrl}/llms.txt)`,
+    '',
+  )
+  return lines.join('\n')
+}
+
+type Formatters = {
+  readonly t: ReturnType<typeof translatorFor>
+  readonly lei: (value: number | null | undefined) => string
+  readonly whole: (value: number | null | undefined) => string
+}
+
+/** The payers the page's SEAP part lists: contracts and, unless the API withholds them, direct purchases. */
+function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, lei, whole }: Formatters): string[] {
+  const lines: string[] = []
+  const records = (rows: readonly ProcurementRecordRow[]) => [
+    `| ${t._(msg`Data`)} | ${t._(msg`Cumpărător`)} | ${t._(msg`Obiect`)} | ${t._(msg`Valoare`)} |`,
+    '|---|---|---|---:|',
+    ...rows.map((row) => `| ${cell(row.date ?? '—')} | ${cell(mdText(row.authority.name ?? '—'))} | ${cell(mdText(row.title))} | ${cell(row.framework ? '—' : lei(row.valueRon))} |`),
+    '',
+  ]
+
+  lines.push(`### ${t._(msg`Contracte`)}`, '')
+  if (read.contracts.status === 'failed') lines.push(t._(msg`Contractele nu au putut fi citite acum; pagina le arată.`), '')
+  else if (read.contracts.value === null || read.contracts.value.count === 0) lines.push(t._(msg`SEAP nu listează contracte atribuite acestei firme.`), '')
+  else {
+    const contracts = read.contracts.value
+    lines.push(t._(msg`${whole(contracts.count)} contracte atribuite, publicate până la ${contracts.dataAsOf}; cele mai noi:`), '', ...records(contracts.recent))
+  }
+
+  // A withheld code (PROC-DG0B): nothing at all about the firm's direct purchases — no "none", no count.
+  if (directWithheld) return lines
+  lines.push(`### ${t._(msg`Achiziții directe`)}`, '')
+  if (read.directAcquisitions.status === 'failed') {
+    lines.push(t._(msg`Achizițiile directe nu au putut fi citite acum; pagina le arată.`), '')
+    return lines
+  }
+  const direct = read.directAcquisitions.value
+  if (direct.stats.count !== null) lines.push(t._(msg`${whole(direct.stats.count)} achiziții directe.`), '')
+  if (direct.topAuthorities.length > 0) {
+    lines.push(
+      `| ${t._(msg`Cumpărător`)} | CUI | ${t._(msg`Valoare`)} | ${t._(msg`Achiziții`)} |`,
+      '|---|---|---:|---:|',
+      ...direct.topAuthorities.map((row) => `| ${cell(mdText(row.name ?? '—'))} | ${cell(row.cui ?? '—')} | ${cell(lei(row.amountRon))} | ${whole(row.count)} |`),
+      '',
+    )
+  }
+  if (direct.recent.length > 0) lines.push(...records(direct.recent))
+  return lines
+}

@@ -13,6 +13,7 @@ import { functionalChapterOf } from '@/lib/functional-chapter'
 import { challengeEntitySubordinateRankingQueryOptions } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
 import { translatorFor } from '@/lib/i18n'
 import { localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import { cell, mdText, mdUrl } from '@/lib/markdown-text'
 
 /**
  * `/entities/$cui` for agents, in markdown (owner's D3, 2026-11-28: each data
@@ -163,22 +164,6 @@ function summariseExtras(
           })),
         }
   return { ...(chapters ? { chapters } : {}), subordinates }
-}
-
-/** A table cell: no pipes or line breaks from the data can break the row. */
-function cell(text: string): string {
-  return text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
-}
-
-/** Text from the data (a name, a county): inert in markdown, whatever characters it holds. */
-function mdText(text: string): string {
-  return text.replace(/\s+/g, ' ').trim().replace(/[\\`*_[\]<>|#]/g, '\\$&')
-}
-
-/** A link target from the data: http(s) only, with nothing that could end the link early. */
-function mdUrl(url: string): string | null {
-  if (!/^https?:\/\//iu.test(url)) return null
-  return url.replace(/[\s()<>[\]`]/gu, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
 }
 
 /** Whether this view has a markdown form: the budget view only (contracts, commitments, INS and profile answer in HTML). */

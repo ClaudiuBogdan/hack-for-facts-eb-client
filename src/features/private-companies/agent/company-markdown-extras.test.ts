@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/**
+ * The payers, read for a markdown request alone (owner's Q1; root's D6 conditions; procurement-da-api's budget): one
+ * read in flight per pod, refused past it; a deadline, after which the markdown says it could not read them but the
+ * slot stays held until the read settles; no retry; a withheld code (PROC-DG0B) passed through as withheld.
+ */
+
+const fetchCompanyProcurement = vi.hoisted(() => vi.fn())
+vi.mock('@/features/procurement/api/procurement-company-read', () => ({ fetchCompanyProcurement }))
+
+const { loadCompanyMarkdownExtras } = await import('./company-markdown-extras')
+
+const OPEN = { cui: '22202108', profile: {} as never, seo: { open: true } as never }
+const SLICE = {
+  direct: {
+    status: 'ready',
+    value: {
+      analytics: {
+        stats: { recordCount: '2', withValueCount: '2', minMonth: '2025-01', maxMonth: '2025-06', meta: { answerability: 'served' } },
+        meta: { authoritiesRankedBy: 'value' },
+        topAuthorities: [],
+        topCategories: [],
+      },
+      newest: [],
+    },
+  },
+  contracts: { status: 'ready', value: { kind: 'none' } },
+}
+
+beforeEach(() => fetchCompanyProcurement.mockReset())
+
+describe('loadCompanyMarkdownExtras', () => {
+  it('reads nothing for a page with no markdown', async () => {
+    expect(await loadCompanyMarkdownExtras({ loaderData: { cui: '22202108' } })).toBeUndefined()
+    expect(fetchCompanyProcurement).not.toHaveBeenCalled()
+  })
+
+  it('passes a withheld direct part through as withheld', async () => {
+    fetchCompanyProcurement.mockResolvedValue({ ...SLICE, direct: { status: 'ready', value: { ...SLICE.direct.value, withheld: true } } })
+    const extras = await loadCompanyMarkdownExtras({ loaderData: OPEN })
+    expect(extras?.payers).toMatchObject({ status: 'ok', directWithheld: true })
+  })
+
+  it('says unreadable past its deadline, and keeps the slot until the read settles', async () => {
+    let settle!: (value: unknown) => void
+    fetchCompanyProcurement.mockReturnValueOnce(new Promise((resolve) => (settle = resolve)))
+    const first = await loadCompanyMarkdownExtras({ loaderData: OPEN, deadlineMs: 5 })
+    expect(first?.payers).toEqual({ status: 'unreadable' })
+
+    // The first read still holds the pod's one slot: a second request is refused at once, never queued.
+    fetchCompanyProcurement.mockResolvedValue(SLICE)
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.payers).toEqual({ status: 'unreadable' })
+    expect(fetchCompanyProcurement).toHaveBeenCalledTimes(1)
+
+    settle(SLICE)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.payers).toMatchObject({ status: 'ok', directWithheld: false })
+  })
+
+  it('never retries a failed read: its failed parts are passed on, read once', async () => {
+    // `fetchCompanyProcurement` answers a failed part as `failed`, never by rejecting (its `part()`).
+    fetchCompanyProcurement.mockResolvedValue({ direct: { status: 'failed' }, contracts: { status: 'failed' } })
+    const extras = await loadCompanyMarkdownExtras({ loaderData: OPEN })
+    expect(extras?.payers).toMatchObject({ status: 'ok', directWithheld: false, read: { directAcquisitions: { status: 'failed' }, contracts: { status: 'failed' } } })
+    expect(fetchCompanyProcurement).toHaveBeenCalledTimes(1)
+  })
+})
