@@ -1,23 +1,17 @@
-import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
-import { ElectionsCatalogPage } from '@/features/elections/catalog/elections-catalog-page'
-import { electionsCatalogKeys, seedKeyOf } from '@/features/elections/lib/elections-catalog-keys'
+import { createLazyFileRoute } from '@tanstack/react-router'
+import { ElectionsFrontDoorPage } from '@/features/elections/front-door/components/elections-front-door-page'
 
 export const Route = createLazyFileRoute('/alegeri/')({
-  component: ElectionsCatalogRoutePage,
+  component: ElectionsFrontDoorRoutePage,
 })
 
-function ElectionsCatalogRoutePage() {
-  const search = Route.useSearch()
-  const { page, seedKey } = Route.useLoaderData()
-  const navigate = useNavigate({ from: '/alegeri/' })
-  // The server's page seeds the query only for the address it was read for.
-  const initialPage = page && seedKey === seedKeyOf(electionsCatalogKeys.events(search)) ? page : undefined
-
+function ElectionsFrontDoorRoutePage() {
+  const { events, mandates, parties } = Route.useLoaderData()
   return (
-    <ElectionsCatalogPage
-      search={search}
-      onSearchChange={(next) => void navigate({ search: next, resetScroll: false })}
-      {...(initialPage ? { initialPage } : {})}
+    <ElectionsFrontDoorPage
+      {...(events ? { initialEvents: events } : {})}
+      {...(mandates ? { initialMandates: mandates } : {})}
+      {...(parties ? { initialParties: parties } : {})}
     />
   )
 }

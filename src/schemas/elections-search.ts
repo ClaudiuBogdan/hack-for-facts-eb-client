@@ -63,6 +63,17 @@ export function parseElectionsCatalogSearch(search: unknown): ElectionsCatalogSe
 }
 
 /**
+ * `/alegeri`, the front door: it reads no key. The list it held before read `pagina`; an old link with it lands on
+ * the bare page. The key is returned as `undefined` so the root's passthrough does not keep it in the address, and
+ * nothing throws (a validator that throws answers the server render with a 500).
+ */
+export type ElectionsFrontDoorSearch = { readonly pagina?: undefined }
+
+export function parseElectionsFrontDoorSearch(_search: unknown): ElectionsFrontDoorSearch {
+  return { pagina: undefined }
+}
+
+/**
  * `/alegeri/$electionKey`: the ballot day by its date (its identity within
  * the event; none is the event's first day), then that day's contests by
  * office, place type and county, each one exact value the API accepts, and

@@ -1,0 +1,78 @@
+import type { ReactNode } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@/test/test-utils'
+import { day, event } from '@/features/elections/test/catalog-fixtures'
+
+const hooks = vi.hoisted(() => ({
+  turnoutDays: { isPending: false, isError: false, data: [] as unknown[] } as Record<string, unknown>,
+  annulled: new Set<string>(),
+}))
+
+vi.mock('@/features/elections/analytics/hooks/use-elections-analytics', () => ({
+  useTurnoutDays: () => hooks.turnoutDays,
+  useAnnulledDays: () => hooks.annulled,
+}))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, className }: { readonly children: ReactNode; readonly className?: string }) => (
+    <a href="/alegeri/x" className={className}>
+      {children}
+    </a>
+  ),
+}))
+
+const { TurnoutBand } = await import('./front-door-turnout')
+const { LatestPanel } = await import('./elections-front-door-page')
+
+const turnoutDay = (key: string, voted: number | null, rate: number | null = null) => ({ key, voted, registered: null, rate, notes: [], abroad: null, abroadShare: null, unchecked: false })
+
+beforeEach(() => {
+  hooks.turnoutDays = { isPending: false, isError: false, data: [] }
+  hooks.annulled = new Set()
+})
+
+describe('the front door’s turnout band', () => {
+  it('outlines a day the data has no count for, never a column of 0, and says so', () => {
+    hooks.turnoutDays = { isPending: false, isError: false, data: [turnoutDay('p1990', 10_000_000), turnoutDay('c1990', null)] }
+    render(<TurnoutBand />)
+    const chart = screen.getByRole('img')
+    expect(chart.getAttribute('aria-label')).toContain('numărul votanților nu e în date')
+    const missing = chart.querySelector('[data-day="c1990"]')
+    expect(missing?.className).toContain('border-dashed')
+    expect(missing?.getAttribute('style') ?? '').not.toContain('height: 0')
+    expect(screen.getByText('nu e în date')).toBeInTheDocument()
+  })
+
+  it('hatches an annulled round, and gives the rate only where it is served', () => {
+    hooks.turnoutDays = { isPending: false, isError: false, data: [turnoutDay('p2024', 9_000_000), turnoutDay('p2025b', 11_640_000, 0.6472)] }
+    hooks.annulled = new Set(['p2024'])
+    render(<TurnoutBand />)
+    const label = screen.getByRole('img').getAttribute('aria-label') ?? ''
+    expect(label).toContain('tur anulat')
+    expect(label).toMatch(/64[.,]7\s*%/)
+    expect(label.split(';')[0]).not.toContain('%')
+    expect(screen.getByRole('img').querySelector('[data-day="p2024"]')?.className).toContain('repeating-linear-gradient')
+  })
+})
+
+describe('the head’s latest elections', () => {
+  const runoff = event({ eventKey: 'ro:presidential:2025', family: 'presidential', year: 2025, occurrences: [day('2025-05-04', { occurrenceKey: 'ro:presidential:2025:2025-05-04' }), day('2025-05-18', { occurrenceKey: 'ro:presidential:2025:2025-05-18' })] })
+
+  it('waits for the turnout read without showing a dash', () => {
+    hooks.turnoutDays = { isPending: true, isError: false, data: undefined }
+    render(<LatestPanel events={[runoff]} />)
+    expect(screen.getByRole('link')).toHaveTextContent('Prezidențiale 2025, turul 2')
+    expect(screen.getByRole('link')).not.toHaveTextContent('—')
+  })
+
+  it('shows how many voted where no rate is served, and a dash where neither is', () => {
+    hooks.turnoutDays = { isPending: false, isError: false, data: [turnoutDay('p2025b', 11_640_000)] }
+    const { unmount } = render(<LatestPanel events={[runoff]} />)
+    expect(screen.getByRole('link')).toHaveTextContent(/11[.,]64 mil\./)
+    expect(screen.getByRole('link')).toHaveTextContent('au votat')
+    unmount()
+    hooks.turnoutDays = { isPending: false, isError: false, data: [] }
+    render(<LatestPanel events={[runoff]} />)
+    expect(screen.getByRole('link')).toHaveTextContent('—')
+  })
+})

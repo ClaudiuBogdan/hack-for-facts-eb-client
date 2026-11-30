@@ -52,7 +52,7 @@ export function useContractAward(id: string, initialData?: ContractAwardRead) {
 /**
  * A buyer's counts and a page of its records, read in the browser only: the
  * server render that carries the buyer's page stays free of winner codes, so
- * it can be kept as before. Null asks nothing (a period before 2021).
+ * it can be kept as before. Null asks nothing.
  *
  * No placeholder: another page or order waits for its own read. A winner's
  * code or name is shown only from the answer that carried it, never from

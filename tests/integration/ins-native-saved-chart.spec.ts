@@ -1,4 +1,5 @@
 import { test, expect } from '../utils/api-guard'
+import { chartFromAddress } from '../utils/chart-address'
 
 const chartId = 'ed86a86f-4f51-42e9-84c8-2645e7142a11'
 const baseSeries = (id: string, datasetCode: string) => ({
@@ -179,7 +180,7 @@ for (const language of ['en', 'ro'] as const) {
           await expect(page.locator('.recharts-bar-rectangle')).toHaveCount(2)
           expect(sourceRequests).toBeGreaterThanOrEqual(4)
           expect(
-            JSON.parse(new URL(page.url()).searchParams.get('chart')!).series,
+            chartFromAddress(page.url()).series,
           ).toHaveLength(2)
         })
         test('keeps ambiguous source alternatives editable without a zero bar', async ({
@@ -218,7 +219,7 @@ for (const language of ['en', 'ro'] as const) {
             /auto-resolved|rezolvate automat/i,
           )
           expect(
-            JSON.parse(new URL(page.url()).searchParams.get('chart')!).series[0]
+            chartFromAddress(page.url()).series[0]
               .aggregation,
           ).toBe('sum')
           expect(

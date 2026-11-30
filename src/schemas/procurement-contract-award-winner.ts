@@ -14,11 +14,15 @@ export interface ProcurementContractAwardWinnerSearch {
   readonly pagina?: number
 }
 
-/** The first year contract awards are published (the API's floor). */
-export const PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR = 2021
+/**
+ * The earliest year an address may ask. The first year published is the API's floor (`window.floor`), which moves
+ * back as older years are published: the page reads it from the answer and says a year before it is not published
+ * yet. This bound only keeps nonsense out of the address.
+ */
+export const PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR = 2007
 
 const schema = z.object({
-  year: z.coerce.number().int().min(PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR).max(2100).optional().catch(undefined),
+  year: z.coerce.number().int().min(PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR).max(2100).optional().catch(undefined),
   ordine: z.enum(PROCUREMENT_BUYER_AWARD_ORDERS).optional().catch(undefined),
   pagina: z.coerce.number().int().min(1).max(PROCUREMENT_BUYER_AWARD_MAX_PAGE).optional().catch(undefined),
 })

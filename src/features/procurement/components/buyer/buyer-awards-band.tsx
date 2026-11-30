@@ -7,7 +7,7 @@ import { HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/
 import { PROCUREMENT_BUYER_AWARD_MAX_PAGE, type ProcurementBuyerAwardOrder } from '@/schemas/procurement-buyer'
 import { CaRecordsOffError, type BuyerContractAwardTotalsRequest } from '../../api/procurement-contract-award-api'
 import { useBuyerContractAwards, useBuyerContractAwardTotals } from '../../hooks/use-procurement-contract-award'
-import { caWindowOf, type BuyerContractAwards, type CaRecordRow, type CaServedText, type CaSort } from '../../lib/contract-award-model'
+import { caWindowOf, floorCut, type BuyerContractAwards, type CaRecordRow, type CaServedText, type CaSort } from '../../lib/contract-award-model'
 import { beforeFloorText, caAmountText, caKindText, caTotalText, winnersUnnamedText } from '../../lib/contract-award-text'
 import type { BuyerProfile } from '../../lib/buyer-model'
 import { categoryOfCode } from '../../lib/home-categories'
@@ -51,10 +51,12 @@ export function BuyerAwardsBand({
   readonly onOrder: (order: ProcurementBuyerAwardOrder) => void
   readonly onPage: (page: number) => void
 }) {
+  // Asked as it is: the answer says the floor, and whether the period lies before it or is cut by it.
   const published = caWindowOf(profile.period)
-  const query = useBuyerContractAwards(published ? { cui: profile.identity.cui, from: published.from, to: published.to, sort: SORT_OF[order], page } : null)
+  const query = useBuyerContractAwards({ cui: profile.identity.cui, from: published.from, to: published.to, sort: SORT_OF[order], page })
   // A failed read shows nothing of an earlier answer: no rows, no counts, no notes.
   const data = query.isError ? undefined : query.data
+  const cut = data ? floorCut(published, data.floor) : null
   const period = periodText(profile.period)
   return (
     <HomeBand id="contracte" labelledBy="buyer-awards-title">
@@ -62,9 +64,9 @@ export function BuyerAwardsBand({
         titleId="buyer-awards-title"
         index={index}
         title={<Trans>Contractele atribuite</Trans>}
-        lede={data && published ? awardsLede(data, period) : null}
+        lede={data && cut !== 'before' ? awardsLede(data, period) : null}
         aside={
-          published ? (
+          cut !== 'before' ? (
             <IndicatorToggle
               label={t`Ordine`}
               options={[
@@ -79,9 +81,7 @@ export function BuyerAwardsBand({
         }
       />
       <div className="mt-8" data-reveal>
-        {!published ? (
-          <p className="border-y py-4 text-sm text-muted-foreground">{beforeFloorText()}</p>
-        ) : query.error instanceof CaRecordsOffError ? (
+        {query.error instanceof CaRecordsOffError ? (
           <p className="border-y py-4 text-sm text-muted-foreground">
             <Trans>Contractele atribuite nu sunt disponibile acum.</Trans>
           </p>
@@ -90,10 +90,13 @@ export function BuyerAwardsBand({
           <HubLoadError onRetry={() => void query.refetch()} />
         ) : !data ? (
           <HubPending rows={6} />
+        ) : cut === 'before' ? (
+          <p className="border-y py-4 text-sm text-muted-foreground">{beforeFloorText(data.floor)}</p>
         ) : (
           <div>
             {/* The window's money, whatever page of the list is shown. */}
-            <AwardsTotals request={{ cui: profile.identity.cui, from: published.from, to: published.to }} />
+            {/* The money over the list's own days: from the list's floor, should the money build's lie earlier. */}
+            <AwardsTotals request={{ cui: profile.identity.cui, from: published.from < data.floor ? data.floor : published.from, to: published.to }} />
             {data.total === 0 && data.page === 1 ? (
               <p className="border-y py-4 text-sm text-muted-foreground">
                 <Trans>Niciun contract atribuit în {period}.</Trans>
@@ -116,7 +119,7 @@ export function BuyerAwardsBand({
             {data.rows.length > 0 ? <Pager data={data} onPage={onPage} /> : null}
           </div>
         )}
-        <AwardsNotes data={data} clipped={published?.clipped ?? false} />
+        <AwardsNotes data={cut === 'before' ? undefined : data} clipped={cut === 'clipped'} />
       </div>
     </HomeBand>
   )
@@ -212,7 +215,7 @@ export function Pager({ data, onPage }: { readonly data: Pick<BuyerContractAward
 function AwardsNotes({ data, clipped }: { readonly data: BuyerContractAwards | undefined; readonly clipped: boolean }) {
   const notes: string[] = []
   if (data?.winnersUnnamed) notes.push(winnersUnnamedText())
-  if (clipped) notes.push(beforeFloorText())
+  if (clipped && data) notes.push(beforeFloorText(data.floor))
   if (data && data.depthLimited) notes.push(t`Lista ajunge până la al 10.000-lea contract: alege un an ca s-o restrângi.`)
   if (data && data.undatedCount > 0) {
     notes.push(

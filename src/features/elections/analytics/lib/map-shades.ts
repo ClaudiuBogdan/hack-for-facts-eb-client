@@ -32,3 +32,6 @@ export const NOT_SHADED = 'fill-muted-foreground/25'
 /** A change that rounds to 0.0 points: neither a gain nor a loss. */
 export const NO_CHANGE = 'fill-muted'
 export const NO_CHANGE_SWATCH = 'bg-muted border'
+
+/** An annulled round's bar: hatched, so it reads apart from the counted days (Prezență, the front door). */
+export const HATCH = 'bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.45)_0_2px,transparent_2px_6px)]'

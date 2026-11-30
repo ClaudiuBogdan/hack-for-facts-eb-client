@@ -10,6 +10,7 @@ import {
   partyHistoryResponseSchema,
   partyResultsResponseSchema,
   placeTurnoutResponseSchema,
+  presidentResponseSchema,
   type CountyMayorRacesResponse,
   type PlaceTurnoutResponse,
 } from '@/schemas/elections-results'
@@ -28,6 +29,7 @@ import {
 import type { TurnoutFamily } from '../lib/turnout-days'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
 import { EUROPEAN_2024, HISTORY_DAYS, PARLIAMENT_2020, PARLIAMENT_2024, partyHistoryOf, partyResultsOf, type PartyHistory, type PartyResults } from '../lib/parties'
+import { PRESIDENT_2025_ROUNDS, president2025Of, type President2025 } from '../lib/president'
 import { countyRacesOf, type CountyRaces } from '../lib/races'
 import { MAP_BALLOT_OCCURRENCE, chamberCountiesOf, chamberPlacesOf, isChamberBallot, scopeCountiesOf, type MapBallot, type MapCounties, type PlaceLines } from '../lib/party-map'
 
@@ -374,4 +376,32 @@ export async function fetchCountyCouncil(county: string, signal?: AbortSignal): 
     { operationName: 'ElectionsCountyCouncil', signal, auth: 'none' },
   )
   return countyCouncilOf(countyCouncilResponseSchema.parse(data))
+}
+
+/** The president's 2025 rounds nationally and the second round by county, in one request (three aliases). */
+export const PRESIDENT_QUERY = /* GraphQL */ `
+  query ElectionsPresident($round1: ID!, $round2: ID!, $contest1: ID!, $contest2: ID!) {
+    r1: electionResult(occurrenceKey: $round1, office: "president", scopeKey: "national", contestKey: $contest1) { tallies { ${TALLY} } }
+    r2: electionResult(occurrenceKey: $round2, office: "president", scopeKey: "national", contestKey: $contest2) { tallies { ${TALLY} } }
+    counties: electionResultScopes(occurrenceKey: $round2, office: "president", scopeType: county, contestKey: $contest2, page: 1, pageSize: 100) {
+      total hasMore items { place { countyCode } tallies { ${MAP_TALLY} } }
+    }
+  }
+`
+
+/** The front door's president band and map: names as on the ballot, so read in the browser alone. */
+export async function fetchPresident2025(signal?: AbortSignal): Promise<President2025> {
+  const [round1, round2] = PRESIDENT_2025_ROUNDS
+  const data = await graphqlQuery<unknown>(
+    PRESIDENT_QUERY,
+    { round1, round2, contest1: `${round1}:president:national`, contest2: `${round2}:president:national` },
+    { operationName: 'ElectionsPresident', signal, auth: 'none' },
+  )
+  const parsed = presidentResponseSchema.parse(data)
+  // One page holds every county, each once: a short or repeated list would leave a county blank on the map.
+  const codes = new Set(parsed.counties.items.map((item) => item.place.countyCode))
+  if (parsed.counties.hasMore || parsed.counties.items.length !== parsed.counties.total || codes.size !== parsed.counties.items.length) {
+    throw new Error(`The president's county read is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
+  }
+  return president2025Of(parsed)
 }

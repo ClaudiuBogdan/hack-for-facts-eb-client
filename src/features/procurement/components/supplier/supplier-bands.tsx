@@ -13,7 +13,6 @@ import { categoryOfCode } from '../../lib/home-categories'
 import { countText, moneyText, monthText } from '../../lib/home-format'
 import { supplierCountySearch, supplierRecordsSearch } from '../../lib/home-links'
 import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
-import { PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR } from '@/schemas/procurement-contract-award-winner'
 import { getUserLocale } from '@/lib/utils'
 import { useProcurementSupplierAwardTotals } from '../../hooks/use-procurement-supplier'
 import type { CaServedText } from '../../lib/contract-award-model'
@@ -413,10 +412,9 @@ function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierV
   if (profile.awardsState === 'pending') return <HubPending rows={6} />
   if (unread !== null || !awards) return <p className={EMPTY}>{unread}</p>
   const year = periodYear(profile.period)
-  // The list takes a calendar year from the first published one (the API's floor; its route takes none before
-  // PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR yet: the CA floor fix); the last twelve months open every year.
+  // The list takes a calendar year from the first published one (the API's floor); the last twelve months open every year.
   const floorYear = Number(awards.window.floor.slice(0, 4))
-  const listYear = profile.period.kind === 'year' && year !== null && year >= floorYear && year >= PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR ? year : undefined
+  const listYear = profile.period.kind === 'year' && year !== null && year >= floorYear ? year : undefined
   return (
     <>
       <SupplierAwardTotals cui={profile.cui} window={awards.window} listed={profile.contracts.largest.length > 0 ? 'rows' : profile.contracts.count > 0 ? 'link' : 'none'} />

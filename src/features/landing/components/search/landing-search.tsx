@@ -228,6 +228,7 @@ export function LandingSearch({
   docTypes,
   entityTags,
   roles,
+  isUat,
   fixedScope,
   hrefOf,
   handover,
@@ -243,6 +244,8 @@ export function LandingSearch({
   readonly entityTags?: readonly string[]
   /** Roles a row must play (any one of them), for a page whose population is a role: the public-enterprise hub's. */
   readonly roles?: readonly string[]
+  /** Only the places (the UATs' city halls), for a page about places. */
+  readonly isUat?: boolean
   /**
    * A scope the reader cannot take off, worn as a pill before the text. With
    * it, category words no longer become chips — there is nothing left for a
@@ -283,7 +286,7 @@ export function LandingSearch({
   const placeholder = placeholderProp ?? t`Caută primării, firme, legi…`
   const {
     term, setTerm, filters, suggestions, addFilter, removeFilter, reset, status, results, isCurrent, isRankingUats,
-  } = useSearchResults({ docTypes, entityTags, roles, suggestions: fixedScope === undefined, initialTerm: handover?.term })
+  } = useSearchResults({ docTypes, entityTags, roles, isUat, suggestions: fixedScope === undefined, initialTerm: handover?.term })
   const commit = useEntitySelection({ onSelect })
   const navigate = useNavigate()
 

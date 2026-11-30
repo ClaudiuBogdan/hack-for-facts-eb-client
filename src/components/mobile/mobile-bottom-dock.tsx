@@ -9,6 +9,7 @@ import { FloatingEntitySearch } from "@/components/entities/FloatingEntitySearch
 import { SupportMenu } from "@/components/footer/support-menu";
 import { getSiteUrl } from "@/config/env";
 import { ensureShortRedirectUrl } from "@/lib/api/shortLinks";
+import { shareableUrl } from "@/lib/shareable-url";
 import { useAuth } from "@/lib/auth";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -117,7 +118,8 @@ function MobileBottomDockContent() {
 
   const handleCopyShareLink = useCallback(async () => {
     try {
-      const currentUrl = window.location.href;
+      // The address with its big values compressed: what is copied, and what a short link points to.
+      const currentUrl = shareableUrl(window.location.href);
       let linkToCopy = currentUrl;
 
       if (isSignedIn) {

@@ -130,6 +130,23 @@ describe('landing universal search', () => {
     expect(searchEntities).toHaveBeenCalledTimes(1)
     expect(loadDirectory).toHaveBeenCalledTimes(1)
   })
+  it('holds a page about places to the UATs on the server, and keeps that answer apart', async () => {
+    const queryClient = createTestQueryClient()
+    function Wrapper({ children }: { readonly children: ReactNode }) {
+      return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    }
+    const places = renderHook(() => useSearchResults({ debounceMs: 0, docTypes: ['organization'], isUat: true, suggestions: false }), { wrapper: Wrapper })
+    await search(places.result, 'Cluj')
+    expect(searchEntities).toHaveBeenCalledWith({ q: 'Cluj', docTypes: ['organization'], isUat: true, limit: 8 }, expect.any(AbortSignal))
+    const all = renderHook(() => useSearchResults({ debounceMs: 0, docTypes: ['organization'], suggestions: false }), { wrapper: Wrapper })
+    await search(all.result, 'Cluj')
+    expect(searchEntities).toHaveBeenLastCalledWith({ q: 'Cluj', docTypes: ['organization'], limit: 8 }, expect.any(AbortSignal))
+    // A field whose tag is `uat` asks the server something else: never served the places field's answer.
+    const tagged = renderHook(() => useSearchResults({ debounceMs: 0, docTypes: ['organization'], entityTags: ['uat'], suggestions: false }), { wrapper: Wrapper })
+    await search(tagged.result, 'Cluj')
+    expect(searchEntities).toHaveBeenLastCalledWith({ q: 'Cluj', docTypes: ['organization'], entityTags: ['uat'], limit: 8 }, expect.any(AbortSignal))
+    expect(searchEntities).toHaveBeenCalledTimes(3)
+  })
   it.each(['sibiu', 'sib'])('promotes Municipiul Sibiu once for %s with one search request', async (term) => {
     const liveSibiu = { ...SIBIU, docKey: null }
     searchEntities.mockResolvedValueOnce(response(term === 'sibiu' ? [COMPANY] : [COMPANY, liveSibiu]))

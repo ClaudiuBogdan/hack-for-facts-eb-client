@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { Trans } from '@lingui/react/macro';
 import { useAuth } from '@/lib/auth';
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks';
+import { shareableUrl } from '@/lib/shareable-url';
 import { getSiteUrl } from '@/config/env';
 
 export interface ShareChartProps {
@@ -42,7 +43,8 @@ export function ShareChart({
     const queryClient = useQueryClient();
 
     // Generate the chart share URL with path and query params
-    const shareUrl = typeof window !== 'undefined' ? window.location.href : getSiteUrl();
+    // The address with the chart compressed: what is copied without an account, and what a short link points to.
+    const shareUrl = typeof window !== 'undefined' ? shareableUrl(window.location.href) : getSiteUrl();
 
     // Sanitize filename by removing special characters
     const sanitizeFilename = useCallback((filename: string): string => {
