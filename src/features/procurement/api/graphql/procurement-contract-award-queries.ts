@@ -115,6 +115,8 @@ export const caWinnerSchema = z.object({
   fiscalCode: z.string().nullable(),
   name: z.string().nullable(),
   disclosed: z.boolean().nullable(),
+  /** A foreign winner's country (ISO 3166-1 alpha-2; PROC-7MDE): read once the API serves the field, absent until then. */
+  country: z.string().nullish(),
 })
 
 export const caRowSchema = z.object({

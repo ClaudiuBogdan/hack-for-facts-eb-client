@@ -11241,6 +11241,18 @@ msgstr "Winner with no valid tax code"
 msgid "Câștigător fără CUI românesc valid"
 msgstr "Winner with no valid Romanian CUI"
 
+#: src/features/procurement/lib/contract-award-model.ts:171
+msgid "{name} ({tag})"
+msgstr "{name} ({tag})"
+
+#: src/features/procurement/lib/contract-award-model.ts:197
+msgid "Câștigător străin"
+msgstr "Foreign winner"
+
+#: src/features/procurement/lib/contract-award-model.ts:199
+msgid "Câștigător străin · {place}"
+msgstr "Foreign winner · {place}"
+
 #: src/features/procurement/lib/contract-award-model.ts:153
 msgid "Câștigător nepublicat"
 msgstr "Winner not published"
