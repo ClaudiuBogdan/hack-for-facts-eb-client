@@ -392,10 +392,18 @@
   /* While an overlay locks scroll, Radix (react-remove-scroll-bar) adds the
      scrollbar's width to <body> as a right margin, to make up for a scrollbar
      it expects to disappear. The root keeps its scrollbar (`overflow-y:
-     scroll` above), so that margin would only narrow the page. Important and
-     in a layer, which beats the library's unlayered important rule. */
+     scroll` above), so that margin would only narrow the page.
+     It also sets `overflow: hidden` on <body>. With the root scrolling, that
+     no longer reaches the viewport: <body> becomes a scroll container of its
+     own, and every sticky bar sticks to it instead, jumping back to its place
+     in the page (off screen once the page is scrolled) while a menu, select or
+     sheet is open. The root still scrolls and Radix still blocks the wheel and
+     touch, so `visible` keeps the lock as it was and the bars where they are.
+     Important and in a layer, which beats the library's unlayered important
+     rule. */
   html body[data-scroll-locked] {
     margin-right: 0 !important;
+    overflow: visible !important;
   }
 
   /* Show scrollbar for Firefox */

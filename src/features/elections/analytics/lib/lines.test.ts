@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ElectionResultTally } from '@/schemas/elections-results'
-import { foldLines, leaderOf, lineOfCompetitor, normaliseLabel, total } from './lines'
+import { ELECTIONS_MAP_PARTIES } from '@/schemas/elections-search'
+import { NAMED_LINES, foldLines, leaderOf, lineOfCompetitor, normaliseLabel, total } from './lines'
 
 const tally = (patch: Partial<ElectionResultTally> & { readonly competitor: ElectionResultTally['competitor'] }): ElectionResultTally => ({
   measure: 'mandates',
@@ -49,7 +50,7 @@ describe('foldLines', () => {
     const rows = foldLines(
       [
         party('partidul-social-democrat', '10'),
-        party('alianta-politica-partidul-social-democrat-partidul-conservator', '5', 'SUSPECT'),
+        party('partidul-social-democrat', '5', 'SUSPECT'),
         party('partidul-national-liberal', '12'),
         party('partidul-ecologist-roman', '40'),
         tally({ value: '30', competitor: { kind: 'independents_bucket', actorKey: null, label: 'INDEPENDENT' } }),
@@ -84,5 +85,31 @@ describe('leaderOf', () => {
     expect(leaderOf([{ line: 'other', value: 50, suspect: false }, { line: 'psd', value: 9, suspect: false }, { line: 'pnl', value: 4, suspect: false }])).toEqual({ line: 'psd', value: 9, suspect: false })
     expect(leaderOf([{ line: 'psd', value: 4, suspect: false }, { line: 'pnl', value: 4, suspect: false }])).toBe('tie')
     expect(leaderOf(null)).toBeNull()
+  })
+})
+
+describe('the older elections’ lists, by ballot name (owner, 29 November 2026: as on the ballot)', () => {
+  const list = (label: string) => lineOfCompetitor({ kind: 'list', actorKey: null, label })
+
+  it('joins a list with a party’s own name to that party, diacritics and spacing aside', () => {
+    expect(list('PARTIDUL SOCIAL DEMOCRAT')).toBe('psd')
+    expect(list('PARTIDUL NAŢIONAL LIBERAL')).toBe('pnl')
+    expect(list('UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA')).toBe('udmr')
+    expect(list('ALIANȚA 2020 USR PLUS')).toBe('usr')
+  })
+
+  it('keeps alliances and renamed parties as lines of their own, and a small list in „Alte partide"', () => {
+    expect(list('UNIUNEA SOCIAL LIBERALĂ')).toBe('usl')
+    expect(list('ALIANTA "DREPTATE SI ADEVAR PNL- PD"')).toBe('da')
+    expect(list('POLUL DEMOCRAT  SOCIAL DIN ROMANIA - P.D.S.R.')).toBe('pdsr2000')
+    expect(list('FRONTUL DEMOCRAT AL SALVARII NATIONALE')).toBe('fdsn')
+    expect(list('CONVENTIA DEMOCRATICA DIN ROMANIA')).toBe('cdr')
+    expect(list('CONVENTIA DEMOCRATA ROMANA 2000')).toBe('cdr2000')
+    expect(list('PARTIDUL ROMÂNIA UNITĂ')).toBe('other')
+    expect(lineOfCompetitor({ kind: 'party', actorKey: 'partidul-democrat', label: 'PARTIDUL DEMOCRAT' })).toBe('pd')
+  })
+
+  it('offers every named line on the map’s party key, and only those', () => {
+    expect([...ELECTIONS_MAP_PARTIES].sort()).toEqual([...NAMED_LINES].sort())
   })
 })

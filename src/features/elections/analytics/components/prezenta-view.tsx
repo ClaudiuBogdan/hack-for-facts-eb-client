@@ -1,26 +1,24 @@
 import { t } from '@lingui/core/macro'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
-import type { TurnoutDayKey } from '@/schemas/elections-results'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
-import { useElectionEvents } from '../../hooks/use-elections-catalog'
-import { useCountyTurnout, usePlaceKinds, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useCountyTurnout, usePlaceKinds, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
-import { ANNULLED_DAYS, TURNOUT_OCCURRENCES, dayLabel } from '../lib/turnout'
+import { ANNULLED_DAYS, TURNOUT_DAY_SPECS, dayLabel, type TurnoutDayKey } from '../lib/turnout'
 import { CountyPickerTiles, SectionPending } from './analytics-charts'
 import type { SectionLink } from './mandate-view'
 import { AbroadBars, CountyTurnoutMaps, DayBars, KindRates, PlaceTurnoutSection } from './prezenta-charts'
 
 /**
- * The Prezență view: how many voted, where and when, 2020–2025. The days and abroad answer for the whole country;
+ * The Prezență view: how many voted, where and when, 1990–2025. The days and abroad answer for the whole country;
  * the counties on the five days that serve them, mapped where the API serves county rates and tabled where it does
  * not; a county's localities at the Chamber, one county at a time, every one with its counts (owner, 29 November 2026).
  */
 
 /** The days whose round the events name annulled (the presidential first round of 24 November 2024). */
 function useAnnulledDays(): ReadonlySet<TurnoutDayKey> {
-  const events = useElectionEvents({})
+  const events = useAllElectionEvents()
   const annulled = new Set((events.data?.items ?? []).flatMap((event) => event.occurrences.filter((occurrence) => occurrence.status === 'annulled').map((occurrence) => occurrence.occurrenceKey)))
-  return new Set((Object.keys(TURNOUT_OCCURRENCES) as TurnoutDayKey[]).filter((key) => ANNULLED_DAYS.includes(key) || annulled.has(TURNOUT_OCCURRENCES[key])))
+  return new Set(TURNOUT_DAY_SPECS.filter((spec) => ANNULLED_DAYS.includes(spec.key) || annulled.has(spec.occurrence)).map((spec) => spec.key))
 }
 
 /** Three figures over the sections; one the figures cannot give is left out, never shown as 0. */
@@ -50,7 +48,7 @@ export function PrezentaFigures({ sectionLink }: { readonly sectionLink: Section
           },
         ]
       : []),
-    { key: 'zile', value: days.data.length, digits: 0, label: t`Zile de vot în date`, note: t`2020–2025`, link: sectionLink('timp') },
+    { key: 'zile', value: days.data.length, digits: 0, label: t`Zile de vot în date`, note: t`1990–2025`, link: sectionLink('timp') },
   ]
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow />
 }

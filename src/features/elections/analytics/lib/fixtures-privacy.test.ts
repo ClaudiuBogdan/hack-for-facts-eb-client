@@ -11,13 +11,18 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = process.cwd()
 const PLACEHOLDERS = new Set(['INDEPENDENT', '~independent'])
+/** The independents' bucket of the older parliamentary elections (1992–2016) is labelled by its category, never a person. */
+const BUCKET_LABELS = new Set(['Candidați independenți'])
 
 function independentLabels(node: unknown, found: string[] = []): string[] {
   if (Array.isArray(node)) node.forEach((child) => independentLabels(child, found))
   else if (node && typeof node === 'object') {
     const competitor = (node as { competitor?: { kind?: string; label?: string; actorKey?: string | null } }).competitor
     if (competitor && (competitor.kind === 'independent' || competitor.kind === 'independents_bucket')) {
-      if (!PLACEHOLDERS.has(competitor.label ?? '') || (competitor.actorKey && !competitor.actorKey.startsWith('~'))) found.push(competitor.label ?? '')
+      const label = competitor.label ?? ''
+      // The bucket's category label only with no key at all: a key beside it could carry a name.
+      const placeholder = PLACEHOLDERS.has(label) || (competitor.kind === 'independents_bucket' && BUCKET_LABELS.has(label) && !competitor.actorKey)
+      if (!placeholder || (competitor.actorKey && !competitor.actorKey.startsWith('~'))) found.push(label)
     }
     Object.values(node).forEach((child) => independentLabels(child, found))
   }
@@ -41,6 +46,12 @@ describe('elections fixtures', () => {
   it.each(cut)('the cut %s names no independent', (name) => {
     const data: unknown = JSON.parse(readFileSync(path.join(ROOT, 'src/features/elections/analytics/lib/fixtures', name), 'utf8'))
     expect(independentLabels(data)).toEqual([])
+  })
+
+  it('lets the bucket keep its category label, and only the bucket', () => {
+    expect(independentLabels({ competitor: { kind: 'independents_bucket', actorKey: null, label: 'Candidați independenți' } })).toEqual([])
+    expect(independentLabels({ competitor: { kind: 'independent', actorKey: null, label: 'Candidați independenți' } })).toEqual(['Candidați independenți'])
+    expect(independentLabels({ competitor: { kind: 'independents_bucket', actorKey: '~ion-popescu', label: 'Candidați independenți' } })).toEqual(['Candidați independenți'])
   })
 
   it('catches a named independent', () => {
