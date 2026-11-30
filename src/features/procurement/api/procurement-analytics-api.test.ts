@@ -159,6 +159,12 @@ describe('planRecords', () => {
     expect(page.rows.map((row) => [row.title, row.href, row.detailsPending])).toEqual([['Lucrări', null, undefined]])
   })
 
+  it('fails on a resolver error naming the field: only an unknown field reads again without it', async () => {
+    graphql.query.mockRejectedValueOnce(new GraphQLRequestError('failed', { graphQLErrors: [{ message: 'Failed to resolve detailsAvailable', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }))
+    await expect(planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)).rejects.toBeInstanceOf(GraphQLRequestError)
+    expect(graphql.query).toHaveBeenCalledTimes(1)
+  })
+
   it('fails as before on any other refusal', async () => {
     graphql.query.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'busy', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
     await expect(planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)).rejects.toBeInstanceOf(GraphQLRequestError)

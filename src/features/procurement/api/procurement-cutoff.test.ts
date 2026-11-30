@@ -57,6 +57,11 @@ describe('readProcurementCutoff', () => {
     await expect(readProcurementCutoff(1961, 0)).resolves.toMatchObject({ contract: '1962-06', contractFloor: null })
     expect(graphqlQuery).toHaveBeenCalledTimes(2)
     expect(graphqlQuery.mock.calls[1]?.[0]).not.toContain('caAwardDayFrom')
+    // A resolver's error naming the field is a failure, not an old schema: never read again without it.
+    graphqlQuery.mockReset()
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('failed', { graphQLErrors: [{ message: 'Failed to resolve caAwardDayFrom', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }))
+    await expect(readProcurementCutoff(1963, 0)).rejects.toBeInstanceOf(GraphQLRequestError)
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
     // Any other refusal fails the read, once.
     graphqlQuery.mockReset()
     graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('busy', { graphQLErrors: [{ message: 'busy', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))

@@ -143,7 +143,10 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []
-  if (answer.period && answer.period.from < `${comparableFromOf(population, answer.cutoff?.contractFloor)}-01`) warnings.push(beforeComparableNote(query.tip, answer.cutoff?.contractFloor ?? null))
+  // Contracts and frameworks: a window reaching before the floor's own month (not its rounded year); direct purchases: before 2019.
+  const floor = population.cutoff === 'contract' ? (answer.cutoff?.contractFloor ?? null) : null
+  const firstMonth = floor ? floor.slice(0, 7) : `${comparableFromOf(population, null)}-01`
+  if (answer.period && answer.period.from < firstMonth) warnings.push(beforeComparableNote(query.tip, floor))
   if (split && answer.period && answer.period.to > split) warnings.push(kindSplitNote(query.tip))
   if (now?.answerability === 'degraded') warnings.push(degradedNote(now.undated, now.undatedMoney))
   if (now?.answerability === 'abstained') warnings.push(t`Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt zero.`)

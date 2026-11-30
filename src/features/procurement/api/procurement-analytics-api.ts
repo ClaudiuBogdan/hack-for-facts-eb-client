@@ -500,9 +500,9 @@ function isValueOrderRefused(error: unknown): boolean {
   return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE && entry.extensions?.field === 'sort')
 }
 
-/** The API's schema does not know `detailsAvailable` yet (its query is refused whole, before any row is read). */
+/** The API's schema does not know `detailsAvailable` yet: its validation refuses the query whole, every error naming the field. */
 function isDetailsFieldRefused(error: unknown): boolean {
-  return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.message.includes('detailsAvailable'))
+  return error instanceof GraphQLRequestError && error.graphQLErrors.length > 0 && error.graphQLErrors.every((entry) => /^Cannot query field "detailsAvailable"/u.test(entry.message))
 }
 
 /** A label that says something: a blank one is no label, so the next one stands in. */

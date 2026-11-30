@@ -38,9 +38,12 @@ export interface BuildCutoff extends Cutoff {
 
 const buildSchema = z.array(z.object({ meta: z.object({ buildId: z.string(), caAwardDayFrom: z.string().nullish() }) })).min(1)
 
-/** The API's schema does not know the floor field yet (a client deployed first): the query is refused whole. */
+/**
+ * The API's schema does not know the floor field yet (a client deployed first): its validation refuses the query
+ * whole, every error naming the unknown field. Any other error (a resolver's, naming the field or not) is a failure.
+ */
 function isFloorFieldRefused(error: unknown): boolean {
-  return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.message.includes('caAwardDayFrom'))
+  return error instanceof GraphQLRequestError && error.graphQLErrors.length > 0 && error.graphQLErrors.every((entry) => /^Cannot query field "caAwardDayFrom"/u.test(entry.message))
 }
 
 const cutoffReads = new Map<number, { readonly at: number; readonly read: Promise<BuildCutoff> }>()
