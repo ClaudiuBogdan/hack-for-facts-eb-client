@@ -121,14 +121,14 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   }
 
   // Public money by year, as the chart draws it; commitments stay out of the payments, as they stay out of the bars.
-  // Direct purchases only once the payer read says the API does not withhold the firm's code (D6: a supplier it does
-  // not mark a company gathers no purchases; PROC-DG0B): withheld, busy or unread, they are left out, never "none".
+  // The API's public money already drops a D6-withheld code's direct money (server `withSupplierDisclosure`); a code
+  // the payer read answers as withheld (PROC-DG0B) gets no direct-purchase line here either, never "none".
   const payers = input.extras?.payers
-  const directShown = payers?.status === 'ok' && !payers.directWithheld
+  const directShown = !(payers?.status === 'ok' && payers.directWithheld)
   const { money } = model
   const receipts = money.flows.filter((flow) => flow.receipt && (directShown || flow.flowType !== 'direct_acquisition'))
   const years = money.byYear.filter((year) => directShown || year.contracts !== 0 || year.other !== 0)
-  if (receipts.length > 0 || money.commitments.total > 0) {
+  if (receipts.length > 0 || money.commitments.count > 0) {
     lines.push(`## ${t._(msg`Bani publici`)}`, '')
     if (years.length > 0) {
       const amount = (value: number) => (value ? lei(value) : '—')
@@ -147,8 +147,10 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
       )
     }
     lines.push(...receipts.map((flow) => `- ${mdText(flowLabel(flow.flowType))}: ${flow.total === null ? t._(msg`valoare nepublicată`) : lei(flow.total)} (${whole(flow.count)})`))
-    if (money.commitments.total > 0) {
-      lines.push(`- ${t._(msg`Angajamente PNRR, de ${lei(money.commitments.total)}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
+    // Commitments with no published value are still said: a count without a sum is not "none".
+    if (money.commitments.count > 0) {
+      const pledged = { amount: money.commitments.total > 0 ? lei(money.commitments.total) : t._(msg`valoare nepublicată`) }
+      lines.push(`- ${t._(msg`Angajamente PNRR, de ${pledged.amount}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
     }
     lines.push('')
   }

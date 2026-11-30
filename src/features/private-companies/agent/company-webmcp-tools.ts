@@ -71,9 +71,9 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     const profile = readShown()
     return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile) : null
   }
-  // Direct purchases only once the page's SEAP read says the API does not withhold the firm's code (D6: a supplier it
-  // does not mark a company gathers no purchases; PROC-DG0B). Withheld, loading or failed: left out, never "none".
-  const directShown = () => context.procurement.status === 'ready' && !context.procurement.read.directWithheld
+  // The API's public money already drops a D6-withheld code's direct money (server `withSupplierDisclosure`); a code
+  // the page's SEAP read answers as withheld (PROC-DG0B) gets no direct-purchase figure here either, never "none".
+  const directShown = () => !(context.procurement.status === 'ready' && context.procurement.read.directWithheld)
   const at = (series: readonly { readonly year: number; readonly value: number | null }[], year: number) => series.find((point) => point.year === year)?.value ?? null
   // The net result as the evaluator admits it; a profit admitted where the result is held goes apart, as the page
   // names it: a profit is never called the net result.
@@ -112,7 +112,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
         receipts: money.flows
           .filter((flow) => flow.receipt && (direct || flow.flowType !== 'direct_acquisition'))
           .map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
-        pnrrCommitments: money.commitments.total > 0 ? { total: money.commitments.total, count: money.commitments.count } : null,
+        pnrrCommitments: commitmentsOf(model),
       },
       currency: 'RON',
       url: pageUrl(),
@@ -163,7 +163,10 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
           other: year.other,
           partial: year.year === money.openYear,
         })),
-      pnrrCommitments: money.commitments.total > 0 ? { total: money.commitments.total, count: money.commitments.count, note: 'obligations, not payments; never added to the payments' } : null,
+      pnrrCommitments: (() => {
+        const commitments = commitmentsOf(model)
+        return commitments ? { ...commitments, note: 'obligations, not payments; never added to the payments' } : null
+      })(),
       payers,
     }
   }
@@ -213,14 +216,23 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       inputSchema: SCHEMAS.payments,
       execute: async (input) => {
         const { plati } = parse(PaymentsInput, input)
-        context.choose({ plati })
         const procurement = context.procurement
+        const grains = procurement.status === 'ready' ? paymentGrainsOf(procurement.read) : null
+        // The company's first list is the page's default: left out of the address, as the page's toggle leaves it.
+        const asked = grains && plati === grains[0] ? undefined : plati
+        context.choose({ plati: asked })
         // The page falls back to the first list the company has (`effectiveGrain`): the answer says which one it shows.
-        const shows = procurement.status === 'ready' ? effectiveGrain(paymentGrainsOf(procurement.read), plati) : procurement.status === 'pending' ? 'loading' : null
-        return { url: `${pageUrl({ ...context.search, plati })}#bani-publici`, shows }
+        const shows = grains ? effectiveGrain(grains, plati) : procurement.status === 'pending' ? 'loading' : null
+        return { url: `${pageUrl({ ...context.search, plati: asked })}#bani-publici`, shows }
       },
     },
   ]
+}
+
+/** PNRR commitments as the page counts them: with no published value, a count and a null total, never left out as none. */
+function commitmentsOf(model: CompanyProfileModel): { readonly total: number | null; readonly count: number } | null {
+  const { total, count } = model.money.commitments
+  return count > 0 ? { total: total > 0 ? total : null, count } : null
 }
 
 /** Who pays, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. */

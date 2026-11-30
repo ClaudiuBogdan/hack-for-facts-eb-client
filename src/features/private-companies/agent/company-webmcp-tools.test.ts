@@ -106,7 +106,7 @@ describe('buildCompanyWebMcpTools', () => {
     expect(await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read: none } })), 'show_company_payments', { plati: 'contracte' })).toMatchObject({ shows: null })
   })
 
-  it('gives the profile’s direct purchases only once the page’s SEAP read says they are not withheld (D6: unknown is withheld)', async () => {
+  it('leaves out the profile’s direct purchases when the page’s SEAP read says the code is withheld (PROC-DG0B)', async () => {
     const shown = companyProfile({
       publicMoney: {
         totalRon: null,
@@ -121,17 +121,17 @@ describe('buildCompanyWebMcpTools', () => {
         ],
       },
     })
-    const disclosed = buildCompanyWebMcpTools(context({ shown, procurement: { status: 'ready', read: toCompanyProcurementRead(companyProcurement()) } }))
-    expect((await run(disclosed, 'get_company_public_money')).byYear).toContainEqual(expect.objectContaining({ year: 2025, directPurchases: 3_400 }))
-    expect(JSON.stringify((await run(disclosed, 'get_company_summary')).publicMoney)).toContain('direct_acquisition')
-    const withheld = toCompanyProcurementRead(companyProcurement({ withheld: true }))
-    for (const procurement of [{ status: 'pending' }, { status: 'failed' }, { status: 'ready', read: withheld }] as const) {
+    // The API's public money already drops a D6-withheld code's direct money: loading or failed, the figures stay.
+    for (const procurement of [{ status: 'pending' }, { status: 'failed' }, { status: 'ready', read: toCompanyProcurementRead(companyProcurement()) }] as const) {
       const tools = buildCompanyWebMcpTools(context({ shown, procurement }))
-      const money = await run(tools, 'get_company_public_money')
-      expect(JSON.stringify(money.byYear)).not.toContain('directPurchases')
-      expect(money.byYear).not.toContainEqual(expect.objectContaining({ year: 2025 }))
-      expect(JSON.stringify((await run(tools, 'get_company_summary')).publicMoney)).not.toContain('direct_acquisition')
+      expect((await run(tools, 'get_company_public_money')).byYear).toContainEqual(expect.objectContaining({ year: 2025, directPurchases: 3_400 }))
+      expect(JSON.stringify((await run(tools, 'get_company_summary')).publicMoney)).toContain('direct_acquisition')
     }
+    const withheld = buildCompanyWebMcpTools(context({ shown, procurement: { status: 'ready', read: toCompanyProcurementRead(companyProcurement({ withheld: true })) } }))
+    const money = await run(withheld, 'get_company_public_money')
+    expect(JSON.stringify(money.byYear)).not.toContain('directPurchases')
+    expect(money.byYear).not.toContainEqual(expect.objectContaining({ year: 2025 }))
+    expect(JSON.stringify((await run(withheld, 'get_company_summary')).publicMoney)).not.toContain('direct_acquisition')
   })
 
   it('never calls an admitted profit the net result', async () => {
@@ -143,6 +143,23 @@ describe('buildCompanyWebMcpTools', () => {
     const result = await run(buildCompanyWebMcpTools(context()), 'get_company_financials')
     expect(result.years).toEqual([expect.objectContaining({ year: 2024, netResult: 40_000 })])
     expect((result.years as readonly object[])[0]).not.toHaveProperty('netProfit')
+  })
+
+  it('keeps PNRR commitments with no published value: a count, a null total, never "none"', async () => {
+    const shown = companyProfile({
+      publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'pnrr_commitment', totalRon: null, count: 2 }], byYear: [] },
+    })
+    const tools = buildCompanyWebMcpTools(context({ shown }))
+    expect((await run(tools, 'get_company_summary')).publicMoney).toMatchObject({ pnrrCommitments: { total: null, count: 2 } })
+    expect(await run(tools, 'get_company_public_money')).toMatchObject({ pnrrCommitments: { total: null, count: 2 } })
+  })
+
+  it('leaves the company’s first list out of the address, as the page’s toggle does', async () => {
+    const choose = vi.fn()
+    const read = toCompanyProcurementRead(companyProcurement({ contracts: 'failed' }))
+    const result = await run(buildCompanyWebMcpTools(context({ choose, procurement: { status: 'ready', read } })), 'show_company_payments', { plati: 'contracte' })
+    expect(choose).toHaveBeenCalledWith({ plati: undefined })
+    expect(result).toMatchObject({ url: 'https://transparenta.eu/companies/22202108#bani-publici', shows: 'contracte' })
   })
 
   it('names ANAF’s fiscal CAEN code as a source observation, never a main activity', async () => {

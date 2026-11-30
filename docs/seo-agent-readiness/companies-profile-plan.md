@@ -174,15 +174,32 @@ carve-outs "Accept both", and the plan "Approve, start building".
     `CompanyDirectPart.withheld` (3a093e71, from the API's PROC-DG0B echo), so this branch reads
     the flag rather than `meta.canonicalScope` itself. A withheld code's direct purchases appear
     nowhere:
-    - the page shows no direct-purchase tab, count or "none found";
-    - the markdown has no direct-purchase line;
-    - the tools have no `directPurchases` field;
+    - the page shows no direct-purchase tab, count or "none found". With no other public money,
+      the band says the supplier page's sentence ("Totalurile în lei nu sunt publicate
+      deocamdată pentru acest furnizor.");
+    - the markdown has no direct-purchase line, column or year row;
+    - the tools have no `directPurchases` field or direct receipt;
     - asked for direct purchases (by `show_company_payments` or the address), the page shows
       its first available view instead (`effectiveGrain`): the contract awards when there are
-      any, otherwise no SEAP list.
+      any, otherwise no SEAP list. The tool says which list the page shows.
 
     Contract awards show as usual. The rule applies to the page, the markdown and the tools
     alike, so none of them says more than another.
+  - **Public money already honours D6 on the server.** `company.publicMoney` reads its flows
+    through `withSupplierDisclosure` (server `shared/shell/repo/supplier-disclosure-repo.ts`). For
+    a code outside the D6 public set, it drops `direct_acquisition` from:
+    - the totals;
+    - the years;
+    - the instruments;
+    - the top payers.
+
+    So the chart and the HTML table carry no direct money for that code. The markdown and the
+    tools hide the profile's direct figures only when the payer read says the code is withheld,
+    not while that read is unknown: hiding them then would drop publishable figures whenever
+    the read is busy (procurement-da-client's correction, 30 Nov 2026).
+
+    Open with root and server-companies: a code the DA echo withholds only because the names
+    view does not clear it (PROC-DG0B), whose public money may still carry direct money.
   (b) Server-render it in the HTML too: every page view pays the read, which likely breaks the
   TTFB budget and the probe's concurrency budget. (c) Leave it to the browser only; agents then
   get the yearly totals but not who pays.
@@ -251,13 +268,37 @@ fails closed**:
 - **Never echo a long code** (personal-data, PRJ-DMHY): a CUI has at most 10 digits. A longer
   value (a CNP is 13) is an impossible CUI: a 404 before any read. Its head, and the tab title
   the not-found state writes, carry no code.
+  - On a cold request the route's own not-found frame is still in its lazy chunk, so the root
+    404 page renders instead. That page masks any run of 11 or more digits in the address it
+    prints (`maskPersonalCodes`).
+  - Its `•` mask is for that echo only. It is not the API's CNP placeholder (proposed
+    `[CNP********]`), and the two are not to be confused.
+  - The 404 goes out `private, no-store`, like every page.
 - **Indexes and caches:**
   - Closed profiles appear in no sitemap or agent index (generated sitemaps are held; llms.txt
-    lists no single companies).
+    lists no single companies). `src/server/agent/discovery-files.test.ts` pins it: no
+    `/companies/<digits>` in `public/sitemap.xml` or `public/llms.txt`.
+  - Any future list of company addresses must come from the API's eligibility filter, never
+    from a client guess.
   - The page stays `private, no-store`, so no CDN keeps a closed answer caused by an outage. If
     caching ever returns, a closed answer from an error gets a short TTL, and open answers are
     keyed on `registry.publicationEpoch`.
 - The owner's answer flips the switch in one place.
+- **"Open" means an eligible legal person, not "public"** (personal-data, 30 Nov 2026).
+  - The owner decided PRIV-GC4D at about 18:35Z (decision
+    `20261130-mask-cnps-at-the-api-and-serve-sole-traders-masked.md`, main 53e6bdf5e):
+    - sole-trader profiles stay public, served with the person's name masked by the API;
+    - no CNP is ever served.
+  - Those masked profiles stay on the closed head (noindex, no JSON-LD, markdown or tools)
+    until the owner rules on indexing them. Nobody flips `open` to mean "shown".
+  - The body takes the name only from the document's `company.name` (mapped to `legalName`):
+    the h1, the section bar, the registry band and the hydration data. Masking it at the API
+    masks them all.
+  - `displayCompanyName` changes case only. A test pins a masked name through every one of
+    them.
+- **Release order:** server `main` does not serve `legalPersonEligibility`. A client released
+  against it reads every profile as closed: every company page noindex, with no markdown or
+  tools. Release this client only where the API serves the field.
 
 - **The field:** `legalPersonEligibility` is added to the profile document (`CompanyProfile`),
   so no extra request is needed.

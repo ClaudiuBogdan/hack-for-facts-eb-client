@@ -203,12 +203,19 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
     false, so the `Link` header advertises no `.md`. And no WebMCP tools.
   - The closed title carries no name: "Profil firmă — CUI <cui> — Transparenta.eu". The page
     body is unchanged. The owner's answer flips the switch in one place.
+  - "Open" means an eligible legal person, not "public". Under the owner's PRIV-GC4D decision
+    (30 Nov 2026), sole traders stay public with their names masked by the API. Their pages
+    stay on the closed head until the owner rules on indexing them.
+  - No sitemap or agent index lists a single company; a test pins it. Any future list must
+    come from the API's eligibility filter.
   - The field rides on the `CompanyProfile` document. An API that refuses it gets the same
-    document again without it, and that answer reads closed.
+    document again without it, and that answer reads closed. So the client is released only
+    where the API serves the field, or every company page closes.
 - **Status (C1):** `canonicalCompanyCui`. `RO`, spaces and leading zeros 301 to the digits.
   More than 10 digits (a CNP has 13) is a 404 before any read, and its head and tab title
-  repeat no code. A timed-out read is a 503, and only the API's `null` is a 404. The shared
-  response helpers live in `src/lib/ssr/page-response.ts`.
+  repeat no code. On a cold request that 404 is the root's page, which masks any run of 11 or
+  more digits in the address it prints. A timed-out read is a 503, and only the API's `null` is
+  a 404. The shared response helpers live in `src/lib/ssr/page-response.ts`.
 - **Head (C2–C5):**
   - The title is "Name — CUI <cui> — Transparenta.eu".
   - The description names the form, the place, and the latest filed year's turnover and
@@ -220,17 +227,28 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
 - **Body (C6):** the public-money chart's data as a collapsed table (`company-money-table.tsx`),
   with the current year marked partial.
 - **Markdown (C8):**
-  - The statements year by year, with their gaps and publisher.
+  - The statements year by year, with their gaps and publisher. The net result is the
+    evaluator's. Where it is held for want of a typed loss, the admitted profit has its own
+    "Profit net" column, as the page names it.
+  - ANAF's fiscal CAEN code, named as the page names it ("Cod CAEN fiscal ANAF"): a source
+    observation, never a declared main activity.
   - Public money by year, with PNRR commitments apart: they are obligations, never summed with
     payments.
   - The full CAEN list and the sources.
   - A markdown-only extra (owner's Q1): who pays the company, read by `prepare`
     (`company-markdown-extras.ts`). The read has its own cap of one in flight per pod and a 4 s
-    deadline, and its slot stays held until it settles or 15 s pass. There is no retry. A miss
-    says the payers "could not be read just now".
+    deadline. Its slot is freed when the read settles, or at 15 s, when the read is aborted,
+    whether it settles or not. There is no retry. A miss says the payers "could not be read just
+    now".
+  - Text from the data goes through `mdText` alone, which escapes `|` once. `cell(mdText(…))`
+    escapes it twice, and GFM then splits the row.
 - **Withheld codes (PROC-DG0B):** when the API withholds a code's direct purchases
   (`CompanyDirectPart.withheld`), the page, the markdown and the tools say nothing about direct
-  purchases: no tab, no count, no "none found", no field. Contract awards still show.
+  purchases: no tab, no count, no "none found", no field, and no direct line, column or receipt
+  from the profile's public money. Contract awards still show.
+  - The API's public money already drops a D6-withheld code's direct money (server
+    `withSupplierDisclosure`), so nothing is hidden while the payer read is unknown.
+  - Open with root: a code withheld only because the names view does not clear it.
 - **Tools (C11):** `get_company_summary`, `get_company_financials`, `get_company_public_money`
   and `show_company_payments`. The public-money tool answers its payers as `loading` until the
   page has read them. A closed company has no tools.

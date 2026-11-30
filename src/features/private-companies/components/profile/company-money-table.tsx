@@ -13,7 +13,7 @@ import { flowLabel } from '../../lib/company-profile-text'
 export function CompanyMoneyTable({ money }: { readonly money: CompanyProfileModel['money'] }) {
   const cell = (value: number) => (value ? moneyCell(value) : '—')
   return (
-    <details className="group mt-4 rounded-lg border border-border/60 px-4 py-3 text-sm">
+    <details className="mt-4 rounded-lg border border-border/60 px-4 py-3 text-sm">
       <summary className="cursor-pointer select-none font-medium text-foreground">{t`Vezi datele graficului`}</summary>
       <Table className="mt-3">
         <TableCaption className="text-left">{t`Valori publicate ale înregistrărilor, în lei.`}</TableCaption>

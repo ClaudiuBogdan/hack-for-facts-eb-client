@@ -104,6 +104,8 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     for (const path of ['/companies/1234567890123', '/companies/RO1234567890123']) {
       const personalCode = await request.get(path)
       expect(personalCode.status()).toBe(404)
+      // Kept by no cache: the router's state script carries the asked address back to the one who typed it, no one else.
+      expect(personalCode.headers()['cache-control']).toContain('no-store')
       // Neither the title nor any text the page shows repeats the code (the router's own state script carries the URL asked).
       const text = (await personalCode.text()).replace(/<script[\s\S]*?<\/script>/gu, '').replace(/<[^>]+>/gu, ' ')
       expect(text).not.toContain('1234567890123')

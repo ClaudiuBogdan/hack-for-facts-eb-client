@@ -141,6 +141,21 @@ describe('renderCompanyMarkdown', () => {
     expect(markdown).not.toMatch(/activitat\p{L}* principal/iu)
   })
 
+  it('names PNRR commitments with no published value, never dropping them', () => {
+    const profile = companyProfile({
+      publicMoney: {
+        totalRon: null,
+        flowCount: 0,
+        byFlowType: [
+          { flowType: 'procurement_contract', totalRon: 514_500, count: 7 },
+          { flowType: 'pnrr_commitment', totalRon: null, count: 2 },
+        ],
+        byYear: [{ year: 2024, flowType: 'procurement_contract', totalRon: 514_500, count: 7 }],
+      },
+    })
+    expect(section(render(undefined, loaderData(profile)), 'Bani publici')).toContain('Angajamente PNRR, de valoare nepublicată: obligații asumate')
+  })
+
   it('carries the full activity list', () => {
     for (const activity of PROFILE.caenActivities) expect(markdown).toContain(activity.code)
   })
@@ -178,18 +193,19 @@ describe('the payers (markdown only, Q1)', () => {
     expect(markdown).toMatch(/nu au putut fi citiți acum/u)
   })
 
-  it('shows the profile’s direct purchases only once the payer read says they are not withheld (D6: unknown is withheld)', () => {
-    const shown = section(render({ payers: { status: 'ok', read: READ, directWithheld: false } }), 'Bani publici')
-    expect(shown).toContain('Achiziții directe')
-    expect(shown).toContain('3.400 lei')
-    for (const extras of [undefined, { payers: { status: 'unreadable' } } as const, { payers: { status: 'ok', read: READ, directWithheld: true } } as const]) {
-      const money = section(render(extras), 'Bani publici')
-      expect(money).toContain('514.500 lei')
-      expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
-      expect(money).not.toContain('3.400')
-      // A year that held only direct purchases is no row: a row of dashes would still say something was there.
-      expect(money).not.toMatch(/^\| 2025/mu)
+  it('leaves out the profile’s direct purchases when the payer read says the code is withheld (PROC-DG0B)', () => {
+    // The API's public money already drops a D6-withheld code's direct money; an unread or busy payer read keeps them.
+    for (const extras of [undefined, { payers: { status: 'unreadable' } } as const, { payers: { status: 'ok', read: READ, directWithheld: false } } as const]) {
+      const shown = section(render(extras), 'Bani publici')
+      expect(shown).toContain('Achiziții directe')
+      expect(shown).toContain('3.400 lei')
     }
+    const money = section(render({ payers: { status: 'ok', read: READ, directWithheld: true } }), 'Bani publici')
+    expect(money).toContain('514.500 lei')
+    expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
+    expect(money).not.toContain('3.400')
+    // A year that held only direct purchases is no row: a row of dashes would still say something was there.
+    expect(money).not.toMatch(/^\| 2025/mu)
   })
 
   it('says nothing about direct purchases when withheld', () => {

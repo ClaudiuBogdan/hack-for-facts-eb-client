@@ -80,7 +80,14 @@ export function mockRegistryEvidence(spec: MockRegistrySpec, registry: CompanyRe
       uatSirutaCode: single(spec.uatSirutaCode ?? null),
       statusCode,
       legalPersonEligibility:
-        spec.legalPersonEligibility !== undefined ? spec.legalPersonEligibility : spec.legalForm !== null && NATURAL_PERSON_FORMS.has(spec.legalForm) ? 'excluded' : 'eligible',
+        spec.legalPersonEligibility !== undefined
+          ? spec.legalPersonEligibility
+          : spec.legalForm === null
+            ? // No form to judge by: unsettled, which reads closed, as the server's rule leaves it.
+              'unresolved'
+            : NATURAL_PERSON_FORMS.has(spec.legalForm)
+              ? 'excluded'
+              : 'eligible',
     },
     identifiers: [
       {

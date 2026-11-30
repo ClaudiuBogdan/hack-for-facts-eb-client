@@ -47,11 +47,10 @@ export const REGISTRY_ENVELOPE_FIELDS = /* GraphQL */ `
  * edition's original rows (`identityObservations`, `caenObservations`, `statusObservations`, their provenance) are
  * not asked: no page lists them (owner, 14 October 2026), and they were most of the profile's bytes (payload trim,
  * 27 November 2026). The server still serves them, for MCP and anyone auditing a profile.
- */
-/**
- * The profile's registry selection, with the CUI's legal-person eligibility (server c5309c8c, 5 Oct 2026): the one
- * field the page's privacy switch reads (`isCompanyProfileOpen`, PRIV-GC4D), asked when `eligibility` is true. An API from
- * before it is asked again without it (`isPreEligibilityApiError`), and its answer reads closed.
+ *
+ * With the CUI's legal-person eligibility (server c5309c8c, 5 Oct 2026) when `eligibility` is true: the one field the
+ * page's privacy switch reads (`isCompanyProfileOpen`, PRIV-GC4D). An API from before it is asked again without it
+ * (`isPreEligibilityApiError`), and its answer reads closed.
  */
 export function registryEvidenceFields(eligibility: boolean): string {
   return /* GraphQL */ `
@@ -65,8 +64,6 @@ export function registryEvidenceFields(eligibility: boolean): string {
   observationsTruncated
 `
 }
-
-
 
 export const COMPANY_REGISTRY_QUERY = /* GraphQL */ `
   query CompanyRegistry {

@@ -457,6 +457,19 @@ describe('CompanyProfilePage', () => {
     expect(screen.queryByText('Se încarcă înregistrările din SEAP')).toBeNull()
   })
 
+  it('keeps a name the API masks exactly as served: every * and word length, in the heading, the bar and the registry band; a sole trader’s tab names no one (PRIV-GC4D)', async () => {
+    const masked = companyProfile({ cui: '47387800', legalName: 'GH*****HE I*N PFA', legalForm: 'PFA' })
+    // The API answers a sole trader EXCLUDED (natural_person_form): the page shows it, the head and tab do not name it.
+    const registry = { ...masked.registry, profile: masked.registry.profile ? { ...masked.registry.profile, legalPersonEligibility: 'excluded' as const } : null }
+    render(page({ ...masked, registry }))
+    await registryPinned()
+    // The reader casing changes case only: no character dropped, collapsed or added.
+    expect(screen.getByRole('heading', { level: 1, name: 'Gh*****he I*N PFA' })).toBeInTheDocument()
+    expect(screen.getAllByText('Gh*****he I*N PFA').length).toBeGreaterThanOrEqual(2)
+    expect(within(document.getElementById('registru') as HTMLElement).getByText(/GH\*{5}HE I\*N PFA/u)).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Profil firmă — CUI 47387800 — Transparenta.eu'))
+  })
+
   it('never says a withheld code is absent from SEAP: its totals are said unpublished, as the supplier page says (PROC-DG0B, D6)', async () => {
     slice.current = { data: companyProcurement({ withheld: true }), isError: false, refetch: vi.fn() }
     render(page(companyProfile({ cui: '47387800', legalName: 'A & B IDEATICA S.R.L.' })))
