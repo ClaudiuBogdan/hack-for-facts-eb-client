@@ -240,4 +240,33 @@ test.describe('Elections analysis — the Hartă view', () => {
     expect(reads.filter((operation) => operation === 'ElectionsChamberPlaces')).toHaveLength(1)
     expect(reads).not.toContain('ElectionsLocalMandates')
   })
+
+  test('maps the older elections: a county-council year, and a presidential round by candidate, named in the browser only', async ({ page }) => {
+    await page.goto(`${ROUTE}?tip=harta&alegere=cj2016`)
+    await waitForPageReady(page)
+    await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
+    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s%$/u)
+
+    // A kind opens its newest election, and the address loses the candidate's place.
+    await page.locator('#harta-putere').getByRole('radio', { name: 'Președinte' }).click()
+    await expect(page).toHaveURL(/alegere=p2025b/u)
+    expect(params(page).candidat).toBeUndefined()
+    await expect(page.locator('#harta-putere').getByRole('combobox', { name: 'Candidatul' }).locator('option')).toHaveCount(2)
+    await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
+
+    // The server's HTML for a presidential round names nobody, and a candidate's place is read as written (no 307).
+    const NAMES = /nicu[sș]or|simion|ponta|lasconi|antonescu|georgescu|~independent/iu
+    const round = await page.request.get(`${ROUTE}?tip=harta&alegere=p2025b&candidat=2`, { maxRedirects: 0 })
+    expect(round.status()).toBe(200)
+    expect(await round.text()).not.toMatch(NAMES)
+
+    // A candidate's place is that round's alone: another election drops it, the party stays.
+    await page.goto(`${ROUTE}?tip=harta&alegere=p2025b&candidat=2&partid=psd`)
+    await waitForPageReady(page)
+    await expect(page.locator('#harta-putere').getByRole('combobox', { name: 'Candidatul' })).toHaveValue('2')
+    await page.locator('#harta-putere').getByRole('radio', { name: 'Camera' }).click()
+    await expect(page).toHaveURL(/alegere=c2024/u)
+    expect(params(page).candidat).toBeUndefined()
+    expect(params(page).partid).toBe('psd')
+  })
 })

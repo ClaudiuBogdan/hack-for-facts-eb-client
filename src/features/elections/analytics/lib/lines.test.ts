@@ -109,6 +109,16 @@ describe('the older elections’ lists, by ballot name (owner, 29 November 2026:
     expect(lineOfCompetitor({ kind: 'party', actorKey: 'partidul-democrat', label: 'PARTIDUL DEMOCRAT' })).toBe('pd')
   })
 
+  it('joins the county councils’ lists to their parties by name; a county alliance stays in „Alte partide"', () => {
+    expect(list('PARTIDUL PRO ROMÂNIA')).toBe('pro')
+    expect(list('ALIANȚA PENTRU UNIREA ROMÂNILOR')).toBe('aur')
+    expect(list('PARTIDUL ALIANȚA LIBERALILOR ȘI DEMOCRAȚILOR - ALDE')).toBe('alde')
+    expect(list('PARTIDUL UMANIST DIN ROMANIA (SOCIAL LIBERAL)')).toBe('pur')
+    expect(list('PARTIDUL  DEMOCRAT')).toBe('pd')
+    expect(list('ALIANTA ELECTORALA PSD+ALDE DOLJ')).toBe('other')
+    expect(list('ALIANȚA PNL USR PLUS')).toBe('other')
+  })
+
   it('offers every named line on the map’s party key, and only those', () => {
     expect([...ELECTIONS_MAP_PARTIES].sort()).toEqual([...NAMED_LINES].sort())
   })

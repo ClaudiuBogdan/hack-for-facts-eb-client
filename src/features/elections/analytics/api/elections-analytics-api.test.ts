@@ -7,7 +7,7 @@ import fixture from '../lib/fixtures/local-2024-mayor-races.json'
 const graphqlQuery = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery }))
 
-const { fetchCountyMayorRaces, fetchCountyCouncil, fetchMapCounties, fetchCountyTurnout } = await import('./elections-analytics-api')
+const { fetchCountyMayorRaces, fetchCountyCouncil, fetchMapCounties, fetchPresidentMap, fetchCountyTurnout } = await import('./elections-analytics-api')
 
 const CLUJ = countyMayorRacesResponseSchema.parse(fixture.CJ)
 const items = CLUJ.electionContests.items
@@ -70,6 +70,42 @@ describe('fetchMapCounties', () => {
     await expect(fetchMapCounties('c2020')).rejects.toThrow(/left out a county/u)
     graphqlQuery.mockResolvedValueOnce({ counties: { total: 42, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies }] } })
     await expect(fetchMapCounties('eu2024')).rejects.toThrow(/not whole \(1 of 42\)/u)
+  })
+
+  it('reads a year’s county councils in one request: the 41 county contests, and București’s General Council under B', async () => {
+    graphqlQuery.mockResolvedValueOnce(Object.fromEntries(CODES.map((code) => [`c_${code}`, code === 'SV' ? null : { tallies }])))
+    const map = await fetchMapCounties('cj2016')
+    const [query, variables, options] = graphqlQuery.mock.calls[0] as [string, unknown, { operationName: string }]
+    expect(options.operationName).toBe('ElectionsCountyCouncilCounties')
+    expect(variables).toEqual({ occurrenceKey: 'ro:local:2016:2016-06-05' })
+    expect(query).toContain('c_B: electionResult(occurrenceKey: $occurrenceKey, office: "general_council", scopeKey: "uat:179132", contestKey: "ro:local:2016:2016-06-05:general_council:uat:179132")')
+    expect(query).toContain('c_CJ: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "county:CJ", contestKey: "ro:local:2016:2016-06-05:county_council:county:CJ")')
+    expect(map.ballot).toBe('cj2016')
+    expect(map.counties).toHaveLength(41)
+    graphqlQuery.mockResolvedValueOnce(Object.fromEntries(CODES.filter((code) => code !== 'B').map((code) => [`c_${code}`, { tallies }])))
+    await expect(fetchMapCounties('cj2004')).rejects.toThrow(/left out a county/u)
+  })
+})
+
+describe('fetchPresidentMap', () => {
+  const vote = (label: string, value: number, kind = 'independent') => ({ measure: 'votes', allocationPhase: 'none', value: String(value), status: 'VERIFIED', competitor: { kind, actorKey: null, label } })
+
+  it('reads a round’s counties and its national result in one request, inside the national contest', async () => {
+    graphqlQuery.mockResolvedValueOnce({
+      counties: { total: 1, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies: [vote('A', 10), vote('B', 5)] }] },
+      n: { tallies: [vote('A', 100), vote('B', 50)] },
+    })
+    const map = await fetchPresidentMap('p2025a')
+    const [query, variables, options] = graphqlQuery.mock.calls[0] as [string, unknown, { operationName: string }]
+    expect(options.operationName).toBe('ElectionsPresidentCounties')
+    expect(variables).toEqual({ occurrenceKey: 'ro:presidential:2025:2025-05-04', contestKey: 'ro:presidential:2025:2025-05-04:president:national' })
+    expect(query).toContain('scopeKey: "national"')
+    expect(map.candidates.map((candidate) => candidate.label)).toEqual(['A', 'B'])
+  })
+
+  it('fails a round whose counties are not whole', async () => {
+    graphqlQuery.mockResolvedValueOnce({ counties: { total: 42, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies: [vote('A', 10)] }] }, n: null })
+    await expect(fetchPresidentMap('p2019b')).rejects.toThrow(/not whole \(1 of 42\)/u)
   })
 })
 

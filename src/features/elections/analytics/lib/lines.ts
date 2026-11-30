@@ -49,6 +49,8 @@ const FAMILIES = {
   ppdd: ['partidul-poporului-dan-diaconescu'],
   psdunprpc: [],
   reper: ['partidul-reinnoim-proiectul-european-al-romaniei'],
+  // The county councils' older lists (2004–2020), by ballot name: PUR had 6.4% of the county councils' votes in 2004.
+  pur: [],
 } as const
 
 export type Line = keyof typeof FAMILIES | 'ind' | 'other'
@@ -93,6 +95,11 @@ const LIST_LINES: Readonly<Record<string, Line>> = {
   'ALIANTA ROMANIA DREAPTA': 'ard',
   'PARTIDUL POPORULUI DAN DIACONESCU': 'ppdd',
   'ALIANTA ELECTORALA PSD UNPR PC': 'psdunprpc',
+  // The county councils' lists carry no party key before 2024 (owner, 30 November 2026: Hartă's older years).
+  'PARTIDUL PRO ROMANIA': 'pro',
+  'ALIANTA PENTRU UNIREA ROMANILOR': 'aur',
+  'PARTIDUL ALIANTA LIBERALILOR SI DEMOCRATILOR ALDE': 'alde',
+  'PARTIDUL UMANIST DIN ROMANIA SOCIAL LIBERAL': 'pur',
 }
 
 export function normaliseLabel(label: string): string {
@@ -192,6 +199,7 @@ const SHORT_NAMES: Readonly<Record<Exclude<Line, 'ind' | 'other'>, string>> = {
   ppdd: 'PP-DD',
   psdunprpc: 'PSD-UNPR-PC',
   reper: 'REPER',
+  pur: 'PUR',
 }
 
 /**
@@ -235,6 +243,7 @@ const CLASSES: Readonly<Record<Line, readonly [string, string, string]>> = {
   ppdd: ['fill-[#558b2f]', 'bg-[#558b2f]', 'stroke-[#558b2f]'],
   psdunprpc: ['fill-[#b71c1c]', 'bg-[#b71c1c]', 'stroke-[#b71c1c]'],
   reper: ['fill-[#5c6bc0]', 'bg-[#5c6bc0]', 'stroke-[#5c6bc0]'],
+  pur: ['fill-[#8e24aa]', 'bg-[#8e24aa]', 'stroke-[#8e24aa]'],
   ind: ['fill-[#57534e]', 'bg-[#57534e]', 'stroke-[#57534e]'],
   other: ['fill-[#a8a29e]', 'bg-[#a8a29e]', 'stroke-[#a8a29e]'],
 }

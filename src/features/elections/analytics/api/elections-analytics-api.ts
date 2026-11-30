@@ -1,6 +1,7 @@
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   chamberCountiesResponseSchema,
+  presidentCountiesResponseSchema,
   chamberPlacesResponseSchema,
   scopeCountiesResponseSchema,
   type ChamberPlacesResponse,
@@ -31,7 +32,20 @@ import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type 
 import { EUROPEAN_2024, HISTORY_DAYS, PARLIAMENT_2020, PARLIAMENT_2024, partyHistoryOf, partyResultsOf, type PartyHistory, type PartyResults } from '../lib/parties'
 import { PRESIDENT_2025_ROUNDS, president2025Of, type President2025 } from '../lib/president'
 import { countyRacesOf, type CountyRaces } from '../lib/races'
-import { MAP_BALLOT_OCCURRENCE, chamberCountiesOf, chamberPlacesOf, isChamberBallot, scopeCountiesOf, type MapBallot, type MapCounties, type PlaceLines } from '../lib/party-map'
+import {
+  MAP_BALLOT_OCCURRENCE,
+  chamberCountiesOf,
+  chamberPlacesOf,
+  isChamberBallot,
+  isCountyCouncilBallot,
+  presidentMapOf,
+  scopeCountiesOf,
+  type MapCounties,
+  type PartyBallot,
+  type PlaceLines,
+  type PresidentBallot,
+  type PresidentMap,
+} from '../lib/party-map'
 
 /**
  * The analysis page's reads. Each is one request, parsed and folded into
@@ -298,6 +312,30 @@ export const chamberCountiesQuery = (occurrence: string) => /* GraphQL */ `
   }
 `
 
+/**
+ * A year's county councils: each county's council is its own contest, București's is the General Council (served at
+ * `uat:179132`, read as `c_B`), so one request asks all 42, aliased by code, as the Chamber's read does.
+ */
+export const countyCouncilCountiesQuery = (occurrence: string) => /* GraphQL */ `
+  query ElectionsCountyCouncilCounties($occurrenceKey: ID!) {
+    ${COUNTY_CODES.map((code) =>
+      code === 'B'
+        ? `c_B: electionResult(occurrenceKey: $occurrenceKey, office: "general_council", scopeKey: "uat:179132", contestKey: "${occurrence}:general_council:uat:179132") { tallies { ${MAP_TALLY} } }`
+        : `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "county:${code}", contestKey: "${occurrence}:county_council:county:${code}") { tallies { ${MAP_TALLY} } }`,
+    ).join('\n    ')}
+  }
+`
+
+/** A presidential round by county and its national result, both inside the national contest: one request. */
+export const PRESIDENT_COUNTIES_QUERY = /* GraphQL */ `
+  query ElectionsPresidentCounties($occurrenceKey: ID!, $contestKey: ID!) {
+    counties: electionResultScopes(occurrenceKey: $occurrenceKey, office: "president", scopeType: county, contestKey: $contestKey, page: 1, pageSize: 100) {
+      total hasMore items { place { countyCode } tallies { ${MAP_TALLY} } }
+    }
+    n: electionResult(occurrenceKey: $occurrenceKey, office: "president", scopeKey: "national", contestKey: $contestKey) { tallies { ${MAP_TALLY} } }
+  }
+`
+
 /** An election's county scopes in one page: the European one inside its national contest, the local councils' aggregate. */
 export const SCOPE_COUNTIES_QUERY = /* GraphQL */ `
   query ElectionsScopeCounties($occurrenceKey: ID!, $office: String!, $contestKey: ID) {
@@ -317,13 +355,18 @@ export const CHAMBER_PLACES_QUERY = /* GraphQL */ `
 `
 
 /** One election's votes by county, folded into party lines. */
-export async function fetchMapCounties(ballot: MapBallot, signal?: AbortSignal): Promise<MapCounties> {
+export async function fetchMapCounties(ballot: PartyBallot, signal?: AbortSignal): Promise<MapCounties> {
   const occurrence = MAP_BALLOT_OCCURRENCE[ballot]
-  if (isChamberBallot(ballot)) {
-    const data = await graphqlQuery<unknown>(chamberCountiesQuery(occurrence), { occurrenceKey: occurrence }, { operationName: 'ElectionsChamberCounties', signal, auth: 'none' })
+  if (isChamberBallot(ballot) || isCountyCouncilBallot(ballot)) {
+    const chamber = isChamberBallot(ballot)
+    const data = await graphqlQuery<unknown>(chamber ? chamberCountiesQuery(occurrence) : countyCouncilCountiesQuery(occurrence), { occurrenceKey: occurrence }, {
+      operationName: chamber ? 'ElectionsChamberCounties' : 'ElectionsCountyCouncilCounties',
+      signal,
+      auth: 'none',
+    })
     const parsed = chamberCountiesResponseSchema.parse(data)
     // Every county asked must answer, if only `null` (a contest that serves nothing): an alias left out is a broken read.
-    if (COUNTY_CODES.some((code) => !(`c_${code}` in parsed))) throw new Error(`The Chamber's county read for ${ballot} left out a county`)
+    if (COUNTY_CODES.some((code) => !(`c_${code}` in parsed))) throw new Error(`The county contests read for ${ballot} left out a county`)
     return chamberCountiesOf(ballot, parsed)
   }
   const variables =
@@ -336,6 +379,16 @@ export async function fetchMapCounties(ballot: MapBallot, signal?: AbortSignal):
   const codes = new Set(parsed.counties.items.map((item) => item.place.countyCode))
   if (parsed.counties.hasMore || parsed.counties.items.length !== parsed.counties.total || codes.size !== parsed.counties.items.length) throw new Error(`The county read for ${ballot} is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
   return scopeCountiesOf(ballot, parsed)
+}
+
+/** A presidential round by county, by candidate (the browser's read: the labels name independents). */
+export async function fetchPresidentMap(ballot: PresidentBallot, signal?: AbortSignal): Promise<PresidentMap> {
+  const occurrence = MAP_BALLOT_OCCURRENCE[ballot]
+  const data = await graphqlQuery<unknown>(PRESIDENT_COUNTIES_QUERY, { occurrenceKey: occurrence, contestKey: `${occurrence}:president:national` }, { operationName: 'ElectionsPresidentCounties', signal, auth: 'none' })
+  const parsed = presidentCountiesResponseSchema.parse(data)
+  const codes = new Set(parsed.counties.items.map((item) => item.place.countyCode))
+  if (parsed.counties.hasMore || parsed.counties.items.length !== parsed.counties.total || codes.size !== parsed.counties.items.length) throw new Error(`The county read for ${ballot} is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
+  return presidentMapOf(ballot, parsed)
 }
 
 /**

@@ -20,11 +20,12 @@ import { countyCouncilOf, localMandatesOf } from '../lib/mandates'
 import { partyHistoryOf, partyResultsOf } from '../lib/parties'
 import { countyRacesOf } from '../lib/races'
 import type { Line } from '../lib/lines'
-import type { MapCounties, PlaceLines } from '../lib/party-map'
+import type { MapCounties, PlaceLines, PresidentMap } from '../lib/party-map'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchChamberPlaces, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchElectionEvents } = vi.hoisted(() => ({
   fetchPartyHistory: vi.fn(),
   fetchMapCounties: vi.fn(),
+  fetchPresidentMap: vi.fn(),
   fetchChamberPlaces: vi.fn(),
   fetchLocalMandates: vi.fn(),
   fetchCountyCouncil: vi.fn(),
@@ -69,7 +70,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchChamberPlaces }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces }))
 // The analysis page reads every event in one page; the same mock answers it.
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
@@ -99,7 +100,20 @@ const MAPS: Readonly<Record<'c2012' | 'c2020' | 'c2024' | 'eu2024' | 'lc2024', M
   lc2024: { ballot: 'lc2024', counties: [place('CJ', [['pnl', 40], ['psd', 30], ['other', 30]])] },
 }
 const CJ_MAP_PLACES: readonly PlaceLines[] = [place('54975', [['psd', 15], ['pnl', 35], ['other', 50]], 'MUNICIPIUL CLUJ-NAPOCA')]
-const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined }
+/** A presidential round: a party's candidate, two independents (made-up names), as the map's read folds them. */
+const PRESIDENT: PresidentMap = {
+  ballot: 'p2025a',
+  candidates: [
+    { label: 'AUR', line: 'aur', votes: 100 },
+    { label: 'POPESCU ION', line: 'ind', votes: 90 },
+    { label: 'IONESCU ANA', line: 'ind', votes: 80 },
+  ],
+  counties: [
+    { code: 'CJ', votes: [20, 50, 30], whole: 100, verified: true, suspect: [false, false, false] },
+    { code: 'AB', votes: [40, 40, null], whole: 80, verified: false, suspect: [false, true, false] },
+  ],
+}
+const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined }
 const onSearchChange = vi.fn()
 
 function renderPage(search: Partial<ElectionsAnalyticsSearch> = {}, initial: typeof MANDATES | null = MANDATES) {
@@ -121,6 +135,7 @@ beforeEach(() => {
   fetchPlaceTurnout.mockReset().mockResolvedValue(CJ_PLACES)
   fetchMapCounties.mockReset().mockImplementation((ballot: keyof typeof MAPS) => Promise.resolve(MAPS[ballot]))
   fetchChamberPlaces.mockReset().mockResolvedValue(CJ_MAP_PLACES)
+  fetchPresidentMap.mockReset().mockImplementation((ballot: PresidentMap['ballot']) => Promise.resolve({ ...PRESIDENT, ballot }))
   fetchElectionEvents.mockReset().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false })
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
@@ -663,21 +678,42 @@ describe('the Hartă view', () => {
     expect(within(within(table).getByRole('rowheader', { name: 'Suceava' }).closest('tr') as HTMLElement).getByRole('cell')).toHaveTextContent('nu e în date')
   })
 
-  it('offers the older elections with county figures on the Putere switch: the Chamber 2012 and the European elections from 2007', async () => {
-    renderPage({ tip: 'harta' })
-    const picker = await within(section('putere')).findByRole('combobox', { name: 'Alegerea' })
-    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'Camera 2024',
-      'Camera 2012',
-      'Europarlamentare 2024',
-      'Europarlamentare 2019',
-      'Europarlamentare 2014',
-      'Europarlamentare 2009',
-      'Europarlamentare 2007',
-      'Consilii locale 2024',
-    ])
-    fireEvent.change(picker, { target: { value: 'c2012' } })
-    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ alegere: 'c2012' }))
+  it('maps a presidential candidate by county, each independent apart, the place in the address', async () => {
+    renderPage({ tip: 'harta', alegere: 'p2025a', candidat: 2 })
+    const picker = await within(section('putere')).findByRole('combobox', { name: 'Candidatul' })
+    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['AUR', 'POPESCU ION', 'IONESCU ANA'])
+    expect(picker).toHaveValue('2')
+    await waitFor(() => expect(titleOf(section('putere'), 'path[data-county="CJ"]')).toBe('Cluj: POPESCU ION 50.0%'))
+    expect(titleOf(section('putere'), 'path[data-county="AB"]')).toBe('Alba: POPESCU ION 50.0% · defect cunoscut')
+    fireEvent.change(picker, { target: { value: '3' } })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ alegere: 'p2025a', candidat: 3 }))
+  })
+
+  it('keeps the election switch, and its focus, when the map turns from parties to a presidential round', async () => {
+    const view = renderPage({ tip: 'harta', alegere: 'c2024' })
+    const chip = within(await within(section('putere')).findByRole('radiogroup', { name: 'Alegerea' })).getByRole('radio', { name: 'Președinte' })
+    chip.focus()
+    view.rerender(<ElectionsAnalyticsPage search={{ ...BARE, tip: 'harta', alegere: 'p2025b' }} onSearchChange={onSearchChange} initialMandates={MANDATES} />)
+    expect(document.activeElement).toBe(chip)
+    expect(chip).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('draws the most voted when the address names a place the round does not have, and marks the annulled round', async () => {
+    renderPage({ tip: 'harta', alegere: 'p2024a', candidat: 7 })
+    expect(await within(section('putere')).findByText('Locul 7 nu există în acest tur; harta arată primul la voturi.')).toBeInTheDocument()
+    expect(within(section('putere')).getByRole('combobox', { name: 'Candidatul' })).toHaveValue('1')
+    await waitFor(() => expect(within(section('putere')).getByRole('img', { name: /Președinte 2024, turul 1 \(anulat\)/u })).toBeInTheDocument())
+  })
+
+  it('picks the Putere election by kind, then year: a new election keeps the party and drops the candidate', async () => {
+    renderPage({ tip: 'harta', alegere: 'c2024', partid: 'psd', candidat: 3 })
+    const kinds = await within(section('putere')).findByRole('radiogroup', { name: 'Alegerea' })
+    expect(within(kinds).getAllByRole('radio').map((chip) => chip.textContent)).toEqual(['Camera', 'Europarlamentare', 'Consilii județene', 'Consilii locale', 'Președinte'])
+    expect(within(within(section('putere')).getByRole('radiogroup', { name: 'Anul' })).getAllByRole('radio').map((chip) => chip.textContent)).toEqual(['2024', '2020', '2012'])
+    fireEvent.click(within(kinds).getByRole('radio', { name: 'Consilii județene' }))
+    const next = onSearchChange.mock.lastCall?.[0] as ElectionsAnalyticsSearch
+    expect(next).toMatchObject({ tip: 'harta', alegere: 'cj2024', partid: 'psd' })
+    expect(next.candidat).toBeUndefined()
   })
 
   it('maps an older election the switch names: the Chamber 2012, with its alliances as on the ballot', async () => {

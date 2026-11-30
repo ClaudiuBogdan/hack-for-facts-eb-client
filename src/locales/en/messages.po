@@ -59145,3 +59145,70 @@ msgstr "The votes here for each list. The short mark shows the 2019 share."
 #: src/features/elections/place/components/place-page.tsx:371
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
 msgstr "The votes for lists at the local and county councils, here."
+
+#. placeholder {0}: candidate.label
+#: src/features/elections/analytics/components/harta-view.tsx:214
+msgid "{name}: {0} nu e în date aici"
+msgstr "{name}: {0} not in the data here"
+
+#: src/features/elections/analytics/lib/party-map.ts:99
+msgid "{year} · t{round}"
+msgstr "{year} · r{round}"
+
+#: src/features/elections/analytics/lib/party-map.ts:99
+msgid "{year} · t{round} · tur anulat"
+msgstr "{year} · r{round} · annulled round"
+
+#: src/features/elections/analytics/lib/party-map.ts:50
+msgctxt "Chamber of Deputies, election kind"
+msgid "Camera"
+msgstr "Chamber"
+
+#: src/features/elections/analytics/components/harta-view.tsx:169
+msgid "Candidatul"
+msgstr "Candidate"
+
+#: src/features/elections/analytics/lib/party-map.ts:50
+msgid "Consilii județene"
+msgstr "County councils"
+
+#: src/features/elections/analytics/lib/party-map.ts:91
+msgid "Consilii județene {year}"
+msgstr "County councils {year}"
+
+#: src/features/elections/analytics/lib/party-map.ts:50
+msgid "Consilii locale"
+msgstr "Local councils"
+
+#: src/features/elections/analytics/lib/party-map.ts:91
+msgid "Consilii locale {year}"
+msgstr "Local councils {year}"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:46
+msgid "Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj\") rămâne la „Alte partide\", iar partidul ei apare „fără listă\" în acel județ. Bucureștiul: Consiliul General."
+msgstr "County councils (2004–2024): lists without a party key are linked to their party by the name on the ballot; a county alliance (for example „PSD+ALDE Dolj\") stays in „Other parties\", and its party shows „no list\" in that county. Bucharest: the General Council."
+
+#: src/features/elections/analytics/components/harta-view.tsx:226
+msgid "gri: fără voturi în date pentru candidat"
+msgstr "grey: no votes in the data for the candidate"
+
+#. placeholder {0}: choice.candidat
+#: src/features/elections/analytics/components/harta-view.tsx:223
+msgid "Locul {0} nu există în acest tur; harta arată primul la voturi."
+msgstr "Place {0} does not exist in this round; the map shows the most voted."
+
+#: src/features/elections/analytics/components/harta-view.tsx:191
+msgid "Niciun candidat în datele acestui tur."
+msgstr "No candidate in this round's data."
+
+#: src/features/elections/analytics/lib/party-map.ts:88
+msgid "Președinte {year}, turul {round}"
+msgstr "President {year}, round {round}"
+
+#: src/features/elections/analytics/lib/party-map.ts:88
+msgid "Președinte {year}, turul {round} (anulat)"
+msgstr "President {year}, round {round} (annulled)"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:47
+msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
+msgstr "President: a party's candidate shows the party's short name, an independent the name on the ballot; the order follows the votes nationwide, abroad included. By county there are only the 2000 runoff and the rounds of 2014–2025; the first round of 2024 was annulled."
