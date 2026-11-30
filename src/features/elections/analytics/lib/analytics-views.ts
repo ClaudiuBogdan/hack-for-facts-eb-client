@@ -20,11 +20,11 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
   switch (view) {
     case 'partide':
       return {
-        timp: { label: t`În timp`, title: t`Camera și Senatul, de la o alegere la alta`, state: 'drawn', note: t`Partidele cu cel puțin 3% la Cameră în 2020 sau în 2024; un partid care nu apare într-un an are un singur punct.` },
+        timp: { label: t`În timp`, title: t`Camera, Senatul și Parlamentul European, de la o alegere la alta`, state: 'drawn', note: t`Partidele și alianțele cu cel puțin 3% la cel puțin o alegere. O linie leagă doar alegeri la rând la care a candidat; o listă dintr-o singură alegere e un punct.` },
         fise: { label: t`Fișe`, title: t`Partid cu partid`, state: 'drawn', note: t`Sub cifră: schimbarea față de 2020, în puncte procentuale și în mandate.` },
         castiguri: { label: t`Câștiguri`, title: t`Cine a câștigat și cine a pierdut`, state: 'drawn', note: '' },
         ponderi: { label: t`Ponderi`, title: t`Cum s-au împărțit voturile la fiecare alegere`, state: 'drawn', note: '' },
-        clasament: { label: t`Clasament`, state: 'waits', note: t`Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă localele din 2016 și 2020.` },
+        clasament: { label: t`Clasament`, state: 'waits', note: t`Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
       }
     case 'mandate':
       return {
@@ -36,17 +36,17 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       }
     case 'harta':
       return {
-        putere: { label: t`Putere`, state: 'later', note: t`Ponderea unui partid pe județe; pe localități, în interiorul unui județ.` },
-        schimbare: { label: t`Schimbare`, state: 'later', note: t`Cât a câștigat sau a pierdut un partid între 2020 și 2024 (Camera), pe județe.` },
-        primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă localele din 2016 și 2020 și primarul pe localitate.` },
-        fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date.` },
-        prezenta: { label: t`Prezență`, state: 'later', note: t`Schimbarea prezenței între două zile de vot, pe județe.` },
-        diferente: { label: t`Diferențe`, state: 'later', note: t`Diferența dintre primii doi la primărie, 2024, în interiorul unui județ.` },
+        putere: { label: t`Putere`, title: t`Unde e puternic un partid`, state: 'drawn', note: t`Partea partidului din voturile valabile ale fiecărui județ; cu un județ ales, la Camera 2024, a fiecărei localități.` },
+        schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ.` },
+        primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
+        fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate.` },
+        prezenta: { label: t`Prezență`, title: t`Cum s-a schimbat prezența între cele două tururi din 2025`, state: 'drawn', note: t`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.` },
+        diferente: { label: t`Diferențe`, title: t`Diferența dintre primii doi la primărie, în localitățile unui județ`, state: 'drawn', note: t`Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat.` },
       }
     case 'prezenta':
       return {
-        timp: { label: t`În timp`, title: t`Câți au votat la fiecare zi de vot, în toată țara`, state: 'drawn', note: t`Bara: câți au votat. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste.` },
-        judete: { label: t`Județe`, title: t`Prezența pe județe, la cinci zile de vot`, state: 'drawn', note: t`Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile.` },
+        timp: { label: t`În timp`, title: t`Câți au votat la fiecare zi de vot, 1990–2025, în toată țara`, state: 'drawn', note: t`Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste.` },
+        judete: { label: t`Județe`, title: t`Prezența pe județe, la zilele de vot care o dau`, state: 'drawn', note: t`Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile.` },
         localitati: { label: t`Localități`, title: t`Localitățile unui județ, la Cameră`, state: 'drawn', note: t`Cei care au votat și înscrișii pe liste, la Cameră, 2020 și 2024; rata, doar unde o dă API-ul.` },
         strainatate: { label: t`Străinătate`, title: t`Votul din străinătate, din toate voturile, în toată țara`, state: 'drawn', note: t`Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată.` },
         tip: { label: t`Tip`, title: t`Prezența după felul localității, la Cameră`, state: 'drawn', note: t`Pentru fiecare fel: de la cea mai mică la cea mai mare rată dată de API localităților lui.` },

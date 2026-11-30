@@ -1,4 +1,4 @@
-import type { ElectionResultTally, PartyResultsResponse } from '@/schemas/elections-results'
+import type { ElectionResultTally, PartyHistoryKey, PartyHistoryResponse, PartyResultsResponse } from '@/schemas/elections-results'
 import { foldLines, lineOfCompetitor, total, type Line, type LineCount } from './lines'
 import { hasFinalMandateIssue, missingCounties } from './mandates'
 
@@ -28,6 +28,8 @@ export type Ballot = {
   /** Whether the platform has verified every row. */
   readonly verified: boolean
   readonly nationalCouncilReportOmission?: boolean
+  /** Whether the source cannot establish the full list of contestants (`INCOMPLETE_BALLOT_ROSTER`): the votes are as reported. */
+  readonly incompleteRoster: boolean
   /** Lines with a vote row the source marks as differing from the official total. */
   readonly differs: readonly Line[]
 }
@@ -48,6 +50,7 @@ function ballotOf(tallies: readonly ElectionResultTally[] | undefined): Ballot |
     missingSeats: missingCounties([tallies.filter((tally) => tally.measure === 'mandates' && tally.allocationPhase === 'final')]),
     verified: tallies.every((tally) => tally.status === 'VERIFIED'),
     differs: [...differs],
+    incompleteRoster: tallies.some((tally) => tally.measure === 'votes' && tally.issues.includes('INCOMPLETE_BALLOT_ROSTER')),
     ...(hasFinalMandateIssue(tallies, 'NATIONAL_REPORT_OMITS_COMPETITOR') ? { nationalCouncilReportOmission: true } : {}),
   }
 }
@@ -134,4 +137,36 @@ export function changesOf(from: Ballot | null, to: Ballot | null, lines: readonl
     else if (b !== null) after.push(line)
   }
   return { rows: rows.sort((x, y) => y.delta - x.delta), before, after }
+}
+
+/** The older elections the history reads, by office, each with its ballot day (owner, 29 November 2026: history). */
+export const HISTORY_DAYS: Readonly<Record<'chamber' | 'senate' | 'european', readonly (readonly [string, string])[]>> = {
+  chamber: [['1992', '1992-09-27'], ['1996', '1996-11-03'], ['2000', '2000-11-26'], ['2004', '2004-11-28'], ['2008', '2008-11-30'], ['2012', '2012-12-09'], ['2016', '2016-12-11']],
+  senate: [['1992', '1992-09-27'], ['1996', '1996-11-03'], ['2000', '2000-11-26'], ['2004', '2004-11-28'], ['2008', '2008-11-30'], ['2012', '2012-12-09'], ['2016', '2016-12-11']],
+  european: [['2007', '2007-11-25'], ['2009', '2009-06-07'], ['2014', '2014-05-25'], ['2019', '2019-05-26']],
+}
+
+/** An office's elections in order, each with its year and its ballot (`null`: not served). */
+export type Series = readonly { readonly year: string; readonly ballot: Ballot | null }[]
+
+export type PartyHistory = Readonly<Record<PartyHistoryKey, Ballot | null>>
+
+export const partyHistoryOf = (raw: PartyHistoryResponse): PartyHistory =>
+  Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, ballotOf(value?.tallies)])) as PartyHistory
+
+/** The Chamber, the Senate and the European Parliament from their first election in the data to 2024. */
+export function seriesOf(history: PartyHistory, current: PartyResults): { readonly chamber: Series; readonly senate: Series; readonly european: Series } {
+  const older = (prefix: 'c' | 's' | 'eu', office: keyof typeof HISTORY_DAYS) => HISTORY_DAYS[office].map(([year]) => ({ year, ballot: history[`${prefix}${year}` as PartyHistoryKey] }))
+  return {
+    chamber: [...older('c', 'chamber'), { year: '2020', ballot: current.c2020 }, { year: '2024', ballot: current.c2024 }],
+    senate: [...older('s', 'senate'), { year: '2020', ballot: current.s2020 }, { year: '2024', ballot: current.s2024 }],
+    european: [...older('eu', 'european'), { year: '2024', ballot: current.eu2024 }],
+  }
+}
+
+/** The named lines a series draws: at the floor or above in at least one of its elections, the most voted first. */
+export function seriesLinesOf(series: Series): readonly Line[] {
+  const best = new Map<Line, number>()
+  for (const { ballot } of series) for (const row of ballot?.votes ?? []) if (isNamed(row.line)) best.set(row.line, Math.max(best.get(row.line) ?? 0, shareOf(ballot, row.line) ?? 0))
+  return [...best].filter(([, share]) => share >= PARTY_FLOOR).sort((a, b) => b[1] - a[1]).map(([line]) => line)
 }

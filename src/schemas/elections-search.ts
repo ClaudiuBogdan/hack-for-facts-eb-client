@@ -92,7 +92,7 @@ export function parseElectionContestsSearch(search: unknown): ElectionContestsSe
  * county (`judet`). The vocabularies are plain keys, so the route carries no
  * labels or icons; the page names them. Every key is returned, an unreadable
  * one as `undefined`: the root's search is merged under a child's, and a key
- * left out would keep its raw value. `partid` joins when the Partide view gains a party focus.
+ * left out would keep its raw value. The Hartă view adds the election (`alegere`) and the party (`partid`) it maps.
  */
 export const ELECTIONS_ANALYTICS_VIEWS = {
   partide: ['timp', 'fise', 'castiguri', 'ponderi', 'clasament'],
@@ -112,13 +112,27 @@ const COUNTY_CODES: readonly string[] = [
   'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SJ', 'SM', 'SB', 'SV', 'TR', 'TM', 'TL', 'VL', 'VS', 'VN',
 ]
 
+/** The Hartă view's election (`alegere`): the Putere map switches between these. */
+export const ELECTIONS_MAP_BALLOTS = ['c2024', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'lc2024'] as const
+export type ElectionsMapBallotKey = (typeof ELECTIONS_MAP_BALLOTS)[number]
+/** The Hartă view's party (`partid`): a party line's key (`src/features/elections/analytics/lib/lines.ts`). */
+export const ELECTIONS_MAP_PARTIES = [
+  'psd', 'pnl', 'pdl', 'usr', 'udmr', 'aur', 'pmp', 'alde', 'pro', 'prm', 'adu', 'psdpnl', 'sos', 'pot',
+  'fdsn', 'fsn', 'cdr', 'cdr2000', 'punr', 'psm', 'pdar', 'pdsr', 'pdsr2000', 'usd', 'pd', 'apr', 'psdpur', 'da', 'psdpc', 'pngcd', 'pld', 'usl', 'ard', 'ppdd', 'psdunprpc', 'reper',
+] as const
+export type ElectionsMapParty = (typeof ELECTIONS_MAP_PARTIES)[number]
+
 export type ElectionsAnalyticsSearch = {
   readonly tip: ElectionsAnalyticsView | undefined
   readonly dupa: string | undefined
   readonly judet: string | undefined
+  /** Hartă only: the election and the party the maps draw; another view drops both. */
+  readonly alegere: ElectionsMapBallotKey | undefined
+  readonly partid: ElectionsMapParty | undefined
 }
 
 const isView = (value: unknown): value is ElectionsAnalyticsView => typeof value === 'string' && Object.prototype.hasOwnProperty.call(ELECTIONS_ANALYTICS_VIEWS, value)
+const oneOf = <T extends string>(values: readonly T[], value: unknown): T | undefined => (typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : undefined)
 
 export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyticsSearch {
   const raw = (search ?? {}) as Record<string, unknown>
@@ -126,7 +140,8 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
   const tabs: readonly string[] = ELECTIONS_ANALYTICS_VIEWS[tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW]
   const dupa = typeof raw.dupa === 'string' && tabs.includes(raw.dupa) ? raw.dupa : undefined
   const judet = typeof raw.judet === 'string' && COUNTY_CODES.includes(raw.judet) ? raw.judet : undefined
-  return { tip, dupa, judet }
+  const map = tip === 'harta'
+  return { tip, dupa, judet, alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined, partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined }
 }
 
 /** Optional reporting area within the contest. The contest's own jurisdiction is the default. */
