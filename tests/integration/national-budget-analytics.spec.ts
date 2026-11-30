@@ -236,3 +236,25 @@ test.describe('National budget analysis — the controls write the address', () 
     expect(await page.evaluate(() => document.activeElement !== document.body && document.activeElement !== null)).toBe(true)
   })
 })
+
+test.describe('National budget analysis — the sticky bar', () => {
+  // An overlay's scroll lock sets `overflow: hidden` on <body>; with the root scrolling, that made <body> a scroll
+  // container and the bar stuck to it, jumping off screen while the sheet was open (src/index.css).
+  test('stays on screen while the filter sheet locks scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    await expect.poll(() => answerRows(page).count()).toBeGreaterThan(10)
+    await page.evaluate(() => window.scrollTo(0, 900))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500)
+    // By its label, not its role: the open sheet hides the rest of the page from the accessibility tree.
+    const barTop = () => page.locator('nav[aria-label="Ce citești"]').evaluate((element) => Math.round(element.getBoundingClientRect().top))
+    await expect.poll(barTop).toBe(0)
+
+    // The button is in the page's head, above the fold: click it where it is, without scrolling back to it.
+    await page.getByRole('button', { name: 'Filtre', exact: true }).dispatchEvent('click')
+    await expect(page.getByRole('dialog', { name: 'Filtre' })).toBeVisible()
+    await expect(page.locator('body')).toHaveAttribute('data-scroll-locked', /\d/u)
+    expect(await barTop()).toBe(0)
+  })
+})
