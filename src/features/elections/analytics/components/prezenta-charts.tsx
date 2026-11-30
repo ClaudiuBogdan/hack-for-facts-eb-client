@@ -3,6 +3,7 @@ import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { COUNTY_TILES } from '../lib/county-tiles'
+import { HATCH } from '../lib/map-shades'
 import { PLACE_KINDS, placeKindLabel } from '../lib/races'
 import {
   COUNTY_DAYS,
@@ -62,7 +63,6 @@ const distinctNotes = (lists: readonly (readonly CountsNote[])[]): readonly Coun
   return (['protocol-lists', 'domestic-roll', 'supplementary', 'postal'] as const).filter((note) => found.has(note))
 }
 
-const HATCH = 'bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground)/0.45)_0_2px,transparent_2px_6px)]'
 
 function useDayDate() {
   const { locale } = useAnalyticsFormat()

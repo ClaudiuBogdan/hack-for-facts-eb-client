@@ -1,42 +1,47 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
+import type { LocalMandates } from '@/features/elections/analytics/lib/mandates'
+import type { PartyResults } from '@/features/elections/analytics/lib/parties'
 import { buildCatalogDocumentTitle } from '@/features/elections/catalog/elections-catalog-text'
-import { electionsCatalogKeys, seedKeyOf } from '@/features/elections/lib/elections-catalog-keys'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { parseElectionsCatalogSearch } from '@/schemas/elections-search'
+import { parseElectionsFrontDoorSearch } from '@/schemas/elections-search'
 
-export interface ElectionsCatalogLoaderData {
-  /** The query the server read was for: it seeds the page only under the same key. */
-  readonly seedKey: string
-  /** Present on a server render whose read succeeded; the page's own query reads it otherwise. */
-  readonly page?: ElectionEventPage
+export interface ElectionsFrontDoorLoaderData {
+  /** Each present on a server render whose read succeeded; the page's own queries read the rest in the browser. */
+  readonly events?: ElectionEventPage
+  readonly mandates?: LocalMandates
+  readonly parties?: PartyResults
 }
 
 /**
- * `/alegeri` — the elections with published figures. The page the address
- * names is read on the server under a short deadline, so a shared link and a
- * crawler get the rows and a slow API holds the first byte for a second at
- * most; in the browser the loader starts the read under the page's own key
- * and returns at once.
+ * `/alegeri` — the elections front door (owner, 28–30 November 2026). Every election event, the local mandates and
+ * the six national party results are read on the server under the elections pages' short deadline, in parallel, so
+ * a shared link and a crawler get the head, the figures and the first bands; none of them names a person. In the
+ * browser the loader starts the same reads and returns at once. The page reads no key: an old `?pagina=` link
+ * (the list this page held before) lands on the bare page.
  */
 export const Route = createFileRoute('/alegeri/')({
   ssr: true,
-  validateSearch: parseElectionsCatalogSearch,
-  loaderDeps: ({ search }) => search,
-  loader: async ({ context, deps, abortController }): Promise<ElectionsCatalogLoaderData> => {
-    const seedKey = seedKeyOf(electionsCatalogKeys.events(deps))
+  validateSearch: parseElectionsFrontDoorSearch,
+  loader: async ({ context, abortController }): Promise<ElectionsFrontDoorLoaderData> => {
     if (!shouldBlockLoaderForSsr()) {
-      const hooks = await import('@/features/elections/hooks/use-elections-catalog')
-      void context.queryClient.prefetchQuery(hooks.electionEventsQueryOptions(deps)).catch(() => undefined)
-      return { seedKey }
+      const hooks = await import('@/features/elections/analytics/hooks/use-elections-analytics')
+      void context.queryClient.prefetchQuery(hooks.allElectionEventsQueryOptions()).catch(() => undefined)
+      void context.queryClient.prefetchQuery(hooks.localMandatesQueryOptions()).catch(() => undefined)
+      void context.queryClient.prefetchQuery(hooks.partyResultsQueryOptions()).catch(() => undefined)
+      return {}
     }
-    const { readElectionEventsForSsr } = await import('@/features/elections/api/elections-catalog-ssr')
-    const page = await readElectionEventsForSsr(deps, abortController.signal)
-    return page ? { seedKey, page } : { seedKey }
+    const ssr = await import('@/features/elections/analytics/api/elections-analytics-ssr')
+    const [events, mandates, parties] = await Promise.all([
+      ssr.readAllEventsForSsr(abortController.signal),
+      ssr.readLocalMandatesForSsr(abortController.signal),
+      ssr.readPartyResultsForSsr(abortController.signal),
+    ])
+    return { ...(events ? { events } : {}), ...(mandates ? { mandates } : {}), ...(parties ? { parties } : {}) }
   },
   headers: electionsNoStoreHeaders,
   // In the request's own language: the shared Lingui instance may hold another request's by the time a head that waited on its loader runs.
@@ -44,7 +49,7 @@ export const Route = createFileRoute('/alegeri/')({
     const translator = translatorFor(match.context.locale)
     return electionsPageHead({
       title: buildCatalogDocumentTitle(translator),
-      description: translator._(msg`Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate.`),
+      description: translator._(msg`Cum a votat România: voturile, mandatele și prezența la alegerile din 1990 încoace, pe județe și localități, din rezultatele oficiale.`),
       canonical: `${getSiteUrl()}/alegeri`,
     })
   },
