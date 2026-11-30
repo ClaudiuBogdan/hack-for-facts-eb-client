@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 export type SortOption = 'newest' | 'oldest' | 'a-z' | 'z-a' | 'favorites-first'
@@ -90,23 +90,24 @@ export function ChartsListRedesign(props: ChartsListRedesignProps) {
                 />
               </TabsList>
             </div>
+            {/* The active tab's panel: the tabs control it, so a screen reader can follow. */}
+            <TabsContent value={activeTab} className="mt-6">
+              {shown.length === 0 ? (
+                <EmptyTab activeTab={activeTab} categoryName={category?.name} />
+              ) : (
+                <Suspense fallback={<ItemsLoading />}>
+                  <ChartItems
+                    charts={shown}
+                    categories={categories}
+                    onDelete={props.onDelete}
+                    onToggleFavorite={props.onToggleFavorite}
+                    onToggleCategory={props.onToggleCategory}
+                    onOpenCategory={(categoryId) => onActiveTabChange(`category:${categoryId}`)}
+                  />
+                </Suspense>
+              )}
+            </TabsContent>
           </Tabs>
-          <div className="mt-6">
-            {shown.length === 0 ? (
-              <EmptyTab activeTab={activeTab} categoryName={category?.name} />
-            ) : (
-              <Suspense fallback={<ItemsLoading />}>
-                <ChartItems
-                  charts={shown}
-                  categories={categories}
-                  onDelete={props.onDelete}
-                  onToggleFavorite={props.onToggleFavorite}
-                  onToggleCategory={props.onToggleCategory}
-                  onOpenCategory={(categoryId) => onActiveTabChange(`category:${categoryId}`)}
-                />
-              </Suspense>
-            )}
-          </div>
         </>
       )}
     </div>
@@ -216,7 +217,7 @@ function EmptyTab({ activeTab, categoryName }: { readonly activeTab: ActiveTab; 
     activeTab === 'favorites'
       ? [t`No favorites yet`, t`Mark charts as favorites to quickly find them here.`]
       : categoryName !== undefined
-        ? [t`No charts in “${categoryName}”`, t`Use the tag menu on a chart card to add it to this category.`]
+        ? [t`No charts in “${categoryName}”`, t`Folosește meniul „Categorii” al unui grafic ca să-l adaugi aici.`]
         : [t`No results`, t`Try a different search term or sorting.`]
   return (
     <div className="py-10">

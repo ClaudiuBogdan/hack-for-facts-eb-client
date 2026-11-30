@@ -9,6 +9,9 @@ import { ensureShortRedirectUrl } from '@/lib/api/shortLinks'
 import { getSiteUrl } from '@/config/env'
 import { shareableUrl } from '@/lib/shareable-url'
 
+/** Set on the figure while its image is taken: what the image alone needs can show (`[[data-exporting]_&]:block`). */
+export const EXPORTING_ATTRIBUTE = 'data-exporting'
+
 /** The element the image export captures: the figure, with its title, source line and link. */
 export const CHART_EXPORT_TARGET_ID = 'chart-display-area'
 
@@ -61,6 +64,8 @@ export function useShareChart({ title }: { readonly title: string }) {
       const element = exportTarget()
       if (!element) return
       setBusy(kind)
+      // While the image is taken, parts written for it alone show (the population methodology in full).
+      element.setAttribute(EXPORTING_ATTRIBUTE, '')
       try {
         const dataUrl = kind === 'png' ? await toPng(element, imageOptions()) : await toSvg(element, imageOptions())
         const blob = await (await fetch(dataUrl)).blob()
@@ -71,6 +76,7 @@ export function useShareChart({ title }: { readonly title: string }) {
         console.error('Chart export failed', error)
         toast.error(kind === 'png' ? t`Exportul PNG nu a reușit. Încearcă din nou.` : t`Exportul SVG nu a reușit. Încearcă din nou.`)
       } finally {
+        element.removeAttribute(EXPORTING_ATTRIBUTE)
         setBusy(null)
       }
     },

@@ -112,8 +112,8 @@ test.describe('Charts Page', () => {
     if (await createChartButton.isVisible({ timeout: 3000 }).catch(() => false)) {
       await createChartButton.click()
       // /charts/new creates the chart and sends the reader on to its configuration.
-      await page.waitForURL(/\/charts\/(new\b|[^/?]+\?(.*&)?view=config)/)
-      expect(page.url()).toMatch(/\/charts\/(new\b|[^/?]+\?(.*&)?view=config)/)
+      await page.waitForURL(/\/charts\/(?!new\b)[^/?]+\?(.*&)?view=config/)
+      expect(page.url()).toMatch(/\/charts\/(?!new\b)[^/?]+\?(.*&)?view=config/)
     }
   })
 

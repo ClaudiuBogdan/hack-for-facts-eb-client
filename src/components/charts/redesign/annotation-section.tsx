@@ -62,7 +62,7 @@ function AnnotationRow({ annotation, store, onCopy }: { readonly annotation: TAn
         )}
       >
         <span className="truncate font-medium underline-offset-4 group-hover/name:underline">{name}</span>
-        {detail ? <span className="shrink-0 text-xs text-muted-foreground">{detail}</span> : null}
+        {detail ? <span className="min-w-0 truncate text-xs text-muted-foreground">{detail}</span> : null}
         {annotation.locked ? <Lock className="size-3 shrink-0 self-center text-muted-foreground" aria-label={t`Blocată`} /> : null}
       </button>
       <VisibilitySwitch checked={annotation.enabled} onCheckedChange={toggleEnabled} label={t`Afișează adnotarea ${name}`} />

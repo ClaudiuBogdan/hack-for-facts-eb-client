@@ -26000,6 +26000,10 @@ msgstr "Use Ctrl + scroll to zoom the map"
 msgid "Folosește două degete pentru a muta harta"
 msgstr "Use two fingers to move the map"
 
+#: src/components/charts/redesign/list/charts-list-redesign.tsx:220
+msgid "Folosește meniul „Categorii” al unui grafic ca să-l adaugi aici."
+msgstr "Use a chart's Categories menu to add it here."
+
 #: src/features/privacy/components/consent-card.tsx:300
 msgid "Folosim doar ce e nevoie ca site-ul să meargă. Statisticile de utilizare și rapoartele de erori pornesc numai dacă alegi tu."
 msgstr "We use only what the site needs to work. Usage statistics and error reports turn on only if you choose them."

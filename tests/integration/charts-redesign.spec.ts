@@ -71,12 +71,14 @@ test.describe('the chart page', () => {
     for (const id of ['show-annotations', 'edit-annotations']) await expect(page.locator(`#${id}`)).toBeVisible()
   })
 
-  test('shares the chart: copy the link, or download it as PNG or SVG', async ({ page }) => {
+  test('shares the chart: the copied link carries it compressed; PNG and SVG are offered', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await openChart(page)
     await page.getByRole('button', { name: /Distribuie|Share/ }).click()
-    await expect(page.getByRole('menuitem')).toHaveCount(3)
     await expect(page.getByRole('menuitem', { name: /PNG/ })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: /SVG/ })).toBeVisible()
+    await page.getByRole('menuitem', { name: /Copiază linkul|Copy link/ }).click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/charts\/d3s1gn01\?.*\bz=v1\./)
   })
 
   test('draws the annotation above the lines', async ({ page }) => {
@@ -149,9 +151,14 @@ test.describe('the chart list', () => {
   })
 
   test('opens a chart from its title, with the chart compressed in the address', async ({ page }) => {
-    const href = await page.locator('[data-charts-page="list"] li h2 a').first().getAttribute('href')
+    const title = page.locator('[data-charts-page="list"] li h2 a').first()
+    const href = await title.getAttribute('href')
     expect(href).toMatch(/[?&]z=v1\./)
     expect(href).not.toMatch(/[?&]chart=/)
+    const name = (await title.textContent())?.trim() ?? ''
+    await title.click()
+    await expect(page.locator('h1')).toHaveText(name, { timeout: 15000 })
+    expect(chartFromAddress(page.url()).title).toBe(name)
   })
 
   test('keeps backup and restore, in the menu by the create button', async ({ page }) => {

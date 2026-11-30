@@ -40,7 +40,7 @@ export default function ChartItems({ charts, ...rest }: ChartItemsProps) {
         <span>{t`Grafic`}</span>
         <span />
         <span>{t`Tip`}</span>
-        <span>{t`Modificat`}</span>
+        <span>{t`Ultima modificare`}</span>
         <span />
       </div>
       <ul>
@@ -72,7 +72,11 @@ function Thumbnail({ chart, height }: { readonly chart: StoredChart; readonly he
       <ChartPreview
         chart={chart}
         height={height}
-        className="h-full [&_.recharts-legend-wrapper]:hidden [&_h2]:hidden [&_p]:hidden [&_svg_text]:hidden"
+        className={cn(
+          'relative h-full [&_.recharts-legend-wrapper]:hidden [&_h2]:hidden [&_p:not([role=status])]:hidden [&_svg_text]:hidden',
+          // Missing periods: the notice becomes an amber mark in the corner, its words kept for screen readers and as a tooltip.
+          '[&_p[role=status]]:absolute [&_p[role=status]]:right-1 [&_p[role=status]]:top-1 [&_p[role=status]]:z-10 [&_p[role=status]]:m-0 [&_p[role=status]]:size-2 [&_p[role=status]]:overflow-hidden [&_p[role=status]]:rounded-full [&_p[role=status]]:bg-amber-500 [&_p[role=status]]:text-[0px]',
+        )}
         customizeChart={(draft) => {
           draft.config.showLegend = false
           draft.config.showTooltip = false
@@ -148,7 +152,10 @@ function FavoriteButton({ chart, onToggleFavorite, title }: Pick<ItemProps, 'cha
       aria-pressed={!!chart.favorite}
       aria-label={label}
       title={label}
-      onClick={() => onToggleFavorite(chart.id)}
+      onClick={() => {
+        Analytics.capture(Analytics.EVENTS.ChartFavoritedToggled, { chart_id: chart.id, favorite: !chart.favorite })
+        onToggleFavorite(chart.id)
+      }}
       className={cn('size-8 shrink-0', chart.favorite ? 'text-amber-500 hover:text-amber-600' : 'text-muted-foreground hover:text-foreground')}
     >
       <Star className={cn('size-4', chart.favorite && 'fill-current')} aria-hidden="true" />
@@ -171,7 +178,7 @@ function ItemMenu({
           to="/charts/$chartId"
           params={{ chartId: chart.id }}
           search={openSearch(chart, 'overview')}
-          onClick={() => Analytics.capture(Analytics.EVENTS.ChartOpened, { chart_id: chart.id, source: 'card_menu' })}
+          onClick={() => Analytics.capture(Analytics.EVENTS.ChartOpened, { chart_id: chart.id, source: 'card_button' })}
         >
           <ExternalLink className="mr-2 size-4" aria-hidden="true" />
           {t`Deschide`}
@@ -182,7 +189,7 @@ function ItemMenu({
           to="/charts/$chartId"
           params={{ chartId: chart.id }}
           search={openSearch(chart, 'config')}
-          onClick={() => Analytics.capture(Analytics.EVENTS.ChartViewChanged, { chart_id: chart.id, view: 'config', source: 'card_menu' })}
+          onClick={() => Analytics.capture(Analytics.EVENTS.ChartViewChanged, { chart_id: chart.id, view: 'config', source: 'card_footer' })}
         >
           <Pencil className="mr-2 size-4" aria-hidden="true" />
           <Trans>Configure</Trans>

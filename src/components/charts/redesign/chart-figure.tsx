@@ -34,6 +34,7 @@ export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChan
   const titleId = useId()
   const [plotRef, plotHeight] = useElementHeight<HTMLDivElement>(400)
   const { dataSeriesMap, isLoadingData, dataError } = data
+  const hasBudgetSeries = chart.series.some((series) => series.type === 'line-items-aggregated-yearly')
 
   const plot = (() => {
     if (chart.series.length === 0) {
@@ -88,10 +89,11 @@ export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChan
         {chart.description ? <p className="mt-1.5 max-w-[76ch] text-pretty text-sm text-muted-foreground">{chart.description}</p> : null}
       </figcaption>
       {/* The plot is laid out by this box and drawn inside it at the box's measured height. */}
-      <div ref={plotRef} className="relative mt-4 h-[clamp(320px,56vh,540px)]">
+      <div ref={plotRef} className={cn('relative mt-4 h-[clamp(320px,56vh,540px)]', chart.config.chartType === 'sankey-aggr' && 'min-h-[400px]')}>
         <div className="absolute inset-0 flex items-center justify-center px-1 md:px-3">{plot}</div>
       </div>
-      <SourceLine series={chart.series} populationNote={chart.series.some((series) => series.type === 'line-items-aggregated-yearly')} />
+      <SourceLine series={chart.series} populationNote={hasBudgetSeries} />
+      {hasBudgetSeries ? <ExportedPopulationNote /> : null}
     </figure>
   )
 }
@@ -139,8 +141,21 @@ function SourceLine({ series, populationNote }: { readonly series: Series[]; rea
 }
 
 /**
+ * The methodology in full, for the exported image only: on the page it is one marker with the text a click away, but
+ * an image cannot be clicked, so the image carries the text and its source.
+ */
+function ExportedPopulationNote() {
+  const { i18n } = useLingui()
+  return (
+    <p className="hidden max-w-[76ch] px-4 pb-4 text-xs text-muted-foreground md:px-6 [[data-exporting]_&]:block">
+      {i18n._(POPULATION_METHODOLOGY)} INS: {POPULATION_SOURCE_URL}
+    </p>
+  )
+}
+
+/**
  * The population methodology (it applies to every per-person figure from budget data), as one marker on the source
- * line with the full text a click away. The exported image shows the marker's words.
+ * line with the full text a click away. The exported image also carries the full text (`ExportedPopulationNote`).
  */
 function PopulationNote() {
   const { i18n } = useLingui()
