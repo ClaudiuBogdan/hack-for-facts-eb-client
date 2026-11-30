@@ -128,3 +128,7 @@ coming back fails them. The fix depends on procurement-da-api serving the floor 
   Left: analytics' `comparableFrom: 2021` for contracts and frameworks and its caveat, until the analysis metas carry
   `meta.caAwardDayFrom` (procurement-da-api, after NPT7; the decision of 29 November keeps release 2's floor at
   2021-01-01, so nothing visible changes today).
+- 2026-11-30 · analytics too, on the same branch: the shared cutoff read asks the contract series' `meta.caAwardDayFrom`
+  (live on dev, server 18724f46) and reads once more without it from an API that does not know it. Contracts' and
+  frameworks' first comparable year, their years band and the caveat ("înainte de …") come from that floor; 2021 only
+  while the API names none. Residual: the buyer page's "no records" check for a year before the floor (an older gap).

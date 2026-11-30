@@ -3,7 +3,7 @@ import { withoutLeadingZeros } from '../../lib/fiscal-code'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import { monthText } from '../../lib/home-format'
-import { clippedBucket, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
+import { clippedBucket, comparableFromOf, cpvLevelOf, cpvPrefix, filterParams, POPULATIONS, recordsViewSearch, REFUSED_FILTERS, searchOf, unreadParams, withoutFilter, type AnalyticsSearch, type AxisId, type Query, type RecordsView } from '../../lib/analytics-model'
 import type { Ranking } from '../../api/procurement-analytics-api'
 import { QUESTIONS, questionServed } from '../../lib/analytics-questions'
 import { COUNTY_POPULATION, type Answer } from '../../hooks/use-procurement-analytics'
@@ -143,7 +143,7 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   const split = population.kindSplitUntil
   const now = answer.figures.data?.now ?? null
   const warnings: string[] = []
-  if (answer.period && answer.period.from < `${population.comparableFrom}-01`) warnings.push(beforeComparableNote(query.tip))
+  if (answer.period && answer.period.from < `${comparableFromOf(population, answer.cutoff?.contractFloor)}-01`) warnings.push(beforeComparableNote(query.tip, answer.cutoff?.contractFloor ?? null))
   if (split && answer.period && answer.period.to > split) warnings.push(kindSplitNote(query.tip))
   if (now?.answerability === 'degraded') warnings.push(degradedNote(now.undated, now.undatedMoney))
   if (now?.answerability === 'abstained') warnings.push(t`Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt zero.`)

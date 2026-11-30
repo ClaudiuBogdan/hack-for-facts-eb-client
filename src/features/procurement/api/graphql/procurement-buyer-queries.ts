@@ -98,11 +98,13 @@ export interface BuyerField {
   readonly withVerdict?: boolean
   /** Also read the scope the API answered (a stats block's `meta.canonicalScope`): a withheld code's echo says `withheld`. */
   readonly withScope?: boolean
+  /** With `withBuild`, a contract series' floor too (`meta.caAwardDayFrom`: the first award day its figures count). */
+  readonly withFloor?: boolean
 }
 
 function fieldOf(field: BuyerField): string {
   if (field.kind === 'stats') return `${field.alias}: procurementStats(scope: $${field.alias}) { ${field.withScope ? STATS_WITH_SCOPE : STATS} }`
-  if (field.kind === 'series') return `${field.alias}: procurementSeries(scope: $${field.alias}, ${field.args ?? ''}) { ${SERIES}${field.withBuild ? ' meta { buildId }' : ''} }`
+  if (field.kind === 'series') return `${field.alias}: procurementSeries(scope: $${field.alias}, ${field.args ?? ''}) { ${SERIES}${field.withBuild ? ` meta { buildId${field.withFloor ? ' caAwardDayFrom' : ''} }` : ''} }`
   if (field.kind === 'concentration') return `${field.alias}: procurementConcentration(scope: $${field.alias}, basis: count) { supplierCount meta { disclosureKey } }`
   return `${field.alias}: procurementBreakdown(scope: $${field.alias}, ${field.args ?? ''}) { ${field.withVerdict ? BREAKDOWN_WITH_VERDICT : BREAKDOWN} }`
 }

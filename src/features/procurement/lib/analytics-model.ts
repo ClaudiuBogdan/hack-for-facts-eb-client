@@ -34,7 +34,8 @@ export interface Population {
   readonly money: 'clean' | 'provisional' | 'none'
   /**
    * The first year whose records compare with today's: direct purchases before 2019 cannot tell a purchase from a refused
-   * offer; contracts and frameworks are published from 2021 (owner, 24 November 2026; PROC-KB0Z).
+   * offer. For contracts and frameworks this is only the fallback: their first year is the API's floor
+   * (`AnalyticsCutoff.contractFloor`, `comparableFromOf`), 2021 while the API does not say it.
    */
   readonly comparableFrom: number
   /**
@@ -70,6 +71,17 @@ export const POPULATIONS: Readonly<Record<PopulationId, Population>> = {
   directe: { id: 'directe', grain: 'direct_acquisition', money: 'clean', comparableFrom: 2019, changes: true, cutoff: 'direct', defaultMeasure: 'lei' },
   contracte: { id: 'contracte', grain: 'contract', recordKind: 'contract_award', money: 'provisional', comparableFrom: 2021, kindSplitUntil: '2025-12', changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
   acorduri: { id: 'acorduri', ...FRAMEWORKS_SCOPE, money: 'none', comparableFrom: 2021, kindSplitUntil: '2025-12', changes: false, cutoff: 'contract', defaultMeasure: 'numar' },
+}
+
+/**
+ * The first year a population compares with itself: direct purchases' own (2019); for contracts and frameworks the
+ * year of the API's floor (`contractFloor`, the first award day the contract figures count), the year after when the
+ * floor falls inside a year; the population's fallback while the floor is unknown.
+ */
+export function comparableFromOf(population: Population, contractFloor: string | null | undefined): number {
+  if (population.cutoff !== 'contract' || !contractFloor) return population.comparableFrom
+  const year = Number(contractFloor.slice(0, 4))
+  return contractFloor.slice(5) === '01-01' ? year : year + 1
 }
 
 // ────────────────────────────────────────────────────────────────── axes ──
