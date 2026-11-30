@@ -12,7 +12,8 @@ import type { AnalyticsSeries, Chart, Series } from '@/schemas/charts';
  *   x-axis would pair a year with a month. The company series give way.
  * - Company figures are drawn as line or bar trends, or compared for one
  *   year in a bar chart: summing a balance, a headcount or a count across
- *   years is meaningless, and an aggregate chart sums every year it has.
+ *   years is meaningless, and an aggregate chart sums every year it has
+ *   inside the chart's year range.
  */
 
 /** The company series and every calculation that depends on one. */
@@ -101,8 +102,9 @@ export function companiesChartProblems(chart: Pick<Chart, 'series' | 'config'>, 
 
 /**
  * An aggregate of a company series covers one fiscal year: the aggregate
- * charts sum every year a series has, and a sum of years of balances,
- * headcounts or counts is no figure at all. Flows are held to the same rule
+ * charts sum every year a series has inside the chart's year range, and a sum
+ * of years of balances, headcounts or counts is no figure at all. One year is
+ * chosen by the series' own period or by a one-year chart range. Flows are held to the same rule
  * until their multi-year totals are qualified.
  */
 export function companiesAggregateProblem(seriesId: string, years: readonly string[]): DataValidationError | null {
@@ -111,7 +113,7 @@ export function companiesAggregateProblem(seriesId: string, years: readonly stri
   return {
     type: 'invalid_aggregated_value',
     seriesId,
-    message: t`Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years.`,
+    message: t`Company figures are compared for a single fiscal year: set this series' period or the chart's year range to one year. Balances, headcounts and counts cannot be added across years.`,
     value: years,
   };
 }
