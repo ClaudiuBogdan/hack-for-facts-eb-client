@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro'
 import { formatHubNumber, hubNumberLocale } from '@/features/private-companies/lib/hub-format'
 import type { CaLot, CaRecordRow } from './contract-award-model'
 import { leiExact } from './direct-purchase-text'
+import { floorDayText } from './floor-day-text'
 import { moneyText } from './home-format'
 
 /** A contract award's words: its kind, what its amount is, and the amount itself. */
@@ -63,10 +64,7 @@ export function caTotalText(value: number, signed: boolean): string {
 }
 
 /** The years a period asked for that the API does not publish yet: said once, never as „none". */
-/** A day with its year, as a page says the awards' floor: „1 ianuarie 2021" (the API's `window.floor`). */
-export function floorDayText(day: string): string {
-  return new Intl.DateTimeFormat(hubNumberLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`))
-}
+export { floorDayText }
 
 /** What the API does not publish yet: the awards before its floor (`window.floor`), never a year written here. */
 export function beforeFloorText(floor: string): string {
