@@ -7,15 +7,8 @@ import { useSyncExternalStore } from 'react'
  */
 export type ChartsDesign = 'current' | 'a' | 'b'
 
-/** Proposed fixes shown as options on the new designs; each is off until the owner approves it. */
-export interface ChartsDesignOptions {
-  readonly undoButtons: boolean
-}
-
 const DESIGN_KEY = 'charts-redesign-variant'
-const OPTIONS_KEY = 'charts-redesign-options'
 const CHANGE_EVENT = 'charts-redesign-change'
-const DEFAULT_OPTIONS: ChartsDesignOptions = { undoButtons: false }
 
 const isDesign = (value: unknown): value is ChartsDesign => value === 'current' || value === 'a' || value === 'b'
 
@@ -45,23 +38,6 @@ function readDesign(): ChartsDesign {
   }
 }
 
-let cachedOptionsText: string | null = null
-let cachedOptions: ChartsDesignOptions = DEFAULT_OPTIONS
-
-function readOptions(): ChartsDesignOptions {
-  if (!import.meta.env.DEV) return DEFAULT_OPTIONS
-  try {
-    const text = localStorage.getItem(OPTIONS_KEY)
-    if (text === cachedOptionsText) return cachedOptions
-    const parsed: unknown = text ? JSON.parse(text) : null
-    cachedOptionsText = text
-    cachedOptions = parsed && typeof parsed === 'object' ? { ...DEFAULT_OPTIONS, undoButtons: (parsed as { undoButtons?: unknown }).undoButtons === true } : DEFAULT_OPTIONS
-    return cachedOptions
-  } catch {
-    return DEFAULT_OPTIONS
-  }
-}
-
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, onChange)
   window.addEventListener('storage', onChange)
@@ -84,14 +60,6 @@ export function setChartsDesign(design: ChartsDesign): void {
   write(DESIGN_KEY, design)
 }
 
-export function setChartsDesignOptions(options: ChartsDesignOptions): void {
-  write(OPTIONS_KEY, JSON.stringify(options))
-}
-
 export function useChartsDesign(): ChartsDesign {
   return useSyncExternalStore(subscribe, readDesign, () => 'current')
-}
-
-export function useChartsDesignOptions(): ChartsDesignOptions {
-  return useSyncExternalStore(subscribe, readOptions, () => DEFAULT_OPTIONS)
 }

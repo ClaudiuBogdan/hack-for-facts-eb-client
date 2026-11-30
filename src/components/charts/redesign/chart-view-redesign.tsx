@@ -23,8 +23,8 @@ import { useChartViewData, type ChartViewData } from './use-chart-view-data'
 interface ChartViewRedesignProps {
   /** A: the chart beside a rail of its controls, filling the window. B: the chart as a document, controls in a bar and tables. */
   readonly design: 'a' | 'b'
-  /** Undo and redo buttons, when that proposal is switched on. */
-  readonly history?: ChartHistoryControls
+  /** The page's one undo history: the buttons act on the same steps as Ctrl+Z and Ctrl+Shift+Z. */
+  readonly history: ChartHistoryControls
 }
 
 /** The address's keys that are the site's, not this page's (`lang`): all the way home carries. */

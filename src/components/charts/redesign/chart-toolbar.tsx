@@ -25,8 +25,7 @@ interface ChartToolbarProps {
   readonly store: ChartStore
   /** Copies the chart with its data to the clipboard (the clipboard hook's, mounted once by the page). */
   readonly onCopyChart: () => void
-  /** Shown only when the proposal is switched on. */
-  readonly history?: ChartHistoryControls
+  readonly history: ChartHistoryControls
   readonly className?: string
 }
 
@@ -40,34 +39,32 @@ export function ChartToolbar({ store, onCopyChart, history, className }: ChartTo
 
   return (
     <div className={cn('flex items-center gap-1', className)}>
-      {history ? (
-        <div className="mr-1 flex items-center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={ICON_BUTTON}
-            disabled={!history.canUndo}
-            onClick={history.onUndo}
-            aria-label={t`Undo`}
-            title={t`Anulează ultima modificare (Ctrl+Z)`}
-          >
-            <Undo2 className="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={ICON_BUTTON}
-            disabled={!history.canRedo}
-            onClick={history.onRedo}
-            aria-label={t`Redo`}
-            title={t`Refă modificarea (Ctrl+Shift+Z)`}
-          >
-            <Redo2 className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      ) : null}
+      <div className="mr-1 flex items-center">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className={ICON_BUTTON}
+          disabled={!history.canUndo}
+          onClick={history.onUndo}
+          aria-label={t`Undo`}
+          title={t`Anulează ultima modificare (Ctrl+Z)`}
+        >
+          <Undo2 className="size-4" aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className={ICON_BUTTON}
+          disabled={!history.canRedo}
+          onClick={history.onRedo}
+          aria-label={t`Redo`}
+          title={t`Refă modificarea (Ctrl+Shift+Z)`}
+        >
+          <Redo2 className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

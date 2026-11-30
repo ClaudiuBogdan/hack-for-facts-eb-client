@@ -22,6 +22,7 @@ import ChartsBackupRestore from "@/components/charts/components/backup-restore/C
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import { FloatingQuickNav } from "@/components/ui/FloatingQuickNav";
+import { DesignSwitch } from "@/components/charts/redesign/design-switch";
 import { createDefaultExecutionYearReportPeriod } from "@/schemas/charts";
 
 export const Route = createLazyFileRoute("/charts/")({
@@ -171,6 +172,7 @@ function ChartsListPage() {
 
   return (
     <div className="container mx-auto py-8 space-y-6">
+      <DesignSwitch note={t`A și B se văd când deschizi un grafic`} />
       <FloatingQuickNav
         mapViewType="UAT"
         mapActive

@@ -1,17 +1,17 @@
 import { useEffect } from 'react'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
-import { setChartsDesign, setChartsDesignOptions, useChartsDesign, useChartsDesignOptions, type ChartsDesign } from './design-variant'
+import { setChartsDesign, useChartsDesign, type ChartsDesign } from './design-variant'
 
 const OPTION = 'h-7 min-w-8 rounded-[5px] px-2 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
 
 /**
- * The reviewer's switch between today's charts pages and the designs under review.
+ * The reviewer's switch between today's charts pages and the designs under review. `note` says, on a page the
+ * designs do not cover yet, where the choice shows.
  * Development only; at the top centre from `md` and above the phone's bottom bar, clear of the pages' own controls.
  */
-export function DesignSwitch() {
+export function DesignSwitch({ note }: { readonly note?: string }) {
   const design = useChartsDesign()
-  const options = useChartsDesignOptions()
 
   // A review link's `#design=…` has done its work once the page is up: take it out of the address, so that a
   // copied link, the figure's own link and a reload carry the chart alone.
@@ -51,18 +51,7 @@ export function DesignSwitch() {
           </button>
         ))}
       </div>
-      {design !== 'current' ? (
-        <label className="flex cursor-pointer items-center gap-1.5 border-l py-1 pl-2 pr-1.5 text-muted-foreground">
-          <input
-            type="checkbox"
-            className="size-3.5 accent-primary"
-            checked={options.undoButtons}
-            onChange={(event) => setChartsDesignOptions({ ...options, undoButtons: event.target.checked })}
-          />
-          <span className="sm:hidden">{t`Anulează / refă`}</span>
-          <span className="hidden sm:inline">{t`Propunere: butoane anulează / refă`}</span>
-        </label>
-      ) : null}
+      {note ? <span className="border-l py-1 pl-2 pr-1.5 text-muted-foreground">{note}</span> : null}
     </div>
   )
 }
