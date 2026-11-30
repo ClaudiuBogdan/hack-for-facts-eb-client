@@ -4,6 +4,7 @@ import {
   caPartyLabel,
   caRecordNotes,
   caWindowOf,
+  floorCut,
   caWinnerShown,
   isContractAwardId,
   caWinnerLinkOf,
@@ -77,12 +78,21 @@ describe('contract-award ids and the published window', () => {
     expect(isContractAwardId('E:ca:1:2')).toBe(false)
   })
 
-  it('asks nothing for a period that ends before 2021, and says a period that starts before it is clipped', () => {
-    expect(caWindowOf({ from: '2020-01', through: null, year: 2020 })).toBeNull()
-    expect(caWindowOf({ from: '2024-01', through: null, year: 2024 })).toEqual({ from: '2024-01-01', to: '2024-12-31', clipped: false })
-    expect(caWindowOf({ from: '2025-06', through: '2026-05', year: 2026 })).toEqual({ from: '2025-06-01', to: '2026-05-31', clipped: false })
-    // Raised to the floor here, not left to the API: the money's totals take a start as given.
-    expect(caWindowOf({ from: '2020-06', through: '2021-05', year: 2021 })).toEqual({ from: '2021-01-01', to: '2021-05-31', clipped: true })
+  it('asks a period as it is, and tells from the floor an answer names whether it lies before it or is cut by it', () => {
+    // No floor of the client's own: the API raises the start to its floor, the totals included (`caAwardDayFrom`).
+    expect(caWindowOf({ from: '2020-01', through: null, year: 2020 })).toEqual({ from: '2020-01-01', to: '2020-12-31' })
+    expect(caWindowOf({ from: '2025-06', through: '2026-05', year: 2026 })).toEqual({ from: '2025-06-01', to: '2026-05-31' })
+    for (const [floor, cuts] of [
+      ['2021-01-01', ['before', 'clipped', 'whole']],
+      // A floor moved back to 2018: 2020 is published, and 2019–2020 is whole.
+      ['2018-01-01', ['whole', 'whole', 'whole']],
+    ] as const) {
+      expect([
+        floorCut({ from: '2020-01-01', to: '2020-12-31' }, floor),
+        floorCut({ from: '2020-06-01', to: '2021-05-31' }, floor),
+        floorCut({ from: '2024-01-01', to: '2024-12-31' }, floor),
+      ]).toEqual(cuts)
+    }
   })
 })
 

@@ -104,8 +104,12 @@ describe('ProcurementContractAwardPage', () => {
     expect(html).toContain('neadunată la valoare')
   })
 
-  it('keeps an award before 2021, a missing one and the API’s switch off apart', async () => {
-    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: { kind: 'outside' } }))).toContain('Contractele atribuite înainte de 2021 nu sunt încă publicate.')
+  it('keeps an award before the floor, a missing one and the API’s switch off apart', async () => {
+    // The floor the refusal names, whatever year it is; none named: the published period, with no year of the page's own.
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: { kind: 'outside', floor: '2018-01-01' } }))).toMatch(/Contractul a fost atribuit înainte de [^.]*2018\. Contractele atribuite înainte de [^.]*2018 nu sunt încă publicate\./u)
+    const neutral = renderToStaticMarkup(page({ id: RECORD_ID, read: { kind: 'outside', floor: null } }))
+    expect(neutral).toContain('Contractul a fost atribuit înaintea perioadei publicate acum.')
+    expect(neutral).not.toMatch(/20\d\d\. Contractele/u)
     expect(renderToStaticMarkup(page({ id: RECORD_ID, read: { kind: 'missing' } }))).toContain('Contractul nu a fost găsit')
     read.mockRejectedValue(new CaRecordsOffError())
     render(page({ id: RECORD_ID, off: true }))

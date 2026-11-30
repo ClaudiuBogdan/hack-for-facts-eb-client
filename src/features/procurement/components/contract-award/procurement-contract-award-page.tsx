@@ -14,7 +14,7 @@ import { CaRecordsOffError, type ContractAwardRead } from '../../api/procurement
 import { useContractAward } from '../../hooks/use-procurement-contract-award'
 import { procurementContractAwardKeys } from '../../lib/contract-award-keys'
 import { authorityNameOf, caRecordNotes, type ContractAward } from '../../lib/contract-award-model'
-import { caAmountLabel, caAmountText, caKindText, caVatText, fullDayText as fullDay, lotEstimateText, signedLei, winnersUnnamedText } from '../../lib/contract-award-text'
+import { beforeFloorText, caAmountLabel, caAmountText, caKindText, caVatText, floorDayText, fullDayText as fullDay, lotEstimateText, signedLei, winnersUnnamedText } from '../../lib/contract-award-text'
 import { categoryOfCode } from '../../lib/home-categories'
 import { buildContractAwardDocumentTitle } from '../../lib/procurement-page-titles'
 import { CpvLabel } from '../cpv-label'
@@ -26,7 +26,7 @@ import { CaPartyName } from './contract-award-party'
  * by whom, to whom, for how much and when, its lots, and the portal's notice.
  *
  * The id is build-scoped: an earlier build's id still resolves, and the page
- * moves to the current one. An award from before 2021 exists and is not
+ * moves to the current one. An award from before the API's floor exists and is not
  * published yet; an id the API has no award for is not found; the API's
  * switch off is „not available now" — three answers kept apart.
  */
@@ -56,7 +56,7 @@ export function ProcurementContractAwardPage({ id, initialData }: { readonly id:
 
   if (award) return <AwardSheet award={award} />
   if (read?.kind === 'missing') return <AwardNotice icon={<FileQuestion className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu a fost găsit`} text={t`Nu există un contract atribuit cu identificatorul ${id} în datele publicate.`} />
-  if (read?.kind === 'outside') return <AwardNotice icon={<Clock className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu este încă publicat`} text={t`Contractul a fost atribuit înainte de 2021. Contractele atribuite înainte de 2021 nu sunt încă publicate.`} />
+  if (read?.kind === 'outside') return <AwardNotice icon={<Clock className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu este încă publicat`} text={outsideText(read.floor)} />
   if (query.error instanceof CaRecordsOffError || (own?.off && query.isPending)) {
     return <AwardNotice icon={<Clock className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu este disponibil acum`} text={t`Platforma nu servește acum contractele atribuite. Revino mai târziu.`} />
   }
@@ -220,9 +220,9 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
         {award.lots.length > 0 ? <AwardLots award={award} /> : null}
         <p className="mt-10 max-w-[80ch] text-xs leading-relaxed text-muted-foreground">
           {award.ceiling ? (
-            <Trans>Sursa: SEAP și e-licitatie.ro. Valoarea e cea maximă a acordului-cadru, nu o plată. Contractele atribuite înainte de 2021 nu sunt încă publicate.</Trans>
+            <Trans>Sursa: SEAP și e-licitatie.ro. Valoarea e cea maximă a acordului-cadru, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici.</Trans>
           ) : (
-            <Trans>Sursa: SEAP și e-licitatie.ro. Valoarea e cea atribuită, nu o plată. Contractele atribuite înainte de 2021 nu sunt încă publicate.</Trans>
+            <Trans>Sursa: SEAP și e-licitatie.ro. Valoarea e cea atribuită, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici.</Trans>
           )}
         </p>
       </RuledFrame>
@@ -256,4 +256,11 @@ function AwardLots({ award }: { readonly award: ContractAward }) {
       </ol>
     </section>
   )
+}
+
+/** An award before the floor: the floor's day when the API names it, else the published period, never a year written here. */
+function outsideText(floor: string | null): string {
+  if (floor === null) return t`Contractul a fost atribuit înaintea perioadei publicate acum. Contractele mai vechi nu sunt încă publicate.`
+  const day = floorDayText(floor)
+  return `${t`Contractul a fost atribuit înainte de ${day}.`} ${beforeFloorText(floor)}`
 }

@@ -628,10 +628,24 @@ describe('ProcurementBuyerPage', () => {
       expect(lastSearch({ pagina: 500 })).toEqual({})
     })
 
-    it('asks nothing for a year before 2021, and says it is not published yet', () => {
-      const html = renderToStaticMarkup(page({}, { choice: 2020, profile: buyerProfile({ period: yearPeriod(2020), directPrev: null }) }))
-      expect(html).toContain('Contractele atribuite înainte de 2021 nu sunt încă publicate.')
-      expect(awardsRead).not.toHaveBeenCalled()
+    it('asks a year before the floor as it is, and says from the answer’s floor that it is not published yet, never „none"', async () => {
+      awardsRead.mockResolvedValue(awards(0))
+      render(page({}, { choice: 2020, profile: buyerProfile({ period: yearPeriod(2020), directPrev: null }) }))
+      const band = document.getElementById('contracte')!
+      expect(await within(band).findByText(/Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u)).toBeInTheDocument()
+      expect(band).not.toHaveTextContent('Niciun contract atribuit')
+      expect(awardsRead).toHaveBeenCalledWith(expect.objectContaining({ from: '2020-01-01', to: '2020-12-31' }), expect.anything())
+      // No money for a period wholly before the floor.
+      expect(totalsRead).not.toHaveBeenCalled()
+    })
+
+    it('reads the money over the list’s own days: from the list’s floor when the period starts before it', async () => {
+      awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ summary: { window: { floor: '2021-07-01', from: '2021-07-01', to: '2021-12-31' } } })))
+      render(page({}, { choice: 2021, profile: buyerProfile({ period: yearPeriod(2021), directPrev: null }) }))
+      await waitFor(() => expect(totalsRead).toHaveBeenCalled())
+      expect(totalsRead).toHaveBeenCalledWith(expect.objectContaining({ from: '2021-07-01', to: '2021-12-31' }), expect.anything())
+      const band = document.getElementById('contracte')!
+      expect(await within(band).findByText(/Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u)).toBeInTheDocument()
     })
 
     it('says the awards unavailable while the API serves none, never „none"', async () => {

@@ -63,8 +63,15 @@ export function caTotalText(value: number, signed: boolean): string {
 }
 
 /** The years a period asked for that the API does not publish yet: said once, never as „none". */
-export function beforeFloorText(): string {
-  return t`Contractele atribuite înainte de 2021 nu sunt încă publicate.`
+/** A day with its year, as a page says the awards' floor: „1 ianuarie 2021" (the API's `window.floor`). */
+export function floorDayText(day: string): string {
+  return new Intl.DateTimeFormat(hubNumberLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`))
+}
+
+/** What the API does not publish yet: the awards before its floor (`window.floor`), never a year written here. */
+export function beforeFloorText(floor: string): string {
+  const day = floorDayText(floor)
+  return t`Contractele atribuite înainte de ${day} nu sunt încă publicate.`
 }
 
 /** A lot's estimate as published, in its own currency: never an award, never summed. */

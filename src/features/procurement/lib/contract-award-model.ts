@@ -6,9 +6,11 @@ import { lastDayOf, type ProfilePeriod } from './profile-period'
  * Contract awards served from procurement v3 (PROC-KB0Z step 1): the shapes a
  * buyer's band and an award's page read, and the rules that say a party.
  *
- * - The published window starts on 1 January 2021 (owner, 24 November 2026):
- *   a record from before it exists, and the API does not publish it yet. The
- *   pages say „not published yet", never „none" or „not loaded".
+ * - The published window starts at the API's floor (`window.floor`; 1 January
+ *   2021 in release 2, moving back as 2018–2020 is published: owner, 25 and 29
+ *   November 2026). A record from before it exists, and the API does not
+ *   publish it yet. The pages say „not published yet", never „none" or „not
+ *   loaded", and never write a first year of their own.
  * - Counts only: no lei sum until the owner decides one. A record's own
  *   amount is shown; a record under identity review is shown, never summed.
  * - A party is said as the API serves it (D6; root, 24 November 2026,
@@ -24,8 +26,6 @@ import { lastDayOf, type ProfilePeriod } from './profile-period'
 export const CA_NAMES_UNAVAILABLE = 'unavailable'
 
 /** The first year of the published window. */
-export const CA_FLOOR_YEAR = 2021
-export const CA_FLOOR_DAY = `${CA_FLOOR_YEAR}-01-01`
 
 /** How many records a page of a buyer's list holds (the API allows 50). */
 export const CA_PAGE_SIZE = 20
@@ -43,19 +43,19 @@ export function isContractAwardId(id: string): boolean {
 }
 
 /**
- * The days of a profile period the API publishes: from its first day, raised
- * to the floor, to its last. The counts, the list and the money all read this
- * one window (the totals do not raise a start themselves). Null for a period
- * that ends before the floor: nothing in it is published yet, and nothing is
- * asked. `clipped`: the period starts before the floor, and the page says its
- * first part is not published yet.
+ * The days of a profile period, asked as they are: the API raises the start
+ * to its floor (`window.floor`, the first award day its release publishes)
+ * and says the floor in its answer, so the page never writes a first year of
+ * its own. The counts, the list and the money all read this one window.
  */
-export function caWindowOf(period: Pick<ProfilePeriod, 'from' | 'through' | 'year'>): { readonly from: string; readonly to: string; readonly clipped: boolean } | null {
-  const start = `${period.from}-01`
-  const to = period.through ? lastDayOf(period.through) : `${period.year}-12-31`
-  if (to < CA_FLOOR_DAY) return null
-  const clipped = start < CA_FLOOR_DAY
-  return { from: clipped ? CA_FLOOR_DAY : start, to, clipped }
+export function caWindowOf(period: Pick<ProfilePeriod, 'from' | 'through' | 'year'>): { readonly from: string; readonly to: string } {
+  return { from: `${period.from}-01`, to: period.through ? lastDayOf(period.through) : `${period.year}-12-31` }
+}
+
+/** Where an asked window stands against the floor an answer names: wholly before it, cut by it, or whole. */
+export function floorCut(asked: { readonly from: string; readonly to: string }, floor: string): 'before' | 'clipped' | 'whole' {
+  if (asked.to < floor) return 'before'
+  return asked.from < floor ? 'clipped' : 'whole'
 }
 
 // ─────────────────────────────────────────────────────────── parties ──
