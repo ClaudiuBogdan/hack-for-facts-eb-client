@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import { setChartsDesign, setChartsDesignOptions, useChartsDesign, useChartsDesignOptions, type ChartsDesign } from './design-variant'
@@ -11,6 +12,17 @@ const OPTION = 'h-7 min-w-8 rounded-[5px] px-2 text-xs font-medium transition-co
 export function DesignSwitch() {
   const design = useChartsDesign()
   const options = useChartsDesignOptions()
+
+  // A review link's `#design=…` has done its work once the page is up: take it out of the address, so that a
+  // copied link, the figure's own link and a reload carry the chart alone.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const parts = window.location.hash.replace(/^#/, '').split('&')
+    const rest = parts.filter((part) => !/^design=(current|a|b)$/.test(part))
+    if (rest.length === parts.length) return
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${rest.length ? `#${rest.join('&')}` : ''}`)
+  }, [])
+
   if (!import.meta.env.DEV) return null
 
   const designs: readonly { readonly value: ChartsDesign; readonly label: string }[] = [
