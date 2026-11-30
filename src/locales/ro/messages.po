@@ -58306,3 +58306,329 @@ msgstr "Voturile, mandatele și prezența la alegerile publicate, pe județe și
 #: src/features/elections/front-door/components/elections-front-door-page.tsx:243
 msgid "Zile de vot publicate"
 msgstr "Zile de vot publicate"
+
+#. placeholder {0}: format.n(registered)
+#: src/features/elections/place/components/place-page.tsx:189
+msgid "{0} alegători înscriși la localele din 2024"
+msgstr "{0} alegători înscriși la localele din 2024"
+
+#. placeholder {0}: format.pct(inNation)
+#: src/features/elections/place/components/place-page.tsx:145
+msgid "{0} în țară"
+msgstr "{0} în țară"
+
+#. placeholder {0}: first.name
+#. placeholder {1}: format.pct(first.share)
+#: src/features/elections/place/components/place-page.tsx:143
+msgid "{0}: {1} aici"
+msgstr "{0}: {1} aici"
+
+#: src/features/elections/place/components/place-page.tsx:216
+msgid "18 mai 2025, cum o dă sursa"
+msgstr "18 mai 2025, cum o dă sursa"
+
+#: src/features/elections/place/components/place-page.tsx:401
+msgid "2019"
+msgstr "2019"
+
+#: src/features/elections/place/components/place-page.tsx:393
+msgid "2019, turul 2 · 24 noiembrie"
+msgstr "2019, turul 2 · 24 noiembrie"
+
+#: src/features/elections/place/components/place-page.tsx:400
+msgid "2024"
+msgstr "2024"
+
+#: src/features/elections/place/components/place-page.tsx:392
+msgid "2024, turul 1 · 24 noiembrie (anulat)"
+msgstr "2024, turul 1 · 24 noiembrie (anulat)"
+
+#: src/features/elections/place/components/place-page.tsx:391
+msgid "2025, turul 1 · 4 mai"
+msgstr "2025, turul 1 · 4 mai"
+
+#: src/features/elections/place/components/place-page.tsx:390
+msgid "2025, turul 2 · 18 mai"
+msgstr "2025, turul 2 · 18 mai"
+
+#: src/features/elections/place/components/place-page.tsx:214
+msgid "9 iunie 2024"
+msgstr "9 iunie 2024"
+
+#: src/features/elections/place/components/place-page.tsx:217
+msgid "9 iunie 2024, cum o dă sursa"
+msgstr "9 iunie 2024, cum o dă sursa"
+
+#: src/features/elections/place/components/place-page.tsx:299
+msgid "Aici apar alegătorii înscriși și cei care au votat, la fiecare alegere."
+msgstr "Aici apar alegătorii înscriși și cei care au votat, la fiecare alegere."
+
+#: src/features/elections/place/components/place-page.tsx:343
+msgid "Aici apar câți au votat la locale și prezența la prezidențiale și europarlamentare."
+msgstr "Aici apar câți au votat la locale și prezența la prezidențiale și europarlamentare."
+
+#: src/features/elections/place/components/place-page.tsx:261
+msgid "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa."
+msgstr "Alegătorii înscriși și cei care au votat, la fiecare alegere. Rata, doar unde o dă sursa."
+
+#: src/features/elections/place/lib/place-head.ts:46
+msgid "Alegeri — Transparenta.eu"
+msgstr "Alegeri — Transparenta.eu"
+
+#. placeholder {0}: format.n(turnout.voted)
+#: src/features/elections/place/components/place-page.tsx:90
+msgid "au votat {0}"
+msgstr "au votat {0}"
+
+#: src/features/elections/place/components/place-page.tsx:214
+msgid "Au votat la alegerile locale"
+msgstr "Au votat la alegerile locale"
+
+#: src/features/elections/place/components/place-page.tsx:382
+msgid "Camera Deputaților, 2024"
+msgstr "Camera Deputaților, 2024"
+
+#: src/features/elections/place/components/place-page.tsx:354
+msgid "Candidații la fiecare alegere locală, cu ponderea voturilor valabile."
+msgstr "Candidații la fiecare alegere locală, cu ponderea voturilor valabile."
+
+#: src/features/elections/place/components/place-page.tsx:168
+msgid "Capitala"
+msgstr "Capitala"
+
+#: src/features/elections/place/components/place-page.tsx:258
+msgid "Câți au votat aici"
+msgstr "Câți au votat aici"
+
+#: src/features/elections/place/components/place-page.tsx:270
+msgid "Câți au votat aici, la fiecare alegere"
+msgstr "Câți au votat aici, la fiecare alegere"
+
+#: src/features/elections/place/components/place-page.tsx:136
+msgid "Clasament necalculat: voturile nu numără aceiași votanți sau au un defect cunoscut."
+msgstr "Clasament necalculat: voturile nu numără aceiași votanți sau au un defect cunoscut."
+
+#: src/features/elections/place/components/place-page.tsx:39
+msgid "Consiliile"
+msgstr "Consiliile"
+
+#: src/features/elections/place/components/place-page.tsx:371
+msgid "Consiliile, 2024"
+msgstr "Consiliile, 2024"
+
+#: src/features/elections/place/components/place-page.tsx:374
+msgid "Consiliul General (voturile din sector)"
+msgstr "Consiliul General (voturile din sector)"
+
+#: src/features/elections/place/components/place-page.tsx:361
+msgid "Consiliul General, 2024"
+msgstr "Consiliul General, 2024"
+
+#: src/features/elections/place/components/place-page.tsx:374
+msgid "Consiliul județean (voturile de aici)"
+msgstr "Consiliul județean (voturile de aici)"
+
+#: src/features/elections/place/components/place-page.tsx:373
+msgid "Consiliul local"
+msgstr "Consiliul local"
+
+#: src/features/elections/place/components/place-page.tsx:373
+msgid "Consiliul local al sectorului"
+msgstr "Consiliul local al sectorului"
+
+#: src/features/elections/place/lib/place-head.ts:59
+msgid "Cum a votat {name}: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
+msgstr "Cum a votat {name}: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
+
+#: src/features/elections/place/lib/place-head.ts:47
+msgid "Cum a votat o localitate: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
+msgstr "Cum a votat o localitate: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
+
+#: src/features/elections/place/components/place-page.tsx:185
+msgid "Cum s-a votat aici la fiecare alegere din date: primăria, consiliile, Parlamentul, președintele și Parlamentul European."
+msgstr "Cum s-a votat aici la fiecare alegere din date: primăria, consiliile, Parlamentul, președintele și Parlamentul European."
+
+#. placeholder {0}: format.n(local.registered)
+#: src/features/elections/place/components/place-page.tsx:214
+msgid "din {0} înscriși, 9 iunie 2024"
+msgstr "din {0} înscriși, 9 iunie 2024"
+
+#: src/features/elections/place/components/place-page.tsx:138
+msgid "Egalitate între primii doi."
+msgstr "Egalitate între primii doi."
+
+#: src/features/elections/place/components/place-page.tsx:233
+msgid "Europarlamentare 2019"
+msgstr "Europarlamentare 2019"
+
+#: src/features/elections/place/components/place-page.tsx:388
+msgid "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
+msgstr "Fiecare tur, cu voturile de aici. Primul tur din 24 noiembrie 2024 a fost anulat."
+
+#: src/features/elections/place/components/place-page.tsx:275
+msgid "Înscriși"
+msgstr "Înscriși"
+
+#: src/features/elections/place/components/place-page.tsx:262
+msgid "Înscrișii nu numără aceeași populație la toate alegerile (liste permanente, suplimentare), așa că o rată calculată din ei nu ar fi comparabilă."
+msgstr "Înscrișii nu numără aceeași populație la toate alegerile (liste permanente, suplimentare), așa că o rată calculată din ei nu ar fi comparabilă."
+
+#: src/features/elections/place/components/place-page.tsx:235
+msgid "Locale 2012"
+msgstr "Locale 2012"
+
+#: src/features/elections/place/components/place-page.tsx:234
+msgid "Locale 2016"
+msgstr "Locale 2016"
+
+#: src/features/elections/place/components/place-page.tsx:231
+msgid "Locale 2020"
+msgstr "Locale 2020"
+
+#: src/features/elections/place/components/place-page.tsx:227
+msgid "Locale 2024"
+msgstr "Locale 2024"
+
+#: src/features/elections/place/components/place-page.tsx:228
+msgid "Locale 2024, primarul general"
+msgstr "Locale 2024, primarul general"
+
+#: src/features/elections/place/components/place-page.tsx:322
+msgid "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/place/components/place-page.tsx:129
+msgid "Nu am putut citi voturile. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi voturile. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/place/components/place-page.tsx:322
+msgid "Nu avem alegeri pentru această localitate."
+msgstr "Nu avem alegeri pentru această localitate."
+
+#: src/features/elections/place/components/place-page.tsx:246
+msgid "nu avem date"
+msgstr "nu avem date"
+
+#: src/features/elections/place/components/place-page.tsx:131
+msgid "Nu avem date pentru această alegere aici."
+msgstr "Nu avem date pentru această alegere aici."
+
+#: src/features/elections/place/components/place-page.tsx:287
+msgid "nu e dată"
+msgstr "nu e dată"
+
+#: src/features/elections/place/components/place-page.tsx:230
+msgid "Parlamentare 2020"
+msgstr "Parlamentare 2020"
+
+#: src/features/elections/place/components/place-page.tsx:225
+msgid "Parlamentare 2024"
+msgstr "Parlamentare 2024"
+
+#: src/features/elections/place/components/place-page.tsx:398
+msgid "Parlamentul European, 2019–2024"
+msgstr "Parlamentul European, 2019–2024"
+
+#: src/features/elections/place/components/place-page.tsx:380
+msgid "Parlamentul, 2020–2024"
+msgstr "Parlamentul, 2020–2024"
+
+#: src/features/elections/place/components/place-page.tsx:139
+msgid "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
+msgstr "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
+
+#: src/features/elections/place/components/place-page.tsx:388
+msgid "Președintele, 2019–2025"
+msgstr "Președintele, 2019–2025"
+
+#: src/features/elections/place/components/place-page.tsx:217
+msgid "Prezență la europarlamentare"
+msgstr "Prezență la europarlamentare"
+
+#: src/features/elections/place/components/place-page.tsx:216
+msgid "Prezență, turul 2 al prezidențialelor"
+msgstr "Prezență, turul 2 al prezidențialelor"
+
+#: src/features/elections/place/components/place-page.tsx:232
+msgid "Prezidențiale 2019, turul 2"
+msgstr "Prezidențiale 2019, turul 2"
+
+#: src/features/elections/place/components/place-page.tsx:226
+msgid "Prezidențiale 2024, turul 1 (anulat)"
+msgstr "Prezidențiale 2024, turul 1 (anulat)"
+
+#: src/features/elections/place/components/place-page.tsx:224
+msgid "Prezidențiale 2025, turul 1"
+msgstr "Prezidențiale 2025, turul 1"
+
+#: src/features/elections/place/components/place-page.tsx:223
+msgid "Prezidențiale 2025, turul 2"
+msgstr "Prezidențiale 2025, turul 2"
+
+#: src/features/elections/place/components/place-page.tsx:364
+msgid "Primar, {year}"
+msgstr "Primar, {year}"
+
+#: src/features/elections/place/components/place-page.tsx:38
+msgid "Primăria"
+msgstr "Primăria"
+
+#: src/features/elections/place/components/place-page.tsx:351
+msgid "Primăria, 2012–2024"
+msgstr "Primăria, 2012–2024"
+
+#: src/features/elections/place/components/place-page.tsx:38
+msgid "Primăriile"
+msgstr "Primăriile"
+
+#: src/features/elections/place/components/place-page.tsx:351
+msgid "Primăriile, 2012–2024"
+msgstr "Primăriile, 2012–2024"
+
+#: src/features/elections/place/components/place-page.tsx:351
+msgid "Primarul general și Consiliul General, 2024"
+msgstr "Primarul general și Consiliul General, 2024"
+
+#: src/features/elections/place/components/place-page.tsx:361
+msgid "Primarul general, 2024"
+msgstr "Primarul general, 2024"
+
+#: src/features/elections/place/components/place-page.tsx:363
+msgid "Primarul general, 2024 (voturile din sector)"
+msgstr "Primarul general, 2024 (voturile din sector)"
+
+#: src/features/elections/place/components/place-page.tsx:364
+msgid "Primarul sectorului, {year}"
+msgstr "Primarul sectorului, {year}"
+
+#: src/features/elections/place/components/place-page.tsx:322
+msgid "Se citește localitatea…"
+msgstr "Se citește localitatea…"
+
+#: src/features/elections/place/components/place-page.tsx:168
+msgid "sector al Capitalei"
+msgstr "sector al Capitalei"
+
+#: src/features/elections/place/components/place-page.tsx:383
+msgid "Senatul, 2024"
+msgstr "Senatul, 2024"
+
+#: src/features/elections/place/components/place-page.tsx:157
+msgid "Toate voturile, pe pagina cursei"
+msgstr "Toate voturile, pe pagina cursei"
+
+#: src/features/elections/place/components/place-page.tsx:355
+msgid "Un candidat independent apare cu numele de pe buletin; candidatul unui partid apare cu numele partidului, cum îl dă sursa. Mandatul se stabilește după regulile turului și ale validării: pagina cursei are toate voturile."
+msgstr "Un candidat independent apare cu numele de pe buletin; candidatul unui partid apare cu numele partidului, cum îl dă sursa. Mandatul se stabilește după regulile turului și ale validării: pagina cursei are toate voturile."
+
+#: src/features/elections/place/components/place-page.tsx:380
+msgid "Voturile de aici la Cameră și la Senat. Semnul scurt arată ponderea din 2020."
+msgstr "Voturile de aici la Cameră și la Senat. Semnul scurt arată ponderea din 2020."
+
+#: src/features/elections/place/components/place-page.tsx:398
+msgid "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 2019."
+msgstr "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din 2019."
+
+#: src/features/elections/place/components/place-page.tsx:371
+msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
+msgstr "Voturile pentru liste la consiliul local și la cel județean, aici."
