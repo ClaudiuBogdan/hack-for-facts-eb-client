@@ -411,8 +411,9 @@ export function AnswerRecords({
               <TableCell className="hidden align-top font-mono text-xs tabular-nums text-muted-foreground sm:table-cell">{first + index}</TableCell>
               <TableCell className="max-w-[12.5rem] sm:max-w-xl">
                 {row.detailsPending ? (
-                  // Counted by the figures, its published record not yet in this release: no title, buyer or winner to say.
-                  <span className="block truncate italic text-muted-foreground">{t`Detaliile nu sunt încă publicate`}</span>
+                  // Counted by the figures, its published record not in this release: no title, buyer or winner to say.
+                  // Neutral: the record may not be published yet, or no longer be in this release.
+                  <span className="block italic text-muted-foreground">{t`Detaliile nu sunt disponibile acum`}</span>
                 ) : row.href ? (
                   <a href={row.href} className="block truncate font-medium text-foreground hover:underline" title={row.title ?? undefined}>
                     {row.title ?? t`Fără titlu în SEAP`}

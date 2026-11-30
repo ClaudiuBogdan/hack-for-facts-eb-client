@@ -20497,9 +20497,9 @@ msgstr "Dintre cele mai mari {0} din {year}, unul a fost câștigat împreună c
 #. placeholder {2}: name(first.key)
 #. placeholder {3}: percentText(second.share)
 #. placeholder {4}: name(second.key)
-#: src/features/procurement/components/analytics/analytics-answer.tsx:415
-msgid "Detaliile nu sunt încă publicate"
-msgstr "Detaliile nu sunt încă publicate"
+#: src/features/procurement/components/analytics/analytics-answer.tsx:416
+msgid "Detaliile nu sunt disponibile acum"
+msgstr "Detaliile nu sunt disponibile acum"
 
 #: src/features/justice/components/hub/justice-hub-bands.tsx:168
 msgid "Dintre dosarele cu data din {0}, {1} sunt la materia „{2}”, iar {3} la „{4}”."

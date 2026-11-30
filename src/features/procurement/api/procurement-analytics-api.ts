@@ -497,6 +497,11 @@ function isValueOrderRefused(error: unknown): boolean {
   return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE && entry.extensions?.field === 'sort')
 }
 
+/** The API's schema does not know `detailsAvailable` yet (its query is refused whole, before any row is read). */
+function isDetailsFieldRefused(error: unknown): boolean {
+  return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.message.includes('detailsAvailable'))
+}
+
 /** A label that says something: a blank one is no label, so the next one stands in. */
 function textOf(value: string | null | undefined): string | null {
   const text = value?.trim()
@@ -524,12 +529,23 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
   const direct = scope.grain === 'direct_acquisition'
   // Its own deadline: a list the API cannot answer in time fails here, as a read, with the reason said.
   const deadline = withDeadline(signal, 9_000)
-  const raw = await graphqlQuery<Record<string, unknown>>(
-    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
-    `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon detailsAvailable } meta { answerability disclosureKey } } }`,
-    { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
-    { operationName: 'AnalyticsRecords', signal: deadline },
-  )
+  // Only a contract award's list asks whether its details are published: the other lists never need it.
+  const award = scope.grain === 'contract' && scope.recordKind === 'contract_award'
+  const ask = (details: boolean) =>
+    graphqlQuery<Record<string, unknown>>(
+      // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+      `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon${details ? ' detailsAvailable' : ''} } meta { answerability disclosureKey } } }`,
+      { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
+      { operationName: 'AnalyticsRecords', signal: deadline },
+    )
+  let raw: Record<string, unknown>
+  try {
+    raw = await ask(award)
+  } catch (error) {
+    // An API from before the field (a client deployed first): the list as before, nothing linked, nothing pending.
+    if (!award || !isDetailsFieldRefused(error)) throw error
+    raw = await ask(false)
+  }
   const list = recordsSchema.parse(raw.l)
   // D6: a direct-purchase page is kept only under the state it was served under.
   if (direct) assertServedUnder(disclosure, list.meta.disclosureKey)
@@ -540,7 +556,6 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
       // D6, whatever the release flag says: a direct-purchase supplier is said only as the API serves it.
       const shown = direct ? daSupplierShown({ displayKind: item.supplier.displayKind, name: item.supplier.name, code: item.supplier.cui }) : null
       // A contract award links to its own page when the API has its details: the page reads the same published record.
-      const award = scope.grain === 'contract' && scope.recordKind === 'contract_award'
       return {
       id: item.id,
       href: direct
