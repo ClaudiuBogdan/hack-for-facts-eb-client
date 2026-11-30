@@ -343,13 +343,18 @@ export function levelLabel(level: string): string {
 
 // ───────────────────────────────────────────────────────────── period ──
 
+/** A year read through a month before its December: „2026, până în octombrie" (`through` is `YYYY-MM`). */
+export function partialYearText(year: number, through: string): string {
+  const month = monthText(through).split(' ')[0]
+  return t`${year}, până în ${month}`
+}
+
 /** „iun. 2025 – mai 2026", „2025", „2026, până în mai". */
 export function periodText(period: ResolvedPeriod, query: Query): string {
   if (query.period.kind === 'year' && !period.replaced) {
     const year = query.period.year
     if (period.to === `${year}-12`) return String(year)
-    const month = monthText(period.to).split(' ')[0]
-    return t`${year}, până în ${month}`
+    return partialYearText(year, period.to)
   }
   const from = monthText(period.from)
   const to = monthText(period.to)

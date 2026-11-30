@@ -436,10 +436,19 @@ export async function readCpvMatches(term: string, signal?: AbortSignal): Promis
 
 export interface RecordRow {
   readonly id: string
-  /** The record's page; null while contract pages are hidden (PROC-001, `legacy-pages.ts`). */
+  /**
+   * The record's page: a direct purchase's; a contract award's (`/procurement/contract-awards/$id`), when the API has its
+   * details; a framework's legacy page, null while those are hidden (PROC-001, `legacy-pages.ts`).
+   */
   readonly href: string | null
   /** The record's title, or its display title (a contract's, from the production database); null when neither is published. */
   readonly title: string | null
+  /**
+   * A contract award the figures count whose published record the current release no longer holds (the API's
+   * `detailsAvailable: false`, procurement-da-api 30 November 2026): its title, buyer and winner are not known yet; its
+   * date, value and category are the build's.
+   */
+  readonly detailsPending?: true
   readonly authority: { readonly cui: string | null; readonly name: string | null }
   /** `withheld`: D6 — a direct acquisition's supplier the API does not serve as a company (release 1): no name, no code. */
   readonly supplier: { readonly cui: string | null; readonly name: string | null; readonly withheld?: true }
@@ -462,6 +471,8 @@ const recordsSchema = z.object({
       authority: partySchema,
       supplier: partySchema,
       valueRon: z.string().nullable(),
+      /** A contract's: whether its title and parties come from the published records (null on other grains). */
+      detailsAvailable: z.boolean().nullable().optional(),
     }),
   ),
   meta: z.object({ answerability: z.string(), disclosureKey: z.string().nullable().optional() }),
@@ -484,6 +495,11 @@ export interface Records {
  */
 function isValueOrderRefused(error: unknown): boolean {
   return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE && entry.extensions?.field === 'sort')
+}
+
+/** The API's schema does not know `detailsAvailable` yet (its query is refused whole, before any row is read). */
+function isDetailsFieldRefused(error: unknown): boolean {
+  return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.message.includes('detailsAvailable'))
 }
 
 /** A label that says something: a blank one is no label, so the next one stands in. */
@@ -513,12 +529,23 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
   const direct = scope.grain === 'direct_acquisition'
   // Its own deadline: a list the API cannot answer in time fails here, as a read, with the reason said.
   const deadline = withDeadline(signal, 9_000)
-  const raw = await graphqlQuery<Record<string, unknown>>(
-    // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
-    `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon } meta { answerability disclosureKey } } }`,
-    { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
-    { operationName: 'AnalyticsRecords', signal: deadline },
-  )
+  // Only a contract award's list asks whether its details are published: the other lists never need it.
+  const award = scope.grain === 'contract' && scope.recordKind === 'contract_award'
+  const ask = (details: boolean) =>
+    graphqlQuery<Record<string, unknown>>(
+      // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
+      `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon${details ? ' detailsAvailable' : ''} } meta { answerability disclosureKey } } }`,
+      { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
+      { operationName: 'AnalyticsRecords', signal: deadline },
+    )
+  let raw: Record<string, unknown>
+  try {
+    raw = await ask(award)
+  } catch (error) {
+    // An API from before the field (a client deployed first): the list as before, nothing linked, nothing pending.
+    if (!award || !isDetailsFieldRefused(error)) throw error
+    raw = await ask(false)
+  }
   const list = recordsSchema.parse(raw.l)
   // D6: a direct-purchase page is kept only under the state it was served under.
   if (direct) assertServedUnder(disclosure, list.meta.disclosureKey)
@@ -528,9 +555,20 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
     rows: list.items.map((item) => {
       // D6, whatever the release flag says: a direct-purchase supplier is said only as the API serves it.
       const shown = direct ? daSupplierShown({ displayKind: item.supplier.displayKind, name: item.supplier.name, code: item.supplier.cui }) : null
+      // A contract award links to its own page when the API has its details: the page reads the same published record.
       return {
       id: item.id,
-      href: direct ? `/procurement/direct-acquisitions/${item.id}` : LEGACY_RECORD_PAGES_HIDDEN ? null : `/procurement/contracts/${item.id}`,
+      href: direct
+        ? `/procurement/direct-acquisitions/${item.id}`
+        : award
+          ? item.detailsAvailable === true
+            ? // As the router writes it (the buyer page's links): the id's colons stay as they are.
+              `/procurement/contract-awards/${encodeURIComponent(item.id).replace(/%3A/giu, ':')}`
+            : null
+          : LEGACY_RECORD_PAGES_HIDDEN
+            ? null
+            : `/procurement/contracts/${item.id}`,
+      ...(award && item.detailsAvailable === false ? { detailsPending: true as const } : {}),
       title: textOf(item.title) ?? textOf(item.displayTitle?.text) ?? textOf(item.cpvLabel) ?? null,
       authority: { cui: item.authority.cui, name: item.authority.displayName ?? item.authority.name },
       supplier: !direct

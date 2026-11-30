@@ -7537,6 +7537,10 @@ msgstr "Alte instituții publice centrale"
 msgid "Alte lucrări de construcții"
 msgstr "Alte lucrări de construcții"
 
+#: src/features/procurement/components/analytics/analytics-period-menu.tsx:204
+msgid "Alte luni, în Filtre"
+msgstr "Alte luni, în Filtre"
+
 #: src/features/justice/lib/judicial-labels.ts:56
 msgid "Alte materii"
 msgstr "Alte materii"
@@ -20473,6 +20477,10 @@ msgstr "Dintre cele mai mari {0} din {year}, unul a fost câștigat împreună c
 #. placeholder {2}: name(first.key)
 #. placeholder {3}: percentText(second.share)
 #. placeholder {4}: name(second.key)
+#: src/features/procurement/components/analytics/analytics-answer.tsx:416
+msgid "Detaliile nu sunt disponibile acum"
+msgstr "Detaliile nu sunt disponibile acum"
+
 #: src/features/justice/components/hub/justice-hub-bands.tsx:168
 msgid "Dintre dosarele cu data din {0}, {1} sunt la materia „{2}”, iar {3} la „{4}”."
 msgstr "Dintre dosarele cu data din {0}, {1} sunt la materia „{2}”, iar {3} la „{4}”."
