@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { isValidToolName } from '@/lib/webmcp/model-context'
 import { toCompanyProcurementRead } from '../lib/company-procurement-read'
 import { companyProcurement, companyProfile, financialYear } from '../lib/company-profile.fixture'
+import { admittedQualification } from '../mocks/fixtures/qualification'
 import { buildCompanyWebMcpTools, type CompanyWebMcpContext } from './company-webmcp-tools'
 
 /**
@@ -89,11 +90,66 @@ describe('buildCompanyWebMcpTools', () => {
     expect(money.payers).not.toHaveProperty('directPurchases')
   })
 
-  it('switches the payments view through the page’s own URL state', async () => {
+  it('switches the payments view through the page’s own URL state, at the public-money band', async () => {
     const choose = vi.fn()
     const result = await run(buildCompanyWebMcpTools(context({ choose })), 'show_company_payments', { plati: 'achizitii-directe' })
     expect(choose).toHaveBeenCalledWith({ plati: 'achizitii-directe' })
-    expect(result).toMatchObject({ url: 'https://transparenta.eu/companies/22202108?plati=achizitii-directe' })
+    expect(result).toMatchObject({ url: 'https://transparenta.eu/companies/22202108?plati=achizitii-directe#bani-publici', shows: 'loading' })
     await expect(run(buildCompanyWebMcpTools(context({ choose })), 'show_company_payments', { plati: 'granturi' })).rejects.toThrow(/Invalid input/u)
+  })
+
+  it('reports the view the page shows, not the one asked, when it falls back', async () => {
+    const withheld = toCompanyProcurementRead(companyProcurement({ withheld: true, contracts: 'failed' }))
+    const result = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read: withheld } })), 'show_company_payments', { plati: 'achizitii-directe' })
+    expect(result).toMatchObject({ shows: 'contracte' })
+    const none = toCompanyProcurementRead(companyProcurement({ withheld: true }))
+    expect(await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read: none } })), 'show_company_payments', { plati: 'contracte' })).toMatchObject({ shows: null })
+  })
+
+  it('gives the profile’s direct purchases only once the page’s SEAP read says they are not withheld (D6: unknown is withheld)', async () => {
+    const shown = companyProfile({
+      publicMoney: {
+        totalRon: null,
+        flowCount: 0,
+        byFlowType: [
+          { flowType: 'procurement_contract', totalRon: 514_500, count: 7 },
+          { flowType: 'direct_acquisition', totalRon: 3_400, count: 2 },
+        ],
+        byYear: [
+          { year: 2024, flowType: 'procurement_contract', totalRon: 514_500, count: 7 },
+          { year: 2025, flowType: 'direct_acquisition', totalRon: 3_400, count: 2 },
+        ],
+      },
+    })
+    const disclosed = buildCompanyWebMcpTools(context({ shown, procurement: { status: 'ready', read: toCompanyProcurementRead(companyProcurement()) } }))
+    expect((await run(disclosed, 'get_company_public_money')).byYear).toContainEqual(expect.objectContaining({ year: 2025, directPurchases: 3_400 }))
+    expect(JSON.stringify((await run(disclosed, 'get_company_summary')).publicMoney)).toContain('direct_acquisition')
+    const withheld = toCompanyProcurementRead(companyProcurement({ withheld: true }))
+    for (const procurement of [{ status: 'pending' }, { status: 'failed' }, { status: 'ready', read: withheld }] as const) {
+      const tools = buildCompanyWebMcpTools(context({ shown, procurement }))
+      const money = await run(tools, 'get_company_public_money')
+      expect(JSON.stringify(money.byYear)).not.toContain('directPurchases')
+      expect(money.byYear).not.toContainEqual(expect.objectContaining({ year: 2025 }))
+      expect(JSON.stringify((await run(tools, 'get_company_summary')).publicMoney)).not.toContain('direct_acquisition')
+    }
+  })
+
+  it('never calls an admitted profit the net result', async () => {
+    const held = financialYear(2024, { turnover: 2_000_000, netProfit: 120_000, employees: 7, summary: null })
+    const shown = companyProfile({ financials: [{ ...held, qualification: admittedQualification(held, { gross_loss: 'held_profile', net_loss: 'missing', net_result: 'held_profile' }) }] })
+    const tools = buildCompanyWebMcpTools(context({ shown }))
+    expect((await run(tools, 'get_company_financials')).years).toEqual([expect.objectContaining({ year: 2024, netResult: null, netProfit: 120_000 })])
+    expect((await run(tools, 'get_company_summary')).latest).toMatchObject({ year: 2024, netResult: null, netProfit: 120_000 })
+    const result = await run(buildCompanyWebMcpTools(context()), 'get_company_financials')
+    expect(result.years).toEqual([expect.objectContaining({ year: 2024, netResult: 40_000 })])
+    expect((result.years as readonly object[])[0]).not.toHaveProperty('netProfit')
+  })
+
+  it('names ANAF’s fiscal CAEN code as a source observation, never a main activity', async () => {
+    const tools = buildCompanyWebMcpTools(context())
+    const summary = await run(tools, 'get_company_summary')
+    expect(summary.company).toMatchObject({ fiscalCaen: { code: '5610', source: 'ANAF' } })
+    expect(summary.company).not.toHaveProperty('mainActivity')
+    expect(tools.map((tool) => tool.description).join(' ')).not.toMatch(/main activity/iu)
   })
 })

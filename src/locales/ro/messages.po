@@ -58392,10 +58392,6 @@ msgstr "{year} {publisher}: bilanțul pe {year}, de verificat"
 msgid "Achizițiile directe nu au putut fi citite acum; pagina le arată."
 msgstr "Achizițiile directe nu au putut fi citite acum; pagina le arată."
 
-#: src/features/private-companies/agent/company-markdown.ts:94
-msgid "Activitatea principală declarată la ANAF"
-msgstr "Activitatea principală declarată la ANAF"
-
 #: src/features/private-companies/agent/company-markdown.ts:156
 msgid "Activități înregistrate (CAEN)"
 msgstr "Activități înregistrate (CAEN)"

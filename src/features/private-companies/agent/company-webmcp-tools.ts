@@ -2,8 +2,8 @@ import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
 import { COMPANY_PAYMENT_GRAINS, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
-import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
-import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { effectiveGrain, paymentGrainsOf, type CompanyProcurementRead, type ProcurementRecordRow } from '../lib/company-procurement-read'
+import { buildCompanyProfileModel, type CompanyProfileModel } from '../lib/company-profile-model'
 import { displayCompanyName } from '../lib/company-name-display'
 import { isCompanyProfileOpen } from '../seo/company-profile-access'
 
@@ -71,11 +71,22 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     const profile = readShown()
     return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile) : null
   }
+  // Direct purchases only once the page's SEAP read says the API does not withhold the firm's code (D6: a supplier it
+  // does not mark a company gathers no purchases; PROC-DG0B). Withheld, loading or failed: left out, never "none".
+  const directShown = () => context.procurement.status === 'ready' && !context.procurement.read.directWithheld
+  const at = (series: readonly { readonly year: number; readonly value: number | null }[], year: number) => series.find((point) => point.year === year)?.value ?? null
+  // The net result as the evaluator admits it; a profit admitted where the result is held goes apart, as the page
+  // names it: a profit is never called the net result.
+  const bottomLine = (model: CompanyProfileModel, year: number) => {
+    const point = model.series.net.find((candidate) => candidate.year === year)
+    return { netResult: at(model.series.netResult, year), ...(point?.kind === 'profit' ? { netProfit: point.value } : {}) }
+  }
 
   const summary = async () => {
     const model = readModel()
     if (!model) return { status: 'unavailable' }
     const { latest, money } = model
+    const direct = directShown()
     return {
       status: 'ready',
       company: {
@@ -86,18 +97,21 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
         county: model.place.county,
         registryStatus: model.status.label,
         recordedYear: model.recordedYear,
-        mainActivity: model.mainActivity ? { code: model.mainActivity.code, label: model.mainActivity.label, source: 'ANAF' } : null,
+        // ANAF's fiscal code: a source observation, not a main activity (the page's activities band says so).
+        fiscalCaen: model.mainActivity ? { code: model.mainActivity.code, label: model.mainActivity.label, source: 'ANAF' } : null,
       },
       latest: latest
         ? {
             year: latest.fiscalYear,
-            turnover: model.series.turnover.find((point) => point.year === latest.fiscalYear)?.value ?? null,
-            netResult: model.series.net.find((point) => point.year === latest.fiscalYear)?.value ?? null,
-            employees: model.series.employees.find((point) => point.year === latest.fiscalYear)?.value ?? null,
+            turnover: at(model.series.turnover, latest.fiscalYear),
+            ...bottomLine(model, latest.fiscalYear),
+            employees: at(model.series.employees, latest.fiscalYear),
           }
         : null,
       publicMoney: {
-        receipts: money.flows.filter((flow) => flow.receipt).map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
+        receipts: money.flows
+          .filter((flow) => flow.receipt && (direct || flow.flowType !== 'direct_acquisition'))
+          .map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
         pnrrCommitments: money.commitments.total > 0 ? { total: money.commitments.total, count: money.commitments.count } : null,
       },
       currency: 'RON',
@@ -109,7 +123,6 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
   const financials = async () => {
     const model = readModel()
     if (!model) return { status: 'unavailable' }
-    const at = (series: readonly { readonly year: number; readonly value: number | null }[], year: number) => series.find((point) => point.year === year)?.value ?? null
     const publisher = new Map(model.profile.financials.map((year) => [year.fiscalYear, year.sourceSystem ? (PUBLISHERS[year.sourceSystem] ?? year.sourceSystem) : null]))
     return {
       status: 'ready',
@@ -118,7 +131,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       years: model.span.map((year) => ({
         year,
         turnover: at(model.series.turnover, year),
-        netResult: at(model.series.net, year),
+        ...bottomLine(model, year),
         employees: at(model.series.employees, year),
         publisher: publisher.get(year) ?? null,
       })),
@@ -130,6 +143,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     if (!model) return { status: 'unavailable' }
     const { money } = model
     const procurement = context.procurement
+    const direct = directShown()
     const payers =
       procurement.status === 'pending'
         ? { status: 'loading' }
@@ -139,7 +153,16 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     return {
       status: 'ready',
       currency: 'RON',
-      byYear: money.byYear.map((year) => ({ year: year.year, contracts: year.contracts, directPurchases: year.direct, other: year.other, partial: year.year === money.openYear })),
+      // A year that held only direct purchases is no row while they are not shown: a row of zeros would still say something.
+      byYear: money.byYear
+        .filter((year) => direct || year.contracts !== 0 || year.other !== 0)
+        .map((year) => ({
+          year: year.year,
+          contracts: year.contracts,
+          ...(direct ? { directPurchases: year.direct } : {}),
+          other: year.other,
+          partial: year.year === money.openYear,
+        })),
       pnrrCommitments: money.commitments.total > 0 ? { total: money.commitments.total, count: money.commitments.count, note: 'obligations, not payments; never added to the payments' } : null,
       payers,
     }
@@ -150,7 +173,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       name: 'get_company_summary',
       title: 'Company summary',
       description:
-        'The company this page shows: name, CUI, legal form, place, registry status, main activity declared to ANAF, its latest filed year (turnover, net result, employees, in RON) and public money by instrument, with PNRR commitments apart. Also the page and markdown addresses.',
+        'The company this page shows: name, CUI, legal form, place, registry status, ANAF’s fiscal CAEN code (a source observation), its latest filed year (turnover, net result or else an admitted net profit, employees, in RON) and public money by instrument, with PNRR commitments apart. Also the page and markdown addresses.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -161,7 +184,8 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     {
       name: 'get_company_financials',
       title: 'Company financial statements by year',
-      description: 'Every year from the company’s first filed statement to its last: turnover, net result and employees (RON), with the publisher (ANAF or the Ministry of Finance). A year with no statement has nulls, not zeros.',
+      description:
+        'Every year from the company’s first filed statement to its last: turnover, net result and employees (RON), with the publisher (ANAF or the Ministry of Finance). Where the net result is held, netProfit is the profit the company reported, never a net result. A year with no figure has nulls, not zeros.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -184,12 +208,16 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     {
       name: 'show_company_payments',
       title: 'Show contracts or direct purchases',
-      description: 'Switches the page’s public-money list to contract awards (contracte) or direct purchases (achizitii-directe), as its own toggle does, and returns the page’s new address.',
+      description:
+        'Switches the page’s public-money list to contract awards (contracte) or direct purchases (achizitii-directe), as its own toggle does. Returns the page’s new address and the list it shows: the one asked if the company has it, else the other, null for none, "loading" while the page reads SEAP.',
       inputSchema: SCHEMAS.payments,
       execute: async (input) => {
         const { plati } = parse(PaymentsInput, input)
         context.choose({ plati })
-        return { url: pageUrl({ ...context.search, plati }) }
+        const procurement = context.procurement
+        // The page falls back to the first list the company has (`effectiveGrain`): the answer says which one it shows.
+        const shows = procurement.status === 'ready' ? effectiveGrain(paymentGrainsOf(procurement.read), plati) : procurement.status === 'pending' ? 'loading' : null
+        return { url: `${pageUrl({ ...context.search, plati })}#bani-publici`, shows }
       },
     },
   ]

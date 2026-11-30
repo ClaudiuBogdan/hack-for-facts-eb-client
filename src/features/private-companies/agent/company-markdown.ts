@@ -90,23 +90,29 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   ].filter((fact): fact is string => Boolean(fact))
   const lines = [...front, `# ${mdText(seo.name)}`, '', facts.join(' · '), '']
   if (model.mainActivity) {
+    // ANAF's fiscal code is a source observation, not a main activity: named as the page's activities band names it.
     const label = model.mainActivity.label ? ` ${mdText(model.mainActivity.label)}` : ''
-    lines.push(`${t._(msg`Activitatea principală declarată la ANAF`)}: ${mdText(model.mainActivity.code)}${label}`, '')
+    lines.push(t._(msg`Cod CAEN fiscal ANAF: ${`${mdText(model.mainActivity.code)}${label}`}`), '')
   }
 
   // The statements, every year from the first to the last: a year with none is a gap, never a zero.
   if (model.span.length > 0) {
     const turnover = new Map(model.series.turnover.map((point) => [point.year, point.value]))
-    const net = new Map(model.series.net.map((point) => [point.year, point.value]))
+    // The net result as the evaluator admits it; where it is held for want of a typed loss, the admitted profit stands
+    // apart under its own name, as the page names it (`netLineName`): a profit is never called the net result.
+    const netResult = new Map(model.series.netResult.map((point) => [point.year, point.value]))
+    const profit = new Map(model.series.net.filter((point) => point.kind === 'profit').map((point) => [point.year, point.value]))
     const employees = new Map(model.series.employees.map((point) => [point.year, point.value]))
     const publisher = new Map(profile.financials.map((year) => [year.fiscalYear, year.sourceSystem ? (PUBLISHERS[year.sourceSystem] ?? year.sourceSystem) : null]))
+    const profitColumn = profit.size > 0
     lines.push(
       `## ${t._(msg`Situațiile financiare, an cu an`)}`,
       '',
-      `| ${t._(msg`An`)} | ${t._(msg`Cifra de afaceri`)} | ${t._(msg`Rezultat net`)} | ${t._(msg`Salariați`)} | ${t._(msg`Publicat de`)} |`,
-      '|---|---:|---:|---:|---|',
+      `| ${t._(msg`An`)} | ${t._(msg`Cifra de afaceri`)} | ${t._(msg`Rezultat net`)} |${profitColumn ? ` ${t._(msg`Profit net`)} |` : ''} ${t._(msg`Salariați`)} | ${t._(msg`Publicat de`)} |`,
+      profitColumn ? '|---|---:|---:|---:|---:|---|' : '|---|---:|---:|---:|---|',
       ...model.span.map(
-        (year) => `| ${year} | ${cell(lei(turnover.get(year)))} | ${cell(lei(net.get(year)))} | ${cell(whole(employees.get(year)))} | ${cell(publisher.get(year) ?? '—')} |`,
+        (year) =>
+          `| ${year} | ${cell(lei(turnover.get(year)))} | ${cell(lei(netResult.get(year)))} |${profitColumn ? ` ${cell(lei(profit.get(year)))} |` : ''} ${cell(whole(employees.get(year)))} | ${cell(publisher.get(year) ?? '—')} |`,
       ),
       '',
       t._(msg`Sume în lei, la prețuri curente, din situațiile financiare depuse.`),
@@ -115,33 +121,38 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
   }
 
   // Public money by year, as the chart draws it; commitments stay out of the payments, as they stay out of the bars.
+  // Direct purchases only once the payer read says the API does not withhold the firm's code (D6: a supplier it does
+  // not mark a company gathers no purchases; PROC-DG0B): withheld, busy or unread, they are left out, never "none".
+  const payers = input.extras?.payers
+  const directShown = payers?.status === 'ok' && !payers.directWithheld
   const { money } = model
-  if (money.flows.length > 0) {
+  const receipts = money.flows.filter((flow) => flow.receipt && (directShown || flow.flowType !== 'direct_acquisition'))
+  const years = money.byYear.filter((year) => directShown || year.contracts !== 0 || year.other !== 0)
+  if (receipts.length > 0 || money.commitments.total > 0) {
     lines.push(`## ${t._(msg`Bani publici`)}`, '')
-    if (money.byYear.length > 0) {
+    if (years.length > 0) {
       const amount = (value: number) => (value ? lei(value) : '—')
+      const label = (year: (typeof years)[number]) => (year.year === money.openYear ? t._(msg`${year.year} (parțial)`) : String(year.year))
       lines.push(
-        `| ${t._(msg`An`)} | ${cell(flowLabel('procurement_contract'))} | ${cell(flowLabel('direct_acquisition'))} | ${t._(msg`PNRR și buget`)} |`,
-        '|---|---:|---:|---:|',
-        ...money.byYear.map(
-          (year) =>
-            `| ${year.year === money.openYear ? t._(msg`${year.year} (parțial)`) : year.year} | ${cell(amount(year.contracts))} | ${cell(amount(year.direct))} | ${cell(amount(year.other))} |`,
+        directShown
+          ? `| ${t._(msg`An`)} | ${cell(flowLabel('procurement_contract'))} | ${cell(flowLabel('direct_acquisition'))} | ${t._(msg`PNRR și buget`)} |`
+          : `| ${t._(msg`An`)} | ${cell(flowLabel('procurement_contract'))} | ${t._(msg`PNRR și buget`)} |`,
+        directShown ? '|---|---:|---:|---:|' : '|---|---:|---:|',
+        ...years.map((year) =>
+          directShown
+            ? `| ${label(year)} | ${cell(amount(year.contracts))} | ${cell(amount(year.direct))} | ${cell(amount(year.other))} |`
+            : `| ${label(year)} | ${cell(amount(year.contracts))} | ${cell(amount(year.other))} |`,
         ),
         '',
       )
     }
-    lines.push(
-      ...money.flows
-        .filter((flow) => flow.receipt)
-        .map((flow) => `- ${mdText(flowLabel(flow.flowType))}: ${flow.total === null ? t._(msg`valoare nepublicată`) : lei(flow.total)} (${whole(flow.count)})`),
-    )
+    lines.push(...receipts.map((flow) => `- ${mdText(flowLabel(flow.flowType))}: ${flow.total === null ? t._(msg`valoare nepublicată`) : lei(flow.total)} (${whole(flow.count)})`))
     if (money.commitments.total > 0) {
       lines.push(`- ${t._(msg`Angajamente PNRR, de ${lei(money.commitments.total)}: obligații asumate, nu plăți; nu sunt adunate cu plățile.`)}`)
     }
     lines.push('')
   }
 
-  const payers = input.extras?.payers
   if (payers) {
     lines.push(`## ${t._(msg`Cine plătește firma (SEAP)`)}`, '')
     if (payers.status === 'unreadable') {
@@ -194,7 +205,7 @@ function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, 
   const records = (rows: readonly ProcurementRecordRow[]) => [
     `| ${t._(msg`Data`)} | ${t._(msg`Cumpărător`)} | ${t._(msg`Obiect`)} | ${t._(msg`Valoare`)} |`,
     '|---|---|---|---:|',
-    ...rows.map((row) => `| ${cell(row.date ?? '—')} | ${cell(mdText(row.authority.name ?? '—'))} | ${cell(mdText(row.title))} | ${cell(row.framework ? '—' : lei(row.valueRon))} |`),
+    ...rows.map((row) => `| ${cell(row.date ?? '—')} | ${mdText(row.authority.name ?? '—')} | ${mdText(row.title)} | ${cell(row.framework ? '—' : lei(row.valueRon))} |`),
     '',
   ]
 
@@ -219,7 +230,7 @@ function payerLines(read: CompanyProcurementRead, directWithheld: boolean, { t, 
     lines.push(
       `| ${t._(msg`Cumpărător`)} | CUI | ${t._(msg`Valoare`)} | ${t._(msg`Achiziții`)} |`,
       '|---|---|---:|---:|',
-      ...direct.topAuthorities.map((row) => `| ${cell(mdText(row.name ?? '—'))} | ${cell(row.cui ?? '—')} | ${cell(lei(row.amountRon))} | ${whole(row.count)} |`),
+      ...direct.topAuthorities.map((row) => `| ${mdText(row.name ?? '—')} | ${cell(row.cui ?? '—')} | ${cell(lei(row.amountRon))} | ${whole(row.count)} |`),
       '',
     )
   }

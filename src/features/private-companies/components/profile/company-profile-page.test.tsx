@@ -457,6 +457,16 @@ describe('CompanyProfilePage', () => {
     expect(screen.queryByText('Se încarcă înregistrările din SEAP')).toBeNull()
   })
 
+  it('never says a withheld code is absent from SEAP: its totals are said unpublished, as the supplier page says (PROC-DG0B, D6)', async () => {
+    slice.current = { data: companyProcurement({ withheld: true }), isError: false, refetch: vi.fn() }
+    render(page(companyProfile({ cui: '47387800', legalName: 'A & B IDEATICA S.R.L.' })))
+    await registryPinned()
+    expect(screen.queryByText(/Firma nu apare în datele de aici/u)).toBeNull()
+    const band = within(document.getElementById('bani-publici') as HTMLElement)
+    expect(band.getByText('Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor.')).toBeInTheDocument()
+    expect(band.queryByText(/achiziți\p{L}* direct/iu)).toBeNull()
+  })
+
   it('never says a company is absent from SEAP before its SEAP read answers: pending or failed is not none (PROC-001)', async () => {
     const absent = 'Firma nu apare în datele de aici ca furnizor în contracte sau achiziții publice (SEAP) și nici ca beneficiar PNRR.'
     slice.current = { data: undefined, isError: false, refetch: vi.fn() }

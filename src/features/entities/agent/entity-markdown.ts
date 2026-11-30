@@ -342,7 +342,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         ...(total > shown ? [t._(msg`Primele ${shown} din ${total} capitole, după sumă.`), ''] : []),
         `| ${t._(msg`Capitol`)} | ${t._(msg`Cod`)} | ${labels.expenses} |`,
         '|---|---|---:|',
-        ...extras.chapters.items.map((chapter) => `| ${cell(mdText(chapter.name))} | ${chapter.code} | ${cell(money(chapter.amount))} |`),
+        ...extras.chapters.items.map((chapter) => `| ${mdText(chapter.name)} | ${chapter.code} | ${cell(money(chapter.amount))} |`),
         '',
       )
     }
@@ -361,7 +361,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
         `| ${t._(msg`Instituție`)} | CUI | ${labels.expenses} |`,
         '|---|---|---:|',
         ...extras.subordinates.items.map(
-          (item) => `| [${cell(mdText(formatEntityDisplayName(item.name, locale)))}](${siteUrl}/entities/${encodeURIComponent(item.cui)}.md${locale === 'en' ? '?lang=en' : ''}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
+          (item) => `| [${mdText(formatEntityDisplayName(item.name, locale))}](${siteUrl}/entities/${encodeURIComponent(item.cui)}.md${locale === 'en' ? '?lang=en' : ''}) | ${mdText(item.cui)} | ${cell(money(item.amount))} |`,
         ),
         '',
       )

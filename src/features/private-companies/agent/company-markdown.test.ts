@@ -9,6 +9,7 @@ vi.mock('@/lib/i18n', () => ({ translatorFor }))
 
 import type { CompanyProcurementRead } from '../lib/company-procurement-read'
 import { companyProfile, financialYear } from '../lib/company-profile.fixture'
+import { admittedQualification } from '../mocks/fixtures/qualification'
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
 
@@ -117,6 +118,29 @@ describe('renderCompanyMarkdown', () => {
     for (const row of moneyRows) expect(row).not.toMatch(/900/u)
   })
 
+  it('never calls an admitted profit the net result: a held result year shows its profit in its own column', () => {
+    const held = financialYear(2024, { turnover: 2_000_000, netProfit: 120_000, employees: 7, summary: null })
+    const profile = companyProfile({
+      financials: [
+        financialYear(2023, { turnover: 1_000_000, netProfit: 40_000, netLoss: 0, employees: 9, summary: null }),
+        { ...held, qualification: admittedQualification(held, { gross_loss: 'held_profile', net_loss: 'missing', net_result: 'held_profile' }) },
+      ],
+    })
+    const table = section(render(undefined, loaderData(profile)), 'Situațiile financiare')
+    expect(table).toContain('| Rezultat net | Profit net |')
+    expect(table).toMatch(/^\| 2023 \| 1\.000\.000 lei \| 40\.000 lei \| — \|/mu)
+    expect(table).toMatch(/^\| 2024 \| 2\.000\.000 lei \| — \| 120\.000 lei \|/mu)
+  })
+
+  it('has no profit column where every bottom line is a net result', () => {
+    expect(section(markdown, 'Situațiile financiare')).not.toContain('Profit net')
+  })
+
+  it('names ANAF’s fiscal CAEN code as the page does, never a declared main activity', () => {
+    expect(markdown).toMatch(/^Cod CAEN fiscal ANAF: 5610/mu)
+    expect(markdown).not.toMatch(/activitat\p{L}* principal/iu)
+  })
+
   it('carries the full activity list', () => {
     for (const activity of PROFILE.caenActivities) expect(markdown).toContain(activity.code)
   })
@@ -138,9 +162,34 @@ describe('the payers (markdown only, Q1)', () => {
     expect(markdown).toMatch(/PRIMARIA \\<X\\>/u)
   })
 
+  it('escapes a pipe in a table cell once, so the row keeps its columns (GFM reads `\\\\|` as a break)', () => {
+    const row = { date: '2025-03-01', authority: { cui: '10755066', name: 'PRIMARIA A | B' }, title: 'Reparații | etapa 2', valueRon: 1_000, framework: false }
+    const direct = READ.directAcquisitions.status === 'ready' ? READ.directAcquisitions.value : null
+    const read = { ...READ, directAcquisitions: { status: 'ready', value: { ...direct, recent: [row] } } } as unknown as CompanyProcurementRead
+    const markdown = render({ payers: { status: 'ok', read, directWithheld: false } })
+    const line = markdown.split('\n').find((text) => text.includes('etapa 2')) ?? ''
+    expect(line).toContain('Reparații \\| etapa 2')
+    expect(line).toContain('PRIMARIA A \\| B')
+    expect(markdown).not.toContain('\\\\|')
+  })
+
   it('says a read it could not make, never "none"', () => {
     const markdown = render({ payers: { status: 'unreadable' } })
     expect(markdown).toMatch(/nu au putut fi citiți acum/u)
+  })
+
+  it('shows the profile’s direct purchases only once the payer read says they are not withheld (D6: unknown is withheld)', () => {
+    const shown = section(render({ payers: { status: 'ok', read: READ, directWithheld: false } }), 'Bani publici')
+    expect(shown).toContain('Achiziții directe')
+    expect(shown).toContain('3.400 lei')
+    for (const extras of [undefined, { payers: { status: 'unreadable' } } as const, { payers: { status: 'ok', read: READ, directWithheld: true } } as const]) {
+      const money = section(render(extras), 'Bani publici')
+      expect(money).toContain('514.500 lei')
+      expect(money).not.toMatch(/achiziți\p{L}* direct/iu)
+      expect(money).not.toContain('3.400')
+      // A year that held only direct purchases is no row: a row of dashes would still say something was there.
+      expect(money).not.toMatch(/^\| 2025/mu)
+    }
   })
 
   it('says nothing about direct purchases when withheld', () => {

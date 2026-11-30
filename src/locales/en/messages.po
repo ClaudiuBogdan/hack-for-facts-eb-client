@@ -58387,10 +58387,6 @@ msgstr "{year} {publisher}: the {year} statement, needs checking"
 msgid "Achizițiile directe nu au putut fi citite acum; pagina le arată."
 msgstr "The direct purchases could not be read just now; the page shows them."
 
-#: src/features/private-companies/agent/company-markdown.ts:94
-msgid "Activitatea principală declarată la ANAF"
-msgstr "Main activity declared to ANAF"
-
 #: src/features/private-companies/agent/company-markdown.ts:156
 msgid "Activități înregistrate (CAEN)"
 msgstr "Registered activities (CAEN)"

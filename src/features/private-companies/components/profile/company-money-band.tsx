@@ -83,7 +83,14 @@ export function CompanyMoneyBand({
     return (
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
-        <NoPublicMoney className="mt-5" />
+        {procurement.read.directWithheld ? (
+          // A code the API withholds (PROC-DG0B, D6): its empty answer is no "none" — said as the supplier page says it.
+          <p className="mt-5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+            <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor.</Trans>
+          </p>
+        ) : (
+          <NoPublicMoney className="mt-5" />
+        )}
       </ProfileBand>
     )
   }

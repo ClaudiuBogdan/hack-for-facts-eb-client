@@ -3,7 +3,11 @@
  * renderers share them, so a name holding `|`, `]` or `<script>` reads the same everywhere.
  */
 
-/** A table cell: no `|` that would split it, no line break. */
+/**
+ * A table cell of the page's own text (a label, an amount): no `|` that would split it, no line break. Text from the
+ * data goes through `mdText` alone, which escapes `|` too: `cell(mdText(…))` escapes it twice, and GFM reads `\\|` as
+ * a backslash then a column break.
+ */
 export function cell(text: string): string {
   return text.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
 }
