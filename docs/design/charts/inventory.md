@@ -1,6 +1,6 @@
 # Charts pages: inventory before the redesign
 
-Written 2026-11-30 10:08 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
+Written 2026-11-30 10:27 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
 
 This is the checklist for the redesign of `/charts`, `/charts/new` and `/charts/$chartId`. The task keeps every
 feature, URL, URL parameter, data call and behaviour, and changes layout, hierarchy, spacing, typography, controls
@@ -334,7 +334,8 @@ Sent only with consent. A rebuilt card, menu or editor must keep sending the sam
 
 ## 15. Round 1: the chart view in two layouts (`view=overview`)
 
-On the real address, behind a development-only switch at the top of the page („Azi / A / B”), kept per browser
+On the real address, behind a development-only switch at the top of the page („Azi / A / B”; it is on the list
+page too, where it says the choice shows on a chart's page), kept per browser
 and never in a chart's link; `#design=a` or `#design=b` on a chart's address picks one on load and is then taken
 out of the address. A production build renders today's page and does not include the new view. Code: `src/components/charts/redesign/`.
 
@@ -375,7 +376,13 @@ Presentation changes made on purpose, for the owner to accept or refuse:
 8. The way home reads „Acasă / Grafice / Grafic” (today: „Charts › Chart”, untranslated).
 9. Every icon button has a spoken name, and the paste listeners are mounted once per page.
 
-Proposals switched off until approved: undo and redo buttons in the bar (F6).
+Decided by the owner on 30 November 2026:
+
+- Undo and redo buttons (F6): approved. They are in the bar of both layouts and act on the page's one history,
+  the same steps as Ctrl+Z and Ctrl+Shift+Z.
+- The year range of total-per-series charts (F5): to be fixed as its own change, ahead of the redesign. The rule
+  is written first and root approves it before the shared function is touched.
+- Layout A or B: open; the owner is looking at the prototypes.
 
 ## 16. Sample charts used for the captures
 
