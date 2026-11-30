@@ -118,11 +118,70 @@ describe('planRecords', () => {
       ['4', 'Servicii de pază', 'C SRL', null],
       ['5', null, 'D SRL', null],
     ])
-    expect(page.rows[0]!.href).toBe('/procurement/contracts/1')
+    // No `detailsAvailable` (an older API): a contract award is not linked, and not said to be pending.
+    expect(page.rows[0]!.href).toBeNull()
+    expect(page.rows[0]!.detailsPending).toBeUndefined()
     const [document, variables] = graphql.query.mock.calls[0]!
+    // Only a contract award's list asks for it.
+    expect(document).toContain('valueRon detailsAvailable }')
     expect(document).toContain('procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize)')
     // Every argument a variable, so two pages or two orders are two reads to the test store too (TEST-001).
     expect(variables).toEqual({ s: scopeOf(query, { from: '2025-01', to: '2025-12' }), build: '13', sort: 'date_desc', page: 2, pageSize: 25 })
+  })
+
+  it('links a contract award to its page when the API has its details, and says when it does not yet', async () => {
+    graphql.query.mockResolvedValue({
+      l: {
+        total: '2',
+        meta: { answerability: 'served', disclosureKey: 'off' },
+        items: [
+          { id: 'elicitatie_api_pub:ca:100655743:108089363', date: '2025-03-02', title: 'Lucrări de drumuri', displayTitle: null, authority: party('4270740', 'Primăria Sibiu'), supplier: { cui: null, name: null, displayName: null }, valueRon: '1000.50', detailsAvailable: true },
+          { id: 'elicitatie_api_pub:ca:100555540:106463924', date: '2025-04-01', title: null, displayTitle: null, authority: { cui: null, name: null, displayName: null }, supplier: { cui: null, name: null, displayName: null }, valueRon: '20', detailsAvailable: false },
+        ],
+      },
+    })
+    const page = await planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)
+    expect(page.rows.map((row) => [row.href, row.detailsPending ?? false, row.value])).toEqual([
+      // As the router writes the award page's address: the id's colons as they are.
+      ['/procurement/contract-awards/elicitatie_api_pub:ca:100655743:108089363', false, 1000.5],
+      [null, true, 20],
+    ])
+  })
+
+  it('reads the list as before when the API does not know the field yet, linking nothing', async () => {
+    const refused = new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'Cannot query field "detailsAvailable" on type "ProcurementAnalysisRecord".' }] })
+    graphql.query.mockRejectedValueOnce(refused).mockResolvedValueOnce({
+      l: { total: '1', meta: { answerability: 'served', disclosureKey: 'off' }, items: [{ id: 'elicitatie_api_pub:ca:1:2', date: null, title: 'Lucrări', displayTitle: null, authority: party('1', 'A'), supplier: party('2', 'B'), valueRon: '5' }] },
+    })
+    const page = await planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)
+    expect(graphql.query).toHaveBeenCalledTimes(2)
+    expect(graphql.query.mock.calls[1]![0]).not.toContain('detailsAvailable')
+    expect(page.rows.map((row) => [row.title, row.href, row.detailsPending])).toEqual([['Lucrări', null, undefined]])
+  })
+
+  it('fails as before on any other refusal', async () => {
+    graphql.query.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'busy', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
+    await expect(planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)).rejects.toBeInstanceOf(GraphQLRequestError)
+    expect(graphql.query).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a null detailsAvailable as unknown: not linked, not pending', async () => {
+    graphql.query.mockResolvedValue({
+      l: { total: '1', meta: { answerability: 'served', disclosureKey: 'off' }, items: [{ id: 'x', date: null, title: 'Lucrări', displayTitle: null, authority: party('1', 'A'), supplier: party('2', 'B'), valueRon: '5', detailsAvailable: null }] },
+    })
+    const page = await planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)
+    expect([page.rows[0]!.href, page.rows[0]!.detailsPending]).toEqual([null, undefined])
+  })
+
+  it('links no framework to an award page', async () => {
+    graphql.query.mockResolvedValue({
+      l: { total: '1', meta: { answerability: 'served', disclosureKey: 'off' }, items: [{ id: '9', date: null, title: 'Acord-cadru', displayTitle: null, authority: party('1', 'A'), supplier: party('2', 'B'), valueRon: null, detailsAvailable: true }] },
+    })
+    const page = await planRecords(queryOf({ tip: 'acorduri', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)
+    // As before: its legacy page while shown (this file shows them; PROC-001 hides them on the site).
+    expect(page.rows[0]!.href).toBe('/procurement/contracts/9')
+    expect(page.rows[0]!.detailsPending).toBeUndefined()
+    expect(graphql.query.mock.calls[0]![0]).not.toContain('detailsAvailable')
   })
 
   it('says when the figures abstain instead of listing nothing', async () => {

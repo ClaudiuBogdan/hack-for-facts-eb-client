@@ -1,0 +1,50 @@
+import { t } from '@lingui/core/macro'
+import { countyNameRo } from '@/lib/territory-counties'
+import { mapBallotLabel, type MapCounties, type PlaceLines } from './party-map'
+import type { CountyTurnout } from './turnout'
+
+/** What the Hartă view draws, as far as it has been read: each figure's flags feed the alerts. */
+export type HartaFigures = {
+  /** The county reads the maps draw: the Putere election, and the Chamber 2020 and 2024 of Schimbare. */
+  readonly maps: readonly (MapCounties | undefined)[]
+  /** The chosen county's localities at the Chamber 2024, when Putere draws them. */
+  readonly places?: { readonly county: string; readonly places: readonly PlaceLines[] }
+  /** The county turnout read whose two presidential 2025 rounds the Prezență map compares. */
+  readonly turnout?: CountyTurnout
+}
+
+/**
+ * What a reader should know before the Hartă view's maps: alerts in amber read from every figure the maps draw,
+ * then the platform's choices (owner, 29 November 2026).
+ */
+export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
+  const alerts: string[] = []
+  const seen = new Set<string>()
+  for (const map of figures.maps) {
+    if (!map || seen.has(map.ballot)) continue
+    seen.add(map.ballot)
+    const unchecked = map.counties.filter((county) => !county.verified).length
+    if (unchecked) alerts.push(t`${mapBallotLabel(map.ballot)}: cifrele din ${unchecked} județe nu sunt încă toate verificate de platformă.`)
+    if (map.counties.length < 42) alerts.push(t`${mapBallotLabel(map.ballot)}: ${42 - map.counties.length} județe nu sunt în date; pe hartă sunt punctate.`)
+  }
+  if (figures.places) {
+    const unchecked = figures.places.places.filter((place) => !place.verified).length
+    const county = figures.places.county === 'B' ? 'București' : (countyNameRo(figures.places.county) ?? figures.places.county)
+    if (unchecked) alerts.push(t`Camera 2024, ${county}: cifrele din ${unchecked} localități nu sunt încă toate verificate de platformă.`)
+  }
+  if (figures.turnout && figures.turnout.unchecked.some((day) => day === 'p2025a' || day === 'p2025b')) {
+    alerts.push(t`Prezența pe județe la prezidențialele din 2025 nu e încă toată verificată de platformă.`)
+  }
+  return {
+    alerts,
+    facts: [
+      t`Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide.`,
+      t`Listele legate de partide de Transparenta.eu: „Alianța USR PLUS" (2020) la USR, „Alianța AUR" (europarlamentare 2024) la AUR.`,
+      t`Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă.`,
+      t`Localitățile unui județ: doar la Camera 2024; la celelalte alegeri, API-ul nu le dă pe județ. Bucureștiul are un singur contur, deci sectoarele lui sunt doar în tabel.`,
+      t`Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă.`,
+      t`Prezența: ratele date de API pe județe, nicio rată calculată din cifre.`,
+      t`Diferențe: diferența dintre primii doi o calculează API-ul din voturile numărate; primul la voturi nu e numit „ales".`,
+    ],
+  }
+}

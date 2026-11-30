@@ -7,8 +7,7 @@ import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/com
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
-import { useElectionEvents } from '../../hooks/use-elections-catalog'
-import { useCountyTurnout, useLocalMandates, usePartyResults, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
@@ -21,6 +20,9 @@ import { curseNotes } from '../lib/curse-notes'
 import { mandateNotes } from '../lib/mandate-notes'
 import { CurseFigures, CurseSection } from './curse-view'
 import { MandateFigures, MandateSection, type SectionLink } from './mandate-view'
+import { HartaSection, type MapChoice } from './harta-view'
+import { DEFAULT_MAP_BALLOT } from '../lib/party-map'
+import { hartaNotes } from '../lib/harta-notes'
 
 /**
  * `/alegeri/analize` in the national budget's analysis head (owner,
@@ -39,12 +41,12 @@ const SEP = (
   </span>
 )
 /** The views that read a county: the others answer for the country, and the head says nothing of one. */
-const COUNTY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate', 'curse', 'prezenta']
+const COUNTY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate', 'curse', 'prezenta', 'harta']
 /**
  * The county views that also answer for the whole country; the others read one county at a time (Curse, owner
- * 2026-11-28). Prezență answers for the country and reads a county's localities (owner, 2026-11-29).
+ * 2026-11-28). Prezență and Hartă answer for the country and read a county's localities (owner, 2026-11-29).
  */
-const COUNTRY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate', 'prezenta']
+const COUNTRY_VIEWS: readonly ElectionsAnalyticsView[] = ['mandate', 'prezenta', 'harta']
 const COUNTIES = [...ROMANIA_COUNTIES].sort((a, b) => a.nameRo.localeCompare(b.nameRo, 'ro'))
 
 /** The way site-wide keys travel: the language only. */
@@ -74,32 +76,43 @@ const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoV
 
 /** The elections a view draws, by event key, each named as the sources line names it. */
 function sourcesOf(view: ElectionsAnalyticsView): readonly (readonly [string, string])[] {
-  const parliament: readonly (readonly [string, string])[] = [
-    ['ro:parliamentary:2020', t`parlamentare 2020`],
-    ['ro:parliamentary:2024', t`parlamentare 2024`],
-  ]
-  const european = ['ro:european:2024', t`europarlamentare 2024`] as const
-  const local = ['ro:local:2024', t`locale 2024`] as const
-  if (view === 'partide') return [...parliament, european, local]
-  if (view === 'prezenta') return [...parliament, european, local, ['ro:presidential:2024', t`prezidențiale 2024`], ['ro:presidential:2025', t`prezidențiale 2025`]]
-  return [local]
+  const of = (family: string, name: (year: string) => string, years: readonly string[]) => years.map((year) => [`ro:${family}:${year}`, name(year)] as const)
+  const parliament = (years: readonly string[]) => of('parliamentary', (year) => t`parlamentare ${year}`, years)
+  const european = (years: readonly string[]) => of('european', (year) => t`europarlamentare ${year}`, years)
+  const presidential = (years: readonly string[]) => of('presidential', (year) => t`prezidențiale ${year}`, years)
+  const local = of('local', (year) => t`locale ${year}`, ['2024'])
+  const europe = european(['2007', '2009', '2014', '2019', '2024'])
+  if (view === 'partide') return [...parliament(['1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']), ...europe, ...local]
+  if (view === 'prezenta')
+    return [
+      ...presidential(['1990', '1992', '1996', '2000', '2004', '2009', '2014', '2019', '2024', '2025']),
+      ...europe,
+      ...parliament(['1990', '1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']),
+      ...local,
+    ]
+  if (view === 'harta') return [...parliament(['2012', '2020', '2024']), ...europe, ...local, ...presidential(['2025'])]
+  return local
 }
 
-/** The day each election the view draws was published on the platform; one alone needs no name. */
+/** The day each election the view draws was published on the platform, the elections of one day named together. */
 function SourcesLine({ view }: { readonly view: ElectionsAnalyticsView }) {
-  const events = useElectionEvents({})
+  const events = useAllElectionEvents()
   const { locale } = useAnalyticsFormat()
   // In the reader's language, dated in Romania's zone: the same on the server and in any browser.
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
   const sources = sourcesOf(view)
-  const days = sources.flatMap(([key, name]) => {
+  const byDay = new Map<string, string[]>()
+  for (const [key, name] of sources) {
     const at = events.data?.items.find((event) => event.eventKey === key)?.publication?.activatedAt
-    return at ? [{ name, day: date.format(new Date(at)) }] : []
-  })
-  const day = days[0]?.day
-  if (sources.length === 1 && day) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă pe ${day}.`}</p>
+    if (!at) continue
+    const day = date.format(new Date(at))
+    byDay.set(day, [...(byDay.get(day) ?? []), name])
+  }
+  const days = [...byDay]
+  const only = days[0]
+  if (sources.length === 1 && only) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă pe ${only[0]}.`}</p>
   if (days.length === 0) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale.`}</p>
-  const list = days.map(({ name, day }) => t`${name} pe ${day}`).join('; ')
+  const list = days.map(([day, names]) => t`${names.join(', ')} pe ${day}`).join('; ')
   return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă: ${list}.`}</p>
 }
 
@@ -209,12 +222,22 @@ function Bar({
             {viewSpecs().map((item) => {
               const current = item.key === view
               // A real link (the SEO session, 2026-11-29): a crawler or an agent reaches every view; each stays noindex.
-              // Every page key written: the view, no section, the county kept.
+              // Every page key written: the view, no section, the county kept; the map's election and party only on Hartă.
+              const map = item.key === 'harta'
               return (
                 <li key={item.key}>
                   <Link
                     to="/alegeri/analize"
-                    search={((previous: Record<string, unknown>) => ({ ...previous, tip: item.key, dupa: undefined, judet: search.judet })) as never}
+                    search={
+                      ((previous: Record<string, unknown>) => ({
+                        ...previous,
+                        tip: item.key,
+                        dupa: undefined,
+                        judet: search.judet,
+                        alegere: map ? search.alegere : undefined,
+                        partid: map ? search.partid : undefined,
+                      })) as never
+                    }
                     resetScroll={false}
                     aria-current={current ? 'page' : undefined}
                     className={cn(
@@ -300,12 +323,16 @@ function SectionBody({
   section,
   judet,
   initial,
+  choice,
+  onChoice,
   onJudet,
 }: {
   readonly view: ElectionsAnalyticsView
   readonly section: SectionSpec
   readonly judet: string | undefined
   readonly initial: LocalMandates | undefined
+  readonly choice: MapChoice
+  readonly onChoice: (next: MapChoice) => void
   readonly onJudet: (code: string | undefined) => void
 }) {
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
@@ -318,6 +345,8 @@ function SectionBody({
       <PartideSection section={section.key} />
     ) : view === 'prezenta' ? (
       <PrezentaSection section={section.key} judet={judet} onJudet={onJudet} />
+    ) : view === 'harta' ? (
+      <HartaSection section={section.key} judet={judet} choice={choice} onChoice={onChoice} onJudet={onJudet} />
     ) : null
   return (
     <>
@@ -342,22 +371,38 @@ export function ElectionsAnalyticsPage({
   // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
   const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
+  const partyHistory = usePartyHistory(view === 'partide')
   // The Prezență notes read the flags of every figure the view shows: the days, the counties and the chosen county's localities.
   const days = useTurnoutDays(view === 'prezenta')
-  const countyTurnout = useCountyTurnout(view === 'prezenta')
+  const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')
   const placeTurnout = usePlaceTurnout(view === 'prezenta' ? judet : undefined)
+  const choice: MapChoice = { alegere: search.alegere, partid: search.partid }
+  // The Hartă notes read every figure its maps draw: the same reads as the sections, from the cache.
+  const harta = view === 'harta'
+  const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT
+  const mapCounties = useMapCounties(harta ? mapBallot : undefined).data
+  const chamber2020 = useMapCounties(harta ? 'c2020' : undefined).data
+  const chamber2024 = useMapCounties(harta ? 'c2024' : undefined).data
+  const mapPlaces = useChamberPlaces(harta && mapBallot === 'c2024' ? judet : undefined).data
   const notes =
     view === 'mandate'
       ? mandateNotes(mandates.data, judet)
       : view === 'curse'
         ? curseNotes()
         : view === 'partide'
-          ? partideNotes(parties.data)
+          ? partideNotes(parties.data, partyHistory.data)
           : view === 'prezenta'
             ? prezentaNotes(days.data, countyTurnout.data, placeTurnout.data)
-            : null
+            : view === 'harta'
+              ? hartaNotes({
+                  maps: [mapCounties, chamber2020, chamber2024],
+                  ...(judet && mapPlaces ? { places: { county: judet, places: mapPlaces } } : {}),
+                  ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
+                })
+              : null
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
+  const onChoice = (next: MapChoice) => onSearchChange({ ...search, ...next })
 
   // A shared address names its section: the page opens on it, once the sections are laid out.
   const { dupa } = search
@@ -405,7 +450,7 @@ export function ElectionsAnalyticsPage({
                 {section.title}
               </h2>
               <div className="mt-8">
-                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} onJudet={onJudet} />
+                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} />
               </div>
             </RuledFrame>
           </section>

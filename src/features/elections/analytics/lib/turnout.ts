@@ -1,49 +1,32 @@
 import { t } from '@lingui/core/macro'
-import type { CountyTurnoutResponse, PlaceTurnoutResponse, TurnoutDayKey, TurnoutDaysResponse, turnoutRowSchema } from '@/schemas/elections-results'
-import type { z } from 'zod'
-import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024 } from './parties'
-import { LOCAL_2024 } from './mandates'
+import { z } from 'zod'
+import { countyTurnoutSchema, turnoutSchema, turnoutScopesSchema, type CountyTurnoutResponse, type PlaceTurnoutResponse, type TurnoutDaysResponse, type turnoutRowSchema } from '@/schemas/elections-results'
 import { PLACE_KINDS, type PlaceKind } from './races'
+import { COUNTY_DAYS, TURNOUT_DAY_SPECS, type TurnoutDayKey } from './turnout-days'
+
+export { ANNULLED_DAYS, COUNTY_DAYS, dayDate, dayLabel, familyLabel, specOf, TURNOUT_DAY_SPECS, type TurnoutDayKey } from './turnout-days'
 
 /**
- * The Prezență view's figures (owner, 29 November 2026; `docs/design/elections/pages.md`, Turnout rate):
+ * The Prezență view's figures (owner, 29 November 2026; `docs/design/elections/pages.md`, Turnout rate and History
+ * scope), every national ballot day 1990–2025:
  * - a rate only where the API serves one (`participation`); the client never divides two counts itself;
  * - otherwise the counts the source gives (who voted, who is on the lists), each with what it counts: a roll of the
  *   lists inside Romania beside votes that take in abroad, a protocol's total of several lists, postal envelopes;
  * - abroad: votes cast and their share of all votes, never a rate (its registered is 0 or a few thousand).
  */
 
-/** Each day's occurrence, to read its status (an annulled round) from the events. */
-export const TURNOUT_OCCURRENCES: Readonly<Record<TurnoutDayKey, string>> = {
-  c2020: PARLIAMENT_2020,
-  eu2024: EUROPEAN_2024,
-  lc2024: LOCAL_2024,
-  p2024: 'ro:presidential:2024:2024-11-24',
-  c2024: PARLIAMENT_2024,
-  p2025a: 'ro:presidential:2025:2025-05-04',
-  p2025b: 'ro:presidential:2025:2025-05-18',
-}
+/** The days read's schema: each day under its key, its votes abroad under `<key>Abroad` (keys built from the day list). */
+export const turnoutDaysResponseSchema = z.object(
+  Object.fromEntries(
+    TURNOUT_DAY_SPECS.flatMap((spec) => [
+      [spec.key, turnoutSchema.nullable()] as const,
+      ...(spec.abroad === 'scope' ? [[`${spec.key}Abroad`, turnoutScopesSchema] as const] : spec.abroad === 'contest' ? [[`${spec.key}Abroad`, turnoutSchema.nullable()] as const] : []),
+    ]),
+  ),
+) as unknown as z.ZodType<TurnoutDaysResponse>
 
-/**
- * The days whose round is annulled, as the events named them on 2026-11-29: the mark stands while the events are
- * still loading or fail to load; the page adds any round the events name annulled later.
- */
-export const ANNULLED_DAYS: readonly TurnoutDayKey[] = ['p2024']
-
-/** A day as the view names it. */
-export const dayLabel = (key: TurnoutDayKey): string =>
-  ({
-    c2020: t`Parlamentare 2020`,
-    eu2024: t`Europarlamentare 2024`,
-    lc2024: t`Locale 2024`,
-    p2024: t`Prezidențiale 2024, turul 1`,
-    c2024: t`Parlamentare 2024`,
-    p2025a: t`Prezidențiale 2025, turul 1`,
-    p2025b: t`Prezidențiale 2025, turul 2`,
-  })[key]
-
-/** A day's ballot date, from its occurrence key (`…:YYYY-MM-DD`). */
-export const dayDate = (key: TurnoutDayKey): string => TURNOUT_OCCURRENCES[key].slice(-10)
+/** The county read's schema: each county-map day's counties under its key. */
+export const countyTurnoutResponseSchema = z.object(Object.fromEntries(COUNTY_DAYS.map((key) => [key, countyTurnoutSchema] as const))) as unknown as z.ZodType<CountyTurnoutResponse>
 
 type TurnoutRow = z.infer<typeof turnoutRowSchema>
 type Turnout = { readonly turnout: readonly TurnoutRow[]; readonly participation: { readonly percent: string | null } | null }
@@ -99,8 +82,10 @@ export type TurnoutDay = {
   /** Votes cast abroad and their share of all votes; `null` where none are served (the local elections have no vote abroad). */
   readonly abroad: number | null
   readonly abroadShare: number | null
-  /** Whether a count behind the day's figures is not yet verified by the platform. */
+  /** Whether a national count behind the day's figures is not yet verified by the platform. */
   readonly unchecked: boolean
+  /** Whether the count of votes abroad is not yet verified by the platform: said apart, as the abroad figure's own. */
+  readonly abroadUnchecked: boolean
   /** The issue codes on the two counts the day shows. */
   readonly issues: readonly string[]
 }
@@ -118,25 +103,26 @@ function dayOf(key: TurnoutDayKey, result: Turnout | null, abroadResult: Turnout
     abroad,
     abroadShare: abroad !== null && voted ? abroad / voted : null,
     unchecked: used.some((row) => row.status !== 'VERIFIED'),
+    abroadUnchecked: Boolean(abroadResult?.turnout.some((row) => row.measure === 'voted' && row.status !== 'VERIFIED')),
     issues: [...new Set(used.flatMap((row) => row.issues))],
   }
 }
 
+type Scopes = { readonly total: number; readonly items: readonly Turnout[] }
+const isScopes = (value: unknown): value is Scopes => typeof value === 'object' && value !== null && 'items' in value
+
+/** Every day the read serves, in date order; a day with neither count is left out (not served, never zero). */
 export function turnoutDaysOf(raw: TurnoutDaysResponse): readonly TurnoutDay[] {
-  const first = (scopes: { readonly items: readonly Turnout[] }) => scopes.items[0] ?? null
-  return [
-    dayOf('c2020', raw.c2020, raw.c2020Abroad),
-    dayOf('eu2024', raw.eu2024, first(raw.eu2024Abroad)),
-    dayOf('lc2024', raw.lc2024, undefined),
-    dayOf('p2024', raw.p2024, first(raw.p2024Abroad)),
-    dayOf('c2024', raw.c2024, raw.c2024Abroad),
-    dayOf('p2025a', raw.p2025a, first(raw.p2025aAbroad)),
-    dayOf('p2025b', raw.p2025b, first(raw.p2025bAbroad)),
-  ].filter((day) => day.voted !== null || day.registered !== null)
+  return TURNOUT_DAY_SPECS.flatMap((spec) => {
+    const national = raw[spec.key]
+    const abroad = raw[`${spec.key}Abroad`]
+    const abroadResult = spec.abroad === null ? undefined : isScopes(abroad) ? (abroad.items[0] ?? null) : ((abroad as Turnout | null | undefined) ?? null)
+    const day = dayOf(spec.key, isScopes(national) ? null : (national ?? null), abroadResult)
+    return day.voted !== null || day.registered !== null ? [day] : []
+  })
 }
 
-export const COUNTY_DAYS = ['eu2024', 'lc2024', 'p2024', 'p2025a', 'p2025b'] as const
-export type CountyDay = (typeof COUNTY_DAYS)[number]
+export type CountyDay = TurnoutDayKey
 
 /** A county's two counts on a day; either may be missing (never zero). */
 export type CountyCounts = { readonly code: string; readonly voted: number | null; readonly registered: number | null }
@@ -149,14 +135,16 @@ export type CountyDayTurnout = {
   readonly notes: readonly CountsNote[]
 }
 
-export type CountyTurnout = Readonly<Record<CountyDay, CountyDayTurnout>> & {
+export type CountyTurnout = {
+  /** Each county-map day, by its key. */
+  readonly days: Readonly<Record<CountyDay, CountyDayTurnout>>
   /** The days with a county count not yet verified by the platform. */
   readonly unchecked: readonly CountyDay[]
 }
 
 const uncheckedOf = (items: readonly Turnout[]) => items.some((item) => item.turnout.some((row) => (row.measure === 'voted' || row.measure === 'registered') && row.status !== 'VERIFIED'))
 
-function countyDayOf(scopes: CountyTurnoutResponse[CountyDay]): CountyDayTurnout {
+function countyDayOf(scopes: CountyTurnoutResponse[string]): CountyDayTurnout {
   const counties = scopes.items.filter((item) => item.place.countyCode)
   return {
     rates: counties.flatMap((item) => {
@@ -173,13 +161,10 @@ function countyDayOf(scopes: CountyTurnoutResponse[CountyDay]): CountyDayTurnout
 }
 
 export function countyTurnoutOf(raw: CountyTurnoutResponse): CountyTurnout {
+  const served = COUNTY_DAYS.filter((day) => raw[day] !== undefined)
   return {
-    eu2024: countyDayOf(raw.eu2024),
-    lc2024: countyDayOf(raw.lc2024),
-    p2024: countyDayOf(raw.p2024),
-    p2025a: countyDayOf(raw.p2025a),
-    p2025b: countyDayOf(raw.p2025b),
-    unchecked: COUNTY_DAYS.filter((day) => uncheckedOf(raw[day].items)),
+    days: Object.fromEntries(served.map((day) => [day, countyDayOf(raw[day] as CountyTurnoutResponse[string])])),
+    unchecked: served.filter((day) => uncheckedOf((raw[day] as CountyTurnoutResponse[string]).items)),
   }
 }
 

@@ -54,12 +54,20 @@ beforeEach(() => {
 
 describe('/alegeri/analize', () => {
   it('reads the view, its section and the county, and returns every key, an unreadable one as undefined', () => {
-    expect(route.validateSearch(undefined)).toEqual({ tip: undefined, dupa: undefined, judet: undefined })
+    expect(route.validateSearch(undefined)).toEqual({ tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined })
     expect(route.validateSearch({ tip: 'harta', dupa: 'fluxuri', judet: 'CJ', lang: 'en' })).toEqual({ tip: 'harta', dupa: 'fluxuri', judet: 'CJ' })
-    expect(route.validateSearch({ tip: 'nimic', dupa: 'nimic', judet: 'XX' })).toEqual({ tip: undefined, dupa: undefined, judet: undefined })
+    expect(route.validateSearch({ tip: 'nimic', dupa: 'nimic', judet: 'XX' })).toEqual({ tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined })
     // A section is the view's own: the Mandate view (the default) has no „fluxuri"; „toString" is no view.
-    expect(route.validateSearch({ dupa: 'fluxuri', tip: 'toString' })).toEqual({ tip: undefined, dupa: undefined, judet: undefined })
+    expect(route.validateSearch({ dupa: 'fluxuri', tip: 'toString' })).toEqual({ tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined })
     expect(route.validateSearch({ dupa: 'consiliu', judet: 'B' })).toEqual({ tip: undefined, dupa: 'consiliu', judet: 'B' })
+  })
+
+  it('reads the Hartă view’s election and party, drops an unknown one, and drops both on any other view', () => {
+    expect(route.validateSearch({ tip: 'harta', alegere: 'eu2024', partid: 'aur' })).toMatchObject({ alegere: 'eu2024', partid: 'aur' })
+    expect(route.validateSearch({ tip: 'harta', alegere: 'c1990', partid: 'other' })).toMatchObject({ alegere: undefined, partid: undefined })
+    const elsewhere = route.validateSearch({ tip: 'partide', alegere: 'eu2024', partid: 'aur' })
+    expect(Object.keys(elsewhere)).toEqual(expect.arrayContaining(['alegere', 'partid']))
+    expect(elsewhere).toMatchObject({ alegere: undefined, partid: undefined })
   })
 
   it('starts the read in the browser and returns at once', async () => {

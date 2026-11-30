@@ -15,6 +15,8 @@ export function prezentaNotes(
   if (days) {
     const unchecked = days.filter((day) => day.unchecked)
     if (unchecked.length) alerts.push(t`Neverificate încă de platformă, pe țară: ${unchecked.map((day) => dayLabel(day.key)).join(', ')}.`)
+    const abroad = days.filter((day) => day.abroadUnchecked && day.abroad !== null)
+    if (abroad.length) alerts.push(t`Voturile din străinătate neverificate încă de platformă: ${abroad.map((day) => dayLabel(day.key)).join(', ')}.`)
   }
   if (counties?.unchecked.length) alerts.push(t`Neverificate încă de platformă, pe județe: ${counties.unchecked.map(dayLabel).join(', ')}.`)
   if (places?.unchecked) alerts.push(t`Cifrele localităților de la Cameră nu sunt încă toate verificate de platformă.`)
@@ -28,7 +30,7 @@ export function prezentaNotes(
       t`Rata: doar cea dată de API. Unde lipsește, arătăm cei care au votat și înscrișii pe liste, cu ce cuprinde fiecare, după sursă.`,
       t`Străinătatea: voturile și partea lor din toate voturile, niciodată o rată.`,
       t`Locale 2024: alegerea consiliilor locale, ziua de 9 iunie; turul al doilea și votul reluat nu au cifre pe țară.`,
-      t`Pe județe: o hartă la zilele cu rate pe județe în date, un tabel cu cifrele la celelalte; parlamentarele sunt doar în cele 43 de circumscripții.`,
+      t`Pe județe: o hartă la zilele cu rate pe județe în date (europarlamentarele din 2007, prezidențialele din 2014), un tabel cu cifrele la celelalte; parlamentarele sunt doar în circumscripțiile lor.`,
       t`Localitățile: la Cameră, 2020 și 2024, fiecare cu cifrele ei; pașii și clasamentele, doar din ratele date de API.`,
       t`Felul localității: din nomenclatorul INS de azi, nu din sursa electorală.`,
     ],
