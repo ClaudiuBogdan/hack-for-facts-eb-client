@@ -253,6 +253,21 @@ describe('the output guard', () => {
       expect(recovered(event(cookies(path)))).not.toContain('9999999')
   })
 
+  it('sends no personal code: no run of more digits than any CUI (10) leaves in telemetry (PRJ-DMHY, CSEO-033)', () => {
+    for (const text of [
+      '/companies/1234567890123',
+      '/companies/RO1234567890123',
+      'https://transparenta.eu/companies/1234567890123?lang=en',
+      cookies('/companies/1234567890123'),
+      '/some/page/1234567890123',
+      'Error: no profile for 1234567890123',
+    ]) {
+      expect(sanitizeJusticeTelemetryString(text)).not.toMatch(/\d{11,}/u)
+    }
+    // A CUI's ten digits or fewer are no personal code: the text around them is kept.
+    expect(sanitizeJusticeTelemetryString('Error: no profile for 1590082')).toBe('Error: no profile for 1590082')
+  })
+
   it('keeps what hides nothing exactly as it was', () => {
     // A company's code is masked, its address read in the clear (TEL-001: no party code in telemetry); nothing else of it changes.
     const safe = cookies('/companies/123?tab=litigii#results')

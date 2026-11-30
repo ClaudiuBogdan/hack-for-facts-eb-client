@@ -381,7 +381,16 @@ export function sanitizeJusticeTelemetryString(value: string): string {
   // TEL-001: no procurement party code, nor a fiscal code named in text, in any telemetry string, whatever the justice passes make of it;
   // nor a reader's search text (any `q` parameter, docs/design/landing-search-query-param.md), masked first, while its value's
   // boundaries are still encoded (the passes after it decode whole strings).
-  return withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value))))
+  return withoutPersonalCodes(withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value)))))
+}
+
+/**
+ * No personal code in any telemetry string (PRJ-DMHY, personal-data's condition for CSEO-033): a run of more digits than
+ * any CUI (10) can only be one, such as a CNP (13) typed into an address, and is masked whatever carries it. A run that
+ * starts a percent escape (`%2525…`, an address encoded in layers) is encoding, not a code.
+ */
+function withoutPersonalCodes(value: string): string {
+  return value.replace(/(?<![%\d])\d{11,}/gu, '_')
 }
 
 function sanitizeJusticeTelemetryStringOnly(value: string): string {
