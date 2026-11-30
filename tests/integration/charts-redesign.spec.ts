@@ -77,7 +77,7 @@ test.describe('the chart page', () => {
     await page.getByRole('button', { name: /Distribuie|Share/ }).click()
     await expect(page.getByRole('menuitem', { name: /PNG/ })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: /SVG/ })).toBeVisible()
-    await page.getByRole('menuitem', { name: /Copiază linkul|Copy link/ }).click()
+    await page.getByRole('menuitem', { name: /Copiază linkul|Copy the link/ }).click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/charts\/d3s1gn01\?.*\bz=v1\./)
   })
 

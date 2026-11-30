@@ -128,7 +128,7 @@ interface SeriesRowProps {
 function SeriesRow({ chart, series, showFilters, store, isFirst, isLast, isSelected, onSelect, onDeselect, onDuplicate, onCopy }: SeriesRowProps) {
   const { updateSeries, deleteSeries, moveSeriesUp, moveSeriesDown, goToSeriesConfig } = store
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: series.id })
-  const name = series.label || t`Untitled Series`
+  const name = series.label?.trim() || t`Untitled Series`
   const open = () => goToSeriesConfig(series.id)
   const setEnabled = (enabled: boolean) => updateSeries(series.id, (previous) => ({ ...previous, enabled }))
 

@@ -153,7 +153,7 @@ function FavoriteButton({ chart, onToggleFavorite, title }: Pick<ItemProps, 'cha
       aria-label={label}
       title={label}
       onClick={() => {
-        Analytics.capture(Analytics.EVENTS.ChartFavoritedToggled, { chart_id: chart.id, favorite: !chart.favorite })
+        Analytics.capture(Analytics.EVENTS.ChartFavoritedToggled, { chart_id: chart.id, now_favorite: !chart.favorite })
         onToggleFavorite(chart.id)
       }}
       className={cn('size-8 shrink-0', chart.favorite ? 'text-amber-500 hover:text-amber-600' : 'text-muted-foreground hover:text-foreground')}
