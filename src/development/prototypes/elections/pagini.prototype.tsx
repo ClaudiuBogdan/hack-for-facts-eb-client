@@ -1,6 +1,7 @@
 import type { PrototypeDefinition } from '@/development/harness/entry'
 import { AnalyticsBudgetHead, AnalyticsLegalShell } from './pagini/analize'
 import { DetailsHead } from './pagini/detalii'
+import { ElectionsPlacePrototype } from './pagini/localitate'
 import { ElectionsFrontDoor } from './pagini/principal'
 
 /**
@@ -22,6 +23,11 @@ export const prototype = {
       title: 'Prima pagină, lista pe decenii',
       component: () => <ElectionsFrontDoor layout="decade" />,
       note: 'The same front door; „Toate alegerile" as four decade columns, each listing its elections by kind, instead of one row per kind.',
+    },
+    localitate: {
+      title: 'Pagina localității, /alegeri/loc/<SIRUTA>',
+      component: ElectionsPlacePrototype,
+      note: 'One locality’s elections, local first (owner, 30 November 2026): the head (whole name, county, kind, registered voters), the icon bar, three figures, Primăria 2012–2024, Consiliile 2024, Parlament, Președinte, Europarlamentare, Prezența; candidates as on the ballot; one live request per place. Switch between Cluj-Napoca, Sânger and Sector 3 at the top.',
     },
     'analize-buget': {
       title: 'Analize, capul bugetului național',

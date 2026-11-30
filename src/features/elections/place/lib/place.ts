@@ -1,0 +1,212 @@
+import type { PlaceJurisdiction, PlaceTalliesResponse, PlaceTurnoutsResponse } from '@/schemas/elections-results'
+import { lineLabel, lineOfCompetitor, type Line } from '../../analytics/lib/lines'
+import { LOCAL_2024 } from '../../analytics/lib/mandates'
+import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024 } from '../../analytics/lib/parties'
+import { PRESIDENT_2025_ROUNDS } from '../../analytics/lib/president'
+import { countsNotesOf, type CountsNote } from '../../analytics/lib/turnout'
+
+export { isSiruta } from './cui-map'
+
+/**
+ * `/alegeri/loc/<SIRUTA>`, one locality's elections (owner, 30 November 2026: local first; candidates as on a
+ * contest page, read in the browser only). Each election is the locality's own scope inside the contest that holds
+ * it: its mayor and council contests, the county's Chamber and Senate contests, the national contest of the
+ * president and of the European Parliament; and, to compare, the county's and the country's scope of the 2024
+ * Parliament, the 2025 runoff and the 2024 European election. Two reads: the turnout and race of every election
+ * (name-free, the server's), and the vote rows with their labels (the browser's).
+ */
+
+/** The Capital as a whole: its general mayor and General Council are its own races. */
+export const CAPITAL = '179132'
+
+export type PlaceShape = 'locality' | 'sector' | 'capital'
+
+export type PlaceIdentity = {
+  readonly siruta: string
+  readonly name: string
+  readonly countyCode: string
+  readonly countyName: string | null
+  readonly shape: PlaceShape
+}
+
+/** The contest that names the place and proves it exists: its 2024 mayor's (the Capital's general mayor's). */
+export const identityContestKey = (siruta: string) => (siruta === CAPITAL ? `${LOCAL_2024}:general_mayor:uat:${CAPITAL}` : `${LOCAL_2024}:mayor:uat:${siruta}`)
+
+export function identityOf(place: PlaceJurisdiction, siruta: string): PlaceIdentity | null {
+  if (!place.countyCode || !place.name) return null
+  return {
+    siruta,
+    name: place.name,
+    countyCode: place.countyCode,
+    countyName: place.countyName,
+    shape: siruta === CAPITAL ? 'capital' : place.countyCode === 'B' ? 'sector' : 'locality',
+  }
+}
+
+const LOCAL = { 2012: 'ro:local:2012:2012-06-10', 2016: 'ro:local:2016:2016-06-05', 2020: 'ro:local:2020:2020-09-27', 2024: LOCAL_2024 } as const
+const [P2025A, P2025B] = PRESIDENT_2025_ROUNDS
+const P2024 = 'ro:presidential:2024:2024-11-24'
+const P2019B = 'ro:presidential:2019:2019-11-24'
+const EU2019 = 'ro:european:2019:2019-05-26'
+
+export type PlaceElection = {
+  /** The alias: the read's key for the election. */
+  readonly key: string
+  readonly occurrence: string
+  readonly office: string
+  /** The scope read: the place, its county, or the country (for the comparisons). */
+  readonly scope: 'place' | 'county' | 'nation'
+  /** The contest that holds the scope; none for the country's aggregate of an office (the Chamber). */
+  readonly contest: string | null
+}
+
+/** The comparisons an election has: its county's and its country's scope, by alias. */
+export const COMPARISONS: Readonly<Record<string, { readonly county?: string; readonly nation: string }>> = {
+  chamber2024: { county: 'chamber2024County', nation: 'chamber2024Nation' },
+  p2025b: { county: 'p2025bCounty', nation: 'p2025bNation' },
+  eu2024: { county: 'eu2024County', nation: 'eu2024Nation' },
+}
+
+/** Every election the page reads for a place (at most 24 aliases; the API takes 50). */
+export function placeElections(place: PlaceIdentity): readonly PlaceElection[] {
+  const uat = `uat:${place.siruta}`
+  const isCapital = place.shape === 'capital'
+  // The Capital as a whole is served as its county's scope (`county:B`) outside its own local races; its county is itself.
+  const wide: PlaceElection['scope'] = isCapital ? 'county' : 'place'
+  const own = (key: string, occurrence: string, office: string): PlaceElection => ({ key, occurrence, office, scope: 'place', contest: `${occurrence}:${office}:${uat}` })
+  const capital = (key: string, office: string): PlaceElection => ({ key, occurrence: LOCAL_2024, office, scope: 'place', contest: `${LOCAL_2024}:${office}:uat:${CAPITAL}` })
+  const county = (key: string, occurrence: string, office: string, scope: PlaceElection['scope'] = wide): PlaceElection => ({ key, occurrence, office, scope, contest: `${occurrence}:${office}:county:${place.countyCode}` })
+  const nation = (key: string, occurrence: string, office: string, scope: PlaceElection['scope'] = wide): PlaceElection => ({ key, occurrence, office, scope, contest: `${occurrence}:${office}:national` })
+  const inCounty = (election: PlaceElection) => (isCapital ? [] : [election])
+  const local: PlaceElection[] = isCapital
+    ? [capital('generalMayor2024', 'general_mayor'), capital('generalCouncil2024', 'general_council')]
+    : [
+        ...([2024, 2020, 2016, 2012] as const).map((year) => own(`mayor${year}`, LOCAL[year], 'mayor')),
+        own('council2024', LOCAL_2024, 'local_council'),
+        ...(place.shape === 'sector' ? [capital('generalMayor2024', 'general_mayor'), capital('generalCouncil2024', 'general_council')] : [county('countyCouncil2024', LOCAL_2024, 'county_council')]),
+      ]
+  return [
+    ...local,
+    county('chamber2024', PARLIAMENT_2024, 'chamber'),
+    county('senate2024', PARLIAMENT_2024, 'senate'),
+    county('chamber2020', PARLIAMENT_2020, 'chamber'),
+    county('senate2020', PARLIAMENT_2020, 'senate'),
+    ...inCounty(county('chamber2024County', PARLIAMENT_2024, 'chamber', 'county')),
+    { key: 'chamber2024Nation', occurrence: PARLIAMENT_2024, office: 'chamber', scope: 'nation', contest: null },
+    nation('p2025b', P2025B ?? '', 'president'),
+    nation('p2025a', P2025A ?? '', 'president'),
+    nation('p2024', P2024, 'president'),
+    nation('p2019b', P2019B, 'president'),
+    ...inCounty(nation('p2025bCounty', P2025B ?? '', 'president', 'county')),
+    nation('p2025bNation', P2025B ?? '', 'president', 'nation'),
+    nation('eu2024', EUROPEAN_2024, 'european_parliament'),
+    nation('eu2019', EU2019, 'european_parliament'),
+    ...inCounty(nation('eu2024County', EUROPEAN_2024, 'european_parliament', 'county')),
+    nation('eu2024Nation', EUROPEAN_2024, 'european_parliament', 'nation'),
+  ]
+}
+
+const SCOPE_VARIABLE: Readonly<Record<PlaceElection['scope'], string>> = { place: '$place', county: '$county', nation: '"national"' }
+
+/** One request for the place's elections; the place and its county are the request's variables. */
+export function placeQuery(name: string, elections: readonly PlaceElection[], fields: string): string {
+  return `query ${name}($place: ID!, $county: ID!) {\n${elections
+    .map((election) => `  ${election.key}: electionResult(occurrenceKey: "${election.occurrence}", office: "${election.office}", scopeKey: ${SCOPE_VARIABLE[election.scope]}${election.contest ? `, contestKey: "${election.contest}"` : ''}) { ${fields} }`)
+    .join('\n')}\n}`
+}
+
+export const placeVariables = (place: PlaceIdentity) => ({ place: `uat:${place.siruta}`, county: `county:${place.countyCode}` })
+
+// ───────────────────────────────────────────────────── the folds ──
+
+export type PlaceTurnout = {
+  readonly registered: number | null
+  readonly voted: number | null
+  /** The served rate (0–1); `null` where the API serves none, never computed here. */
+  readonly rate: number | null
+  readonly notes: readonly CountsNote[]
+  /** Whether the race between the first two is computed: `null` where it is not (votes that do not count the same voters, a known defect). */
+  readonly race: { readonly tied: boolean } | null
+}
+
+/** Each election's turnout, by its key; an election the API serves nothing for is `null`, never zero. */
+export function placeTurnoutsOf(raw: PlaceTurnoutsResponse): Readonly<Record<string, PlaceTurnout | null>> {
+  return Object.fromEntries(
+    Object.entries(raw).map(([key, result]) => {
+      if (!result) return [key, null]
+      const count = (measure: string) => {
+        const value = result.turnout.find((row) => row.measure === measure)?.value
+        return value === undefined ? null : Number(value)
+      }
+      const percent = result.participation?.percent
+      return [key, { registered: count('registered'), voted: count('voted'), rate: percent == null ? null : Number(percent) / 100, notes: countsNotesOf(result.turnout), race: result.race }]
+    }),
+  )
+}
+
+export type Contender = {
+  /** An independent as on the ballot; a party's candidate, served as the party, by its short name; a list by its ballot name. */
+  readonly name: string
+  readonly line: Line
+  readonly votes: number
+  /** Of the place's valid votes (0–1), as the API serves it; `null` where it serves none (votes that count other voters). */
+  readonly share: number | null
+  /** Whether the row is an alliance's or a list's, not the party's own: its earlier or wider share is not the party's. */
+  readonly list: boolean
+  readonly suspect: boolean
+}
+
+export type PlaceBallot = {
+  readonly contenders: readonly Contender[]
+  /** The source cannot establish the full list of contestants: the votes are as reported, with no ranking. */
+  readonly incomplete: boolean
+}
+
+type Tally = PlaceTalliesResponse[string] extends infer R ? (R extends { readonly tallies: readonly (infer T)[] } ? T : never) : never
+
+const nameOf = (competitor: Tally['competitor'], line: Line) => (competitor.kind === 'party' && line !== 'other' && line !== 'ind' ? lineLabel(line) : competitor.label)
+
+/** A ballot's vote rows, largest first; `byLine` joins a party's own rows on its line (the party elections). */
+function ballotOf(tallies: readonly Tally[], byLine: boolean): PlaceBallot | null {
+  const rows = tallies.filter((tally) => tally.measure === 'votes')
+  if (rows.length === 0) return null
+  const groups = new Map<string, Contender>()
+  rows.forEach((tally, index) => {
+    const line = lineOfCompetitor(tally.competitor)
+    const list = tally.competitor.kind !== 'party'
+    const key = byLine && !list && line !== 'other' && line !== 'ind' ? line : `${index}`
+    const percent = tally.share?.percent
+    const share = percent == null ? null : Number(percent) / 100
+    const was = groups.get(key)
+    groups.set(key, {
+      name: nameOf(tally.competitor, line),
+      line,
+      list,
+      votes: (was?.votes ?? 0) + Number(tally.value),
+      share: was ? (was.share === null || share === null ? null : was.share + share) : share,
+      suspect: (was?.suspect ?? false) || tally.status === 'SUSPECT',
+    })
+  })
+  const contenders = [...groups.values()].sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'ro'))
+  return { contenders, incomplete: rows.some((tally) => tally.issues.includes('INCOMPLETE_BALLOT_ROSTER')) }
+}
+
+/** The single-seat races (a person on the ballot), each row its own; the rest by line. */
+const PERSON_RACES = /^(mayor|generalMayor|p)\d/u
+
+export function placeBallotsOf(raw: PlaceTalliesResponse): Readonly<Record<string, PlaceBallot | null>> {
+  return Object.fromEntries(Object.entries(raw).map(([key, result]) => [key, result ? ballotOf(result.tallies, !PERSON_RACES.test(key)) : null]))
+}
+
+/**
+ * A contender's share in another ballot (the county's, the country's, an earlier election's): the same party's own
+ * row, or the same independent; never an alliance's or a list's row standing in for a party, either way.
+ */
+export function shareIn(ballot: PlaceBallot | null | undefined, contender: Contender): number | undefined {
+  if (!ballot) return undefined
+  const same =
+    contender.line === 'other' || contender.line === 'ind' || contender.list
+      ? ballot.contenders.find((row) => row.name === contender.name && row.list === contender.list)
+      : ballot.contenders.find((row) => row.line === contender.line && !row.list)
+  return same?.share ?? undefined
+}

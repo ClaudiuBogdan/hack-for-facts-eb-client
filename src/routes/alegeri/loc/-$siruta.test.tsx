@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { readPlaceForSsr, identityOptions, notFoundError } = vi.hoisted(() => ({
+  readPlaceForSsr: vi.fn(),
+  identityOptions: vi.fn((siruta: string) => ({ queryKey: ['elections-place', 'identity', siruta] })),
+  notFoundError: new Error('not found'),
+}))
+
+vi.mock('@tanstack/react-router', () => ({
+  createFileRoute: () => (options: Record<string, unknown>) => options,
+  notFound: () => notFoundError,
+}))
+vi.mock('@/features/elections/place/api/place-api', () => ({ readPlaceForSsr }))
+vi.mock('@/features/elections/place/hooks/use-place', () => ({ placeIdentityQueryOptions: identityOptions }))
+vi.mock('@/features/entities/page-core/bootstrap/entity-page-bootstrap', () => ({ readEntityPageRequestOrigin: async () => 'https://request.example' }))
+vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
+vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: { readonly message?: string; readonly values?: Record<string, unknown> }) => JSON.stringify(descriptor.values ?? descriptor) }) }))
+
+const { Route } = await import('./$siruta')
+
+type LoaderInput = {
+  readonly context: { readonly queryClient: { readonly ensureQueryData: ReturnType<typeof vi.fn> } }
+  readonly params: { readonly siruta: string }
+  readonly abortController: AbortController
+}
+const route = Route as unknown as {
+  readonly loader: (input: LoaderInput) => Promise<Record<string, unknown>>
+  readonly head: (input: { readonly params: { readonly siruta: string }; readonly loaderData?: Record<string, unknown>; readonly match: { readonly context: { readonly locale: string } } }) => {
+    readonly meta: readonly Record<string, string>[]
+    readonly links: readonly Record<string, string>[]
+  }
+}
+
+const input = (siruta: string, identity: unknown = IDENTITY): LoaderInput => ({
+  context: { queryClient: { ensureQueryData: vi.fn(async () => identity) } },
+  params: { siruta },
+  abortController: new AbortController(),
+})
+
+async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
+  const realWindow = globalThis.window
+  Reflect.deleteProperty(globalThis, 'window')
+  try {
+    return await body()
+  } finally {
+    Object.defineProperty(globalThis, 'window', { value: realWindow, configurable: true, writable: true })
+  }
+}
+
+const IDENTITY = { siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', countyCode: 'CJ', countyName: 'CLUJ', shape: 'locality' }
+
+beforeEach(() => {
+  readPlaceForSsr.mockReset()
+  identityOptions.mockClear()
+})
+
+describe('/alegeri/loc/$siruta', () => {
+  it('is no page for an address that is not a SIRUTA, and asks nothing', async () => {
+    await expect(route.loader(input('abc'))).rejects.toBe(notFoundError)
+    await expect(asServerRender(() => route.loader(input('12345678')))).rejects.toBe(notFoundError)
+    expect(readPlaceForSsr).not.toHaveBeenCalled()
+  })
+
+  it('answers 404 for a place the API does not have', async () => {
+    readPlaceForSsr.mockResolvedValue({ identity: null })
+    await expect(asServerRender(() => route.loader(input('9999999')))).rejects.toBe(notFoundError)
+  })
+
+  it('renders the place and its turnout on the server with the request’s origin, and leaves a failed read to the page', async () => {
+    readPlaceForSsr.mockResolvedValue({ identity: IDENTITY, turnouts: { p2025b: null } })
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', identity: IDENTITY, turnouts: { p2025b: null } })
+    readPlaceForSsr.mockResolvedValue({})
+    await expect(asServerRender(() => route.loader(input('54975')))).resolves.toEqual({ siruta: '54975', origin: 'https://request.example' })
+  })
+
+  it('waits for the place’s small identity read in the browser, so the head names it and an unknown place is a 404', async () => {
+    const loaderInput = input('54975')
+    await expect(route.loader(loaderInput)).resolves.toEqual({ siruta: '54975', origin: 'https://request.example', identity: IDENTITY })
+    expect(loaderInput.context.queryClient.ensureQueryData).toHaveBeenCalledWith({ queryKey: ['elections-place', 'identity', '54975'] })
+    expect(readPlaceForSsr).not.toHaveBeenCalled()
+    await expect(route.loader(input('9999999', null))).rejects.toBe(notFoundError)
+    // A failed read leaves the page its own retry.
+    const failing = input('54975')
+    failing.context.queryClient.ensureQueryData.mockRejectedValueOnce(new Error('offline'))
+    await expect(route.loader(failing)).resolves.toEqual({ siruta: '54975', origin: 'https://request.example' })
+  })
+
+  it('names the place with its county in the head, indexed, canonical on its own address at the request’s origin', () => {
+    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', origin: 'https://request.example', identity: IDENTITY }, match: { context: { locale: 'ro' } } })
+    // The county is said unless the name already carries it (the entity head's rule).
+    expect(head.meta[0]?.['title']).toMatch(/^Municipiul Cluj-Napoca — .* — Transparenta\.eu$/u)
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'index,follow' })
+    expect(head.links).toContainEqual({ rel: 'canonical', href: 'https://request.example/alegeri/loc/54975' })
+    const commune = route.head({ params: { siruta: '119386' }, loaderData: { siruta: '119386', identity: { siruta: '119386', name: 'SÂNGER', countyCode: 'MS', countyName: 'MUREȘ', shape: 'locality' } }, match: { context: { locale: 'ro' } } })
+    expect(commune.meta[0]?.['title']).toMatch(/^Sânger \(Mureș\) — /u)
+  })
+
+  it('keeps a place the server could not read out of the index, naming no SIRUTA; a 404 has no head', () => {
+    const head = route.head({ params: { siruta: '54975' }, loaderData: { siruta: '54975', origin: 'https://request.example' }, match: { context: { locale: 'ro' } } })
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(head.links.filter((link) => link['rel'] === 'canonical')).toEqual([])
+    expect(JSON.stringify(head)).not.toContain('54975"}')
+    expect(head.meta[0]?.['title']).not.toContain('SIRUTA')
+    expect(route.head({ params: { siruta: '9999999' }, match: { context: { locale: 'ro' } } })).toEqual({})
+  })
+})

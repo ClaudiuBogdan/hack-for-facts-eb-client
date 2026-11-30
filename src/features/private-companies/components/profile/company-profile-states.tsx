@@ -91,7 +91,7 @@ export function CompanyProfileSkeleton() {
                 <div className="mt-2.5">
                   <TextLine box={FIGURE_LABEL_LINE} className="h-3 w-28" />
                   <TextLine box={FIGURE_LABEL_LINE} className="h-3 w-16" />
-                  {/* On a phone the public money's label („Valori din contracte, achiziții și PNRR") takes a third line in the second row. */}
+                  {/* On a phone the public money's label (typically „Valori din contracte și achiziții directe") takes a third line in the second row. */}
                   {index >= 2 ? <TextLine box={cn(FIGURE_LABEL_LINE, 'sm:hidden')} className="h-3 w-20" /> : null}
                 </div>
                 <div className="mt-auto pt-3">

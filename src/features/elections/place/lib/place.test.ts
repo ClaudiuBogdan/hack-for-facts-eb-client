@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest'
+import type { PlaceTalliesResponse } from '@/schemas/elections-results'
+import { sirutaOfCui } from './cui-map'
+import { COMPARISONS, identityContestKey, identityOf, isSiruta, placeBallotsOf, placeElections, placeQuery, placeTurnoutsOf, placeVariables, shareIn, type PlaceIdentity } from './place'
+
+const place = (siruta: string, countyCode: string, name: string) =>
+  identityOf({ placeKey: `uat:${siruta}`, placeType: 'uat', name, countyCode, countyName: null, sirutaCode: siruta }, siruta) as PlaceIdentity
+
+type Tally = NonNullable<PlaceTalliesResponse[string]>['tallies'][number]
+const vote = (label: string, value: number, percent: string | null, kind: Tally['competitor']['kind'] = 'party', actorKey: string | null = null, extra: Partial<Tally> = {}): Tally => ({
+  measure: 'votes',
+  allocationPhase: 'none',
+  value: String(value),
+  status: 'VERIFIED',
+  issues: [],
+  competitor: { kind, actorKey, label },
+  share: { percent },
+  ...extra,
+})
+
+describe('the place’s identity', () => {
+  it('reads three shapes from the place’s own 2024 mayor contest; the Capital’s is its general mayor’s', () => {
+    expect(place('54975', 'CJ', 'MUNICIPIUL CLUJ-NAPOCA').shape).toBe('locality')
+    expect(place('179169', 'B', 'SECTORUL 3').shape).toBe('sector')
+    expect(place('179132', 'B', 'MUNICIPIUL BUCUREȘTI').shape).toBe('capital')
+    expect(identityContestKey('54975')).toBe('ro:local:2024:2024-06-09:mayor:uat:54975')
+    expect(identityContestKey('179132')).toBe('ro:local:2024:2024-06-09:general_mayor:uat:179132')
+  })
+
+  it('takes only digits as a SIRUTA, and no place without a county or a name', () => {
+    expect([isSiruta('54975'), isSiruta('abc'), isSiruta(''), isSiruta('12345678')]).toEqual([true, false, false, false])
+    expect(identityOf({ placeKey: 'uat:1', placeType: 'uat', name: 'X', countyCode: null, countyName: null, sirutaCode: '1' }, '1')).toBeNull()
+  })
+})
+
+describe('the place’s elections', () => {
+  it('reads a locality’s own races, its county’s Parliament contests and the national ones, with the county and the country to compare', () => {
+    const keys = placeElections(place('54975', 'CJ', 'CLUJ-NAPOCA')).map((election) => election.key)
+    expect(keys).toEqual(expect.arrayContaining(['mayor2024', 'mayor2012', 'council2024', 'countyCouncil2024', 'chamber2024', 'chamber2024County', 'chamber2024Nation', 'p2025b', 'p2025bCounty', 'p2025bNation', 'eu2024County', 'eu2024Nation']))
+    expect(keys).not.toContain('generalMayor2024')
+    expect(keys.length).toBeLessThanOrEqual(50)
+    for (const comparison of Object.values(COMPARISONS)) expect(keys).toEqual(expect.arrayContaining([...(comparison.county ? [comparison.county] : []), comparison.nation]))
+  })
+
+  it('reads a sector’s own races and the Capital’s races voted there', () => {
+    const elections = placeElections(place('179169', 'B', 'SECTORUL 3'))
+    expect(elections.find((election) => election.key === 'generalMayor2024')).toMatchObject({ scope: 'place', contest: 'ro:local:2024:2024-06-09:general_mayor:uat:179132' })
+    expect(elections.map((election) => election.key)).not.toContain('countyCouncil2024')
+  })
+
+  it('reads the Capital at its county scope outside its own races, with only the country to compare', () => {
+    const elections = placeElections(place('179132', 'B', 'MUNICIPIUL BUCUREȘTI'))
+    expect(elections.find((election) => election.key === 'chamber2024')?.scope).toBe('county')
+    expect(elections.find((election) => election.key === 'generalMayor2024')?.scope).toBe('place')
+    expect(elections.map((election) => election.key).filter((key) => key.endsWith('County'))).toEqual([])
+    expect(elections.map((election) => election.key)).toContain('p2025bNation')
+  })
+
+  it('puts the place and its county in the request’s variables, and reads the country’s Chamber as its aggregate', () => {
+    const cluj = place('54975', 'CJ', 'CLUJ-NAPOCA')
+    expect(placeVariables(cluj)).toEqual({ place: 'uat:54975', county: 'county:CJ' })
+    const query = placeQuery('Q', placeElections(cluj), 'race { tied }')
+    expect(query).toContain('scopeKey: $place')
+    expect(query).toMatch(/chamber2024Nation: electionResult\(occurrenceKey: "ro:parliamentary:2024:2024-12-01", office: "chamber", scopeKey: "national"\) /u)
+  })
+})
+
+describe('the folds', () => {
+  it('keeps the counts as served, the rate only where served, the race null where it is not computed', () => {
+    const turnouts = placeTurnoutsOf({
+      mayor2020: { turnout: [{ measure: 'registered', value: '1861', status: 'VERIFIED', issues: [], includesDiaspora: null }], participation: null, race: null },
+      p2025b: { turnout: [{ measure: 'voted', value: '750', status: 'VERIFIED', issues: [], includesDiaspora: null }], participation: { percent: '42.54' }, race: { tied: false } },
+      eu2019: null,
+    })
+    expect(turnouts['mayor2020']).toMatchObject({ registered: 1861, voted: null, rate: null, race: null })
+    expect(turnouts['p2025b']?.rate).toBeCloseTo(0.4254)
+    expect(turnouts['eu2019']).toBeNull()
+  })
+
+  it('takes each share as the API serves it, never from the rows returned, and keeps one it leaves out as missing', () => {
+    const ballots = placeBallotsOf({
+      // The rows cover 900 of 1,000 valid votes: the API's 45% stands, not 450 / 900.
+      mayor2024: { tallies: [vote('NUME DE PE BULETIN', 450, '45.00', 'independent'), vote('PARTIDUL SOCIAL DEMOCRAT', 450, '45.00', 'party', 'partidul-social-democrat')] },
+      mayor2020: { tallies: [vote('LISTA', 10, null, 'list', null, { issues: ['INCOMPLETE_BALLOT_ROSTER'] })] },
+    })
+    expect(ballots['mayor2024']?.contenders.map((row) => row.share)).toEqual([0.45, 0.45])
+    expect(ballots['mayor2020']).toMatchObject({ incomplete: true, contenders: [{ share: null }] })
+  })
+
+  it('names an independent as on the ballot and a party’s candidate by the party; joins only a party’s own rows', () => {
+    const ballots = placeBallotsOf({
+      council2024: {
+        tallies: [
+          vote('PARTIDUL SOCIAL DEMOCRAT', 300, '30.00', 'party', 'partidul-social-democrat'),
+          vote('PSD', 100, '10.00', 'party', 'partidul-social-democrat', { status: 'SUSPECT' }),
+          vote('ALIANȚA X', 50, '5.00', 'list'),
+        ],
+      },
+      chamber2016: null,
+    })
+    expect(ballots['council2024']?.contenders.map((row) => [row.name, row.votes, row.share, row.suspect, row.list])).toEqual([
+      ['PSD', 400, 0.4, true, false],
+      ['ALIANȚA X', 50, 0.05, false, true],
+    ])
+    expect(ballots['chamber2016']).toBeNull()
+  })
+
+  it('compares a party only with its own row, never with an alliance standing in for it', () => {
+    const ballots = placeBallotsOf({
+      now: { tallies: [vote('UNIUNEA SALVAȚI ROMÂNIA', 30, '30.00', 'party', 'uniunea-salvati-romania')] },
+      alliance: { tallies: [vote('ALIANȚA USR PLUS', 31, '31.00', 'list')] },
+      own: { tallies: [vote('USR', 20, '20.00', 'party', 'uniunea-salvati-romania')] },
+    })
+    const usr = ballots['now']?.contenders[0]
+    expect(usr && shareIn(ballots['alliance'], usr)).toBeUndefined()
+    expect(usr && shareIn(ballots['own'], usr)).toBeCloseTo(0.2)
+  })
+})
+
+describe('the CUI table', () => {
+  const csv = 'cui,natcode\n4305857,54975\n4420465,179169\n4288110,CJ\n'
+  it('joins a city hall’s CUI to its SIRUTA, and finds no place for a county’s row or an unknown CUI', () => {
+    expect(sirutaOfCui(csv, '4305857')).toBe('54975')
+    expect(sirutaOfCui(csv, '4420465')).toBe('179169')
+    expect(sirutaOfCui(csv, '4288110')).toBeNull()
+    expect(sirutaOfCui(csv, '1')).toBeNull()
+  })
+})

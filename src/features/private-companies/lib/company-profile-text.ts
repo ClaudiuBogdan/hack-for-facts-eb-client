@@ -12,7 +12,7 @@ import type { ActivitySelector } from './company-analytics-url'
 import { legalFormIsFeminine } from './company-legal-forms'
 import { count, moneyText, percent, yearRanges } from './company-profile-format'
 import { caenEdition, type CompanyProfileModel, type NetPoint, type SizeClass, type StatementValues } from './company-profile-model'
-import { cuiStateText } from './company-registry-text'
+import { cuiStateText, statusLabelText } from './company-registry-text'
 import { admittedNet, comparable, reportedNumber, reportedSummary, sameReportingForm } from './financial-qualification'
 import { formatHubNumber } from './hub-format'
 
@@ -144,8 +144,10 @@ export function statusText(model: CompanyProfileModel): string {
       if (state !== 'in_edition') return t`Registru indisponibil`
       return t`Stare neconfirmată în registru`
     }
-    default:
-      return model.status.label ? capitalised(model.status.label) : t`Stare necunoscută`
+    default: {
+      const name = statusLabelText(model.status.code, model.status.label)
+      return name ? capitalised(name) : t`Stare necunoscută`
+    }
   }
 }
 
@@ -155,7 +157,7 @@ export function statusText(model: CompanyProfileModel): string {
  * profile for, that this is not a legal fact; null otherwise.
  */
 export function statusNotice(model: CompanyProfileModel): string | null {
-  const { kind, label } = model.status
+  const { kind, code, label } = model.status
   if (kind === 'conflict') {
     return model.activeObservation
       ? t`Registrul are mai multe coduri de stare pentru firmă, între care „în funcțiune”; unele pot fi mențiuni, nu stări. Toate sunt listate în secțiunea Registru, niciunul nu e ales.`
@@ -163,8 +165,8 @@ export function statusNotice(model: CompanyProfileModel): string | null {
   }
   if (kind === 'unqualified') return cuiStateText(model.registry.cuiState)
   if (kind === 'active' || kind === 'other') return null
-  // The registry's own word only when it says more than the notice („faliment", „reorganizare judiciară").
-  const detail = label && !/^insolven|^dizolv/iu.test(label) ? label : null
+  // The status's name only when it says more than the notice („faliment", „reorganizare judiciară").
+  const detail = label && !/^insolven|^dizolv/iu.test(label) ? statusLabelText(code, label) : null
   if (kind === 'struck-off') return t`Radiată din registrul comerțului: cifrele de mai jos sunt istoria ei.`
   if (kind === 'insolvency') return detail ? t`În procedura insolvenței: ${detail}.` : t`În procedura insolvenței.`
   return detail ? t`În dizolvare sau lichidare: ${detail}.` : t`În dizolvare sau lichidare.`
@@ -485,6 +487,35 @@ export function moneyPeriod(model: CompanyProfileModel): string | null {
   if (firstYear === null || lastYear === null) return undated.count > 0 ? t`fără an în sursă` : null
   const range = firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`
   return undated.count > 0 ? t`${range} și fără an` : range
+}
+
+/** The receipt instruments, in the order the public-money figure names them. */
+const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'pnrr_subcontract', 'budget_execution'] as const
+
+function summedFlowName(flowType: (typeof SUMMED_FLOWS)[number]): string {
+  switch (flowType) {
+    case 'procurement_contract':
+      return t`contracte`
+    case 'direct_acquisition':
+      return t`achiziții directe`
+    case 'pnrr_payment':
+      return t`plăți PNRR`
+    case 'pnrr_subcontract':
+      return t`subcontracte PNRR`
+    case 'budget_execution':
+      return t`plăți din buget`
+  }
+}
+
+/**
+ * The public-money figure's label: the instruments whose published values the figure adds up, and only those. A
+ * receipt with no published amount adds nothing and is not named; PNRR commitments, obligations rather than money,
+ * are outside the sum and so outside its name, though the money band lists them.
+ */
+export function moneyFigureLabel(model: CompanyProfileModel): string {
+  const summed = new Set(model.money.flows.filter((flow) => flow.receipt && flow.total !== null).map((flow) => flow.flowType))
+  const list = listing(SUMMED_FLOWS.filter((flowType) => summed.has(flowType)).map(summedFlowName))
+  return t`Valori din ${list}`
 }
 
 /** The SEAP flows, whose amounts are what a contract or a purchase was awarded for, not what was paid. */

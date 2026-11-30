@@ -32,15 +32,21 @@ describe('analyticsSearch', () => {
 })
 
 describe('electionsHrefOf', () => {
-  it('opens a place on its county’s Hartă, whatever the index’s spelling of the county', () => {
-    expect(electionsHrefOf({ isUat: true, countyName: 'Cluj' })).toBe('/alegeri/analize?tip=harta&judet=CJ')
-    expect(electionsHrefOf({ isUat: true, countyName: 'JUDETUL BISTRITA-NASAUD' })).toBe('/alegeri/analize?tip=harta&judet=BN')
-    expect(electionsHrefOf({ isUat: true, countyName: 'Municipiul București' })).toBe('/alegeri/analize?tip=harta&judet=B')
+  const hit = (countyName: string | null, href = '', isUat = true) => ({ isUat, countyName, href, isExternal: false })
+
+  it('opens a place’s own page through its city hall’s CUI', () => {
+    expect(electionsHrefOf(hit('Cluj', '/entities/4305857'))).toBe('/alegeri/loc?cui=4305857')
+  })
+
+  it('without a readable CUI, opens the place’s county on Hartă, whatever the index’s spelling of the county', () => {
+    expect(electionsHrefOf(hit('Cluj'))).toBe('/alegeri/analize?tip=harta&judet=CJ')
+    expect(electionsHrefOf(hit('JUDETUL BISTRITA-NASAUD'))).toBe('/alegeri/analize?tip=harta&judet=BN')
+    expect(electionsHrefOf(hit('Municipiul București', 'https://elsewhere.example/1'))).toBe('/alegeri/analize?tip=harta&judet=B')
   })
 
   it('opens a place whose county is left out or unreadable on the country’s Hartă, never a profile', () => {
-    expect(electionsHrefOf({ isUat: true, countyName: null })).toBe('/alegeri/analize?tip=harta')
-    expect(electionsHrefOf({ isUat: true, countyName: 'Necunoscut' })).toBe('/alegeri/analize?tip=harta')
-    expect(electionsHrefOf({ isUat: false, countyName: 'Cluj' })).toBeNull()
+    expect(electionsHrefOf(hit(null))).toBe('/alegeri/analize?tip=harta')
+    expect(electionsHrefOf(hit('Necunoscut'))).toBe('/alegeri/analize?tip=harta')
+    expect(electionsHrefOf(hit('Cluj', '/entities/4305857', false))).toBeNull()
   })
 })

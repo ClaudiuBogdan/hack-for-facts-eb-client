@@ -163,6 +163,36 @@ export const scopeCountiesResponseSchema = z.object({
 })
 export type ScopeCountiesResponse = z.infer<typeof scopeCountiesResponseSchema>
 
+/** The place page's identity: its own contest's jurisdiction, and nothing of the contest that could name a person. */
+export const placeIdentityResponseSchema = z.object({
+  electionContest: z
+    .object({
+      jurisdiction: z.object({
+        placeKey: z.string(),
+        placeType: z.string(),
+        sirutaCode: z.string().nullable(),
+        countyCode: z.string().nullable(),
+        name: z.string().nullable(),
+        countyName: z.string().nullable(),
+      }),
+    })
+    .nullable(),
+})
+export type PlaceJurisdiction = NonNullable<z.infer<typeof placeIdentityResponseSchema>['electionContest']>['jurisdiction']
+
+/** A place's elections, one alias each: its turnout and race (name-free), the server's read. */
+const placeElectionTurnoutSchema = turnoutSchema.extend({ race: z.object({ tied: z.boolean() }).nullable() })
+export const placeTurnoutsResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), placeElectionTurnoutSchema.nullable())
+export type PlaceTurnoutsResponse = z.infer<typeof placeTurnoutsResponseSchema>
+
+/**
+ * A place's elections, one alias each: the vote rows, with the candidates' and lists' labels (names: the browser's
+ * read only) and each row's share of the place's valid votes as the API computes it (`null` where it does not).
+ */
+const placeTallySchema = electionResultTallySchema.extend({ share: z.object({ percent: z.string().nullable() }).nullable() })
+export const placeTalliesResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), z.object({ tallies: z.array(placeTallySchema) }).nullable())
+export type PlaceTalliesResponse = z.infer<typeof placeTalliesResponseSchema>
+
 /** The president's 2025 election: each round's national result, and the second round by county. */
 export const presidentResponseSchema = scopeCountiesResponseSchema.extend({ r1: talliesSchema.nullable(), r2: talliesSchema.nullable() })
 export type PresidentResponse = z.infer<typeof presidentResponseSchema>

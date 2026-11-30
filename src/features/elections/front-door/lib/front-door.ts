@@ -90,12 +90,15 @@ const fold = (name: string) =>
 const COUNTY_BY_NAME = new Map(ROMANIA_COUNTIES.map((county) => [fold(county.nameRo), county.code]))
 
 /**
- * Where a place found by the head's search opens: until the place page lands (`/alegeri/loc/<SIRUTA>`), its
- * county on the Hartă view, which draws the county's localities; a place whose county the index leaves out or
- * spells past reading, the country's Hartă. The field asks for places only, so no row keeps a profile's page.
+ * Where a place found by the head's search opens: its place page, through `/alegeri/loc?cui=` (the city hall's CUI
+ * joined there to its SIRUTA, so the page carries no table). A place row whose CUI cannot be read opens its county
+ * on the Hartă view, or the country's when the county cannot be read either. The field asks for places only, so no
+ * row keeps a profile's page.
  */
-export function electionsHrefOf(hit: Pick<EntitySearchHit, 'isUat' | 'countyName'>): string | null {
+export function electionsHrefOf(hit: Pick<EntitySearchHit, 'isUat' | 'countyName' | 'href' | 'isExternal'>): string | null {
   if (!hit.isUat) return null
+  const cui = hit.isExternal ? undefined : /^\/entities\/(\d{2,10})$/u.exec(hit.href)?.[1]
+  if (cui) return `/alegeri/loc${stringifyAppSearch({ cui: Number(cui) })}`
   const code = hit.countyName ? COUNTY_BY_NAME.get(fold(hit.countyName)) : undefined
   return `/alegeri/analize${stringifyAppSearch(code ? { tip: 'harta', judet: code } : { tip: 'harta' })}`
 }
