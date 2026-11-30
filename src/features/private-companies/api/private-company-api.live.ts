@@ -12,11 +12,8 @@ import type { CompanyResolveRequest, CompanyResolveResult } from '@/schemas/priv
 import type { CompanyMainActivityHistoryKind, CompanyMainActivityHistoryResult } from '@/schemas/private-company-main-activity'
 import {
   COMPANY_MAIN_ACTIVITY_HISTORY_QUERY,
-  COMPANY_PROFILE_QUERY,
-  COMPANY_PROFILE_QUERY_LEGACY,
-  COMPANY_PROFILE_QUERY_WITHOUT_MAIN,
-  COMPANY_PROFILE_QUERY_WITHOUT_SELECTION,
-  COMPANY_PROFILE_QUERY_WITHOUT_SELECTION_OR_MAIN,
+  companyProfileDocuments,
+  type CompanyProfileDocuments,
   COMPANY_RESOLVE_RESULT_QUERY,
   COMPANY_STATEMENT_FILES_QUERY,
   companyMainActivityHistoryResponseSchema,
@@ -98,6 +95,21 @@ function isPreActivityAndMainApiError(error: unknown): boolean {
 
 const ask = (document: string, cui: string, signal?: AbortSignal) => graphqlQuery<unknown>(document, { cui }, { operationName: 'company', signal })
 
+const PROFILE_DOCUMENTS = companyProfileDocuments(true)
+const PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY = companyProfileDocuments(false)
+
+const PRE_ELIGIBILITY_FIELD = /^Cannot query field "legalPersonEligibility" on type "CompanyRegistryCuiProfile"\.(?: Did you mean .+\?)?$/u
+
+/**
+ * An API from before the legal-person eligibility (server c5309c8c, 5 Oct 2026; not on the server's `main`) rejected
+ * that field at validation, alone or together with the older APIs' own refusals. The same chain is then asked
+ * without it, and the profile reads closed (`isCompanyProfileOpen`).
+ */
+export function isPreEligibilityApiError(error: unknown): boolean {
+  if (!onlyRejected(error, [PRE_ELIGIBILITY_FIELD, PRE_ACTIVITY_FIELD, ...PRE_MAIN_PROFILE_MESSAGES])) return false
+  return (error as GraphQLRequestError).graphQLErrors.some((entry) => PRE_ELIGIBILITY_FIELD.test(entry.message))
+}
+
 /**
  * The profile as the API can serve it. Every fallback is an exact, named
  * reason — never a guess from an error:
@@ -111,6 +123,9 @@ const ask = (document: string, cui: string, signal?: AbortSignal) => graphqlQuer
  *   it, the selection said to be unavailable (the main activity, already
  *   validated, still asked).
  *
+ * - an API from before the legal-person eligibility: the same chain without
+ *   it, the profile then closed to indexing and agents.
+ *
  * Any other error fails the read as before: a privacy refusal, a main
  * activity that changed during the request, an unknown value, the network.
  */
@@ -118,19 +133,28 @@ export async function fetchPrivateCompanyProfileLive(
   cui: string,
   signal?: AbortSignal,
 ): Promise<PrivateCompanyProfile | null> {
+  try {
+    return await readProfileChain(cui, signal, PROFILE_DOCUMENTS)
+  } catch (error) {
+    if (!isPreEligibilityApiError(error)) throw error
+    return readProfileChain(cui, signal, PROFILE_DOCUMENTS_WITHOUT_ELIGIBILITY)
+  }
+}
+
+async function readProfileChain(cui: string, signal: AbortSignal | undefined, documents: CompanyProfileDocuments): Promise<PrivateCompanyProfile | null> {
   let data: unknown
   let selectionUnavailable = false
   let main = true
   try {
-    data = await ask(COMPANY_PROFILE_QUERY, cui, signal)
+    data = await ask(documents.current, cui, signal)
   } catch (error) {
     if (isPreActivityApiError(error) || isPreActivityAndMainApiError(error)) {
       // An older API: the profile exactly as it read before (no selection, no class states, no main activity).
-      data = await ask(COMPANY_PROFILE_QUERY_LEGACY, cui, signal)
+      data = await ask(documents.legacy, cui, signal)
     } else if (isActivitySelectionOnlyError(error)) {
       // The selection alone was refused (an edition holding more observation groups than the
       // server bounds): the company again without it, the selection said to be unavailable.
-      data = await ask(COMPANY_PROFILE_QUERY_WITHOUT_SELECTION, cui, signal)
+      data = await ask(documents.withoutSelection, cui, signal)
       selectionUnavailable = true
     } else if (isPreMainActivityApiError(error)) {
       main = false
@@ -141,10 +165,10 @@ export async function fetchPrivateCompanyProfileLive(
   if (!main) {
     // An API without the main activity: the current document without it, its own refusals as before.
     try {
-      data = await ask(COMPANY_PROFILE_QUERY_WITHOUT_MAIN, cui, signal)
+      data = await ask(documents.withoutMain, cui, signal)
     } catch (error) {
       if (!isActivitySelectionOnlyError(error)) throw error
-      data = await ask(COMPANY_PROFILE_QUERY_WITHOUT_SELECTION_OR_MAIN, cui, signal)
+      data = await ask(documents.withoutSelectionOrMain, cui, signal)
       selectionUnavailable = true
     }
   }

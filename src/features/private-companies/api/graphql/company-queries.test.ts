@@ -163,7 +163,7 @@ describe('the CompanyProfile document', () => {
     }
   })
 
-  it('asks the registry profile only for the qualified fields the page shows, each with its basis', () => {
+  it('asks the registry profile only for the qualified fields the page shows, each with its basis, and the eligibility its privacy switch reads', () => {
     const profile = selectionOf(COMPANY_PROFILE_QUERY).company
     const registry = profile === true || profile === undefined ? undefined : profile.registry
     const fields = registry === true || registry === undefined ? undefined : registry.profile
@@ -173,6 +173,7 @@ describe('the CompanyProfile document', () => {
       countyCode: { value: true, basis: true },
       uatSirutaCode: { value: true, basis: true },
       statusCode: { value: true, basis: true },
+      legalPersonEligibility: true,
     })
   })
 })

@@ -15,6 +15,7 @@
 import { z } from 'zod'
 import {
   COMPANY_CAEN_CLASS_STATES,
+  COMPANY_LEGAL_PERSON_ELIGIBILITIES,
   COMPANY_CAEN_REVISIONS,
   COMPANY_REGISTRY_BASES,
   COMPANY_REGISTRY_CUI_STATES,
@@ -22,6 +23,7 @@ import {
   COMPANY_REGISTRY_STATES,
   type CompanyCaenClassState,
   type CompanyCaenRevision,
+  type CompanyLegalPersonEligibility,
   type CompanyRegistrationDiff,
   type CompanyRegistryBasis,
   type CompanyRegistryCapabilities,
@@ -46,16 +48,25 @@ export const REGISTRY_ENVELOPE_FIELDS = /* GraphQL */ `
  * not asked: no page lists them (owner, 14 October 2026), and they were most of the profile's bytes (payload trim,
  * 27 November 2026). The server still serves them, for MCP and anyone auditing a profile.
  */
-export const REGISTRY_EVIDENCE_FIELDS = /* GraphQL */ `
+/**
+ * The profile's registry selection, with the CUI's legal-person eligibility (server c5309c8c, 5 Oct 2026): the one
+ * field the page's privacy switch reads (`isCompanyProfileOpen`, PRIV-GC4D), asked when `eligibility` is true. An API from
+ * before it is asked again without it (`isPreEligibilityApiError`), and its answer reads closed.
+ */
+export function registryEvidenceFields(eligibility: boolean): string {
+  return /* GraphQL */ `
   registry { ${REGISTRY_ENVELOPE_FIELDS} }
   cuiState
   profile {
     legalForm { value basis } recordedDate { value basis } countyCode { value basis }
-    uatSirutaCode { value basis } statusCode { value basis }
+    uatSirutaCode { value basis } statusCode { value basis }${eligibility ? ' legalPersonEligibility' : ''}
   }
   identifiers { id identifierKey statusCodes hasActiveObservation countyCodes }
   observationsTruncated
 `
+}
+
+
 
 export const COMPANY_REGISTRY_QUERY = /* GraphQL */ `
   query CompanyRegistry {
@@ -117,6 +128,8 @@ export const rawRegistryEvidenceSchema = z.object({
       countyCode: rawValueSchema,
       uatSirutaCode: rawValueSchema,
       statusCode: rawValueSchema,
+      // Absent from an older API and from recordings made before it: read as unknown, which keeps the page closed.
+      legalPersonEligibility: z.string().nullish(),
     })
     .nullable(),
   identifiers: z.array(
@@ -237,6 +250,12 @@ function mapCuiState(raw: string, registry: CompanyRegistryEnvelope, hasProfile:
   return state === 'not_in_edition' ? 'not_in_edition' : 'unavailable'
 }
 
+/** The API's eligibility, lower-cased like the page's other states; a value this client does not know is unknown (closed). */
+function mapLegalPersonEligibility(raw: string | null | undefined): CompanyLegalPersonEligibility | null {
+  const value = raw?.toLowerCase()
+  return (COMPANY_LEGAL_PERSON_ELIGIBILITIES as readonly string[]).includes(value ?? '') ? (value as CompanyLegalPersonEligibility) : null
+}
+
 export function mapRegistryEvidence(raw: RawRegistryEvidence, mode: CompanyRegistryEnvelope['mode'] = 'live'): CompanyRegistryEvidence {
   const registry = mapRegistryEnvelope(raw.registry, mode)
   const cuiState = mapCuiState(raw.cuiState, registry, raw.profile !== null)
@@ -253,6 +272,7 @@ export function mapRegistryEvidence(raw: RawRegistryEvidence, mode: CompanyRegis
           countyCode: mapRegistryValue(profile.countyCode),
           uatSirutaCode: mapRegistryValue(profile.uatSirutaCode),
           statusCode: mapRegistryValue(profile.statusCode),
+          legalPersonEligibility: mapLegalPersonEligibility(profile.legalPersonEligibility),
         }
       : null,
     identifiers: inEdition
