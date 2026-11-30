@@ -1,13 +1,13 @@
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
 import { lineLabel } from './lines'
-import { PARTY_BALLOTS, type PartyResults } from './parties'
+import { PARTY_BALLOTS, type PartyHistory, type PartyResults } from './parties'
 
 /**
  * What a reader should know before the Partide view's numbers: alerts in amber, read from the figures; then the
  * platform's choices, the line groupings first (owner, 28 November 2026: the notes say each grouping).
  */
-export function partideNotes(data: PartyResults | undefined): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
+export function partideNotes(data: PartyResults | undefined, history?: PartyHistory): { readonly alerts: readonly string[]; readonly facts: readonly string[] } {
   const alerts: string[] = []
   if (data) {
     const ballots = PARTY_BALLOTS.map((key) => data[key])
@@ -21,10 +21,20 @@ export function partideNotes(data: PartyResults | undefined): { readonly alerts:
     if (votes) alerts.push(t`Consilii locale 2024 · voturi: ${votes}.`)
     if (seats) alerts.push(t`Consilii locale 2024 · mandate: ${seats}.`)
   }
+  if (history) {
+    const name = (key: string) => (key.startsWith('eu') ? t`Europarlamentare ${key.slice(2)}` : key.startsWith('c') ? t`Camera ${key.slice(1)}` : t`Senatul ${key.slice(1)}`)
+    const keys = Object.keys(history) as (keyof PartyHistory)[]
+    const roster = keys.filter((key) => history[key]?.incompleteRoster)
+    if (roster.length) alerts.push(t`Sursa nu stabilește lista completă a concurenților la: ${roster.map(name).join(', ')}. Voturile sunt cele raportate.`)
+    if (keys.some((key) => history[key] && !history[key]?.verified)) alerts.push(t`Nu toate cifrele alegerilor mai vechi sunt încă verificate de platformă.`)
+  }
   return {
     alerts,
     facts: [
-      t`Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020), iar AUR lista Alianța AUR (europarlamentare 2024).`,
+      t`Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024).`,
+      t`Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii.`,
+      t`Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC.`,
+      t`Partide redenumite, fiecare cu linia lui: FDSN, apoi PDSR, apoi PSD; FSN, apoi PD, apoi PDL. O listă sub 3% la toate alegerile e în „Alte partide".`,
       t`Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide".`,
       t`SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat.`,
       t`Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună.`,

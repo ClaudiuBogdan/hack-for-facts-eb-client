@@ -2,8 +2,9 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyResults, fetchPlaceTurnout, fetchTurnoutDays } from '../api/elections-analytics-api'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPartyResults, fetchPlaceTurnout, fetchTurnoutDays } from '../api/elections-analytics-api'
 import { DEFAULT_MAP_BALLOT, type MapBallot } from '../lib/party-map'
+import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
@@ -30,6 +31,19 @@ export function usePartyResults(enabled = true) {
     enabled,
     staleTime: STALE_TIME,
   })
+}
+
+/**
+ * Every election event in one read (the API serves 50; a page holds up to 100): the sources line dates each election a
+ * view draws, and Prezență marks an annulled round, whatever page of the catalogue the event falls on.
+ */
+export function useAllElectionEvents() {
+  return useQuery({ queryKey: electionsAnalyticsKeys.allEvents(), queryFn: ({ signal }) => fetchElectionEventsPage(1, 100, signal), staleTime: STALE_TIME })
+}
+
+/** The Partide view's older elections (1992–2019), read in the browser when a section draws them. */
+export function usePartyHistory(enabled = true) {
+  return useQuery({ queryKey: electionsAnalyticsKeys.partyHistory(), queryFn: ({ signal }) => fetchPartyHistory(signal), enabled, staleTime: STALE_TIME })
 }
 
 /** One county's mayor races; idle without a county. */

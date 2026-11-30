@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
-import type { TurnoutDayKey } from '@/schemas/elections-results'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { COUNTY_TILES } from '../lib/county-tiles'
 import { PLACE_KINDS, placeKindLabel } from '../lib/races'
@@ -11,6 +10,8 @@ import {
   countsNoteText,
   dayDate,
   dayLabel,
+  familyLabel,
+  specOf,
   rateBins,
   rateSpan,
   ratedOf,
@@ -24,7 +25,9 @@ import {
   type PlaceTurnout,
   type RatedPlace,
   type TurnoutDay,
+  type TurnoutDayKey,
 } from '../lib/turnout'
+import type { TurnoutFamily } from '../lib/turnout-days'
 import { Absent } from './analytics-charts'
 
 /**
@@ -80,9 +83,13 @@ function useRateText() {
   return (day: TurnoutDay) => (day.rate === null ? t`rata nu e în date` : format.pct(day.rate))
 }
 
+/** The kinds of election the day rows are grouped by, in the order they are listed. */
+const FAMILIES: readonly TurnoutFamily[] = ['presidential', 'european', 'parliamentary', 'local']
+
 /**
- * One row per ballot day, in date order: a bar as long as the number who voted (a count, on every day's own terms),
- * the served rate beside it, and under it who is on the lists, numbered to what the source says the counts take in.
+ * One row per ballot day, grouped by kind of election and in date order within each: a bar as long as the number who
+ * voted (a count, on one scale for every day), the served rate beside it, and under it who is on the lists, numbered
+ * to what the source says the counts take in.
  */
 export function DayBars({ days, annulled }: { readonly days: readonly TurnoutDay[]; readonly annulled: ReadonlySet<TurnoutDayKey> }) {
   const millions = useMillions()
@@ -98,13 +105,18 @@ export function DayBars({ days, annulled }: { readonly days: readonly TurnoutDay
   }
   const votedText = (day: TurnoutDay) => (day.voted === null ? t`nu e în date` : millions(day.voted))
   const listed = (day: TurnoutDay) => (day.registered === null ? t`înscriși pe liste: nu e în date` : t`înscriși pe liste: ${millions(day.registered)}`)
-  const describe = days
-    .map((day) => `${dayLabel(day.key)}, ${dateOf(day.key)}: ${votedText(day)}${numbers(day, 'voted')}, ${rateText(day)}, ${listed(day)}${numbers(day, 'registered')}${annulled.has(day.key) ? `, ${t`tur anulat`}` : ''}`)
-    .join('; ')
+  const describe = (group: readonly TurnoutDay[]) =>
+    group
+      .map((day) => `${dayLabel(day.key)}, ${dateOf(day.key)}: ${votedText(day)}${numbers(day, 'voted')}, ${rateText(day)}, ${listed(day)}${numbers(day, 'registered')}${annulled.has(day.key) ? `, ${t`tur anulat`}` : ''}`)
+      .join('; ')
+  const groups = FAMILIES.map((family) => ({ family, days: days.filter((day) => specOf(day.key).family === family) })).filter((group) => group.days.length > 0)
   return (
-    <div>
-    <ol className="max-w-4xl space-y-3" role="img" aria-label={`${t`Câți au votat, la fiecare zi de vot`}: ${describe}`}>
-      {days.map((day) => (
+    <div className="space-y-10">
+    {groups.map(({ family, days: group }) => (
+    <section key={family} aria-label={familyLabel(family)}>
+    <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{familyLabel(family)}</h3>
+    <ol className="max-w-4xl space-y-3" role="img" aria-label={`${t`Câți au votat`}, ${familyLabel(family)}: ${describe(group)}`}>
+      {group.map((day) => (
         <li key={day.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 sm:grid-cols-[19rem_minmax(0,1fr)_9rem] sm:items-center">
           <p className="min-w-0 text-sm sm:col-start-1 sm:row-start-1">
             <span className="font-medium text-foreground">{dayLabel(day.key)}</span>
@@ -132,6 +144,8 @@ export function DayBars({ days, annulled }: { readonly days: readonly TurnoutDay
         </li>
       ))}
     </ol>
+    </section>
+    ))}
     <CountsNotes notes={notes} />
     </div>
   )
@@ -194,8 +208,10 @@ export function CountyTurnoutMaps({
   readonly onChoose: (code: string) => void
 }) {
   const format = useAnalyticsFormat()
-  const mapped = COUNTY_DAYS.filter((key) => counties[key].rates.length > 0)
-  const tabled = COUNTY_DAYS.filter((key) => counties[key].rates.length === 0 && counties[key].counts.length > 0)
+  const served = COUNTY_DAYS.filter((key) => counties.days[key] !== undefined)
+  const dayOf = (key: CountyDay) => counties.days[key] ?? { rates: [], counts: [], notes: [] }
+  const mapped = served.filter((key) => dayOf(key).rates.length > 0)
+  const tabled = served.filter((key) => dayOf(key).rates.length === 0 && dayOf(key).counts.length > 0)
   const caption = (key: CountyDay) => (
     <figcaption className="mb-2 text-sm font-medium text-foreground">
       {dayLabel(key)}
@@ -208,9 +224,9 @@ export function CountyTurnoutMaps({
     <div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-5">
         {mapped.map((key) => {
-          const rates = new Map(counties[key].rates.map((county) => [county.code, county.rate]))
+          const rates = new Map(dayOf(key).rates.map((county) => [county.code, county.rate]))
           // A county with counts but no served rate keeps its counts: in its tile's name and in a line under the map.
-          const unrated = counties[key].counts.filter((county) => !rates.has(county.code))
+          const unrated = dayOf(key).counts.filter((county) => !rates.has(county.code))
           const countsOf = new Map(unrated.map((county) => [county.code, county]))
           const count = (value: number | null) => (value === null ? t`nu e în date` : format.n(value))
           const countsText = (county: CountyCounts) => t`fără rată; au votat ${count(county.voted)}, înscriși pe liste ${count(county.registered)}`
@@ -273,10 +289,10 @@ export function CountyTurnoutMaps({
           {caption(key)}
           <p className="mb-3 text-xs text-muted-foreground">
             {t`Fără rate pe județe în date: cei care au votat și înscrișii pe liste.`}
-            <NoteMarks notes={counties[key].notes} all={counties[key].notes} />
+            <NoteMarks notes={dayOf(key).notes} all={dayOf(key).notes} />
           </p>
-          <CountyCountsTable day={key} counts={counties[key].counts} />
-          <CountsNotes notes={counties[key].notes} />
+          <CountyCountsTable day={key} counts={dayOf(key).counts} />
+          <CountsNotes notes={dayOf(key).notes} />
         </figure>
       ))}
     </div>

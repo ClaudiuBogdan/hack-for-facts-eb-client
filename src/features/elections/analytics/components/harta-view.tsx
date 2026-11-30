@@ -338,8 +338,8 @@ function PrezentaChange() {
   const geometry = useMapGeometry()
   const state = stateOf([counties, geometry], t`Nu am putut citi prezența pe județe.`)
   if (state || !counties.data || !geometry.data) return <>{state}</>
-  const first = new Map(counties.data.p2025a.rates.map((county) => [county.code, county.rate]))
-  const second = new Map(counties.data.p2025b.rates.map((county) => [county.code, county.rate]))
+  const first = new Map((counties.data.days.p2025a?.rates ?? []).map((county) => [county.code, county.rate]))
+  const second = new Map((counties.data.days.p2025b?.rates ?? []).map((county) => [county.code, county.rate]))
   const rows = countyCodes(geometry.data).map((code) => {
     const before = first.get(code)
     const after = second.get(code)

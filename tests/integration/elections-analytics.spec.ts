@@ -157,12 +157,16 @@ test.describe('Elections analysis — the Partide view, the whole country', () =
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cum au votat românii partidele, de la o alegere la alta')
     await expect(page.getByRole('combobox', { name: 'Județul' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toContainText('Cel mai votat la Cameră, 2024: PSD')
-    await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /SOS România: 2020 nu apare în date, 2024 /u)
+    // The history (owner, 29 November 2026): the Chamber from 1992, the older lists as on the ballot.
+    await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /SOS România: 2024 \d/u)
+    await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /USL: 2012 58,6\s%/u)
+    await expect(page.locator('#partide-ponderi [role="img"][aria-label^="1992:"]')).toHaveCount(1)
     await expect(page.locator('#partide-fise ul > li')).toHaveCount(9)
     await expect(page.locator('#partide-castiguri').getByText('Doar în 2024: SOS România, POT.', { exact: false }).first()).toBeVisible()
     await expect(page.locator('#partide-ponderi')).not.toContainText('fără București')
     await expect(page.locator('#partide-clasament')).toContainText('Încă nu e în date')
     expect(reads.filter((operation) => operation === 'ElectionsPartyResults')).toHaveLength(1)
+    expect(reads.filter((operation) => operation === 'ElectionsPartyHistory')).toHaveLength(1)
     expect(reads).not.toContain('ElectionsLocalMandates')
   })
 })
@@ -179,7 +183,10 @@ test.describe('Elections analysis — the Prezență view', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Câți au votat, unde și când, în județul Cluj')
     // A rate only where the API serves one (owner, 29 November 2026): otherwise both counts, with what each takes in.
-    await expect(page.locator('#prezenta-timp [role="img"]')).toHaveAttribute('aria-label', /Europarlamentare 2024, [^;]*: 9,44 mil\., rata nu e în date, înscriși pe liste: 18,03 mil\./u)
+    // Every national day 1990–2025, grouped by kind of election, one image a kind.
+    await expect(page.locator('#prezenta-timp [role="img"]')).toHaveCount(4)
+    await expect(page.locator('#prezenta-timp [role="img"][aria-label^="Câți au votat, Europarlamentare"]')).toHaveAttribute('aria-label', /Europarlamentare 2024, [^;]*: 9,44 mil\., rata nu e în date, înscriși pe liste: 18,03 mil\./u)
+    await expect(page.locator('#prezenta-timp [role="img"][aria-label^="Câți au votat, Prezidențiale"]')).toHaveAttribute('aria-label', /Prezidențiale 1990, [^;]*: \d+,\d\d mil\./u)
     await expect(page.locator('#prezenta-timp')).toContainText('Registrul cuprinde listele din țară.')
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2025, turul 2"] li')).toHaveCount(42)
     // The tiles carry the served rates, not just the grid.
@@ -187,8 +194,12 @@ test.describe('Elections analysis — the Prezență view', () => {
     await expect(page.locator('#prezenta-judete ul[aria-label="Europarlamentare 2024"]').getByRole('button', { name: 'Alba: 55,93 %' })).toBeVisible()
     // No county rate for the local councils: their counties' counts as a table, no map.
     await expect(page.locator('#prezenta-judete ul[aria-label="Locale 2024"]')).toHaveCount(0)
-    await expect(page.locator('#prezenta-judete table tbody tr')).toHaveCount(42)
-    await expect(page.locator('#prezenta-judete table tbody tr', { hasText: 'Cluj' })).toContainText(/312\.271\s*623\.716/u)
+    const local = page.getByRole('table', { name: /^Locale 2024:/u })
+    await expect(local.locator('tbody tr')).toHaveCount(42)
+    await expect(local.locator('tbody tr', { hasText: 'Cluj' })).toContainText(/312\.271\s*623\.716/u)
+    // Older days with served county rates are maps too: the European election of 2007, the presidential rounds of 2014.
+    await expect(page.locator('#prezenta-judete ul[aria-label="Europarlamentare 2007"] li')).toHaveCount(42)
+    await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2014, turul 2"] li')).toHaveCount(42)
     // Every locality stays, as a row of counts; no rate ranking without served rates.
     await expect(page.locator('#prezenta-localitati table tbody tr')).toHaveCount(81)
     await expect(page.locator('#prezenta-localitati tbody tr', { hasText: 'MUNICIPIUL CLUJ-NAPOCA' })).toContainText(/156\.743\s*281\.339/u)

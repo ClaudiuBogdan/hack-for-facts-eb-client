@@ -56573,10 +56573,6 @@ msgid "Strânse"
 msgstr "Close"
 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:71
-msgid "Surse: rezultatele oficiale, publicate în platformă pe {day}."
-msgstr "Sources: the official results, published on the platform on {day}."
-
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:71
 msgid "Surse: rezultatele oficiale."
 msgstr "Sources: the official results."
 
@@ -56867,10 +56863,6 @@ msgstr "The top {shown} institutions, by reported spending; the page has the ful
 msgid "{0} mandate"
 msgstr "{0} seats"
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:95
-msgid "{name} pe {day}"
-msgstr "{name} on {day}"
-
 #: src/features/elections/analytics/components/partide-view.tsx:63
 msgid "2020 → 2024"
 msgstr "2020 → 2024"
@@ -56898,14 +56890,6 @@ msgstr "Chamber 2020"
 #: src/features/elections/analytics/components/partide-view.tsx:111
 msgid "Camera 2024"
 msgstr "Chamber 2024"
-
-#: src/features/elections/analytics/components/partide-view.tsx:87
-msgid "Camera Deputaților, % din voturi"
-msgstr "Chamber of Deputies, % of votes"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:23
-msgid "Camera și Senatul, de la o alegere la alta"
-msgstr "The Chamber and the Senate, from one election to the next"
 
 #: src/features/elections/analytics/components/partide-view.tsx:103
 msgid "Camera: mandate, 2024 față de 2020"
@@ -56954,10 +56938,6 @@ msgstr "Only in 2020: {0}."
 msgid "Doar în 2024: {0}."
 msgstr "Only in 2024: {0}."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:76
-msgid "europarlamentare 2024"
-msgstr "European Parliament 2024"
-
 #: src/features/elections/analytics/components/partide-charts.tsx:180
 #: src/features/elections/analytics/components/partide-view.tsx:112
 msgid "Europarlamentare 2024"
@@ -56984,15 +56964,6 @@ msgstr "in 2020: {0}"
 msgid "La Cameră, „Alte partide\" cuprinde mandatele minorităților naționale."
 msgstr "In the Chamber, “Other parties” includes the national minorities’ seats."
 
-#: src/features/elections/analytics/lib/partide-notes.ts:24
-msgid "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020), iar AUR lista Alianța AUR (europarlamentare 2024)."
-msgstr "The lines are Transparenta.eu’s grouping: USR includes the Alianța USR PLUS list (2020), and AUR the Alianța AUR list (European Parliament 2024)."
-
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:72
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:77
-msgid "locale 2024"
-msgstr "local 2024"
-
 #: src/features/elections/analytics/components/partide-view.tsx:78
 msgid "Nu am putut citi rezultatele partidelor."
 msgstr "We could not read the party results."
@@ -57006,18 +56977,10 @@ msgstr "not in the data"
 msgid "Nu toate cifrele sunt încă verificate de platformă."
 msgstr "Not all figures are verified by the platform yet."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:74
-msgid "parlamentare 2020"
-msgstr "parliamentary 2020"
-
 #. placeholder {0}: differs.map(lineLabel).join(', ')
 #: src/features/elections/analytics/lib/partide-notes.ts:16
 msgid "Parlamentare 2020: voturile pentru {0} sunt marcate în sursă ca diferite de totalul oficial."
 msgstr "Parliamentary 2020: the votes for {0} are marked in the source as differing from the official total."
-
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:75
-msgid "parlamentare 2024"
-msgstr "parliamentary 2024"
 
 #: src/features/elections/analytics/lib/analytics-views.ts:24
 msgid "Partid cu partid"
@@ -57027,10 +56990,6 @@ msgstr "Party by party"
 msgid "Partide cu mandate la Cameră, 2024"
 msgstr "Parties with seats in the Chamber, 2024"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:23
-msgid "Partidele cu cel puțin 3% la Cameră în 2020 sau în 2024; un partid care nu apare într-un an are un singur punct."
-msgstr "Parties with at least 3% in the Chamber in 2020 or 2024; a party missing from one year has a single point."
-
 #: src/features/elections/analytics/lib/partide-notes.ts:27
 msgid "Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună."
 msgstr "Percentages are of each election’s valid votes. The Chamber and the Senate are not added up."
@@ -57038,10 +56997,6 @@ msgstr "Percentages are of each election’s valid votes. The Chamber and the Se
 #: src/features/elections/analytics/components/partide-charts.tsx:179
 msgid "Senatul 2024"
 msgstr "Senate 2024"
-
-#: src/features/elections/analytics/components/partide-view.tsx:88
-msgid "Senatul, % din voturi"
-msgstr "Senate, % of votes"
 
 #: src/features/elections/analytics/lib/partide-notes.ts:26
 msgid "SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat."
@@ -57286,10 +57241,6 @@ msgstr "{total, plural, one {# published contest} other {# published contests}}"
 msgid "„Necalculat\": lipsesc voturi sau lista completă a concurenților, ori cifrele nu sunt comparabile."
 msgstr "“Not calculated”: votes or the full ballot roster are unavailable, or the figures are not comparable."
 
-#: src/features/elections/analytics/components/prezenta-view.tsx:53
-msgid "2020–2025"
-msgstr "2020–2025"
-
 #. placeholder {0}: format.pct(was)
 #: src/features/elections/analytics/components/prezenta-charts.tsx:224
 msgid "2020: {0}"
@@ -57303,14 +57254,6 @@ msgstr "2020: not in the data"
 #: src/features/elections/analytics/components/prezenta-view.tsx:38
 msgid "Au votat, {0}"
 msgstr "Voted, {0}"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:48
-msgid "Câți au votat la fiecare zi de vot, în toată țara"
-msgstr "How many voted on each ballot day, across the country"
-
-#: src/features/elections/analytics/components/prezenta-charts.tsx:48
-msgid "Câți au votat, la fiecare zi de vot"
-msgstr "How many voted, on each ballot day"
 
 #: src/features/elections/analytics/components/prezenta-charts.tsx:241
 msgid "Cea mai mare prezență, 2024"
@@ -57341,10 +57284,6 @@ msgstr "The types of place could not be loaded."
 #: src/features/elections/analytics/components/prezenta-view.tsx:38
 msgid "în toată țara; {rate}"
 msgstr "across the country; {rate}"
-
-#: src/features/elections/analytics/lib/turnout.ts:50
-msgid "Locale 2024"
-msgstr "Local 2024"
 
 #: src/features/elections/analytics/lib/prezenta-notes.ts:32
 msgid "Locale 2024: alegerea consiliilor locale, ziua de 9 iunie; turul al doilea și votul reluat nu au cifre pe țară."
@@ -57389,14 +57328,6 @@ msgstr "We could not read the turnout."
 msgid "nu e în date"
 msgstr "not in the data"
 
-#: src/features/elections/analytics/lib/turnout.ts:48
-msgid "Parlamentare 2020"
-msgstr "Parliamentary 2020"
-
-#: src/features/elections/analytics/lib/turnout.ts:52
-msgid "Parlamentare 2024"
-msgstr "Parliamentary 2024"
-
 #: src/features/elections/analytics/lib/analytics-views.ts:49
 msgid "Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile."
 msgstr "The parliamentary elections are missing: their turnout by county is only in the 43 constituencies. Pick a county to see its localities."
@@ -57412,30 +57343,6 @@ msgstr "Turnout steps"
 #: src/features/elections/analytics/lib/analytics-views.ts:52
 msgid "Prezența după felul localității, la Cameră"
 msgstr "Turnout by type of place, at the Chamber"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:49
-msgid "Prezența pe județe, la cinci zile de vot"
-msgstr "Turnout by county, on five ballot days"
-
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:84
-msgid "prezidențiale 2024"
-msgstr "presidential 2024"
-
-#: src/features/elections/analytics/lib/turnout.ts:51
-msgid "Prezidențiale 2024, turul 1"
-msgstr "Presidential 2024, round 1"
-
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:84
-msgid "prezidențiale 2025"
-msgstr "presidential 2025"
-
-#: src/features/elections/analytics/lib/turnout.ts:53
-msgid "Prezidențiale 2025, turul 1"
-msgstr "Presidential 2025, round 1"
-
-#: src/features/elections/analytics/lib/turnout.ts:54
-msgid "Prezidențiale 2025, turul 2"
-msgstr "Presidential 2025, round 2"
 
 #: src/features/elections/analytics/components/prezenta-charts.tsx:34
 #: src/features/elections/analytics/components/prezenta-view.tsx:34
@@ -57485,10 +57392,6 @@ msgstr "{0}: who voted and who is on the lists, by county"
 msgid "API-ul nu dă rate pe localitățile acestui județ; cifrele fiecărei localități sunt la Localități."
 msgstr "The API gives no rates for this county's localities; each locality's figures are under Localities."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:48
-msgid "Bara: câți au votat. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
-msgstr "The bar: how many voted. Beside it, the rate, where the API gives one; under it, who is on the lists."
-
 #: src/features/elections/analytics/components/prezenta-charts.tsx:448
 msgid "Cei care au votat și înscrișii pe liste, în fiecare localitate."
 msgstr "Who voted and who is on the lists, in each locality."
@@ -57531,10 +57434,6 @@ msgstr "Localities: for the Chamber, 2020 and 2024, each with its own figures; t
 #: src/features/elections/analytics/lib/turnout.ts:80
 msgid "Participanții includ și plicurile votului prin corespondență."
 msgstr "Attendance also includes postal-vote envelopes."
-
-#: src/features/elections/analytics/lib/prezenta-notes.ts:31
-msgid "Pe județe: o hartă la zilele cu rate pe județe în date, un tabel cu cifrele la celelalte; parlamentarele sunt doar în cele 43 de circumscripții."
-msgstr "By county: a map for the days with county rates in the data, a table of the figures for the others; the parliamentary elections are only in the 43 constituencies."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:52
 msgid "Pentru fiecare fel: de la cea mai mică la cea mai mare rată dată de API localităților lui."
@@ -57868,3 +57767,165 @@ msgstr "a single candidate"
 #: src/features/elections/analytics/lib/analytics-views.ts:39
 msgid "Unde e puternic un partid"
 msgstr "Where a party is strong"
+
+#. placeholder {0}: names.join(', ')
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:115
+msgid "{0} pe {day}"
+msgstr "{0} on {day}"
+
+#: src/features/elections/analytics/components/prezenta-view.tsx:51
+msgid "1990–2025"
+msgstr "1990–2025"
+
+#: src/features/elections/analytics/lib/partide-notes.ts:35
+msgid "Alegerile 1992–2016: listele nu au o cheie de partid în date, așa că le legăm după numele de pe buletin. O listă cu numele unui partid intră la acel partid; alianțele și partidele redenumite au linii proprii."
+msgstr "Elections 1992–2016: the lists carry no party key in the data, so we link them by their ballot name. A list with a party's name joins that party; alliances and renamed parties have lines of their own."
+
+#: src/features/elections/analytics/lib/partide-notes.ts:36
+msgid "Alianțe, ca pe buletin: CDR (condusă de PNȚCD), USD (PD și PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL și PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC."
+msgstr "Alliances, as on the ballot: CDR (led by PNȚCD), USD (PD and PSDR), Polul PDSR (PDSR, PSDR, PUR), PSD+PUR, DA (PNL and PD), PSD+PC, USL (PSD, PNL, PC, UNPR), ARD (PDL, Forța Civică, PNȚCD), PSD-UNPR-PC."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:48
+msgid "Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste."
+msgstr "The bar: how many voted, on one scale for every day. Beside it, the rate, where the API gives one; under it, who is on the lists."
+
+#. placeholder {0}: key.slice(1)
+#: src/features/elections/analytics/lib/partide-notes.ts:25
+msgid "Camera {0}"
+msgstr "Chamber {0}"
+
+#: src/features/elections/analytics/lib/party-map.ts:44
+msgid "Camera {year}"
+msgstr "Chamber {year}"
+
+#: src/features/elections/analytics/components/partide-view.tsx:92
+msgid "Camera Deputaților, % din voturi, 1992–2024"
+msgstr "Chamber of Deputies, % of the votes, 1992–2024"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:23
+msgid "Camera, Senatul și Parlamentul European, de la o alegere la alta"
+msgstr "The Chamber, the Senate and the European Parliament, from one election to the next"
+
+#: src/features/elections/analytics/components/prezenta-charts.tsx:118
+msgid "Câți au votat"
+msgstr "How many voted"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:48
+msgid "Câți au votat la fiecare zi de vot, 1990–2025, în toată țara"
+msgstr "How many voted on each ballot day, 1990–2025, nationwide"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:125
+msgid "Europarlamentare"
+msgstr "European elections"
+
+#. placeholder {0}: item.year
+#. placeholder {0}: key.slice(2)
+#: src/features/elections/analytics/components/partide-view.tsx:127
+#: src/features/elections/analytics/lib/partide-notes.ts:25
+msgid "Europarlamentare {0}"
+msgstr "European elections {0}"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:81
+msgid "europarlamentare {year}"
+msgstr "European elections {year}"
+
+#: src/features/elections/analytics/lib/party-map.ts:44
+#: src/features/elections/analytics/lib/turnout-days.ts:118
+msgid "Europarlamentare {year}"
+msgstr "European elections {year}"
+
+#: src/features/elections/analytics/components/partide-view.tsx:124
+msgid "Europarlamentare și consilii locale"
+msgstr "European elections and local councils"
+
+#: src/features/elections/analytics/lib/partide-notes.ts:34
+msgid "Liniile sunt gruparea Transparenta.eu: USR cuprinde lista Alianța USR PLUS (2020) și Alianța 2020 USR PLUS (europarlamentare 2019), iar AUR lista Alianța AUR (europarlamentare 2024)."
+msgstr "The lines are Transparenta.eu's grouping: USR includes the Alianța USR PLUS list (2020) and Alianța 2020 USR PLUS (European 2019), and AUR the Alianța AUR list (European 2024)."
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:83
+msgid "locale {year}"
+msgstr "local elections {year}"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:120
+msgid "Locale {year}"
+msgstr "Local elections {year}"
+
+#: src/features/elections/analytics/components/partide-view.tsx:87
+#: src/features/elections/analytics/components/partide-view.tsx:115
+msgid "Nu am putut citi alegerile mai vechi."
+msgstr "We couldn't read the older elections."
+
+#: src/features/elections/analytics/lib/partide-notes.ts:29
+msgid "Nu toate cifrele alegerilor mai vechi sunt încă verificate de platformă."
+msgstr "Not all the older elections' figures are verified by the platform yet."
+
+#: src/features/elections/analytics/lib/turnout-days.ts:125
+msgid "Parlamentare"
+msgstr "Parliamentary"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:80
+msgid "parlamentare {year}"
+msgstr "parliamentary {year}"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:119
+msgid "Parlamentare {year}"
+msgstr "Parliamentary {year}"
+
+#: src/features/elections/analytics/components/partide-view.tsx:94
+msgid "Parlamentul European, % din voturi, 2007–2024"
+msgstr "European Parliament, % of the votes, 2007–2024"
+
+#: src/features/elections/analytics/lib/partide-notes.ts:37
+msgid "Partide redenumite, fiecare cu linia lui: FDSN, apoi PDSR, apoi PSD; FSN, apoi PD, apoi PDL. O listă sub 3% la toate alegerile e în „Alte partide\"."
+msgstr "Renamed parties, each on its own line: FDSN, then PDSR, then PSD; FSN, then PD, then PDL. A list under 3% in every election is in \"Other parties\"."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:23
+msgid "Partidele și alianțele cu cel puțin 3% la cel puțin o alegere. O linie leagă doar alegeri la rând la care a candidat; o listă dintr-o singură alegere e un punct."
+msgstr "Parties and alliances with at least 3% in at least one election. A line joins only consecutive elections it ran in; a list from a single election is a point."
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:31
+msgid "Pe județe: o hartă la zilele cu rate pe județe în date (europarlamentarele din 2007, prezidențialele din 2014), un tabel cu cifrele la celelalte; parlamentarele sunt doar în circumscripțiile lor."
+msgstr "By county: a map for the days with county rates in the data (the European elections from 2007, the presidential from 2014), a table of the figures for the others; the parliamentary elections are only in their constituencies."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:49
+msgid "Prezența pe județe, la zilele de vot care o dau"
+msgstr "Turnout by county, on the ballot days that give it"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:125
+msgid "Prezidențiale"
+msgstr "Presidential"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:82
+msgid "prezidențiale {year}"
+msgstr "presidential {year}"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:117
+msgid "Prezidențiale {year}"
+msgstr "Presidential {year}"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:117
+msgid "Prezidențiale {year}, turul 1"
+msgstr "Presidential {year}, round 1"
+
+#: src/features/elections/analytics/lib/turnout-days.ts:117
+msgid "Prezidențiale {year}, turul 2"
+msgstr "Presidential {year}, round 2"
+
+#. placeholder {0}: key.slice(1)
+#: src/features/elections/analytics/lib/partide-notes.ts:25
+msgid "Senatul {0}"
+msgstr "Senate {0}"
+
+#: src/features/elections/analytics/components/partide-view.tsx:93
+msgid "Senatul, % din voturi, 1992–2024"
+msgstr "Senate, % of the votes, 1992–2024"
+
+#. placeholder {0}: roster.map(name).join(', ')
+#: src/features/elections/analytics/lib/partide-notes.ts:28
+msgid "Sursa nu stabilește lista completă a concurenților la: {0}. Voturile sunt cele raportate."
+msgstr "The source does not establish the full list of contestants for: {0}. The votes are as reported."
+
+#. placeholder {0}: only[0]
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:113
+msgid "Surse: rezultatele oficiale, publicate în platformă pe {0}."
+msgstr "Sources: the official results, published on the platform on {0}."

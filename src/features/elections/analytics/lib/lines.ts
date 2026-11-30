@@ -3,16 +3,16 @@ import type { ElectionAllocationPhase } from '@/schemas/elections-catalog'
 import type { ElectionResultTally } from '@/schemas/elections-results'
 
 /**
- * Party lines (owner, 2026-11-28; `docs/design/elections/pages.md`): a party
- * by its actor key; a list (lists carry no actor key) by its ballot label once
- * normalised: the two alliances as lines of their own, „Alianța USR PLUS"
- * (2020) on USR and „Alianța AUR" (European 2024) on AUR; the independents as
- * one line by kind with the label dropped; everything else „Alte partide".
- * Transparenta.eu's grouping, said in the page's notes.
+ * Party lines (owner, 2026-11-28 and 2026-11-29; `docs/design/elections/pages.md`, Partide lines and Older lists): a
+ * party by its actor key; a list (lists carry no actor key) by its ballot label once normalised. A list with a party's
+ * own name joins that party; an alliance or a renamed party is a line of its own, as on the ballot („Alianța USR PLUS"
+ * 2020 and „Alianța 2020 USR PLUS" 2019 on USR, „Alianța AUR" 2024 on AUR); a list under 3% in every election stays in
+ * „Alte partide"; the independents are one line by kind with the label dropped. Transparenta.eu's grouping, said in
+ * the page's notes.
  */
 
 const FAMILIES = {
-  psd: ['partidul-social-democrat', 'alianta-politica-partidul-social-democrat-partidul-conservator'],
+  psd: ['partidul-social-democrat'],
   pnl: ['partidul-national-liberal'],
   pdl: ['partidul-democrat-liberal'],
   usr: ['uniunea-salvati-romania', 'alianta-usr-plus'],
@@ -26,11 +26,34 @@ const FAMILIES = {
   psdpnl: ['alianta-electorala-psd-pnl'],
   sos: ['partidul-s-o-s-romania'],
   pot: ['partidul-oamenilor-tineri'],
+  // Lines of the older elections (1992–2019), linked by ballot name below; four carry an actor key in the European data.
+  fdsn: [],
+  fsn: [],
+  cdr: [],
+  cdr2000: [],
+  punr: [],
+  psm: [],
+  pdar: [],
+  pdsr: [],
+  pdsr2000: [],
+  usd: [],
+  pd: ['partidul-democrat'],
+  apr: [],
+  psdpur: [],
+  da: [],
+  psdpc: ['alianta-politica-partidul-social-democrat-partidul-conservator'],
+  pngcd: ['partidul-noua-generatie-crestin-democrat'],
+  pld: ['partidul-liberal-democrat'],
+  usl: [],
+  ard: [],
+  ppdd: ['partidul-poporului-dan-diaconescu'],
+  psdunprpc: [],
+  reper: ['partidul-reinnoim-proiectul-european-al-romaniei'],
 } as const
 
 export type Line = keyof typeof FAMILIES | 'ind' | 'other'
 
-const LINE_OF_ACTOR = new Map<string, Line>(Object.entries(FAMILIES).flatMap(([line, keys]) => keys.map((key) => [key, line as Line] as const)))
+const LINE_OF_ACTOR = new Map<string, Line>(Object.entries(FAMILIES).flatMap(([line, keys]) => (keys as readonly string[]).map((key) => [key, line as Line] as const)))
 
 /** The lists drawn on a line, by their normalised ballot label: the two alliances, and two lists on their party's line. */
 const LIST_LINES: Readonly<Record<string, Line>> = {
@@ -38,6 +61,38 @@ const LIST_LINES: Readonly<Record<string, Line>> = {
   'ALIANTA ELECTORALA PSD PNL': 'psdpnl',
   'ALIANTA USR PLUS': 'usr',
   'ALIANTA AUR': 'aur',
+  // The older elections' lists, by ballot name: a party's own name joins it; alliances and renamed parties stay apart.
+  'ALIANTA 2020 USR PLUS': 'usr',
+  'PARTIDUL SOCIAL DEMOCRAT': 'psd',
+  'PARTIDUL NATIONAL LIBERAL': 'pnl',
+  'PARTIDUL DEMOCRAT LIBERAL': 'pdl',
+  'UNIUNEA SALVATI ROMANIA': 'usr',
+  'UNIUNEA DEMOCRATA MAGHIARA DIN ROMANIA': 'udmr',
+  'PARTIDUL ROMANIA MARE': 'prm',
+  'PARTIDUL MISCAREA POPULARA': 'pmp',
+  'PARTIDUL ALIANTA LIBERALILOR SI DEMOCRATILOR': 'alde',
+  'FRONTUL DEMOCRAT AL SALVARII NATIONALE': 'fdsn',
+  'FRONTUL SALVARII NATIONALE': 'fsn',
+  'CONVENTIA DEMOCRATICA DIN ROMANIA': 'cdr',
+  'CONVENTIA DEMOCRATA ROMANA': 'cdr',
+  'CONVENTIA DEMOCRATA ROMANA 2000': 'cdr2000',
+  'PARTIDUL UNITATII NATIONALE ROMANE': 'punr',
+  'PARTIDUL SOCIALIST AL MUNCII': 'psm',
+  'PARTIDUL DEMOCRAT AGRAR DIN ROMANIA': 'pdar',
+  'PARTIDUL DEMOCRATIEI SOCIALE DIN ROMANIA': 'pdsr',
+  'POLUL DEMOCRAT SOCIAL DIN ROMANIA P D S R': 'pdsr2000',
+  'UNIUNEA SOCIAL DEMOCRATA': 'usd',
+  'PARTIDUL DEMOCRAT': 'pd',
+  'ALIANTA PENTRU ROMANIA': 'apr',
+  'UNIUNEA NATIONALA PSD PUR': 'psdpur',
+  'ALIANTA DREPTATE SI ADEVAR PNL PD': 'da',
+  'ALIANTA POLITICA PARTIDUL SOCIAL DEMOCRAT PARTIDUL CONSERVATOR': 'psdpc',
+  'ALIANTA ELECTORALA PSD PC': 'psdpc',
+  'PARTIDUL NOUA GENERATIE CRESTIN DEMOCRAT': 'pngcd',
+  'UNIUNEA SOCIAL LIBERALA': 'usl',
+  'ALIANTA ROMANIA DREAPTA': 'ard',
+  'PARTIDUL POPORULUI DAN DIACONESCU': 'ppdd',
+  'ALIANTA ELECTORALA PSD UNPR PC': 'psdunprpc',
 }
 
 export function normaliseLabel(label: string): string {
@@ -115,6 +170,28 @@ const SHORT_NAMES: Readonly<Record<Exclude<Line, 'ind' | 'other'>, string>> = {
   psdpnl: 'PSD + PNL',
   sos: 'SOS România',
   pot: 'POT',
+  fdsn: 'FDSN',
+  fsn: 'FSN',
+  cdr: 'CDR',
+  cdr2000: 'CDR 2000',
+  punr: 'PUNR',
+  psm: 'PSM',
+  pdar: 'PDAR',
+  pdsr: 'PDSR',
+  pdsr2000: 'Polul PDSR',
+  usd: 'USD',
+  pd: 'PD',
+  apr: 'ApR',
+  psdpur: 'PSD+PUR',
+  da: 'DA PNL-PD',
+  psdpc: 'PSD+PC',
+  pngcd: 'PNG-CD',
+  pld: 'PLD',
+  usl: 'USL',
+  ard: 'ARD',
+  ppdd: 'PP-DD',
+  psdunprpc: 'PSD-UNPR-PC',
+  reper: 'REPER',
 }
 
 /**
@@ -136,6 +213,28 @@ const CLASSES: Readonly<Record<Line, readonly [string, string, string]>> = {
   psdpnl: ['fill-[#ec8a2f]', 'bg-[#ec8a2f]', 'stroke-[#ec8a2f]'],
   sos: ['fill-[#9b1c4a]', 'bg-[#9b1c4a]', 'stroke-[#9b1c4a]'],
   pot: ['fill-[#1f9e8f]', 'bg-[#1f9e8f]', 'stroke-[#1f9e8f]'],
+  fdsn: ['fill-[#b03a48]', 'bg-[#b03a48]', 'stroke-[#b03a48]'],
+  fsn: ['fill-[#8e5a9b]', 'bg-[#8e5a9b]', 'stroke-[#8e5a9b]'],
+  cdr: ['fill-[#2b6cb0]', 'bg-[#2b6cb0]', 'stroke-[#2b6cb0]'],
+  cdr2000: ['fill-[#6b9bd2]', 'bg-[#6b9bd2]', 'stroke-[#6b9bd2]'],
+  punr: ['fill-[#5d4037]', 'bg-[#5d4037]', 'stroke-[#5d4037]'],
+  psm: ['fill-[#7f1d1d]', 'bg-[#7f1d1d]', 'stroke-[#7f1d1d]'],
+  pdar: ['fill-[#9e9d24]', 'bg-[#9e9d24]', 'stroke-[#9e9d24]'],
+  pdsr: ['fill-[#c62828]', 'bg-[#c62828]', 'stroke-[#c62828]'],
+  pdsr2000: ['fill-[#e57373]', 'bg-[#e57373]', 'stroke-[#e57373]'],
+  usd: ['fill-[#f57c00]', 'bg-[#f57c00]', 'stroke-[#f57c00]'],
+  pd: ['fill-[#ff9e40]', 'bg-[#ff9e40]', 'stroke-[#ff9e40]'],
+  apr: ['fill-[#00838f]', 'bg-[#00838f]', 'stroke-[#00838f]'],
+  psdpur: ['fill-[#ad1457]', 'bg-[#ad1457]', 'stroke-[#ad1457]'],
+  da: ['fill-[#f9a825]', 'bg-[#f9a825]', 'stroke-[#f9a825]'],
+  psdpc: ['fill-[#c2185b]', 'bg-[#c2185b]', 'stroke-[#c2185b]'],
+  pngcd: ['fill-[#6d4c41]', 'bg-[#6d4c41]', 'stroke-[#6d4c41]'],
+  pld: ['fill-[#0277bd]', 'bg-[#0277bd]', 'stroke-[#0277bd]'],
+  usl: ['fill-[#d84315]', 'bg-[#d84315]', 'stroke-[#d84315]'],
+  ard: ['fill-[#1565c0]', 'bg-[#1565c0]', 'stroke-[#1565c0]'],
+  ppdd: ['fill-[#558b2f]', 'bg-[#558b2f]', 'stroke-[#558b2f]'],
+  psdunprpc: ['fill-[#b71c1c]', 'bg-[#b71c1c]', 'stroke-[#b71c1c]'],
+  reper: ['fill-[#5c6bc0]', 'bg-[#5c6bc0]', 'stroke-[#5c6bc0]'],
   ind: ['fill-[#57534e]', 'bg-[#57534e]', 'stroke-[#57534e]'],
   other: ['fill-[#a8a29e]', 'bg-[#a8a29e]', 'stroke-[#a8a29e]'],
 }
@@ -152,4 +251,7 @@ export function lineStyle(line: Line): LineStyle {
 }
 
 /** Text that reads on the line's swatch. */
-export const onSwatch = (line: Line) => (line === 'pnl' || line === 'pmp' ? 'text-foreground' : 'text-white')
+export const onSwatch = (line: Line) => (line === 'pnl' || line === 'pmp' || line === 'da' || line === 'pd' || line === 'pdar' || line === 'cdr2000' || line === 'pdsr2000' ? 'text-foreground' : 'text-white')
+
+/** Every named line: the parties and alliances a reader can pick on the map. */
+export const NAMED_LINES = Object.keys(FAMILIES) as readonly Exclude<Line, 'ind' | 'other'>[]

@@ -7,16 +7,17 @@ import {
   countyCouncilResponseSchema,
   countyMayorRacesResponseSchema,
   localMandatesResponseSchema,
-  countyTurnoutResponseSchema,
+  partyHistoryResponseSchema,
   partyResultsResponseSchema,
   placeTurnoutResponseSchema,
-  turnoutDaysResponseSchema,
   type CountyMayorRacesResponse,
   type PlaceTurnoutResponse,
 } from '@/schemas/elections-results'
 import {
   COUNTY_DAYS,
-  TURNOUT_OCCURRENCES,
+  TURNOUT_DAY_SPECS,
+  countyTurnoutResponseSchema,
+  turnoutDaysResponseSchema,
   countyPlacesOf,
   countyTurnoutOf,
   turnoutDaysOf,
@@ -24,10 +25,11 @@ import {
   type CountyTurnout,
   type TurnoutDay,
 } from '../lib/turnout'
+import type { TurnoutFamily } from '../lib/turnout-days'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
-import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024, partyResultsOf, type PartyResults } from '../lib/parties'
+import { EUROPEAN_2024, HISTORY_DAYS, PARLIAMENT_2020, PARLIAMENT_2024, partyHistoryOf, partyResultsOf, type PartyHistory, type PartyResults } from '../lib/parties'
 import { countyRacesOf, type CountyRaces } from '../lib/races'
-import { chamberCountiesOf, chamberPlacesOf, scopeCountiesOf, type MapBallot, type MapCounties, type PlaceLines } from '../lib/party-map'
+import { MAP_BALLOT_OCCURRENCE, chamberCountiesOf, chamberPlacesOf, isChamberBallot, scopeCountiesOf, type MapBallot, type MapCounties, type PlaceLines } from '../lib/party-map'
 
 /**
  * The analysis page's reads. Each is one request, parsed and folded into
@@ -76,6 +78,19 @@ export const PARTY_RESULTS_QUERY = /* GraphQL */ `
   }
 `
 
+/**
+ * The Partide view's history in one request (owner, 29 November 2026): the Chamber and the Senate 1992–2016, the
+ * European Parliament 2007–2019 (its one national contest). 18 aliases, well under the API's 50.
+ */
+export const PARTY_HISTORY_QUERY = /* GraphQL */ `
+  query ElectionsPartyHistory {
+    ${(['chamber', 'senate'] as const)
+      .flatMap((office) => HISTORY_DAYS[office].map(([year, date]) => NATIONAL(`${office === 'chamber' ? 'c' : 's'}${year}`, `"ro:parliamentary:${year}:${date}"`, office)))
+      .join('\n    ')}
+    ${HISTORY_DAYS.european.map(([year, date]) => NATIONAL(`eu${year}`, `"ro:european:${year}:${date}"`, 'european_parliament', `"ro:european:${year}:${date}:european_parliament:national"`)).join('\n    ')}
+  }
+`
+
 const TURNOUT = 'turnout { measure value status issues includesDiaspora } participation { percent }'
 const TURNOUT_NATIONAL = (alias: string, occurrence: string, office: string, contest: boolean) =>
   `${alias}: electionResult(occurrenceKey: "${occurrence}", office: "${office}", scopeKey: "national"${contest ? `, contestKey: "${occurrence}:${office}:national"` : ''}) { ${TURNOUT} }`
@@ -86,35 +101,37 @@ const TURNOUT_ABROAD_CONTEST = (alias: string, occurrence: string) =>
 const TURNOUT_COUNTIES = (alias: string, occurrence: string, office: string, contest: boolean) =>
   `${alias}: electionResultScopes(occurrenceKey: "${occurrence}", office: "${office}", scopeType: county${contest ? `, contestKey: "${occurrence}:${office}:national"` : ''}, page: 1, pageSize: 100) { total hasMore items { place { countyCode } ${TURNOUT} } }`
 
-const O = TURNOUT_OCCURRENCES
+/** The kinds of election the days read is split by, each its own request. */
+const DAY_READS: readonly { readonly family: TurnoutFamily; readonly operation: string }[] = [
+  { family: 'presidential', operation: 'ElectionsTurnoutDaysPresidential' },
+  { family: 'european', operation: 'ElectionsTurnoutDaysEuropean' },
+  { family: 'parliamentary', operation: 'ElectionsTurnoutDaysParliamentary' },
+  { family: 'local', operation: 'ElectionsTurnoutDaysLocal' },
+]
 
-/** Each day's national turnout and its abroad figures, in one request (about 5 KB, 2026-11-29). */
-export const TURNOUT_DAYS_QUERY = /* GraphQL */ `
-  query ElectionsTurnoutDays {
-    ${TURNOUT_NATIONAL('c2020', O.c2020, 'chamber', false)}
-    ${TURNOUT_ABROAD_CONTEST('c2020Abroad', O.c2020)}
-    ${TURNOUT_NATIONAL('eu2024', O.eu2024, 'european_parliament', true)}
-    ${TURNOUT_ABROAD_SCOPE('eu2024Abroad', O.eu2024, 'european_parliament')}
-    ${TURNOUT_NATIONAL('lc2024', O.lc2024, 'local_council', false)}
-    ${TURNOUT_NATIONAL('p2024', O.p2024, 'president', true)}
-    ${TURNOUT_ABROAD_SCOPE('p2024Abroad', O.p2024, 'president')}
-    ${TURNOUT_NATIONAL('c2024', O.c2024, 'chamber', false)}
-    ${TURNOUT_ABROAD_CONTEST('c2024Abroad', O.c2024)}
-    ${TURNOUT_NATIONAL('p2025a', O.p2025a, 'president', true)}
-    ${TURNOUT_ABROAD_SCOPE('p2025aAbroad', O.p2025a, 'president')}
-    ${TURNOUT_NATIONAL('p2025b', O.p2025b, 'president', true)}
-    ${TURNOUT_ABROAD_SCOPE('p2025bAbroad', O.p2025b, 'president')}
+/**
+ * One kind of election's national ballot days 1990–2025 and their votes abroad (owner, 29 November 2026: history).
+ * The API takes at most 50 aliases and 500 fields a request, so the days are read a kind at a time (the presidential
+ * rounds, the largest, are 36 aliases); a diaspora contest is asked only where the Chamber has one, since an unknown
+ * contest fails the whole request.
+ */
+export const turnoutDaysQuery = (family: TurnoutFamily, operation: string) => /* GraphQL */ `
+  query ${operation} {
+    ${TURNOUT_DAY_SPECS.filter((spec) => spec.family === family)
+      .flatMap((spec) => [
+        TURNOUT_NATIONAL(spec.key, spec.occurrence, spec.office, spec.contest),
+        ...(spec.abroad === 'scope' ? [TURNOUT_ABROAD_SCOPE(`${spec.key}Abroad`, spec.occurrence, spec.office)] : spec.abroad === 'contest' ? [TURNOUT_ABROAD_CONTEST(`${spec.key}Abroad`, spec.occurrence)] : []),
+      ])
+      .join('\n    ')}
   }
 `
 
-/** The counties' turnout on the five days that serve it, in one request (about 76 KB, 2026-11-29). */
+/** The counties of every day the county maps draw, in one request. */
 export const COUNTY_TURNOUT_QUERY = /* GraphQL */ `
   query ElectionsCountyTurnout {
-    ${TURNOUT_COUNTIES('eu2024', O.eu2024, 'european_parliament', true)}
-    ${TURNOUT_COUNTIES('lc2024', O.lc2024, 'local_council', false)}
-    ${TURNOUT_COUNTIES('p2024', O.p2024, 'president', true)}
-    ${TURNOUT_COUNTIES('p2025a', O.p2025a, 'president', true)}
-    ${TURNOUT_COUNTIES('p2025b', O.p2025b, 'president', true)}
+    ${TURNOUT_DAY_SPECS.filter((spec) => spec.counties)
+      .map((spec) => TURNOUT_COUNTIES(spec.key, spec.occurrence, spec.office, spec.contest))
+      .join('\n    ')}
   }
 `
 
@@ -195,9 +212,19 @@ export async function fetchPartyResults(signal?: AbortSignal): Promise<PartyResu
   return partyResultsOf(partyResultsResponseSchema.parse(data))
 }
 
+export async function fetchPartyHistory(signal?: AbortSignal): Promise<PartyHistory> {
+  const data = await graphqlQuery<unknown>(PARTY_HISTORY_QUERY, {}, { operationName: 'ElectionsPartyHistory', signal, auth: 'none' })
+  return partyHistoryOf(partyHistoryResponseSchema.parse(data))
+}
+
+/** Every ballot day, a kind of election per request, one request after another (never fanned out). */
 export async function fetchTurnoutDays(signal?: AbortSignal): Promise<readonly TurnoutDay[]> {
-  const data = await graphqlQuery<unknown>(TURNOUT_DAYS_QUERY, {}, { operationName: 'ElectionsTurnoutDays', signal, auth: 'none' })
-  return turnoutDaysOf(turnoutDaysResponseSchema.parse(data))
+  const raw: Record<string, unknown> = {}
+  for (const { family, operation } of DAY_READS) {
+    const data = await graphqlQuery<Record<string, unknown>>(turnoutDaysQuery(family, operation), {}, { operationName: operation, signal, auth: 'none' })
+    Object.assign(raw, data)
+  }
+  return turnoutDaysOf(turnoutDaysResponseSchema.parse(raw))
 }
 
 export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyTurnout> {
@@ -289,8 +316,8 @@ export const CHAMBER_PLACES_QUERY = /* GraphQL */ `
 
 /** One election's votes by county, folded into party lines. */
 export async function fetchMapCounties(ballot: MapBallot, signal?: AbortSignal): Promise<MapCounties> {
-  if (ballot === 'c2020' || ballot === 'c2024') {
-    const occurrence = ballot === 'c2020' ? PARLIAMENT_2020 : PARLIAMENT_2024
+  const occurrence = MAP_BALLOT_OCCURRENCE[ballot]
+  if (isChamberBallot(ballot)) {
     const data = await graphqlQuery<unknown>(chamberCountiesQuery(occurrence), { occurrenceKey: occurrence }, { operationName: 'ElectionsChamberCounties', signal, auth: 'none' })
     const parsed = chamberCountiesResponseSchema.parse(data)
     // Every county asked must answer, if only `null` (a contest that serves nothing): an alias left out is a broken read.
@@ -298,9 +325,9 @@ export async function fetchMapCounties(ballot: MapBallot, signal?: AbortSignal):
     return chamberCountiesOf(ballot, parsed)
   }
   const variables =
-    ballot === 'eu2024'
-      ? { occurrenceKey: EUROPEAN_2024, office: 'european_parliament', contestKey: `${EUROPEAN_2024}:european_parliament:national` }
-      : { occurrenceKey: LOCAL_2024, office: 'local_council' }
+    ballot === 'lc2024'
+      ? { occurrenceKey: occurrence, office: 'local_council' }
+      : { occurrenceKey: occurrence, office: 'european_parliament', contestKey: `${occurrence}:european_parliament:national` }
   const data = await graphqlQuery<unknown>(SCOPE_COUNTIES_QUERY, variables, { operationName: 'ElectionsScopeCounties', signal, auth: 'none' })
   const parsed = scopeCountiesResponseSchema.parse(data)
   // One page holds every county; a second page would be a read that changed shape, not fewer counties.

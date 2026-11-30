@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { countyMayorRacesResponseSchema } from '@/schemas/elections-results'
 import { LOCAL_2024 } from '../lib/mandates'
+import { COUNTY_DAYS } from '../lib/turnout-days'
 import fixture from '../lib/fixtures/local-2024-mayor-races.json'
 
 const graphqlQuery = vi.hoisted(() => vi.fn())
@@ -76,9 +77,9 @@ describe('fetchCountyTurnout', () => {
   const day = (codes: readonly string[], total = codes.length) => ({ total, hasMore: false, items: codes.map((code) => ({ place: { countyCode: code }, turnout: [], participation: { percent: '50.00' } })) })
 
   it('fails a day whose counties are short or repeated, rather than show a county as having no rate', async () => {
-    const whole = { eu2024: day(['AB', 'CJ']), lc2024: day(['AB', 'CJ']), p2024: day(['AB', 'CJ']), p2025a: day(['AB', 'CJ']), p2025b: day(['AB', 'CJ']) }
+    const whole = Object.fromEntries(COUNTY_DAYS.map((key) => [key, day(['AB', 'CJ'])]))
     graphqlQuery.mockResolvedValueOnce(whole)
-    await expect(fetchCountyTurnout()).resolves.toMatchObject({ p2025b: { rates: [{ code: 'AB' }, { code: 'CJ' }] } })
+    await expect(fetchCountyTurnout()).resolves.toMatchObject({ days: { p2025b: { rates: [{ code: 'AB' }, { code: 'CJ' }] } } })
     graphqlQuery.mockResolvedValueOnce({ ...whole, p2025b: day(['AB'], 2) })
     await expect(fetchCountyTurnout()).rejects.toThrow(/p2025b is not whole \(1 of 2\)/u)
     graphqlQuery.mockResolvedValueOnce({ ...whole, p2025a: day(['AB', 'AB']) })

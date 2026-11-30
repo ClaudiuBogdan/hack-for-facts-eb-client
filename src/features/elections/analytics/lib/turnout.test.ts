@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { countyTurnoutResponseSchema, placeTurnoutResponseSchema, turnoutDaysResponseSchema } from '@/schemas/elections-results'
-import fixture from './fixtures/turnout-2020-2025.json'
-import { countsNotesOf, countyPlacesOf, countyTurnoutOf, rateBins, rateSpan, ratedOf, servedRangesByKind, turnoutDaysOf } from './turnout'
+import type { z } from 'zod'
+import { placeTurnoutResponseSchema, type turnoutSchema } from '@/schemas/elections-results'
+import fixture from './fixtures/turnout-1990-2025.json'
+import { countsNotesOf, countyPlacesOf, dayDate, countyTurnoutOf, countyTurnoutResponseSchema, rateBins, rateSpan, ratedOf, servedRangesByKind, turnoutDaysOf, turnoutDaysResponseSchema } from './turnout'
 
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: vi.fn() }))
 const { assertWholePlaces } = await import('../api/elections-analytics-api')
@@ -13,7 +14,13 @@ const byKey = Object.fromEntries(turnoutDaysOf(DAYS).map((day) => [day.key, day]
 
 describe('turnoutDaysOf', () => {
   it('reads every day in order, each with how many voted and who is on the lists', () => {
-    expect(turnoutDaysOf(DAYS).map((day) => day.key)).toEqual(['c2020', 'eu2024', 'lc2024', 'p2024', 'c2024', 'p2025a', 'p2025b'])
+    const keys = turnoutDaysOf(DAYS).map((day) => day.key)
+    // Every national ballot day 1990–2025 the API serves, in date order.
+    expect(keys.slice(0, 3)).toEqual(['p1990', 'c1990', 'p1992a'])
+    expect(keys.slice(-4)).toEqual(['p2024', 'c2024', 'p2025a', 'p2025b'])
+    expect(keys).toHaveLength(34)
+    const dates = keys.map(dayDate)
+    expect([...dates].sort()).toEqual(dates)
     expect(byKey.p2025b).toMatchObject({ voted: 11641999, registered: 17996537 })
   })
 
@@ -54,7 +61,8 @@ describe('turnoutDaysOf', () => {
   })
 
   it('keeps a day with only its register count, who voted missing, never zero', () => {
-    const rollOnly = DAYS.eu2024 && { ...DAYS.eu2024, turnout: DAYS.eu2024.turnout.filter((row) => row.measure !== 'voted') }
+    const eu = DAYS.eu2024 as z.infer<typeof turnoutSchema> | null
+    const rollOnly = eu && { ...eu, turnout: eu.turnout.filter((row) => row.measure !== 'voted') }
     const day = turnoutDaysOf({ ...DAYS, eu2024: rollOnly }).find((item) => item.key === 'eu2024')
     expect(day).toMatchObject({ voted: null, registered: 18025329, rate: null, abroadShare: null })
   })
@@ -78,23 +86,24 @@ describe('countyTurnoutOf', () => {
   const counties = countyTurnoutOf(countyTurnoutResponseSchema.parse(fixture.counties))
 
   it('reads each county’s served rate, and the counties with abroad add up to the national count', () => {
-    expect(counties.p2025b.rates).toHaveLength(42)
-    expect(counties.eu2024.rates.find((county) => county.code === 'AB')?.rate).toBeCloseTo(0.5593, 9)
+    expect(counties.days.p2025b!.rates).toHaveLength(42)
+    expect(counties.days.eu2024!.rates.find((county) => county.code === 'AB')?.rate).toBeCloseTo(0.5593, 9)
     const voted = fixture.counties.p2025b.items.reduce((sum, item) => sum + Number(item.turnout.find((row) => row.measure === 'voted')?.value), 0)
     expect(voted + (byKey.p2025b?.abroad ?? 0)).toBe(byKey.p2025b?.voted)
   })
 
   it('keeps every county’s counts on a day with no county rate, with what they take in', () => {
-    expect(counties.lc2024.rates).toEqual([])
-    expect(counties.lc2024.counts).toHaveLength(42)
-    expect(counties.lc2024.counts.every((county) => county.voted !== null && county.registered !== null)).toBe(true)
-    expect(counties.lc2024.notes).toEqual(['protocol-lists'])
+    expect(counties.days.lc2024!.rates).toEqual([])
+    expect(counties.days.lc2024!.counts).toHaveLength(42)
+    expect(counties.days.lc2024!.counts.every((county) => county.voted !== null && county.registered !== null)).toBe(true)
+    expect(counties.days.lc2024!.notes).toEqual(['protocol-lists'])
   })
 
   it('leaves a county without a served rate off the map, missing, never zero, and keeps its counts', () => {
     const raw = countyTurnoutResponseSchema.parse(fixture.counties)
-    const withGap = { ...raw, eu2024: { ...raw.eu2024, items: raw.eu2024.items.map((item) => (item.place.countyCode === 'CJ' ? { ...item, participation: null } : item)) } }
-    const gapped = countyTurnoutOf(withGap).eu2024
+    const eu = raw.eu2024!
+    const withGap = { ...raw, eu2024: { ...eu, items: eu.items.map((item) => (item.place.countyCode === 'CJ' ? { ...item, participation: null } : item)) } }
+    const gapped = countyTurnoutOf(withGap).days.eu2024!
     expect(gapped.rates.find((county) => county.code === 'CJ')).toBeUndefined()
     expect(gapped.counts.find((county) => county.code === 'CJ')?.voted).toBeGreaterThan(0)
   })

@@ -13,13 +13,36 @@ import { foldLines, total, type Line, type LineCount } from './lines'
  * row for a line is a county where the line did not run there („fără listă").
  */
 
-export const MAP_BALLOTS = ['c2024', 'eu2024', 'lc2024'] as const
-/** The elections the Putere map switches between; Schimbare reads the Chamber 2020 too. */
+/**
+ * The elections the Putere map switches between, newest first by kind (owner, 29 November 2026: the Chamber 2012 is
+ * the only older Chamber with county contests; the European elections serve county scopes from 2007); Schimbare reads
+ * the Chamber 2020 too.
+ */
+export const MAP_BALLOTS = ['c2024', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'lc2024'] as const
 export type MapBallot = (typeof MAP_BALLOTS)[number] | 'c2020'
+/** The Chamber's elections: read from the 42 county contests. */
+export type ChamberBallot = 'c2012' | 'c2020' | 'c2024'
 export const DEFAULT_MAP_BALLOT: MapBallot = 'c2024'
 
-export const mapBallotLabel = (ballot: MapBallot): string =>
-  ({ c2020: t`Camera 2020`, c2024: t`Camera 2024`, eu2024: t`Europarlamentare 2024`, lc2024: t`Consilii locale 2024` })[ballot]
+export const isChamberBallot = (ballot: MapBallot): ballot is ChamberBallot => ballot === 'c2012' || ballot === 'c2020' || ballot === 'c2024'
+
+/** Each election's ballot day. */
+export const MAP_BALLOT_OCCURRENCE: Readonly<Record<MapBallot, string>> = {
+  c2012: 'ro:parliamentary:2012:2012-12-09',
+  c2020: 'ro:parliamentary:2020:2020-12-06',
+  c2024: 'ro:parliamentary:2024:2024-12-01',
+  eu2007: 'ro:european:2007:2007-11-25',
+  eu2009: 'ro:european:2009:2009-06-07',
+  eu2014: 'ro:european:2014:2014-05-25',
+  eu2019: 'ro:european:2019:2019-05-26',
+  eu2024: 'ro:european:2024:2024-06-09',
+  lc2024: 'ro:local:2024:2024-06-09',
+}
+
+export const mapBallotLabel = (ballot: MapBallot): string => {
+  const year = MAP_BALLOT_OCCURRENCE[ballot].slice(-10, -6)
+  return isChamberBallot(ballot) ? t`Camera ${year}` : ballot === 'lc2024' ? t`Consilii locale 2024` : t`Europarlamentare ${year}`
+}
 
 /** A place's votes folded into lines, and their whole (the place's valid votes). */
 export type PlaceLines = {
@@ -45,7 +68,7 @@ function placeLinesOf(code: string, tallies: readonly ElectionResultTally[], nam
 }
 
 /** The Chamber's county contests, one alias each (`c_CJ`): the diaspora constituency is not a county and is not read. */
-export function chamberCountiesOf(ballot: 'c2020' | 'c2024', raw: ChamberCountiesResponse): MapCounties {
+export function chamberCountiesOf(ballot: ChamberBallot, raw: ChamberCountiesResponse): MapCounties {
   return {
     ballot,
     counties: Object.entries(raw).flatMap(([alias, result]) => {
@@ -56,7 +79,7 @@ export function chamberCountiesOf(ballot: 'c2020' | 'c2024', raw: ChamberCountie
 }
 
 /** An election's county scopes (European, local councils). */
-export function scopeCountiesOf(ballot: 'eu2024' | 'lc2024', raw: ScopeCountiesResponse): MapCounties {
+export function scopeCountiesOf(ballot: Exclude<MapBallot, ChamberBallot>, raw: ScopeCountiesResponse): MapCounties {
   return {
     ballot,
     counties: raw.counties.items.flatMap((item) => {

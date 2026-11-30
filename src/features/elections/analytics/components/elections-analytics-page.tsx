@@ -7,8 +7,7 @@ import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/com
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
-import { useElectionEvents } from '../../hooks/use-elections-catalog'
-import { useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyResults, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
@@ -77,33 +76,43 @@ const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoV
 
 /** The elections a view draws, by event key, each named as the sources line names it. */
 function sourcesOf(view: ElectionsAnalyticsView): readonly (readonly [string, string])[] {
-  const parliament: readonly (readonly [string, string])[] = [
-    ['ro:parliamentary:2020', t`parlamentare 2020`],
-    ['ro:parliamentary:2024', t`parlamentare 2024`],
-  ]
-  const european = ['ro:european:2024', t`europarlamentare 2024`] as const
-  const local = ['ro:local:2024', t`locale 2024`] as const
-  if (view === 'partide') return [...parliament, european, local]
-  if (view === 'prezenta') return [...parliament, european, local, ['ro:presidential:2024', t`prezidențiale 2024`], ['ro:presidential:2025', t`prezidențiale 2025`]]
-  if (view === 'harta') return [...parliament, european, local, ['ro:presidential:2025', t`prezidențiale 2025`]]
-  return [local]
+  const of = (family: string, name: (year: string) => string, years: readonly string[]) => years.map((year) => [`ro:${family}:${year}`, name(year)] as const)
+  const parliament = (years: readonly string[]) => of('parliamentary', (year) => t`parlamentare ${year}`, years)
+  const european = (years: readonly string[]) => of('european', (year) => t`europarlamentare ${year}`, years)
+  const presidential = (years: readonly string[]) => of('presidential', (year) => t`prezidențiale ${year}`, years)
+  const local = of('local', (year) => t`locale ${year}`, ['2024'])
+  const europe = european(['2007', '2009', '2014', '2019', '2024'])
+  if (view === 'partide') return [...parliament(['1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']), ...europe, ...local]
+  if (view === 'prezenta')
+    return [
+      ...presidential(['1990', '1992', '1996', '2000', '2004', '2009', '2014', '2019', '2024', '2025']),
+      ...europe,
+      ...parliament(['1990', '1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']),
+      ...local,
+    ]
+  if (view === 'harta') return [...parliament(['2012', '2020', '2024']), ...europe, ...local, ...presidential(['2025'])]
+  return local
 }
 
-/** The day each election the view draws was published on the platform; one alone needs no name. */
+/** The day each election the view draws was published on the platform, the elections of one day named together. */
 function SourcesLine({ view }: { readonly view: ElectionsAnalyticsView }) {
-  const events = useElectionEvents({})
+  const events = useAllElectionEvents()
   const { locale } = useAnalyticsFormat()
   // In the reader's language, dated in Romania's zone: the same on the server and in any browser.
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
   const sources = sourcesOf(view)
-  const days = sources.flatMap(([key, name]) => {
+  const byDay = new Map<string, string[]>()
+  for (const [key, name] of sources) {
     const at = events.data?.items.find((event) => event.eventKey === key)?.publication?.activatedAt
-    return at ? [{ name, day: date.format(new Date(at)) }] : []
-  })
-  const day = days[0]?.day
-  if (sources.length === 1 && day) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă pe ${day}.`}</p>
+    if (!at) continue
+    const day = date.format(new Date(at))
+    byDay.set(day, [...(byDay.get(day) ?? []), name])
+  }
+  const days = [...byDay]
+  const only = days[0]
+  if (sources.length === 1 && only) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă pe ${only[0]}.`}</p>
   if (days.length === 0) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale.`}</p>
-  const list = days.map(({ name, day }) => t`${name} pe ${day}`).join('; ')
+  const list = days.map(([day, names]) => t`${names.join(', ')} pe ${day}`).join('; ')
   return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă: ${list}.`}</p>
 }
 
@@ -362,6 +371,7 @@ export function ElectionsAnalyticsPage({
   // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
   const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
+  const partyHistory = usePartyHistory(view === 'partide')
   // The Prezență notes read the flags of every figure the view shows: the days, the counties and the chosen county's localities.
   const days = useTurnoutDays(view === 'prezenta')
   const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')
@@ -380,7 +390,7 @@ export function ElectionsAnalyticsPage({
       : view === 'curse'
         ? curseNotes()
         : view === 'partide'
-          ? partideNotes(parties.data)
+          ? partideNotes(parties.data, partyHistory.data)
           : view === 'prezenta'
             ? prezentaNotes(days.data, countyTurnout.data, placeTurnout.data)
             : view === 'harta'

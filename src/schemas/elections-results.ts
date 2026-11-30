@@ -100,45 +100,27 @@ export const turnoutRowSchema = z.object({
   /** Whether the count takes in the votes or rolls abroad; `null` where the source does not say. */
   includesDiaspora: z.boolean().nullable(),
 })
-const turnoutSchema = z.object({ turnout: z.array(turnoutRowSchema), participation: z.object({ percent: z.string().nullable() }).nullable() })
-const turnoutScopesSchema = z.object({ total: z.number().int(), items: z.array(turnoutSchema) })
+/** One place's turnout: its counts and the rate the API serves, if any. */
+export const turnoutSchema = z.object({ turnout: z.array(turnoutRowSchema), participation: z.object({ percent: z.string().nullable() }).nullable() })
+/** A contest's diaspora scopes. */
+export const turnoutScopesSchema = z.object({ total: z.number().int(), items: z.array(turnoutSchema) })
 
-export const TURNOUT_DAYS = ['c2020', 'eu2024', 'lc2024', 'p2024', 'c2024', 'p2025a', 'p2025b'] as const
-export type TurnoutDayKey = (typeof TURNOUT_DAYS)[number]
+/**
+ * The Prezență view's days read in one request: each day's national result under its key (`null`: not served), and
+ * its votes abroad under `<key>Abroad` (a diaspora scope list or the Chamber's diaspora contest). The keys come from
+ * the view's list of days (`src/features/elections/analytics/lib/turnout-days.ts`), so the read and its schema are
+ * built from it.
+ */
+export type TurnoutDaysResponse = Readonly<Record<string, z.infer<typeof turnoutSchema> | z.infer<typeof turnoutScopesSchema> | null>>
 
-/** Each day's national turnout and its abroad figures: the diaspora contest (parliamentary) or scope (European, presidential). */
-export const turnoutDaysResponseSchema = z.object({
-  c2020: turnoutSchema.nullable(),
-  c2020Abroad: turnoutSchema.nullable(),
-  eu2024: turnoutSchema.nullable(),
-  eu2024Abroad: turnoutScopesSchema,
-  lc2024: turnoutSchema.nullable(),
-  p2024: turnoutSchema.nullable(),
-  p2024Abroad: turnoutScopesSchema,
-  c2024: turnoutSchema.nullable(),
-  c2024Abroad: turnoutSchema.nullable(),
-  p2025a: turnoutSchema.nullable(),
-  p2025aAbroad: turnoutScopesSchema,
-  p2025b: turnoutSchema.nullable(),
-  p2025bAbroad: turnoutScopesSchema,
-})
-export type TurnoutDaysResponse = z.infer<typeof turnoutDaysResponseSchema>
-
-const countyTurnoutSchema = z.object({
+/** One day's counties, all on one page. */
+export const countyTurnoutSchema = z.object({
   total: z.number().int(),
   hasMore: z.boolean(),
   items: z.array(turnoutSchema.extend({ place: z.object({ countyCode: z.string().nullable() }) })),
 })
-
-/** The counties' turnout on the five days that serve it in one place (no parliamentary day: S8). */
-export const countyTurnoutResponseSchema = z.object({
-  eu2024: countyTurnoutSchema,
-  lc2024: countyTurnoutSchema,
-  p2024: countyTurnoutSchema,
-  p2025a: countyTurnoutSchema,
-  p2025b: countyTurnoutSchema,
-})
-export type CountyTurnoutResponse = z.infer<typeof countyTurnoutResponseSchema>
+/** The counties of every day the county maps draw, each under its day's key. */
+export type CountyTurnoutResponse = Readonly<Record<string, z.infer<typeof countyTurnoutSchema>>>
 
 const placeTurnoutSchema = z.object({
   total: z.number().int(),
@@ -149,6 +131,15 @@ const placeTurnoutSchema = z.object({
 /** One page of a county's localities at the Chamber, 2020 and 2024, from the county's own contest. */
 export const placeTurnoutResponseSchema = z.object({ c2020: placeTurnoutSchema, c2024: placeTurnoutSchema })
 export type PlaceTurnoutResponse = z.infer<typeof placeTurnoutResponseSchema>
+
+/**
+ * The Partide view's history (owner, 29 November 2026): the Chamber and the Senate 1992–2016 (office aggregates) and the
+ * European Parliament 2007–2019 (its one national contest), each under `<office><year>`; `null`: not served.
+ */
+export const PARTY_HISTORY_KEYS = ['c1992', 'c1996', 'c2000', 'c2004', 'c2008', 'c2012', 'c2016', 's1992', 's1996', 's2000', 's2004', 's2008', 's2012', 's2016', 'eu2007', 'eu2009', 'eu2014', 'eu2019'] as const
+export type PartyHistoryKey = (typeof PARTY_HISTORY_KEYS)[number]
+export const partyHistoryResponseSchema = z.object(Object.fromEntries(PARTY_HISTORY_KEYS.map((key) => [key, talliesSchema.nullable()])) as Record<PartyHistoryKey, ReturnType<typeof talliesSchema.nullable>>)
+export type PartyHistoryResponse = z.infer<typeof partyHistoryResponseSchema>
 
 /**
  * The Hartă view's reads: party votes per county (the Chamber's 42 county contests in one request, aliased by

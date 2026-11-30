@@ -2,17 +2,19 @@ import { t } from '@lingui/core/macro'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { partyScope } from '../lib/partide-notes'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
-import { usePartyResults } from '../hooks/use-elections-analytics'
+import { usePartyHistory, usePartyResults } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { leaderOf, lineLabel } from '../lib/lines'
-import { changesOf, namedLinesOf, partyLinesOf, seatedLinesOf, shareOf } from '../lib/parties'
+import { changesOf, namedLinesOf, partyLinesOf, seatedLinesOf, seriesLinesOf, seriesOf, shareOf, type Series } from '../lib/parties'
 import type { SectionLink } from './mandate-view'
-import { GainBars, PartyCard, ShareColumns, Slope } from './partide-charts'
+import { GainBars, PartyCard, SeriesChart, ShareColumns } from './partide-charts'
 
 /**
  * The Partide view: how the parties fared from one national election to the
- * next, 2020 → 2024, from six national results (the Chamber and the Senate,
- * the European Parliament, the local councils) read in one request.
+ * next. The latest change, 2020 → 2024, from six national results read in one
+ * request; the history (owner, 29 November 2026), the Chamber and the Senate
+ * from 1992 and the European Parliament from 2007, from a second read, with
+ * the older lists linked by their ballot names.
  */
 
 /** Four figures over the sections; one the figures cannot give is left out, never shown as 0. */
@@ -74,18 +76,25 @@ export function PartideFigures({ sectionLink }: { readonly sectionLink: SectionL
 export function PartideSection({ section }: { readonly section: string }) {
   const format = useAnalyticsFormat()
   const results = usePartyResults()
+  const history = usePartyHistory(section === 'timp' || section === 'ponderi')
   if (results.status === 'pending') return <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
   if (results.status === 'error') return <ElectionsLoadError onRetry={() => void results.refetch()}>{t`Nu am putut citi rezultatele partidelor.`}</ElectionsLoadError>
   const data = results.data
   const lines = partyLinesOf(data)
   switch (section) {
-    case 'timp':
+    case 'timp': {
+      if (history.status === 'pending') return <div className="h-80 animate-pulse bg-muted/30" aria-hidden="true" />
+      if (history.status === 'error') return <ElectionsLoadError onRetry={() => void history.refetch()}>{t`Nu am putut citi alegerile mai vechi.`}</ElectionsLoadError>
+      const series = seriesOf(history.data, data)
+      const chart = (label: string, office: Series) => <SeriesChart label={label} series={office} lines={seriesLinesOf(office)} />
       return (
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-          <Slope label={t`Camera Deputaților, % din voturi`} years={['2020', '2024']} from={data.c2020} to={data.c2024} lines={lines} />
-          <Slope label={t`Senatul, % din voturi`} years={['2020', '2024']} from={data.s2020} to={data.s2024} lines={lines} />
+        <div className="grid max-w-4xl grid-cols-1 gap-14">
+          {chart(t`Camera Deputaților, % din voturi, 1992–2024`, series.chamber)}
+          {chart(t`Senatul, % din voturi, 1992–2024`, series.senate)}
+          {chart(t`Parlamentul European, % din voturi, 2007–2024`, series.european)}
         </div>
       )
+    }
     case 'fise':
       return (
         <ul className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,17 +110,28 @@ export function PartideSection({ section }: { readonly section: string }) {
           <GainBars title={t`Camera: mandate, 2024 față de 2020`} changes={changesOf(data.c2020, data.c2024, lines, 'seats')} format={format.signed} />
         </div>
       )
-    case 'ponderi':
+    case 'ponderi': {
+      if (history.status === 'pending') return <div className="h-80 animate-pulse bg-muted/30" aria-hidden="true" />
+      if (history.status === 'error') return <ElectionsLoadError onRetry={() => void history.refetch()}>{t`Nu am putut citi alegerile mai vechi.`}</ElectionsLoadError>
+      const series = seriesOf(history.data, data)
       return (
-        <ShareColumns
-          columns={[
-            { key: 'c2020', label: t`Camera 2020`, ballot: data.c2020 },
-            { key: 'c2024', label: t`Camera 2024`, ballot: data.c2024 },
-            { key: 'eu2024', label: t`Europarlamentare 2024`, ballot: data.eu2024 },
-            { key: 'lc2024', label: t`Consilii locale 2024`, ballot: data.lc2024, note: partyScope(data.lc2024?.missingVotes) },
-          ]}
-        />
+        <div className="space-y-12">
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t`Camera Deputaților`}</h3>
+            <ShareColumns columns={series.chamber.map((item) => ({ key: `c${item.year}`, label: item.year, ballot: item.ballot }))} />
+          </div>
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t`Europarlamentare și consilii locale`}</h3>
+            <ShareColumns
+              columns={[
+                ...series.european.map((item) => ({ key: `eu${item.year}`, label: t`Europarlamentare ${item.year}`, ballot: item.ballot })),
+                { key: 'lc2024', label: t`Consilii locale 2024`, ballot: data.lc2024, note: partyScope(data.lc2024?.missingVotes) },
+              ]}
+            />
+          </div>
+        </div>
       )
+    }
     default:
       return null
   }

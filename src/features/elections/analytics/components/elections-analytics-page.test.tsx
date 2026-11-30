@@ -5,24 +5,25 @@ import {
   localMandatesResponseSchema,
   countyCouncilResponseSchema,
   countyMayorRacesResponseSchema,
-  countyTurnoutResponseSchema,
+  partyHistoryResponseSchema,
   partyResultsResponseSchema,
   placeTurnoutResponseSchema,
-  turnoutDaysResponseSchema,
 } from '@/schemas/elections-results'
-import turnoutFixture from '../lib/fixtures/turnout-2020-2025.json'
-import { countyPlacesOf, countyTurnoutOf, turnoutDaysOf } from '../lib/turnout'
+import turnoutFixture from '../lib/fixtures/turnout-1990-2025.json'
+import { countyPlacesOf, countyTurnoutOf, countyTurnoutResponseSchema, turnoutDaysOf, turnoutDaysResponseSchema } from '../lib/turnout'
 import type { ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 import fixture from '../lib/fixtures/local-2024-mandates.json'
 import racesFixture from '../lib/fixtures/local-2024-mayor-races.json'
 import partiesFixture from '../lib/fixtures/national-party-results.json'
+import historyFixture from '../lib/fixtures/national-party-history.json'
 import { countyCouncilOf, localMandatesOf } from '../lib/mandates'
-import { partyResultsOf } from '../lib/parties'
+import { partyHistoryOf, partyResultsOf } from '../lib/parties'
 import { countyRacesOf } from '../lib/races'
 import type { Line } from '../lib/lines'
 import type { MapCounties, PlaceLines } from '../lib/party-map'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchChamberPlaces, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchChamberPlaces, fetchElectionEvents } = vi.hoisted(() => ({
+  fetchPartyHistory: vi.fn(),
   fetchMapCounties: vi.fn(),
   fetchChamberPlaces: vi.fn(),
   fetchLocalMandates: vi.fn(),
@@ -68,8 +69,9 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchChamberPlaces }))
-vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchChamberPlaces }))
+// The analysis page reads every event in one page; the same mock answers it.
+vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
 const { ElectionsAnalyticsPage } = await import('./elections-analytics-page')
 
@@ -77,6 +79,7 @@ const MANDATES = localMandatesOf(localMandatesResponseSchema.parse(fixture.manda
 const CJ_COUNCIL = countyCouncilOf(countyCouncilResponseSchema.parse(fixture.countyCouncilCJ))
 const CJ_RACES = countyRacesOf([countyMayorRacesResponseSchema.parse(racesFixture.CJ)])
 const PARTIES = partyResultsOf(partyResultsResponseSchema.parse(partiesFixture))
+const HISTORY = partyHistoryOf(partyHistoryResponseSchema.parse(historyFixture))
 const TURNOUT_DAYS = turnoutDaysOf(turnoutDaysResponseSchema.parse(turnoutFixture.days))
 const COUNTY_TURNOUT = countyTurnoutOf(countyTurnoutResponseSchema.parse(turnoutFixture.counties))
 const CJ_PLACES = countyPlacesOf([placeTurnoutResponseSchema.parse(turnoutFixture.placesCJ)])
@@ -88,7 +91,8 @@ const place = (code: string, rows: readonly (readonly [Line, number])[], name?: 
   whole: rows.reduce((sum, [, value]) => sum + value, 0),
   verified: true,
 })
-const MAPS: Readonly<Record<'c2020' | 'c2024' | 'eu2024' | 'lc2024', MapCounties>> = {
+const MAPS: Readonly<Record<'c2012' | 'c2020' | 'c2024' | 'eu2024' | 'lc2024', MapCounties>> = {
+  c2012: { ballot: 'c2012', counties: [place('CJ', [['usl', 50], ['ard', 30], ['other', 20]]), place('AB', [['usl', 70], ['ard', 10], ['other', 20]])] },
   c2024: { ballot: 'c2024', counties: [place('CJ', [['psd', 20], ['pnl', 30], ['sos', 10], ['other', 40]]), place('AB', [['psd', 50], ['pnl', 20], ['sos', 5], ['other', 25]])] },
   c2020: { ballot: 'c2020', counties: [place('CJ', [['psd', 30], ['pnl', 30], ['other', 40]]), place('AB', [['psd', 40], ['pnl', 40], ['other', 20]])] },
   eu2024: { ballot: 'eu2024', counties: [place('CJ', [['aur', 25], ['psdpnl', 50], ['other', 25]]), place('AB', [['aur', 20], ['psdpnl', 60], ['other', 20]])] },
@@ -111,6 +115,7 @@ beforeEach(() => {
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
   fetchPartyResults.mockReset()
+  fetchPartyHistory.mockReset().mockResolvedValue(HISTORY)
   fetchTurnoutDays.mockReset().mockResolvedValue(TURNOUT_DAYS)
   fetchCountyTurnout.mockReset().mockResolvedValue(COUNTY_TURNOUT)
   fetchPlaceTurnout.mockReset().mockResolvedValue(CJ_PLACES)
@@ -142,7 +147,7 @@ describe('the analysis page', () => {
   it('draws the mandates by party, with a SUSPECT line marked and the two county-council phases apart', () => {
     renderPage()
     const mayors = document.getElementById('mandate-primarii') as HTMLElement
-    expect(within(mayors).getByRole('img')).toHaveAccessibleName(expect.stringMatching(/^PSD 1,674, PNL 1,133, UDMR 200, AUR 30, ADU 28, PSD \+ PNL 24, USR 10, Independenți 43, Alte partide 36$/u))
+    expect(within(mayors).getByRole('img')).toHaveAccessibleName(expect.stringMatching(/^PSD 1,674, PNL 1,133, UDMR 200, AUR 30, ADU 28, PSD \+ PNL 24, USR 10, REPER 2, Independenți 43, Alte partide 34$/u))
     expect(within(mayors).getAllByText('defect cunoscut').length).toBeGreaterThan(0)
     const council = document.getElementById('mandate-consiliu') as HTMLElement
     expect(within(council).getByText('Prima repartizare')).toBeInTheDocument()
@@ -287,31 +292,34 @@ describe('the Partide view', () => {
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(await within(figures).findByText('Cel mai votat la Cameră, 2024: PSD')).toBeInTheDocument()
     expect(within(figures).getByText('Cel mai mare câștig la Cameră: AUR')).toBeInTheDocument()
-    expect(sectionTitles()).toEqual(['Camera și Senatul, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Clasament'])
+    expect(sectionTitles()).toEqual(['Camera, Senatul și Parlamentul European, de la o alegere la alta', 'Partid cu partid', 'Cine a câștigat și cine a pierdut', 'Cum s-au împărțit voturile la fiecare alegere', 'Clasament'])
     expect(fetchPartyResults).toHaveBeenCalledTimes(1)
     expect(fetchLocalMandates).not.toHaveBeenCalled()
   })
 
-  it('draws a party missing in 2020 as one point, never from zero; USR PLUS on the USR line', async () => {
+  it('draws a party only at the elections it ran in, never from zero; USR PLUS on the USR line', async () => {
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
     const [chamber] = await within(section('timp')).findAllByRole('img')
-    expect(chamber).toHaveAccessibleName(expect.stringContaining('SOS România: 2020 nu apare în date, 2024 7.4%'))
-    expect(chamber).toHaveAccessibleName(expect.stringContaining('USR: 2020 15.4%, 2024 12.4%'))
-    // The marks themselves: SOS has its 2024 point and no line from 2020; USR has both points and the line.
-    expect(chamber?.querySelector('line[data-line="sos"]')).toBeNull()
-    expect(chamber?.querySelectorAll('[data-mark="sos"] circle')).toHaveLength(1)
-    expect(chamber?.querySelector('line[data-line="usr"]')).not.toBeNull()
-    expect(chamber?.querySelectorAll('[data-mark="usr"] circle')).toHaveLength(2)
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('SOS România: 2024 7.4%;'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('USR: 2016 8.9%, 2020 15.4%, 2024 12.4%'))
+    // The marks themselves: SOS has its 2024 point and no segment; USR has three points and two segments.
+    expect(chamber?.querySelectorAll('[data-line="sos"] circle')).toHaveLength(1)
+    expect(chamber?.querySelectorAll('[data-line="sos"] line')).toHaveLength(0)
+    expect(chamber?.querySelectorAll('[data-line="usr"] circle')).toHaveLength(3)
+    expect(chamber?.querySelectorAll('[data-line="usr"] line')).toHaveLength(2)
   })
 
-  it('keeps every mark visible where two points coincide (POT and UDMR in the Senate, 2024)', async () => {
+  it('draws the older lists as on the ballot: alliances and renamed parties on lines of their own', async () => {
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
-    const senate = (await within(section('timp')).findAllByRole('img'))[1]
-    // The 2024 point: the last of the line's marks.
-    const x = (line: string) => [...(senate?.querySelectorAll(`[data-mark="${line}"] circle`) ?? [])].map((circle) => circle.getAttribute('cx')).pop()
-    expect(x('pot')).not.toBe(x('udmr'))
+    const [chamber] = await within(section('timp')).findAllByRole('img')
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('USL: 2012 58.6%'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('FDSN: 1992 27.7%'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('CDR: 1992 20.0%, 1996 30.2%'))
+    // PSD's line starts with the list under its own name, 2016; FDSN and PDSR are lines of their own.
+    expect(chamber).toHaveAccessibleName(expect.stringMatching(/PSD: 2016 45\.5%, 2020 /u))
+    expect(fetchPartyHistory).toHaveBeenCalledTimes(1)
   })
 
   it('marks a known defect wherever a figure built on it appears', async () => {
@@ -319,11 +327,11 @@ describe('the Partide view', () => {
     fetchPartyResults.mockResolvedValue({ ...PARTIES, c2020 })
     renderPage({ tip: 'partide' }, null)
     const [chamber] = await within(section('timp')).findAllByRole('img')
-    expect(chamber).toHaveAccessibleName(expect.stringContaining('PSD: 2020 28.9%, defect cunoscut, 2024 22.0%'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('2020 28.9%, defect cunoscut, 2024 22.0%'))
     const psdCard = within(section('fise')).getAllByRole('listitem')[0] as HTMLElement
     expect(within(psdCard).getAllByText('defect cunoscut')).toHaveLength(1)
     expect(within(section('castiguri')).getAllByText('defect cunoscut')).toHaveLength(2)
-    expect(within(section('ponderi')).getByRole('img', { name: /^Camera 2020: PSD 28\.9%, defect cunoscut/u })).toBeInTheDocument()
+    expect(within(section('ponderi')).getByRole('img', { name: /^2020: PSD 28\.9%, defect cunoscut/u })).toBeInTheDocument()
   })
 
   it('labels the missing seat territory on party cards and keeps the national vote share complete', async () => {
@@ -345,7 +353,7 @@ describe('the Partide view', () => {
     renderPage({ tip: 'partide' }, null)
     const columns = section('ponderi')
     expect(await within(columns).findByText('Nu e încă în date.')).toBeInTheDocument()
-    const chamber = within(columns).getByRole('img', { name: /^Camera 2024:/u })
+    const chamber = within(columns).getByRole('img', { name: /^2024: /u })
     const grown = [...chamber.querySelectorAll<HTMLElement>('[data-line]')].reduce((sum, block) => sum + Number(block.style.flexGrow), 0)
     expect(grown).toBeCloseTo(1, 9)
   })
@@ -361,7 +369,8 @@ describe('the Partide view', () => {
     })
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
-    expect(await screen.findByText(/^Surse: rezultatele oficiale, publicate în platformă: parlamentare 2020 pe October 22, 2026; .*locale 2024 pe October 20, 2026\.$/u)).toBeInTheDocument()
+    // The elections of one day named together.
+    expect(await screen.findByText('Surse: rezultatele oficiale, publicate în platformă: parlamentare 2020, parlamentare 2024, europarlamentare 2024 pe October 22, 2026; locale 2024 pe October 20, 2026.')).toBeInTheDocument()
   })
 
   it('shows gains only for parties both elections name, and lists the others', async () => {
@@ -383,16 +392,17 @@ describe('the Partide view', () => {
   it('puts its caveats behind the one marker, read from the figures', async () => {
     fetchPartyResults.mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
-    expect(await screen.findByRole('button', { name: /3 atenționări/u })).toBeInTheDocument()
+    // Three from the latest results, two from the history: the 1992 lists' incomplete roster, unverified older figures.
+    expect(await screen.findByRole('button', { name: /5 atenționări/u })).toBeInTheDocument()
   })
 
   it('shows a failed read as a failure with a retry, never as zero, and the retry draws the figures', async () => {
     fetchPartyResults.mockRejectedValueOnce(new Error('down')).mockResolvedValue(PARTIES)
     renderPage({ tip: 'partide' }, null)
-    expect(await screen.findAllByText('Nu am putut citi rezultatele partidelor.')).toHaveLength(4)
+    await waitFor(() => expect(screen.getAllByText('Nu am putut citi rezultatele partidelor.')).toHaveLength(4))
     expect(screen.queryByText('0')).not.toBeInTheDocument()
     fireEvent.click(within(section('timp')).getByRole('button', { name: /Reîncearcă|Încearcă din nou/u }))
-    expect(await within(section('timp')).findAllByRole('img')).toHaveLength(2)
+    expect(await within(section('timp')).findAllByRole('img')).toHaveLength(3)
   })
 })
 
@@ -419,12 +429,23 @@ describe('the Prezență view', () => {
   it('shows both counts every day, a rate only where the API serves one, what the counts take in, and the annulled round', async () => {
     fetchElectionEvents.mockResolvedValue(ANNULLED)
     renderPage({ tip: 'prezenta' }, null)
-    const days = await within(section('timp')).findByRole('img')
-    // Each note's number sits on the count it qualifies: 1 the protocol's lists, 2 the roll inside Romania, 3 postal envelopes.
-    expect(days).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024, Dec 1, 2024: 9.45 mil. [3], rata nu e în date, înscriși pe liste: 19.50 mil. [1]'))
-    expect(days).toHaveAccessibleName(expect.stringContaining('Europarlamentare 2024, Jun 9, 2024: 9.44 mil., rata nu e în date, înscriși pe liste: 18.03 mil. [2]'))
-    expect(days).toHaveAccessibleName(expect.stringContaining('Prezidențiale 2025, turul 2, May 18, 2025: 11.64 mil. [3], rata nu e în date, înscriși pe liste: 18.00 mil.'))
-    expect(days).toHaveAccessibleName(expect.not.stringContaining('calculată'))
+    // Every national ballot day 1990–2025, grouped by kind of election, each group one image.
+    const timp = section('timp')
+    const parliament = await within(timp).findByRole('img', { name: /^Câți au votat, Parlamentare:/u })
+    const european = within(timp).getByRole('img', { name: /^Câți au votat, Europarlamentare:/u })
+    const president = within(timp).getByRole('img', { name: /^Câți au votat, Prezidențiale:/u })
+    expect(parliament).toHaveAccessibleName(expect.stringContaining('Parlamentare 1992, Sep 27, 1992:'))
+    expect(president).toHaveAccessibleName(expect.stringContaining('Prezidențiale 1990, May 20, 1990:'))
+    expect(european).toHaveAccessibleName(expect.stringContaining('Europarlamentare 2007, Nov 25, 2007:'))
+    // Each note's number sits on the count it qualifies, numbered as the list under the rows.
+    const noteNumber = (text: RegExp) => String(within(timp).getAllByRole('listitem').filter((item) => text.test(item.textContent ?? '')).map((item) => item.textContent?.match(/^\d+/u)?.[0])[0])
+    const lists = noteNumber(/^\d+Formularul însumează/u)
+    const roll = noteNumber(/^\d+Registrul cuprinde listele din țară/u)
+    const postal = noteNumber(/^\d+Participanții includ și plicurile/u)
+    expect(parliament).toHaveAccessibleName(expect.stringContaining(`Parlamentare 2024, Dec 1, 2024: 9.45 mil. [${postal}], rata nu e în date, înscriși pe liste: 19.50 mil. [${lists}]`))
+    expect(european).toHaveAccessibleName(expect.stringContaining(`Europarlamentare 2024, Jun 9, 2024: 9.44 mil., rata nu e în date, înscriși pe liste: 18.03 mil. [${roll}]`))
+    expect(president).toHaveAccessibleName(expect.stringContaining(`Prezidențiale 2025, turul 2, May 18, 2025: 11.64 mil. [${postal}], rata nu e în date, înscriși pe liste: 18.00 mil.`))
+    expect(timp.textContent).not.toContain('calculată')
     expect(within(section('timp')).getByText('Registrul cuprinde listele din țară. Participanții includ și alegătorii care au votat în străinătate.')).toBeInTheDocument()
     expect(within(section('timp')).getByText('Participanții includ și plicurile votului prin corespondență.')).toBeInTheDocument()
     expect(await within(section('timp')).findByText('tur anulat')).toBeInTheDocument()
@@ -455,7 +476,8 @@ describe('the Prezență view', () => {
   })
 
   it('keeps the counts of a county the map has no served rate for, in its tile and under the map', async () => {
-    const gap = { ...COUNTY_TURNOUT, eu2024: { ...COUNTY_TURNOUT.eu2024, rates: COUNTY_TURNOUT.eu2024.rates.filter((county) => county.code !== 'CJ') } }
+    const eu = COUNTY_TURNOUT.days.eu2024 ?? { rates: [], counts: [], notes: [] }
+    const gap = { ...COUNTY_TURNOUT, days: { ...COUNTY_TURNOUT.days, eu2024: { ...eu, rates: eu.rates.filter((county) => county.code !== 'CJ') } } }
     fetchCountyTurnout.mockResolvedValue(gap)
     renderPage({ tip: 'prezenta' }, null)
     const map = await within(section('judete')).findByRole('list', { name: 'Europarlamentare 2024' })
@@ -484,7 +506,7 @@ describe('the Prezență view', () => {
     expect(within(section('strainatate')).getByText('Nu am putut citi prezența.')).toBeInTheDocument()
     expect(screen.queryByText('0 mil.')).not.toBeInTheDocument()
     fireEvent.click(within(section('timp')).getByRole('button', { name: 'Încearcă din nou' }))
-    expect(await within(section('timp')).findByRole('img')).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024'))
+    expect(await within(section('timp')).findByRole('img', { name: /^Câți au votat, Parlamentare:/u })).toHaveAccessibleName(expect.stringContaining('Parlamentare 2024'))
   })
 
   it('marks the annulled round on the abroad rows too, even before the events load', async () => {
@@ -614,13 +636,41 @@ describe('the Hartă view', () => {
     expect(within(within(table).getByRole('rowheader', { name: 'Suceava' }).closest('tr') as HTMLElement).getByRole('cell')).toHaveTextContent('nu e în date')
   })
 
+  it('offers the older elections with county figures on the Putere switch: the Chamber 2012 and the European elections from 2007', async () => {
+    renderPage({ tip: 'harta' })
+    const picker = await within(section('putere')).findByRole('combobox', { name: 'Alegerea' })
+    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Camera 2024',
+      'Camera 2012',
+      'Europarlamentare 2024',
+      'Europarlamentare 2019',
+      'Europarlamentare 2014',
+      'Europarlamentare 2009',
+      'Europarlamentare 2007',
+      'Consilii locale 2024',
+    ])
+    fireEvent.change(picker, { target: { value: 'c2012' } })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ alegere: 'c2012' }))
+  })
+
+  it('maps an older election the switch names: the Chamber 2012, with its alliances as on the ballot', async () => {
+    renderPage({ tip: 'harta', alegere: 'c2012', partid: 'usl' })
+    const putere = section('putere')
+    expect(await within(putere).findByRole('img', { name: 'USL, Camera 2012: partea din voturile valabile, pe județe' })).toBeInTheDocument()
+    expect(titleOf(putere, 'path[data-county="CJ"]')).toBe('Cluj: USL 50.0%')
+    expect(fetchMapCounties).toHaveBeenCalledWith('c2012', expect.any(AbortSignal))
+    // No localities at the Chamber 2012: a chosen county says why.
+    expect(fetchChamberPlaces).not.toHaveBeenCalled()
+  })
+
   it('says so when the address names a party the election has no list for, and maps the most voted instead', async () => {
     renderPage({ tip: 'harta', alegere: 'eu2024', partid: 'psd' })
     expect(await within(section('putere')).findByText('PSD nu are o listă proprie la Europarlamentare 2024; harta arată PSD + PNL.')).toBeInTheDocument()
   })
 
   it('takes the turnout change from the served county rates, not from the counts', async () => {
-    const changed = { ...COUNTY_TURNOUT, p2025b: { ...COUNTY_TURNOUT.p2025b, rates: COUNTY_TURNOUT.p2025b.rates.map((county) => (county.code === 'CJ' ? { ...county, rate: 0.5 } : county)) } }
+    const runoff = COUNTY_TURNOUT.days.p2025b ?? { rates: [], counts: [], notes: [] }
+    const changed = { ...COUNTY_TURNOUT, days: { ...COUNTY_TURNOUT.days, p2025b: { ...runoff, rates: runoff.rates.map((county) => (county.code === 'CJ' ? { ...county, rate: 0.5 } : county)) } } }
     fetchCountyTurnout.mockResolvedValue(changed)
     renderPage({ tip: 'harta' })
     const prezenta = section('prezenta')

@@ -20,7 +20,7 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
   switch (view) {
     case 'partide':
       return {
-        timp: { label: t`În timp`, title: t`Camera și Senatul, de la o alegere la alta`, state: 'drawn', note: t`Partidele cu cel puțin 3% la Cameră în 2020 sau în 2024; un partid care nu apare într-un an are un singur punct.` },
+        timp: { label: t`În timp`, title: t`Camera, Senatul și Parlamentul European, de la o alegere la alta`, state: 'drawn', note: t`Partidele și alianțele cu cel puțin 3% la cel puțin o alegere. O linie leagă doar alegeri la rând la care a candidat; o listă dintr-o singură alegere e un punct.` },
         fise: { label: t`Fișe`, title: t`Partid cu partid`, state: 'drawn', note: t`Sub cifră: schimbarea față de 2020, în puncte procentuale și în mandate.` },
         castiguri: { label: t`Câștiguri`, title: t`Cine a câștigat și cine a pierdut`, state: 'drawn', note: '' },
         ponderi: { label: t`Ponderi`, title: t`Cum s-au împărțit voturile la fiecare alegere`, state: 'drawn', note: '' },
@@ -45,8 +45,8 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       }
     case 'prezenta':
       return {
-        timp: { label: t`În timp`, title: t`Câți au votat la fiecare zi de vot, în toată țara`, state: 'drawn', note: t`Bara: câți au votat. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste.` },
-        judete: { label: t`Județe`, title: t`Prezența pe județe, la cinci zile de vot`, state: 'drawn', note: t`Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile.` },
+        timp: { label: t`În timp`, title: t`Câți au votat la fiecare zi de vot, 1990–2025, în toată țara`, state: 'drawn', note: t`Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste.` },
+        judete: { label: t`Județe`, title: t`Prezența pe județe, la zilele de vot care o dau`, state: 'drawn', note: t`Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile.` },
         localitati: { label: t`Localități`, title: t`Localitățile unui județ, la Cameră`, state: 'drawn', note: t`Cei care au votat și înscrișii pe liste, la Cameră, 2020 și 2024; rata, doar unde o dă API-ul.` },
         strainatate: { label: t`Străinătate`, title: t`Votul din străinătate, din toate voturile, în toată țara`, state: 'drawn', note: t`Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată.` },
         tip: { label: t`Tip`, title: t`Prezența după felul localității, la Cameră`, state: 'drawn', note: t`Pentru fiecare fel: de la cea mai mică la cea mai mare rată dată de API localităților lui.` },

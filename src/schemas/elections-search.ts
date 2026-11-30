@@ -113,10 +113,13 @@ const COUNTY_CODES: readonly string[] = [
 ]
 
 /** The Hartă view's election (`alegere`): the Putere map switches between these. */
-export const ELECTIONS_MAP_BALLOTS = ['c2024', 'eu2024', 'lc2024'] as const
+export const ELECTIONS_MAP_BALLOTS = ['c2024', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'lc2024'] as const
 export type ElectionsMapBallotKey = (typeof ELECTIONS_MAP_BALLOTS)[number]
 /** The Hartă view's party (`partid`): a party line's key (`src/features/elections/analytics/lib/lines.ts`). */
-export const ELECTIONS_MAP_PARTIES = ['psd', 'pnl', 'pdl', 'usr', 'udmr', 'aur', 'pmp', 'alde', 'pro', 'prm', 'adu', 'psdpnl', 'sos', 'pot'] as const
+export const ELECTIONS_MAP_PARTIES = [
+  'psd', 'pnl', 'pdl', 'usr', 'udmr', 'aur', 'pmp', 'alde', 'pro', 'prm', 'adu', 'psdpnl', 'sos', 'pot',
+  'fdsn', 'fsn', 'cdr', 'cdr2000', 'punr', 'psm', 'pdar', 'pdsr', 'pdsr2000', 'usd', 'pd', 'apr', 'psdpur', 'da', 'psdpc', 'pngcd', 'pld', 'usl', 'ard', 'ppdd', 'psdunprpc', 'reper',
+] as const
 export type ElectionsMapParty = (typeof ELECTIONS_MAP_PARTIES)[number]
 
 export type ElectionsAnalyticsSearch = {
