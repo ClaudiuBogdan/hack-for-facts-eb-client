@@ -82,6 +82,9 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     expect(body).toContain('\n# Automobile-Dacia SA\n')
     expect(body).toContain('## Situațiile financiare, an cu an')
     expect(body).toContain('## Cine plătește firma (SEAP)')
+    // The payer read answered (the heading alone is also written when it could not be read): Dacia won no contract award.
+    expect(body).toContain('SEAP nu listează contracte atribuite acestei firme.')
+    expect(body).not.toMatch(/nu au putut fi citi/u)
     expect(body).toMatch(/\n```json\n\{"@context":"https:\/\/schema\.org","@graph":\[[\s\S]*\]\}\n```\n$/)
 
     const suffix = await request.get(`/companies/${DACIA}.md`)
@@ -98,9 +101,13 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     expect(moved.headers()['location']).toContain(`/companies/${DACIA}?plati=contracte`)
 
     expect((await request.get('/companies/abc')).status()).toBe(404)
-    const personalCode = await request.get('/companies/1234567890123')
-    expect(personalCode.status()).toBe(404)
-    expect(await personalCode.text()).not.toContain('1234567890123</title>')
+    for (const path of ['/companies/1234567890123', '/companies/RO1234567890123']) {
+      const personalCode = await request.get(path)
+      expect(personalCode.status()).toBe(404)
+      // Neither the title nor any text the page shows repeats the code (the router's own state script carries the URL asked).
+      const text = (await personalCode.text()).replace(/<script[\s\S]*?<\/script>/gu, '').replace(/<[^>]+>/gu, ' ')
+      expect(text).not.toContain('1234567890123')
+    }
   })
 
   test('PRIV-GC4D: a company the server cannot call an eligible legal person stays out of indexes and agent outputs', async ({ request }) => {

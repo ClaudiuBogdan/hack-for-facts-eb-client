@@ -139,6 +139,14 @@ describe('/companies/$cui address', () => {
     expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search: { lang: 'en' } }))
   })
 
+  it('drops the retired measure key (masura) from the address, keeping the rest and the band', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    const location = { search: { masura: 'profit', plati: 'contracte', lang: 'en' }, hash: 'bani-publici' }
+    expect(() => beforeLoad({ params: { cui: '1590082' }, search: { plati: 'contracte' }, location })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search: { plati: 'contracte', lang: 'en' }, hash: 'bani-publici' }))
+  })
+
   it('lets the canonical address through', async () => {
     const beforeLoad = await importBeforeLoad()
 

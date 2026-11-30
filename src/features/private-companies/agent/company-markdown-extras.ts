@@ -20,27 +20,43 @@ const payerSlots = createInFlightCap('company markdown payers', 1)
 export async function loadCompanyMarkdownExtras({
   loaderData,
   deadlineMs = COMPANY_PAYERS_DEADLINE_MS,
+  holdMs = HOLD_MS,
 }: {
   readonly loaderData: CompanyMarkdownLoaderData
   readonly deadlineMs?: number
+  readonly holdMs?: number
 }): Promise<CompanyMarkdownExtras | undefined> {
   if (!hasCompanyMarkdown(loaderData)) return undefined
   const { fetchCompanyProcurement } = await import('@/features/procurement/api/procurement-company-read')
   const controller = new AbortController()
-  const hold = setTimeout(() => controller.abort(), HOLD_MS)
-  if (typeof hold === 'object' && 'unref' in hold) hold.unref()
-  // The slot is held by the read itself, not by the deadline: it frees when the request settles (or is cut at HOLD_MS).
-  const read = payerSlots(async () => {
-    try {
-      return await fetchCompanyProcurement(loaderData.cui, controller.signal)
-    } finally {
-      clearTimeout(hold)
-    }
-  })
+  // The slot is held by the read itself, not by the deadline: it frees when the read settles, or at the hold, when the
+  // read is cancelled and the slot freed whether or not it settles (a part that ignores the signal cannot keep it).
+  const read = payerSlots(() => settledOrHeld(fetchCompanyProcurement(loaderData.cui, controller.signal), holdMs, controller))
   const slice = await within(read, deadlineMs)
   if (!slice) return { payers: { status: 'unreadable' } }
   const payers = toCompanyProcurementRead(slice)
   return { payers: { status: 'ok', read: payers, directWithheld: payers.directWithheld } }
+}
+
+/** The read's own outcome, or, once `ms` pass first, its cancellation and a rejection that frees the slot holding it. */
+function settledOrHeld<T>(promise: Promise<T>, ms: number, controller: AbortController): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      controller.abort()
+      reject(new Error(`company payers held past ${ms} ms`))
+    }, ms)
+    if (typeof timer === 'object' && 'unref' in timer) timer.unref()
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error instanceof Error ? error : new Error(String(error)))
+      },
+    )
+  })
 }
 
 /** The read's answer, or null once `ms` have passed or it failed (busy, refused, down): never retried. */

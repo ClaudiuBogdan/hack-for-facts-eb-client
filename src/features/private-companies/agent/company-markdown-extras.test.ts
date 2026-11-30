@@ -65,4 +65,13 @@ describe('loadCompanyMarkdownExtras', () => {
     expect(extras?.payers).toMatchObject({ status: 'ok', directWithheld: false, read: { directAcquisitions: { status: 'failed' }, contracts: { status: 'failed' } } })
     expect(fetchCompanyProcurement).toHaveBeenCalledTimes(1)
   })
+
+  // Last: a read that never settles holds the module's one slot until the hold passes.
+  it('frees the slot once the hold passes, even when a part ignores the abort and never settles', async () => {
+    fetchCompanyProcurement.mockReturnValueOnce(new Promise(() => {}))
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN, deadlineMs: 5, holdMs: 20 }))?.payers).toEqual({ status: 'unreadable' })
+    await new Promise((resolve) => setTimeout(resolve, 40))
+    fetchCompanyProcurement.mockResolvedValue(SLICE)
+    expect((await loadCompanyMarkdownExtras({ loaderData: OPEN }))?.payers).toMatchObject({ status: 'ok' })
+  })
 })

@@ -40,7 +40,8 @@ export function useWebMcpTools(tools: readonly WebMcpTool[]): void {
           {
             ...tool,
             execute: (input, options) => {
-              const current = latest.current.find((candidate) => candidate.name === name)
+              // Unregistered (the page unmounted or its tools changed): a callback the browser still holds reads nothing.
+              const current = controller.signal.aborted ? undefined : latest.current.find((candidate) => candidate.name === name)
               if (!current) return Promise.reject(new Error(`Tool ${name} is no longer on this page.`))
               // The draft passes `{ signal }`; a browser that passes nothing (or another object) still gets one.
               const signal = (options as { signal?: AbortSignal } | undefined)?.signal ?? new AbortController().signal

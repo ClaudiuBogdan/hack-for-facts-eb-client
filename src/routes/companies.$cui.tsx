@@ -25,6 +25,9 @@ export type PrivateCompanyRouteLoaderData = {
   readonly ssrStatus?: 'timed-out'
 }
 
+/** Search keys the profile no longer reads: an old link carrying one is moved to the same address without it. */
+const RETIRED_SEARCH_KEYS = ['masura'] as const
+
 export const Route = createFileRoute('/companies/$cui')({
   validateSearch: parsePrivateCompanySearch,
   // D6: its public money carries direct purchases — no loader data kept once the page is left. The document itself
@@ -39,8 +42,10 @@ export const Route = createFileRoute('/companies/$cui')({
       throw redirect({ to: '/companies/$cui', params: { cui }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
     }
     // A view value the schema dropped as unreadable (`?plati=x`) leaves the address too: the browser reads the address
-    // after hydration, and must render what the server did.
-    const dropped = droppedSearchKeys(privateCompanySearchSchema, location.search, search)
+    // after hydration, and must render what the server did. So does a key the page no longer reads (`masura`: the
+    // band's measure switch is gone, owner's choice), which the schema no longer knows to drop.
+    const raw = location.search as Record<string, unknown>
+    const dropped = [...droppedSearchKeys(privateCompanySearchSchema, raw, search), ...RETIRED_SEARCH_KEYS.filter((key) => raw[key] !== undefined)]
     if (dropped.length > 0) {
       const kept = Object.fromEntries(Object.entries(location.search as Record<string, unknown>).filter(([key]) => !dropped.includes(key)))
       throw redirect({ to: '/companies/$cui', params: { cui }, search: kept as never, hash: location.hash, replace: true })
