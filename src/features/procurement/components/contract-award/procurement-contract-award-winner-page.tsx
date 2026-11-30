@@ -10,12 +10,12 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
-import { PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR, type ProcurementContractAwardWinnerSearch } from '@/schemas/procurement-contract-award-winner'
+import type { ProcurementContractAwardWinnerSearch } from '@/schemas/procurement-contract-award-winner'
 import type { ProcurementBuyerAwardOrder } from '@/schemas/procurement-buyer'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
 import { useWinnerContractAwards } from '../../hooks/use-procurement-contract-award'
 import { caPartyLabel, caWinnerLinkOf, type CaSort, type CaWinnerRow, type WinnerContractAwards } from '../../lib/contract-award-model'
-import { caAmountText, caKindText, winnersUnnamedText } from '../../lib/contract-award-text'
+import { beforeFloorText, caAmountText, caKindText, winnersUnnamedText } from '../../lib/contract-award-text'
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
@@ -68,7 +68,7 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
   }
   return (
     <>
-      <WinnerFrame aside={<WinnerYearSelect value={year} onChoice={(next) => choose({ year: next ?? undefined, pagina: undefined })} />}>
+      <WinnerFrame aside={<WinnerYearSelect value={year} floor={awards?.floor ?? null} onChoice={(next) => choose({ year: next ?? undefined, pagina: undefined })} />}>
         <MonoLabel className="mt-8 block text-muted-foreground">
           <Trans>Contracte atribuite câștigate</Trans>
         </MonoLabel>
@@ -95,6 +95,9 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
           <HubLoadError onRetry={() => void query.refetch()} />
         ) : !awards ? (
           <HubPending rows={6} />
+        ) : year !== null && `${year}-12-31` < awards.floor ? (
+          // A year before the floor: not published yet, said once (the lede), with no list and no „none".
+          null
         ) : (
           <WinnerList awards={awards} order={order} year={year} onOrder={(next) => choose({ ordine: next === 'noi' ? undefined : next, pagina: undefined })} onPage={(next) => choose({ pagina: next === 1 ? undefined : next })} />
         )}
@@ -105,7 +108,10 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
 
 /** „37 de contracte atribuite câștigate din 2021, 35 cu valoare publicată; 1 în verificare, cu valoarea în afara totalurilor." */
 function winnerLede(awards: WinnerContractAwards, year: number | null): string {
-  const period = year === null ? t`din ${PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR} încoace` : t`în ${year}`
+  // A year before the floor (an older address): not published yet, never „none".
+  if (year !== null && `${year}-12-31` < awards.floor) return beforeFloorText(awards.floor)
+  const first = Number(awards.floor.slice(0, 4))
+  const period = year === null ? t`din ${first} încoace` : t`în ${year}`
   const parts = [
     plural(awards.recordCount, {
       one: `# contract atribuit câștigat ${period}`,
@@ -218,11 +224,14 @@ function WinnerRow({ row }: { readonly row: CaWinnerRow }) {
   )
 }
 
-/** Every year published (the default), or one year since 2021. */
-function WinnerYearSelect({ value, onChoice }: { readonly value: number | null; readonly onChoice: (year: number | null) => void }) {
+/** Every year published (the default), or one year from the API's floor; until the floor is read, the year asked alone. */
+function WinnerYearSelect({ value, floor, onChoice }: { readonly value: number | null; readonly floor: string | null; readonly onChoice: (year: number | null) => void }) {
   const labelId = useId()
   const newest = new Date().getUTCFullYear()
-  const years = Array.from({ length: Math.max(newest - PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR + 1, 1) }, (_, index) => newest - index)
+  const first = floor === null ? (value ?? newest) : Number(floor.slice(0, 4))
+  const years = floor === null ? (value === null ? [] : [value]) : Array.from({ length: Math.max(newest - first + 1, 1) }, (_, index) => newest - index)
+  // An older address's year before the floor stays listed, so the select shows what the page says.
+  const listed = value !== null && !years.includes(value) ? [...years, value] : years
   const allLabel = t`Toți anii`
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -241,7 +250,7 @@ function WinnerYearSelect({ value, onChoice }: { readonly value: number | null; 
             {allLabel}
           </SelectItem>
           <SelectSeparator />
-          {years.map((option) => (
+          {listed.map((option) => (
             <SelectItem key={option} value={String(option)} textValue={String(option)} className="rounded-none py-2 font-semibold tabular-nums">
               {option}
             </SelectItem>

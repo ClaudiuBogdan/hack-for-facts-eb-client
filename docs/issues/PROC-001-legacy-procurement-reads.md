@@ -119,3 +119,12 @@ coming back fails them. The fix depends on procurement-da-api serving the floor 
   supplier's record rows show those rows unlinked; search leaves out the `procurement_contract` and
   `procurement_procedure` kinds; the institution slice reads no legacy search and lists no records (its v3 figures stand).
   Closure criterion unchanged: the pages read v3, and the switch goes back to false.
+- 2026-11-30 · the contract-award floor read from the API, on branch `fix/ca-floor-from-api-20261130` (root: "go"):
+  `CA_FLOOR_YEAR`, `CA_FLOOR_DAY` and `PROCUREMENT_CONTRACT_AWARD_FIRST_YEAR` are gone. The buyer band asks its period as it is
+  and tells "before the floor" and "cut by it" from the answer's `floor` (the totals apply their own, `caAwardDayFrom`);
+  the winner page's years, lede and `?year=` read `window.floor` (the address takes any year from 2007, and a year
+  before the floor is said not published, never "none"); the award page says the floor its refusal names
+  (`extensions.floor`, procurement-da-api), else "before the published period". Tests use floors of 2018 and 2021.
+  Left: analytics' `comparableFrom: 2021` for contracts and frameworks and its caveat, until the analysis metas carry
+  `meta.caAwardDayFrom` (procurement-da-api, after NPT7; the decision of 29 November keeps release 2's floor at
+  2021-01-01, so nothing visible changes today).

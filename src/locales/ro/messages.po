@@ -16080,6 +16080,30 @@ msgstr "Contractul"
 msgid "Contractul a fost atribuit înainte de 2021. Contractele atribuite înainte de 2021 nu sunt încă publicate."
 msgstr "Contractul a fost atribuit înainte de 2021. Contractele atribuite înainte de 2021 nu sunt încă publicate."
 
+#: src/features/procurement/lib/contract-award-text.ts:74
+msgid "Contractele atribuite înainte de {day} nu sunt încă publicate."
+msgstr "Contractele atribuite înainte de {day} nu sunt încă publicate."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:114
+msgid "din {first} încoace"
+msgstr "din {first} încoace"
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:263
+msgid "Contractul a fost atribuit înaintea perioadei publicate acum. Contractele mai vechi nu sunt încă publicate."
+msgstr "Contractul a fost atribuit înaintea perioadei publicate acum. Contractele mai vechi nu sunt încă publicate."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:265
+msgid "Contractul a fost atribuit înainte de {day}."
+msgstr "Contractul a fost atribuit înainte de {day}."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:223
+msgid "Sursa: SEAP și e-licitatie.ro. Valoarea e cea maximă a acordului-cadru, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici."
+msgstr "Sursa: SEAP și e-licitatie.ro. Valoarea e cea maximă a acordului-cadru, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:225
+msgid "Sursa: SEAP și e-licitatie.ro. Valoarea e cea atribuită, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici."
+msgstr "Sursa: SEAP și e-licitatie.ro. Valoarea e cea atribuită, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici."
+
 #: src/features/procurement/components/contract/contract-context.tsx:247
 msgid "Contractul e dinainte de 2019; pagina adună contractele dintre ele din 2019 încoace."
 msgstr "Contractul e dinainte de 2019; pagina adună contractele dintre ele din 2019 încoace."

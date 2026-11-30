@@ -20,7 +20,7 @@ import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/proc
  *   server (the id can move again with a later build), a replaced URL in the
  *   browser.
  * - No such award: a 404.
- * - An award from before 2021: the page says it is not published yet.
+ * - An award from before the API's floor: the page says it is not published yet.
  * - The API's switch off: the page says it is not available now.
  *
  * Every render is no-store: the API marks every contract-award answer so.

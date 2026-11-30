@@ -119,6 +119,21 @@ describe('ProcurementContractAwardWinnerPage', () => {
     expect(await screen.findByText('Contractele atribuite nu sunt disponibile acum')).toBeInTheDocument()
   })
 
+  it('takes its first year from the answer’s floor: the years offered, the lede, and a year before it said not published', async () => {
+    const floored = (floor: string, overrides: Parameters<typeof rawWinnerAwards>[0] = {}) => {
+      const raw = rawWinnerAwards(overrides)
+      return found({ ...raw, summary: { ...raw.summary, window: { ...raw.summary.window, floor } } })
+    }
+    read.mockResolvedValue(floored('2018-01-01'))
+    render(page())
+    await waitFor(() => expect(document.body).toHaveTextContent('din 2018 încoace'))
+    cleanup()
+    read.mockResolvedValue(floored('2021-01-01', { rows: [], summary: { recordCount: 0, valuedCount: 0 }, records: { total: 0 } }))
+    render(page({ year: 2019 }))
+    await waitFor(() => expect(document.body).toHaveTextContent(/Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u))
+    expect(document.body).not.toHaveTextContent('Niciun contract atribuit câștigat în 2019')
+  })
+
   it('says a year with no awards as such, and writes the order to the URL starting from its first page', async () => {
     read.mockResolvedValue(found(rawWinnerAwards({ rows: [], summary: { recordCount: 0, valuedCount: 0 }, records: { total: 0 } })))
     render(page({ year: 2023, pagina: 2 }))

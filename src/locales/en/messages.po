@@ -16080,6 +16080,30 @@ msgstr "The contract"
 msgid "Contractul a fost atribuit înainte de 2021. Contractele atribuite înainte de 2021 nu sunt încă publicate."
 msgstr "The contract was awarded before 2021. Contracts awarded before 2021 are not published yet."
 
+#: src/features/procurement/lib/contract-award-text.ts:74
+msgid "Contractele atribuite înainte de {day} nu sunt încă publicate."
+msgstr "Contracts awarded before {day} are not published yet."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:114
+msgid "din {first} încoace"
+msgstr "since {first}"
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:263
+msgid "Contractul a fost atribuit înaintea perioadei publicate acum. Contractele mai vechi nu sunt încă publicate."
+msgstr "The contract was awarded before the period published now. Older contracts are not published yet."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:265
+msgid "Contractul a fost atribuit înainte de {day}."
+msgstr "The contract was awarded before {day}."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:223
+msgid "Sursa: SEAP și e-licitatie.ro. Valoarea e cea maximă a acordului-cadru, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici."
+msgstr "Source: SEAP and e-licitatie.ro. The value is the framework agreement's maximum, not a payment. Contracts awarded before the published period are not here yet."
+
+#: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:225
+msgid "Sursa: SEAP și e-licitatie.ro. Valoarea e cea atribuită, nu o plată. Contractele atribuite înaintea perioadei publicate nu sunt încă aici."
+msgstr "Source: SEAP and e-licitatie.ro. The value is the awarded one, not a payment. Contracts awarded before the published period are not here yet."
+
 #: src/features/procurement/components/contract/contract-context.tsx:247
 msgid "Contractul e dinainte de 2019; pagina adună contractele dintre ele din 2019 încoace."
 msgstr "The contract is from before 2019; the page gathers the contracts between them since 2019."

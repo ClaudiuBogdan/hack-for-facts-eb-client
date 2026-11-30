@@ -25,12 +25,13 @@ describe('contract-award winner route', () => {
     expect(route.head({ match: { context: { locale: 'ro' } } }).meta).toContainEqual({ name: 'robots', content: 'noindex' })
   })
 
-  it('keeps a year from 2021, the order and the page, the defaults and anything unusable left out', () => {
+  it('keeps a year the page can ask (the floor is the answer’s, not the address’s), the order and the page, the defaults and anything unusable left out', () => {
     expect(parseProcurementContractAwardWinnerSearch({ year: '2024', ordine: 'valoare', pagina: '3' })).toEqual({ year: 2024, ordine: 'valoare', pagina: 3 })
-    expect(parseProcurementContractAwardWinnerSearch({ year: '2020', ordine: 'noi', pagina: '1' })).toEqual({})
+    // A year before today's floor stays: the page says it is not published yet, and a floor moved back serves it.
+    expect(parseProcurementContractAwardWinnerSearch({ year: '2018', ordine: 'noi', pagina: '1' })).toEqual({ year: 2018 })
     expect(parseProcurementContractAwardWinnerSearch({ year: 'x', ordine: 'oricare', pagina: '501' })).toEqual({})
     // Merged over the URL by the router, a dropped key clears the value the API would refuse.
-    const raw = { year: '2020', ordine: 'oricare', pagina: '501' }
+    const raw = { year: '1999', ordine: 'oricare', pagina: '501' }
     expect({ ...raw, ...parseProcurementContractAwardWinnerSearch(raw) }).toMatchObject({ year: undefined, ordine: undefined, pagina: undefined })
   })
 })

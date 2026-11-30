@@ -201,15 +201,26 @@ export async function fetchWinnerContractAwards(request: WinnerContractAwardsReq
  * One award's read, said as one of three: found (and whether the id asked
  * for was an earlier build's, so the page moves to the current one), missing
  * (no such award, or an id that is none), or outside the published window
- * (an award from before 2021, which exists and is not published yet).
+ * (an award from before the floor, which exists and is not published yet).
  */
 export type ContractAwardRead =
   | { readonly kind: 'found'; readonly award: ContractAward; readonly reanchored: boolean }
   | { readonly kind: 'missing' }
-  | { readonly kind: 'outside' }
+  /** `floor`: the release's first published award day, when the refusal names it (`extensions.floor`); null before it does. */
+  | { readonly kind: 'outside'; readonly floor: string | null }
 
 function isOutsideWindow(error: unknown): boolean {
   return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.extensions?.code === 'NOT_FOUND' && entry.extensions?.reason === 'OUTSIDE_PUBLISHED_WINDOW')
+}
+
+/** The floor an outside-window refusal names (`extensions.floor`, a calendar day), or null. */
+function outsideFloorOf(error: unknown): string | null {
+  if (!(error instanceof GraphQLRequestError)) return null
+  for (const entry of error.graphQLErrors) {
+    const floor = entry.extensions?.reason === 'OUTSIDE_PUBLISHED_WINDOW' ? entry.extensions.floor : undefined
+    if (typeof floor === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(floor)) return floor
+  }
+  return null
 }
 
 export async function fetchContractAward(id: string, signal?: AbortSignal): Promise<ContractAwardRead> {
@@ -221,7 +232,7 @@ export async function fetchContractAward(id: string, signal?: AbortSignal): Prom
       await readOnceMore(() => graphqlQuery<unknown>(PROCUREMENT_CONTRACT_AWARD_QUERY, { recordId: id }, { operationName: 'ProcurementContractAward', signal }), signal),
     )
   } catch (error) {
-    if (!signal?.aborted && isOutsideWindow(error)) return { kind: 'outside' }
+    if (!signal?.aborted && isOutsideWindow(error)) return { kind: 'outside', floor: outsideFloorOf(error) }
     if (!signal?.aborted && (hasCode(error, 'NOT_FOUND') || hasCode(error, 'INVALID_INPUT'))) return { kind: 'missing' }
     throw error instanceof CaReadSpentError ? error : offOr(error, signal)
   }
