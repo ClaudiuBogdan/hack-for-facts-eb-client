@@ -8,6 +8,10 @@
  *   state, and the payers the markdown reads for agents only. Dacia has no published contract awards: the API answers
  *   that read with NOT_FOUND, which record mode does not keep (it keeps answers without errors), so that one answer
  *   was saved by hand as the dev API gave it on 30 Nov 2026 (ProcurementWinnerContractAwards-1786565fc76b).
+ *   The direct-purchase recordings (ProcurementAggregates-e6d2061e6ad8, ProcurementDaSupplierNewest-075345c7ecd0)
+ *   carry the shared snapshot's publication (2026-11-26T11:34:06.658728Z, build 1795692846658728), not the day
+ *   they were recorded: the server keeps the newest publication it has seen, and a newer one would make every later
+ *   spec's procurement reads ask under it (TEST-001: one recorded snapshot). Dacia has no direct purchase in either.
  * - ABC-CON-Internațional SRL (23617561) is companies-profile.spec's recording, made before the eligibility field
  *   existed: the server reads it closed, the safe default.
  * The browser's reads for ABC are mocked with companies-profile.spec's fixtures (tests/fixtures/companies-profile-flow,

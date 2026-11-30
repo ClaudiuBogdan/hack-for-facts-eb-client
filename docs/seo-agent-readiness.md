@@ -179,6 +179,11 @@ buildRouteHead({
    - it keeps only answers without GraphQL errors, so a read the API answers with `NOT_FOUND`
      (a company with no contract awards) stays unrecorded and fails the strict run. Save the
      API's own answer by hand under the key the strict run names;
+   - procurement recordings come from one snapshot, one publication. A new recording carries
+     the day's publication (`disclosureKey`, `dataAsOf`, `buildId`), and the server keeps the
+     newest one it has seen. Every later spec in the same run then reads under it and misses
+     its recordings. That spec passes alone and fails after yours, so stamp the new recording
+     with the snapshot's publication;
    - `mockApi.mockGraphQL` reads fixtures from `tests/fixtures/<spec-name>-flow/`, and a missing
      file only prints a warning, so the browser's reads then go unmocked. Another spec's
      fixtures are read in place as `../<other>-flow/<name>`;
