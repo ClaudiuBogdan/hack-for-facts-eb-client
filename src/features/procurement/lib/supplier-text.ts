@@ -4,7 +4,7 @@ import { countyName, inCounty } from './buyer-text'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
 import { contractsCount, directPurchasesCount, firmsCount, institutionsCount, lowerFirst, moneyText, percentText } from './home-format'
 import { DIRECT_COMPARABLE_FROM } from './home-model'
-import { hubNumberLocale } from '@/features/private-companies/lib/hub-format'
+import { floorDayText } from './floor-day-text'
 import { periodLongText, periodText } from './profile-period-text'
 import type { PartyYears } from './profile-model'
 import { contractClients, contractHistoryFrom, contractHistoryWhole, hasAnyRecord, knownClientName, scanIsWhole, steadyClients, type SupplierView } from './supplier-model'
@@ -56,10 +56,6 @@ export function contractsStateText(profile: Pick<SupplierView, 'awardsState' | '
   }
 }
 
-/** A day with its year, as the page says the awards' floor: „1 ianuarie 2021". */
-function floorDayText(day: string): string {
-  return new Intl.DateTimeFormat(hubNumberLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day.slice(0, 10)}T00:00:00Z`))
-}
 
 /**
  * A period the awards' floor cuts: the awards count only from the floor, and nothing before it is published. Null when the

@@ -1,14 +1,18 @@
+import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
+import { COUNTRY_NAMES } from './country-names'
 import { lastDayOf, type ProfilePeriod } from './profile-period'
 
 /**
  * Contract awards served from procurement v3 (PROC-KB0Z step 1): the shapes a
  * buyer's band and an award's page read, and the rules that say a party.
  *
- * - The published window starts on 1 January 2021 (owner, 24 November 2026):
- *   a record from before it exists, and the API does not publish it yet. The
- *   pages say „not published yet", never „none" or „not loaded".
+ * - The published window starts at the API's floor (`window.floor`; 1 January
+ *   2021 in release 2, moving back as 2018–2020 is published: owner, 25 and 29
+ *   November 2026). A record from before it exists, and the API does not
+ *   publish it yet. The pages say „not published yet", never „none" or „not
+ *   loaded", and never write a first year of their own.
  * - Counts only: no lei sum until the owner decides one. A record's own
  *   amount is shown; a record under identity review is shown, never summed.
  * - A party is said as the API serves it (D6; root, 24 November 2026,
@@ -24,8 +28,6 @@ import { lastDayOf, type ProfilePeriod } from './profile-period'
 export const CA_NAMES_UNAVAILABLE = 'unavailable'
 
 /** The first year of the published window. */
-export const CA_FLOOR_YEAR = 2021
-export const CA_FLOOR_DAY = `${CA_FLOOR_YEAR}-01-01`
 
 /** How many records a page of a buyer's list holds (the API allows 50). */
 export const CA_PAGE_SIZE = 20
@@ -43,19 +45,19 @@ export function isContractAwardId(id: string): boolean {
 }
 
 /**
- * The days of a profile period the API publishes: from its first day, raised
- * to the floor, to its last. The counts, the list and the money all read this
- * one window (the totals do not raise a start themselves). Null for a period
- * that ends before the floor: nothing in it is published yet, and nothing is
- * asked. `clipped`: the period starts before the floor, and the page says its
- * first part is not published yet.
+ * The days of a profile period, asked as they are: the API raises the start
+ * to its floor (`window.floor`, the first award day its release publishes)
+ * and says the floor in its answer, so the page never writes a first year of
+ * its own. The counts, the list and the money all read this one window.
  */
-export function caWindowOf(period: Pick<ProfilePeriod, 'from' | 'through' | 'year'>): { readonly from: string; readonly to: string; readonly clipped: boolean } | null {
-  const start = `${period.from}-01`
-  const to = period.through ? lastDayOf(period.through) : `${period.year}-12-31`
-  if (to < CA_FLOOR_DAY) return null
-  const clipped = start < CA_FLOOR_DAY
-  return { from: clipped ? CA_FLOOR_DAY : start, to, clipped }
+export function caWindowOf(period: Pick<ProfilePeriod, 'from' | 'through' | 'year'>): { readonly from: string; readonly to: string } {
+  return { from: `${period.from}-01`, to: period.through ? lastDayOf(period.through) : `${period.year}-12-31` }
+}
+
+/** Where an asked window stands against the floor an answer names: wholly before it, cut by it, or whole. */
+export function floorCut(asked: { readonly from: string; readonly to: string }, floor: string): 'before' | 'clipped' | 'whole' {
+  if (asked.to < floor) return 'before'
+  return asked.from < floor ? 'clipped' : 'whole'
 }
 
 // ─────────────────────────────────────────────────────────── parties ──
@@ -67,7 +69,9 @@ export function caWindowOf(period: Pick<ProfilePeriod, 'from' | 'through' | 'yea
  * - `masked`: a masked name the API gave, with its code when given;
  * - `code`: a code the API gives with no name;
  * - `withheld`: the API names no one and gives no code;
- * - `unidentified`: SEAP gave no usable code.
+ * - `unidentified`: SEAP gave no usable Romanian code;
+ * - `foreign`: a foreign winner (PROC-7MDE; owner, 30 November 2026): its name as published, and its country (ISO
+ *   3166-1 alpha-2); never a code, never a link.
  */
 export type CaPartyShown =
   | { readonly kind: 'company'; readonly name: string | null; readonly code: string | null }
@@ -75,11 +79,12 @@ export type CaPartyShown =
   | { readonly kind: 'code'; readonly code: string }
   | { readonly kind: 'withheld' }
   | { readonly kind: 'unidentified' }
+  | { readonly kind: 'foreign'; readonly name: string | null; readonly country: string | null }
 
 const clean = (value: string | null | undefined): string | null => value?.trim() || null
 
 /** A winner as served. A kind the client does not know is withheld: a code or a name under it is not known to be shown. */
-export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'>): CaPartyShown {
+export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'> & { readonly country?: string | null }): CaPartyShown {
   const code = clean(winner.fiscalCode)
   const name = clean(winner.name)
   switch (winner.displayKind) {
@@ -91,6 +96,11 @@ export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalC
       return code ? { kind: 'code', code } : { kind: 'withheld' }
     case 'unidentified':
       return { kind: 'unidentified' }
+    case 'foreign': {
+      // Never Romania, never anything but two capitals: anything else is no country to say.
+      const country = winner.country && /^[A-Z]{2}$/u.test(winner.country) && winner.country !== 'RO' ? winner.country : null
+      return { kind: 'foreign', name, country }
+    }
     default:
       return { kind: 'withheld' }
   }
@@ -152,8 +162,34 @@ export function caPartyLabel(shown: CaPartyShown, role: 'winner' | 'buyer' = 'wi
     case 'withheld':
       return role === 'buyer' ? t`Cumpărător nepublicat` : t`Câștigător nepublicat`
     case 'unidentified':
-      return t`Câștigător fără cod fiscal valid`
+      // Owner, 30 November 2026 (via procurement-prod): most such winners are foreign firms whose own tax numbers fail
+      // the Romanian check, so „no valid fiscal code" was wrong for them; „no valid Romanian CUI" is right for both.
+      return t`Câștigător fără CUI românesc valid`
+    case 'foreign': {
+      // The name as published (owner, 30 November 2026: no masking), with „Câștigător străin · <țară>".
+      const tag = foreignTag(shown.country)
+      const name = shown.name
+      return name ? t`${name} (${tag})` : tag
+    }
   }
+}
+
+/**
+ * A country's name in the page's language („Turcia", „Polonia"), from a pinned table (`country-names.ts`, generated
+ * from ICU), never the runtime's own locale data: the server render and the browser must say it alike. An unknown code
+ * is said as itself.
+ */
+export function countryName(code: string): string {
+  const names = COUNTRY_NAMES[code]
+  if (!names) return code
+  return i18n.locale === 'en' ? names[1] : names[0]
+}
+
+/** „Câștigător străin · Turcia", or „Câștigător străin" where the API gives no country. */
+function foreignTag(country: string | null): string {
+  if (country === null) return t`Câștigător străin`
+  const place = countryName(country)
+  return t`Câștigător străin · ${place}`
 }
 
 // ──────────────────────────────────────────────────────────── records ──

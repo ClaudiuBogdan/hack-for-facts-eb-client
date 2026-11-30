@@ -26,6 +26,8 @@ export interface SupplierAwardParty {
   readonly code: string | null
   /** The page it opens, when the API's display rules allow one. */
   readonly link: { readonly to: 'supplier' | 'winner' | 'buyer'; readonly code: string } | null
+  /** What tells a partner apart from another: its code, or a named foreign winner's country and name; null for neither. */
+  readonly key?: string | null
 }
 
 export interface SupplierAwardRecord {
@@ -126,7 +128,9 @@ function partnersOf(cui: string, row: RawSupplierAwardRow): readonly SupplierAwa
     .filter((winner) => winner.fiscalCode !== cui)
     .map((winner) => {
       const shown = caWinnerShown(winner)
-      return { label: caPartyLabel(shown), code: winner.fiscalCode, link: caWinnerLinkOf(shown, winner.disclosed) }
+      // A named foreign winner (PROC-7MDE) has no code: its country and published name tell it apart, as plain text.
+      const key = winner.fiscalCode ?? (shown.kind === 'foreign' && shown.name ? `foreign:${shown.country ?? ''}:${shown.name}` : null)
+      return { label: caPartyLabel(shown), code: winner.fiscalCode, key, link: caWinnerLinkOf(shown, winner.disclosed) }
     })
 }
 
@@ -167,12 +171,12 @@ export function mapSupplierAwards(input: SupplierAwardsInput): SupplierAwards {
   const records = rows.map((row) => supplierAwardRecordOf(cui, row))
   const complete = !input.depthLimited && rows.length >= input.total
 
-  // Partners: once per award they shared with the firm; a winner served with no code is not told apart from another.
+  // Partners: once per award they shared with the firm; a winner served with no code or foreign name is not told apart from another.
   const partnerMap = new Map<string, { label: string; link: SupplierAwardParty['link']; contracts: number; buyers: Set<string> }>()
   for (const record of records) {
     for (const partner of record.partners) {
-      if (partner.code === null) continue
-      const key = partner.code
+      const key = partner.key ?? partner.code
+      if (key === null || key === undefined) continue
       const entry = partnerMap.get(key) ?? { label: partner.label, link: partner.link, contracts: 0, buyers: new Set<string>() }
       entry.contracts += 1
       if (record.buyer) entry.buyers.add(record.buyer.label)

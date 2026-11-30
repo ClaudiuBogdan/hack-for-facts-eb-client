@@ -4,9 +4,11 @@ import {
   caPartyLabel,
   caRecordNotes,
   caWindowOf,
+  floorCut,
   caWinnerShown,
   isContractAwardId,
   caWinnerLinkOf,
+  countryName,
   mapBuyerContractAwards,
   mapContractAward,
 } from './contract-award-model'
@@ -53,7 +55,7 @@ describe('contract-award parties', () => {
     // A code or a name under a withheld kind, or one the client does not know, is never shown.
     expect(caPartyLabel(caWinnerShown({ displayKind: 'withheld', fiscalCode: '1850101123456', name: 'Ion Popescu' }))).toBe('Câștigător nepublicat')
     expect(caPartyLabel(caWinnerShown({ displayKind: 'natural_person', fiscalCode: '1850101123456', name: 'Ion Popescu' }))).toBe('Câștigător nepublicat')
-    expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null }))).toBe('Câștigător fără cod fiscal valid')
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null }))).toBe('Câștigător fără CUI românesc valid')
   })
 
   it('links a buyer only as an authority, and says a person or an unknown buyer by what the API gives', () => {
@@ -77,12 +79,21 @@ describe('contract-award ids and the published window', () => {
     expect(isContractAwardId('E:ca:1:2')).toBe(false)
   })
 
-  it('asks nothing for a period that ends before 2021, and says a period that starts before it is clipped', () => {
-    expect(caWindowOf({ from: '2020-01', through: null, year: 2020 })).toBeNull()
-    expect(caWindowOf({ from: '2024-01', through: null, year: 2024 })).toEqual({ from: '2024-01-01', to: '2024-12-31', clipped: false })
-    expect(caWindowOf({ from: '2025-06', through: '2026-05', year: 2026 })).toEqual({ from: '2025-06-01', to: '2026-05-31', clipped: false })
-    // Raised to the floor here, not left to the API: the money's totals take a start as given.
-    expect(caWindowOf({ from: '2020-06', through: '2021-05', year: 2021 })).toEqual({ from: '2021-01-01', to: '2021-05-31', clipped: true })
+  it('asks a period as it is, and tells from the floor an answer names whether it lies before it or is cut by it', () => {
+    // No floor of the client's own: the API raises the start to its floor, the totals included (`caAwardDayFrom`).
+    expect(caWindowOf({ from: '2020-01', through: null, year: 2020 })).toEqual({ from: '2020-01-01', to: '2020-12-31' })
+    expect(caWindowOf({ from: '2025-06', through: '2026-05', year: 2026 })).toEqual({ from: '2025-06-01', to: '2026-05-31' })
+    for (const [floor, cuts] of [
+      ['2021-01-01', ['before', 'clipped', 'whole']],
+      // A floor moved back to 2018: 2020 is published, and 2019–2020 is whole.
+      ['2018-01-01', ['whole', 'whole', 'whole']],
+    ] as const) {
+      expect([
+        floorCut({ from: '2020-01-01', to: '2020-12-31' }, floor),
+        floorCut({ from: '2020-06-01', to: '2021-05-31' }, floor),
+        floorCut({ from: '2024-01-01', to: '2024-12-31' }, floor),
+      ]).toEqual(cuts)
+    }
   })
 })
 
@@ -154,5 +165,50 @@ describe('contract-award money', () => {
     expect(plain(caTotalText(0, true))).toBe('0 lei')
     expect(plain(caTotalText(84_512_330.15, false))).toBe('84,5 mil. lei')
     expect(plain(caTotalText(-1_350_000, true))).toBe('−1,4 mil. lei')
+  })
+})
+
+describe('a foreign winner (PROC-7MDE)', () => {
+  it('is said by its published name and its country, with no code and no link', () => {
+    const shown = caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: 'ANKARA YAPI A.S.', country: 'TR' })
+    expect(shown).toEqual({ kind: 'foreign', name: 'ANKARA YAPI A.S.', country: 'TR' })
+    expect(caPartyLabel(shown)).toBe(`ANKARA YAPI A.S. (Câștigător străin · ${countryName('TR')})`)
+    expect(caWinnerLinkOf(shown, null)).toBeNull()
+  })
+
+  it('says the country alone without a name, and „Câștigător străin" without a country', () => {
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: null, country: 'PL' }))).toBe(`Câștigător străin · ${countryName('PL')}`)
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: 'X GMBH', country: null }))).toBe('X GMBH (Câștigător străin)')
+    // Before the API serves the field: no country, still a foreign winner.
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: null }))).toBe('Câștigător străin')
+  })
+
+  it('never says Romania or anything but a two-letter code as a country', () => {
+    for (const country of ['RO', 'tr', 'TUR', '', 'T1']) {
+      expect(caWinnerShown({ displayKind: 'foreign', fiscalCode: null, name: null, country })).toEqual({ kind: 'foreign', name: null, country: null })
+    }
+  })
+
+  it('leaves every other winner as it was: a code-less one keeps its own label', () => {
+    expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null, country: 'TR' }))).toBe('Câștigător fără CUI românesc valid')
+  })
+})
+
+describe('countryName', () => {
+  it('says a country in the page’s language from the pinned table, the same on the server and in the browser', async () => {
+    // The test double of Lingui keeps its locale in a plain field (src/test/mocks/lingui-core.ts): set it as the page would.
+    const { i18n } = await import('@lingui/core')
+    const page = i18n as { locale: string }
+    const before = page.locale
+    try {
+      page.locale = 'ro'
+      expect([countryName('TR'), countryName('PL'), countryName('GB')]).toEqual(['Turcia', 'Polonia', 'Regatul Unit'])
+      page.locale = 'en'
+      expect([countryName('TR'), countryName('PL'), countryName('GB')]).toEqual(['Türkiye', 'Poland', 'United Kingdom'])
+      // An unknown code is said as itself.
+      expect(countryName('QZ')).toBe('QZ')
+    } finally {
+      page.locale = before
+    }
   })
 })

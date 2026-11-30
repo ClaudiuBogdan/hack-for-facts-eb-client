@@ -7,6 +7,7 @@ import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { readProcurementCutoff } from './procurement-cutoff'
 import {
   AXIS_ORDER,
+  comparableFromOf,
   POPULATIONS,
   bucketsBetween,
   cpvPath,
@@ -83,6 +84,8 @@ export interface AnalyticsCutoff {
   readonly builds: { readonly direct: string; readonly contract: string }
   /** The pair, as one key: a new build of either starts the page over. */
   readonly build: string
+  /** The first award day the contract figures count (the API's `meta.caAwardDayFrom`); null while the API does not say it. */
+  readonly contractFloor?: string | null
   /**
    * The direct-purchase disclosure publication (release switch, data, D6 and
    * supplier privacy): a nightly publish can withhold a supplier without
@@ -101,7 +104,7 @@ export interface AnalyticsCutoff {
 export async function readAnalyticsCutoff(latest: number): Promise<AnalyticsCutoff> {
   const [cutoff, disclosure] = await Promise.all([readProcurementCutoff(latest), disclosureVersion()])
   // A month the national counts cannot date yet: the last complete year's end, never a month the source has not filled.
-  return { direct: cutoff.direct ?? `${latest}-12`, contract: cutoff.contract ?? `${latest}-12`, builds: cutoff.builds, build: cutoff.build, disclosure }
+  return { direct: cutoff.direct ?? `${latest}-12`, contract: cutoff.contract ?? `${latest}-12`, builds: cutoff.builds, build: cutoff.build, contractFloor: cutoff.contractFloor, disclosure }
 }
 
 /**
@@ -497,9 +500,9 @@ function isValueOrderRefused(error: unknown): boolean {
   return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.extensions?.code === GRAPHQL_INVALID_INPUT_CODE && entry.extensions?.field === 'sort')
 }
 
-/** The API's schema does not know `detailsAvailable` yet (its query is refused whole, before any row is read). */
+/** The API's schema does not know `detailsAvailable` yet: its validation refuses the query whole, every error naming the field. */
 function isDetailsFieldRefused(error: unknown): boolean {
-  return error instanceof GraphQLRequestError && error.graphQLErrors.some((entry) => entry.message.includes('detailsAvailable'))
+  return error instanceof GraphQLRequestError && error.graphQLErrors.length > 0 && error.graphQLErrors.every((entry) => /^Cannot query field "detailsAvailable"/u.test(entry.message))
 }
 
 /** A label that says something: a blank one is no label, so the next one stands in. */
@@ -618,9 +621,10 @@ export function planAnswer(query: Query, cutoffs: AnalyticsCutoff | null, option
   const kept = keptUnder(cutoffs, population)
   const now = period ? scopeOf(query, period) : null
   // The window before is compared only where the population compares: direct purchases, never before 2019.
-  const comparable = period !== null && population.changes && period.previous.from >= `${population.comparableFrom}-01`
+  const firstYear = comparableFromOf(population, cutoffs?.contractFloor)
+  const comparable = period !== null && population.changes && period.previous.from >= `${firstYear}-01`
   const before = period && comparable ? scopeOf(query, period.previous) : null
-  const yearsScope = cutoff ? scopeOf(query, { from: `${population.comparableFrom}-01`, to: cutoff }) : null
+  const yearsScope = cutoff ? scopeOf(query, { from: `${firstYear}-01`, to: cutoff }) : null
   const group = query.dupa
   const moneyAllowed = population.money !== 'none'
   const rankBy: 'count' | 'value' = query.masura === 'numar' || !moneyAllowed ? 'count' : 'value'

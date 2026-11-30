@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro'
 import type { HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { moneyFigure } from '../../lib/company-profile-format'
 import type { CompanyProfileModel } from '../../lib/company-profile-model'
-import { changeNote, countChangeNote, moneyPeriod, netChangeNote } from '../../lib/company-profile-text'
+import { changeNote, countChangeNote, moneyFigureLabel, moneyPeriod, netChangeNote } from '../../lib/company-profile-text'
 import { admittedNet, reportedNumber } from '../../lib/financial-qualification'
 
 /** A figure's link to the band that breaks it down. */
@@ -67,12 +67,12 @@ export function companyFigures(model: CompanyProfileModel, anchors: { readonly b
     }
   }
   // A sum only when some receipt has a published amount, whatever its sign: a count of unvalued records is not a figure.
-  // Named as what it adds up — the published values of the records, by instrument — not as money received.
+  // Named as what it adds up — the published values of the records, by the instruments in it — not as money received.
   if (money.flows.some((flow) => flow.receipt && flow.total !== null)) {
     figures.push({
       key: 'public',
       ...moneyFigure(money.received),
-      label: <Trans>Valori din contracte, achiziții și PNRR</Trans>,
+      label: moneyFigureLabel(model),
       note: moneyPeriod(model),
       link: toBand(anchors.money),
     })

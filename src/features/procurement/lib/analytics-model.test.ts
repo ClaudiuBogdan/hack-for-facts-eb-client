@@ -186,3 +186,16 @@ describe('analytics records', () => {
     expect(withoutRecordsView({ dupa: 'inregistrari', ordine: 'data', pagina: 2, lang: 'en' })).toEqual({ dupa: 'inregistrari', lang: 'en' })
   })
 })
+
+describe('comparableFromOf', () => {
+  it('takes the contract populations’ first year from the API’s floor, their fallback while it is unknown', async () => {
+    const { comparableFromOf } = await import('./analytics-model')
+    expect(comparableFromOf(POPULATIONS.directe, '2018-01-01')).toBe(2019)
+    expect(comparableFromOf(POPULATIONS.contracte, '2018-01-01')).toBe(2018)
+    expect(comparableFromOf(POPULATIONS.acorduri, '2018-01-01')).toBe(2018)
+    // A floor inside a year: that year is partial, the next is the first whole one.
+    expect(comparableFromOf(POPULATIONS.contracte, '2018-07-01')).toBe(2019)
+    expect(comparableFromOf(POPULATIONS.contracte, null)).toBe(2021)
+    expect(comparableFromOf(POPULATIONS.contracte, undefined)).toBe(2021)
+  })
+})

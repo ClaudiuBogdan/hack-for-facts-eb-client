@@ -57,15 +57,47 @@ export function basisText(basis: CompanyRegistryBasis): string | null {
   }
 }
 
-const STATUS_NOMENCLATURE = new Map<string, string>(PRIVATE_COMPANY_STATUS_OPTIONS.map((option) => [option.code, option.label]))
+type KnownStatusCode = (typeof PRIVATE_COMPANY_STATUS_OPTIONS)[number]['code']
+
+/**
+ * The application's names for the status codes in its nomenclature (PRIVATE_COMPANY_STATUS_OPTIONS), in the reader's
+ * language: a code added there and not named here fails the typecheck.
+ */
+function statusNames(): Record<KnownStatusCode, string> {
+  return {
+    '1084': t`radiată`,
+    '1048': t`funcțiune`,
+    '1074': t`întrerupere temporară de activitate`,
+    '1049': t`dizolvare`,
+    '1052': t`lichidare`,
+    '1070': t`faliment`,
+    '1107': t`insolvență`,
+  }
+}
+
+/** A status code's name in the application's nomenclature, in the reader's language; null for a code it does not name. */
+function statusName(code: string): string | null {
+  const names = statusNames()
+  return Object.prototype.hasOwnProperty.call(names, code) ? names[code as KnownStatusCode] : null
+}
+
+/**
+ * The API's presentation name of a status code, in the reader's language when it is the nomenclature's own name for
+ * the code („insolvență"); a more specific name the API serves („dizolvare judiciară conform Legii 31/1990 …") stays
+ * as served.
+ */
+export function statusLabelText(code: string | null, label: string | null): string | null {
+  const own = code === null ? undefined : PRIVATE_COMPANY_STATUS_OPTIONS.find((option) => option.code === code)
+  return own !== undefined && own.label === label ? (statusName(own.code) ?? label) : label
+}
 
 /**
  * A status code with this application's presentation name when it has one
- * („1048 · funcțiune"). The name is the application's nomenclature, not the
- * label ONRC published with the row.
+ * („1048 · funcțiune", „1048 · in business"). The name is the application's
+ * nomenclature, not the label ONRC published with the row.
  */
 export function statusCodeText(code: string): string {
-  const name = STATUS_NOMENCLATURE.get(code)
+  const name = statusName(code)
   return name ? `${code} · ${name}` : code
 }
 
