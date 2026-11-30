@@ -218,7 +218,10 @@ function outsideFloorOf(error: unknown): string | null {
   if (!(error instanceof GraphQLRequestError)) return null
   for (const entry of error.graphQLErrors) {
     const floor = entry.extensions?.reason === 'OUTSIDE_PUBLISHED_WINDOW' ? entry.extensions.floor : undefined
-    if (typeof floor === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(floor)) return floor
+    // A calendar day that exists („2018-13-01" and „2018-02-30" are none): the notice formats it.
+    if (typeof floor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(floor)) continue
+    const day = new Date(`${floor}T00:00:00Z`)
+    if (!Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === floor) return floor
   }
   return null
 }

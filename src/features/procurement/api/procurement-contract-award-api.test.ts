@@ -94,7 +94,7 @@ describe('fetchContractAward', () => {
     graphqlQuery.mockRejectedValueOnce(refused('NOT_FOUND', 'OUTSIDE_PUBLISHED_WINDOW'))
     await expect(fetchContractAward(RECORD_ID)).resolves.toEqual({ kind: 'outside', floor: null })
     // The floor the refusal names (procurement-da-api, `extensions.floor`); anything but a calendar day is none.
-    for (const [floor, read] of [['2018-01-01', '2018-01-01'], ['2018', null], [20180101, null]] as const) {
+    for (const [floor, read] of [['2018-01-01', '2018-01-01'], ['2018', null], [20180101, null], ['2018-13-01', null], ['2018-02-30', null]] as const) {
       graphqlQuery.mockRejectedValueOnce(
         new GraphQLRequestError('GraphQL errors: outside', { graphQLErrors: [{ message: 'outside', path: ['award'], extensions: { code: 'NOT_FOUND', reason: 'OUTSIDE_PUBLISHED_WINDOW', floor } }] }),
       )

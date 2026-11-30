@@ -635,6 +635,17 @@ describe('ProcurementBuyerPage', () => {
       expect(await within(band).findByText(/Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u)).toBeInTheDocument()
       expect(band).not.toHaveTextContent('Niciun contract atribuit')
       expect(awardsRead).toHaveBeenCalledWith(expect.objectContaining({ from: '2020-01-01', to: '2020-12-31' }), expect.anything())
+      // No money for a period wholly before the floor.
+      expect(totalsRead).not.toHaveBeenCalled()
+    })
+
+    it('reads the money over the list’s own days: from the list’s floor when the period starts before it', async () => {
+      awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ summary: { window: { floor: '2021-07-01', from: '2021-07-01', to: '2021-12-31' } } })))
+      render(page({}, { choice: 2021, profile: buyerProfile({ period: yearPeriod(2021), directPrev: null }) }))
+      await waitFor(() => expect(totalsRead).toHaveBeenCalled())
+      expect(totalsRead).toHaveBeenCalledWith(expect.objectContaining({ from: '2021-07-01', to: '2021-12-31' }), expect.anything())
+      const band = document.getElementById('contracte')!
+      expect(await within(band).findByText(/Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u)).toBeInTheDocument()
     })
 
     it('says the awards unavailable while the API serves none, never „none"', async () => {

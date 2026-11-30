@@ -112,6 +112,8 @@ function winnerLede(awards: WinnerContractAwards, year: number | null): string {
   if (year !== null && `${year}-12-31` < awards.floor) return beforeFloorText(awards.floor)
   const first = Number(awards.floor.slice(0, 4))
   const period = year === null ? t`din ${first} încoace` : t`în ${year}`
+  // A year the floor cuts: its counts are the published part's, and the rest is said not published yet.
+  const cut = year !== null && `${year}-01-01` < awards.floor ? ` ${beforeFloorText(awards.floor)}` : ''
   const parts = [
     plural(awards.recordCount, {
       one: `# contract atribuit câștigat ${period}`,
@@ -124,9 +126,9 @@ function winnerLede(awards: WinnerContractAwards, year: number | null): string {
     parts.push(t`${valued} cu valoare publicată`)
   }
   const head = parts.join(', ')
-  if (awards.identityReviewCount === 0) return `${head}.`
+  if (awards.identityReviewCount === 0) return `${head}.${cut}`
   const review = countText(awards.identityReviewCount)
-  return `${head}; ${t`${review} în verificare, cu valoarea în afara totalurilor`}.`
+  return `${head}; ${t`${review} în verificare, cu valoarea în afara totalurilor`}.${cut}`
 }
 
 function WinnerList({

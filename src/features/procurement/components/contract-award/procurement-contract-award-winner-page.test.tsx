@@ -132,6 +132,11 @@ describe('ProcurementContractAwardWinnerPage', () => {
     render(page({ year: 2019 }))
     await waitFor(() => expect(document.body).toHaveTextContent(/Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u))
     expect(document.body).not.toHaveTextContent('Niciun contract atribuit câștigat în 2019')
+    cleanup()
+    // A year the floor cuts (a floor not on 1 January): its counts, and the rest said not published yet.
+    read.mockResolvedValue(floored('2021-07-01'))
+    render(page({ year: 2021 }))
+    await waitFor(() => expect(document.body).toHaveTextContent(/câștigate în 2021, .*\. Contractele atribuite înainte de .*2021 nu sunt încă publicate\./u))
   })
 
   it('says a year with no awards as such, and writes the order to the URL starting from its first page', async () => {

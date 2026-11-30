@@ -95,7 +95,8 @@ export function BuyerAwardsBand({
         ) : (
           <div>
             {/* The window's money, whatever page of the list is shown. */}
-            <AwardsTotals request={{ cui: profile.identity.cui, from: published.from, to: published.to }} />
+            {/* The money over the list's own days: from the list's floor, should the money build's lie earlier. */}
+            <AwardsTotals request={{ cui: profile.identity.cui, from: published.from < data.floor ? data.floor : published.from, to: published.to }} />
             {data.total === 0 && data.page === 1 ? (
               <p className="border-y py-4 text-sm text-muted-foreground">
                 <Trans>Niciun contract atribuit în {period}.</Trans>
