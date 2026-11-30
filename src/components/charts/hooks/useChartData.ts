@@ -759,8 +759,23 @@ function periodToDate(period: string, boundary: "start" | "end"): Date | null {
 
 
 /**
+ * The calendar year of a period label (YYYY, YYYY-MM, YYYY-Qx, in either case) or of a date (YYYY-MM-DD), or null
+ * when it has none.
+ */
+function periodYear(period: string): number | null {
+    const fromPeriod = periodToDate(period, "start")?.getUTCFullYear();
+    if (fromPeriod != null) return fromPeriod;
+    const leading = /^\s*(\d{4})-/.exec(period);
+    return leading ? Number(leading[1]) : null;
+}
+
+
+/**
  * Processes and validates aggregated data in a single pass.
  * Returns data, unit map, and complete validation results.
+ *
+ * A total covers the chart's year range (`config.yearRange`): a period counts by its year, whatever its
+ * granularity, and a missing bound leaves that side open. A series' own period narrows it further.
  */
 export function convertToAggregatedData(
     dataSeriesMap: DataSeriesMap,
@@ -799,13 +814,26 @@ export function convertToAggregatedData(
         return { data: [], unitMap, validation: { isValid: true, errors, warnings: [{ type: 'missing_data', seriesId: enabledSeries[0].id, message: t`The relative comparison has no usable baseline for this period.` }] } };
     }
 
-    const data = enabledSeries.flatMap((series: Series, index: number) => {
+    const rangeStart = chart.config.yearRange?.start;
+    const rangeEnd = chart.config.yearRange?.end;
+    const hasYearRange = rangeStart != null || rangeEnd != null;
+    // A label with no year (a category) cannot be judged by a range of years: it is kept.
+    const inYearRange = (label: string) => {
+        const year = periodYear(label);
+        return year === null || ((rangeStart == null || year >= rangeStart) && (rangeEnd == null || year <= rangeEnd));
+    };
+    // The first series is the base of relative values: left out, it leaves the others without one.
+    let baseLeftOut = false;
+
+    const aggregateSeries = (series: Series, index: number): DataPointPayload[] => {
         const dataSeries = dataSeriesMap.get(series.id);
         const points = dataSeries?.data ?? [];
-        if (insDependentIds.has(series.id) && points.length === 0) return [];
+        const knownGaps = dataSeries?.missingPeriods ?? [];
+        // A series that returned only gaps still goes through the range, so its gaps are said, not dropped silently.
+        if (insDependentIds.has(series.id) && points.length === 0 && knownGaps.length === 0) return [];
 
-        let filteredPoints = points;
-        let missingPeriods = dataSeries?.missingPeriods ?? [];
+        let filteredPoints = hasYearRange ? points.filter((point) => inYearRange(String(point.x))) : points;
+        let missingPeriods = hasYearRange ? knownGaps.filter(inYearRange) : knownGaps;
         let periodString: string | undefined;
 
         // Use `any` for series to access the `period` property which may not be in the base Series type
@@ -823,7 +851,7 @@ export function convertToAggregatedData(
                     const pointDate = periodToDate(label, "start");
                     return pointDate !== null && pointDate >= startDate && pointDate <= endDate;
                 };
-                filteredPoints = points.filter(trend => inInterval(String(trend.x)));
+                filteredPoints = filteredPoints.filter(trend => inInterval(String(trend.x)));
                 missingPeriods = missingPeriods.filter(inInterval);
             } else {
                 warnings.push({
@@ -835,11 +863,18 @@ export function convertToAggregatedData(
         } else if (seriesConfig.period?.selection?.dates) {
             const dates = new Set(seriesConfig.period.selection.dates.map((d: string) => String(d).trim()));
             periodString = seriesConfig.period.selection.dates.join(', ');
-            filteredPoints = points.filter((trend) => dates.has(String(trend.x).trim()));
+            filteredPoints = filteredPoints.filter((trend) => dates.has(String(trend.x).trim()));
             missingPeriods = missingPeriods.filter(label => dates.has(label.trim()));
         }
 
-        // An aggregate sums every year a series has: a company figure is compared for one year only.
+        // The selected years hold nothing of a series that has data in other years: it is left out and said, never drawn as 0.
+        if (filteredPoints.length === 0 && missingPeriods.length === 0 && points.length + knownGaps.length > 0) {
+            warnings.push({ type: 'missing_data', seriesId: series.id,
+                message: companiesIds.has(series.id) ? t`No company reported this figure in the selected years.` : t`This series has no data in the selected years.` });
+            return [];
+        }
+
+        // An aggregate sums every year a series has inside the chart's year range: a company figure is compared for one year only.
         if (companiesIds.has(series.id)) {
             const problem = companiesAggregateProblem(series.id, [...filteredPoints.map((point) => String(point.x)), ...missingPeriods]);
             if (problem) {
@@ -880,6 +915,10 @@ export function convertToAggregatedData(
             firstSeriesValue = totalValue;
         }
         if (isRelative) {
+            if (baseLeftOut) {
+                warnings.push({ type: 'missing_data', seriesId: series.id, message: t`The relative comparison has no usable baseline for this period.` });
+                return [];
+            }
             if ((nativeBaseline || dataSeries?.missingPeriods != null || insDependentIds.has(series.id) || insDependentIds.has(enabledSeries[0]?.id ?? "")) && (firstSeriesValue === 0 || !Number.isFinite(firstSeriesValue))) {
                 warnings.push({ type: 'missing_data', seriesId: series.id, message: t`The relative comparison has no usable baseline for this period.` });
                 return [];
@@ -929,6 +968,13 @@ export function convertToAggregatedData(
         };
 
         return [aggregatedDataPoint];
+    };
+
+    const data = enabledSeries.flatMap((series: Series, index: number) => {
+        const point = aggregateSeries(series, index);
+        // Whatever leaves the first series out leaves the others without a base for relative values.
+        if (index === 0 && point.length === 0) baseLeftOut = true;
+        return point;
     });
 
     // Validate final aggregated data

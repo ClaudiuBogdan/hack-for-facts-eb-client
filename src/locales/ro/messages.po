@@ -15048,9 +15048,13 @@ msgstr "Cifrele firmelor sunt anuale: alege ani fiscali pentru această serie, n
 msgid "Company figures are annual. This chart also has monthly or quarterly series, so the company series is not drawn; disable those series to show it."
 msgstr "Cifrele firmelor sunt anuale. Graficul are și serii lunare sau trimestriale, așa că seria firmelor nu este desenată; dezactivează acele serii ca să o afișezi."
 
+#: src/lib/companies-chart-guards.ts:116
+msgid "Company figures are compared for a single fiscal year: set this series' period or the chart's year range to one year. Balances, headcounts and counts cannot be added across years."
+msgstr "Cifrele firmelor se compară pentru un singur an fiscal: setează la un an perioada acestei serii sau intervalul de ani al graficului. Soldurile, numărul de salariați și numărătorile nu se adună peste ani."
+
 #: src/lib/companies-chart-guards.ts:114
-msgid "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
-msgstr "Cifrele firmelor se compară pentru un singur an fiscal: setează perioada acestei serii la un an. Soldurile, numărul de salariați și numărătorile nu se adună peste ani."
+#~ msgid "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
+#~ msgstr "Cifrele firmelor se compară pentru un singur an fiscal: setează perioada acestei serii la un an. Soldurile, numărul de salariați și numărătorile nu se adună peste ani."
 
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:136
 #: src/lib/companies-chart-guards.ts:83
@@ -51158,6 +51162,10 @@ msgstr "Această serie salvată folosește filtre teritoriale. Selectează din n
 #: src/features/challenges/components/player/ChallengeStepPlayer.tsx:217
 msgid "This sectioned step has no sections to render."
 msgstr "Acest pas pe secțiuni nu are secțiuni de afișat."
+
+#: src/components/charts/hooks/useChartData.ts:870
+msgid "This series has no data in the selected years."
+msgstr "Seria nu are date în anii aleși."
 
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:104
 msgid "This snapshot will be visible on the public map URL."

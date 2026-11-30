@@ -15048,9 +15048,13 @@ msgstr "Company figures are annual: choose fiscal years for this series, not mon
 msgid "Company figures are annual. This chart also has monthly or quarterly series, so the company series is not drawn; disable those series to show it."
 msgstr "Company figures are annual. This chart also has monthly or quarterly series, so the company series is not drawn; disable those series to show it."
 
+#: src/lib/companies-chart-guards.ts:116
+msgid "Company figures are compared for a single fiscal year: set this series' period or the chart's year range to one year. Balances, headcounts and counts cannot be added across years."
+msgstr "Company figures are compared for a single fiscal year: set this series' period or the chart's year range to one year. Balances, headcounts and counts cannot be added across years."
+
 #: src/lib/companies-chart-guards.ts:114
-msgid "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
-msgstr "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
+#~ msgid "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
+#~ msgstr "Company figures are compared for a single fiscal year: set this series' period to one year. Balances, headcounts and counts cannot be added across years."
 
 #: src/components/charts/components/series-config/CompaniesSeriesEditor.tsx:136
 #: src/lib/companies-chart-guards.ts:83
@@ -51162,6 +51166,10 @@ msgstr "This saved series uses territory filters. Reselect its dataset to choose
 #: src/features/challenges/components/player/ChallengeStepPlayer.tsx:217
 msgid "This sectioned step has no sections to render."
 msgstr "This sectioned step has no sections to render."
+
+#: src/components/charts/hooks/useChartData.ts:870
+msgid "This series has no data in the selected years."
+msgstr "This series has no data in the selected years."
 
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:104
 msgid "This snapshot will be visible on the public map URL."
