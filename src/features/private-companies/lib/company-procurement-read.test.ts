@@ -173,3 +173,15 @@ describe('paymentGrainsOf and effectiveGrain', () => {
     expect(effectiveGrain([], 'contracte')).toBeNull()
   })
 })
+
+describe('a withheld supplier code (PROC-DG0B)', () => {
+  it('is carried as withheld, never as a firm with no direct purchases', () => {
+    const read = toCompanyProcurementRead(companyProcurement({ withheld: true }))
+    expect(read.directWithheld).toBe(true)
+    expect(paymentGrainsOf(read)).not.toContain('achizitii-directe')
+  })
+
+  it('is not withheld without the flag', () => {
+    expect(toCompanyProcurementRead(companyProcurement()).directWithheld).toBe(false)
+  })
+})

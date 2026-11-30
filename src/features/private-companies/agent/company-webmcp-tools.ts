@@ -1,0 +1,225 @@
+import { z } from 'zod'
+import type { WebMcpTool } from '@/lib/webmcp/model-context'
+import { COMPANY_PAYMENT_GRAINS, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
+import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
+import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { displayCompanyName } from '../lib/company-name-display'
+import { isCompanyProfileOpen } from '../seo/company-profile-access'
+
+/**
+ * The company profile's WebMCP tools (contract C11; owner's Q2 of 30 Nov 2026: four). Three read what the page
+ * shows, one switches its payments view; none writes, sends or signs anything.
+ *
+ * - `get_company_summary`: the company and its latest filed year, public money by instrument (PNRR commitments apart).
+ * - `get_company_financials`: every filed year's turnover, net result and employees.
+ * - `get_company_public_money`: public money by year, and who pays once the page has read it.
+ * - `show_company_payments`: contracts or direct purchases (the page's `plati`).
+ *
+ * Off for a closed company (PRIV-GC4D: a person's business): no tool is registered. Outputs carry only what the page
+ * prints (C13); names come from registries as spelled there, so the readers are `untrustedContentHint`.
+ */
+
+type Locale = 'ro' | 'en'
+
+/** What the page's SEAP part holds now: the tools never answer with another view's figures. */
+export type CompanyToolsProcurement = { readonly status: 'pending' } | { readonly status: 'failed' } | { readonly status: 'ready'; readonly read: CompanyProcurementRead }
+
+export type CompanyWebMcpContext = {
+  readonly cui: string
+  readonly locale: Locale
+  readonly siteUrl: string
+  /** The company the page shows (its registry verdict), or null while it shows none. */
+  readonly shown: PrivateCompanyProfile | null
+  /** The company the page shows when a tool runs (defaults to `shown`). */
+  readonly readShown?: () => PrivateCompanyProfile | null
+  readonly procurement: CompanyToolsProcurement
+  readonly search: PrivateCompanySearchState
+  /** Changes the page's URL state, as its own controls do. */
+  readonly choose: (patch: Partial<PrivateCompanySearchState>) => void
+}
+
+const NO_INPUT = z.object({}).strict()
+const PaymentsInput = z
+  .object({ plati: z.enum(COMPANY_PAYMENT_GRAINS).describe('Which public-money records the page lists: contracte (contract awards) or achizitii-directe (direct purchases).') })
+  .strict()
+const SCHEMAS = {
+  none: z.toJSONSchema(NO_INPUT, { io: 'input' }) as Readonly<Record<string, unknown>>,
+  payments: z.toJSONSchema(PaymentsInput, { io: 'input' }) as Readonly<Record<string, unknown>>,
+} as const
+
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input ?? {})
+  if (!result.success) throw new Error(`Invalid input: ${result.error.issues.map((issue) => `${issue.path.join('.') || 'input'} ${issue.message}`).join('; ')}`)
+  return result.data
+}
+
+const PUBLISHERS: Readonly<Record<string, string>> = { anaf: 'ANAF', mfp: 'Ministry of Finance' }
+
+export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly WebMcpTool[] {
+  if (!context.shown || !isCompanyProfileOpen(context.shown)) return []
+  const { cui, locale, siteUrl } = context
+  const readShown = context.readShown ?? (() => context.shown)
+  const pageUrl = (search: PrivateCompanySearchState = context.search, markdown = false) => {
+    const params = new URLSearchParams()
+    if (!markdown && search.plati) params.set('plati', search.plati)
+    if (locale === 'en') params.set('lang', 'en')
+    const query = params.toString()
+    return `${siteUrl}/companies/${encodeURIComponent(cui)}${markdown ? '.md' : ''}${query ? `?${query}` : ''}`
+  }
+  const readModel = () => {
+    const profile = readShown()
+    return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile) : null
+  }
+
+  const summary = async () => {
+    const model = readModel()
+    if (!model) return { status: 'unavailable' }
+    const { latest, money } = model
+    return {
+      status: 'ready',
+      company: {
+        name: displayCompanyName(model.profile.legalName),
+        cui,
+        legalForm: model.profile.legalForm,
+        place: model.place.label,
+        county: model.place.county,
+        registryStatus: model.status.label,
+        recordedYear: model.recordedYear,
+        mainActivity: model.mainActivity ? { code: model.mainActivity.code, label: model.mainActivity.label, source: 'ANAF' } : null,
+      },
+      latest: latest
+        ? {
+            year: latest.fiscalYear,
+            turnover: model.series.turnover.find((point) => point.year === latest.fiscalYear)?.value ?? null,
+            netResult: model.series.net.find((point) => point.year === latest.fiscalYear)?.value ?? null,
+            employees: model.series.employees.find((point) => point.year === latest.fiscalYear)?.value ?? null,
+          }
+        : null,
+      publicMoney: {
+        receipts: money.flows.filter((flow) => flow.receipt).map((flow) => ({ instrument: flow.flowType, total: flow.total, count: flow.count })),
+        pnrrCommitments: money.commitments.total > 0 ? { total: money.commitments.total, count: money.commitments.count } : null,
+      },
+      currency: 'RON',
+      url: pageUrl(),
+      markdownUrl: pageUrl({}, true),
+    }
+  }
+
+  const financials = async () => {
+    const model = readModel()
+    if (!model) return { status: 'unavailable' }
+    const at = (series: readonly { readonly year: number; readonly value: number | null }[], year: number) => series.find((point) => point.year === year)?.value ?? null
+    const publisher = new Map(model.profile.financials.map((year) => [year.fiscalYear, year.sourceSystem ? (PUBLISHERS[year.sourceSystem] ?? year.sourceSystem) : null]))
+    return {
+      status: 'ready',
+      currency: 'RON',
+      // Every year from the first statement to the last: a year with none is a gap (nulls), never a zero.
+      years: model.span.map((year) => ({
+        year,
+        turnover: at(model.series.turnover, year),
+        netResult: at(model.series.net, year),
+        employees: at(model.series.employees, year),
+        publisher: publisher.get(year) ?? null,
+      })),
+    }
+  }
+
+  const publicMoney = async () => {
+    const model = readModel()
+    if (!model) return { status: 'unavailable' }
+    const { money } = model
+    const procurement = context.procurement
+    const payers =
+      procurement.status === 'pending'
+        ? { status: 'loading' }
+        : procurement.status === 'failed'
+          ? { status: 'unreadable' }
+          : payersOf(procurement.read)
+    return {
+      status: 'ready',
+      currency: 'RON',
+      byYear: money.byYear.map((year) => ({ year: year.year, contracts: year.contracts, directPurchases: year.direct, other: year.other, partial: year.year === money.openYear })),
+      pnrrCommitments: money.commitments.total > 0 ? { total: money.commitments.total, count: money.commitments.count, note: 'obligations, not payments; never added to the payments' } : null,
+      payers,
+    }
+  }
+
+  return [
+    {
+      name: 'get_company_summary',
+      title: 'Company summary',
+      description:
+        'The company this page shows: name, CUI, legal form, place, registry status, main activity declared to ANAF, its latest filed year (turnover, net result, employees, in RON) and public money by instrument, with PNRR commitments apart. Also the page and markdown addresses.',
+      inputSchema: SCHEMAS.none,
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
+      execute: async (input) => {
+        parse(NO_INPUT, input)
+        return summary()
+      },
+    },
+    {
+      name: 'get_company_financials',
+      title: 'Company financial statements by year',
+      description: 'Every year from the company’s first filed statement to its last: turnover, net result and employees (RON), with the publisher (ANAF or the Ministry of Finance). A year with no statement has nulls, not zeros.',
+      inputSchema: SCHEMAS.none,
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
+      execute: async (input) => {
+        parse(NO_INPUT, input)
+        return financials()
+      },
+    },
+    {
+      name: 'get_company_public_money',
+      title: 'Company public money',
+      description:
+        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), the current year partial; PNRR commitments apart. Also who pays (SEAP buyers) once the page has read them; "loading" until then.',
+      inputSchema: SCHEMAS.none,
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
+      execute: async (input) => {
+        parse(NO_INPUT, input)
+        return publicMoney()
+      },
+    },
+    {
+      name: 'show_company_payments',
+      title: 'Show contracts or direct purchases',
+      description: 'Switches the page’s public-money list to contract awards (contracte) or direct purchases (achizitii-directe), as its own toggle does, and returns the page’s new address.',
+      inputSchema: SCHEMAS.payments,
+      execute: async (input) => {
+        const { plati } = parse(PaymentsInput, input)
+        context.choose({ plati })
+        return { url: pageUrl({ ...context.search, plati }) }
+      },
+    },
+  ]
+}
+
+/** Who pays, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. */
+function payersOf(read: CompanyProcurementRead) {
+  const record = (row: ProcurementRecordRow) => ({
+    date: row.date,
+    buyer: row.authority.name,
+    buyerCui: row.authority.cui,
+    title: row.title,
+    valueRon: row.framework ? null : row.valueRon,
+  })
+  const contracts =
+    read.contracts.status === 'failed'
+      ? { status: 'unreadable' }
+      : read.contracts.value === null
+        ? { status: 'none-listed' }
+        : { status: 'ready', count: read.contracts.value.count, dataAsOf: read.contracts.value.dataAsOf, newest: read.contracts.value.recent.map(record) }
+  if (read.directWithheld) return { status: 'ready', contracts }
+  const direct = read.directAcquisitions
+  const directPurchases =
+    direct.status === 'failed'
+      ? { status: 'unreadable' }
+      : {
+          status: 'ready',
+          count: direct.value.stats.count,
+          topBuyers: direct.value.topAuthorities.map((row) => ({ name: row.name, cui: row.cui, amountRon: row.amountRon, count: row.count })),
+          newest: direct.value.recent.map(record),
+        }
+  return { status: 'ready', contracts, directPurchases }
+}

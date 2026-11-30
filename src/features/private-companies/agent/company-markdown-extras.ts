@@ -39,8 +39,8 @@ export async function loadCompanyMarkdownExtras({
   })
   const slice = await within(read, deadlineMs)
   if (!slice) return { payers: { status: 'unreadable' } }
-  const directWithheld = slice.direct.status === 'ready' && slice.direct.value.withheld === true
-  return { payers: { status: 'ok', read: toCompanyProcurementRead(slice), directWithheld } }
+  const payers = toCompanyProcurementRead(slice)
+  return { payers: { status: 'ok', read: payers, directWithheld: payers.directWithheld } }
 }
 
 /** The read's answer, or null once `ms` have passed or it failed (busy, refused, down): never retried. */

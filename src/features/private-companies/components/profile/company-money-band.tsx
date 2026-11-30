@@ -286,6 +286,8 @@ function SeapDetail({
   }
   const { read, grains, grain, retry } = procurement
   if (!grain) {
+    // Direct purchases the API withholds (PROC-DG0B) and no contract: nothing is said, never "nothing found".
+    if (read.directWithheld) return null
     // Both parts answered, and neither has records for the company's code, though the profile counts some: said, not dropped.
     return (
       <p className="mt-14 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">

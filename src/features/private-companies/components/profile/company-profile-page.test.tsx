@@ -374,6 +374,14 @@ describe('CompanyProfilePage', () => {
     expect(screen.getByText(/Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări/)).toBeInTheDocument()
   })
 
+  it('says nothing about direct purchases the API withholds: no "nothing found", no tab (PROC-DG0B)', async () => {
+    slice.current = { data: companyProcurement({ withheld: true }), isError: false, refetch: vi.fn() }
+    render(page(builder()))
+    await registryPinned()
+    expect(screen.queryByText(/Căutarea în SEAP după CUI-ul firmei nu a întors înregistrări/)).toBeNull()
+    expect(screen.queryByRole('radio', { name: /achiziții directe/iu })).toBeNull()
+  })
+
   it('switches between contract awards and direct purchases, keeping the company’s own first choice out of the URL', async () => {
     slice.current = { data: builderSlice(), isError: false, refetch: vi.fn() }
     const { rerender } = render(page(builder()))
