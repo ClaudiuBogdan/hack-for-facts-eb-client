@@ -503,17 +503,32 @@ function resolveCalculationXAxisUnit(
 }
 
 /**
+ * The years a constant is given: the chart's year range. A missing bound takes the default range's (2016–2026), held
+ * to the other bound, so a range ending in 2012 gives 2012 alone; no range gives 2016–2026, as before.
+ */
+function constantYears(yearRange?: { readonly start?: number; readonly end?: number }): string[] {
+  const start = yearRange?.start ?? Math.min(defaultYearRange.start, yearRange?.end ?? defaultYearRange.start);
+  const end = yearRange?.end ?? Math.max(defaultYearRange.end, yearRange?.start ?? defaultYearRange.end);
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start > end) return constantYears(undefined);
+  return Array.from({ length: end - start + 1 }, (_, index) => String(start + index));
+}
+
+/**
  * Example: Calculate all series data including calculations and update the dataSeriesMap.
+ *
+ * `options.yearRange` is the chart's year range: a constant (a constant series, or a calculation of numbers alone)
+ * has one point for each of its years, so it reaches every year the chart can show.
  */
 export function calculateAllSeriesData(
   series: Series[],
-  dataSeriesMap: Map<string, AnalyticsSeries>
+  dataSeriesMap: Map<string, AnalyticsSeries>,
+  options: { readonly yearRange?: { readonly start?: number; readonly end?: number } } = {}
 ): { dataSeriesMap: Map<string, AnalyticsSeries>; warnings: DataValidationError[] } {
   // Sort series by dependency order (topological sort)
   const sortedSeries = topologicalSortSeries(series);
   const completeOperandIds = getCompleteOperandSeriesIds(series);
 
-  const defaultYears = Array.from({ length: defaultYearRange.end - defaultYearRange.start + 1 }, (_, index) => index + defaultYearRange.start);
+  const years = constantYears(options.yearRange);
 
   const warnings: DataValidationError[] = [];
 
@@ -532,7 +547,7 @@ export function calculateAllSeriesData(
         seriesId: s.id,
         xAxis: { name: 'Year', type: 'INTEGER', unit: 'year' },
         yAxis: { name: 'Amount', type: 'FLOAT', unit: s.unit || '' },
-        data: defaultYears.map(year => ({ x: String(year), y: s.value })),
+        data: years.map(year => ({ x: year, y: s.value })),
       });
     }
   }
@@ -564,11 +579,13 @@ export function calculateAllSeriesData(
         dataSeriesMap.delete(s.id);
         continue;
       }
+      // A calculation of numbers alone is a constant: it spans the same years as a constant series.
+      const constant = xAxisResolution.xAxisUnit === 'year' && !completeOperandIds.has(s.id) && isConstantExpression(s.calculation) && points.length > 0;
       dataSeriesMap.set(s.id, {
         seriesId: s.id,
         xAxis: { name: 'Period', type: 'STRING', unit: xAxisResolution.xAxisUnit },
         yAxis: { name: 'Amount', type: 'FLOAT', unit: s.unit || '' },
-        data: points,
+        data: constant ? years.map(year => ({ x: year, y: points[0].y })) : points,
         ...(missingPeriods === undefined ? {} : { missingPeriods }),
       });
     }

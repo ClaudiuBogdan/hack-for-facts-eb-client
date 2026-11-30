@@ -198,6 +198,38 @@ describe('the year range of a total-per-series chart', () => {
     const { dataSeriesMap } = calculateAllSeriesData([constant], new Map())
     expect(totals(convertToAggregatedData(dataSeriesMap, totalsChart([constant], only(2024, 2025))))).toEqual([['k', 14]])
   })
+
+  it('totals a constant over a range before 2016: the constant spans the chart’s range', () => {
+    const constant: Series = { id: 'k', type: 'custom-series-value', enabled: true, label: 'k', unit: 'RON', value: 7, config: STYLE, createdAt: '', updatedAt: '' }
+    const chart = totalsChart([constant], only(2010))
+    const { dataSeriesMap } = calculateAllSeriesData([constant], new Map(), { yearRange: chart.config.yearRange })
+    expect(totals(convertToAggregatedData(dataSeriesMap, chart))).toEqual([['k', 7]])
+  })
+
+  it('keeps a constant the base of relative values over a range before 2016', () => {
+    const constant: Series = { id: 'k', type: 'custom-series-value', enabled: true, label: 'k', unit: 'RON', value: 10, config: STYLE, createdAt: '', updatedAt: '' }
+    const chart = totalsChart([constant, budget('a')], { ...only(2010), showRelativeValues: true })
+    const { dataSeriesMap } = calculateAllSeriesData(chart.series, new Map([['a', served('a', { '2010': 5 })]]), { yearRange: chart.config.yearRange })
+    expect(totals(convertToAggregatedData(dataSeriesMap, chart))).toEqual([['k', 100], ['a', 50]])
+  })
+
+  it('spans a constant from the open start bound’s default, up to the end bound', () => {
+    const constant: Series = { id: 'k', type: 'custom-series-value', enabled: true, label: 'k', unit: 'RON', value: 1, config: STYLE, createdAt: '', updatedAt: '' }
+    const years = (yearRange: Chart['config']['yearRange']) => calculateAllSeriesData([constant], new Map(), { yearRange }).dataSeriesMap.get('k')?.data.map((point) => point.x)
+    expect(years({ end: 2018 })).toEqual(['2016', '2017', '2018'])
+    expect(years({ end: 2012 })).toEqual(['2012'])
+    expect(years({ start: 2024 })).toEqual(['2024', '2025', '2026'])
+    // No range: 2016–2026, as before.
+    expect(years(undefined)).toHaveLength(11)
+  })
+
+  it('spans a calculation of numbers alone over the chart’s range, like a constant', () => {
+    const product: Series = { id: 'p', type: 'aggregated-series-calculation', enabled: true, label: 'p', unit: 'RON', calculation: { op: 'multiply', args: [2, 3] }, config: STYLE, createdAt: '', updatedAt: '' }
+    const chart = totalsChart([product], only(2010, 2011))
+    const { dataSeriesMap } = calculateAllSeriesData([product], new Map(), { yearRange: chart.config.yearRange })
+    expect(dataSeriesMap.get('p')?.data).toEqual([{ x: '2010', y: 6 }, { x: '2011', y: 6 }])
+    expect(totals(convertToAggregatedData(dataSeriesMap, chart))).toEqual([['p', 12]])
+  })
 })
 
 describe('a company series with no period of its own, under the chart range', () => {

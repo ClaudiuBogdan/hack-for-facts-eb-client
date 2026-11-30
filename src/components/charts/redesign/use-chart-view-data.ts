@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { Chart } from '@/schemas/charts'
 import { combineValidationResults, validateSeriesCompleteness } from '@/lib/chart-data-validation'
+import { withShownGaps } from '../hooks/chart-shown-periods'
 import { convertToAggregatedData, convertToTimeSeriesData, useChartData, type DataPointPayload, type SeriesId, type TimeSeriesDataPoint, type Unit } from '../hooks/useChartData'
 
 const NO_POINTS: TimeSeriesDataPoint[] = []
@@ -33,7 +34,10 @@ export function useChartViewData(chart: Chart) {
     return combineValidationResults(validationResult ?? null, processed.validation, completeness)
   }, [chart.config.yearRange, dataSeriesMap, validationResult, processed.validation])
 
-  return { ...data, ...processed, validation }
+  /** The series with only the gaps the chart shows: what the coverage notice reads. */
+  const coverage = useMemo(() => (dataSeriesMap ? withShownGaps(chart, dataSeriesMap) : undefined), [chart, dataSeriesMap])
+
+  return { ...data, ...processed, validation, coverage }
 }
 
 export type ChartViewData = ReturnType<typeof useChartViewData>

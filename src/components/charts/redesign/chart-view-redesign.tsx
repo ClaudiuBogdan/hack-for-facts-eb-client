@@ -113,13 +113,13 @@ function Separator() {
 
 /** What the reader must know before trusting the picture: periods missing, data problems, and reads that can be retried. */
 function Notices({ data, className }: { readonly data: ChartViewData; readonly className?: string }) {
-  const { isLoadingData, dataSeriesMap, validation, canRetryInsData, retryInsData, isRetryingInsData, canRetryCompaniesData, retryCompaniesData, isRetryingCompaniesData } = data
-  const hasMissingPeriods = !isLoadingData && dataSeriesMap != null && [...dataSeriesMap.values()].some((series) => series.missingPeriods?.length)
+  const { isLoadingData, coverage, validation, canRetryInsData, retryInsData, isRetryingInsData, canRetryCompaniesData, retryCompaniesData, isRetryingCompaniesData } = data
+  const hasMissingPeriods = !isLoadingData && coverage != null && [...coverage.values()].some((series) => series.missingPeriods?.length)
   const hasProblems = !isLoadingData && validation != null && (!validation.isValid || validation.warnings.length > 0)
   if (!hasMissingPeriods && !hasProblems && !canRetryInsData && !canRetryCompaniesData) return null
   return (
     <div className={cn('no-export flex flex-col items-start gap-3', className)}>
-      {hasMissingPeriods ? <ChartCoverageNotice dataSeriesMap={dataSeriesMap} /> : null}
+      {hasMissingPeriods ? <ChartCoverageNotice dataSeriesMap={coverage} /> : null}
       {hasProblems && validation ? (
         <div className="w-full">
           <ChartDataError validationResult={validation} />
