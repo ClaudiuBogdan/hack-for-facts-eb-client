@@ -203,9 +203,18 @@ const registryPinned = () => screen.findByRole('heading', { level: 1 })
 
 /** The search the page asked the router for, applied to what the URL held. */
 function navigated(previous: PrivateCompanySearchState = {}, replace = true) {
-  const call = navigate.mock.lastCall?.[0] as { search: (previous: PrivateCompanySearchState) => PrivateCompanySearchState; replace: boolean; resetScroll: boolean }
+  const call = navigate.mock.lastCall?.[0] as {
+    search: (previous: PrivateCompanySearchState) => PrivateCompanySearchState
+    replace: boolean
+    resetScroll: boolean
+    hash: unknown
+    hashScrollIntoView: unknown
+  }
   expect(call.replace).toBe(replace)
   expect(call.resetScroll).toBe(false)
+  // The address keeps its section (CSEO-020/021), and the reader stays where they are.
+  expect(call.hash).toBe(true)
+  expect(call.hashScrollIntoView).toBe(false)
   return call.search(previous)
 }
 
@@ -362,7 +371,7 @@ describe('CompanyProfilePage', () => {
     render(page(reversals))
     await registryPinned()
     // A net total below zero is still a figure; an undated reversal is still a value, not a missing one.
-    expect(screen.getByRole('region', { name: 'Cifre-cheie' })).toHaveTextContent('Valori din contracte, achiziții și PNRR')
+    expect(screen.getByRole('region', { name: 'Cifre-cheie' })).toHaveTextContent('Valori din plăți PNRR')
     expect(screen.getByText(/Nu apare pe grafic o înregistrare fără an în sursă/)).toBeInTheDocument()
     expect(screen.queryByText(/fără an și fără valoare publicată/)).toBeNull()
   })

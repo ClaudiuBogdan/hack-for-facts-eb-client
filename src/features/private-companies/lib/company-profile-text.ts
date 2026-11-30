@@ -487,6 +487,35 @@ export function moneyPeriod(model: CompanyProfileModel): string | null {
   return undated.count > 0 ? t`${range} și fără an` : range
 }
 
+/** The receipt instruments, in the order the public-money figure names them. */
+const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_payment', 'pnrr_subcontract', 'budget_execution'] as const
+
+function summedFlowName(flowType: (typeof SUMMED_FLOWS)[number]): string {
+  switch (flowType) {
+    case 'procurement_contract':
+      return t`contracte`
+    case 'direct_acquisition':
+      return t`achiziții directe`
+    case 'pnrr_payment':
+      return t`plăți PNRR`
+    case 'pnrr_subcontract':
+      return t`subcontracte PNRR`
+    case 'budget_execution':
+      return t`plăți din buget`
+  }
+}
+
+/**
+ * The public-money figure's label: the instruments whose published values the figure adds up, and only those. A
+ * receipt with no published amount adds nothing and is not named; PNRR commitments, obligations rather than money,
+ * are outside the sum and so outside its name, though the money band lists them.
+ */
+export function moneyFigureLabel(model: CompanyProfileModel): string {
+  const summed = new Set(model.money.flows.filter((flow) => flow.receipt && flow.total !== null).map((flow) => flow.flowType))
+  const list = listing(SUMMED_FLOWS.filter((flowType) => summed.has(flowType)).map(summedFlowName))
+  return t`Valori din ${list}`
+}
+
 /** The SEAP flows, whose amounts are what a contract or a purchase was awarded for, not what was paid. */
 const AWARDED_FLOWS = new Set(['procurement_contract', 'direct_acquisition'])
 

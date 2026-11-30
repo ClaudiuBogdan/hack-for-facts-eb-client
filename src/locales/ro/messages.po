@@ -778,7 +778,7 @@ msgid "{0, plural, one {o firmă} few {# firme} other {# de firme}}"
 msgstr "{0, plural, one {o firmă} few {# firme} other {# de firme}}"
 
 #. placeholder {0}: money.unvaluedCount
-#: src/features/private-companies/lib/company-profile-text.ts:527
+#: src/features/private-companies/lib/company-profile-text.ts:556
 msgid "{0, plural, one {O înregistrare nu are valoare publicată, deci suma e o limită de jos.} few {# înregistrări nu au valoare publicată, deci suma e o limită de jos.} other {# de înregistrări nu au valoare publicată, deci suma e o limită de jos.}}"
 msgstr "{0, plural, one {O înregistrare nu are valoare publicată, deci suma e o limită de jos.} few {# înregistrări nu au valoare publicată, deci suma e o limită de jos.} other {# de înregistrări nu au valoare publicată, deci suma e o limită de jos.}}"
 
@@ -3208,11 +3208,11 @@ msgstr "{inWindow, plural, one {a intrat în vigoare} other {au intrat în vigoa
 msgid "{inWindow, plural, one {modificare înregistrată.} few {modificări înregistrate.} other {de modificări înregistrate.}}"
 msgstr "{inWindow, plural, one {modificare înregistrată.} few {modificări înregistrate.} other {de modificări înregistrate.}}"
 
-#: src/features/private-companies/lib/company-profile-text.ts:655
+#: src/features/private-companies/lib/company-profile-text.ts:684
 msgid "{kept, plural, one {# valoare ținută în afara cifrelor; rezultatul net reținut} few {# valori ținute în afara cifrelor; rezultatul net reținut} other {# de valori ținute în afara cifrelor; rezultatul net reținut}}"
 msgstr "{kept, plural, one {# valoare ținută în afara cifrelor; rezultatul net reținut} few {# valori ținute în afara cifrelor; rezultatul net reținut} other {# de valori ținute în afara cifrelor; rezultatul net reținut}}"
 
-#: src/features/private-companies/lib/company-profile-text.ts:661
+#: src/features/private-companies/lib/company-profile-text.ts:690
 msgid "{kept, plural, one {# valoare ținută în afara cifrelor} few {# valori ținute în afara cifrelor} other {# de valori ținute în afara cifrelor}}"
 msgstr "{kept, plural, one {# valoare ținută în afara cifrelor} few {# valori ținute în afara cifrelor} other {# de valori ținute în afara cifrelor}}"
 
@@ -3756,7 +3756,7 @@ msgstr "{received} încasați"
 msgid "{received} încasați, {deficit} deficit"
 msgstr "{received} încasați, {deficit} deficit"
 
-#: src/features/private-companies/lib/company-profile-text.ts:538
+#: src/features/private-companies/lib/company-profile-text.ts:567
 msgid "{records, plural, one {o înregistrare fără valoare publicată} few {# înregistrări fără valoare publicată} other {# de înregistrări fără valoare publicată}}"
 msgstr "{records, plural, one {o înregistrare fără valoare publicată} few {# înregistrări fără valoare publicată} other {# de înregistrări fără valoare publicată}}"
 
@@ -5260,11 +5260,11 @@ msgstr "Același preț la {institutions} care l-au cumpărat de la firmă în {y
 msgid "Aceleași firme, selectate în {year}"
 msgstr "Aceleași firme, selectate în {year}"
 
-#: src/features/private-companies/lib/company-registry-text.ts:142
+#: src/features/private-companies/lib/company-registry-text.ts:159
 msgid "Aceleași înscrieri ca în ediția anterioară."
 msgstr "Aceleași înscrieri ca în ediția anterioară."
 
-#: src/features/private-companies/lib/company-registry-text.ts:142
+#: src/features/private-companies/lib/company-registry-text.ts:159
 msgid "Aceleași înscrieri ca în ediția din {from}."
 msgstr "Aceleași înscrieri ca în ediția din {from}."
 
@@ -5363,6 +5363,7 @@ msgstr "Achiziție directă, notificată"
 msgid "Achiziții"
 msgstr "Achiziții"
 
+#: src/features/private-companies/lib/company-profile-text.ts:498
 #: src/features/procurement/components/analytics/analytics-years.tsx:66
 #: src/features/procurement/lib/analytics-head.ts:44
 #: src/features/procurement/lib/caveat-text.ts:340
@@ -5959,7 +5960,7 @@ msgstr "Active"
 msgid "active (not pinned yet)"
 msgstr "activă (încă nefixată)"
 
-#: src/features/private-companies/lib/company-profile-text.ts:569
+#: src/features/private-companies/lib/company-profile-text.ts:598
 msgid "Active circulante"
 msgstr "Active circulante"
 
@@ -5997,7 +5998,7 @@ msgstr "Active fiscal"
 msgid "Active group workspace"
 msgstr "Spațiu de lucru de grup activ"
 
-#: src/features/private-companies/lib/company-profile-text.ts:571
+#: src/features/private-companies/lib/company-profile-text.ts:600
 msgid "Active imobilizate"
 msgstr "Active imobilizate"
 
@@ -6753,11 +6754,11 @@ msgstr "Administraţie publică şi apărare; asigurări sociale din sistemul pu
 #~ msgid "Administrative location (API)"
 #~ msgstr "Locație administrativă (API)"
 
-#: src/features/private-companies/lib/company-profile-text.ts:624
+#: src/features/private-companies/lib/company-profile-text.ts:653
 msgid "admis: profitul minus pierderea, cum le-a calculat evaluatorul"
 msgstr "admis: profitul minus pierderea, cum le-a calculat evaluatorul"
 
-#: src/features/private-companies/lib/company-profile-text.ts:597
+#: src/features/private-companies/lib/company-profile-text.ts:626
 #: src/features/procurement/lib/contract-text.ts:63
 msgid "admisă"
 msgstr "admisă"
@@ -7918,7 +7919,7 @@ msgstr "A apărut o eroare neașteptată"
 #: src/features/private-companies/components/analytics/analytics-source.tsx:31
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:139
 #: src/features/private-companies/components/profile/company-years-band.tsx:242
-#: src/features/private-companies/lib/company-profile-text.ts:642
+#: src/features/private-companies/lib/company-profile-text.ts:671
 #: src/features/public-institutions/components/public-institutions-head.tsx:185
 msgid "ANAF"
 msgstr "ANAF"
@@ -9978,7 +9979,7 @@ msgstr "Bilanț necalificat: valorile lui nu intră în grafic"
 
 #. placeholder {0}: latest.fiscalYear
 #. placeholder {1}: notAssessedLabel(reason)
-#: src/features/private-companies/lib/company-profile-text.ts:709
+#: src/features/private-companies/lib/company-profile-text.ts:738
 msgid "Bilanțul pe {0} nu a putut fi calificat ({1}): valorile lui sunt cele publicate de sursă și nu intră în cifre, grafice sau comparații."
 msgstr "Bilanțul pe {0} nu a putut fi calificat ({1}): valorile lui sunt cele publicate de sursă și nu intră în cifre, grafice sau comparații."
 
@@ -10051,7 +10052,7 @@ msgid "bilanțurile firmelor"
 msgstr "bilanțurile firmelor"
 
 #. placeholder {0}: yearRanges(years)
-#: src/features/private-companies/lib/company-profile-text.ts:672
+#: src/features/private-companies/lib/company-profile-text.ts:701
 msgid "Bilanțurile pe {0} au fost calificate după altă politică sau altă ediție a datelor: nu intră în grafice, comparații și numărătoarea pierderilor alături de ceilalți ani; valorile lor sunt în tabel, estompate."
 msgstr "Bilanțurile pe {0} au fost calificate după altă politică sau altă ediție a datelor: nu intră în grafice, comparații și numărătoarea pierderilor alături de ceilalți ani; valorile lor sunt în tabel, estompate."
 
@@ -10895,11 +10896,11 @@ msgstr "Calificare indisponibilă"
 msgid "calificarea codului nu e disponibilă"
 msgstr "calificarea codului nu e disponibilă"
 
-#: src/features/private-companies/lib/company-profile-text.ts:681
+#: src/features/private-companies/lib/company-profile-text.ts:710
 msgid "calificarea nu este disponibilă acum"
 msgstr "calificarea nu este disponibilă acum"
 
-#: src/features/private-companies/lib/company-profile-text.ts:650
+#: src/features/private-companies/lib/company-profile-text.ts:679
 msgid "calificat după altă politică sau altă ediție a datelor"
 msgstr "calificat după altă politică sau altă ediție a datelor"
 
@@ -11113,7 +11114,7 @@ msgstr "capacitate {seats}"
 msgid "Capacitate, nu ocupare. Doar unde există structuri de primire raportate."
 msgstr "Capacitate, nu ocupare. Doar unde există structuri de primire raportate."
 
-#: src/features/private-companies/lib/company-profile-text.ts:579
+#: src/features/private-companies/lib/company-profile-text.ts:608
 msgid "Capital social"
 msgstr "Capital social"
 
@@ -11125,7 +11126,7 @@ msgstr "capitala"
 msgid "Capitalul subscris vărsat"
 msgstr "Capitalul subscris vărsat"
 
-#: src/features/private-companies/lib/company-profile-text.ts:587
+#: src/features/private-companies/lib/company-profile-text.ts:616
 msgid "Capitaluri proprii"
 msgstr "Capitaluri proprii"
 
@@ -13361,7 +13362,7 @@ msgstr "Cheltuieli de personal"
 msgid "cheltuieli față de {previous}"
 msgstr "cheltuieli față de {previous}"
 
-#: src/features/private-companies/lib/company-profile-text.ts:575
+#: src/features/private-companies/lib/company-profile-text.ts:604
 msgid "Cheltuieli în avans"
 msgstr "Cheltuieli în avans"
 
@@ -13386,7 +13387,7 @@ msgstr "Cheltuieli sau venituri"
 #: src/features/landing/lib/budget-map-measures.ts:151
 #: src/features/ngos/organization/components/profile-parts.tsx:280
 #: src/features/ngos/organization/components/years-matrix.tsx:16
-#: src/features/private-companies/lib/company-profile-text.ts:561
+#: src/features/private-companies/lib/company-profile-text.ts:590
 msgid "Cheltuieli totale"
 msgstr "Cheltuieli totale"
 
@@ -13552,7 +13553,7 @@ msgstr "cifra de afaceri"
 #: src/features/private-companies/components/profile/company-years-chart.tsx:482
 #: src/features/private-companies/lib/company-analytics-text.ts:33
 #: src/features/private-companies/lib/company-profile-text.ts:233
-#: src/features/private-companies/lib/company-profile-text.ts:551
+#: src/features/private-companies/lib/company-profile-text.ts:580
 #: src/features/private-companies/lib/hub-economy.ts:31
 #: src/features/public-enterprises/components/hub/hub-bands.tsx:214
 msgid "Cifra de afaceri"
@@ -13798,12 +13799,12 @@ msgstr "Cifrele-cheie de sus adună bilanțurile pe {YEAR} citite până acum de
 
 #. placeholder {0}: policy.version
 #. placeholder {1}: policy.approvedOn
-#: src/features/private-companies/lib/company-profile-text.ts:700
+#: src/features/private-companies/lib/company-profile-text.ts:729
 msgid "Cifrele, graficele și comparațiile folosesc doar valorile admise de politica de calificare {0}, aprobată pe {1}. Admisă înseamnă extrasă și încadrată după regulile politicii, nu verificată economic."
 msgstr "Cifrele, graficele și comparațiile folosesc doar valorile admise de politica de calificare {0}, aprobată pe {1}. Admisă înseamnă extrasă și încadrată după regulile politicii, nu verificată economic."
 
 #. placeholder {0}: policy.version
-#: src/features/private-companies/lib/company-profile-text.ts:701
+#: src/features/private-companies/lib/company-profile-text.ts:730
 msgid "Cifrele, graficele și comparațiile folosesc doar valorile admise de politica de calificare {0}. Admisă înseamnă extrasă și încadrată după regulile politicii, nu verificată economic."
 msgstr "Cifrele, graficele și comparațiile folosesc doar valorile admise de politica de calificare {0}. Admisă înseamnă extrasă și încadrată după regulile politicii, nu verificată economic."
 
@@ -15107,11 +15108,11 @@ msgstr "Compară teritorii"
 #~ msgid "Compară un indicator INS Tempo între localități, județe și România. Perioadele fără date raportate rămân goale — nu sunt completate cu valori din alți ani."
 #~ msgstr "Compară un indicator INS Tempo între localități, județe și România. Perioadele fără date raportate rămân goale — nu sunt completate cu valori din alți ani."
 
-#: src/features/private-companies/lib/company-registry-text.ts:148
+#: src/features/private-companies/lib/company-registry-text.ts:165
 msgid "Comparația cu ediția anterioară nu e concludentă: unele câmpuri au mai multe valori."
 msgstr "Comparația cu ediția anterioară nu e concludentă: unele câmpuri au mai multe valori."
 
-#: src/features/private-companies/lib/company-registry-text.ts:157
+#: src/features/private-companies/lib/company-registry-text.ts:174
 msgid "Comparația cu ediția anterioară nu e disponibilă acum."
 msgstr "Comparația cu ediția anterioară nu e disponibilă acum."
 
@@ -15119,7 +15120,7 @@ msgstr "Comparația cu ediția anterioară nu e disponibilă acum."
 msgid "comparația e plină"
 msgstr "comparația e plină"
 
-#: src/features/private-companies/lib/company-registry-text.ts:155
+#: src/features/private-companies/lib/company-registry-text.ts:172
 msgid "Comparația nu s-a făcut: firma are mai multe valori publice decât citește comparația, iar o parte din ele nu se compară."
 msgstr "Comparația nu s-a făcut: firma are mai multe valori publice decât citește comparația, iar o parte din ele nu se compară."
 
@@ -15796,12 +15797,12 @@ msgstr ""
 msgid "Contractat total verificat"
 msgstr ""
 
+#: src/features/private-companies/lib/company-profile-text.ts:496
 #: src/features/procurement/components/contract/contract-context.tsx:93
 #: src/features/procurement/lib/caveat-text.ts:347
 msgid "contracte"
 msgstr "contracte"
 
-#: src/features/private-companies/lib/company-profile-text.ts:473
 #: src/features/procurement/components/analytics/analytics-view.ts:52
 #: src/features/procurement/components/buyer/buyer-bands.tsx:79
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:264
@@ -15820,6 +15821,7 @@ msgstr "Contracte"
 msgid "contracte atribuite"
 msgstr "contracte atribuite"
 
+#: src/features/private-companies/lib/company-profile-text.ts:473
 #: src/features/procurement/components/buyer/procurement-buyer-page.tsx:284
 #: src/features/procurement/lib/analytics-text.ts:143
 msgid "Contracte atribuite"
@@ -16769,7 +16771,7 @@ msgstr ""
 #~ msgid "CPV: {0}"
 #~ msgstr "CPV: {0}"
 
-#: src/features/private-companies/lib/company-profile-text.ts:567
+#: src/features/private-companies/lib/company-profile-text.ts:596
 msgid "Creanțe"
 msgstr "Creanțe"
 
@@ -17840,7 +17842,7 @@ msgstr ""
 msgid "dată necunoscută"
 msgstr "dată necunoscută"
 
-#: src/features/private-companies/lib/company-registry-text.ts:112
+#: src/features/private-companies/lib/company-registry-text.ts:129
 msgid "dată nepublicată"
 msgstr "dată nepublicată"
 
@@ -18025,7 +18027,7 @@ msgstr ""
 msgid "date confidențiale"
 msgstr "date confidențiale"
 
-#: src/features/private-companies/lib/company-registry-text.ts:109
+#: src/features/private-companies/lib/company-registry-text.ts:126
 msgid "date de test, nu din registru"
 msgstr "date de test, nu din registru"
 
@@ -18453,7 +18455,7 @@ msgid "Datoria publică și împrumuturi"
 msgstr "Datoria publică și împrumuturi"
 
 #: src/features/ngos/organization/components/years-matrix.tsx:20
-#: src/features/private-companies/lib/company-profile-text.ts:583
+#: src/features/private-companies/lib/company-profile-text.ts:612
 msgid "Datorii"
 msgstr "Datorii"
 
@@ -19330,7 +19332,7 @@ msgstr "denumire din ediția ONRC publicată"
 #~ msgid "Denumire în registru"
 #~ msgstr "Denumire în registru"
 
-#: src/features/private-companies/lib/company-registry-text.ts:118
+#: src/features/private-companies/lib/company-registry-text.ts:135
 msgid "denumirea"
 msgstr "denumirea"
 
@@ -20028,7 +20030,7 @@ msgid "din {0}, după suma aprobată"
 msgstr "din {0}, după suma aprobată"
 
 #. placeholder {0}: money.firstYear
-#: src/features/private-companies/lib/company-profile-text.ts:515
+#: src/features/private-companies/lib/company-profile-text.ts:544
 msgid "Din {0}, firma apare în {through} din bani publici, cu valori publicate de {sum}."
 msgstr "Din {0}, firma apare în {through} din bani publici, cu valori publicate de {sum}."
 
@@ -20711,7 +20713,7 @@ msgstr ""
 #~ msgstr "Diviziunea {division}"
 
 #. placeholder {0}: caenRevisionText(revision)
-#: src/features/private-companies/lib/company-registry-text.ts:83
+#: src/features/private-companies/lib/company-registry-text.ts:100
 msgid "Diviziunea {division} ({0})"
 msgstr "Diviziunea {division} ({0})"
 
@@ -20735,6 +20737,10 @@ msgstr "diviziuni"
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:177
 #~ msgid "Diviziuni CAEN după activitățile înregistrate la ONRC. O firmă cu mai multe activități apare în mai multe bare, așa că barele nu se adună."
 #~ msgstr "Diviziuni CAEN după activitățile înregistrate la ONRC. O firmă cu mai multe activități apare în mai multe bare, așa că barele nu se adună."
+
+#: src/features/private-companies/lib/company-registry-text.ts:71
+msgid "dizolvare"
+msgstr "dizolvare"
 
 #: src/features/ngos/registry/model.ts:215
 msgid "dizolvat"
@@ -23484,6 +23490,10 @@ msgstr "Eroare la actualizarea vizibilității hărții"
 msgid "Failed to update notification"
 msgstr "Eroare la actualizarea notificarii"
 
+#: src/features/private-companies/lib/company-registry-text.ts:73
+msgid "faliment"
+msgstr "faliment"
+
 #: src/features/justice/lib/judicial-labels.ts:52
 msgid "Faliment"
 msgstr "Faliment"
@@ -23954,7 +23964,7 @@ msgstr "Fără o stare sigură"
 msgid "Fără o stare sigură în registru"
 msgstr "Fără o stare sigură în registru"
 
-#: src/features/private-companies/lib/company-registry-text.ts:100
+#: src/features/private-companies/lib/company-registry-text.ts:117
 msgid "Fără o valoare comună"
 msgstr "Fără o valoare comună"
 
@@ -24013,7 +24023,7 @@ msgid "fără profil în ediția ONRC"
 msgstr "fără profil în ediția ONRC"
 
 #: src/features/private-companies/lib/company-profile-text.ts:143
-#: src/features/private-companies/lib/company-registry-text.ts:98
+#: src/features/private-companies/lib/company-registry-text.ts:115
 msgid "Fără profil în ediția ONRC"
 msgstr "Fără profil în ediția ONRC"
 
@@ -24054,7 +24064,7 @@ msgstr "Fără răspunsul firmei"
 #~ msgid "fără rețea publică raportată"
 #~ msgstr "fără rețea publică raportată"
 
-#: src/features/private-companies/lib/company-registry-text.ts:73
+#: src/features/private-companies/lib/company-registry-text.ts:90
 msgid "fără revizie CAEN"
 msgstr "fără revizie CAEN"
 
@@ -24276,7 +24286,7 @@ msgstr "Fără valoare în {0}, deci fără schimbare: {1}."
 msgid "fără valoare în totaluri"
 msgstr "fără valoare în totaluri"
 
-#: src/features/private-companies/lib/company-registry-text.ts:94
+#: src/features/private-companies/lib/company-registry-text.ts:111
 msgid "Fără valoare înscrisă"
 msgstr "Fără valoare înscrisă"
 
@@ -24383,7 +24393,7 @@ msgstr "față de {previousYear}"
 #~ msgid "Față de anul trecut"
 #~ msgstr "Față de anul trecut"
 
-#: src/features/private-companies/lib/company-registry-text.ts:139
+#: src/features/private-companies/lib/company-registry-text.ts:156
 msgid "Față de ediția din {from}, s-au schimbat înscrierile pentru: {fields}."
 msgstr "Față de ediția din {from}, s-au schimbat înscrierile pentru: {fields}."
 
@@ -25185,15 +25195,15 @@ msgstr "firma a refuzat condițiile instituției ({reason})."
 msgid "firma a refuzat condițiile instituției."
 msgstr "firma a refuzat condițiile instituției."
 
-#: src/features/private-companies/lib/company-profile-text.ts:510
+#: src/features/private-companies/lib/company-profile-text.ts:539
 msgid "Firma apare în {through} din bani publici, cu valori publicate de {sum}; o parte nu are an în sursă."
 msgstr "Firma apare în {through} din bani publici, cu valori publicate de {sum}; o parte nu are an în sursă."
 
-#: src/features/private-companies/lib/company-profile-text.ts:512
+#: src/features/private-companies/lib/company-profile-text.ts:541
 msgid "Firma apare în {through} din bani publici, cu valori publicate de {sum}."
 msgstr "Firma apare în {through} din bani publici, cu valori publicate de {sum}."
 
-#: src/features/private-companies/lib/company-profile-text.ts:505
+#: src/features/private-companies/lib/company-profile-text.ts:534
 msgid "Firma apare în {through} din bani publici, fără nicio valoare publicată."
 msgstr "Firma apare în {through} din bani publici, fără nicio valoare publicată."
 
@@ -25993,7 +26003,7 @@ msgstr "Forma din {shownName}"
 msgid "Forma este număr/literă/an: 3446/A/2026."
 msgstr "Forma este număr/literă/an: 3446/A/2026."
 
-#: src/features/private-companies/lib/company-registry-text.ts:119
+#: src/features/private-companies/lib/company-registry-text.ts:136
 msgid "forma juridică"
 msgstr "forma juridică"
 
@@ -26175,6 +26185,10 @@ msgstr "Prefix Funcțional"
 #: src/components/footer/system-status-link.tsx:20
 msgid "funcționare parțială"
 msgstr "funcționare parțială"
+
+#: src/features/private-companies/lib/company-registry-text.ts:69
+msgid "funcțiune"
+msgstr "funcțiune"
 
 #: src/features/ngos/organization/words.ts:95
 msgid "Fundație"
@@ -27516,7 +27530,7 @@ msgstr "în {0} localități"
 #~ msgstr "În {0}, bugetele publice au încasat împreună {1}. Dar {2} au venit de la alt buget: socotite o singură dată, veniturile statului au fost {3}."
 
 #. placeholder {0}: money.firstYear
-#: src/features/private-companies/lib/company-profile-text.ts:514
+#: src/features/private-companies/lib/company-profile-text.ts:543
 msgid "În {0}, firma apare în {through} din bani publici, cu valori publicate de {sum}."
 msgstr "În {0}, firma apare în {through} din bani publici, cu valori publicate de {sum}."
 
@@ -29376,7 +29390,7 @@ msgstr "Tendințe INS - {normalizedDatasetLabel} ({entityName})"
 msgid "înscrieri care nu pot fi atribuite"
 msgstr "înscrieri care nu pot fi atribuite"
 
-#: src/features/private-companies/lib/company-registry-text.ts:96
+#: src/features/private-companies/lib/company-registry-text.ts:113
 msgid "Înscrieri care nu pot fi atribuite"
 msgstr "Înscrieri care nu pot fi atribuite"
 
@@ -29384,7 +29398,7 @@ msgstr "Înscrieri care nu pot fi atribuite"
 msgid "înscrieri cu valori diferite"
 msgstr "înscrieri cu valori diferite"
 
-#: src/features/private-companies/lib/company-registry-text.ts:90
+#: src/features/private-companies/lib/company-registry-text.ts:107
 msgid "Înscrieri cu valori diferite"
 msgstr "Înscrieri cu valori diferite"
 
@@ -29429,6 +29443,10 @@ msgstr "înscrișii pe liste"
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:84
 #~ msgid "Insolvency and bankruptcy"
 #~ msgstr "Insolvență și faliment"
+
+#: src/features/private-companies/lib/company-registry-text.ts:74
+msgid "insolvență"
+msgstr "insolvență"
 
 #: src/features/justice/lib/judicial-labels.ts:54
 msgid "Insolvența persoanei fizice"
@@ -30153,6 +30171,10 @@ msgstr "Întreprinderile publice pentru care anunțurile de selecție AMEPIP num
 msgid "Întreprinderile unei autorități"
 msgstr "Întreprinderile unei autorități"
 
+#: src/features/private-companies/lib/company-registry-text.ts:70
+msgid "întrerupere temporară de activitate"
+msgstr "întrerupere temporară de activitate"
+
 #: src/routes/justitie.index.tsx:211
 #~ msgid "Introdu un număr exact de dosar sau folosește filtrele din căutarea avansată. Textul liber nu este păstrat în URL."
 #~ msgstr ""
@@ -30570,7 +30592,7 @@ msgstr "Județele în {period}"
 #~ msgstr "Județele pe hartă →"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:581
-#: src/features/private-companies/lib/company-registry-text.ts:120
+#: src/features/private-companies/lib/company-registry-text.ts:137
 #: src/features/statistics/components/territory/territory-header.tsx:75
 #: src/features/statistics/hooks/use-comparisons.ts:335
 msgid "județul"
@@ -31658,6 +31680,10 @@ msgstr "licența {number} din {licensed}"
 msgid "licențiat la {licensed}"
 msgstr "licențiat la {licensed}"
 
+#: src/features/private-companies/lib/company-registry-text.ts:72
+msgid "lichidare"
+msgstr "lichidare"
+
 #: src/features/procurement/lib/home-model.ts:221
 msgid "Licitație deschisă"
 msgstr "Licitație deschisă"
@@ -32514,7 +32540,7 @@ msgid "Localitate neidentificată"
 msgstr "Localitate neidentificată"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:582
-#: src/features/private-companies/lib/company-registry-text.ts:121
+#: src/features/private-companies/lib/company-registry-text.ts:138
 msgid "localitatea"
 msgstr "localitatea"
 
@@ -34050,7 +34076,7 @@ msgstr "Ministerul Educației și Cercetării"
 #: src/features/private-companies/components/hub/company-hub-hero.tsx:41
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:136
 #: src/features/private-companies/lib/company-profile-text.ts:296
-#: src/features/private-companies/lib/company-profile-text.ts:643
+#: src/features/private-companies/lib/company-profile-text.ts:672
 msgid "Ministerul Finanțelor"
 msgstr "Ministerul Finanțelor"
 
@@ -34859,7 +34885,7 @@ msgstr "Neacceptată la timp"
 msgid "neadmis"
 msgstr "neadmis"
 
-#: src/features/private-companies/lib/company-profile-text.ts:628
+#: src/features/private-companies/lib/company-profile-text.ts:657
 msgid "neadmis pentru acest an"
 msgstr "neadmis pentru acest an"
 
@@ -34871,16 +34897,16 @@ msgstr "neadmis pentru an"
 msgid "neadmisă"
 msgstr "neadmisă"
 
-#: src/features/private-companies/lib/company-profile-text.ts:602
+#: src/features/private-companies/lib/company-profile-text.ts:631
 msgid "neadmisă pentru acest an"
 msgstr "neadmisă pentru acest an"
 
 #. placeholder {0}: notAssessedLabel(statement.notAssessed)
-#: src/features/private-companies/lib/company-profile-text.ts:649
+#: src/features/private-companies/lib/company-profile-text.ts:678
 msgid "necalificat ({0})"
 msgstr "necalificat ({0})"
 
-#: src/features/private-companies/lib/company-profile-text.ts:612
+#: src/features/private-companies/lib/company-profile-text.ts:641
 msgid "necalificată"
 msgstr "necalificată"
 
@@ -35554,7 +35580,7 @@ msgstr "Nicio valoare citită din fișierul Ministerului Finanțelor"
 msgid "Nicio valoare din bilanțuri în datele de aici: cifra de afaceri, rezultatul și numărul de salariați nu sunt disponibile."
 msgstr "Nicio valoare din bilanțuri în datele de aici: cifra de afaceri, rezultatul și numărul de salariați nu sunt disponibile."
 
-#: src/features/private-companies/lib/company-profile-text.ts:600
+#: src/features/private-companies/lib/company-profile-text.ts:629
 msgid "nicio valoare disponibilă aici"
 msgstr "nicio valoare disponibilă aici"
 
@@ -37434,7 +37460,7 @@ msgstr ""
 msgid "Nu există o alegere cu rezultate publicate sub cheia {electionKey}."
 msgstr "Nu există o alegere cu rezultate publicate sub cheia {electionKey}."
 
-#: src/features/private-companies/lib/company-registry-text.ts:150
+#: src/features/private-companies/lib/company-registry-text.ts:167
 msgid "Nu există o ediție anterioară publicată cu care să se compare."
 msgstr "Nu există o ediție anterioară publicată cu care să se compare."
 
@@ -37442,7 +37468,7 @@ msgstr "Nu există o ediție anterioară publicată cu care să se compare."
 #~ msgid "Nu există o ediție de sursă publică cu cheia {electionKey}."
 #~ msgstr "Nu există o ediție de sursă publică cu cheia {electionKey}."
 
-#: src/features/private-companies/lib/company-profile-text.ts:684
+#: src/features/private-companies/lib/company-profile-text.ts:713
 msgid "nu există o politică de calificare publicată"
 msgstr "nu există o politică de calificare publicată"
 
@@ -37597,7 +37623,7 @@ msgstr "Nu se calculează din aceste cifre"
 #~ msgid "Nu se poate calcula: în această perioadă nicio sumă atribuită nu revine unui furnizor anume. Cele {0} atribuite provin din contracte încredințate unor asocieri cu mai mulți membri, iar repartiția între membri nu este publicată."
 #~ msgstr ""
 
-#: src/features/private-companies/lib/company-profile-text.ts:626
+#: src/features/private-companies/lib/company-profile-text.ts:655
 msgid "nu se poate calcula: nici profitul, nici pierderea nu sunt disponibile aici"
 msgstr "nu se poate calcula: nici profitul, nici pierderea nu sunt disponibile aici"
 
@@ -37605,7 +37631,7 @@ msgstr "nu se poate calcula: nici profitul, nici pierderea nu sunt disponibile a
 #~ msgid "nu se poate calcula: nici profitul, nici pierderea nu sunt publicate"
 #~ msgstr "nu se poate calcula: nici profitul, nici pierderea nu sunt publicate"
 
-#: src/features/private-companies/lib/company-registry-text.ts:152
+#: src/features/private-companies/lib/company-registry-text.ts:169
 msgid "Nu se poate compara: CUI-ul nu are profil public în ediția afișată."
 msgstr "Nu se poate compara: CUI-ul nu are profil public în ediția afișată."
 
@@ -38059,7 +38085,7 @@ msgstr "numele, cum îl scrie fișa ei din buget"
 msgid "numele, cum îl scriu anunțurile de selecție AMEPIP"
 msgstr "numele, cum îl scriu anunțurile de selecție AMEPIP"
 
-#: src/features/private-companies/lib/company-profile-text.ts:573
+#: src/features/private-companies/lib/company-profile-text.ts:602
 msgid "Numerar și conturi la bănci"
 msgstr "Numerar și conturi la bănci"
 
@@ -38327,7 +38353,7 @@ msgstr "o valoare nepublicată"
 msgid "o valoare neverificată"
 msgstr "o valoare neverificată"
 
-#: src/features/private-companies/lib/company-profile-text.ts:689
+#: src/features/private-companies/lib/company-profile-text.ts:718
 msgid "o valoare nu poate fi reprezentată exact"
 msgstr "o valoare nu poate fi reprezentată exact"
 
@@ -39901,7 +39927,7 @@ msgid "Path Progress"
 msgstr "Progresul parcursului"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:71
-#: src/features/private-companies/lib/company-profile-text.ts:589
+#: src/features/private-companies/lib/company-profile-text.ts:618
 msgid "Patrimoniul regiei"
 msgstr "Patrimoniul regiei"
 
@@ -40579,7 +40605,7 @@ msgstr "Pentru cea din listă, anunțurile numesc altă autoritate."
 msgid "Pentru codul {cui} nu avem o listă publicată de contracte atribuite."
 msgstr "Pentru codul {cui} nu avem o listă publicată de contracte atribuite."
 
-#: src/features/private-companies/lib/company-profile-text.ts:517
+#: src/features/private-companies/lib/company-profile-text.ts:546
 msgid "Pentru contracte și achiziții directe, valoarea e cea atribuită, nu ce s-a plătit efectiv."
 msgstr "Pentru contracte și achiziții directe, valoarea e cea atribuită, nu ce s-a plătit efectiv."
 
@@ -40987,12 +41013,12 @@ msgstr "Pielărie și încălțăminte"
 msgid "Pierdere"
 msgstr "Pierdere"
 
-#: src/features/private-companies/lib/company-profile-text.ts:565
+#: src/features/private-companies/lib/company-profile-text.ts:594
 msgid "Pierdere brută"
 msgstr "Pierdere brută"
 
 #: src/features/private-companies/components/profile/company-years-chart.tsx:322
-#: src/features/private-companies/lib/company-profile-text.ts:555
+#: src/features/private-companies/lib/company-profile-text.ts:584
 msgid "Pierdere netă"
 msgstr "Pierdere netă"
 
@@ -41103,9 +41129,17 @@ msgctxt "national budget classification"
 msgid "Plăți din anii trecuți, recuperate"
 msgstr "Plăți din anii trecuți, recuperate"
 
+#: src/features/private-companies/lib/company-profile-text.ts:504
+msgid "plăți din buget"
+msgstr "plăți din buget"
+
 #: src/features/private-companies/lib/company-profile-text.ts:443
 msgid "Plăți din execuția bugetară"
 msgstr "Plăți din execuția bugetară"
+
+#: src/features/private-companies/lib/company-profile-text.ts:500
+msgid "plăți PNRR"
+msgstr "plăți PNRR"
 
 #: src/features/private-companies/lib/company-profile-text.ts:439
 msgid "Plăți PNRR"
@@ -41258,11 +41292,11 @@ msgstr ""
 #~ msgid "Politică"
 #~ msgstr "Politică"
 
-#: src/features/private-companies/lib/company-profile-text.ts:686
+#: src/features/private-companies/lib/company-profile-text.ts:715
 msgid "politica de calificare nu este aprobată"
 msgstr "politica de calificare nu este aprobată"
 
-#: src/features/private-companies/lib/company-profile-text.ts:691
+#: src/features/private-companies/lib/company-profile-text.ts:720
 msgid "politica de calificare nu poate fi aplicată"
 msgstr "politica de calificare nu poate fi aplicată"
 
@@ -42550,11 +42584,11 @@ msgstr "Profilul nu s-a încărcat"
 #~ msgid "Profilul ONG nu a putut fi incarcat"
 #~ msgstr ""
 
-#: src/features/private-companies/lib/company-registry-text.ts:144
+#: src/features/private-companies/lib/company-registry-text.ts:161
 msgid "Profilul public apare în această ediție și nu era în cea anterioară; asta nu spune când a fost înregistrată firma."
 msgstr "Profilul public apare în această ediție și nu era în cea anterioară; asta nu spune când a fost înregistrată firma."
 
-#: src/features/private-companies/lib/company-registry-text.ts:146
+#: src/features/private-companies/lib/company-registry-text.ts:163
 msgid "Profilul public era în ediția anterioară și nu e în aceasta; asta nu înseamnă radiere."
 msgstr "Profilul public era în ediția anterioară și nu e în aceasta; asta nu înseamnă radiere."
 
@@ -42562,13 +42596,13 @@ msgstr "Profilul public era în ediția anterioară și nu e în aceasta; asta n
 #~ msgid "Profiluri exemplu"
 #~ msgstr ""
 
-#: src/features/private-companies/lib/company-profile-text.ts:563
+#: src/features/private-companies/lib/company-profile-text.ts:592
 msgid "Profit brut"
 msgstr "Profit brut"
 
 #: src/features/private-companies/lib/company-profile-text.ts:256
 #: src/features/private-companies/lib/company-profile-text.ts:309
-#: src/features/private-companies/lib/company-profile-text.ts:553
+#: src/features/private-companies/lib/company-profile-text.ts:582
 msgid "Profit net"
 msgstr "Profit net"
 
@@ -42840,7 +42874,7 @@ msgstr ""
 msgid "Provisional"
 msgstr "Provizoriu"
 
-#: src/features/private-companies/lib/company-profile-text.ts:585
+#: src/features/private-companies/lib/company-profile-text.ts:614
 msgid "Provizioane"
 msgstr "Provizioane"
 
@@ -43178,6 +43212,7 @@ msgstr "radiat"
 
 #: src/features/ngos/hub/ngo-hub-labels.ts:59
 #: src/features/private-companies/components/hub/hub-leaders.tsx:16
+#: src/features/private-companies/lib/company-registry-text.ts:68
 msgid "radiată"
 msgstr "radiată"
 
@@ -44064,7 +44099,7 @@ msgstr "registrul comerțului"
 msgid "Registrul comerțului"
 msgstr "Registrul comerțului"
 
-#: src/features/private-companies/lib/company-registry-text.ts:111
+#: src/features/private-companies/lib/company-registry-text.ts:128
 msgid "Registrul comerțului (ONRC)"
 msgstr "Registrul comerțului (ONRC)"
 
@@ -44078,7 +44113,7 @@ msgstr "Registrul comerțului (ONRC) nu are încă o ediție publicată pe platf
 #~ msgstr "Registrul comerțului (ONRC), {0}"
 
 #. placeholder {0}: registry.editionId
-#: src/features/private-companies/lib/company-registry-text.ts:114
+#: src/features/private-companies/lib/company-registry-text.ts:131
 msgid "Registrul comerțului (ONRC), ediția {0} publicată pe {date}"
 msgstr "Registrul comerțului (ONRC), ediția {0} publicată pe {date}"
 
@@ -44818,11 +44853,11 @@ msgid "Reținut după o verificare."
 msgstr "Reținut după o verificare."
 
 #: src/features/private-companies/lib/company-analytics-text.ts:147
-#: src/features/private-companies/lib/company-profile-text.ts:634
+#: src/features/private-companies/lib/company-profile-text.ts:663
 msgid "reținut după verificare"
 msgstr "reținut după verificare"
 
-#: src/features/private-companies/lib/company-profile-text.ts:636
+#: src/features/private-companies/lib/company-profile-text.ts:665
 msgid "reținut pentru un semnal de calitate"
 msgstr "reținut pentru un semnal de calitate"
 
@@ -44834,11 +44869,11 @@ msgstr "reținut: formular neverificat"
 msgid "reținut: o componentă e reținută"
 msgstr "reținut: o componentă e reținută"
 
-#: src/features/private-companies/lib/company-profile-text.ts:630
+#: src/features/private-companies/lib/company-profile-text.ts:659
 msgid "reținut: pentru această formă de bilanț nu se calculează din profit și pierdere"
 msgstr "reținut: pentru această formă de bilanț nu se calculează din profit și pierdere"
 
-#: src/features/private-companies/lib/company-profile-text.ts:632
+#: src/features/private-companies/lib/company-profile-text.ts:661
 msgid "reținut: profitul sau pierderea publicată e reținută"
 msgstr "reținut: profitul sau pierderea publicată e reținută"
 
@@ -44850,19 +44885,19 @@ msgstr "reținut: semnal de calitate"
 msgid "reținută"
 msgstr "reținută"
 
-#: src/features/private-companies/lib/company-profile-text.ts:606
+#: src/features/private-companies/lib/company-profile-text.ts:635
 msgid "reținută după verificare"
 msgstr "reținută după verificare"
 
-#: src/features/private-companies/lib/company-profile-text.ts:608
+#: src/features/private-companies/lib/company-profile-text.ts:637
 msgid "reținută pentru un semnal de calitate"
 msgstr "reținută pentru un semnal de calitate"
 
-#: src/features/private-companies/lib/company-profile-text.ts:604
+#: src/features/private-companies/lib/company-profile-text.ts:633
 msgid "reținută: forma bilanțului nu e admisă pentru acest indicator"
 msgstr "reținută: forma bilanțului nu e admisă pentru acest indicator"
 
-#: src/features/private-companies/lib/company-profile-text.ts:610
+#: src/features/private-companies/lib/company-profile-text.ts:639
 msgid "reținută: o componentă a rezultatului e reținută"
 msgstr "reținută: o componentă a rezultatului e reținută"
 
@@ -45373,7 +45408,7 @@ msgstr "Nume regulă"
 msgid "Ruta de referendum este planificata, dar nu face parte din acest MVP."
 msgstr "Ruta de referendum este planificată, dar nu face parte din acest MVP."
 
-#: src/features/private-companies/lib/company-registry-text.ts:139
+#: src/features/private-companies/lib/company-registry-text.ts:156
 msgid "S-au schimbat înscrierile pentru: {fields}."
 msgstr "S-au schimbat înscrierile pentru: {fields}."
 
@@ -45428,7 +45463,7 @@ msgstr "salariați"
 #: src/features/private-companies/components/profile/company-years-chart.tsx:454
 #: src/features/private-companies/components/profile/company-years-chart.tsx:484
 #: src/features/private-companies/lib/company-profile-text.ts:237
-#: src/features/private-companies/lib/company-profile-text.ts:557
+#: src/features/private-companies/lib/company-profile-text.ts:586
 #: src/features/private-companies/lib/hub-economy.ts:35
 #: src/features/public-enterprises/components/authority/authority-parts.tsx:280
 #: src/features/public-enterprises/components/hub/hub-bands.tsx:215
@@ -49300,7 +49335,7 @@ msgstr "Stocul („legislația așa cum este\"): actele care stabilesc reguli ș
 msgid "Stocul nu cuprinde încadrări nesigure sau acte neîncadrate. Procentele sunt calculate pe pagină din numărători."
 msgstr "Stocul nu cuprinde încadrări nesigure sau acte neîncadrate. Procentele sunt calculate pe pagină din numărători."
 
-#: src/features/private-companies/lib/company-profile-text.ts:581
+#: src/features/private-companies/lib/company-profile-text.ts:610
 msgid "Stocuri"
 msgstr "Stocuri"
 
@@ -49396,6 +49431,10 @@ msgstr "Subcategorii"
 #: src/routes/budget-explorer.lazy.tsx:605
 msgid "Subchapter"
 msgstr "Subcapitol"
+
+#: src/features/private-companies/lib/company-profile-text.ts:502
+msgid "subcontracte PNRR"
+msgstr "subcontracte PNRR"
 
 #: src/features/private-companies/lib/company-profile-text.ts:441
 msgid "Subcontracte PNRR"
@@ -49512,7 +49551,7 @@ msgstr "Sumă membrii grupului"
 #~ msgid "Suma"
 #~ msgstr "Suma"
 
-#: src/features/private-companies/lib/company-profile-text.ts:523
+#: src/features/private-companies/lib/company-profile-text.ts:552
 msgid "Suma adună valori din instrumente diferite, fără verificare de dubluri între ele: nu e un total de bani încasați."
 msgstr "Suma adună valori din instrumente diferite, fără verificare de dubluri între ele: nu e un total de bani încasați."
 
@@ -49748,7 +49787,7 @@ msgstr ""
 msgid "Sursă necunoscută"
 msgstr ""
 
-#: src/features/private-companies/lib/company-profile-text.ts:644
+#: src/features/private-companies/lib/company-profile-text.ts:673
 msgid "sursă nenumită"
 msgstr "sursă nenumită"
 
@@ -51898,7 +51937,7 @@ msgstr ""
 #~ msgid "Toate tipurile"
 #~ msgstr ""
 
-#: src/features/private-companies/lib/company-profile-text.ts:652
+#: src/features/private-companies/lib/company-profile-text.ts:681
 msgid "toate valorile admise"
 msgstr "toate valorile admise"
 
@@ -53971,7 +54010,7 @@ msgstr "Valoare de cel puțin {0}"
 #~ msgid "Valoare de la, lei"
 #~ msgstr "Valoare de la, lei"
 
-#: src/features/private-companies/lib/company-registry-text.ts:92
+#: src/features/private-companies/lib/company-registry-text.ts:109
 msgid "Valoare doar pe o parte a înscrierilor"
 msgstr "Valoare doar pe o parte a înscrierilor"
 
@@ -54270,9 +54309,13 @@ msgstr "valori derivate pe {0}"
 msgid "valori diferite în înscrieri"
 msgstr "valori diferite în înscrieri"
 
+#: src/features/private-companies/lib/company-profile-text.ts:516
+msgid "Valori din {list}"
+msgstr "Valori din {list}"
+
 #: src/features/private-companies/components/profile/company-figures.tsx:75
-msgid "Valori din contracte, achiziții și PNRR"
-msgstr "Valori din contracte, achiziții și PNRR"
+#~ msgid "Valori din contracte, achiziții și PNRR"
+#~ msgstr "Valori din contracte, achiziții și PNRR"
 
 #: src/features/statistics/components/landing/landing-source.tsx:83
 #~ msgid "Valori incompatibile cu acest calcul"
@@ -54329,7 +54372,7 @@ msgstr "Valorile pentru perioada aleasă. Reperele pe județ și pe țară sunt 
 msgid "Valorile publicate"
 msgstr "Valorile publicate"
 
-#: src/features/private-companies/lib/company-profile-text.ts:652
+#: src/features/private-companies/lib/company-profile-text.ts:681
 msgid "valorile publicate admise; rezultatul net reținut"
 msgstr "valorile publicate admise; rezultatul net reținut"
 
@@ -54635,7 +54678,7 @@ msgctxt "national budget classification"
 msgid "Venituri fiscale"
 msgstr "Venituri fiscale"
 
-#: src/features/private-companies/lib/company-profile-text.ts:577
+#: src/features/private-companies/lib/company-profile-text.ts:606
 msgid "Venituri în avans"
 msgstr "Venituri în avans"
 
@@ -54709,7 +54752,7 @@ msgstr "Venituri suplimentare din digitalizare"
 #: src/features/landing/lib/budget-map-measures.ts:150
 #: src/features/ngos/organization/components/profile-parts.tsx:276
 #: src/features/ngos/organization/components/years-matrix.tsx:12
-#: src/features/private-companies/lib/company-profile-text.ts:559
+#: src/features/private-companies/lib/company-profile-text.ts:588
 msgid "Venituri totale"
 msgstr "Venituri totale"
 

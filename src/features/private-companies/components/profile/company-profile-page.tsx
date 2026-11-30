@@ -107,8 +107,9 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   // Only a comparison that says something about the company: not „unchanged", not „no earlier edition".
   const diffText = diff.data && !diff.isError && registrationDiffSaysSomething(diff.data) ? registrationDiffText(diff.data) : null
 
+  // A choice keeps the address's section (#bani-publici) and leaves the reader where they are: no scroll to it.
   const choose = (patch: Partial<PrivateCompanySearchState>, replace = true) =>
-    void navigate({ search: (previous) => ({ ...previous, ...patch }), replace, resetScroll: false })
+    void navigate({ search: (previous) => ({ ...previous, ...patch }), hash: true, hashScrollIntoView: false, replace, resetScroll: false })
 
   const read = slice.data ? toCompanyProcurementRead(slice.data) : null
   const grains = read ? paymentGrainsOf(read) : []
