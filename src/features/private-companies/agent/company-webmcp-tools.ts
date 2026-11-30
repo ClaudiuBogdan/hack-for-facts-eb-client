@@ -5,6 +5,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { effectiveGrain, paymentGrainsOf, type CompanyProcurementRead, type ProcurementRecordRow } from '../lib/company-procurement-read'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '../lib/company-profile-model'
 import { displayCompanyName } from '../lib/company-name-display'
+import { statusText } from '../lib/company-profile-text'
 import { isCompanyProfileOpen } from '../seo/company-profile-access'
 
 /**
@@ -95,7 +96,9 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
         legalForm: model.profile.legalForm,
         place: model.place.label,
         county: model.place.county,
-        registryStatus: model.status.label,
+        // As the head chip says it; the ONRC code beside it for an agent that compares.
+        registryStatus: statusText(model),
+        registryStatusCode: model.status.code,
         recordedYear: model.recordedYear,
         // ANAF's fiscal code: a source observation, not a main activity (the page's activities band says so).
         fiscalCaen: model.mainActivity ? { code: model.mainActivity.code, label: model.mainActivity.label, source: 'ANAF' } : null,

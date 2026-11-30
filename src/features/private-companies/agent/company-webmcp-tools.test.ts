@@ -3,6 +3,8 @@ import { isValidToolName } from '@/lib/webmcp/model-context'
 import { toCompanyProcurementRead } from '../lib/company-procurement-read'
 import { companyProcurement, companyProfile, financialYear } from '../lib/company-profile.fixture'
 import { admittedQualification } from '../mocks/fixtures/qualification'
+import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { statusText } from '../lib/company-profile-text'
 import { buildCompanyWebMcpTools, type CompanyWebMcpContext } from './company-webmcp-tools'
 
 /**
@@ -160,6 +162,12 @@ describe('buildCompanyWebMcpTools', () => {
     const result = await run(buildCompanyWebMcpTools(context({ choose, procurement: { status: 'ready', read } })), 'show_company_payments', { plati: 'contracte' })
     expect(choose).toHaveBeenCalledWith({ plati: undefined })
     expect(result).toMatchObject({ url: 'https://transparenta.eu/companies/22202108#bani-publici', shows: 'contracte' })
+  })
+
+  it('says the registry status as the page’s head chip does, with its ONRC code', async () => {
+    const model = buildCompanyProfileModel(OPEN)
+    const summary = await run(buildCompanyWebMcpTools(context()), 'get_company_summary')
+    expect(summary.company).toMatchObject({ registryStatus: statusText(model), registryStatusCode: model.status.code })
   })
 
   it('names ANAF’s fiscal CAEN code as a source observation, never a main activity', async () => {

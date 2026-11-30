@@ -10,6 +10,8 @@ vi.mock('@/lib/i18n', () => ({ translatorFor }))
 import type { CompanyProcurementRead } from '../lib/company-procurement-read'
 import { companyProfile, financialYear } from '../lib/company-profile.fixture'
 import { admittedQualification } from '../mocks/fixtures/qualification'
+import { buildCompanyProfileModel } from '../lib/company-profile-model'
+import { statusText } from '../lib/company-profile-text'
 import { buildCompanySeoSnapshot } from '../seo/company-seo-snapshot'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from './company-markdown'
 
@@ -134,6 +136,12 @@ describe('renderCompanyMarkdown', () => {
 
   it('has no profit column where every bottom line is a net result', () => {
     expect(section(markdown, 'Situațiile financiare')).not.toContain('Profit net')
+  })
+
+  it('says the registry status as the page’s head chip says it, never the raw registry name', () => {
+    const status = statusText(buildCompanyProfileModel(PROFILE, { now: NOW }))
+    expect(markdown).toContain(`Stare: ${status}`)
+    expect(status).toMatch(/^\p{Lu}/u)
   })
 
   it('names ANAF’s fiscal CAEN code as the page does, never a declared main activity', () => {

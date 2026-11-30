@@ -109,7 +109,7 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
       procurement: toolsProcurement,
       search,
       // The tool's own navigation: the payments view, at its band (client-companies' `choose` below serves the toggle).
-      choose: (patch) => void navigate({ search: (previous) => ({ ...previous, ...patch }), hash: 'bani-publici', replace: true, resetScroll: false }),
+      choose: (patch) => void navigate({ search: (previous) => ({ ...previous, ...patch }), hash: MONEY_SECTION, replace: true, resetScroll: false }),
     }),
   )
   // The SEAP detail mounts once its read settles; re-scanning then gives it the same arrival as the rest.

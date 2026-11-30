@@ -6,7 +6,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { CompanyProcurementRead, ProcurementRecordRow } from '../lib/company-procurement-read'
 import { legalFormName } from '../lib/company-legal-forms'
 import { buildCompanyProfileModel } from '../lib/company-profile-model'
-import { flowLabel } from '../lib/company-profile-text'
+import { flowLabel, statusText } from '../lib/company-profile-text'
 import type { CompanySeoSnapshot } from '../seo/company-seo-snapshot'
 
 /**
@@ -85,7 +85,8 @@ export function renderCompanyMarkdown(input: CompanyMarkdownInput): string {
     form,
     model.place.label ? mdText(model.place.label) : null,
     `CUI ${mdText(cui)}`,
-    model.status.label ? `${t._(msg`Stare`)}: ${mdText(model.status.label)}` : null,
+    // As the head chip says it, in the page's language (a conflict and an unqualified CUI included), never the raw name.
+    `${t._(msg`Stare`)}: ${mdText(statusText(model))}`,
     model.recordedYear ? t._(msg`înregistrată la ONRC în ${model.recordedYear}`) : null,
   ].filter((fact): fact is string => Boolean(fact))
   const lines = [...front, `# ${mdText(seo.name)}`, '', facts.join(' · '), '']
