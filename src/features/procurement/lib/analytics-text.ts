@@ -5,6 +5,7 @@ import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import { bigCountText, countText, lowerFirst, moneyText, monthText, percentText } from './home-format'
 import { procedureLabel, tidyName } from './home-model'
 import { cpvKey, cpvPrefix, POPULATIONS, type AxisId, type GroupBy, type Measure, type PopulationId, type Query, type ResolvedPeriod } from './analytics-model'
+import { floorDayText } from './contract-award-text'
 import { bucharestWholeLabel } from './analytics-places'
 import type { Names } from '../api/procurement-analytics-api'
 import { isNaturalPersonKey, naturalPersonsLabel } from './withheld-party'
@@ -152,10 +153,12 @@ export function populationGloss(tip: PopulationId): string {
 }
 
 /** Said where a window reaches before the population compares with itself. */
-export function beforeComparableNote(tip: PopulationId): string {
+export function beforeComparableNote(tip: PopulationId, contractFloor: string | null): string {
   if (tip === 'directe') return t`Înainte de 2019, achizițiile directe din SEAP le cuprind și pe cele refuzate: numărul și banii acelor ani nu se compară cu anii de după.`
-  // The owner's published window for contracts and frameworks starts in 2021 (24 November 2026; PROC-KB0Z): the records before it exist, unpublished.
-  return t`Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după.`
+  // Contracts and frameworks are counted from the API's floor (`meta.caAwardDayFrom`); the records before it exist, unpublished.
+  if (contractFloor === null) return t`Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după.`
+  const day = floorDayText(contractFloor)
+  return t`Contractele atribuite înainte de ${day} nu sunt încă publicate: anii aceia nu se compară cu cei de după.`
 }
 
 /** The API's own verdict on an answer it gives with a gap: „degraded" said as what the gap is. */

@@ -15975,6 +15975,10 @@ msgstr "Contracts awarded in {year}, by value, with every winning company; the v
 msgid "Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după."
 msgstr "Contracts awarded before 2021 are not published yet: those years do not compare with the later ones."
 
+#: src/features/procurement/lib/analytics-text.ts:161
+msgid "Contractele atribuite înainte de {day} nu sunt încă publicate: anii aceia nu se compară cu cei de după."
+msgstr "Contracts awarded before {day} are not published yet: those years do not compare with the later ones."
+
 #: src/features/procurement/lib/contract-award-text.ts:67
 msgid "Contractele atribuite înainte de 2021 nu sunt încă publicate."
 msgstr "Contracts awarded before 2021 are not published yet."
