@@ -3985,10 +3985,6 @@ msgstr "{topName} cumpără direct de {topValue} pe locuitor, {bottomName} de {b
 msgid "{total, plural, one {{shown} act, cele mai citate întâi} few {{shown} acte, cele mai citate întâi} other {{shown} de acte, cele mai citate întâi}}"
 msgstr "{total, plural, one {{shown} act, cele mai citate întâi} few {{shown} acte, cele mai citate întâi} other {{shown} de acte, cele mai citate întâi}}"
 
-#: src/features/elections/catalog/elections-catalog-page.tsx:80
-msgid "{total, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
-msgstr "{total, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
-
 #: src/features/elections/catalog/elections-catalog-page.tsx:121
 #~ msgid "{total, plural, one {# ediție de sursă} few {# ediții de sursă} other {# de ediții de sursă}}"
 #~ msgstr "{total, plural, one {# ediție de sursă} few {# ediții de sursă} other {# de ediții de sursă}}"
@@ -7231,10 +7227,6 @@ msgstr "Alegerea nu s-a putut salva. Urmărirea opțională este oprită în ace
 msgid "Alegeri"
 msgstr "Alegeri"
 
-#: src/features/elections/catalog/elections-catalog-page.tsx:43
-msgid "Alegeri / România"
-msgstr "Alegeri / România"
-
 #: src/features/elections/catalog/elections-catalog-text.ts:34
 msgid "Alegeri europarlamentare"
 msgstr "Alegeri europarlamentare"
@@ -7250,18 +7242,6 @@ msgstr "Alegeri parlamentare"
 #: src/features/elections/catalog/elections-catalog-text.ts:33
 msgid "Alegeri prezidențiale"
 msgstr "Alegeri prezidențiale"
-
-#: src/features/elections/catalog/elections-catalog-page.tsx:45
-msgid "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
-msgstr "Alege o ediție pentru a vedea zilele de vot, scrutinele și rezultatele publicate."
-
-#: src/features/elections/catalog/elections-catalog-page.tsx:53
-msgid "Alegerile din date"
-msgstr "Alegerile din date"
-
-#: src/routes/alegeri/index.tsx:47
-msgid "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
-msgstr "Alegerile și referendumurile din România, cu perioadele de vot și rezultatele publicate."
 
 #: src/features/privacy/components/cookie-settings-page.tsx:159
 msgid "Alegerile tale"
@@ -24527,10 +24507,6 @@ msgstr "Fiecare act publicat, la data lui: {0} acte."
 msgid "Fiecare act, după ce face: stabilește reguli, numește, alocă, judecă."
 msgstr "Fiecare act, după ce face: stabilește reguli, numește, alocă, judecă."
 
-#: src/features/elections/catalog/elections-catalog-page.tsx:54
-msgid "Fiecare alegere cu zilele ei de vot. Un balotaj sau un vot repetat este o zi de vot a aceleiași alegeri."
-msgstr "Fiecare alegere cu zilele ei de vot. Un balotaj sau un vot repetat este o zi de vot a aceleiași alegeri."
-
 #. placeholder {0}: countText(data.cohortCompanies ?? '0', locale)
 #. placeholder {1}: data.referenceYear ?? question.year
 #: src/features/private-companies/components/analytics/analytics-answer.tsx:344
@@ -31931,10 +31907,6 @@ msgstr "Listă"
 msgid "Lista ajunge până la al 10.000-lea contract: alege un an ca s-o restrângi."
 msgstr "Lista ajunge până la al 10.000-lea contract: alege un an ca s-o restrângi."
 
-#: src/features/elections/catalog/elections-catalog-page.tsx:68
-msgid "Lista alegerilor nu s-a încărcat."
-msgstr "Lista alegerilor nu s-a încărcat."
-
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:254
 #: src/features/public-enterprises/lib/enterprise-text.ts:119
 #: src/features/public-enterprises/lib/hub-text.ts:201
@@ -37425,10 +37397,6 @@ msgstr "Nu există date pentru această combinație"
 #: src/features/public-investments/components/SourceProvenanceDrawer.tsx:128
 msgid "Nu există extras raw disponibil pentru acest rând."
 msgstr "Nu există extras brut disponibil pentru acest rând."
-
-#: src/features/elections/catalog/elections-catalog-page.tsx:69
-msgid "Nu există încă alegeri cu rezultate publicate."
-msgstr "Nu există încă alegeri cu rezultate publicate."
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:898
 #~ msgid "Nu există indicatori headline pentru acest profil."
@@ -46111,10 +46079,6 @@ msgstr "Se încarcă achiziția"
 #: src/features/legal/components/legal-act-skeleton.tsx:12
 msgid "Se încarcă actul normativ"
 msgstr "Se încarcă actul normativ"
-
-#: src/features/elections/catalog/elections-catalog-page.tsx:67
-msgid "Se încarcă alegerile"
-msgstr "Se încarcă alegerile"
 
 #: src/features/legal/components/legislation-analytics-skeleton.tsx:10
 msgid "Se încarcă analiza legislației"
@@ -56434,10 +56398,6 @@ msgstr "Alte partide"
 msgid "Analiza alegerilor locale 2024 — Transparenta.eu"
 msgstr "Analiza alegerilor locale 2024 — Transparenta.eu"
 
-#: src/features/elections/catalog/elections-catalog-page.tsx:52
-msgid "Analiza alegerilor: partide, mandate, hartă, prezență, curse"
-msgstr "Analiza alegerilor: partide, mandate, hartă, prezență, curse"
-
 #: src/features/elections/analytics/lib/analytics-views.ts:58
 msgid "Candidați"
 msgstr "Candidați"
@@ -57997,3 +57957,380 @@ msgstr "familiile {0}"
 #: src/features/elections/analytics/lib/prezenta-notes.ts:19
 msgid "Voturile din străinătate neverificate încă de platformă: {0}."
 msgstr "Voturile din străinătate neverificate încă de platformă: {0}."
+
+#. placeholder {0}: events.length
+#: src/features/elections/front-door/components/front-door-lists.tsx:54
+msgid "{0, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
+msgstr "{0, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
+
+#. placeholder {0}: leader.value
+#: src/features/elections/front-door/lib/front-door-map.ts:81
+msgid "{0, plural, one {# primar} few {# primari} other {# de primari}}"
+msgstr "{0, plural, one {# primar} few {# primari} other {# de primari}}"
+
+#. placeholder {0}: millions.format(day.voted / 1_000_000)
+#. placeholder {0}: millions.format(turnout.voted / 1_000_000)
+#: src/features/elections/front-door/components/front-door-bands.tsx:157
+#: src/features/elections/front-door/components/front-door-turnout.tsx:41
+msgid "{0} mil. au votat"
+msgstr "{0} mil. au votat"
+
+#. placeholder {0}: lineLabel(first.line)
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:253
+msgid "{0}, cele mai multe voturi la Cameră"
+msgstr "{0}, cele mai multe voturi la Cameră"
+
+#: src/features/elections/front-door/lib/front-door.ts:59
+msgid "{base}, turul {round}"
+msgstr "{base}, turul {round}"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:47
+msgid "{count, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
+msgstr "{count, plural, one {# alegere} few {# alegeri} other {# de alegeri}}"
+
+#: src/features/elections/front-door/lib/front-door-map.ts:31
+msgid "{count, plural, one {# județ} few {# județe} other {# de județe}}"
+msgstr "{count, plural, one {# județ} few {# județe} other {# de județe}}"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:55
+msgid "{days, plural, one {# zi de vot} few {# zile de vot} other {# de zile de vot}}"
+msgstr "{days, plural, one {# zi de vot} few {# zile de vot} other {# de zile de vot}}"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:63
+msgid "{elections} și referendumuri, cu {ballotDays}. Fiecare an duce la pagina alegerii, cu toate cursele ei."
+msgstr "{elections} și referendumuri, cu {ballotDays}. Fiecare an duce la pagina alegerii, cu toate cursele ei."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:213
+msgid "Aici apar cele două tururi, cu candidații și ponderile lor."
+msgstr "Aici apar cele două tururi, cu candidații și ponderile lor."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:129
+msgid "Aici apar mandatele de primar, de consilier local și de consilier județean, pe partide."
+msgstr "Aici apar mandatele de primar, de consilier local și de consilier județean, pe partide."
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:46
+msgid "Aici apar toate alegerile din date, pe feluri, fiecare cu pagina ei."
+msgstr "Aici apar toate alegerile din date, pe feluri, fiecare cu pagina ei."
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:64
+msgid "Aici apar toate zilele de vot pe țară, cu câți au votat la fiecare."
+msgstr "Aici apar toate zilele de vot pe țară, cu câți au votat la fiecare."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:209
+msgid "Aici apar ultimele alegeri, cu prezența la fiecare."
+msgstr "Aici apar ultimele alegeri, cu prezența la fiecare."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:90
+msgid "Aici apar voturile și mandatele la Cameră și la Senat, 2024 față de 2020."
+msgstr "Aici apar voturile și mandatele la Cameră și la Senat, 2024 față de 2020."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:312
+msgid "Aici apar zilele de vot, mandatele de primar și partidul cu cele mai multe voturi la Cameră."
+msgstr "Aici apar zilele de vot, mandatele de primar și partidul cu cele mai multe voturi la Cameră."
+
+#: src/features/elections/front-door/components/front-door-map.tsx:90
+msgid "Aici apare harta județelor pentru datele alese mai sus."
+msgstr "Aici apare harta județelor pentru datele alese mai sus."
+
+#. placeholder {0}: annulled.year
+#: src/features/elections/front-door/components/front-door-bands.tsx:192
+msgid "Alegerile din {0} au fost anulate și reluate în 2025. Rezultatele publicate păstrează mențiunea."
+msgstr "Alegerile din {0} au fost anulate și reluate în 2025. Rezultatele publicate păstrează mențiunea."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:135
+#: src/features/elections/front-door/components/front-door-lists.tsx:27
+#: src/features/elections/front-door/components/front-door-lists.tsx:30
+msgid "anulate"
+msgstr "anulate"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:88
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:109
+msgid "au votat"
+msgstr "au votat"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:109
+msgid "au votat · {place}"
+msgstr "au votat · {place}"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:161
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:277
+msgid "Biroul Electoral Central"
+msgstr "Biroul Electoral Central"
+
+#: src/features/elections/front-door/lib/front-door-map.ts:96
+msgid "Candidat independent"
+msgstr "Candidat independent"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:96
+msgid "Câți au votat în afara țării și ce pondere au avut."
+msgstr "Câți au votat în afara țării și ce pondere au avut."
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:95
+msgid "Câți au votat în fiecare județ, la fiecare alegere care o publică."
+msgstr "Câți au votat în fiecare județ, la fiecare alegere care o publică."
+
+#. placeholder {0}: year(list[0])
+#. placeholder {1}: year(list[list.length - 1])
+#: src/features/elections/front-door/components/front-door-turnout.tsx:49
+msgid "Câți au votat, {0}–{1}"
+msgstr "Câți au votat, {0}–{1}"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:93
+msgid "Ce a câștigat fiecare partid"
+msgstr "Ce a câștigat fiecare partid"
+
+#: src/features/elections/front-door/lib/front-door-map.ts:84
+msgid "Cele mai multe primării"
+msgstr "Cele mai multe primării"
+
+#: src/features/elections/front-door/lib/front-door-map.ts:99
+#: src/features/elections/front-door/lib/front-door-map.ts:110
+msgid "Cele mai multe voturi"
+msgstr "Cele mai multe voturi"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:91
+msgid "Cele mai strânse curse la primărie"
+msgstr "Cele mai strânse curse la primărie"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:50
+msgid "Cine a avut cele mai multe voturi în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025. Fără voturile din străinătate."
+msgstr "Cine a avut cele mai multe voturi în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025. Fără voturile din străinătate."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:138
+msgid "Consilieri județeni"
+msgstr "Consilieri județeni"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:95
+msgid "conturat: nu e în date"
+msgstr "conturat: nu e în date"
+
+#: src/routes/alegeri/index.tsx:52
+msgid "Cum a votat România: voturile, mandatele și prezența la alegerile din 1990 încoace, pe județe și localități, din rezultatele oficiale."
+msgstr "Cum a votat România: voturile, mandatele și prezența la alegerile din 1990 încoace, pe județe și localități, din rezultatele oficiale."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:178
+msgid "Cum a votat<0/>România"
+msgstr "Cum a votat<0/>România"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:91
+msgid "Diferența dintre primii doi, în fiecare localitate."
+msgstr "Diferența dintre primii doi, în fiecare localitate."
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:52
+msgid "Fiecare zi de vot pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
+msgstr "Fiecare zi de vot pe țară: prezidențiale, parlamentare, europarlamentare și locale. Rata, doar unde o dă sursa."
+
+#: src/features/elections/front-door/components/front-door-map.tsx:61
+msgid "Harta, pe județe"
+msgstr "Harta, pe județe"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:65
+msgid "Harta, pe localități"
+msgstr "Harta, pe localități"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:49
+msgid "În București sunt numărați primarii de sector."
+msgstr "În București sunt numărați primarii de sector."
+
+#: src/features/elections/front-door/components/front-door-map.tsx:52
+msgid "Lista cu cele mai multe voturi în fiecare județ, la europarlamentarele din 9 iunie 2024. Fără voturile din străinătate."
+msgstr "Lista cu cele mai multe voturi în fiecare județ, la europarlamentarele din 9 iunie 2024. Fără voturile din străinătate."
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:54
+msgid "Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde sursa o publică."
+msgstr "Listele de alegători nu numără aceeași populație de la o alegere la alta (listele permanente, cele suplimentare, străinătatea), așa că rata pe țară apare doar unde sursa o publică."
+
+#: src/features/elections/front-door/components/front-door-search.tsx:24
+msgid "Localitatea ta…"
+msgstr "Localitatea ta…"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:94
+msgid "Mandate la Cameră"
+msgstr "Mandate la Cameră"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:95
+msgid "Mandate la Senat"
+msgstr "Mandate la Senat"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:94
+msgid "Mandatele de primar și de consilier, județ cu județ."
+msgstr "Mandatele de primar și de consilier, județ cu județ."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:125
+msgid "Mandatele, pe județe și localități"
+msgstr "Mandatele, pe județe și localități"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:86
+msgid "Nu am putut citi harta. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi harta. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:207
+#: src/features/elections/front-door/components/front-door-lists.tsx:48
+msgid "Nu am putut citi lista alegerilor. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi lista alegerilor. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:130
+msgid "Nu am putut citi mandatele. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi mandatele. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:65
+msgid "Nu am putut citi prezența. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi prezența. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:91
+#: src/features/elections/front-door/components/front-door-bands.tsx:205
+msgid "Nu am putut citi rezultatele. Reîncearcă peste câteva secunde."
+msgstr "Nu am putut citi rezultatele. Reîncearcă peste câteva secunde."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:63
+msgid "Nu toate rândurile sunt încă verificate de platformă."
+msgstr "Nu toate rândurile sunt încă verificate de platformă."
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:41
+msgid "numărul votanților nu e în date"
+msgstr "numărul votanților nu e în date"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:201
+msgid "Pagina alegerii"
+msgstr "Pagina alegerii"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:253
+msgid "parlamentare 2024"
+msgstr "parlamentare 2024"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:69
+msgid "Parlamentul votat în 2024"
+msgstr "Parlamentul votat în 2024"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:92
+msgid "Partidele din 1990 încoace"
+msgstr "Partidele din 1990 încoace"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:48
+msgid "Partidul cu cele mai multe mandate de primar în fiecare județ, la alegerile locale din 9 iunie 2024."
+msgstr "Partidul cu cele mai multe mandate de primar în fiecare județ, la alegerile locale din 9 iunie 2024."
+
+#: src/features/elections/front-door/lib/front-door-map.ts:99
+#: src/features/elections/front-door/lib/front-door-map.ts:110
+msgid "Pondere"
+msgstr "Pondere"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:92
+msgid "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
+msgstr "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:74
+msgid "Ponderile sunt din voturile valabile. Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR)."
+msgstr "Ponderile sunt din voturile valabile. Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR)."
+
+#: src/features/elections/front-door/components/front-door-map.tsx:78
+msgid "Președintele"
+msgstr "Președintele"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:191
+msgid "Președintele, 2025"
+msgstr "Președintele, 2025"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:55
+#: src/features/elections/front-door/components/front-door-map.tsx:79
+msgid "Prezența"
+msgstr "Prezența"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:85
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:90
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:107
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:110
+msgid "prezență"
+msgstr "prezență"
+
+#. placeholder {0}: format.pct(day.rate)
+#. placeholder {0}: format.pct(turnout.rate)
+#: src/features/elections/front-door/components/front-door-bands.tsx:157
+#: src/features/elections/front-door/components/front-door-turnout.tsx:42
+msgid "prezență {0}"
+msgstr "prezență {0}"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:51
+msgid "Prezența în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025, cum o dă sursa. Cinci trepte egale între cel mai mic și cel mai mare județ."
+msgstr "Prezența în fiecare județ, în turul 2 al prezidențialelor din 18 mai 2025, cum o dă sursa. Cinci trepte egale între cel mai mic și cel mai mare județ."
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:95
+msgid "Prezența, pe județe"
+msgstr "Prezența, pe județe"
+
+#: src/features/elections/front-door/components/front-door-turnout.tsx:60
+msgid "Prezența, zi cu zi și pe județe"
+msgstr "Prezența, zi cu zi și pe județe"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:111
+msgid "Primăriile și consiliile, 2024"
+msgstr "Primăriile și consiliile, 2024"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:77
+msgid "Primăriile, 2024"
+msgstr "Primăriile, 2024"
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:94
+msgid "Primăriile, pe județe"
+msgstr "Primăriile, pe județe"
+
+#: src/features/elections/front-door/components/front-door-map.tsx:62
+msgid "Primăriile, președintele, prezența și europarlamentarele, județ cu județ. Treci cu mouse-ul peste un județ pentru cifrele lui."
+msgstr "Primăriile, președintele, prezența și europarlamentarele, județ cu județ. Treci cu mouse-ul peste un județ pentru cifrele lui."
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:64
+msgid "Primele {elections} din date; lista nu a putut fi citită întreagă. Fiecare an duce la pagina alegerii."
+msgstr "Primele {elections} din date; lista nu a putut fi citită întreagă. Fiecare an duce la pagina alegerii."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:86
+msgid "Rezultatele naționale complete"
+msgstr "Rezultatele naționale complete"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:192
+msgid "Rezultatele pe tururi de scrutin."
+msgstr "Rezultatele pe tururi de scrutin."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:51
+msgid "Rezultatul nu e în date."
+msgstr "Rezultatul nu e în date."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:172
+msgid "Rezultatul turului nu e în date."
+msgstr "Rezultatul turului nu e în date."
+
+#: src/features/elections/front-door/components/front-door-map.tsx:100
+msgid "Tabelul hărții"
+msgstr "Tabelul hărții"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:158
+msgid "Turul {number} · {date}"
+msgstr "Turul {number} · {date}"
+
+#. placeholder {0}: date.format(new Date(latest))
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:280
+msgid "Ultima publicare în platformă: {0}"
+msgstr "Ultima publicare în platformă: {0}"
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:120
+msgid "Ultimele alegeri"
+msgstr "Ultimele alegeri"
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:62
+msgid "Unele județe lipsesc din totalurile naționale."
+msgstr "Unele județe lipsesc din totalurile naționale."
+
+#: src/features/elections/front-door/components/front-door-lists.tsx:93
+msgid "Voturi și mandate câștigate sau pierdute între două alegeri."
+msgstr "Voturi și mandate câștigate sau pierdute între două alegeri."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:72
+msgid "Voturile la Camera Deputaților și la Senat. Linia subțire marchează pragul de 5%, semnul scurt ponderea din 2020."
+msgstr "Voturile la Camera Deputaților și la Senat. Linia subțire marchează pragul de 5%, semnul scurt ponderea din 2020."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:185
+msgid "Voturile, mandatele și prezența la alegerile publicate, pe județe și localități."
+msgstr "Voturile, mandatele și prezența la alegerile publicate, pe județe și localități."
+
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:243
+msgid "Zile de vot publicate"
+msgstr "Zile de vot publicate"

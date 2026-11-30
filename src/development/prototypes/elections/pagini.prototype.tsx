@@ -18,6 +18,11 @@ export const prototype = {
       component: ElectionsFrontDoor,
       note: 'Like /legislation and /national-budget: the way home, the headline, the place search (lands with the place page), shortcuts, the latest elections; the pinned bar; four figures; six bands (Parlament, Primării, Președinte, Harta, Prezența, Toate alegerile), each with a link onward; places to start. Live reads.',
     },
+    'principal-decenii': {
+      title: 'Prima pagină, lista pe decenii',
+      component: () => <ElectionsFrontDoor layout="decade" />,
+      note: 'The same front door; „Toate alegerile" as four decade columns, each listing its elections by kind, instead of one row per kind.',
+    },
     'analize-buget': {
       title: 'Analize, capul bugetului național',
       component: AnalyticsBudgetHead,

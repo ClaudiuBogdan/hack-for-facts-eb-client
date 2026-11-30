@@ -79,6 +79,7 @@ export function useSearchResults({
   docTypes = LANDING_SEARCH_TYPES,
   entityTags = NO_TAGS,
   roles = NO_ROLES,
+  isUat = false,
   suggestions: suggestionsEnabled = true,
   initialTerm = '',
   enabled = true,
@@ -105,6 +106,11 @@ export function useSearchResults({
    * could only widen the page's population.
    */
   readonly roles?: readonly string[]
+  /**
+   * Only the places (the city halls of the UATs), for a page about places: the elections front door. Sent
+   * to the server as the *Primării* chip sends it, so it narrows over the whole index.
+   */
+  readonly isUat?: boolean
   /**
    * Whether category words in the text may become chips. Off when the scope
    * is fixed by the caller: a *Primării* chip over company-only rows can only
@@ -146,13 +152,15 @@ export function useSearchResults({
     docTypes.join(','),
     ...(entityTags.length > 0 ? [entityTags.join(',')] : []),
     ...(roles.length > 0 ? [`roles:${roles.join(',')}`] : []),
+    // Not a tag: `isUat` is its own filter, so it never shares a key with a field whose tag is `uat`.
+    ...(isUat ? ['is-uat:true'] : []),
   ].join('|')
   const { data, error, isError, isFetching, isPlaceholderData, isSuccess, refetch } = useQuery({
     queryKey: ['landingUniversalSearch', scopeKey, normalized, serverFilters],
     queryFn: async ({ signal }): Promise<LandingAnswer> => {
       const tags = [...entityTags, ...(serverFilters.entityTags ?? [])]
       const response = await searchEntitiesLive({
-        q: normalized, docTypes, ...serverFilters, ...(tags.length > 0 && { entityTags: tags }),
+        q: normalized, docTypes, ...serverFilters, ...(tags.length > 0 && { entityTags: tags }), ...(isUat && { isUat: true }),
         ...(roles.length > 0 && { roles }), limit: SEARCH_LIMIT,
       }, signal)
       // The engine could not look: an error to retry, never an empty answer.

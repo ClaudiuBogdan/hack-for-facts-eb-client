@@ -2,10 +2,13 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPartyResults, fetchPlaceTurnout, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { ElectionEventPage } from '@/schemas/elections-catalog'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
 import { DEFAULT_MAP_BALLOT, type MapBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
+import type { PartyResults } from '../lib/parties'
+import { ANNULLED_DAYS, TURNOUT_DAY_SPECS, type TurnoutDayKey } from '../lib/turnout-days'
 
 /** The figures move only with a new publication; ten minutes keeps a return visit from reading again. */
 const STALE_TIME = 10 * 60 * 1000
@@ -23,22 +26,38 @@ export function useLocalMandates(initialData?: LocalMandates, enabled = true) {
   return useQuery({ ...localMandatesQueryOptions(), ...(initialData ? { initialData } : {}), enabled })
 }
 
-/** The Partide view's six national results, read in the browser (the view's addresses are not indexed). */
-export function usePartyResults(enabled = true) {
-  return useQuery({
-    queryKey: electionsAnalyticsKeys.partyResults(),
-    queryFn: ({ signal }) => fetchPartyResults(signal),
-    enabled,
-    staleTime: STALE_TIME,
-  })
+/** The Partide view's six national results, read in the browser (the view's addresses are not indexed); the front door seeds them from its server read. */
+export function partyResultsQueryOptions() {
+  return queryOptions({ queryKey: electionsAnalyticsKeys.partyResults(), queryFn: ({ signal }) => fetchPartyResults(signal), staleTime: STALE_TIME })
+}
+
+export function usePartyResults(enabled = true, initialData?: PartyResults) {
+  return useQuery({ ...partyResultsQueryOptions(), ...(initialData ? { initialData } : {}), enabled })
 }
 
 /**
  * Every election event in one read (the API serves 50; a page holds up to 100): the sources line dates each election a
  * view draws, and Prezență marks an annulled round, whatever page of the catalogue the event falls on.
  */
-export function useAllElectionEvents() {
-  return useQuery({ queryKey: electionsAnalyticsKeys.allEvents(), queryFn: ({ signal }) => fetchElectionEventsPage(1, 100, signal), staleTime: STALE_TIME })
+export function allElectionEventsQueryOptions() {
+  return queryOptions({ queryKey: electionsAnalyticsKeys.allEvents(), queryFn: ({ signal }) => fetchElectionEventsPage(1, 100, signal), staleTime: STALE_TIME })
+}
+
+/** Every election event, seeded from the server's read when it succeeded (the front door). */
+export function useAllElectionEvents(initialData?: ElectionEventPage) {
+  return useQuery({ ...allElectionEventsQueryOptions(), ...(initialData ? { initialData } : {}) })
+}
+
+/** The days whose round is annulled: the known ones, and any round the events name annulled later. */
+export function useAnnulledDays(): ReadonlySet<TurnoutDayKey> {
+  const events = useAllElectionEvents()
+  const annulled = new Set((events.data?.items ?? []).flatMap((event) => event.occurrences.filter((occurrence) => occurrence.status === 'annulled').map((occurrence) => occurrence.occurrenceKey)))
+  return new Set(TURNOUT_DAY_SPECS.filter((spec) => ANNULLED_DAYS.includes(spec.key) || annulled.has(spec.occurrence)).map((spec) => spec.key))
+}
+
+/** The president's 2025 rounds and runoff by county (the front door): ballot names, so read in the browser alone. */
+export function usePresident2025(enabled = true) {
+  return useQuery({ queryKey: electionsAnalyticsKeys.president2025(), queryFn: ({ signal }) => fetchPresident2025(signal), enabled, staleTime: STALE_TIME })
 }
 
 /** The Partide view's older elections (1992–2019), read in the browser when a section draws them. */
