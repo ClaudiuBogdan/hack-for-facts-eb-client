@@ -11237,6 +11237,22 @@ msgstr "Câștigător"
 msgid "Câștigător fără cod fiscal valid"
 msgstr "Câștigător fără cod fiscal valid"
 
+#: src/features/procurement/lib/contract-award-model.ts:157
+msgid "Câștigător fără CUI românesc valid"
+msgstr "Câștigător fără CUI românesc valid"
+
+#: src/features/procurement/lib/contract-award-model.ts:171
+msgid "{name} ({tag})"
+msgstr "{name} ({tag})"
+
+#: src/features/procurement/lib/contract-award-model.ts:197
+msgid "Câștigător străin"
+msgstr "Câștigător străin"
+
+#: src/features/procurement/lib/contract-award-model.ts:199
+msgid "Câștigător străin · {place}"
+msgstr "Câștigător străin · {place}"
+
 #: src/features/procurement/lib/contract-award-model.ts:153
 msgid "Câștigător nepublicat"
 msgstr "Câștigător nepublicat"
