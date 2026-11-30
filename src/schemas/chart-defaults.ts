@@ -5,6 +5,19 @@ export const defaultYearRange = {
 
 export const DEFAULT_SELECTED_YEAR = 2025;
 
+/** The years a chart's year range may name. Wider spans come only from a crafted address. */
+const CHART_YEAR_LIMITS = { first: 1900, last: 2100 } as const;
+
+/**
+ * The bounds of a chart's year range that a chart can use: a whole year from 1900 to 2100. A bound outside them,
+ * which only a crafted link writes, is read as missing (open on its side), so no code ever counts a billion years.
+ */
+export function chartYearBounds(yearRange?: { readonly start?: number; readonly end?: number }): { start?: number; end?: number } {
+  const usable = (year: number | undefined): year is number =>
+    year !== undefined && Number.isInteger(year) && year >= CHART_YEAR_LIMITS.first && year <= CHART_YEAR_LIMITS.last;
+  return { ...(usable(yearRange?.start) ? { start: yearRange.start } : {}), ...(usable(yearRange?.end) ? { end: yearRange.end } : {}) };
+}
+
 export const defaultExecutionPeriodStartYear = defaultYearRange.start;
 export const defaultCommitmentsPeriodStartYear = 2019;
 

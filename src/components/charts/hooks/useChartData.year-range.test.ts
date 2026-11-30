@@ -223,6 +223,12 @@ describe('the year range of a total-per-series chart', () => {
     expect(years(undefined)).toHaveLength(11)
   })
 
+  it('reads a range a link could abuse (a billion years) as no range, never as a billion points', () => {
+    const constant: Series = { id: 'k', type: 'custom-series-value', enabled: true, label: 'k', unit: 'RON', value: 1, config: STYLE, createdAt: '', updatedAt: '' }
+    const points = calculateAllSeriesData([constant], new Map(), { yearRange: { start: -1e9, end: 1e9 } }).dataSeriesMap.get('k')?.data
+    expect(points).toHaveLength(11)
+  })
+
   it('spans a calculation of numbers alone over the chart’s range, like a constant', () => {
     const product: Series = { id: 'p', type: 'aggregated-series-calculation', enabled: true, label: 'p', unit: 'RON', calculation: { op: 'multiply', args: [2, 3] }, config: STYLE, createdAt: '', updatedAt: '' }
     const chart = totalsChart([product], only(2010, 2011))

@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { DataValidationError, ValidationResult } from '@/lib/chart-data-validation'
 import type { AnalyticsSeries, Chart, Series } from '@/schemas/charts'
+import { chartYearBounds } from '@/schemas/chart-defaults'
 import { periodYear } from './chart-shown-periods'
 
 type PeriodSelection = { readonly interval?: { readonly start: string; readonly end: string }; readonly dates?: readonly string[] }
@@ -48,8 +49,7 @@ function yearRuns(years: readonly number[]): string {
  * have, and nothing is expected.
  */
 export function chartYearCoverage(chart: Chart, seriesMap: ReadonlyMap<string, AnalyticsSeries>): ValidationResult {
-  const start = chart.config.yearRange?.start
-  const end = chart.config.yearRange?.end
+  const { start, end } = chartYearBounds(chart.config.yearRange)
   const warnings: DataValidationError[] = []
   if (start == null || end == null || start > end) return { isValid: true, errors: [], warnings }
   const total = chart.config.chartType.endsWith('-aggr')

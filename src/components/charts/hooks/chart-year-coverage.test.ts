@@ -70,4 +70,8 @@ describe('the years a drawn series lacks inside the chart’s range', () => {
   it('expects nothing when the chart has no range: it shows every year its series have', () => {
     expect(coverage(chartOf([budget('a')], { yearRange: undefined }), { a: served('a', ['2016', '2020']) })).toEqual([])
   })
+
+  it('reads a range a link could abuse (a billion years) as no range, and returns at once', () => {
+    expect(coverage(chartOf([budget('a')], { yearRange: { start: -1e9, end: 1e9 } }), { a: served('a', ['2020']) })).toEqual([])
+  })
 })

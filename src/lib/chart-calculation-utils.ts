@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Series, Calculation, Operation, AnalyticsSeries, Chart, defaultYearRange } from '@/schemas/charts';
+import { chartYearBounds } from '@/schemas/chart-defaults';
 import type { DataValidationError } from '@/lib/chart-data-validation';
 import { parseMonth, parseQuarter } from '@/lib/chart-data-utils';
 
@@ -506,10 +507,11 @@ function resolveCalculationXAxisUnit(
  * The years a constant is given: the chart's year range. A missing bound takes the default range's (2016–2026), held
  * to the other bound, so a range ending in 2012 gives 2012 alone; no range gives 2016–2026, as before.
  */
-function constantYears(yearRange?: { readonly start?: number; readonly end?: number }): string[] {
-  const start = yearRange?.start ?? Math.min(defaultYearRange.start, yearRange?.end ?? defaultYearRange.start);
-  const end = yearRange?.end ?? Math.max(defaultYearRange.end, yearRange?.start ?? defaultYearRange.end);
-  if (!Number.isInteger(start) || !Number.isInteger(end) || start > end) return constantYears(undefined);
+function constantYears(range?: { readonly start?: number; readonly end?: number }): string[] {
+  const yearRange = chartYearBounds(range);
+  const start = yearRange.start ?? Math.min(defaultYearRange.start, yearRange.end ?? defaultYearRange.start);
+  const end = yearRange.end ?? Math.max(defaultYearRange.end, yearRange.start ?? defaultYearRange.end);
+  if (start > end) return constantYears(undefined);
   return Array.from({ length: end - start + 1 }, (_, index) => String(start + index));
 }
 
