@@ -1,11 +1,13 @@
 import { useId, type ReactNode } from 'react'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
 import { Trans } from '@lingui/react/macro'
 import type { Chart, Series } from '@/schemas/charts'
 import { Button } from '@/components/ui/button'
-import { PopulationMethodologyNote } from '@/components/normalization/population-methodology-note'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { getSiteUrl } from '@/config/env'
+import { POPULATION_METHODOLOGY, POPULATION_SOURCE_URL } from '@/lib/population-methodology'
 import { cn } from '@/lib/utils'
 import { chartSources } from '../chart-sources'
 import { ChartStyleContext } from '../components/chart-renderer/chart-style'
@@ -90,12 +92,7 @@ export function ChartFigure({ chart, data, onAddSeries, onAnnotationPositionChan
       <div ref={plotRef} className={cn('relative mt-4', fill ? 'h-[340px] lg:h-auto lg:min-h-[360px] lg:flex-1' : 'h-[clamp(320px,56vh,540px)]')}>
         <div className="absolute inset-0 flex items-center justify-center px-1 md:px-3">{plot}</div>
       </div>
-      {chart.series.some((series) => series.type === 'line-items-aggregated-yearly') ? (
-        <div className="px-4 md:px-6">
-          <PopulationMethodologyNote />
-        </div>
-      ) : null}
-      <SourceLine series={chart.series} />
+      <SourceLine series={chart.series} populationNote={chart.series.some((series) => series.type === 'line-items-aggregated-yearly')} />
     </figure>
   )
 }
@@ -115,7 +112,7 @@ function Message({ title, detail, role, children }: { readonly title: string; re
  * so an exported image leads back to the chart as it was drawn. Budget data cites the Ministry of Finance's
  * budget site; company figures name their publishers, unlinked (no single file holds them).
  */
-function SourceLine({ series }: { readonly series: Series[] }) {
+function SourceLine({ series, populationNote }: { readonly series: Series[]; readonly populationNote: boolean }) {
   const address = typeof window !== 'undefined' ? window.location.href : getSiteUrl()
   const sources = chartSources(series)
   const budget = (
@@ -134,9 +131,31 @@ function SourceLine({ series }: { readonly series: Series[] }) {
       ) : (
         budget
       )}
+      {populationNote ? <PopulationNote /> : null}
       <a href={address} target="_blank" rel="noopener noreferrer" id="chart-footer-link" className="font-medium text-foreground">
         Transparenta.eu
       </a>
     </p>
+  )
+}
+
+/**
+ * The population methodology (it applies to every per-person figure from budget data), as one marker on the source
+ * line with the full text a click away. The exported image shows the marker's words.
+ */
+function PopulationNote() {
+  const { i18n } = useLingui()
+  return (
+    <Popover>
+      <PopoverTrigger className="rounded-sm underline decoration-dotted underline-offset-4 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+        {t`Metodologia populației`}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 text-xs leading-relaxed text-muted-foreground" role="note">
+        {i18n._(POPULATION_METHODOLOGY)}{' '}
+        <a className="underline hover:text-foreground" href={POPULATION_SOURCE_URL} target="_blank" rel="noopener noreferrer">
+          INS
+        </a>
+      </PopoverContent>
+    </Popover>
   )
 }

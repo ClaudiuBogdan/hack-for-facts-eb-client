@@ -1,6 +1,6 @@
 # Charts pages: inventory before the redesign
 
-Written 2026-11-30 11:50 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
+Written 2026-11-30 12:00 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
 
 This is the checklist for the redesign of `/charts`, `/charts/new` and `/charts/$chartId`. The task keeps every
 feature, URL, URL parameter, data call and behaviour, and changes layout, hierarchy, spacing, typography, controls
@@ -420,6 +420,12 @@ The tables: a series row reads name, then its kind, with the eye (show or hide, 
 the „⋮” at its end; the drag handle shows on hover from `md`. With „Arată filtrele” each series' filters go under
 its name. The two annotation switches sit in the section's head („Pe grafic”, „Mutare cu mouse-ul”; the full
 wording is their title). Annotation rows match the series rows.
+
+The population note (budget series) folds into one marker on the source line, „Metodologia populației”; the full
+text opens on click, tap or Enter, and closes with Escape. An exported image shows the marker's words only. The
+shared note component is unchanged; the charts page uses the same text.
+
+Approved by the owner on 30 November 2026: round 2 as shown, and the folded population note.
 
 Checked: scripted pass on B (desktop and phone, all pass); annotation drag released over empty plot, over a line
 and by its label handle, all saved; the difference range still works; the four B links on a laptop and a phone
