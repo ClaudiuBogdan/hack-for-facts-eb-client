@@ -146,7 +146,10 @@ export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ u
             tickFormatter={(value: number) => yTickFormatter(value, group.unit)}
             allowDataOverflow={false}
             mirror={isMobile}
-            width={isMobile ? 0 : undefined}
+            // Mirrored into the plot on a phone. Recharts draws no ticks for an axis with no width, so the first left
+            // and first right axis keep one their tick labels fit in on one line („4,5 mii”); further axes would stack
+            // across the plot by that width, so they stay unlabelled.
+            width={isMobile ? (axisIndex < 2 ? 80 : 0) : undefined}
             label={!isMobile && group.unit && !group.unit.includes('%')
               ? <YAxisUnitLabel value={group.unit} />
               : undefined}
