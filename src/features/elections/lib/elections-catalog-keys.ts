@@ -54,6 +54,7 @@ export const electionsAnalyticsKeys = {
   mapCounties: (ballot: string) => ['elections-analytics', 'map-counties', ballot] as const,
   chamberPlaces: (county: string) => ['elections-analytics', 'chamber-places', county] as const,
   mapGeometry: () => ['elections-analytics', 'map-geometry'] as const,
+  president2025: () => ['elections-analytics', 'president-2025'] as const,
 }
 
 /** A key as one string: a server read seeds the page only when it was read for the key the page asks under. */

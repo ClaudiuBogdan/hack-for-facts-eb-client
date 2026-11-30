@@ -87,17 +87,15 @@ test.describe('Landing Page', () => {
     }
   })
 
-  test('links the elections catalog, which opens on its list of elections', async ({ page }) => {
+  test('links the elections front door, whose list of elections links each one', async ({ page }) => {
     expect((await page.request.get('/alegeri')).status()).toBe(200)
     const law = page.getByRole('region', { name: LAW })
     await law.scrollIntoViewIfNeeded()
     await law.locator('a[href="/alegeri"]').click()
     await expect(page).toHaveURL(/\/alegeri\/?$/)
-    await expect(page.getByRole('heading', { name: /^(alegeri|elections)$/i, level: 1 })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /^(alegerile din date|elections in the data)$/i })).toBeVisible()
-    const catalog = page.getByRole('list', { name: /^(alegeri|elections)$/i })
-    await expect(catalog).toBeVisible()
-    await expect(catalog.locator('a[href*="european"][href*="2024"]').first()).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/cum a votat\s*românia|how romania\s*voted/i)
+    await expect(page.getByRole('heading', { name: /^(toate alegerile|all elections)$/i })).toBeVisible()
+    await expect(page.getByTestId('alegeri-toate').locator('a[href*="european"][href*="2024"]').first()).toBeVisible()
   })
 
   test('keyword chips send the UAT filter before rendering results', async ({ page }) => {

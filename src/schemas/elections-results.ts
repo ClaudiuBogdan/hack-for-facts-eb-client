@@ -163,6 +163,10 @@ export const scopeCountiesResponseSchema = z.object({
 })
 export type ScopeCountiesResponse = z.infer<typeof scopeCountiesResponseSchema>
 
+/** The president's 2025 election: each round's national result, and the second round by county. */
+export const presidentResponseSchema = scopeCountiesResponseSchema.extend({ r1: talliesSchema.nullable(), r2: talliesSchema.nullable() })
+export type PresidentResponse = z.infer<typeof presidentResponseSchema>
+
 /** One page of a county's localities at the Chamber 2024, from the county's own contest. */
 export const chamberPlacesResponseSchema = z.object({
   places: z.object({
