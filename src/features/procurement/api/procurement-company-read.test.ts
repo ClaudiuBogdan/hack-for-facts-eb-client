@@ -19,7 +19,9 @@ const { noteKey, resetNewestKeyForTests } = await import('@/lib/disclosure-key')
  * own and failing on its own; no legacy read.
  */
 
-const ANALYTICS = { grain: 'direct_acquisition', topAuthorities: [] }
+// An echo naming no supplier says nothing: the firm's answer as served.
+const ANALYTICS = { grain: 'direct_acquisition', topAuthorities: [], meta: { recordSeries: { canonicalScope: '' } } }
+const echoed = (canonicalScope: string) => ({ ...ANALYTICS, meta: { recordSeries: { canonicalScope } } })
 const purchase = (id: string, buyer: { fiscalCode: string | null; displayKind: string; name: string | null } | null) => ({
   purchaseId: id,
   code: 'DA37709621',
@@ -51,6 +53,18 @@ beforeEach(() => {
 })
 
 describe('fetchCompanyProcurement', () => {
+  it('flags the direct purchases withheld when the API answers the firm’s scope for another code (PROC-DG0B), and only then', async () => {
+    analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue(echoed('grain=direct_acquisition&supplierCui=withheld'))
+    const hidden = await fetchCompanyProcurement('37443961')
+    expect(hidden.direct).toMatchObject({ status: 'ready', value: { withheld: true } })
+    // Its own code echoed, or an echo naming no supplier: the answer stands, not withheld.
+    for (const echo of ['grain=direct_acquisition&supplierCui=37443961', 'grain=direct_acquisition', '']) {
+      analytics.fetchProcurementSupplierDirectAnalytics.mockResolvedValue(echoed(echo))
+      const read = await fetchCompanyProcurement('37443961')
+      expect(read.direct.status === 'ready' && read.direct.value.withheld).toBeFalsy()
+    }
+  })
+
   it('reads both parts, and the contract awards for every year published, newest first', async () => {
     const read = await fetchCompanyProcurement('22202108')
     expect(read.direct.status).toBe('ready')
