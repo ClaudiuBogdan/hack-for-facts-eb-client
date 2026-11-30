@@ -49,7 +49,8 @@ const lineItems = {
   filter,
 } as unknown as SeriesConfiguration
 
-const commitments = { ...lineItems, id: 's2', type: 'commitments-analytics', metric: 'CREDITE_ANGAJAMENT' } as unknown as SeriesConfiguration
+// Typed as the display's own prop, which newer schemas narrow to a commitments series.
+const commitments = { ...lineItems, id: 's2', type: 'commitments-analytics', metric: 'CREDITE_ANGAJAMENT' } as unknown as Parameters<typeof CommitmentsSeriesFilter>[0]['series']
 
 describe('filter displays fed objects without a prototype', () => {
   it('shows a budget series’ filters, exclusions included', () => {
