@@ -30,6 +30,7 @@ import {
   unvaluedNote,
 } from '../../lib/company-profile-text'
 import { BAND_GRID_CLASS, ProfileBand, ROW_LINK_CLASS } from './company-profile-band'
+import { CompanyMoneyTable } from './company-money-table'
 import { YearBars, type BarSeries } from './company-year-charts'
 
 const TITLE_ID = 'company-money-title'
@@ -221,6 +222,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
         }}
         shadeEmpty={false}
       />
+      <CompanyMoneyTable money={model.money} />
       <div className="mt-4 space-y-1.5">
         {openYear !== null ? (
           <p className="text-xs text-muted-foreground">

@@ -24,10 +24,18 @@ function tenYears() {
 }
 
 const table = () => within(screen.getByRole('region', { name: 'Tabelul bilanțurilor' }))
-const years = () => table().getAllByRole('button', { name: /^Bilanțul pe \d{4}/u }).map((button) => button.getAttribute('data-statement-year'))
+const years = () => table().getAllByRole('button', { name: /^\d{4} .*: bilanțul pe \d{4}/u }).map((button) => button.getAttribute('data-statement-year'))
 
 // Owner, 25 November 2026: less at first — the newest six statements and the key lines, each a button from the rest.
 describe('CompanyYearsBand', () => {
+  it('names each statement-year button by its visible text first (CSEO-027, axe label-content-name-mismatch)', () => {
+    render(<CompanyYearsBand model={buildCompanyProfileModel(tenYears())} />)
+    for (const button of table().getAllByRole('button', { name: /bilanțul pe \d{4}/u })) {
+      const visible = (button.textContent ?? '').replace(/\s+/gu, ' ').trim()
+      expect(button.getAttribute('aria-label')?.replace(/\s+/gu, ' ').startsWith(visible)).toBe(true)
+    }
+  })
+
   it('shows the newest six statements, and every year on asking', () => {
     render(<CompanyYearsBand model={buildCompanyProfileModel(tenYears())} />)
     expect(years()).toEqual(['2025', '2024', '2023', '2022', '2021', '2020'])
@@ -40,7 +48,7 @@ describe('CompanyYearsBand', () => {
   it('closes a statement opened among the older years when they fold away', () => {
     render(<CompanyYearsBand model={buildCompanyProfileModel(tenYears())} />)
     fireEvent.click(screen.getByRole('button', { name: 'Încă 4 ani' }))
-    fireEvent.click(table().getByRole('button', { name: /^Bilanțul pe 2017/u }))
+    fireEvent.click(table().getByRole('button', { name: /: bilanțul pe 2017/u }))
     expect(screen.getByRole('region', { name: 'Bilanțul pe 2017' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Doar ultimii 6 ani' }))
     expect(screen.queryByRole('region', { name: 'Bilanțul pe 2017' })).toBeNull()
@@ -97,7 +105,7 @@ describe('a Ministry year’s files (trim step 2a)', () => {
     )
   // A fresh query client each time, so no answer carries over between the tests.
   const band = () => render(<CompanyYearsBand model={model()} cui="21195169" />, { queryClient: createTestQueryClient() })
-  const openYear = (year: number) => fireEvent.click(within(screen.getByRole('region', { name: 'Tabelul bilanțurilor' })).getByRole('button', { name: new RegExp(`^Bilanțul pe ${year}`, 'u') }))
+  const openYear = (year: number) => fireEvent.click(within(screen.getByRole('region', { name: 'Tabelul bilanțurilor' })).getByRole('button', { name: new RegExp(`: bilanțul pe ${year}`, 'u') }))
 
   it('reads them once per company, only when a Ministry year opens, and lists a split statement’s files', async () => {
     const read = vi.mocked(fetchCompanyStatementFiles)

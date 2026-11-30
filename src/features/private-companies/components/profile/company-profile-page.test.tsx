@@ -922,7 +922,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
   const years = () => within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' }))
   /** A statement opened from its year's header, under the matrix. */
   const openYear = (year: number) => {
-    fireEvent.click(years().getByRole('button', { name: new RegExp(`^Bilanțul pe ${year}`, 'u') }))
+    fireEvent.click(years().getByRole('button', { name: new RegExp(`: bilanțul pe ${year}`, 'u') }))
     return within(screen.getByRole('region', { name: `Bilanțul pe ${year}` }))
   }
   /** The admission policy and how to read the cells, behind the corner's info button. */
@@ -946,8 +946,8 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     await registryPinned()
     // In the matrix: faded, its exact value and why to assistive technology; its year marked for a look.
     expect(years().getByText('300.000.000.000.000 lei, reținută după verificare')).toBeInTheDocument()
-    expect(years().getByRole('button', { name: 'Bilanțul pe 2020, de verificat' })).toBeInTheDocument()
-    expect(years().getByRole('button', { name: 'Bilanțul pe 2019' })).toBeInTheDocument()
+    expect(years().getByRole('button', { name: /: bilanțul pe 2020, de verificat$/u })).toBeInTheDocument()
+    expect(years().getByRole('button', { name: /: bilanțul pe 2019$/u })).toBeInTheDocument()
     // Opened: the exact value, why, and the reviewer's reason in words, the recorded one beside it (never alone).
     const detail = openYear(2020)
     expect(detail.getByText('300.000.000.000.000 lei')).toBeInTheDocument()
@@ -971,7 +971,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     fireEvent.click(detail.getByRole('button', { name: 'Închide bilanțul pe 2025' }))
     expect(screen.queryByRole('region', { name: 'Bilanțul pe 2025' })).toBeNull()
     // Focus goes back to the year that opened it.
-    await waitFor(() => expect(document.activeElement).toBe(years().getByRole('button', { name: /^Bilanțul pe 2025/u })))
+    await waitFor(() => expect(document.activeElement).toBe(years().getByRole('button', { name: /: bilanțul pe 2025/u })))
   })
 
   it('says a reviewed hold in words, never its code alone (CH-001)', async () => {
@@ -996,7 +996,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     expect(screen.queryByText('Salariați, 2025')).toBeNull()
     expect(screen.getByText(/nu a putut fi calificat \(calificarea nu este disponibilă acum\)/u)).toBeInTheDocument()
     expect(years().getByText('9.000 lei, necalificat (calificarea nu este disponibilă acum)')).toBeInTheDocument()
-    expect(years().getByRole('button', { name: 'Bilanțul pe 2025, de verificat' })).toBeInTheDocument()
+    expect(years().getByRole('button', { name: /: bilanțul pe 2025, de verificat$/u })).toBeInTheDocument()
   })
 
   it('computes no share of a sector, county or national total: no edition-bound total exists', async () => {
@@ -1197,7 +1197,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     expect(screen.queryByText(/an-older-policy/u)).toBeNull()
     // Its values stay readable, out of the figures.
     expect(years().getByText('1.000 lei, calificat după altă politică sau altă ediție a datelor')).toBeInTheDocument()
-    expect(years().getByRole('button', { name: 'Bilanțul pe 2023, de verificat' })).toBeInTheDocument()
+    expect(years().getByRole('button', { name: /: bilanțul pe 2023, de verificat$/u })).toBeInTheDocument()
   })
 
   // ── Source traceability (B5c): long-format-only statements, the ANAF query, the headcount band.
@@ -1230,14 +1230,14 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     const band = within(document.getElementById('an-cu-an') as HTMLElement)
     expect(longForm()).toBeNull()
     expect(document.body.textContent).not.toMatch(/format lung|data\.gov\.ro|IFRS|rândul|mfp:13dec119/u)
-    expect(band.queryByRole('button', { name: /^Bilanțul pe 201[23]/u })).toBeNull()
+    expect(band.queryByRole('button', { name: /: bilanțul pe 201[23]/u })).toBeNull()
     expect(buildCompanyProfileModel(mapped([ANAF_2024], LONG_FORM)).span).toEqual([2024])
   })
 
   it('names the ANAF link as a query asked now, with what it can and cannot show', async () => {
     render(page(mapped([ANAF_2024], [])))
     await registryPinned()
-    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /^Bilanțul pe 2024/u }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /: bilanțul pe 2024/u }))
     const detail = within(screen.getByRole('region', { name: 'Bilanțul pe 2024' }))
     expect(detail.getByRole('link', { name: 'Interoghează ANAF pentru 2024' })).toHaveAttribute('href', 'https://webservicesp.anaf.ro/bilant?an=2024&cui=22202108')
     expect(
@@ -1271,7 +1271,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     render(page(mapped([mfpYear(2010), mfpYear(2009)], [])))
     await registryPinned()
     const years = within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' }))
-    fireEvent.click(years.getByRole('button', { name: /^Bilanțul pe 2009/u }))
+    fireEvent.click(years.getByRole('button', { name: /: bilanțul pe 2009/u }))
     const detail = within(screen.getByRole('region', { name: 'Bilanțul pe 2009' }))
     expect(detail.getByText('Valorile acestui an provin din 2 fișiere MF publicate separat; fiecare indicator se verifică în fișierul lui:')).toBeInTheDocument()
     expect(detail.getByRole('link', { name: 'Fișierul 1 pe data.gov.ro' })).toHaveAttribute('href', ANCHOR)
@@ -1279,7 +1279,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     expect(detail.getByText(/\(rândul 76930\): ACTIVE IMOBILIZATE - TOTAL; I2$/u)).toBeInTheDocument()
     expect(detail.getByText(/\(rândul 609557\): STOCURI$/u)).toBeInTheDocument()
     // One file: the single anchor link, no list.
-    fireEvent.click(years.getByRole('button', { name: /^Bilanțul pe 2010/u }))
+    fireEvent.click(years.getByRole('button', { name: /: bilanțul pe 2010/u }))
     const single = within(screen.getByRole('region', { name: 'Bilanțul pe 2010' }))
     expect(single.getByRole('link', { name: 'Fișierul pe data.gov.ro' })).toHaveAttribute('href', ANCHOR)
     expect(single.queryByText(/fișiere MF publicate separat/u)).toBeNull()
@@ -1292,14 +1292,14 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     statementFiles.current = filesRead([{ year: 2009, url: COMPLEMENT, lines: SPLIT_LINES }])
     const { unmount } = render(page(mapped([mfpYear(2009)], [])))
     await registryPinned()
-    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /^Bilanțul pe 2009/u }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /: bilanțul pe 2009/u }))
     expect(within(screen.getByRole('region', { name: 'Bilanțul pe 2009' })).queryByText(/fișiere MF publicate separat/u)).toBeNull()
     unmount()
     // A failed read: said, with a way to read again — never silence.
     statementFiles.current = 'failed'
     render(page(mapped([mfpYear(2009)], [])))
     await registryPinned()
-    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /^Bilanțul pe 2009/u }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /: bilanțul pe 2009/u }))
     const detail = within(screen.getByRole('region', { name: 'Bilanțul pe 2009' }))
     expect(detail.getByText('Fișierele MF ale acestui an nu s-au încărcat.')).toBeInTheDocument()
     fireEvent.click(detail.getByRole('button', { name: 'Încearcă din nou' }))
@@ -1314,7 +1314,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     statementFiles.current = filesRead([{ year: 2009, url: 'https://data.gov.ro/a.txt', lines }])
     render(page(mapped([mfpYear(2009, 'https://data.gov.ro/a.txt')], [])))
     await registryPinned()
-    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /^Bilanțul pe 2009/u }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /: bilanțul pe 2009/u }))
     const detail = within(screen.getByRole('region', { name: 'Bilanțul pe 2009' }))
     expect(detail.queryByRole('link', { name: 'Fișierul 2 pe data.gov.ro' })).toBeNull()
     expect(detail.getByText(/^Fișierul 2 \(rând neînregistrat\): B$/u)).toBeInTheDocument()

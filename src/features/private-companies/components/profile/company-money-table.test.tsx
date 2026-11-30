@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@/test/test-utils'
+import type { CompanyProfileModel } from '../../lib/company-profile-model'
+import { CompanyMoneyTable } from './company-money-table'
+
+/**
+ * The public-money chart's data as a table in the server's HTML (contract C6, CSEO-012): a reader or an agent with
+ * no JavaScript reads the same years and sums the bars draw, collapsed under the chart as on the entity page.
+ */
+
+const money = {
+  byYear: [
+    { year: 2024, contracts: 1_500_000, direct: 0, other: 25_000, count: 4, unvalued: 0 },
+    { year: 2025, contracts: 0, direct: 82_000, other: 0, count: 2, unvalued: 0 },
+    { year: 2026, contracts: 300_000, direct: 0, other: 0, count: 1, unvalued: 0 },
+  ],
+  openYear: 2026,
+} as unknown as CompanyProfileModel['money']
+
+describe('CompanyMoneyTable', () => {
+  it('is collapsed under the chart, and says its unit', () => {
+    const { container } = render(<CompanyMoneyTable money={money} />)
+    const details = container.querySelector('details')
+    expect(details).not.toBeNull()
+    expect(details?.open).toBe(false)
+    expect(screen.getByText('Vezi datele graficului')).toBeInTheDocument()
+    expect(screen.getByRole('table').querySelector('caption')?.textContent).toMatch(/lei/u)
+  })
+
+  it('has one row per year, the bars’ series as columns, and the current year marked partial', () => {
+    render(<CompanyMoneyTable money={money} />)
+    const table = within(screen.getByRole('table'))
+    expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toHaveLength(4)
+    const rowHeaders = table.getAllByRole('rowheader').map((cell) => cell.textContent)
+    expect(rowHeaders).toEqual(['2024', '2025', '2026 (parțial)'])
+  })
+
+  it('shows a year with no payment of a kind as a dash, not a zero', () => {
+    render(<CompanyMoneyTable money={money} />)
+    const row2025 = within(screen.getByRole('rowheader', { name: '2025' }).closest('tr') as HTMLElement)
+    expect(row2025.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['—', expect.stringMatching(/82/u), '—'])
+  })
+})
