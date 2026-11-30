@@ -12,7 +12,9 @@ export interface DataValidationError {
   | "missing_data"
   | "empty_series"
   | "invalid_aggregated_value"
-  | "auto_adjusted_value";
+  | "auto_adjusted_value"
+  /** A drawn series has no value for some years of the chart's range (`chart-year-coverage.ts`). */
+  | "incomplete_years";
   seriesId: string;
   message: string;
   pointIndex?: number;
@@ -250,59 +252,4 @@ export function combineValidationResults(
     if (!res.isValid) combined.isValid = false;
   }
   return combined;
-}
-
-/**
- * Warn when series are missing data for years in the selected chart range
- */
-export function validateSeriesCompleteness(
-  seriesMap: Map<string, AnalyticsSeries>,
-  range: { start: number; end: number }
-): ValidationResult {
-  const warnings: DataValidationError[] = [];
-  const errors: DataValidationError[] = [];
-  
-  // Pre-calculate expected years set for efficiency
-  const expectedYears = new Set<number>();
-  for (let y = range.start; y <= range.end; y++) {
-    expectedYears.add(y);
-  }
-  const totalExpectedYears = expectedYears.size;
-
-  for (const [seriesId, series] of seriesMap.entries()) {
-    // Extract valid years in a single pass
-    const presentYears = new Set(
-      series.data
-        .map((p) => Number(p.x))
-        .filter((n) => Number.isFinite(n) && expectedYears.has(n))
-    );
-    
-    logger.debug(`Series ${seriesId} completeness:`, { 
-      presentYears: Array.from(presentYears).sort(), 
-      totalPoints: series.data.length,
-      coverage: `${presentYears.size}/${totalExpectedYears}` 
-    });
-    
-    const missingCount = totalExpectedYears - presentYears.size;
-    
-    if (missingCount === totalExpectedYears) {
-      // Entire range missing
-      warnings.push({
-        type: "missing_data",
-        seriesId,
-        message: `No data available for ${range.start}-${range.end}. Chart will be empty for this series.`,
-      });
-    } else if (missingCount > 0) {
-      // Calculate missing years only when needed
-      const missing = Array.from(expectedYears).filter(y => !presentYears.has(y)).sort();
-      const yearPlural = missing.length > 1 ? 'years' : 'year';
-      warnings.push({
-        type: "missing_data",
-        seriesId,
-        message: `Missing data for ${missing.length} ${yearPlural} (${missing.join(', ')}). Chart may show gaps or incomplete trends.`,
-      });
-    }
-  }
-
-  return { isValid: true, errors, warnings };
 }

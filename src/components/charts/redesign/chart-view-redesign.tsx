@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { usePersistedState } from '@/lib/hooks/usePersistedState'
 import { cn } from '@/lib/utils'
+import type { Chart } from '@/schemas/charts'
 import { ChartCoverageNotice } from '../components/chart-coverage-notice'
 import { ChartDataError } from '../components/ChartDataError'
 import type { AnnotationPositionChange } from '../components/chart-renderer/components/interfaces'
@@ -66,7 +67,7 @@ export function ChartViewRedesign({ history }: ChartViewRedesignProps) {
           <ChartToolbar store={store} onCopyChart={() => void copyChart()} history={history} />
         </div>
       </div>
-      <Notices data={data} className="pt-4" />
+      <Notices chart={chart} data={data} className="pt-4" />
       <div className="-mx-4 md:-mx-6">
         <ChartFigure chart={chart} data={data} onAddSeries={addSeries} onAnnotationPositionChange={moveAnnotation} />
       </div>
@@ -112,7 +113,7 @@ function Separator() {
 }
 
 /** What the reader must know before trusting the picture: periods missing, data problems, and reads that can be retried. */
-function Notices({ data, className }: { readonly data: ChartViewData; readonly className?: string }) {
+function Notices({ chart, data, className }: { readonly chart: Chart; readonly data: ChartViewData; readonly className?: string }) {
   const { isLoadingData, coverage, validation, canRetryInsData, retryInsData, isRetryingInsData, canRetryCompaniesData, retryCompaniesData, isRetryingCompaniesData } = data
   const hasMissingPeriods = !isLoadingData && coverage != null && [...coverage.values()].some((series) => series.missingPeriods?.length)
   const hasProblems = !isLoadingData && validation != null && (!validation.isValid || validation.warnings.length > 0)
@@ -122,7 +123,7 @@ function Notices({ data, className }: { readonly data: ChartViewData; readonly c
       {hasMissingPeriods ? <ChartCoverageNotice dataSeriesMap={coverage} /> : null}
       {hasProblems && validation ? (
         <div className="w-full">
-          <ChartDataError validationResult={validation} />
+          <ChartDataError validationResult={validation} seriesNames={new Map(chart.series.map((series) => [series.id, series.label]))} />
         </div>
       ) : null}
       {canRetryInsData ? (
