@@ -48,6 +48,24 @@ export function periodYear(period: string): number | null {
   return leading ? Number(leading[1]) : null
 }
 
+/**
+ * The first and last year the series hold, points and declared gaps alike, or null before any data: what an
+ * open year range shows, and the span its slider offers.
+ */
+export function chartDataYears(seriesMap: ReadonlyMap<string, AnalyticsSeries>): { first: number; last: number } | null {
+  let first = Number.POSITIVE_INFINITY
+  let last = Number.NEGATIVE_INFINITY
+  for (const series of seriesMap.values()) {
+    for (const label of [...series.data.map((point) => String(point.x)), ...(series.missingPeriods ?? [])]) {
+      const year = periodYear(label)
+      if (year === null) continue
+      first = Math.min(first, year)
+      last = Math.max(last, year)
+    }
+  }
+  return Number.isFinite(first) ? { first, last } : null
+}
+
 type OwnPeriod = { readonly selection?: { readonly interval?: { readonly start: string; readonly end: string }; readonly dates?: readonly string[] } }
 
 /** Whether a total's series, by its own period (INS and company series carry one), counts a period label. */

@@ -1,6 +1,9 @@
 import React, { useCallback } from 'react';
 import { Label } from '@/components/ui/label';
-import { Chart, COMPANIES_ANALYTICS_FIRST_YEAR, defaultYearRange } from '@/schemas/charts';
+import { Chart, defaultYearRange } from '@/schemas/charts';
+import { chartYearBounds } from '@/schemas/chart-defaults';
+import { chartDataYears } from '../../hooks/chart-shown-periods';
+import { useChartData } from '../../hooks/useChartData';
 import { SettingsCard } from './SettingsCard';
 import { getChartTypeIcon } from '../../utils';
 import { ChartTypeSelect } from './ChartTypeSelect';
@@ -22,13 +25,19 @@ export const GlobalSettingsCard = React.memo(({ chart, onUpdateChart }: GlobalSe
     const handleYearRangeChange = useCallback((newRange: [number, number]) => {
         handleConfigChange({ yearRange: { start: newRange[0], end: newRange[1] } });
     }, [handleConfigChange]);
+    const handleAllYears = useCallback(() => handleConfigChange({ yearRange: undefined }), [handleConfigChange]);
 
-    // Company figures reach back to 2008, and a saved range may start before the builder's default: the slider keeps it.
-    const hasCompanies = chart.series.some((series) => series.type === 'companies-analytics');
-    const minYear = Math.min(defaultYearRange.start, hasCompanies ? COMPANIES_ANALYTICS_FIRST_YEAR : defaultYearRange.start, chart.config.yearRange?.start ?? defaultYearRange.start);
-    const maxYear = Math.max(defaultYearRange.end, chart.config.yearRange?.end ?? defaultYearRange.end);
-    const startYear = chart.config.yearRange?.start ?? minYear;
-    const endYear = chart.config.yearRange?.end ?? maxYear;
+    // The slider offers the years the chart's data holds (INS reaches back to the 1990s, companies to 2008), and keeps
+    // a saved range inside it. The same read as the chart page's, so it comes from the cache. Before any data: the
+    // budget years. No range means every year the data holds.
+    const { dataSeriesMap } = useChartData({ chart });
+    const dataYears = dataSeriesMap ? chartDataYears(dataSeriesMap) : null;
+    const saved = chartYearBounds(chart.config.yearRange);
+    const minYear = Math.min(dataYears?.first ?? defaultYearRange.start, saved.start ?? Number.POSITIVE_INFINITY);
+    const maxYear = Math.max(dataYears?.last ?? defaultYearRange.end, saved.end ?? Number.NEGATIVE_INFINITY);
+    const startYear = saved.start ?? minYear;
+    const endYear = saved.end ?? maxYear;
+    const allYears = saved.start === undefined && saved.end === undefined;
 
     return (
         <SettingsCard
@@ -58,6 +67,8 @@ export const GlobalSettingsCard = React.memo(({ chart, onUpdateChart }: GlobalSe
                     onChange={handleYearRangeChange}
                     min={minYear}
                     max={maxYear}
+                    allYears={allYears}
+                    onAllYears={handleAllYears}
                 />
                 <div className="grid grid-cols-2 gap-4">
                     <ToggleSwitch id="show-grid-lines" label={t`Show Grid Lines`} checked={chart.config.showGridLines ?? false} onCheckedChange={(checked) => handleConfigChange({ showGridLines: checked })} />

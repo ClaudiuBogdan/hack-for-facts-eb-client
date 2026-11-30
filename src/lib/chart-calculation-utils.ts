@@ -503,14 +503,31 @@ function resolveCalculationXAxisUnit(
   };
 }
 
+/** The first and last year the read series hold, or null when none holds a year. */
+function dataYears(dataSeriesMap: Map<string, AnalyticsSeries>): { start: number; end: number } | null {
+  let start = Number.POSITIVE_INFINITY;
+  let end = Number.NEGATIVE_INFINITY;
+  for (const data of dataSeriesMap.values()) {
+    for (const point of data.data) {
+      const year = Number(String(point.x).slice(0, 4));
+      if (!Number.isInteger(year) || !/^\d{4}/.test(String(point.x))) continue;
+      start = Math.min(start, year);
+      end = Math.max(end, year);
+    }
+  }
+  return Number.isFinite(start) ? { start, end } : null;
+}
+
 /**
- * The years a constant is given: the chart's year range. A missing bound takes the default range's (2016–2026), held
- * to the other bound, so a range ending in 2012 gives 2012 alone; no range gives 2016–2026, as before.
+ * The years a constant is given: the chart's year range, so it reaches every year the chart can show. A missing
+ * bound takes the years the other series hold (`fallback`), or 2016–2026 when they hold none, held to the other
+ * bound: a range ending in 2012 over series from 2016 gives 2012 alone.
  */
-function constantYears(range?: { readonly start?: number; readonly end?: number }): string[] {
+function constantYears(range?: { readonly start?: number; readonly end?: number }, fallback?: { start: number; end: number } | null): string[] {
   const yearRange = chartYearBounds(range);
-  const start = yearRange.start ?? Math.min(defaultYearRange.start, yearRange.end ?? defaultYearRange.start);
-  const end = yearRange.end ?? Math.max(defaultYearRange.end, yearRange.start ?? defaultYearRange.end);
+  const open = fallback ?? defaultYearRange;
+  const start = yearRange.start ?? Math.min(open.start, yearRange.end ?? open.start);
+  const end = yearRange.end ?? Math.max(open.end, yearRange.start ?? open.end);
   if (start > end) return constantYears(undefined);
   return Array.from({ length: end - start + 1 }, (_, index) => String(start + index));
 }
@@ -530,8 +547,6 @@ export function calculateAllSeriesData(
   const sortedSeries = topologicalSortSeries(series);
   const completeOperandIds = getCompleteOperandSeriesIds(series);
 
-  const years = constantYears(options.yearRange);
-
   const warnings: DataValidationError[] = [];
 
   // Set custom series and custom value series data. Used by calculation series.
@@ -544,6 +559,9 @@ export function calculateAllSeriesData(
         data: s.data.map(d => ({ x: String(d.year), y: d.value })),
       });
     }
+  }
+  const years = constantYears(options.yearRange, dataYears(dataSeriesMap));
+  for (const s of series) {
     if (s.type === 'custom-series-value') {
       dataSeriesMap.set(s.id, {
         seriesId: s.id,

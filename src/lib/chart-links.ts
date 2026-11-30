@@ -550,11 +550,6 @@ export function buildInsStatsChartState(
         countyCode,
         sirutaCode,
     } = options;
-    const years = Array.from(
-        { length: defaultYearRange.end - defaultYearRange.start + 1 },
-        (_, i) => defaultYearRange.start + i
-    );
-
     const normalizedDatasetLabel = datasetLabel.trim() || datasetCode;
     const chartId = crypto.randomUUID();
     const seriesId = crypto.randomUUID();
@@ -591,7 +586,7 @@ export function buildInsStatsChartState(
             editAnnotations: false,
             showAnnotations: true,
             showDiffControl: true,
-            yearRange: { start: years[0], end: years[years.length - 1] },
+            // No year range: the chart shows every period the series holds, INS history before 2016 included.
         },
         series: [
             {

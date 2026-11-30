@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Trans } from '@lingui/react/macro';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback';
@@ -9,9 +10,13 @@ interface YearRangeSliderProps {
   onChange: (value: [number, number]) => void;
   min: number;
   max: number;
+  /** The chart has no range: it shows every year its series hold. */
+  allYears?: boolean;
+  /** Clears the range, back to every year. */
+  onAllYears?: () => void;
 }
 
-export const YearRangeSlider = ({ value, onChange, min, max }: YearRangeSliderProps) => {
+export const YearRangeSlider = ({ value, onChange, min, max, allYears = false, onAllYears }: YearRangeSliderProps) => {
   const [localValue, setLocalValue] = React.useState(value);
 
   React.useEffect(() => {
@@ -28,11 +33,18 @@ export const YearRangeSlider = ({ value, onChange, min, max }: YearRangeSliderPr
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label><Trans>Year Range</Trans></Label>
-        <span className="text-sm text-muted-foreground">
-          {localValue[0]} - {localValue[1]}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {allYears ? <Trans>Toți anii ({localValue[0]}–{localValue[1]})</Trans> : `${localValue[0]}–${localValue[1]}`}
+          </span>
+          {onAllYears && !allYears ? (
+            <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={onAllYears}>
+              <Trans>Toți anii</Trans>
+            </Button>
+          ) : null}
+        </div>
       </div>
       <Slider
         value={localValue}

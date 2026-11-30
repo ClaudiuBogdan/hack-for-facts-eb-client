@@ -168,6 +168,6 @@ describe('the chart editor’s words (CQA-12)', () => {
   it('renders the year range label through the catalog, the range itself unchanged', () => {
     render(<YearRangeSlider value={[2016, 2024]} onChange={() => {}} min={2010} max={2025} />)
     expect(screen.getByText('Year Range')).toBeInTheDocument()
-    expect(screen.getByText('2016 - 2024')).toBeInTheDocument()
+    expect(screen.getByText('2016–2024')).toBeInTheDocument()
   })
 })
