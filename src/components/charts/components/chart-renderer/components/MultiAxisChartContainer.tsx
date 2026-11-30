@@ -108,7 +108,8 @@ function arePropsEqual(
 
 export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ unitMap, chart, children, onAnnotationPositionChange, disableTooltip }: MultiAxisChartContainerProps) {
   const isMobile = useIsMobile();
-  const refined = useChartStyle() === 'refined';
+  const style = useChartStyle();
+  const refined = style === 'refined';
 
   // Group series by unit with stable, sorted order for consistent axis IDs/orientation
   const unitGroups = useMemo(() => {
@@ -173,6 +174,20 @@ export const MultiAxisChartContainer = memo(function MultiAxisChartContainer({ u
   const tooltipContent = useMemo(() => (
     <CustomSeriesTooltip chartConfig={chart.config} chart={chart} />
   ), [chart]);
+
+  if (style === 'thumbnail') {
+    // The plot alone: the axes still place the data, but take no room and draw nothing.
+    return (
+      <>
+        <XAxis dataKey="year" hide />
+        {unitGroups.map((group) => {
+          const axisIndex = unitToAxisIndex.get(group.unit) ?? 0;
+          return <YAxis key={`yaxis-${group.unit || 'none'}`} yAxisId={`yaxis-${axisIndex}`} hide />;
+        })}
+        {typeof children === 'function' ? children(getYAxisId) : children}
+      </>
+    );
+  }
 
   return (
     <>

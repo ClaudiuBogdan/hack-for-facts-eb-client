@@ -136,3 +136,17 @@ describe('inside a refined provider', () => {
     expect(seen.Label[0].backgroundProps).toMatchObject({ className: 'fill-background' })
   })
 })
+
+describe('inside a thumbnail provider', () => {
+  const Thumbnail = ({ children }: { readonly children: ReactNode }) => <ChartStyleContext.Provider value="thumbnail">{children}</ChartStyleContext.Provider>
+
+  it('draws the plot alone: axes hidden, no grid, legend or tooltip', () => {
+    render(<Thumbnail>{container()}</Thumbnail>)
+    expect(seen.XAxis[0].hide).toBe(true)
+    expect(seen.YAxis.every((props) => props.hide === true)).toBe(true)
+    expect(seen.CartesianGrid).toBeUndefined()
+    expect(seen.Legend).toBeUndefined()
+    expect(seen.Tooltip).toBeUndefined()
+  })
+})
+

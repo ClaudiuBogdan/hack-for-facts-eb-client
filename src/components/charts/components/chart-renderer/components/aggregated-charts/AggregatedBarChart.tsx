@@ -1,4 +1,5 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LabelList, Cell } from 'recharts';
+import { useChartStyle } from '../../chart-style';
 import { ChartRendererProps } from '../ChartRenderer';
 import { yValueFormatter } from '../../utils';
 import { ReactNode } from 'react';
@@ -11,6 +12,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 export function AggregatedBarChart({ chart, aggregatedData, unitMap, height, onAnnotationPositionChange }: ChartRendererProps) {
     const isMobile = useIsMobile();
+    // A chart list's small picture: the bars alone.
+    const thumbnail = useChartStyle() === 'thumbnail';
 
     const displayUnit = unitMap.get(aggregatedData[0]?.id) || '';
 
@@ -35,20 +38,22 @@ export function AggregatedBarChart({ chart, aggregatedData, unitMap, height, onA
 
     return (
         <SafeResponsiveContainer width="100%" height={height}>
-            <BarChart data={aggregatedData} layout="vertical" margin={isMobile ? { top: 30, right: 10, left: 10, bottom: 10 } : { top: 50, right: 40, left: 40, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" />
+            <BarChart data={aggregatedData} layout="vertical" margin={thumbnail ? { top: 4, right: 4, left: 4, bottom: 4 } : isMobile ? { top: 30, right: 10, left: 10, bottom: 10 } : { top: 50, right: 40, left: 40, bottom: 20 }}>
+                {!thumbnail && <CartesianGrid strokeDasharray="3 3" />}
                 <XAxis
                     type="number"
+                    hide={thumbnail}
                     tickFormatter={(value) => yValueFormatter(value, displayUnit)}
                 />
                 <YAxis
                     dataKey="series.label"
                     type="category"
+                    hide={thumbnail}
                     width={isMobile ? 80 : 120}
                     interval={0}
                     tickFormatter={(value) => truncateLabel(value, isMobile ? 10 : (aggregatedData.length > 5 ? 14 : 100))}
                 />
-                {chart.config.showTooltip && !isMobile && (
+                {chart.config.showTooltip && !isMobile && !thumbnail && (
                     <Tooltip
                         cursor={{ fill: 'rgba(206, 206, 206, 0.2)' }}
                         content={(props) => (
@@ -61,11 +66,11 @@ export function AggregatedBarChart({ chart, aggregatedData, unitMap, height, onA
                         )}
                     />
                 )}
-                <Bar dataKey="value" background={{ fill: '#eee' }}>
+                <Bar dataKey="value" background={thumbnail ? false : { fill: '#eee' }} radius={thumbnail ? [0, 2, 2, 0] : undefined}>
                     {aggregatedData.map((entry) => (
                         <Cell key={entry.id} fill={entry.series.config.color} />
                     ))}
-                    <LabelList
+                    {!thumbnail && <LabelList
                         dataKey="value"
                         position="right"
                         formatter={(label: ReactNode) => {
@@ -75,7 +80,7 @@ export function AggregatedBarChart({ chart, aggregatedData, unitMap, height, onA
                             return null;
                         }}
                         style={{ fill: 'black', fontSize: 12 }}
-                    />
+                    />}
                 </Bar>
                 {chart.config.showAnnotations && chart.annotations.filter(a => a.enabled).map((annotation) => (
                     <ChartAnnotation

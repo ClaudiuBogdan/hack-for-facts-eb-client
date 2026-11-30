@@ -23,6 +23,8 @@ import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import { FloatingQuickNav } from "@/components/ui/FloatingQuickNav";
 import { DesignSwitch } from "@/components/charts/redesign/design-switch";
+import { useChartsDesign } from "@/components/charts/redesign/design-variant";
+import { ChartsListRedesign } from "@/components/charts/redesign/list/charts-list-redesign";
 import { createDefaultExecutionYearReportPeriod } from "@/schemas/charts";
 
 export const Route = createLazyFileRoute("/charts/")({
@@ -67,7 +69,7 @@ function ChartsListPage() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("all");
   const [sortBy, setSortBy] = usePersistedState<SortOption>("charts-page-sort-by", "newest", { readStoredValueAfterMount: true });
   const [categories, setCategories] = useState<readonly ChartCategory[]>([]);
-  //
+  const design = useChartsDesign();
 
   const handleDeleteChart = useCallback(async (chartId: string) => {
     try {
@@ -170,22 +172,57 @@ function ChartsListPage() {
     setCharts((prev) => prev.map((c) => c.id === chartId ? { ...c, categories: (c.categories ?? []).includes(categoryId) ? (c.categories ?? []).filter((id) => id !== categoryId) : [...(c.categories ?? []), categoryId] } : c));
   }, []);
 
+  const quickNav = (
+    <FloatingQuickNav
+      mapViewType="UAT"
+      mapActive
+      tableActive
+      filterInput={{
+        entity_cuis: [],
+        uat_ids: [],
+        county_codes: [],
+        report_period: createDefaultExecutionYearReportPeriod(),
+        account_category: 'ch',
+        normalization: 'total',
+      }}
+    />
+  );
+
+  if (design !== "current") {
+    return (
+      <>
+        <DesignSwitch note={t`A: galerie, B: tabel`} />
+        {quickNav}
+        <ChartsListRedesign
+          design={design}
+          totalCount={totalCount}
+          favoritesCount={favoritesCount}
+          search={search}
+          onSearchChange={setSearch}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          activeTab={activeTab}
+          onActiveTabChange={setActiveTab}
+          categories={categories}
+          onCategoriesChange={(next) => setCategories(next)}
+          matching={baseFilteredSortedCharts}
+          onDelete={handleDeleteChart}
+          onToggleFavorite={handleToggleFavorite}
+          onToggleCategory={handleToggleChartCategory}
+          onReload={() => {
+            setCharts(getStore().loadSavedCharts({ filterDeleted: true, sort: true }));
+            setCategories(getStore().loadCategories());
+          }}
+          onRefreshCharts={() => setCharts(getStore().loadSavedCharts({ filterDeleted: true, sort: true }))}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="container mx-auto py-8 space-y-6">
-      <DesignSwitch note={t`A și B se văd când deschizi un grafic`} />
-      <FloatingQuickNav
-        mapViewType="UAT"
-        mapActive
-        tableActive
-        filterInput={{
-          entity_cuis: [],
-          uat_ids: [],
-          county_codes: [],
-          report_period: createDefaultExecutionYearReportPeriod(),
-          account_category: 'ch',
-          normalization: 'total',
-        }}
-      />
+      <DesignSwitch note={t`A: galerie, B: tabel`} />
+      {quickNav}
       <div className="rounded-xl border bg-gradient-to-br from-primary/5 via-background to-secondary/5 p-6 md:p-8 shadow-md">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="space-y-2">

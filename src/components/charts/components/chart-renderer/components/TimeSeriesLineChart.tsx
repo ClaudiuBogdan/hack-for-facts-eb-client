@@ -14,9 +14,12 @@ import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-con
 const CLASSIC_MARGIN = { top: 30, right: 50, left: 50, bottom: 20 };
 /** Refined style: the axes size themselves to their ticks, so the plot needs only a little room around it. */
 const REFINED_MARGIN = { top: 28, right: 12, left: 12, bottom: 4 };
+const THUMBNAIL_MARGIN = { top: 6, right: 6, left: 6, bottom: 6 };
 
 export function TimeSeriesLineChart({ chart, unitMap, timeSeriesData, onAnnotationPositionChange, onXAxisClick, onXAxisHover, xAxisMarker, margins, ariaLabelledBy }: ChartRendererProps) {
-  const refined = useChartStyle() === 'refined';
+  const style = useChartStyle();
+  const refined = style === 'refined';
+  const thumbnail = style === 'thumbnail';
   const enabledSeries = useMemo(() => chart.series.filter(s => s.enabled), [chart.series]);
   const { isAnimationActive, animationDuration } = useChartAnimation({ duration: 600 });
   const {
@@ -48,7 +51,7 @@ export function TimeSeriesLineChart({ chart, unitMap, timeSeriesData, onAnnotati
       <LineChart
         aria-labelledby={ariaLabelledBy}
         data={timeSeriesData}
-        margin={{ ...(refined ? REFINED_MARGIN : CLASSIC_MARGIN), ...margins }}
+        margin={thumbnail ? THUMBNAIL_MARGIN : { ...(refined ? REFINED_MARGIN : CLASSIC_MARGIN), ...margins }}
         onMouseDown={chart.config.showDiffControl ? handleMouseDown : undefined}
         onClick={onXAxisClick ? (e) => {
           if (e?.activeLabel !== undefined) {
@@ -78,7 +81,7 @@ export function TimeSeriesLineChart({ chart, unitMap, timeSeriesData, onAnnotati
                   stroke={series.config.color}
                   type="monotone"
                   strokeWidth={2}
-                  dot={refined ? (timeSeriesData.length <= MAX_POINTS_WITH_DOTS ? { r: 2.5, strokeWidth: 0, fill: series.config.color } : false) : { r: 1 }}
+                  dot={thumbnail ? false : refined ? (timeSeriesData.length <= MAX_POINTS_WITH_DOTS ? { r: 2.5, strokeWidth: 0, fill: series.config.color } : false) : { r: 1 }}
                   activeDot={refined ? { r: 4, strokeWidth: 2, className: 'stroke-background' } : { r: 2 }}
                   connectNulls={false}
                   isAnimationActive={isAnimationActive}

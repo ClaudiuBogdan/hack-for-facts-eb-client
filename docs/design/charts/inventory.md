@@ -1,6 +1,6 @@
 # Charts pages: inventory before the redesign
 
-Written 2026-11-30 12:00 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
+Written 2026-11-30 15:21 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
 
 This is the checklist for the redesign of `/charts`, `/charts/new` and `/charts/$chartId`. The task keeps every
 feature, URL, URL parameter, data call and behaviour, and changes layout, hierarchy, spacing, typography, controls
@@ -485,6 +485,29 @@ years. Tests to add, one per case: the Cluj-Napoca case (yearly points 2016–20
 counted); no range; one bound; monthly and quarterly points; own period and range together; a gap outside and a
 gap inside the range; nothing left; a company series under a one-year range; a constant series; the relative
 base. And one look in the browser: the sample treemap against the API's 2025 figures.
+
+## 15b. Round 3: the chart list (`/charts`)
+
+The owner moved the work to the list before the editors („focus on the /charts page design”). Two layouts behind
+the same switch („A: galerie, B: tabel”), over today's state and handlers (`src/routes/charts/index.lazy.tsx`
+branches to `src/components/charts/redesign/list/`):
+
+- **A**: a gallery, a picture first and the title, kind and last change under it.
+- **B**: a table, one row per chart: a small picture, the title with its description and categories, kind, last
+  change, the star and the „⋮” menu.
+
+Both: a quiet head („Grafice”, „12 grafice salvate în acest browser, 3 favorite”, „Creează grafic”, backup and
+restore in a „…” menu; paste still imports), search and sort on one row, the category tabs as an underlined row with
+counts, and each chart's actions in one menu (Deschide, Configurează, Categorii, Șterge with a second step). The
+pictures use a third chart style, `thumbnail` (no axes, grid, legend, tooltip, dots or text; opt-in like `refined`).
+Card text is Romanian where today's shows „1 series”, „about 4 hours ago”, „View” and type codes such as
+„treemap-aggr”. Links to a chart are compressed (`z`).
+
+Checked on 12 sample charts, A and B, 1440 px and 360 px: search, `#category` search, favourites tab, star, menu
+entries, categories from the menu, delete after confirmation, the backup menu, compressed links, no horizontal
+scroll, no script errors (all pass).
+
+Decided by the owner on 30 November 2026: **B, the table.**
 
 ## 16. Sample charts used for the captures
 
