@@ -1,6 +1,6 @@
 # Charts pages: inventory before the redesign
 
-Written 2026-11-30 08:46 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
+Written 2026-11-30 08:52 UTC on branch `feat/charts-redesign-20261130`, from client dev at `2aaca0a64`.
 
 This is the checklist for the redesign of `/charts`, `/charts/new` and `/charts/$chartId`. The task keeps every
 feature, URL, URL parameter, data call and behaviour, and changes layout, hierarchy, spacing, typography, controls
@@ -9,7 +9,9 @@ A box is ticked when the redesigned page has it and it was checked in the browse
 
 How it was made: the route files and every component they import were read (two helper readers listed the series
 editors control by control); the pages were then opened on the dev server with sample charts on real dev data, at
-1440 px and 360 px. Things that look wrong today are in section 13 and are not changed silently.
+1440 px and 360 px. The list, the chart view, the configuration and the annotation editor were seen whole in the
+browser; of the series editors only the first screen was captured, so lines S9–S18 rest on the code. Things that
+look wrong today are in section 14 and are not changed silently.
 
 ## 1. Routes and what the address carries
 
@@ -65,7 +67,9 @@ States
 - [ ] L18. Loading: the list's code loads only when the browser has charts (three placeholder cards); each
   preview has its own placeholder; a preview with no series or no data says so.
 - [ ] L19. A change made in another tab of the same browser appears without a reload.
-- [ ] L20. The floating quick navigation (search, map, table, copy link) is on the page (shared component).
+- [ ] L20. The floating quick navigation (shared component, desktop only), here and on the chart page: search
+  entities (Ctrl/Cmd+K), go to the map (Ctrl/Cmd+M), go to the institutions table (Ctrl/Cmd+T), copy this page's
+  link (Ctrl/Cmd+S).
 
 ## 3. `/charts/$chartId`: the chart view (`view=overview`)
 
@@ -184,11 +188,18 @@ By series type
   phone the axis figures move inside the plot.
 - [ ] D3. Legend under the chart (long names shortened), grid lines, data labels (whole chart or per series, all
   years or chosen years, with an offset), relative values in percent.
-- [ ] D4. Tooltip with every series' value at the hovered period (desktop; see finding F4).
+- [ ] D4. Tooltip at the hovered period (desktop; see finding F4): the period as its heading, then each series,
+  largest first, with its short value, its full value (the exact figure for company series) and a note when the
+  source gives one.
 - [ ] D5. Difference tool (line, bar, area): drag across periods to see each series' change and percentage.
 - [ ] D6. Annotations: point, connector, label; when editing is on or the annotation is unlocked, both the point
   and the label can be dragged and the new position is saved.
 - [ ] D7. Entrance animation of the series.
+- [ ] D8. Aggregated charts: one mark per enabled series, with its name and value on the mark (the pie prints
+  the share on slices over 5 %), a legend, annotations, and the tooltip on desktop. Each series is added up over
+  its own period (see finding F5).
+- [ ] D9. Aggregated charts refuse series with different units („Multiple units selected”, naming the units)
+  and say so when there is nothing to draw.
 
 ## 8. Keyboard and clipboard
 
@@ -246,7 +257,25 @@ charts-only components, and root is told before one is edited.
 - 38 unit test files beside the components hold the current markup of the cards, views, editors and renderers.
 - `#chart-display-area` is the export target and `#chart-footer-link` its link; both ids are read by code.
 
-## 12. Ways in and out
+## 12. Events sent to analytics
+
+Sent only with consent. A rebuilt card, menu or editor must keep sending the same event with the same properties.
+
+| Event | Sent when |
+|---|---|
+| `ChartCreated` | `/charts/new` makes a chart |
+| `ChartOpened` | a card's preview (`card_preview`) or its „View” (`card_button`) is used; a chart is saved from its address (`saved_to_local_storage`) |
+| `ChartViewChanged` | the view changes (`overview`, `config`, `series-config`, `annotation-config`); a card's Edit (`card_footer`) |
+| `ChartUpdated` | any edit (with series and annotation counts); bulk edit (`bulk_filter_replace`, with field, from, to, occurrences) |
+| `ChartDeleted`, `ChartDuplicated` | from the list or the chart page |
+| `ChartFavoritedToggled`, `ChartCategoryToggled` | on a card |
+| `ChartSeriesAdded`, `…Deleted`, `…Duplicated`, `…Reordered` (up / down), `…EnabledAll`, `…DisabledAll` | series actions |
+| `ChartAnnotationAdded`, `…Updated`, `…Deleted`, `…Duplicated` | annotation actions |
+| `ChartUndoPerformed`, `ChartRedoPerformed` | the shortcuts |
+| `ChartsBackupExported`, `ChartsBackupImported` | backup and restore, with their counts |
+| `AlertCreateStarted` | „Create alert” in a series editor (`chart_series`) |
+
+## 13. Ways in and out
 
 - In: links built in `src/lib/chart-links.ts` (an entity's income and expenses, its commitments, the map's top
   entities, the treemap, INS statistics and comparisons, the companies analysis), the alert pages, the landing
@@ -254,20 +283,24 @@ charts-only components, and root is told before one is edited.
 - Out: an entity's page (filter pills), the alert editor („Create alert”), `/companies/analytics` (change a
   company selection), INS Tempo and Ministerul Finanțelor (sources), the classification details dialog.
 
-## 13. Findings: how it is today (kept, unless the owner decides otherwise)
+## 14. Findings: how it is today (kept, unless the owner decides otherwise)
 
 - F1. Many texts are written in English in the code and never translated: card buttons and the delete dialog,
   category dialogs and their toasts, the backup dialog, breadcrumbs, chart type names in the configuration, bulk
   edit, the copy and paste toasts, „Copy Link / Copied!”, list states („Loading...”), INS pills. Relative dates on
-  cards are English („5 days ago”). Two amount labels are Romanian inside English text.
+  cards are English („5 days ago”). Two amount labels are Romanian inside English text. The aggregated charts'
+  „Multiple units selected” and „No data available” messages are English too.
 - F2. Raw values are shown as labels: the chart type on cards (`treemap-aggr`), the first letters of a series' id
   under its name, raw report types and normalisation keys in the filter pills.
 - F3. Settings are split: grid lines, default colour and year range exist only in the configuration; the
   difference tool only in quick configuration; five switches exist in both.
 - F4. On phones the time-series tooltip is switched off in code, so a figure cannot be read from the chart there.
-- F5. An aggregated chart adds up every period its series return; the chart's year range does not limit it.
-  Measured on dev: Cluj-Napoca, „Autorități publice (51)”, 1.56 bn lei with no period on the series against 172
-  mil. lei with 2025 set on the series, same chart range 2025–2025.
+- F5. An aggregated chart adds up every period its series return; the chart's year range does not limit it
+  (`convertToAggregatedData` reads only a series' own `period`, which budget series do not have, and never the
+  chart's range). Measured on dev: Cluj-Napoca, „Autorități publice (51)”, 1.56 bn lei with no period on the
+  series against 172 mil. lei with 2025 set in the series' period filter, same chart range 2025–2025. The page
+  also never prints the range: the title has a subtitle slot that nothing fills, though the user story
+  (`docs/user-stories/charts-detail.md`) expects the range there.
 - F6. Undo and redo have no buttons; nothing on the page says they exist.
 - F7. The editors are modals up to 2,576 px tall on a phone (1,932 px on desktop), without a close button, and a
   click outside closes them.
@@ -286,7 +319,7 @@ charts-only components, and root is told before one is edited.
 - F15. Three components are in the folder but no page uses them: `chart-config/SeriesItem`, `DeleteSeriesDialog`
   and `chart-list/ChartSection`.
 
-## 14. Sample charts used for the captures
+## 15. Sample charts used for the captures
 
 Four charts on the dev API, all about one named institution or one named INS table, with the app's default
 exclusions: Cluj-Napoca's income, expenses and balance (line, with a calculation, an annotation and the
