@@ -57934,3 +57934,30 @@ msgstr "Sursa nu stabilește lista completă a concurenților la: {0}. Voturile 
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:113
 msgid "Surse: rezultatele oficiale, publicate în platformă pe {0}."
 msgstr "Surse: rezultatele oficiale, publicate în platformă pe {0}."
+
+#: src/features/elections/analytics/components/partide-charts.tsx:125
+msgid "Aceeași familie politică, sub alt nume sau în alianță"
+msgstr "Aceeași familie politică, sub alt nume sau în alianță"
+
+#: src/features/elections/analytics/components/partide-charts.tsx:218
+msgid "dungi: aceeași familie politică, sub alt nume sau în alianță"
+msgstr "dungi: aceeași familie politică, sub alt nume sau în alianță"
+
+#: src/features/elections/analytics/lib/partide-notes.ts:38
+msgid "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
+msgstr "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
+
+#. placeholder {0}: row.families[0] ?? ''
+#: src/features/elections/analytics/components/partide-charts.tsx:194
+msgid "familia {0}"
+msgstr "familia {0}"
+
+#. placeholder {0}: row.families.join(', ')
+#: src/features/elections/analytics/components/partide-charts.tsx:194
+msgid "familiile {0}"
+msgstr "familiile {0}"
+
+#. placeholder {0}: abroad.map((day) => dayLabel(day.key)).join(', ')
+#: src/features/elections/analytics/lib/prezenta-notes.ts:19
+msgid "Voturile din străinătate neverificate încă de platformă: {0}."
+msgstr "Voturile din străinătate neverificate încă de platformă: {0}."

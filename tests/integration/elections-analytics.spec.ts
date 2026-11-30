@@ -160,7 +160,10 @@ test.describe('Elections analysis — the Partide view, the whole country', () =
     // The history (owner, 29 November 2026): the Chamber from 1992, the older lists as on the ballot.
     await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /SOS România: 2024 \d/u)
     await expect(page.locator('#partide-timp [role="img"]').first()).toHaveAttribute('aria-label', /USL: 2012 58,6\s%/u)
-    await expect(page.locator('#partide-ponderi [role="img"][aria-label^="1992:"]')).toHaveCount(1)
+    // The Chamber and the Senate, each from 1992.
+    await expect(page.locator('#partide-ponderi [role="img"][aria-label^="1992:"]')).toHaveCount(2)
+    // A family across renames and alliances: a striped join from USL 2012 to PSD 2016.
+    await expect(page.locator('#partide-timp figure').first().locator('[data-join="usl>psd"]')).toHaveCount(1)
     await expect(page.locator('#partide-fise ul > li')).toHaveCount(9)
     await expect(page.locator('#partide-castiguri').getByText('Doar în 2024: SOS România, POT.', { exact: false }).first()).toBeVisible()
     await expect(page.locator('#partide-ponderi')).not.toContainText('fără București')

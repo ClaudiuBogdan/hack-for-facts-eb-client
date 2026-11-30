@@ -15,6 +15,8 @@ export function prezentaNotes(
   if (days) {
     const unchecked = days.filter((day) => day.unchecked)
     if (unchecked.length) alerts.push(t`Neverificate încă de platformă, pe țară: ${unchecked.map((day) => dayLabel(day.key)).join(', ')}.`)
+    const abroad = days.filter((day) => day.abroadUnchecked && day.abroad !== null)
+    if (abroad.length) alerts.push(t`Voturile din străinătate neverificate încă de platformă: ${abroad.map((day) => dayLabel(day.key)).join(', ')}.`)
   }
   if (counties?.unchecked.length) alerts.push(t`Neverificate încă de platformă, pe județe: ${counties.unchecked.map(dayLabel).join(', ')}.`)
   if (places?.unchecked) alerts.push(t`Cifrele localităților de la Cameră nu sunt încă toate verificate de platformă.`)

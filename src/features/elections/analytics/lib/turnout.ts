@@ -82,8 +82,10 @@ export type TurnoutDay = {
   /** Votes cast abroad and their share of all votes; `null` where none are served (the local elections have no vote abroad). */
   readonly abroad: number | null
   readonly abroadShare: number | null
-  /** Whether a count behind the day's figures is not yet verified by the platform. */
+  /** Whether a national count behind the day's figures is not yet verified by the platform. */
   readonly unchecked: boolean
+  /** Whether the count of votes abroad is not yet verified by the platform: said apart, as the abroad figure's own. */
+  readonly abroadUnchecked: boolean
   /** The issue codes on the two counts the day shows. */
   readonly issues: readonly string[]
 }
@@ -100,8 +102,8 @@ function dayOf(key: TurnoutDayKey, result: Turnout | null, abroadResult: Turnout
     notes: countsNotesOf(result?.turnout),
     abroad,
     abroadShare: abroad !== null && voted ? abroad / voted : null,
-    // The abroad count is drawn too: its status counts as much as the national rows'.
-    unchecked: used.some((row) => row.status !== 'VERIFIED') || Boolean(abroadResult?.turnout.some((row) => row.measure === 'voted' && row.status !== 'VERIFIED')),
+    unchecked: used.some((row) => row.status !== 'VERIFIED'),
+    abroadUnchecked: Boolean(abroadResult?.turnout.some((row) => row.measure === 'voted' && row.status !== 'VERIFIED')),
     issues: [...new Set(used.flatMap((row) => row.issues))],
   }
 }

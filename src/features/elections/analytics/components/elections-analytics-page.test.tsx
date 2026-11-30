@@ -322,6 +322,22 @@ describe('the Partide view', () => {
     expect(fetchPartyHistory).toHaveBeenCalledTimes(1)
   })
 
+  it('ties a family’s forms with striped joins in both forms’ colours, and names them', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const [chamber] = await within(section('timp')).findAllByRole('img')
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('Aceeași familie politică, sub alt nume sau în alianță: FDSN 1992 → PDSR 1996'))
+    expect(chamber).toHaveAccessibleName(expect.stringContaining('USL 2012 → PSD 2016'))
+    const join = chamber?.querySelector('[data-join="usl>psd"]')
+    const stripes = [...(join?.querySelectorAll('line') ?? [])].map((stripe) => [stripe.getAttribute('class'), stripe.getAttribute('stroke-dasharray'), stripe.getAttribute('stroke-dashoffset')])
+    // Two dashed strokes, the second offset by one dash: the colours alternate along the join.
+    expect(stripes).toEqual([
+      [expect.stringContaining('stroke-[#d84315]'), '6 6', null],
+      [expect.stringContaining('stroke-[#d7262e]'), '6 6', '6'],
+    ])
+    expect(within(section('timp')).getAllByText('dungi: aceeași familie politică, sub alt nume sau în alianță')).toHaveLength(3)
+  })
+
   it('marks a known defect wherever a figure built on it appears', async () => {
     const c2020 = PARTIES.c2020 && { ...PARTIES.c2020, votes: PARTIES.c2020.votes.map((row) => (row.line === 'psd' ? { ...row, suspect: true } : row)) }
     fetchPartyResults.mockResolvedValue({ ...PARTIES, c2020 })
@@ -353,7 +369,8 @@ describe('the Partide view', () => {
     renderPage({ tip: 'partide' }, null)
     const columns = section('ponderi')
     expect(await within(columns).findByText('Nu e încă în date.')).toBeInTheDocument()
-    const chamber = within(columns).getByRole('img', { name: /^2024: /u })
+    const chamberGroup = within(columns).getByRole('heading', { name: 'Camera Deputaților' }).parentElement as HTMLElement
+    const chamber = within(chamberGroup).getByRole('img', { name: /^2024: /u })
     const grown = [...chamber.querySelectorAll<HTMLElement>('[data-line]')].reduce((sum, block) => sum + Number(block.style.flexGrow), 0)
     expect(grown).toBeCloseTo(1, 9)
   })
@@ -379,6 +396,16 @@ describe('the Partide view', () => {
     const gains = section('castiguri')
     expect(await within(gains).findAllByText('+8.9 pp')).toHaveLength(1)
     expect(within(gains).getAllByText('Doar în 2024: SOS România, POT. Doar în 2020: PMP, PRO România.')).toHaveLength(2)
+  })
+
+  it('stacks the Senate’s votes too, every election from 1992', async () => {
+    fetchPartyResults.mockResolvedValue(PARTIES)
+    renderPage({ tip: 'partide' }, null)
+    const columns = section('ponderi')
+    expect(await within(columns).findByRole('heading', { name: 'Senatul' })).toBeInTheDocument()
+    const senate = within(columns).getByRole('heading', { name: 'Senatul' }).parentElement as HTMLElement
+    expect(within(senate).getAllByRole('img').map((column) => column.getAttribute('aria-label')?.slice(0, 4))).toEqual(['1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024'])
+    expect(within(senate).getByRole('img', { name: /^2012: USL 60\.1%/u })).toBeInTheDocument()
   })
 
   it('stacks each election’s votes, the European column with the joint lists, the local one without București', async () => {

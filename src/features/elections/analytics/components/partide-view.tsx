@@ -7,6 +7,7 @@ import { useAnalyticsFormat } from '../lib/analytics-format'
 import { leaderOf, lineLabel } from '../lib/lines'
 import { changesOf, namedLinesOf, partyLinesOf, seatedLinesOf, seriesLinesOf, seriesOf, shareOf, type Series } from '../lib/parties'
 import type { SectionLink } from './mandate-view'
+import type { FamilyOffice } from '../lib/party-families'
 import { GainBars, PartyCard, SeriesChart, ShareColumns } from './partide-charts'
 
 /**
@@ -86,12 +87,12 @@ export function PartideSection({ section }: { readonly section: string }) {
       if (history.status === 'pending') return <div className="h-80 animate-pulse bg-muted/30" aria-hidden="true" />
       if (history.status === 'error') return <ElectionsLoadError onRetry={() => void history.refetch()}>{t`Nu am putut citi alegerile mai vechi.`}</ElectionsLoadError>
       const series = seriesOf(history.data, data)
-      const chart = (label: string, office: Series) => <SeriesChart label={label} series={office} lines={seriesLinesOf(office)} />
+      const chart = (label: string, elections: Series, office: FamilyOffice) => <SeriesChart label={label} series={elections} lines={seriesLinesOf(elections)} office={office} />
       return (
         <div className="grid max-w-4xl grid-cols-1 gap-14">
-          {chart(t`Camera Deputaților, % din voturi, 1992–2024`, series.chamber)}
-          {chart(t`Senatul, % din voturi, 1992–2024`, series.senate)}
-          {chart(t`Parlamentul European, % din voturi, 2007–2024`, series.european)}
+          {chart(t`Camera Deputaților, % din voturi, 1992–2024`, series.chamber, 'parliament')}
+          {chart(t`Senatul, % din voturi, 1992–2024`, series.senate, 'parliament')}
+          {chart(t`Parlamentul European, % din voturi, 2007–2024`, series.european, 'european')}
         </div>
       )
     }
@@ -119,6 +120,10 @@ export function PartideSection({ section }: { readonly section: string }) {
           <div>
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t`Camera Deputaților`}</h3>
             <ShareColumns columns={series.chamber.map((item) => ({ key: `c${item.year}`, label: item.year, ballot: item.ballot }))} />
+          </div>
+          <div>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t`Senatul`}</h3>
+            <ShareColumns columns={series.senate.map((item) => ({ key: `s${item.year}`, label: item.year, ballot: item.ballot }))} />
           </div>
           <div>
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t`Europarlamentare și consilii locale`}</h3>

@@ -56,6 +56,11 @@ describe('turnoutDaysOf', () => {
     expect(byKey.c2020?.issues).toEqual(expect.arrayContaining(['PROTOCOL_LIST_TOTAL', 'POSTAL_VOTED_ENVELOPES']))
   })
 
+  it('flags an unverified abroad count apart from the national ones', () => {
+    // European 2007: both national counts verified, the abroad count not yet.
+    expect(byKey.eu2007).toMatchObject({ unchecked: false, abroadUnchecked: true })
+  })
+
   it('leaves out a day the API does not serve', () => {
     expect(turnoutDaysOf({ ...DAYS, c2020: null, c2020Abroad: null }).map((day) => day.key)).not.toContain('c2020')
   })

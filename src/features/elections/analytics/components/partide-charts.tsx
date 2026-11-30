@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { partyScope } from '../lib/partide-notes'
 import { t } from '@lingui/core/macro'
 import { cn } from '@/lib/utils'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { NAMED_LINES, lineLabel, lineStyle, onSwatch, type Line } from '../lib/lines'
+import { familyJoinsOf, type Family, type FamilyOffice } from '../lib/party-families'
 import { seatsOf, shareOf, suspectOf, type Ballot, type Changes, type Series } from '../lib/parties'
 import { Absent, SuspectMark } from './analytics-charts'
 
@@ -33,13 +35,22 @@ const S_BOTTOM = 28
 const S_LEFT = 36
 const S_RIGHT = 560
 
+/** A striped join's two colours, dashes of each in turn. */
+const STRIPE = 6
+
 /**
  * An office's elections from its first in the data to 2024, one line per party: its share at each election it ran
  * in, joined only between consecutive elections it ran in both (a party absent one year has a gap, never a zero).
- * Lines still running at the last election end in a label; every line is in the legend.
+ * A political family's change of form, renamed or in an alliance (owner, 30 November 2026), is a striped join in the
+ * two forms' colours. Lines still running at the last election end in a label; every line is in the legend.
  */
-export function SeriesChart({ label, series, lines }: { readonly label: string; readonly series: Series; readonly lines: readonly Line[] }) {
+/** A family as the tooltip names it. */
+const FAMILY_NAME: Readonly<Record<Family, string>> = { psd: 'PSD', pnl: 'PNL', pd: 'PD', cdr: 'CDR', pld: 'PLD' }
+
+export function SeriesChart({ label, series, lines, office }: { readonly label: string; readonly series: Series; readonly lines: readonly Line[]; readonly office: FamilyOffice }) {
   const format = useAnalyticsFormat()
+  // The election under a mouse pointer (desktop): a guide and a box with every line's share there.
+  const [hover, setHover] = useState<number | null>(null)
   const served = series.filter((item) => item.ballot !== null)
   if (served.length === 0) return <Absent label={label} />
   const step = (S_RIGHT - S_LEFT) / Math.max(1, series.length - 1)
@@ -64,10 +75,60 @@ export function SeriesChart({ label, series, lines }: { readonly label: string; 
     }).join(', ')}`)
     .join('; ')
   const ticks = Array.from({ length: Math.round(max / 0.1) + 1 }, (_, index) => index * 0.1)
+  // A family's joins, between two forms both drawn: once per pair, whichever families share it.
+  const indexOf = new Map(series.map((item, index) => [item.year, index]))
+  const seen = new Set<string>()
+  const joins = familyJoinsOf(
+    office,
+    series.map((item) => item.year),
+  ).flatMap((join) => {
+    const a = shareOf(series[indexOf.get(join.from.year) ?? -1]?.ballot ?? null, join.from.line)
+    const b = shareOf(series[indexOf.get(join.to.year) ?? -1]?.ballot ?? null, join.to.line)
+    const key = `${join.from.year}-${join.from.line}-${join.to.line}`
+    if (a === null || b === null || !lines.includes(join.from.line) || !lines.includes(join.to.line) || seen.has(key)) return []
+    seen.add(key)
+    return [{ ...join, a, b, x1: xAt(indexOf.get(join.from.year) ?? 0), x2: xAt(indexOf.get(join.to.year) ?? 0) }]
+  })
+  const joinsText = joins.map((join) => `${lineLabel(join.from.line)} ${join.from.year} → ${lineLabel(join.to.line)} ${join.to.year}`).join(', ')
+  const allJoins = familyJoinsOf(
+    office,
+    series.map((item) => item.year),
+  )
+  const hovered = hover === null ? null : series[hover]
+  const rows = hovered
+    ? lines
+        .flatMap((line) => {
+          const share = shareOf(hovered.ballot, line)
+          if (share === null) return []
+          // The families whose form changed into this line at this election: said beside it.
+          const families = allJoins.filter((join) => join.to.year === hovered.year && join.to.line === line).map((join) => FAMILY_NAME[join.family])
+          return [{ line, share, suspect: suspectOf(hovered.ballot, line), families }]
+        })
+        .sort((a, b) => b.share - a.share)
+    : []
+  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType !== 'mouse') return
+    const box = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - box.left) * SW) / box.width
+    // Off the plot (over the axis or the end labels) the box closes.
+    if (x < S_LEFT - step / 2 || x > S_RIGHT + step / 2) return setHover(null)
+    setHover(Math.min(series.length - 1, Math.max(0, Math.round((x - S_LEFT) / step))))
+  }
   return (
     <figure className="min-w-0">
       <figcaption className="mb-3 text-sm font-medium text-foreground">{label}</figcaption>
-      <svg viewBox={`0 0 ${SW} ${SH}`} className="w-full overflow-visible" role="img" aria-label={`${label}: ${description}`}>
+      <div className="relative">
+      <svg
+        viewBox={`0 0 ${SW} ${SH}`}
+        className="w-full overflow-visible"
+        role="img"
+        aria-label={`${label}: ${description}${joinsText ? `. ${t`Aceeași familie politică, sub alt nume sau în alianță`}: ${joinsText}` : ''}`}
+        onPointerMove={onPointerMove}
+        onPointerLeave={() => setHover(null)}
+      >
+        {/* The whole plot answers the pointer, not only the marks. */}
+        <rect x={S_LEFT - step / 2} y={S_TOP} width={S_RIGHT - S_LEFT + step} height={SH - S_TOP - S_BOTTOM} className="fill-transparent" />
+        {hover !== null ? <line x1={xAt(hover)} x2={xAt(hover)} y1={S_TOP - 8} y2={SH - S_BOTTOM} className="pointer-events-none stroke-foreground/30" strokeWidth={1} /> : null}
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={S_LEFT} x2={S_RIGHT} y1={y(tick)} y2={y(tick)} className="stroke-border" strokeDasharray={tick === 0 ? undefined : '2 4'} />
@@ -80,6 +141,12 @@ export function SeriesChart({ label, series, lines }: { readonly label: string; 
           <text key={item.year} x={xAt(index)} y={SH - 8} textAnchor="middle" className={cn('text-[11px] tabular-nums', item.ballot ? 'fill-muted-foreground' : 'fill-muted-foreground/40')}>
             {item.year}
           </text>
+        ))}
+        {joins.map((join) => (
+          <g key={`${join.from.year}-${join.from.line}-${join.to.line}`} data-join={`${join.from.line}>${join.to.line}`}>
+            <line x1={join.x1} x2={join.x2} y1={y(join.a)} y2={y(join.b)} strokeWidth={2.5} strokeDasharray={`${STRIPE} ${STRIPE}`} className={lineStyle(join.from.line).stroke} />
+            <line x1={join.x1} x2={join.x2} y1={y(join.a)} y2={y(join.b)} strokeWidth={2.5} strokeDasharray={`${STRIPE} ${STRIPE}`} strokeDashoffset={STRIPE} className={lineStyle(join.to.line).stroke} />
+          </g>
         ))}
         {lines.map((line) => (
           <g key={line} data-line={line}>
@@ -104,6 +171,39 @@ export function SeriesChart({ label, series, lines }: { readonly label: string; 
           </text>
         ))}
       </svg>
+      {hovered && hover !== null ? (
+        // For a mouse only; the image's name and the circles' titles carry the same figures for everyone else.
+        <div
+          aria-hidden="true"
+          data-tooltip
+          className="pointer-events-none absolute top-0 z-10 w-max rounded-md border bg-background/95 px-3 py-2 text-xs shadow-md backdrop-blur"
+          // On the side with more room, never wider than that side: the box stays inside the chart at any width.
+          style={(() => {
+            const at = (100 * xAt(hover)) / SW
+            return at > 50 ? { right: `calc(${100 - at}% + 12px)`, maxWidth: `calc(${at}% - 12px)` } : { left: `calc(${at}% + 12px)`, maxWidth: `calc(${100 - at}% - 12px)` }
+          })()}
+        >
+          <p className="mb-1.5 font-semibold text-foreground">{hovered.year}</p>
+          {rows.length ? (
+            <ul className="space-y-1">
+              {rows.map((row) => (
+                <li key={row.line} className="flex items-baseline gap-2">
+                  <span className={cn('size-2 shrink-0 self-center rounded-[2px]', lineStyle(row.line).swatch)} />
+                  <span className="text-foreground">{lineLabel(row.line)}</span>
+                  {row.families.length ? (
+                    <span className="text-muted-foreground">{row.families.length > 1 ? t`familiile ${row.families.join(', ')}` : t`familia ${row.families[0] ?? ''}`}</span>
+                  ) : null}
+                  <span className="ml-auto pl-3 tabular-nums text-foreground">{format.pct(row.share)}</span>
+                  {row.suspect ? <span className="text-amber-800 dark:text-amber-300">!</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground">{t`nu e în date`}</p>
+          )}
+        </div>
+      ) : null}
+      </div>
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
         {lines.map((line) => (
           <li key={line} className="inline-flex items-center gap-1.5 text-xs">
@@ -112,6 +212,12 @@ export function SeriesChart({ label, series, lines }: { readonly label: string; 
             {series.some((item) => suspectOf(item.ballot, line)) ? <SuspectMark /> : null}
           </li>
         ))}
+        {joins.length ? (
+          <li className="inline-flex items-center gap-1.5 text-xs">
+            <span className="h-1 w-5 shrink-0 bg-[repeating-linear-gradient(90deg,hsl(var(--foreground))_0_4px,hsl(var(--muted-foreground)/0.4)_4px_8px)]" aria-hidden="true" />
+            <span className="text-foreground">{t`dungi: aceeași familie politică, sub alt nume sau în alianță`}</span>
+          </li>
+        ) : null}
       </ul>
     </figure>
   )
