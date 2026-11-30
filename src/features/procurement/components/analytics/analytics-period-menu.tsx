@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
@@ -8,13 +8,17 @@ import { POPULATIONS, type Period, type Query } from '../../lib/analytics-model'
 import { monthText } from '../../lib/home-format'
 import type { Answer } from '../../hooks/use-procurement-analytics'
 import { MENU_FIRST_YEAR, menuYears, monthPeriod, pad, quarterMonths, samePeriod, stepOf, type PeriodStep } from '../../lib/analytics-period-steps'
+import { monthsText, partialYearText } from '../../lib/analytics-text'
 
 /**
  * The analytics period, picked as the national budget's analysis picks its own (owner, 30 November 2026: „fix the
  * header on procurement; check the national budget and private companies analytics design"): one bordered menu,
  * „Perioada: …", first under the headline, opening on three steps — a year (or the last twelve months), a quarter,
  * a month from 1 January or alone. Every choice is one of the page's own periods: a quarter and a month are months
- * from–to. Months past the data are dimmed. Any other run of months is the filter panel's (De la, Până la).
+ * from–to. Months and years past the data are dimmed, and until the data's last month is read only the last twelve
+ * months can be chosen. The data's own year, when partial, says so („2026, până în octombrie"). Any other run of
+ * months is the filter panel's (De la, Până la); the menu hands the focus to it and gets it back on its close.
+ * The caller keys the menu by the period asked, so a period changed under it (Back) opens it afresh.
  */
 
 const PICK = 'border px-1 py-1.5 text-sm tabular-nums hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40'
@@ -37,14 +41,16 @@ export function PeriodMenu({
   readonly label: ReactNode
 }) {
   const cutoff = answer.cutoff ? answer.cutoff[POPULATIONS[query.tip].cutoff] : null
-  // Before the data's month is read, nothing past this month.
-  const now = new Date()
-  const last = cutoff ?? `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
-  const lastYear = Number(last.slice(0, 4))
+  // The data's last year, once read; the asked year's until then (no dated cell is offered before).
+  const lastYear = cutoff ? Number(cutoff.slice(0, 4)) : query.period.kind === 'year' ? query.period.year : MENU_FIRST_YEAR
   const firstYear = Math.min(MENU_FIRST_YEAR, query.period.kind === 'months' ? Number(query.period.from.slice(0, 4)) : MENU_FIRST_YEAR)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const toFilters = useRef(false)
   const [open, setOpen] = useState(false)
   const [where, setWhere] = useState(() => stepOf(query.period, lastYear))
-  const { step, year, fromJanuary } = where
+  const { step, fromJanuary } = where
+  // Within the data's years, whatever was stepped to before the data's month was read.
+  const year = Math.max(firstYear, Math.min(where.year, lastYear))
   const set = (patch: Partial<typeof where>) => setWhere((current) => ({ ...current, ...patch }))
   const toggle = (next: boolean) => {
     if (next) setWhere(stepOf(query.period, lastYear))
@@ -54,7 +60,9 @@ export function PeriodMenu({
     setOpen(false)
     onChange({ ...query, period })
   }
-  const marked = (period: Period) => samePeriod(query.period, period) && 'border-primary font-semibold'
+  const isAsked = (period: Period) => samePeriod(query.period, period)
+  const pickClass = (period: Period, extra?: string | false) => cn(PICK, extra, isAsked(period) && 'border-primary font-semibold')
+  const pending = <div className="mt-2 h-24 animate-pulse bg-muted/40" aria-hidden="true" />
   const yearNav = (
     <div className="mt-2 flex items-center justify-between px-1">
       <button
@@ -80,11 +88,22 @@ export function PeriodMenu({
   )
   return (
     <Popover open={open} onOpenChange={toggle}>
-      <PopoverTrigger className={triggerClassName}>
+      <PopoverTrigger ref={trigger} className={triggerClassName}>
         {label}
         <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-2">
+      <PopoverContent
+        align="start"
+        className="w-80 max-w-[calc(100vw-2rem)] p-2"
+        onCloseAutoFocus={(event) => {
+          if (!toFilters.current) return
+          // The panel opens from the period's button: it is focused first, so the panel gives the focus back to it.
+          toFilters.current = false
+          event.preventDefault()
+          trigger.current?.focus()
+          onFilters()
+        }}
+      >
         <IndicatorToggle<PeriodStep>
           label={t`Pasul`}
           value={step}
@@ -97,16 +116,27 @@ export function PeriodMenu({
           className="w-full [&>button]:flex-1"
         />
         {step === 'an' ? (
-          <div className="mt-2 grid grid-cols-4 gap-1 px-1">
-            <button type="button" onClick={() => choose({ kind: 'recent' })} className={cn(PICK, 'col-span-2', marked({ kind: 'recent' }))}>
-              {t`Ultimele 12 luni`}
-            </button>
-            {menuYears(lastYear, query.period).map((value) => (
-              <button key={value} type="button" onClick={() => choose({ kind: 'year', year: value })} className={cn(PICK, marked({ kind: 'year', year: value }))}>
-                {value}
+          <>
+            <div className="mt-2 grid grid-cols-4 gap-1 px-1">
+              <button type="button" aria-pressed={isAsked({ kind: 'recent' })} onClick={() => choose({ kind: 'recent' })} className={pickClass({ kind: 'recent' }, 'col-span-2')}>
+                {t`Ultimele 12 luni`}
               </button>
-            ))}
-          </div>
+              {cutoff
+                ? menuYears(lastYear, query.period).map((value) => {
+                    const period: Period = { kind: 'year', year: value }
+                    const partial = value === lastYear && !cutoff.endsWith('-12')
+                    return (
+                      <button key={value} type="button" disabled={value > lastYear} aria-pressed={isAsked(period)} onClick={() => choose(period)} className={pickClass(period, partial && 'col-span-2')}>
+                        {partial ? partialYearText(value, cutoff) : value}
+                      </button>
+                    )
+                  })
+                : null}
+            </div>
+            {cutoff ? null : pending}
+          </>
+        ) : !cutoff ? (
+          pending
         ) : step === 'trimestru' ? (
           <>
             {yearNav}
@@ -115,7 +145,7 @@ export function PeriodMenu({
                 const months = quarterMonths(year, quarter)
                 const period: Period = { kind: 'months', ...months }
                 return (
-                  <button key={quarter} type="button" disabled={months.to > last} onClick={() => choose(period)} className={cn(PICK, marked(period))}>
+                  <button key={quarter} type="button" disabled={months.to > cutoff} aria-label={monthsText(months)} aria-pressed={isAsked(period)} onClick={() => choose(period)} className={pickClass(period)}>
                     {t({ message: `T${quarter}`, comment: 'A quarter in the period menu: its number' })}
                   </button>
                 )
@@ -128,9 +158,10 @@ export function PeriodMenu({
             <div className="mt-2 grid grid-cols-4 gap-1 px-1">
               {Array.from({ length: 12 }, (_, index) => {
                 const month = `${year}-${pad(index + 1)}`
+                const months = { from: fromJanuary ? `${year}-01` : month, to: month }
                 const period = monthPeriod(month, fromJanuary)
                 return (
-                  <button key={month} type="button" disabled={month > last} onClick={() => choose(period)} className={cn(PICK, marked(period))}>
+                  <button key={month} type="button" disabled={month > cutoff} aria-label={monthsText(months)} aria-pressed={isAsked(period)} onClick={() => choose(period)} className={pickClass(period)}>
                     {monthText(month).split(' ')[0]?.slice(0, 3)}
                   </button>
                 )
@@ -157,8 +188,8 @@ export function PeriodMenu({
             type="button"
             className="underline underline-offset-2 hover:text-foreground"
             onClick={() => {
+              toFilters.current = true
               setOpen(false)
-              onFilters()
             }}
           >
             {t`Alte luni, în Filtre`}

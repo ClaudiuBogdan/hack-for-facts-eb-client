@@ -14,7 +14,7 @@ import { lastDayOf } from '@/features/procurement/lib/profile-period'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { cn } from '@/lib/utils'
-import { AXIS_ORDER, cpvPath, POPULATION_ORDER, POPULATIONS, withCategory, withoutFilter, withPopulation, withTitle, type AxisId, type PopulationId, type Query } from '../../lib/analytics-model'
+import { AXIS_ORDER, cpvPath, periodParam, POPULATION_ORDER, POPULATIONS, withCategory, withoutFilter, withPopulation, withTitle, type AxisId, type PopulationId, type Query } from '../../lib/analytics-model'
 import type { Answer, PopulationCounts } from '../../hooks/use-procurement-analytics'
 import { AddFilter, QuestionsMenu } from './analytics-controls'
 import { PeriodMenu } from './analytics-period-menu'
@@ -185,6 +185,8 @@ export function AnalyticsHead({
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           {/* Mounted while the period is read and if its read fails: a period can be chosen either way. */}
           <PeriodMenu
+            // Opened afresh when the period asked or the population changes under it (Back, a question).
+            key={`${query.tip}:${periodParam(query.period) ?? ''}`}
             query={query}
             answer={answer}
             onChange={onChange}
@@ -198,32 +200,31 @@ export function AnalyticsHead({
               </span>
             }
           />
-          <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            {unsaid.map((key) => (
-              <span key={key} className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-sm">
-                {chipLabel(query, key, namer)}
-                <button type="button" onClick={() => onChange(without(query, key))} aria-label={t`Scoate`} className="relative text-muted-foreground after:absolute after:-inset-3.5 after:content-[''] hover:text-foreground sm:after:-inset-1">
-                  <X className="size-3.5" aria-hidden="true" />
-                </button>
-              </span>
-            ))}
-            <AddFilter
-              query={query}
-              namer={namer}
-              onChange={onChange}
-              triggerClassName={LINK}
-              trigger={
-                <>
-                  <Plus className="size-3.5" aria-hidden="true" />
-                  {t`Adaugă un filtru`}
-                </>
-              }
-            />
-            <FiltersButton query={query} onClick={onFilters} className="min-h-11 border-0 px-0 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground sm:min-h-0" />
-            <QuestionsMenu onChange={onChange} triggerClassName={LINK} />
-            <ShareIcon query={query} answer={answer} namer={namer} className={cn(LINK, 'size-11 justify-center sm:size-auto')} />
-            <NotesMarker query={query} answer={answer} />
-          </span>
+          {/* Each control wraps on its own: on a phone the first ones keep the room beside the period. */}
+          {unsaid.map((key) => (
+            <span key={key} className="inline-flex items-center gap-1 bg-primary/10 px-2 py-0.5 text-sm">
+              {chipLabel(query, key, namer)}
+              <button type="button" onClick={() => onChange(without(query, key))} aria-label={t`Scoate`} className="relative text-muted-foreground after:absolute after:-inset-3.5 after:content-[''] hover:text-foreground sm:after:-inset-1">
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+          <AddFilter
+            query={query}
+            namer={namer}
+            onChange={onChange}
+            triggerClassName={LINK}
+            trigger={
+              <>
+                <Plus className="size-3.5" aria-hidden="true" />
+                {t`Adaugă un filtru`}
+              </>
+            }
+          />
+          <FiltersButton query={query} onClick={onFilters} className="min-h-11 border-0 px-0 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground sm:min-h-0" />
+          <QuestionsMenu onChange={onChange} triggerClassName={LINK} />
+          <ShareIcon query={query} answer={answer} namer={namer} className={cn(LINK, 'size-11 justify-center sm:size-auto')} />
+          <NotesMarker query={query} answer={answer} />
         </div>
         {/* The crux on the head's bottom rule, where the bar begins; above the bar, which would cover its top half. */}
         <span className="absolute inset-x-0 top-full z-30 mt-px">

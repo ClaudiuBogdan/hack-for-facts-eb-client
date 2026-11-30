@@ -26,7 +26,7 @@ describe('the analytics period menu’s steps', () => {
 
   it('offers the years from 2019 through the data’s, and the year asked whatever it is', () => {
     expect(menuYears(2026, { kind: 'recent' })).toEqual([2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019])
-    expect(menuYears(2026, { kind: 'year', year: 2016 }).at(-1)).toBe(2016)
+    expect(menuYears(2026, { kind: 'year', year: 2016 }).slice(-1)).toEqual([2016])
     expect(menuYears(2026, { kind: 'year', year: 2024 })).toHaveLength(8)
   })
 
