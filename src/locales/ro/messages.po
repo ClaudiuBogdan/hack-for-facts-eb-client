@@ -11237,6 +11237,22 @@ msgstr "Câștigător"
 msgid "Câștigător fără cod fiscal valid"
 msgstr "Câștigător fără cod fiscal valid"
 
+#: src/features/procurement/lib/contract-award-model.ts:157
+msgid "Câștigător fără CUI românesc valid"
+msgstr "Câștigător fără CUI românesc valid"
+
+#: src/features/procurement/lib/contract-award-model.ts:171
+msgid "{name} ({tag})"
+msgstr "{name} ({tag})"
+
+#: src/features/procurement/lib/contract-award-model.ts:197
+msgid "Câștigător străin"
+msgstr "Câștigător străin"
+
+#: src/features/procurement/lib/contract-award-model.ts:199
+msgid "Câștigător străin · {place}"
+msgstr "Câștigător străin · {place}"
+
 #: src/features/procurement/lib/contract-award-model.ts:153
 msgid "Câștigător nepublicat"
 msgstr "Câștigător nepublicat"
@@ -15979,6 +15995,10 @@ msgstr "Contractele atribuite în {year}, după valoare, cu toate firmele câșt
 #: src/features/procurement/lib/analytics-text.ts:157
 msgid "Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după."
 msgstr "Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după."
+
+#: src/features/procurement/lib/analytics-text.ts:161
+msgid "Contractele atribuite înainte de {day} nu sunt încă publicate: anii aceia nu se compară cu cei de după."
+msgstr "Contractele atribuite înainte de {day} nu sunt încă publicate: anii aceia nu se compară cu cei de după."
 
 #: src/features/procurement/lib/contract-award-text.ts:67
 msgid "Contractele atribuite înainte de 2021 nu sunt încă publicate."

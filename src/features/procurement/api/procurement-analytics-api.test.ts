@@ -159,6 +159,12 @@ describe('planRecords', () => {
     expect(page.rows.map((row) => [row.title, row.href, row.detailsPending])).toEqual([['Lucrări', null, undefined]])
   })
 
+  it('fails on a resolver error naming the field: only an unknown field reads again without it', async () => {
+    graphql.query.mockRejectedValueOnce(new GraphQLRequestError('failed', { graphQLErrors: [{ message: 'Failed to resolve detailsAvailable', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }))
+    await expect(planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)).rejects.toBeInstanceOf(GraphQLRequestError)
+    expect(graphql.query).toHaveBeenCalledTimes(1)
+  })
+
   it('fails as before on any other refusal', async () => {
     graphql.query.mockRejectedValueOnce(new GraphQLRequestError('refused', { graphQLErrors: [{ message: 'busy', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
     await expect(planRecords(queryOf({ tip: 'contracte', perioada: '2025' }), CUTOFF, 'date_desc', 1).read(new AbortController().signal)).rejects.toBeInstanceOf(GraphQLRequestError)
@@ -489,5 +495,21 @@ describe('D6: a name-bearing direct-purchase answer is kept only under the state
     await expect(readRanking(scope, 'supplier', 25, 'value', null, new AbortController().signal, 'on:t1:d6:p1')).rejects.toBeInstanceOf(DisclosureMismatchError)
     graphql.query.mockResolvedValueOnce({ l: { total: '0', items: [], meta: { answerability: 'served', disclosureKey: 'unavailable' } } })
     await expect(readRecords(scope, '13', 'value_desc', 1, new AbortController().signal, null)).rejects.toBeInstanceOf(DisclosureMismatchError)
+  })
+})
+
+describe('the contract populations’ first year', () => {
+  it('reads the years from the API’s floor, and from 2021 while the API does not say it', () => {
+    const query = queryOf({ tip: 'contracte', perioada: '2025' })
+    expect(planAnswer(query, { ...CUTOFF, contractFloor: '2018-01-01' }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2018-01' })
+    expect(planAnswer(query, { ...CUTOFF, contractFloor: null }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2021-01' })
+    // Direct purchases keep their own first year whatever the contract floor.
+    expect(planAnswer(queryOf({ tip: 'directe', perioada: '2025' }), { ...CUTOFF, contractFloor: '2018-01-01' }, { topN: 25, years: true }).scopes.years).toMatchObject({ from: '2019-01' })
+  })
+
+  it('says the floor the API names in the caveat, and 2021 while it names none', async () => {
+    const { beforeComparableNote } = await import('../lib/analytics-text')
+    expect(beforeComparableNote('contracte', '2018-01-01')).toMatch(/înainte de .*2018 nu sunt încă publicate/u)
+    expect(beforeComparableNote('acorduri', null)).toContain('înainte de 2021 nu sunt încă publicate')
   })
 })

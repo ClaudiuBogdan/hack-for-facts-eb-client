@@ -7,7 +7,7 @@ import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { monthText } from '@/features/procurement/lib/home-format'
 import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import { bucketStart, POPULATIONS, type Measure, type PopulationId, type Query } from '../../lib/analytics-model'
+import { bucketStart, comparableFromOf, POPULATIONS, type Measure, type PopulationId, type Query } from '../../lib/analytics-model'
 import type { Point } from '../../api/procurement-analytics-api'
 import type { Answer } from '../../hooks/use-procurement-analytics'
 import { changeText, measureLabel, moneyText, recordsCount } from '../../lib/analytics-text'
@@ -34,7 +34,7 @@ export function YearsBand({ query, answer, onChange }: { readonly query: Query; 
       <RuledFrame className="py-12 sm:py-16">
         <HubSectionHead
           titleId={titleId}
-          index={cutoff ? `${population.comparableFrom}–${cutoff.slice(0, 4)}` : String(population.comparableFrom)}
+          index={cutoff ? `${comparableFromOf(population, answer.cutoff?.contractFloor)}–${cutoff.slice(0, 4)}` : String(comparableFromOf(population, answer.cutoff?.contractFloor))}
           title={t`Pe ani`}
           aside={
             measures.length > 0 ? (

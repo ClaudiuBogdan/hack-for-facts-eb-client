@@ -14,7 +14,7 @@ import { z } from 'zod'
  */
 
 const BUYER_FIELDS = 'fiscalCode displayKind name'
-export const CA_WINNER_FIELDS = 'order displayKind fiscalCode name disclosed'
+export const CA_WINNER_FIELDS = 'order displayKind fiscalCode name disclosed country'
 const WINNER_FIELDS = CA_WINNER_FIELDS
 export const CA_ROW_FIELDS = `recordId contractKind valueKind additive status amountLei nativeAmount currency flags awardDay title cpvCode winnerCount winners { ${WINNER_FIELDS} }`
 const ROW_FIELDS = CA_ROW_FIELDS
@@ -115,6 +115,8 @@ export const caWinnerSchema = z.object({
   fiscalCode: z.string().nullable(),
   name: z.string().nullable(),
   disclosed: z.boolean().nullable(),
+  /** A foreign winner's country (ISO 3166-1 alpha-2; PROC-7MDE): read once the API serves the field, absent until then. */
+  country: z.string().nullish(),
 })
 
 export const caRowSchema = z.object({
