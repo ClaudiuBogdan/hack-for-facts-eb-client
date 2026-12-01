@@ -726,6 +726,12 @@ describe('the Hartă view', () => {
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ alegere: 'p2025a', candidat: 3 }))
   })
 
+  it('titles and captions Putere by the election shown: a candidate for a presidential round', async () => {
+    renderPage({ tip: 'harta', alegere: 'p2025a', candidat: 2 })
+    expect(within(section('putere')).getByRole('heading', { level: 2 })).toHaveTextContent('Unde e puternic un candidat')
+    expect(within(section('putere')).getByText('Partea candidatului din voturile valabile ale fiecărui județ, la Președinte 2025, turul 1.')).toBeInTheDocument()
+  })
+
   it('keeps the election switch, and its focus, when the map turns from parties to a presidential round', async () => {
     const view = renderPage({ tip: 'harta', alegere: 'c2024' })
     const chip = within(await within(section('putere')).findByRole('radiogroup', { name: 'Alegerea' })).getByRole('radio', { name: 'Președinte' })
@@ -835,7 +841,7 @@ describe('the Referendumuri view', () => {
     fetchReferendumCounties.mockRejectedValue(new Error('down'))
     fetchReferendums.mockResolvedValue(referendumsResponseSchema.parse({ c_r2019a: { ballotQuestion: 'Prima?' }, n_r2019a: null, c_r2019b: { ballotQuestion: 'A doua?' }, n_r2019b: referendumResult('86.18', '13.82') }))
     renderPage({ tip: 'referendum', referendum: 'r2019b' })
-    expect(await within(section('prezenta')).findByText('În toată țara:', { exact: false })).toBeInTheDocument()
+    expect(await within(section('prezenta')).findByText(/^În toată țara, 2019 · întrebarea 2:/u)).toBeInTheDocument()
     expect(await within(section('prezenta')).findByText('Nu am putut citi prezența.')).toBeInTheDocument()
     expect(await within(section('rezultate')).findByText('Întrebarea 1')).toBeInTheDocument()
     expect(within(section('rezultate')).getByText('Întrebarea 2')).toBeInTheDocument()
@@ -846,11 +852,25 @@ describe('the Referendumuri view', () => {
     expect(await within(section('harta')).findByText('gri: „Da” nu e în date')).toBeInTheDocument()
   })
 
-  it('writes the chosen question to the address', async () => {
+  it('picks the question once, above the map and the turnout, and writes it to the address', async () => {
     renderPage({ tip: 'referendum' })
-    const chips = await within(section('harta')).findByRole('radiogroup', { name: 'Referendumul' })
-    fireEvent.click(within(chips).getByRole('radio', { name: '2018' }))
-    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ tip: 'referendum', referendum: 'r2018' }))
+    const [chips, ...more] = await screen.findAllByRole('radiogroup', { name: 'Referendumul' })
+    expect(more).toHaveLength(0)
+    expect(within(section('harta')).queryByRole('radiogroup')).not.toBeInTheDocument()
+    expect(within(section('prezenta')).queryByRole('radiogroup')).not.toBeInTheDocument()
+    // Before the map's section in the page's order.
+    expect(chips?.compareDocumentPosition(section('harta')) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    fireEvent.click(within(chips as HTMLElement).getByRole('radio', { name: '2003' }))
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ tip: 'referendum', referendum: 'r2003' }))
+  })
+
+  it('keeps the one picker when the page opens on the turnout', async () => {
+    renderPage({ tip: 'referendum', dupa: 'prezenta', referendum: 'r2018' })
+    const chips = await screen.findAllByRole('radiogroup', { name: 'Referendumul' })
+    expect(chips).toHaveLength(1)
+    expect(within(chips[0] as HTMLElement).getByRole('radio', { name: '2018' })).toHaveAttribute('aria-checked', 'true')
+    // Opened on the turnout, below the picker: its counts name the question shown.
+    expect(await within(section('prezenta')).findByText(/^În toată țara, 2018:/u)).toBeInTheDocument()
   })
 })
 
@@ -871,10 +891,22 @@ describe('the Curse view’s years', () => {
     expect(fetchCountyMayorRaces).not.toHaveBeenCalledWith('CJ', 'ro:local:2024:2024-06-09', expect.anything())
   })
 
+  it('counts places with the Romanian plural', async () => {
+    fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+    renderPage({ tip: 'curse', judet: 'CJ', dupa: 'tip' })
+    const kinds = document.getElementById('curse-tip') as HTMLElement
+    expect(await within(kinds).findAllByText('1 localitate', {}, { timeout: 5000 })).toHaveLength(2)
+    expect(within(kinds).getByText('4 localități')).toBeInTheDocument()
+    expect(within(kinds).getByText('75 de localități')).toBeInTheDocument()
+    expect(within(kinds).queryByText(/^1 localități$/u)).not.toBeInTheDocument()
+  })
+
   it('draws a year the source does not rank as dashed panels, and reads nothing for it', async () => {
     renderPage({ tip: 'curse', judet: 'CJ', an: 2016 })
     expect(await screen.findAllByText('Încă nu e în date')).toHaveLength(4)
-    expect(screen.getAllByText(/Sursa nu clasifică încă toate cursele din 2016/u).length).toBeGreaterThan(0)
+    // Said once on the page, with no internal ticket; the four panels say only that it is not in the data yet.
+    expect(screen.getAllByText(/Sursa nu clasifică încă toate cursele din 2016/u)).toHaveLength(1)
+    expect(screen.queryByText(/S11/u)).not.toBeInTheDocument()
     expect(fetchCountyMayorRaces).not.toHaveBeenCalled()
   })
 })

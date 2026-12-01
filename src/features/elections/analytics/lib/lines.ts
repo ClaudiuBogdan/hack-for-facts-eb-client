@@ -92,6 +92,8 @@ const LIST_LINES: Readonly<Record<string, Line>> = {
   'ALIANTA ELECTORALA PSD PC': 'psdpc',
   'PARTIDUL NOUA GENERATIE CRESTIN DEMOCRAT': 'pngcd',
   'UNIUNEA SOCIAL LIBERALA': 'usl',
+  // The only county-named USL list: Cluj's, in 2012's mayor races (probe of every county, 1 December 2026).
+  'UNIUNEA SOCIAL LIBERALA CLUJ PSD PNL': 'usl',
   'ALIANTA ROMANIA DREAPTA': 'ard',
   'PARTIDUL POPORULUI DAN DIACONESCU': 'ppdd',
   'ALIANTA ELECTORALA PSD UNPR PC': 'psdunprpc',

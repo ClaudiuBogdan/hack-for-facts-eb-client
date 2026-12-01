@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import { Flag, Landmark, ListChecks, Map as MapIcon, Users, Vote, type LucideIcon } from 'lucide-react'
-import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_ANALYTICS_VIEWS, type ElectionsAnalyticsView } from '@/schemas/elections-search'
+import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_ANALYTICS_VIEWS, type ElectionsAnalyticsView, type ElectionsMapBallotKey } from '@/schemas/elections-search'
+import { isPresidentBallot, mapBallotLabel } from './party-map'
 
 /**
  * The six views and their sections (owner, 2026-11-28: keep every tab; 2026-12-01: the referendums' view).
@@ -36,7 +37,7 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       }
     case 'harta':
       return {
-        putere: { label: t`Putere`, title: t`Unde e puternic un partid`, state: 'drawn', note: t`Partea partidului din voturile valabile ale fiecărui județ; cu un județ ales, la Camera 2024, a fiecărei localități.` },
+        putere: { label: t`Putere`, state: 'drawn', ...putereText() },
         schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ.` },
         primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
         fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate.` },
@@ -77,13 +78,26 @@ const HEAD: Readonly<Record<ElectionsAnalyticsView, () => Pick<ViewSpec, 'label'
 }
 
 /** One view, named in the current language. */
-export function viewSpec(view: ElectionsAnalyticsView, county?: string): ViewSpec {
+/**
+ * Hartă › Putere's title and caption, by the election shown (owner, 1 December 2026): a presidential round maps a
+ * candidate; the caption names the election, and the localities only where they are drawn (the Chamber 2024).
+ */
+export function putereText(ballot: ElectionsMapBallotKey = 'c2024'): { readonly title: string; readonly note: string } {
+  const shown = mapBallotLabel(ballot)
+  if (isPresidentBallot(ballot)) return { title: t`Unde e puternic un candidat`, note: t`Partea candidatului din voturile valabile ale fiecărui județ, la ${shown}.` }
+  if (ballot === 'c2024') return { title: t`Unde e puternic un partid`, note: t`Partea partidului din voturile valabile ale fiecărui județ, la Camera 2024; cu un județ ales, a fiecărei localități.` }
+  return { title: t`Unde e puternic un partid`, note: t`Partea partidului din voturile valabile ale fiecărui județ, la ${shown}.` }
+}
+
+/** A view's sections; Hartă's Putere follows the election shown (`ballot`, the address's `alegere`). */
+export function viewSpec(view: ElectionsAnalyticsView, county?: string, ballot?: ElectionsMapBallotKey): ViewSpec {
   const names = namesOf(view)
   const sections = ELECTIONS_ANALYTICS_VIEWS[view].map((key) => {
     const named = names[key] as Named
     if (view === 'mandate' && county === 'B' && key === 'consiliu') {
       return { key, label: t`Consiliul General`, title: t`Repartizarea mandatelor în Consiliul General`, state: named.state, note: named.note }
     }
+    if (view === 'harta' && key === 'putere' && ballot) return { key, label: named.label, state: named.state, ...putereText(ballot) }
     return { key, title: named.title ?? named.label, label: named.label, state: named.state, note: named.note }
   })
   return { key: view, ...HEAD[view](), sections }

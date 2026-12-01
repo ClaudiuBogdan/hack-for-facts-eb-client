@@ -146,7 +146,7 @@ describe('scopeCountiesOf and chamberPlacesOf', () => {
     const counties = scopeCountiesOf('eu2024', scopeCountiesResponseSchema.parse({ counties: { total: 2, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies: [PSD(1)] }, { place: { countyCode: null }, tallies: [PSD(2)] }] } }))
     expect(counties.counties.map((county) => county.code)).toEqual(['CJ'])
     const places = chamberPlacesOf([chamberPlacesResponseSchema.parse({ places: { total: 1, hasMore: false, items: [{ place: { sirutaCode: '54975', name: 'CLUJ-NAPOCA' }, tallies: [PSD(15), PNL(35)] }] } })])
-    expect(places).toEqual([{ code: '54975', name: 'CLUJ-NAPOCA', votes: expect.any(Array), whole: 50, verified: true }])
+    expect(places).toEqual([{ code: '54975', name: 'Cluj-Napoca', votes: expect.any(Array), whole: 50, verified: true }])
   })
 })
 

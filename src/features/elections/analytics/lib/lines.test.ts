@@ -14,6 +14,10 @@ const tally = (patch: Partial<ElectionResultTally> & { readonly competitor: Elec
 const party = (actorKey: string, value: string, status = 'UNCHECKED') => tally({ value, status, competitor: { kind: 'party', actorKey, label: actorKey.toUpperCase() } })
 
 describe('lineOfCompetitor', () => {
+  it('puts 2012’s only county-named USL list, Cluj’s, on USL', () => {
+    expect(lineOfCompetitor({ kind: 'list', actorKey: null, label: 'UNIUNEA SOCIAL-LIBERALĂ CLUJ PSD+PNL' })).toBe('usl')
+  })
+
   it('reads a party by its actor key and folds an unknown one into „Alte partide"', () => {
     expect(lineOfCompetitor({ kind: 'party', actorKey: 'partidul-social-democrat', label: 'PARTIDUL SOCIAL DEMOCRAT' })).toBe('psd')
     expect(lineOfCompetitor({ kind: 'party', actorKey: 'partidul-ecologist-roman', label: 'PARTIDUL ECOLOGIST ROMÂN' })).toBe('other')

@@ -8,7 +8,7 @@ export const curseYearLabel = (year: ElectionsCurseYear): string => (year === '2
 /** Why a year without a ranking draws nothing (owner, 1 December 2026; root: never infer a winner). */
 export const unrankedText = (year: ElectionsCurseYear): string => {
   const shown = curseYearLabel(year)
-  return t`Sursa nu clasifică încă toate cursele din ${shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna (cerere către server S11).`
+  return t`Sursa nu clasifică încă toate cursele din ${shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna.`
 }
 
 /**

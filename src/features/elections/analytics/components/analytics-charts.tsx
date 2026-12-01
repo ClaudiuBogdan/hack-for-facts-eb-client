@@ -180,11 +180,11 @@ export function CountyPickerTiles({ onChoose }: { readonly onChoose: (code: stri
 }
 
 /** A section not drawn yet: served and coming in its own change, or waiting on figures the API does not serve. */
-export function SectionPending({ state, children }: { readonly state: Exclude<SectionState, 'drawn'>; readonly children: ReactNode }) {
+export function SectionPending({ state, children }: { readonly state: Exclude<SectionState, 'drawn'>; readonly children?: ReactNode }) {
   return (
     <div className="border border-dashed p-6 text-sm leading-relaxed text-muted-foreground sm:p-8">
       <p className="font-medium text-foreground">{state === 'later' ? t`În curând` : t`Încă nu e în date`}</p>
-      <p className="mt-1 max-w-[60ch]">{children}</p>
+      {children ? <p className="mt-1 max-w-[60ch]">{children}</p> : null}
     </div>
   )
 }

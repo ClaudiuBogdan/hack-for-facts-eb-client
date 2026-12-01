@@ -205,20 +205,14 @@ function shareCellsOf(counties: readonly ReferendumCounty[], value: (county: Ref
 }
 
 /** Hartă: the share of „Da” by county for one question. */
-function YesMap({ question, onQuestion }: { readonly question: ElectionsReferendumKey; readonly onQuestion: (key: ElectionsReferendumKey) => void }) {
+function YesMap({ question }: { readonly question: ElectionsReferendumKey }) {
   const format = useAnalyticsFormat()
   const read = useReferendumCounties(question)
   const geometry = useMapGeometry()
   const pct = (value: number) => format.pct(value)
-  const chips = <QuestionChips value={question} onChange={onQuestion} />
   const state = stateOf([read, geometry], t`Nu am putut citi harta.`)
   if (state || !read.data || !geometry.data) {
-    return (
-      <div className="space-y-6">
-        {chips}
-        {state}
-      </div>
-    )
+    return <div className="space-y-6">{state}</div>
   }
   const { cells, legend } = shareCellsOf(read.data.counties, (county) => county.yes, (name, value) => t`${name}: Da ${value}`, pct)
   const served = new Map(read.data.counties.map((county) => [county.code, county]))
@@ -226,7 +220,6 @@ function YesMap({ question, onQuestion }: { readonly question: ElectionsReferend
   const rows = countyCodes(geometry.data).sort((a, b) => (served.get(b)?.yes ?? -1) - (served.get(a)?.yes ?? -1))
   return (
     <div className="space-y-6">
-      {chips}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         <CountyShapesMap geometry={geometry.data} cells={cells} label={title} />
         <MapLegend steps={legend} extra={[t`gri: „Da” nu e în date`, t`punctat: nu e în date`]} />
@@ -248,12 +241,14 @@ function YesMap({ question, onQuestion }: { readonly question: ElectionsReferend
  * Prezență: the question's national counts and its counties, each read on its own (one failing leaves the other), the
  * notes of both numbered in one list. A county rate map where the API serves rates, else the counts.
  */
-function Turnout({ question, onQuestion }: { readonly question: ElectionsReferendumKey; readonly onQuestion: (key: ElectionsReferendumKey) => void }) {
+function Turnout({ question }: { readonly question: ElectionsReferendumKey }) {
   const format = useAnalyticsFormat()
   const national = useReferendums()
   const read = useReferendumCounties(question)
   const geometry = useMapGeometry()
   const validity = useValidity()
+  // The picker is above the map: a page opened on the turnout still names the question it shows.
+  const shown = chipOf(question)
   const pct = (value: number) => format.pct(value)
   const found = national.data
     ? referendumDaysOf(national.data, validity.of)
@@ -266,7 +261,7 @@ function Turnout({ question, onQuestion }: { readonly question: ElectionsReferen
   const nation =
     nationalState ??
     (found ? (
-      <CountsLine lead={t`În toată țara:`} voted={found.voted} registered={found.registered} notes={found.notes} all={all} />
+      <CountsLine lead={t`În toată țara, ${shown}:`} voted={found.voted} registered={found.registered} notes={found.notes} all={all} />
     ) : (
       <p className={NOTE}>{t`Cifrele din toată țara nu sunt în date.`}</p>
     ))
@@ -336,7 +331,6 @@ function Turnout({ question, onQuestion }: { readonly question: ElectionsReferen
   }
   return (
     <div className="space-y-6">
-      <QuestionChips value={question} onChange={onQuestion} />
       {nation}
       {body}
       <CountsNotes notes={all} />
@@ -344,18 +338,18 @@ function Turnout({ question, onQuestion }: { readonly question: ElectionsReferen
   )
 }
 
-export function ReferendumSection({
-  section,
-  referendum,
-  onReferendum,
-}: {
-  readonly section: string
-  readonly referendum: ElectionsReferendumKey | undefined
-  readonly onReferendum: (key: ElectionsReferendumKey) => void
-}) {
+/** The question the map and the turnout draw: 1991 has no counties (the address never names it), so the newest by default. */
+const questionOf = (referendum: ElectionsReferendumKey | undefined): ElectionsReferendumKey =>
+  referendum && REFERENDUM_MAP_KEYS.includes(referendum) ? referendum : DEFAULT_REFERENDUM
+
+/** The one question picker, above the map and the turnout (owner, 1 December 2026): both draw the question it holds. */
+export function ReferendumPicker({ referendum, onReferendum }: { readonly referendum: ElectionsReferendumKey | undefined; readonly onReferendum: (key: ElectionsReferendumKey) => void }) {
+  return <QuestionChips value={questionOf(referendum)} onChange={onReferendum} />
+}
+
+export function ReferendumSection({ section, referendum }: { readonly section: string; readonly referendum: ElectionsReferendumKey | undefined }) {
   if (section === 'rezultate') return <Results />
-  // 1991 has no counties (the address never names it): the map and the turnout open on the newest question.
-  const question = referendum && REFERENDUM_MAP_KEYS.includes(referendum) ? referendum : DEFAULT_REFERENDUM
-  if (section === 'harta') return <YesMap question={question} onQuestion={onReferendum} />
-  return <Turnout question={question} onQuestion={onReferendum} />
+  const question = questionOf(referendum)
+  if (section === 'harta') return <YesMap question={question} />
+  return <Turnout question={question} />
 }

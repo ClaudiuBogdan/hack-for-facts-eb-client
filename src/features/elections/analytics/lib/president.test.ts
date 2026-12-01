@@ -37,6 +37,15 @@ describe('president2025Of', () => {
     ])
   })
 
+  it('writes a served name as a reader does, party acronyms kept', () => {
+    const result = president2025Of({
+      r1: { tallies: [vote('CĂLIN GEORGESCU', 700), vote('ALIANȚA PNL-PC BIHOR', 300, 'list')] },
+      r2: null,
+      counties: { total: 0, hasMore: false, items: [] },
+    } as never)
+    expect(result.rounds[0]?.candidates.map((candidate) => candidate.label)).toEqual(['Călin Georgescu', 'Alianța PNL-PC Bihor'])
+  })
+
   it('reads a county’s leader and a tie, and leaves a county without votes out', () => {
     const result = president2025Of({
       r1: null,
