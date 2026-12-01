@@ -46,7 +46,7 @@ export const alertEditorModeEnum = lazySchema(() => z.enum(['create', 'edit']));
 export type AlertEditorMode = LazyOutput<typeof alertEditorModeEnum>;
 
 export const alertUrlStateSchema = lazySchema(() => z.object({
-  alert: alertSchema.schema(),
+  alert: alertSchema.schema().default(() => alertSchema.schema().parse({})),
   view: alertViewEnum.schema().default('overview'),
   mode: alertEditorModeEnum.schema().default('edit'),
 }).describe('Router search schema used when creating or editing alerts.'));

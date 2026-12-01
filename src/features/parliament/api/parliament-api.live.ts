@@ -800,17 +800,15 @@ export async function fetchParliamentBillsLive(
     { operationName: 'parliamentBills', signal: serverReadSignal() },
   )
   const parsed = parliamentBillsResponseSchema.parse(data)
-  const { total, bills } = parsed.parliamentBills
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-
-  // billType + billLocation are now SERVER-backed (buildBillsFilter maps them to
-  // the billType/status tokens), so filtering spans the full result set and the
-  // server `total` is exact — pagination is honest, no client-side over-page
-  // facet or page-collapse.
+  const { total, bills, totalEstimated } = parsed.parliamentBills
+  // With a capped count the next full page can be discovered one page at a time.
+  const countedPages = Math.max(1, Math.ceil(total / pageSize))
+  const totalPages = totalEstimated ? Math.max(countedPages, page + Number(bills.length === pageSize)) : countedPages
   return {
     bills: bills.map((b) => mapBillSummary(b)),
     total,
-    page: Math.min(page, totalPages),
+    totalEstimated,
+    page: totalEstimated ? page : Math.min(page, totalPages),
     pageSize,
     totalPages,
   }

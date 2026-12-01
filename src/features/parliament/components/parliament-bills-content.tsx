@@ -222,10 +222,10 @@ export function ParliamentBillsContent({ search }: Props) {
                   </span>{" "}
                   din{" "}
                   <span className={parliamentListStrongClassName}>
-                    {formatParliamentTotal(data.total)}
+                    {formatParliamentTotal(data.total, data.totalEstimated)}
                   </span>{" "}
                   {countedNoun(data.total, "proiect", "proiecte")}
-                  {data.totalPages > 1
+                  {data.totalEstimated ? ` · pagina ${data.page}` : data.totalPages > 1
                     ? ` · pagina ${data.page} din ${data.totalPages}`
                     : ""}
                 </>
@@ -235,6 +235,7 @@ export function ParliamentBillsContent({ search }: Props) {
               <ParliamentListPaginationNav
                 page={data.page}
                 totalPages={data.totalPages}
+                estimated={data.totalEstimated}
                 onPageChange={handlePageChange}
                 ariaLabel="Paginare proiecte de lege"
                 held={gate === "pending"}

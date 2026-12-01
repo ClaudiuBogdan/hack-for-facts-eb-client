@@ -166,8 +166,9 @@ export function useSearchResults({
     queryKey: ['landingUniversalSearch', scopeKey, normalized, serverFilters],
     queryFn: async ({ signal }): Promise<LandingAnswer> => {
       const tags = [...entityTags, ...(serverFilters.entityTags ?? [])]
+      const fiscalCode = roles.includes('public_enterprise') ? /^RO[ -]?(\d{1,13})$/i.exec(normalized) : null
       const response = await searchEntitiesLive({
-        q: normalized, docTypes, ...serverFilters, ...(tags.length > 0 && { entityTags: tags }), ...(isUat && { isUat: true }),
+        q: fiscalCode?.[1] ?? normalized, docTypes, ...serverFilters, ...(tags.length > 0 && { entityTags: tags }), ...(isUat && { isUat: true }),
         ...(roles.length > 0 && { roles }), limit: SEARCH_LIMIT,
       }, signal)
       // The engine could not look: an error to retry, never an empty answer.

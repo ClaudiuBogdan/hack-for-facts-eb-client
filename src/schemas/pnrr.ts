@@ -724,7 +724,11 @@ function parseNumberSearchValue(value: string): unknown {
 
 function parseSearchValue(key: string, value: string): unknown {
   if (arraySearchKeySet.has(key)) return parseArraySearchValue(value)
-  if (textSearchKeySet.has(key)) return value
+  if (textSearchKeySet.has(key)) {
+    // The router JSON-quotes numeric-looking strings to preserve their type.
+    const decoded = value.startsWith('"') ? parseJsonSearchValue(value) : value
+    return typeof decoded === 'string' ? decoded : value
+  }
   if (booleanSearchKeySet.has(key)) return parseBooleanSearchValue(value)
   if (numberSearchKeySet.has(key)) return parseNumberSearchValue(value)
   return value

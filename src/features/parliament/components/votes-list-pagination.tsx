@@ -50,6 +50,7 @@ type NavProps = {
   readonly onPageChange: (page: number) => void
   readonly ariaLabel?: string
   /** Until the visitor is known, nothing moves past the first page. */
+  readonly estimated?: boolean
   readonly held?: boolean
 }
 
@@ -67,11 +68,12 @@ export function ParliamentListPaginationNav({
   onPageChange,
   ariaLabel = 'Paginare',
   held = false,
+  estimated = false,
 }: NavProps) {
   if (totalPages <= 1) return null
 
   const safePage = Math.min(Math.max(1, page), totalPages)
-  const pageItems = buildPageItems(safePage, totalPages)
+  const pageItems = estimated ? [] : buildPageItems(safePage, totalPages)
 
   return (
     <nav className="flex flex-wrap items-center gap-1" aria-label={ariaLabel}>
@@ -137,7 +139,7 @@ export function ParliamentListPaginationNav({
       >
         <ChevronRight className="h-4 w-4" />
       </Button>
-      <Button
+      {!estimated && <Button
         type="button"
         variant="outline"
         size="icon"
@@ -147,7 +149,7 @@ export function ParliamentListPaginationNav({
         aria-label="Ultima pagină"
       >
         <ChevronsRight className="h-4 w-4" />
-      </Button>
+      </Button>}
     </nav>
   )
 }

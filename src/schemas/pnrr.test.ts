@@ -112,6 +112,12 @@ describe("pnrr search schema", () => {
     });
   });
 
+  it("reads a router-quoted CUI as search text on repeated navigation", () => {
+    const encoded = new URLSearchParams({ search: JSON.stringify("11054529") })
+    expect(parsePnrrSearchString(encoded.toString()).search).toBe("11054529")
+    expect(parsePnrrSearchString("?search=11054529").search).toBe("11054529")
+  });
+
   it("keeps only the established dashboard views", () => {
     expect(
       ["overview", "projects", "anomalies", "map", "beneficiaries"].map(

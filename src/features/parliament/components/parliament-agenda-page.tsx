@@ -115,7 +115,7 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
         ) : (
           <div className="space-y-6">
             {feature ? (
-              <AgendaFeatureCard agenda={feature} label="Cea mai recentă ședință" />
+              <AgendaFeatureCard agenda={feature} label="Ședință în prim-plan" />
             ) : null}
             <ul className="space-y-3">
               {rows.map((agenda) => (

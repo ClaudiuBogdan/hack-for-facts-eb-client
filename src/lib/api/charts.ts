@@ -1,4 +1,3 @@
-import { graphqlRequest } from './graphql';
 import { graphqlQuery } from '@/lib/graphql/graphql-client';
 import { AnalyticsInput, AnalyticsSeries, AnalyticsFilterType } from '@/schemas/charts';
 import { prepareFilterForServer } from '@/lib/filterUtils';
@@ -47,9 +46,9 @@ export async function getStaticChartAnalytics(seriesIds: string[], lang?: string
     }
   `;
 
-  const response = await graphqlRequest<{
+  const response = await graphqlQuery<{
     staticChartAnalytics: AnalyticsSeries[];
-  }>(query, { seriesIds, lang: locale === 'en' ? 'en' : undefined });
+  }>(query, { seriesIds, lang: locale === 'en' ? 'en' : undefined }, { auth: 'none' });
 
   return response.staticChartAnalytics;
 }

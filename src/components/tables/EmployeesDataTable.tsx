@@ -201,7 +201,7 @@ const formatOptionalNumber = (value: number | null | undefined, options: 'compac
 
 /** Formats a currency value, returning 'N/A' if nullish. */
 const formatOptionalCurrency = (value: number | null | undefined) => {
-  if (!value) {
+  if (value == null) {
     return 'N/A';
   }
   return formatCurrency(value, 'compact');

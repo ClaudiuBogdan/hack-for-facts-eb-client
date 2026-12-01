@@ -34,11 +34,11 @@ it('sends the complete execution input to the native endpoint, preserving explic
   expect(getAuthToken).toHaveBeenCalled()
 })
 
-it('keeps the not-yet-migrated static root on its separate transport', async () => {
+it('loads saved static series through the native public endpoint', async () => {
   vi.mocked(getAuthToken).mockResolvedValue(null)
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { staticChartAnalytics: [] } })))
   vi.stubGlobal('fetch', fetchMock)
   await getStaticChartAnalytics(['population'])
-  expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/graphql', expect.anything())
+  expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/api/v1/graphql', expect.anything())
   expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).query).not.toContain('missingPeriods')
 })
