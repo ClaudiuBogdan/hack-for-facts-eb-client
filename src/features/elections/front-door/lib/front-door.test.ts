@@ -26,8 +26,8 @@ describe('latestDays', () => {
 
 describe('analyticsSearch', () => {
   it('writes every key the analytics page reads, keeping only the reader’s language', () => {
-    expect(analyticsSearch('prezenta', 'judete')({ lang: 'en', pagina: 2 })).toEqual({ lang: 'en', tip: 'prezenta', dupa: 'judete', judet: undefined, alegere: undefined, partid: undefined })
-    expect(analyticsSearch()({})).toEqual({ tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined })
+    expect(analyticsSearch('prezenta', 'judete')({ lang: 'en', pagina: 2 })).toEqual({ lang: 'en', tip: 'prezenta', dupa: 'judete', judet: undefined, alegere: undefined, partid: undefined, candidat: undefined })
+    expect(analyticsSearch()({})).toEqual({ tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined })
   })
 })
 

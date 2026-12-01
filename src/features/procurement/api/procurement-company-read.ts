@@ -81,7 +81,12 @@ export async function fetchCompanyProcurement(cui: string, signal?: AbortSignal)
   const [direct, contracts] = await Promise.all([
     part(async () => {
       // Sent side by side: on a cold start (no publication seen) neither is guarded, or the first answer would fail the other.
-      const [analytics, newest] = await Promise.all([fetchProcurementSupplierDirectAnalytics(cui, signal, seen ?? undefined), readCompanyNewestDirect(cui, signal, seen)])
+      // Both settle before the part fails: a caller that caps its reads in flight (the profile's markdown) frees its slot only once neither is still running.
+      const [settledAnalytics, settledNewest] = await Promise.allSettled([fetchProcurementSupplierDirectAnalytics(cui, signal, seen ?? undefined), readCompanyNewestDirect(cui, signal, seen)])
+      if (settledAnalytics.status === 'rejected') throw settledAnalytics.reason
+      if (settledNewest.status === 'rejected') throw settledNewest.reason
+      const analytics = settledAnalytics.value
+      const newest = settledNewest.value
       // The supplier scope's echo, as the series answered it: another code than the firm's is a withheld answer.
       return scopeEchoWithholds(analytics.meta.recordSeries.canonicalScope, cui) ? { analytics, newest, withheld: true as const } : { analytics, newest }
     }, signal),

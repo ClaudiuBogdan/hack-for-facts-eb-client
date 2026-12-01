@@ -2,15 +2,18 @@ import { useId, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { countyNameRo } from '@/lib/territory-counties'
-import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsMapParty } from '@/schemas/elections-search'
+import type { ElectionsMapBallotKey, ElectionsMapParty } from '@/schemas/elections-search'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
-import { useChamberPlaces, useCountyMayorRaces, useCountyTurnout, useMapCounties, useMapGeometry } from '../hooks/use-elections-analytics'
+import { useChamberPlaces, useCountyMayorRaces, useCountyTurnout, useMapCounties, useMapGeometry, usePresidentMap } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { lineLabel, type Line } from '../lib/lines'
 import { DIVERGING, DIVERGING_SWATCHES, NOT_SHADED, NO_CHANGE, NO_CHANGE_SWATCH, SHADES, SHADE_SWATCHES } from '../lib/map-shades'
 import {
   DEFAULT_MAP_BALLOT,
+  candidateOf,
   countyChangesOf,
+  isPresidentBallot,
+  presidentShare,
   divergingSteps,
   equalSteps,
   isNoChange,
@@ -22,9 +25,11 @@ import {
   shadeOf,
   countyOutlines,
   type PlaceLines,
+  type PresidentBallot,
 } from '../lib/party-map'
 import type { Race } from '../lib/races'
 import { CountyPickerTiles } from './analytics-charts'
+import { HartaBallotPicker } from './harta-ballot-picker'
 import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
 
 /**
@@ -39,7 +44,12 @@ import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell 
  * every county, the ones not served too.
  */
 
-export type MapChoice = { readonly alegere: ElectionsMapBallotKey | undefined; readonly partid: ElectionsMapParty | undefined }
+export type MapChoice = {
+  readonly alegere: ElectionsMapBallotKey | undefined
+  readonly partid: ElectionsMapParty | undefined
+  /** A presidential round's candidate, by national place (1 = most voted). */
+  readonly candidat: number | undefined
+}
 
 const SELECT = 'h-11 rounded-md border bg-background px-2 text-base text-foreground sm:h-9 sm:text-sm'
 const pending = <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />
@@ -125,11 +135,115 @@ const countyName = (code: string) => (code === 'B' ? 'București' : (countyNameR
 /** Every county the map draws, by name: the tables list all of them, a county not served included. */
 const countyCodes = (geometry: UatMapGeometry) => Object.keys(geometry.counties).sort((a, b) => countyName(a).localeCompare(countyName(b), 'ro'))
 
-/** Putere: one party's share of the valid votes by county; with a county chosen, its localities at the Chamber 2024. */
-function Putere({ choice, judet, onChoice, onJudet }: { readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void; readonly onJudet: (code: string | undefined) => void }) {
+type PutereProps = { readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void; readonly onJudet: (code: string | undefined) => void }
+
+/** Putere: a party's share by county, or a presidential round's candidate's (owner, 30 November 2026). */
+function Putere(props: PutereProps) {
+  const { choice, onChoice } = props
+  const ballot = choice.alegere ?? DEFAULT_MAP_BALLOT
+  // One election switch above both kinds of map: turning from parties to a presidential round keeps it, and its focus.
+  return (
+    <div className="space-y-6">
+      {/* A new election keeps the party, and drops the candidate: a place in one round is another person in the next. */}
+      <HartaBallotPicker ballot={ballot} onBallot={(next) => onChoice({ alegere: next, partid: choice.partid, candidat: undefined })} />
+      {isPresidentBallot(ballot) ? <PresidentPutere {...props} ballot={ballot} /> : <PartyPutere {...props} />}
+    </div>
+  )
+}
+
+/**
+ * A presidential round: one candidate's share of the county's valid votes (owner, 30 November 2026: candidates named
+ * as on the front door, the browser's read). The address holds the candidate's national place, never a name.
+ */
+function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PutereProps & { readonly ballot: PresidentBallot }) {
+  const format = useAnalyticsFormat()
+  const map = usePresidentMap(ballot)
+  const geometry = useMapGeometry()
+  const pct = (value: number) => format.pct(value)
+  const picked = map.data ? candidateOf(map.data, choice.candidat) : null
+  const candidates = map.data?.candidates ?? []
+  const pickers = (
+    <div className="flex flex-col gap-4 sm:items-start">
+      {picked && candidates.length ? (
+        <Picker
+          label={t`Candidatul`}
+          value={String(picked.index + 1)}
+          options={candidates.map((candidate, index) => [String(index + 1), candidate.label] as const)}
+          onChange={(value) => onChoice({ ...choice, candidat: Number(value) })}
+        />
+      ) : null}
+    </div>
+  )
+  const state = stateOf([map, geometry], t`Nu am putut citi harta.`)
+  if (state || !map.data || !geometry.data || !picked) {
+    return (
+      <div className="space-y-6">
+        {pickers}
+        {state}
+      </div>
+    )
+  }
+  const candidate = candidates[picked.index]
+  if (!candidate) {
+    return (
+      <div className="space-y-6">
+        {pickers}
+        <p className={NOTE}>{t`Niciun candidat în datele acestui tur.`}</p>
+      </div>
+    )
+  }
+  const shares = map.data.counties.flatMap((county) => {
+    const share = presidentShare(county, picked.index)
+    return share === null ? [] : [share]
+  })
+  const steps = shares.length ? shareSteps(shares, pct) : null
+  const served = new Map(map.data.counties.map((county) => [county.code, county]))
+  const shareAt = (code: string) => {
+    const county = served.get(code)
+    return county ? presidentShare(county, picked.index) : null
+  }
+  // A share with the known-defect mark where the candidate's row in the county is SUSPECT.
+  const shareOf = (code: string, share: number) => (served.get(code)?.suspect[picked.index] ? `${pct(share)} · ${t`defect cunoscut`}` : pct(share))
+  const cells = new Map<string, MapCell>()
+  for (const county of map.data.counties) {
+    const share = presidentShare(county, picked.index)
+    const name = countyName(county.code)
+    cells.set(
+      county.code,
+      share === null || !steps
+        ? { className: NOT_SHADED, label: t`${name}: ${candidate.label} nu e în date aici` }
+        : { className: SHADES[shadeOf(share, steps.edges)] ?? SHADES[0], label: `${name}: ${candidate.label} ${shareOf(county.code, share)}` },
+    )
+  }
+  const rows = countyCodes(geometry.data).sort((a, b) => (shareAt(b) ?? -1) - (shareAt(a) ?? -1))
+  const title = t`${candidate.label}, ${mapBallotLabel(ballot)}: partea din voturile valabile, pe județe`
+  return (
+    <div className="space-y-6">
+      {pickers}
+      {picked.swapped && choice.candidat !== undefined ? <p className={NOTE}>{t`Locul ${choice.candidat} nu există în acest tur; harta arată primul la voturi.`}</p> : null}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
+        <CountyShapesMap geometry={geometry.data} cells={cells} chosen={judet} onChoose={(code) => onJudet(code === judet ? undefined : code)} label={title} />
+        <MapLegend steps={steps?.legend ?? []} extra={[t`gri: fără voturi în date pentru candidat`, t`punctat: nu e în date`]} />
+      </div>
+      <MapTable
+        summary={t`Toate județele`}
+        caption={title}
+        columns={[t`Județ`, t`Partea din voturi`]}
+        rows={rows.map((code) => {
+          const share = shareAt(code)
+          return { key: code, name: countyName(code), cells: [share === null ? t`nu e în date` : shareOf(code, share)] }
+        })}
+      />
+      {judet ? <p className={NOTE}>{t`Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ.`}</p> : null}
+    </div>
+  )
+}
+
+/** One party's share of the valid votes by county; with a county chosen, its localities at the Chamber 2024. */
+function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
   const format = useAnalyticsFormat()
   const ballot = choice.alegere ?? DEFAULT_MAP_BALLOT
-  const map = useMapCounties(ballot)
+  const map = useMapCounties(isPresidentBallot(ballot) ? undefined : ballot)
   const geometry = useMapGeometry()
   const chamber = ballot === 'c2024'
   const places = useChamberPlaces(chamber ? judet : undefined)
@@ -138,15 +252,9 @@ function Putere({ choice, judet, onChoice, onJudet }: { readonly choice: MapChoi
   const line = partyOf(lines, choice.partid)
   // The election switch stays whatever the read does: a failed election can be left for another.
   const pickers = (
-    <div className="flex flex-wrap gap-4">
-      <Picker
-        label={t`Alegerea`}
-        value={ballot}
-        options={ELECTIONS_MAP_BALLOTS.map((key) => [key, mapBallotLabel(key)] as const)}
-        onChange={(value) => onChoice({ alegere: value as ElectionsMapBallotKey, partid: choice.partid })}
-      />
+    <div className="flex flex-col gap-4 sm:items-start">
       {line ? (
-        <Picker label={t`Partidul`} value={line} options={lines.map((key) => [key, lineLabel(key)] as const)} onChange={(value) => onChoice({ alegere: choice.alegere, partid: value as ElectionsMapParty })} />
+        <Picker label={t`Partidul`} value={line} options={lines.map((key) => [key, lineLabel(key)] as const)} onChange={(value) => onChoice({ ...choice, partid: value as ElectionsMapParty })} />
       ) : null}
     </div>
   )
@@ -306,7 +414,7 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-4">
-        <Picker label={t`Partidul`} value={line} options={lines.map((key) => [key, lineLabel(key)] as const)} onChange={(value) => onChoice({ alegere: choice.alegere, partid: value as ElectionsMapParty })} />
+        <Picker label={t`Partidul`} value={line} options={lines.map((key) => [key, lineLabel(key)] as const)} onChange={(value) => onChoice({ ...choice, partid: value as ElectionsMapParty })} />
       </div>
       <PartySwap partid={choice.partid} line={line} election={t`Camera 2020 și 2024`} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">

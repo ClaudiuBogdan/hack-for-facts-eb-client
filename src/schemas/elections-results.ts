@@ -163,6 +163,13 @@ export const scopeCountiesResponseSchema = z.object({
 })
 export type ScopeCountiesResponse = z.infer<typeof scopeCountiesResponseSchema>
 
+/**
+ * A presidential round by county, with its national result (`n`) in the same request: the candidates' order is the
+ * national one (votes abroad included). The labels name independents: the browser's read only.
+ */
+export const presidentCountiesResponseSchema = scopeCountiesResponseSchema.extend({ n: mapTalliesSchema.nullable() })
+export type PresidentCountiesResponse = z.infer<typeof presidentCountiesResponseSchema>
+
 /** The place page's identity: its own contest's jurisdiction, and nothing of the contest that could name a person. */
 export const placeIdentityResponseSchema = z.object({
   electionContest: z

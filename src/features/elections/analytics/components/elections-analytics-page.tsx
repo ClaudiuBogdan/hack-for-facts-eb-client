@@ -7,7 +7,7 @@ import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/com
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
-import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
@@ -21,7 +21,7 @@ import { mandateNotes } from '../lib/mandate-notes'
 import { CurseFigures, CurseSection } from './curse-view'
 import { MandateFigures, MandateSection, type SectionLink } from './mandate-view'
 import { HartaSection, type MapChoice } from './harta-view'
-import { DEFAULT_MAP_BALLOT } from '../lib/party-map'
+import { DEFAULT_MAP_BALLOT, isPresidentBallot } from '../lib/party-map'
 import { hartaNotes } from '../lib/harta-notes'
 
 /**
@@ -236,6 +236,7 @@ function Bar({
                         judet: search.judet,
                         alegere: map ? search.alegere : undefined,
                         partid: map ? search.partid : undefined,
+                        candidat: map ? search.candidat : undefined,
                       })) as never
                     }
                     resetScroll={false}
@@ -376,11 +377,12 @@ export function ElectionsAnalyticsPage({
   const days = useTurnoutDays(view === 'prezenta')
   const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')
   const placeTurnout = usePlaceTurnout(view === 'prezenta' ? judet : undefined)
-  const choice: MapChoice = { alegere: search.alegere, partid: search.partid }
+  const choice: MapChoice = { alegere: search.alegere, partid: search.partid, candidat: search.candidat }
   // The Hartă notes read every figure its maps draw: the same reads as the sections, from the cache.
   const harta = view === 'harta'
   const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT
-  const mapCounties = useMapCounties(harta ? mapBallot : undefined).data
+  const mapCounties = useMapCounties(harta && !isPresidentBallot(mapBallot) ? mapBallot : undefined).data
+  const presidentMap = usePresidentMap(harta && isPresidentBallot(mapBallot) ? mapBallot : undefined).data
   const chamber2020 = useMapCounties(harta ? 'c2020' : undefined).data
   const chamber2024 = useMapCounties(harta ? 'c2024' : undefined).data
   const mapPlaces = useChamberPlaces(harta && mapBallot === 'c2024' ? judet : undefined).data
@@ -398,6 +400,7 @@ export function ElectionsAnalyticsPage({
                   maps: [mapCounties, chamber2020, chamber2024],
                   ...(judet && mapPlaces ? { places: { county: judet, places: mapPlaces } } : {}),
                   ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
+                  ...(presidentMap ? { president: presidentMap } : {}),
                 })
               : null
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))

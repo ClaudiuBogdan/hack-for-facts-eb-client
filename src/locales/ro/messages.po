@@ -59058,3 +59058,70 @@ msgstr "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din
 #: src/features/elections/place/components/place-page.tsx:371
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
 msgstr "Voturile pentru liste la consiliul local și la cel județean, aici."
+
+#. placeholder {0}: candidate.label
+#: src/features/elections/analytics/components/harta-view.tsx:214
+msgid "{name}: {0} nu e în date aici"
+msgstr "{name}: {0} nu e în date aici"
+
+#: src/features/elections/analytics/lib/party-map.ts:99
+msgid "{year} · t{round}"
+msgstr "{year} · t{round}"
+
+#: src/features/elections/analytics/lib/party-map.ts:99
+msgid "{year} · t{round} · tur anulat"
+msgstr "{year} · t{round} · tur anulat"
+
+#: src/features/elections/analytics/lib/party-map.ts:50
+msgctxt "Chamber of Deputies, election kind"
+msgid "Camera"
+msgstr "Camera"
+
+#: src/features/elections/analytics/components/harta-view.tsx:169
+msgid "Candidatul"
+msgstr "Candidatul"
+
+#: src/features/elections/analytics/lib/party-map.ts:50
+msgid "Consilii județene"
+msgstr "Consilii județene"
+
+#: src/features/elections/analytics/lib/party-map.ts:91
+msgid "Consilii județene {year}"
+msgstr "Consilii județene {year}"
+
+#: src/features/elections/analytics/lib/party-map.ts:50
+msgid "Consilii locale"
+msgstr "Consilii locale"
+
+#: src/features/elections/analytics/lib/party-map.ts:91
+msgid "Consilii locale {year}"
+msgstr "Consilii locale {year}"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:46
+msgid "Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj\") rămâne la „Alte partide\", iar partidul ei apare „fără listă\" în acel județ. Bucureștiul: Consiliul General."
+msgstr "Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj\") rămâne la „Alte partide\", iar partidul ei apare „fără listă\" în acel județ. Bucureștiul: Consiliul General."
+
+#: src/features/elections/analytics/components/harta-view.tsx:226
+msgid "gri: fără voturi în date pentru candidat"
+msgstr "gri: fără voturi în date pentru candidat"
+
+#. placeholder {0}: choice.candidat
+#: src/features/elections/analytics/components/harta-view.tsx:223
+msgid "Locul {0} nu există în acest tur; harta arată primul la voturi."
+msgstr "Locul {0} nu există în acest tur; harta arată primul la voturi."
+
+#: src/features/elections/analytics/components/harta-view.tsx:191
+msgid "Niciun candidat în datele acestui tur."
+msgstr "Niciun candidat în datele acestui tur."
+
+#: src/features/elections/analytics/lib/party-map.ts:88
+msgid "Președinte {year}, turul {round}"
+msgstr "Președinte {year}, turul {round}"
+
+#: src/features/elections/analytics/lib/party-map.ts:88
+msgid "Președinte {year}, turul {round} (anulat)"
+msgstr "Președinte {year}, turul {round} (anulat)"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:47
+msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
+msgstr "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."

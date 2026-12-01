@@ -1,6 +1,102 @@
 import { describe, expect, it } from 'vitest'
-import { chamberCountiesResponseSchema, chamberPlacesResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
-import { chamberCountiesOf, chamberPlacesOf, countyChangesOf, divergingSteps, equalSteps, isNoChange, mapLinesOf, placeShare, scopeCountiesOf, shadeOf } from './party-map'
+import { chamberCountiesResponseSchema, chamberPlacesResponseSchema, presidentCountiesResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
+import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
+import {
+  MAP_BALLOT_OCCURRENCE,
+  MAP_KINDS,
+  ballotsOfKind,
+  candidateOf,
+  chamberCountiesOf,
+  chamberPlacesOf,
+  countyChangesOf,
+  divergingSteps,
+  equalSteps,
+  isNoChange,
+  mapBallotChip,
+  mapBallotLabel,
+  mapKindOf,
+  mapLinesOf,
+  placeShare,
+  presidentMapOf,
+  presidentShare,
+  scopeCountiesOf,
+  shadeOf,
+} from './party-map'
+
+describe('presidentMapOf', () => {
+  const vote = (kind: string, actorKey: string | null, label: string, value: number, status = 'VERIFIED') => ({ measure: 'votes', allocationPhase: 'none', value: String(value), status, competitor: { kind, actorKey, label } })
+  const A = (value: number) => vote('independent', null, 'A', value)
+  const B = (value: number) => vote('independent', null, 'B', value)
+  const PSD = (value: number, status = 'VERIFIED') => vote('party', 'partidul-social-democrat', 'PARTIDUL SOCIAL DEMOCRAT', value, status)
+  const raw = presidentCountiesResponseSchema.parse({
+    counties: {
+      total: 2,
+      hasMore: false,
+      items: [
+        { place: { countyCode: 'CJ' }, tallies: [A(10), B(40), PSD(50)] },
+        { place: { countyCode: 'AB' }, tallies: [A(20), PSD(30, 'SUSPECT')] },
+      ],
+    },
+    // The counties alone put PSD first; nationally B, then A, lead: the national result (votes abroad too) decides.
+    n: { tallies: [A(100), B(120), PSD(90)] },
+  })
+  const map = presidentMapOf('p2025a', raw)
+
+  it('keeps every candidate apart, two independents included, in the national order', () => {
+    expect(map.candidates.map((candidate) => candidate.label)).toEqual(['B', 'A', 'PSD'])
+    expect(map.candidates.map((candidate) => candidate.line)).toEqual(['ind', 'ind', 'psd'])
+  })
+
+  it('aligns each county’s votes to the candidates, a candidate with no row there missing, never zero', () => {
+    const alba = map.counties.find((county) => county.code === 'AB')
+    expect(alba?.votes).toEqual([null, 20, 30])
+    expect(alba?.whole).toBe(50)
+    expect(alba?.verified).toBe(false)
+    expect(presidentShare(alba!, 0)).toBeNull()
+    expect(presidentShare(alba!, 2)).toBeCloseTo(0.6)
+  })
+
+  it('keeps a candidate the national result names although no county row does, and marks a known defect per row', () => {
+    const partial = presidentMapOf(
+      'p2025a',
+      presidentCountiesResponseSchema.parse({ counties: { total: 1, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies: [B(40)] }] }, n: { tallies: [A(100), B(90)] } }),
+    )
+    expect(partial.candidates.map((candidate) => candidate.label)).toEqual(['A', 'B'])
+    expect(partial.counties[0]?.votes).toEqual([null, 40])
+    expect(map.counties.find((county) => county.code === 'AB')?.suspect).toEqual([false, false, true])
+  })
+
+  it('orders by the counties when the national result is not served', () => {
+    const local = presidentMapOf('p2025a', { ...raw, n: null })
+    expect(local.candidates.map((candidate) => candidate.label)).toEqual(['PSD', 'B', 'A'])
+  })
+
+  it('picks the address’s place, or the most voted when the round has no such place', () => {
+    expect(candidateOf(map, undefined)).toEqual({ index: 0, swapped: false })
+    expect(candidateOf(map, 2)).toEqual({ index: 1, swapped: false })
+    expect(candidateOf(map, 7)).toEqual({ index: 0, swapped: true })
+  })
+})
+
+describe('the Putere map’s elections, by kind', () => {
+  it('splits every election into one kind, newest first', () => {
+    expect(MAP_KINDS).toEqual(['c', 'eu', 'cj', 'lc', 'p'])
+    expect(ballotsOfKind('cj')).toEqual(['cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004'])
+    expect(ballotsOfKind('p')[0]).toBe('p2025b')
+    expect(mapKindOf('p2000b')).toBe('p')
+    expect(MAP_KINDS.flatMap((kind) => ballotsOfKind(kind)).sort()).toEqual([...ELECTIONS_MAP_BALLOTS].sort())
+    for (const ballot of ELECTIONS_MAP_BALLOTS) expect(MAP_BALLOT_OCCURRENCE[ballot]).toMatch(/^ro:[a-z]+:\d{4}:\d{4}-\d{2}-\d{2}$/u)
+  })
+
+  it('names each election and its chip, the annulled round marked', () => {
+    expect(mapBallotLabel('cj2016')).toBe('Consilii județene 2016')
+    expect(mapBallotLabel('p2025b')).toBe('Președinte 2025, turul 2')
+    expect(mapBallotLabel('p2024a')).toBe('Președinte 2024, turul 1 (anulat)')
+    expect(mapBallotChip('cj2004')).toBe('2004')
+    expect(mapBallotChip('p2025b')).toBe('2025 · t2')
+    expect(mapBallotChip('p2024a')).toBe('2024 · t1 · tur anulat')
+  })
+})
 
 const row = (kind: string, actorKey: string | null, label: string, value: number, status = 'VERIFIED') => ({
   measure: 'votes',
