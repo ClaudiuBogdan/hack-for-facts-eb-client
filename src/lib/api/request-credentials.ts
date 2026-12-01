@@ -44,9 +44,12 @@ export function prepareApiRequest(url: string, init: RequestInit, authenticate =
   if (typeof window !== 'undefined') {
     const origin = window.location.origin
     const target = new URL(url, origin)
-    const api = new URL(getApiBaseUrl() || '/', origin)
     const path = target.pathname
-    if (browserSession && target.origin === api.origin && isBackendPath(path)) {
+    if (
+      browserSession &&
+      isBackendPath(path) &&
+      target.origin === new URL(getApiBaseUrl() || '/', origin).origin
+    ) {
       // Preserve direct REST routes and their gateway policies in deployed
       // environments. Local development proxies them to the local API.
       if (path === GRAPHQL_API_PATH || browserSession.localProxy) {
