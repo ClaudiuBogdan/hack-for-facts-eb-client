@@ -19403,13 +19403,13 @@ msgstr "Decembrie"
 
 #. placeholder {0}: percentText(share, 0)
 #: src/features/procurement/lib/buyer-text.ts:276
-msgid "Decembrie a adus {0} din banii achizițiilor directe ale anului, de {times} ori cât o lună obișnuită."
-msgstr "Decembrie a adus {0} din banii achizițiilor directe ale anului, de {times} ori cât o lună obișnuită."
+msgid "Decembrie a adus {0} din banii achizițiilor directe ale anului, de {times} ori cât o lună obișnuită; calculat de Transparenta.eu."
+msgstr "Decembrie a adus {0} din banii achizițiilor directe ale anului, de {times} ori cât o lună obișnuită; calculat de Transparenta.eu."
 
 #. placeholder {0}: percentText(share, 0)
 #: src/features/procurement/lib/buyer-text.ts:275
-msgid "Decembrie a adus {0} din banii achizițiilor directe ale ultimelor 12 luni, de {times} ori cât o lună obișnuită."
-msgstr "Decembrie a adus {0} din banii achizițiilor directe ale ultimelor 12 luni, de {times} ori cât o lună obișnuită."
+msgid "Decembrie a adus {0} din banii achizițiilor directe ale ultimelor 12 luni, de {times} ori cât o lună obișnuită; calculat de Transparenta.eu."
+msgstr "Decembrie a adus {0} din banii achizițiilor directe ale ultimelor 12 luni, de {times} ori cât o lună obișnuită; calculat de Transparenta.eu."
 
 #: src/features/statistics/lib/territory-derived.ts:125
 msgid "Decese"
@@ -60623,8 +60623,8 @@ msgid "Locuitori ({0})"
 msgstr "Locuitori ({0})"
 
 #: src/features/procurement/components/buyer/buyer-time.tsx:92
-msgid "Media anilor compleți {span}; fiecare an cântărește la fel, oricât a cumpărat instituția în el."
-msgstr "Media anilor compleți {span}; fiecare an cântărește la fel, oricât a cumpărat instituția în el."
+msgid "Media anilor compleți {span}, calculată de Transparenta.eu; fiecare an cântărește la fel, oricât a cumpărat instituția în el."
+msgstr "Media anilor compleți {span}, calculată de Transparenta.eu; fiecare an cântărește la fel, oricât a cumpărat instituția în el."
 
 #: src/features/procurement/components/profile/profile-time-charts.tsx:297
 #: src/features/procurement/components/profile/profile-time-charts.tsx:298

@@ -191,7 +191,7 @@ describe('where, when and how', () => {
     expect(yearsLede(doubled)).toBe(
       'Între 2019 și 2025, achizițiile directe au crescut de la 18,0\u00a0mil.\u00a0lei la 36,4\u00a0mil.\u00a0lei pe an, în lei ai fiecărui an.',
     )
-    expect(decemberLede(buyerProfile())).toBe('Decembrie a adus 16% din banii achizițiilor directe ale anului, de 1,9 ori cât o lună obișnuită.')
+    expect(decemberLede(buyerProfile())).toBe('Decembrie a adus 16% din banii achizițiilor directe ale anului, de 1,9 ori cât o lună obișnuită; calculat de Transparenta.eu.')
     const flat = buyerProfile({ directMonths: buyerProfile().directMonths.map((month) => ({ ...month, value: 1_000_000 })) })
     expect(decemberLede(flat)).toBeNull()
   })

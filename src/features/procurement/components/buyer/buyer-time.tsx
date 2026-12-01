@@ -89,7 +89,7 @@ export function BuyerTimeFigure({ profile, mode, onChoice }: { readonly profile:
         <SeasonChart
           season={season}
           caption={t`Anul obișnuit al instituției: partea fiecărei luni din banii unui an`}
-          note={(span) => t`Media anilor compleți ${span}; fiecare an cântărește la fel, oricât a cumpărat instituția în el.`}
+          note={(span) => t`Media anilor compleți ${span}, calculată de Transparenta.eu; fiecare an cântărește la fel, oricât a cumpărat instituția în el.`}
         />
       ) : null}
     </>

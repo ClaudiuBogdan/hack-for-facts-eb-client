@@ -341,8 +341,8 @@ export function decemberLede(profile: BuyerProfile): string | null {
   if (share < 0.15) return null
   const times = formatHubNumber(share * 12, { digits: 1 })
   return profile.period.kind === 'recent'
-    ? t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale ultimelor 12 luni, de ${times} ori cât o lună obișnuită.`
-    : t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale anului, de ${times} ori cât o lună obișnuită.`
+    ? t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale ultimelor 12 luni, de ${times} ori cât o lună obișnuită; calculat de Transparenta.eu.`
+    : t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale anului, de ${times} ori cât o lună obișnuită; calculat de Transparenta.eu.`
 }
 
 // ─────────────────────────────────────────────────────────── how ──
