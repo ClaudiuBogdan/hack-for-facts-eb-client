@@ -233,6 +233,11 @@ export default defineConfig(({ mode }) => {
       tanstackStart(),
       nitro({
         preset: "node_server",
+        handlers: [{
+          route: "/readyz",
+          method: "GET",
+          handler: path.resolve(__dirname, "src/server/readiness.ts"),
+        }],
         // Runtime crawler switches for non-production deployments: see
         // src/server/crawl-guard/crawl-guard.ts. Off unless the env sets them.
         plugins: [path.resolve(__dirname, "src/server/crawl-guard/nitro-plugin.ts")],
