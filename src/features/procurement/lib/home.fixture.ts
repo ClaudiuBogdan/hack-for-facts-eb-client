@@ -2,6 +2,7 @@ import type { HomeCategoriesRead } from '../api/procurement-home-api'
 import { READER_CATEGORIES, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
 import type { HomeAward, HomeAwards } from './home-awards'
 import type { NationalRead, RankedRow, RecentRecord } from './home-model'
+import { VALUE_BANDS, type TrendsRead, type ValueBand } from './home-trends'
 
 /**
  * Builders for the front door's reads, shaped like the dev API's answer for
@@ -21,21 +22,17 @@ export function nationalRead(overrides: Partial<NationalRead> = {}): NationalRea
     frameworks: 88_105,
     direct: { count: 2_014_671, valued: 2_011_031, value: 17_993_943_805, buyers: 14_660, suppliers: 93_119 },
     buyers: {
-      contract: { rankedBy: 'count', rows: [row('1590120', 'Institutul Clinic Fundeni', 1_985, 119_300_000, 0.05)] },
+      contract: {
+        rankedBy: 'value',
+        rows: [row('36727850', 'Compania Națională de Investiții Rutiere S.A.', 12, 22_400_000_000, 0.122), row('16054368', 'Compania Națională de Administrare a Infrastructurii Rutiere S.A.', 310, 22_200_000_000, 0.121)],
+      },
       direct: {
         rankedBy: 'value',
         rows: [row('1590120', 'Regia Națională a Pădurilor Romsilva', 7_293, 93_900_000, 0.005), row('4204003', 'Institutul Clinic Fundeni', 3_647, 66_500_000, 0.004)],
       },
     },
     directSellers: { rankedBy: 'value', rows: [{ ...row('11805367', 'Selgros Cash & Carry SRL', 44_181, 68_800_000, 0.004), displayKind: 'company', displayName: 'Selgros Cash & Carry SRL' }] },
-    procedures: {
-      rankedBy: 'count',
-      rows: [
-        row('Licitatie deschisa', 'Licitatie deschisa', 17_524, 72_791_764_938, 0.443),
-        row('Procedura simplificata', 'Procedura simplificata', 11_508, 8_777_939_239, 0.291),
-        row('Negociere fara publicare prealabila', 'Negociere fara publicare prealabila', 7_636, 7_084_361_381, 0.193),
-      ],
-    },
+    contractBuyersRest: 0.547,
     counties: {
       contract: [
         { code: 'B', value: 60_260_000_000, count: 10_729 },
@@ -54,8 +51,6 @@ export function nationalRead(overrides: Partial<NationalRead> = {}): NationalRea
       { year: 2026, value: 5_977_777_138, count: 705_798 },
     ],
     cutoff: { contract: '2026-05', direct: '2026-05' },
-    consortium: { joint: 54_297_167_559, total: 103_594_626_884 },
-    roadsConsortium: { joint: 33_830_000_000, total: 38_010_000_000 },
     ...overrides,
   }
 }
@@ -132,4 +127,42 @@ export function homeAwards(overrides: Partial<HomeAwards> = {}): HomeAwards {
     unavailable: false,
     ...overrides,
   }
+}
+
+/** The charts' read, shaped like the dev API's answer for 2025 (measured 2026-12-01), trimmed. */
+export function trendsRead(overrides: Partial<TrendsRead> = {}): TrendsRead {
+  return {
+    year: 2025,
+    procedures: [
+      { year: 2024, rows: [{ key: 'Licitatie deschisa', count: 60_000, share: 0.7 }, { key: 'Negociere fara publicare prealabila', count: 6_000, share: 0.07 }] },
+      { year: 2025, rows: [{ key: 'Licitatie deschisa', count: 80_539, share: 0.722 }, { key: 'Procedura simplificata', count: 20_000, share: 0.18 }, { key: 'Negociere fara publicare prealabila', count: 7_697, share: 0.069 }] },
+    ],
+    months: [
+      { month: '2025-11', count: 200_000, value: 1_500_000_000 },
+      { month: '2025-12', count: 260_000, value: 2_400_000_000 },
+      { month: '2026-05', count: 150_000, value: 1_300_000_000 },
+      { month: '2026-06', count: 9_000, value: 80_000_000 },
+    ],
+    bands: valueBands(),
+    ...overrides,
+  }
+}
+
+/** The supplier ranking of the year's awards, as the analytics read answers: the reserved groups among the firms. */
+export function sellersRanking() {
+  const bucket = (key: string, displayKind: string | null, displayName: string | null, count: number, money: number, share: number) => ({ key, kind: 'top' as const, displayKind, displayName, count, valued: count, money, share })
+  return {
+    dimension: 'supplier' as const,
+    rankedBy: 'value' as const,
+    buckets: [
+      bucket('joint', 'joint', null, 1_204, 116_700_000_000, 0.635),
+      bucket('14273221', 'company', 'Porr Construct SRL', 14, 3_100_000_000, 0.017),
+      { key: null, kind: 'other' as const, displayKind: null, displayName: null, count: 100_000, valued: 100_000, money: 60_000_000_000, share: 0.33 },
+    ],
+    withheld: null,
+  }
+}
+
+export function valueBands(): readonly ValueBand[] {
+  return VALUE_BANDS.map((band, index) => ({ ...band, count: [1_068_460, 900_000, 300_000, 60_000, 30_000, 2_000][index] ?? null, value: [400_000_000, 3_000_000_000, 6_000_000_000, 4_000_000_000, 4_500_000_000, 900_000_000][index] ?? null }))
 }

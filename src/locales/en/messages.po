@@ -1388,6 +1388,12 @@ msgstr "{0} of the budget's money"
 msgid "{0} din cele {all} atribuite în {year} au fost negociate fără anunț prealabil."
 msgstr "{0} of the {all} awarded in {year} were negotiated without prior notice."
 
+#. placeholder {0}: percentText(open)
+#. placeholder {1}: percentText(unpublished)
+#: src/features/procurement/components/home/home-chart-bands.tsx:637
+msgid "{0} din contractele din {year} au fost atribuite prin licitație deschisă, {1} prin negociere fără anunț prealabil."
+msgstr "{0} of the contracts of {year} were awarded by open tender, {1} by negotiation without prior notice."
+
 #. placeholder {0}: percentText(row.share)
 #: src/features/justice/lib/hub-rows.ts:17
 msgid "{0} din dosarele nivelului"
@@ -1403,6 +1409,11 @@ msgstr "{0} of the level's cases, {1}"
 #: src/features/private-companies/lib/hub-format.ts:117
 msgid "{0} din total"
 msgstr "{0} of the total"
+
+#. placeholder {0}: percentText(joint)
+#: src/features/procurement/components/home/home-chart-bands.tsx:525
+msgid "{0} din valoarea contractelor din {year} a fost câștigată de firme în asociere."
+msgstr "{0} of the contract value of {year} was won by firms bidding jointly."
 
 #. placeholder {0}: formatSharePinned(stats.activeCompanies / stats.totalCompanies)
 #: src/features/private-companies/components/hub/hub-sections.tsx:185
@@ -4482,6 +4493,10 @@ msgstr "{year}: revenue {revenue}, expenses {expenses}"
 msgid "{years, plural, one {la peste un an după contract} few {la peste # ani după contract} other {la peste # de ani după contract}}"
 msgstr "{years, plural, one {more than a year after the contract} other {more than # years after the contract}}"
 
+#: src/features/procurement/components/home/home-charts.tsx:405
+msgid "* an în curs, doar lunile complete"
+msgstr "* year in progress, complete months only"
+
 #: src/features/statistics/components/detail/detail-observations-table.tsx:315
 msgid "* Teritoriul rândurilor marcate este interpretat din coordonatele INS, nu o unitate administrativă exactă."
 msgstr "* The territory of the marked rows is interpreted from INS's coordinates, not an exact administrative unit."
@@ -5475,6 +5490,10 @@ msgstr "Direct purchases by month, lei excluding VAT"
 msgid "Achiziții directe pe luni, lei, până în {0}"
 msgstr "Direct purchases by month, lei, through {0}"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:181
+msgid "achiziții directe sub 1.000 de lei"
+msgstr "direct purchases under 1,000 lei"
+
 #. placeholder {0}: periodText(buyer.period)
 #: src/features/public-enterprises/components/enterprise/public-enterprise-page.tsx:61
 msgid "Achiziții directe, {0}"
@@ -5614,6 +5633,10 @@ msgstr "Direct purchases from the firm, by year and month, lei excluding VAT"
 msgid "Achizițiile directe din {period} nu s-au putut citi acum."
 msgstr "The direct purchases of {period} could not be read just now."
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:668
+msgid "Achizițiile directe sunt cumpărături sub pragurile legii, făcute fără licitație. Valori fără TVA; sunt numărate achizițiile care au o valoare publicată."
+msgstr "Direct purchases are purchases under the legal thresholds, made without a tender. Values exclude VAT; only purchases with a published value are counted."
+
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:446
 msgid "Achizițiile directe sunt în lei, fără TVA, și se compară între ani din {DIRECT_COMPARABLE_FROM}. Contractele sunt numărate, nu adunate în lei: valoarea lor e atribuită, nu plătită."
 msgstr "Direct purchases are in lei, excluding VAT, and comparable across years from {DIRECT_COMPARABLE_FROM}. Contracts are counted, not added up in lei: their value is awarded, not paid."
@@ -5635,6 +5658,10 @@ msgstr "Direct purchases, by the firm's county, {0}"
 #: src/features/procurement/components/supplier/supplier-bands.tsx:217
 msgid "Achizițiile directe, după județul instituției, {0}"
 msgstr "Direct purchases, by the institution’s county, {0}"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:738
+msgid "Achizițiile directe,<0/>lună de lună"
+msgstr "Direct purchases,<0/>month by month"
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:364
 msgid "Achizițiile directe, după județul instituției, {period}"
@@ -7738,6 +7765,10 @@ msgstr "Other public payments"
 #: src/features/legal/components/legislation-act-finder.tsx:493
 msgid "Alte potriviri"
 msgstr "Other matches"
+
+#: src/features/procurement/components/home/home-charts.tsx:449
+msgid "Alte proceduri"
+msgstr "Other procedures"
 
 #: src/features/procurement/components/profile/profile-rows.tsx:139
 msgid "Alte proceduri sau necunoscută"
@@ -11263,6 +11294,10 @@ msgstr "Cancelled or refused — the purchase did not go ahead, so no spending i
 msgid "Când"
 msgstr "When"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:318
+msgid "Când au fost semnate și cât valorează"
+msgstr "When they were signed and what they are worth"
+
 #: src/features/privacy/lib/consent-categories.ts:48
 msgid "Când ceva se strică, primim contextul ca să reparăm. Fără el, doar un semnal anonim că s-a stricat."
 msgstr "When something breaks, we get the context to fix it. Without it, only an anonymous signal that it broke."
@@ -11601,6 +11636,10 @@ msgstr "How <0/>large they are"
 msgid "Cât de mari"
 msgstr "How large"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:664
+msgid "Cât de mari sunt achizițiile directe, {year}"
+msgstr "How large direct purchases are, {year}"
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:526
 msgid "Cât de mult s-au schimbat estimările de la o lege la alta?"
 msgstr "How much have the estimates changed from one law to the next?"
@@ -11724,6 +11763,10 @@ msgstr "The INS Tempo catalog, by domain, frequency and territorial coverage. Ea
 #: src/features/procurement/lib/caveat-text.ts:380
 msgid "Catalogul SEAP listează fișiere de export pentru {family} până în {year}. Aceasta este ce listează catalogul, nu ce au încărcat aceste date."
 msgstr "The SEAP catalogue lists {family} export files up to {year}. This is what the catalogue lists, not what this data has loaded."
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:675
+msgid "câte achiziții"
+msgstr "how many purchases"
 
 #: src/routes/procurement/analytics.tsx:91
 msgid "Câte achiziții, contracte și acorduri-cadru, pentru câți lei, la ce instituții, firme, categorii și locuri: întreabă și compară, din SEAP, din 2019."
@@ -11851,6 +11894,10 @@ msgstr "The categories group the purchases' CPV codes; values exclude VAT."
 #: src/features/procurement/components/buyer/buyer-bands.tsx:167
 msgid "Categoriile adună codurile CPV ale contractelor atribuite; valoarea e a întregului contract."
 msgstr "The categories group the awarded contracts' CPV codes; the value is the whole contract's."
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:236
+msgid "Categoriile grupează codurile CPV ale achizițiilor. Valorile contractelor sunt cele atribuite; ale achizițiilor directe sunt fără TVA. Cele două nu se adună."
+msgstr "The categories group the purchases' CPV codes. Contract values are the awarded ones; direct purchases' values exclude VAT. The two are not added together."
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:187
 msgid "Categoriile adună codurile CPV ale contractelor; valoarea e a întregului contract, fără contractele câștigate în asociere."
@@ -12631,6 +12678,10 @@ msgstr "Which companies the series follows"
 msgid "Ce firme vând cel mai mult statului direct?"
 msgstr "Which companies sell the most to the state directly?"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:139
+msgid "Ce iese în evidență în {year}"
+msgstr "What stands out in {year}"
+
 #: src/features/legal/components/legislation-guide.tsx:99
 #~ msgid "Ce funcționează în căutare — și ce nu funcționează încă."
 #~ msgstr "What works in search — and what does not work yet."
@@ -13146,6 +13197,10 @@ msgstr "The 6 largest cities"
 msgid "Cele mai mari cheltuieli de personal"
 msgstr "The largest staff costs"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:355
+msgid "Cele mai mari contracte din {year}, după ziua semnării și valoare"
+msgstr "The largest contracts of {year}, by signing day and value"
+
 #: src/features/procurement/components/home/home-money-bands.tsx:185
 msgid "Cele mai mari contracte"
 msgstr "Largest contracts"
@@ -13202,6 +13257,10 @@ msgstr "The registry’s largest NGOs, {year}"
 #: src/features/statistics/components/uat-map/uat-map-lists.tsx:93
 msgid "Cele mai mari valori"
 msgstr "Highest values"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:297
+msgid "Cele mai mari<0/>contracte din {year}"
+msgstr "The largest<0/>contracts of {year}"
 
 #: src/features/statistics/components/uat-map/uat-map-lists.tsx:94
 msgid "Cele mai mici valori"
@@ -13301,6 +13360,19 @@ msgstr "The notice's other framework agreements"
 #: src/features/procurement/components/contract/contract-block.tsx:435
 msgid "Celelalte contracte din anunț"
 msgstr "The notice's other contracts"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:493
+msgid "celelalte firme care au câștigat singure"
+msgstr "the other firms that won alone"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:576
+msgid "celelalte firme, singure"
+msgstr "other firms, alone"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:465
+#: src/features/procurement/components/home/home-chart-bands.tsx:468
+msgid "celelalte instituții"
+msgstr "other institutions"
 
 #: src/features/procurement/components/contract/contract-block.tsx:544
 msgid "Celelalte rânduri ale anunțului nu s-au putut citi acum: firmele din asociere, celelalte valori publicate și celelalte contracte din anunț pot lipsi. Reîncarcă pagina pentru ele."
@@ -16216,6 +16288,10 @@ msgstr "Contracts linked to this notice by number alone"
 msgid "Contracte legate greșit de acest anunț"
 msgstr "Contracts wrongly linked to this notice"
 
+#: src/features/procurement/components/home/procurement-home-page.tsx:121
+msgid "Contracte mari"
+msgstr "Large contracts"
+
 #: src/features/procurement/components/supplier/supplier-sales.tsx:128
 msgid "contracte necitite"
 msgstr "contracts not read"
@@ -16342,6 +16418,10 @@ msgstr "Contract awards are not available right now"
 msgid "Contractele atribuite nu sunt disponibile acum."
 msgstr "Contract awards are not available right now."
 
+#: src/features/procurement/components/home/home-charts.tsx:441
+msgid "Contractele atribuite pe tip de procedură, ca pondere din numărul fiecărui an"
+msgstr "Contracts awarded by procedure type, as a share of each year's number"
+
 #. placeholder {0}: monthText(month)
 #: src/features/procurement/components/home/home-context-bands.tsx:490
 msgid "Contractele cu cea mai mare valoare semnate în {0}, cea mai nouă lună completă din SEAP."
@@ -16397,6 +16477,10 @@ msgstr "Contracts, by the institution's county, {period}"
 #: src/features/procurement/components/procedure/procedure-block.tsx:456
 msgid "Contractele, încheiate"
 msgstr "Contracts, signed"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:646
+msgid "Contractele, pe tip de procedură, an de an"
+msgstr "Contracts by procedure type, year by year"
 
 #: src/features/procurement/components/procurement-detail-sections.tsx:176
 #~ msgid "Contracting authority"
@@ -20896,6 +20980,28 @@ msgstr "Of all budgets"
 #: src/features/public-institutions/components/public-institutions-figures.tsx:86
 msgid "din total"
 msgstr "of the total"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:175
+msgid "din valoarea contractelor a fost câștigată de firme în asociere"
+msgstr "of the contract value was won by firms bidding jointly"
+
+#. placeholder {0}: lowerFirst(i18n._(category.category.label))
+#: src/features/procurement/components/home/home-chart-bands.tsx:147
+msgid "din valoarea contractelor merge pe {0}"
+msgstr "of the contract value goes to {0}"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:167
+msgid "din valoarea contractelor vine de la un singur cumpărător"
+msgstr "of the contract value comes from a single buyer"
+
+#. placeholder {0}: buyer.label
+#: src/features/procurement/components/home/home-chart-bands.tsx:165
+msgid "din valoarea contractelor vine de la un singur cumpărător: {0}"
+msgstr "of the contract value comes from a single buyer: {0}"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:149
+msgid "din valoarea contractelor, cea mai mare categorie"
+msgstr "of the contract value, the largest category"
 
 #: src/features/national-budget/home/components/home-charts.tsx:205
 #~ msgid "Din total"
@@ -25795,6 +25901,10 @@ msgstr "Companies by status"
 msgid "Firme fără loc cunoscut (inclusiv străine)"
 msgstr "Companies with no known location (including foreign)"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:491
+msgid "firme în asociere"
+msgstr "firms bidding jointly"
+
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:186
 #~ msgid "Firme în directorul platformei"
 #~ msgstr "Companies in the platform’s directory"
@@ -26725,6 +26835,11 @@ msgstr "Supplier not given in SEAP"
 msgid "Furnizor nenumit"
 msgstr "Unnamed supplier"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:494
+#: src/features/procurement/components/home/home-chart-bands.tsx:577
+msgid "furnizori nenumiți"
+msgstr "unnamed suppliers"
+
 #: src/components/provenance/source-provenance.tsx:434
 #~ msgid "Furnizor servicii sociale"
 #~ msgstr "Furnizor servicii sociale"
@@ -26748,6 +26863,10 @@ msgstr "Accredited employment-service providers, ANOFM"
 #: src/features/ngos/organization/lists.ts:19
 msgid "Furnizorii acreditați de servicii sociale, Ministerul Muncii"
 msgstr "Accredited social-service providers, Ministry of Labour"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:560
+msgid "Furnizorii nenumiți sunt cei pe care platforma nu îi poate numi."
+msgstr "Unnamed suppliers are those the platform cannot name."
 
 #: src/features/procurement/components/procurement-authority-slice.tsx:291
 msgid "Furnizorii, categoriile și evoluția lunară se calculează doar pentru contracte și achiziții directe — nu și pentru {unservedLabel}."
@@ -33470,6 +33589,11 @@ msgid "Lună"
 msgstr "Month"
 
 #. placeholder {0}: monthText(peak.month)
+#. placeholder {1}: moneyText(peak.value)
+#: src/features/procurement/components/home/home-chart-bands.tsx:746
+msgid "Luna cu cele mai mari achiziții directe din {year}: {0}, {1}."
+msgstr "The month with the largest direct purchases in {year}: {0}, {1}."
+
 #. placeholder {1}: moneyText(peak.value ?? 0)
 #: src/features/procurement/components/supplier/supplier-sales.tsx:328
 msgid "Luna cea mai mare: {0} · {1}"
@@ -33490,6 +33614,11 @@ msgstr "month by month, from 1 January"
 #: src/features/national-budget/analytics/components/analytics-budgets.tsx:244
 msgid "Lună de lună, de la 1 ianuarie"
 msgstr "Month by month, from 1 January"
+
+#: src/features/procurement/components/home/home-charts.tsx:375
+#: src/features/procurement/components/home/home-charts.tsx:390
+msgid "lună încă incompletă"
+msgstr "month not yet complete"
 
 #: src/features/national-budget/home/components/home-now.tsx:118
 #~ msgid "Lună de lună, pe rânduri"
@@ -33514,6 +33643,10 @@ msgstr "Months"
 #: src/features/procurement/components/analytics/analytics-filters.tsx:88
 msgid "Lunile"
 msgstr "Months"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:767
+msgid "Lunile din {year}, în analize"
+msgstr "The months of {year}, in analytics"
 
 #. placeholder {0}: answer.period.from
 #. placeholder {1}: answer.period.to
@@ -33596,6 +33729,11 @@ msgstr "More than half of the value of contracts in {year} is in {label}."
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:763
 msgid "Mai mult decât în {0}"
 msgstr "More than in {0}"
+
+#. placeholder {0}: moneyText(grid.max)
+#: src/features/procurement/components/home/home-charts.tsx:402
+msgid "mai mult, până la {0} pe lună"
+msgstr "more, up to {0} a month"
 
 #: src/features/parliament/components/parliament-hub-activity-heatmap.tsx:523
 #: src/features/private-companies/components/profile/company-main-activity.tsx:427
@@ -40669,6 +40807,10 @@ msgstr "on {on}"
 msgid "Pe alt indicator"
 msgstr "On another measure"
 
+#: src/features/procurement/components/home/home-charts.tsx:357
+msgid "pe an"
+msgstr "per year"
+
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:227
 msgid "Pe an fiscal"
 msgstr "Per fiscal year"
@@ -41617,6 +41759,11 @@ msgstr "over {0} to {1}"
 #: src/features/statistics/components/uat-map/uat-map-class-label.ts:42
 msgid "peste {0} – sub {1}"
 msgstr "over {0} to under {1}"
+
+#. placeholder {0}: countText(band.min)
+#: src/features/procurement/components/home/home-chart-bands.tsx:609
+msgid "peste {0} lei"
+msgstr "over {0} lei"
 
 #: src/features/parliament/lib/stenogram-presentation.ts:230
 msgid "peste {formatted}"
@@ -42881,6 +43028,13 @@ msgstr "The first {0} of {1}"
 msgid "Primele {0} din {1}; celelalte, adunate."
 msgstr "The first {0} of {1}; the rest, folded together."
 
+#. placeholder {0}: rows.length
+#. placeholder {1}: moneyText(last)
+#. placeholder {2}: moneyText(first)
+#: src/features/procurement/components/home/home-chart-bands.tsx:306
+msgid "Primele {0}, de la {1} la {2}."
+msgstr "The top {0}, from {1} to {2}."
+
 #. placeholder {0}: Math.min(limit, rows.length)
 #. placeholder {1}: rows.length
 #: src/features/legal/components/analytics/analytics-charts.tsx:115
@@ -42915,6 +43069,10 @@ msgstr "The first {0}. {note}"
 msgid "Primele {TOP_EXPANDED}"
 msgstr "First {TOP_EXPANDED}"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:575
+msgid "primele 10 firme, singure"
+msgstr "the top 10 firms, alone"
+
 #: src/features/public-institutions/components/public-institutions-figures.tsx:85
 msgid "Primele 10 instituții"
 msgstr "The top 10 institutions"
@@ -42922,6 +43080,12 @@ msgstr "The top 10 institutions"
 #: src/features/procurement/components/analytics/analytics-answer.tsx:307
 msgid "Primele 100"
 msgstr "The first 100"
+
+#. placeholder {0}: percentText(concentration.top5)
+#. placeholder {1}: firmsCount(concentration.firms)
+#: src/features/procurement/components/home/home-chart-bands.tsx:532
+msgid "Primele 5 firme: {0} din valoarea achizițiilor directe din {year}, din {1}."
+msgstr "The top 5 firms: {0} of the value of direct purchases in {year}, out of {1}."
 
 #: src/features/procurement/components/procedure/procedure-block.tsx:458
 msgid "Primele acorduri-cadru, încheiate"
@@ -42935,6 +43099,10 @@ msgstr "First framework agreements, signed"
 #: src/features/landing/components/search/landing-search.tsx:178
 msgid "Primele rezultate pentru <0>{0}</0> nu pot fi afișate aici, dar căutarea are mai multe. <1>Încearcă numele complet sau identificatorul.</1>"
 msgstr "The first results for <0>{0}</0> cannot be shown here, but the search has more. <1>Try the full name or the identifier.</1>"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:467
+msgid "primii 10 cumpărători"
+msgstr "the top 10 buyers"
 
 #. placeholder {0}: concentration.supplierCount ?? 0
 #: src/features/procurement/lib/concentration-copy.ts:49
@@ -47264,6 +47432,10 @@ msgstr "SEAP also publishes this purchase's list of products, steps and terms, b
 msgid "SEAP publică valoarea doar în valută."
 msgstr "SEAP publishes the value only in a foreign currency."
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:557
+msgid "SEAP publică valoarea întreagă a unui contract câștigat în asociere, nu partea fiecărei firme: suma nu intră în totalul niciunei firme."
+msgstr "SEAP publishes the whole value of a jointly won contract, not each firm's part: the amount enters no firm's total."
+
 #: src/features/procurement/components/analytics/analytics-view.ts:225
 msgid "SEAP publică valoarea întregii asocieri, nu partea fiecărei firme"
 msgstr "SEAP publishes the whole consortium's value, not each company's share"
@@ -50127,6 +50299,11 @@ msgstr "students"
 msgid "sub {0}"
 msgstr "under {0}"
 
+#. placeholder {0}: countText(band.max)
+#: src/features/procurement/components/home/home-chart-bands.tsx:608
+msgid "sub {0} lei"
+msgstr "under {0} lei"
+
 #: src/features/landing/components/budget-map/map-legend.tsx:25
 #~ msgid "sub {bound}"
 #~ msgstr "under {bound}"
@@ -52396,6 +52573,10 @@ msgstr "All chapters"
 msgid "Toate categoriile"
 msgstr "Toate categoriile"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:267
+msgid "Toate categoriile, pe coduri CPV"
+msgstr "All categories, by CPV code"
+
 #. placeholder {0}: courts.length
 #. placeholder {0}: formatCount(rows.length, locale)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:331
@@ -53051,6 +53232,10 @@ msgstr "Every captured year, from {0}, in the analysis"
 #: src/features/procurement/lib/buyer-text.ts:173
 msgid "Toți banii achizițiilor directe din {year} au mers pe {label}."
 msgstr "All the direct-purchase money in {year} went to {label}."
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:478
+msgid "Toți cumpărătorii"
+msgstr "All buyers"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:917
 #~ msgid "Toți indicatorii"
@@ -54896,6 +55081,22 @@ msgstr "Valoare-cadru (acord-cadru) — un plafon, nu o cheltuială reală."
 msgid "Valoarea"
 msgstr "Value"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:247
+msgid "Valoarea achizițiilor directe din {year}, pe categorii"
+msgstr "Value of direct purchases in {year}, by category"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:464
+msgid "Valoarea achizițiilor directe din {year}, pe cumpărători"
+msgstr "Value of direct purchases in {year}, by buyer"
+
+#: src/features/procurement/components/home/home-charts.tsx:347
+msgid "Valoarea achizițiilor directe pe luni, lei fără TVA"
+msgstr "Value of direct purchases by month, lei excluding VAT"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:755
+msgid "Valoarea achizițiilor directe pe luni, lei, fără TVA"
+msgstr "Value of direct purchases by month, lei, excluding VAT"
+
 #: src/features/procurement/components/supplier/supplier-bands.tsx:329
 msgid "Valoarea achizițiilor directe de la firmă, fără TVA, după județul instituției care a cumpărat. Instituțiile centrale au sediul în București."
 msgstr "Value of the direct purchases from the firm, excluding VAT, by the county of the institution that bought. Central institutions are based in Bucharest."
@@ -54929,6 +55130,10 @@ msgstr "Valoarea ajustată cu acte adiționale există doar la nivelul cumpără
 msgid "Valoarea atribuită"
 msgstr "Awarded value"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:322
+msgid "Valoarea atribuită, așa cum a fost publicată în SEAP: nu e o plată."
+msgstr "The awarded value, as published in SEAP: it is not a payment."
+
 #: src/features/procurement/components/home/home-money-bands.tsx:114
 msgid "Valoarea atribuită a contractelor din {year}."
 msgstr "The awarded value of the contracts of {year}."
@@ -54936,6 +55141,18 @@ msgstr "The awarded value of the contracts of {year}."
 #: src/features/public-investments/components/HowToReadData.tsx:59
 msgid "Valoarea contractată efectiv pentru execuția lucrării."
 msgstr "Valoarea contractată efectiv pentru execuția lucrării."
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:571
+msgid "Valoarea contractelor din {year}, după cine le-a câștigat"
+msgstr "Contract value of {year}, by who won it"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:247
+msgid "Valoarea contractelor din {year}, pe categorii"
+msgstr "Contract value of {year}, by category"
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:464
+msgid "Valoarea contractelor din {year}, pe cumpărători"
+msgstr "Contract value of {year}, by buyer"
 
 #: src/features/procurement/lib/contract-text.ts:150
 msgid "Valoarea contractului"
@@ -55017,6 +55234,10 @@ msgstr "Exact value"
 #: src/features/procurement/lib/contract-award-model.ts:360
 msgid "Valoarea în lei e echivalată din {currency}, moneda publicată."
 msgstr "The value in lei is converted from {currency}, the published currency."
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:676
+msgid "valoarea lor"
+msgstr "their value"
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:300
 msgid "Valoarea lor întreagă"
@@ -55159,6 +55380,10 @@ msgstr "This year's values come from {0} MF files published separately; check ea
 #: src/features/procurement/components/procedure/procedure-block.tsx:702
 msgid "Valorile anunțului sunt fără TVA."
 msgstr "The notice's values exclude VAT."
+
+#: src/features/procurement/components/home/home-chart-bands.tsx:186
+msgid "Valorile contractelor sunt cele atribuite, nu plăți."
+msgstr "Contract values are the awarded ones, not payments."
 
 #: src/features/public-enterprises/lib/enterprise-text.ts:304
 msgid "Valorile din SEAP sunt cele atribuite, nu plățile efective."
@@ -57184,6 +57409,10 @@ msgstr "the institutions that bought directly from the firm, in the analysis"
 msgid "Instituțiile care au cumpărat direct în {period} nu sunt listate."
 msgstr "The institutions that bought directly in {period} are not listed."
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:430
+msgid "Instituțiile care<0/>cumpără cel mai mult"
+msgstr "The institutions that<0/>buy the most"
+
 #: src/features/procurement/components/supplier/supplier-bands.tsx:77
 msgid "Instituțiile contractelor citite nu sunt publicate."
 msgstr "The institutions of the contracts read are not published."
@@ -57867,6 +58096,10 @@ msgstr "Most voted list in the European election, 2024: {0}"
 msgid "Cel mai mare câștig la Cameră: {0}"
 msgstr "Largest gain in the Chamber: {0}"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:157
+msgid "cel mai mare contract atribuit în {year}"
+msgstr "the largest contract awarded in {year}"
+
 #. placeholder {0}: lineLabel(first.line)
 #: src/features/elections/analytics/components/partide-view.tsx:44
 msgid "Cel mai votat la Cameră, 2024: {0}"
@@ -58345,6 +58578,12 @@ msgstr "Ballot days in the data"
 #: src/features/elections/analytics/components/prezenta-charts.tsx:495
 msgid "{0} – {1}"
 msgstr "{0} – {1}"
+
+#. placeholder {0}: countText(band.min)
+#. placeholder {1}: countText(band.max)
+#: src/features/procurement/components/home/home-chart-bands.tsx:610
+msgid "{0} – {1} lei"
+msgstr "{0} – {1} lei"
 
 #. placeholder {0}: dayLabel(day)
 #: src/features/elections/analytics/components/prezenta-charts.tsx:159
@@ -58910,6 +59149,11 @@ msgstr "stripes: the same political family, under another name or in an alliance
 msgid "Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea."
 msgstr "The stripes join the forms of one political family from one election to the next, Transparenta.eu's reading: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR in 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, then PNL from 2014); CDR (CDR 2000); PLD (PDL). An alliance continues each family in it."
 
+#. placeholder {0}: monthText(cutoff)
+#: src/features/procurement/components/home/home-charts.tsx:404
+msgid "după {0}: luni încă incomplete"
+msgstr "after {0}: months not yet complete"
+
 #. placeholder {0}: row.families[0] ?? ''
 #: src/features/elections/analytics/components/partide-charts.tsx:194
 msgid "familia {0}"
@@ -59186,6 +59430,10 @@ msgstr "The party with the most mayors in each county at the local elections of 
 msgid "Pondere"
 msgstr "Share"
 
+#: src/features/procurement/components/home/home-chart-bands.tsx:654
+msgid "Pondere din numărul contractelor fiecărui an. În dreapta: negocierea fără anunț prealabil."
+msgstr "Share of each year's number of contracts. On the right: negotiation without prior notice."
+
 #: src/features/elections/front-door/components/front-door-lists.tsx:92
 msgid "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
 msgstr "Each party's share at every election, with the political families linked."
@@ -59461,6 +59709,18 @@ msgstr "{0} nationally"
 #: src/features/elections/place/components/place-page.tsx:143
 msgid "{0}: {1} aici"
 msgstr "{0}: {1} here"
+
+#. placeholder {0}: first.label
+#. placeholder {1}: percentText(first.share)
+#: src/features/procurement/components/home/home-chart-bands.tsx:446
+msgid "{0}: {1} din valoarea achizițiilor directe din {year}."
+msgstr "{0}: {1} of the value of direct purchases in {year}."
+
+#. placeholder {0}: first.label
+#. placeholder {1}: percentText(first.share)
+#: src/features/procurement/components/home/home-chart-bands.tsx:440
+msgid "{0}: {1} din valoarea contractelor din {year}."
+msgstr "{0}: {1} of the contract value of {year}."
 
 #: src/features/elections/place/components/place-page.tsx:216
 msgid "18 mai 2025, cum o dă sursa"

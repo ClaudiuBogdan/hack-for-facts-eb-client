@@ -8,7 +8,7 @@ import { EXPLORER_KEYS } from '@/features/procurement/lib/legacy-links'
 
 /**
  * The front door's choices, each in the URL so a view can be shared: whose
- * buyers lead the hero, whose money the categories show, what "who sells"
+ * buyers the buyers' band ranks, whose money the categories show, what "who sells"
  * lists, what the county map is coloured by, which records are newest. A value
  * the page does not know is dropped, and the default is never written.
  */
