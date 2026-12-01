@@ -12,7 +12,7 @@ const PUBLIC = path.resolve(__dirname, '../../../public')
 const COMPANY_PAGE = /\/companies\/\d+/u
 
 describe('discovery files', () => {
-  it.each(['sitemap.xml', 'llms.txt'])('%s lists no single company page', (file) => {
+  it.each(['sitemap-sections.xml', 'llms.txt'])('%s lists no single company page', (file) => {
     const text = readFileSync(path.join(PUBLIC, file), 'utf8')
     expect(text).not.toMatch(COMPANY_PAGE)
   })

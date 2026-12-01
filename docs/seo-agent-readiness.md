@@ -25,7 +25,7 @@ There are three kinds of agent, and a page serves all three:
 | D3, markdown | A page answers markdown only from its **own renderer**, written from its loader data. There is no HTML-to-markdown converter. A page without one answers markdown requests with HTML (never TanStack's 500). |
 | D5 | Entities named after a person are treated like any other; nothing beyond what the page prints goes anywhere (C13). |
 | Titles | "Name — Context — Transparenta.eu", using the page heading's casing. |
-| Held | Page caching (all pages stay `private, no-store`), generated sitemaps (owner, 1 Dec: being designed for every detail type; see Discovery files), indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
+| Held | Page caching (all pages stay `private, no-store`), generated sitemaps (owner, 1 Dec: approved for every detail type, released step by step; see Discovery files), indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
 
 ## The page contract, and how `/entities/$cui` meets it
 
@@ -135,7 +135,8 @@ buildRouteHead({
 - **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
-- **`public/sitemap.xml`** lists the 32 section front doors and nothing else.
+- **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
+- **`public/sitemap-sections.xml`** lists the 32 section front doors and nothing else.
   - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
   - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:
     - answers 200 on the live site, with no server or browser redirect;
@@ -153,11 +154,43 @@ buildRouteHead({
     - noindex: `/primarie`, `/primarie/harta`, `/ngos/registry`;
     - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
     - canonical elsewhere: `/entity-analytics`;
-    - shells that redirect in the browser: `/pnrr/*` sub-pages, `/classifications/*`, `/agent`;
+    - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/classifications/*`, `/agent`;
     - redirects and 404s.
-  - **Detail pages come next,** as generated child sitemaps under a sitemap index: one design for every type, one privacy review and one owner approval before anything is built.
-    - A generated list must enforce `privacy_class = public` and the sole-trader rule.
-    - Company addresses may come only from the API's eligibility filter.
+- **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
+  - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".
+  - **Rollout:**
+    1. public bodies;
+    2. acts and NGOs;
+    3. contract awards;
+    4. companies, which also waits for the owner's page-caching or crawl-limit decision.
+    Each step needs a clean week of crawl logs. Each type is released only after personal-data's GO, on the server's G3 counts and G1 rendered-page samples.
+  - **The API builds each list** (`GET /api/v1/sitemap`, `GET /api/v1/sitemap/{type}?part=n`, server-companies' contract) and applies the privacy filters itself:
+    - a public body means membership in `core.public_entities`. `privacy_class = public` is no such test: it is the default for companies and sole traders;
+    - persons are decided by the name mask's own sole-trader function;
+    - no code is longer than 10 digits.
+  - **The client is the second line.**
+    - It keeps only the nine types it knows; a test pins them.
+    - It drops any key off its type's pattern, or whose address holds 11 or more digits in a row, and logs a warning with the count.
+    - It leaves out a key whose page would not render: an authority outside the static portfolio snapshot.
+    - It encodes election keys once (`:` becomes `%3A`), as the pages' own canonical does.
+  - **Detail lists only on production:**
+    - a type is listed only once `SITEMAP_DETAIL_TYPES` names it (a comma list, set on production only and widened one type at a time as personal-data gives each its GO) and the crawl guard is off;
+    - elsewhere, the index lists the sections alone and every child file answers 404;
+    - while the API has no list endpoint (404), the index lists the sections alone.
+  - **Errors and caching:**
+    - a failed or unusable API answer is a 503 with `Retry-After` and `no-store`, never a partial list;
+    - a list is cached no longer than the API keeps its own answer, at most an hour, with no stale-on-error.
+  - **Before a type is released (G1):** `node --import tsx scripts/sample-sitemap-pages.ts --sitemap <index or child file> [--origin <site>] [--types …] [--per-file 30] [--out <dir>]`.
+    - It renders an evenly spread sample of each child file's pages in Chromium and waits for hydration, as the integration tests do.
+    - It dumps each page's title, meta description, robots, canonical, JSON-LD and visible text to `<dir>/sitemap-<type>-<part>.jsonl`, with `summary.tsv`.
+    - Flags (`src/server/sitemap/sample-flags.ts`): valid CNPs (the API's rule), runs of 11 or more digits, person-form marks, "candidat…".
+    - It exits 1 on a page that is not a 200, carries noindex, or shows a valid CNP.
+    - The dump and the server's G3 counts go to personal-data for that type's GO. A local build with the type released and `INTERNAL_API_URL` set to the API holding the lists serves the child files before production lists them.
+  - **Never listed:**
+    - election contests (on hold: their rendered pages name candidates);
+    - court decisions;
+    - `/justice/cases`, `/primarie`, direct purchases, suppliers;
+    - user content.
 
 ## Rollout checklist for a domain
 

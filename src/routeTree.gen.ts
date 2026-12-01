@@ -34,6 +34,8 @@ import { Route as ProvocareRouteImport } from './routes/provocare'
 import { Route as PublicInstitutionsRouteImport } from './routes/public-institutions'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SitemapChar123fileChar125RouteImport } from './routes/sitemap-{$file}'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TestErrorRouteImport } from './routes/test-error'
 import { Route as LangLearningRouteRouteImport } from './routes/$lang/learning/route'
 import { Route as AchizitiiIndexRouteImport } from './routes/achizitii/index'
@@ -337,6 +339,17 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapChar123fileChar125Route =
+  SitemapChar123fileChar125RouteImport.update({
+    id: '/sitemap-{$file}',
+    path: '/sitemap-{$file}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsLazyRoute = TermsLazyRouteImport.update({
@@ -1628,6 +1641,8 @@ export interface FileRoutesByFullPath {
   '/public-institutions': typeof PublicInstitutionsRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
+  '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
@@ -1825,6 +1840,8 @@ export interface FileRoutesByTo {
   '/public-institutions': typeof PublicInstitutionsRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
+  '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
   '/achizitii/cautare': typeof AchizitiiCautareRoute
@@ -2022,6 +2039,8 @@ export interface FileRoutesById {
   '/public-institutions': typeof PublicInstitutionsRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
+  '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
@@ -2229,6 +2248,8 @@ export interface FileRouteTypes {
     | '/public-institutions'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap-{$file}'
+    | '/sitemap.xml'
     | '/test-error'
     | '/terms'
     | '/$lang/learning'
@@ -2426,6 +2447,8 @@ export interface FileRouteTypes {
     | '/public-institutions'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap-{$file}'
+    | '/sitemap.xml'
     | '/test-error'
     | '/terms'
     | '/achizitii/cautare'
@@ -2622,6 +2645,8 @@ export interface FileRouteTypes {
     | '/public-institutions'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap-{$file}'
+    | '/sitemap.xml'
     | '/test-error'
     | '/terms'
     | '/$lang/learning'
@@ -2828,6 +2853,8 @@ export interface RootRouteChildren {
   PublicInstitutionsRoute: typeof PublicInstitutionsRoute
   SignInRoute: typeof SignInRouteWithChildren
   SignUpRoute: typeof SignUpRouteWithChildren
+  SitemapChar123fileChar125Route: typeof SitemapChar123fileChar125Route
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TestErrorRoute: typeof TestErrorRoute
   TermsLazyRoute: typeof TermsLazyRoute
   LangLearningRouteRoute: typeof LangLearningRouteRouteWithChildren
@@ -3085,6 +3112,20 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-{$file}': {
+      id: '/sitemap-{$file}'
+      path: '/sitemap-{$file}'
+      fullPath: '/sitemap-{$file}'
+      preLoaderRoute: typeof SitemapChar123fileChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -4821,6 +4862,8 @@ const rootRouteChildren: RootRouteChildren = {
   PublicInstitutionsRoute: PublicInstitutionsRoute,
   SignInRoute: SignInRouteWithChildren,
   SignUpRoute: SignUpRouteWithChildren,
+  SitemapChar123fileChar125Route: SitemapChar123fileChar125Route,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TestErrorRoute: TestErrorRoute,
   TermsLazyRoute: TermsLazyRoute,
   LangLearningRouteRoute: LangLearningRouteRouteWithChildren,

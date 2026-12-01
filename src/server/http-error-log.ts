@@ -29,7 +29,8 @@ export function accessRoute(url: string | undefined): string | undefined {
     path.startsWith("/assets/")
   )
     return;
-  if (guides.has(path) || path.startsWith("/ai/")) return "web.guide";
+  if (guides.has(path) || path.startsWith("/ai/") || path.startsWith("/sitemap-"))
+    return "web.guide";
   if (path === "/") return "web.home";
   if (path.startsWith("/entities/")) return "web.entity";
   return "web.other";

@@ -19,8 +19,8 @@ const SAMPLE = {
   lang: "ro", cui: "4305857", siruta: "54975", countyCode: "CJ", countySiruta: "12", chamber: "cdep", cod: "POP107D",
   electionKey: "2024-prezidentiale",
 };
-/** Not HTML: images and data with headers of their own. */
-const NOT_PAGES = /^\/(admin|api|development)(\/|$)|\.(png|json)$/u;
+/** Not HTML: images, data and the sitemaps, with headers of their own (a sitemap renders from no cookie). */
+const NOT_PAGES = /^\/(admin|api|development)(\/|$)|^\/sitemap[-.]|\.(png|json|xml)$/u;
 const SHARE_IMAGES = [
   "/national-budget/share-image.png?an=2025&lang=ro",
   "/pnrr/share-image.png",
