@@ -103,6 +103,10 @@ function sameProps(a: Readonly<Record<string, unknown>>, b: Readonly<Record<stri
 /** Signs out through whichever Clerk instance has loaded; stable, so the value only changes with the state. */
 async function signOutThroughClerk(): Promise<void> {
   try {
+    if (!clerkHandle) {
+      authStore.requestClerk({ forSession: true })
+      await authStore.whenClerkLoaded()
+    }
     await clerkHandle?.signOut()
   } catch (error) {
     signOutErrorReporter(error)
@@ -110,6 +114,10 @@ async function signOutThroughClerk(): Promise<void> {
 }
 
 let signOutErrorReporter: (error: unknown) => void = () => undefined
+
+export function verifiedAuthValue(userId: string): AuthContextValue {
+  return { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: userId }, signOut: signOutThroughClerk }
+}
 
 export const authStore = {
   subscribe(listener: () => void): () => void {
@@ -127,6 +135,13 @@ export const authStore = {
     return INITIAL_SNAPSHOT
   },
 
+  /** The browser received this identity from a verified document response. */
+  seedVerifiedSession(userId: string): void {
+    if (!snapshot.clerkLoaded && !snapshot.value.isLoaded) {
+      emit({ ...snapshot, value: verifiedAuthValue(userId), clerkRequested: true })
+    }
+  },
+
   /** No streamed boundary is pending any more: the page may show the state. */
   openGate(): void {
     if (snapshot.gateOpen) return
@@ -135,7 +150,7 @@ export const authStore = {
 
   /** No session in this browser: the signed-out state, without Clerk. Clerk's own state, once loaded, wins. */
   publishAnonymous(): void {
-    if (snapshot.clerkLoaded || snapshot.value === ANONYMOUS_AUTH_VALUE) return
+    if (snapshot.clerkLoaded || snapshot.value.isSignedIn || snapshot.value === ANONYMOUS_AUTH_VALUE) return
     emit({ ...snapshot, value: ANONYMOUS_AUTH_VALUE })
   },
 
@@ -145,7 +160,7 @@ export const authStore = {
    * anonymous visitor stays signed out while its form loads).
    */
   requestClerk({ forSession }: { readonly forSession: boolean }): void {
-    const value = forSession && !snapshot.clerkLoaded ? LOADING_AUTH_VALUE : snapshot.value
+    const value = forSession && !snapshot.clerkLoaded && !snapshot.value.isSignedIn ? LOADING_AUTH_VALUE : snapshot.value
     if (snapshot.clerkRequested && value === snapshot.value) return
     emit({ ...snapshot, clerkRequested: true, value })
   },

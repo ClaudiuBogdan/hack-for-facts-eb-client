@@ -30,6 +30,7 @@ import type { Currency } from "@/schemas/charts";
 
 type AppShellProps = {
   queryClient: QueryClient;
+  ssrUserId?: string | null;
   /** Theme resolved during SSR from cookie, used to prevent FOUC */
   ssrTheme?: ResolvedTheme;
   /** Currency resolved during SSR from cookie, used for hydration-safe global controls */
@@ -41,6 +42,7 @@ type AppShellProps = {
 export function AppShell({
   queryClient,
   ssrTheme,
+  ssrUserId,
   ssrCurrency,
   ssrInflationAdjusted,
 }: AppShellProps) {
@@ -99,7 +101,7 @@ export function AppShell({
   }, []);
 
   return (
-    <AuthProvider publishableKey={authKey}>
+    <AuthProvider publishableKey={authKey} ssrUserId={ssrUserId}>
       <ErrorProvider>
         <QueryClientProvider client={queryClient}>
           <I18nProvider i18n={i18n}>

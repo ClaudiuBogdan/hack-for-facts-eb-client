@@ -1,3 +1,4 @@
+import { readSsrUserId } from '@/lib/api/request-credentials'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { authKey, useOptionalAuth } from '@/lib/auth'
 import { authScopeOf, type AuthScope } from '@/lib/auth/auth-scope'
@@ -51,31 +52,17 @@ export function usePagingGate(input: PagingGateInput): PagingGateState {
   return pagingGateState(useAuthFacts(), input)
 }
 
-/**
- * Whether a list must read its FIRST page although the address asks for a
- * later one (`?page=3`, a cursor): on the server, while the browser does not
- * know the visitor yet, and for an anonymous visitor. The address keeps the
- * page asked for; once the visitor is known to be signed in, the hook turns
- * false and the list reads that page in the browser, with the token. The
- * server render and the first browser render always agree (page one).
- */
+/** Use page one when the visitor's session is absent or still unknown. */
 export function useHoldLaterPage(isLaterPage: boolean): boolean {
   const auth = useAuthFacts()
   if (!isLaterPage || !auth.isEnabled) return false
   return !(auth.isLoaded && auth.isSignedIn)
 }
 
-/**
- * For a route loader: whether a later page may be read now. False on the
- * server (a server render is anonymous, page one only) and in a browser that
- * does not know the visitor yet or knows them signed out. True without a
- * sign-in configured, on the server too: nobody can sign in, the API decides,
- * and the server render reads what the page will read (`useHoldLaterPage`
- * holds nothing then either).
- */
+/** Use the verified request identity on the server and the current auth state in the browser. */
 export function canReadLaterPagesNow(): boolean {
   if (!authKey) return true
-  if (typeof window === 'undefined') return false
+  if (typeof window === 'undefined') return readSsrUserId() !== null
   const value = authStore.getSnapshot().value
   return value.isLoaded && value.isSignedIn
 }

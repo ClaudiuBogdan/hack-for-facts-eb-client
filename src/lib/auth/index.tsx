@@ -22,17 +22,20 @@ import type { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from '@clerk/clerk-
 import type { LoadedClerk } from '@clerk/shared/types'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { env } from '@/config/env'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { createLogger } from '@/lib/logger'
 import {
   LOADING_AUTH_VALUE,
   authStore,
+  verifiedAuthValue,
   type AuthContextValue,
   type AuthSnapshot,
   type AuthUser,
   type ClerkWidgetKind,
 } from './auth-store'
-import { AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
+import { AUTH_SESSION_CALLBACK_PATH, AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
 import { readSessionHint } from './session-hint'
+import { inspectClerkCookies, isFreshClerkSession } from './session-cookie'
 
 export type { AuthUser } from './auth-store'
 export { AUTH_ACCOUNT_URL, AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
@@ -42,6 +45,7 @@ const logger = createLogger('auth')
 declare global {
   interface Window {
     Clerk?: LoadedClerk
+    __APP_AUTH__?: { readonly userId: string }
   }
 }
 
@@ -102,15 +106,8 @@ function createNoopAuthContextValue(isSSR = false): AuthContextValue {
 }
 
 function isAuthRoutePath(pathname: string): boolean {
-  return pathname === AUTH_SIGN_IN_PATH || pathname === AUTH_SIGN_UP_PATH
-}
-
-function getCurrentAbsoluteUrl(): string | undefined {
-  if (typeof window === 'undefined') {
-    return undefined
-  }
-
-  return window.location.href
+  return [AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH, AUTH_SESSION_CALLBACK_PATH]
+    .some(path => pathname === path || pathname.startsWith(`${path}/`))
 }
 
 function normalizeAuthRedirectUrl(target: string | undefined): string | undefined {
@@ -121,7 +118,8 @@ function normalizeAuthRedirectUrl(target: string | undefined): string | undefine
   try {
     const url = new URL(target, window.location.origin)
 
-    if (url.origin !== window.location.origin || isAuthRoutePath(url.pathname)) {
+    if (url.protocol !== window.location.protocol || url.origin !== window.location.origin ||
+      url.username || url.password || isAuthRoutePath(url.pathname)) {
       return undefined
     }
 
@@ -129,6 +127,32 @@ function normalizeAuthRedirectUrl(target: string | undefined): string | undefine
   } catch {
     return undefined
   }
+}
+
+function requestedAuthRedirectUrl(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  const targets = new URLSearchParams(window.location.search).getAll('redirect_url')
+  if (targets.length === 0) return undefined
+  return targets.length === 1 ? normalizeAuthRedirectUrl(targets[0]) ?? '/' : '/'
+}
+
+const CLERK_REDIRECT_OVERRIDES = [
+  'sign_in_force_redirect_url', 'sign_in_fallback_redirect_url',
+  'sign_up_force_redirect_url', 'sign_up_fallback_redirect_url',
+]
+
+/** Use one validated return URL before Clerk reads its higher-priority query parameters. */
+export function normalizeAuthRedirectSearch(): void {
+  const url = new URL(window.location.href)
+  if (!isAuthRoutePath(url.pathname)) return
+  const overrides = new Set(CLERK_REDIRECT_OVERRIDES.flatMap(name => url.searchParams.getAll(name)))
+  if (overrides.size === 0) return
+  for (const name of CLERK_REDIRECT_OVERRIDES) url.searchParams.delete(name)
+  if (!url.searchParams.has('redirect_url')) {
+    const [target] = overrides
+    url.searchParams.set('redirect_url', (overrides.size === 1 && normalizeAuthRedirectUrl(target)) || '/')
+  }
+  window.history.replaceState(window.history.state, '', url)
 }
 
 export function buildAuthNavigationTarget(destinationPath: string, redirectUrl?: string): string {
@@ -162,7 +186,7 @@ function prepareAuthButtonChild(
     onClick: (event: React.MouseEvent) => {
       originalOnClick?.(event)
       if (!event.defaultPrevented && typeof window !== 'undefined') {
-        window.location.assign(buildAuthNavigationTarget(destination, redirectUrl))
+        window.location.assign(buildAuthNavigationTarget(destination, redirectUrl ?? window.location.href))
       }
     },
   })
@@ -203,8 +227,8 @@ async function whenStreamSettled(isActive: () => boolean): Promise<void> {
 
 /** Reads the session cookie: a session loads Clerk, none shows the signed-out state. */
 async function applySessionHint(publishableKey: string): Promise<void> {
-  const hint = await readSessionHint(publishableKey)
-  if (hint === 'signed-in') {
+  const { mayRestore } = await inspectClerkCookies(document.cookie, publishableKey)
+  if (mayRestore || authStore.getSnapshot().value.isSignedIn || (await readSessionHint(publishableKey)) === 'signed-in') {
     authStore.requestClerk({ forSession: true })
   } else {
     authStore.publishAnonymous()
@@ -283,18 +307,17 @@ function ClerkRuntimeSlot({ publishableKey }: { readonly publishableKey: string 
   )
 }
 
-const ON_DEMAND_SERVER_STATE: AuthContextState = { value: LOADING_AUTH_VALUE, serverValue: LOADING_AUTH_VALUE }
-
-function ClerkOnDemandProvider({ publishableKey, children }: PropsWithChildren<{ publishableKey: string }>) {
+function ClerkOnDemandProvider({ publishableKey, ssrUserId, children }: PropsWithChildren<{
+  readonly publishableKey: string
+  readonly ssrUserId?: string | null
+}>) {
   const snapshot = useAuthSnapshot()
 
   useEffect(() => startClerkOnDemand(publishableKey), [publishableKey])
 
-  const shown = snapshot.gateOpen ? snapshot.value : LOADING_AUTH_VALUE
-  const state = useMemo<AuthContextState>(
-    () => (shown === LOADING_AUTH_VALUE ? ON_DEMAND_SERVER_STATE : { value: shown, serverValue: LOADING_AUTH_VALUE }),
-    [shown],
-  )
+  const serverValue = useMemo(() => ssrUserId ? verifiedAuthValue(ssrUserId) : LOADING_AUTH_VALUE, [ssrUserId])
+  const shown = snapshot.gateOpen ? snapshot.value : serverValue
+  const state = useMemo<AuthContextState>(() => ({ value: shown, serverValue }), [shown, serverValue])
 
   // Clerk mounts beside the page, never around it, so its arrival remounts nothing.
   return (
@@ -317,9 +340,12 @@ function NoopAuthProvider({ children }: PropsWithChildren) {
   return <AuthContext.Provider value={DISABLED_AUTH_STATE}>{children}</AuthContext.Provider>
 }
 
-export function AuthProvider({ publishableKey, children }: PropsWithChildren<{ publishableKey?: string }>) {
+export function AuthProvider({ publishableKey, ssrUserId, children }: PropsWithChildren<{
+  readonly publishableKey?: string
+  readonly ssrUserId?: string | null
+}>) {
   if (publishableKey) {
-    return <ClerkOnDemandProvider publishableKey={publishableKey}>{children}</ClerkOnDemandProvider>
+    return <ClerkOnDemandProvider publishableKey={publishableKey} ssrUserId={ssrUserId}>{children}</ClerkOnDemandProvider>
   }
   return <NoopAuthProvider>{children}</NoopAuthProvider>
 }
@@ -438,10 +464,14 @@ export function AuthSignIn({ path = AUTH_SIGN_IN_PATH, ...rest }: AuthSignInProp
     return <div className="text-sm text-muted-foreground">Authentication is disabled.</div>
   }
   const safeProps = omitLegacyRedirectProps(rest as Record<string, unknown>)
+  const target = requestedAuthRedirectUrl()
   return (
     <ClerkWidgetSlot
       kind="sign-in"
-      props={{ ...safeProps, routing: 'path', path, signUpUrl: AUTH_SIGN_UP_PATH }}
+      props={{
+        ...safeProps, routing: 'path', path, signUpUrl: AUTH_SIGN_UP_PATH,
+        ...(target && { forceRedirectUrl: target, signUpForceRedirectUrl: target }),
+      }}
     />
   )
 }
@@ -452,10 +482,14 @@ export function AuthSignUp({ path = AUTH_SIGN_UP_PATH, ...rest }: AuthSignUpProp
     return <div className="text-sm text-muted-foreground">Authentication is disabled.</div>
   }
   const safeProps = omitLegacyRedirectProps(rest as Record<string, unknown>)
+  const target = requestedAuthRedirectUrl()
   return (
     <ClerkWidgetSlot
       kind="sign-up"
-      props={{ ...safeProps, routing: 'path', path, signInUrl: AUTH_SIGN_IN_PATH }}
+      props={{
+        ...safeProps, routing: 'path', path, signInUrl: AUTH_SIGN_IN_PATH,
+        ...(target && { forceRedirectUrl: target, signInForceRedirectUrl: target }),
+      }}
     />
   )
 }
@@ -467,7 +501,7 @@ export function AuthSignInButton({ children = 'Sign in', ...rest }: AuthSignInBu
   }
   const preparedChildren = prepareAuthButtonChild(
     children,
-    rest.fallbackRedirectUrl ?? getCurrentAbsoluteUrl(),
+    rest.fallbackRedirectUrl,
     AUTH_SIGN_IN_PATH,
   )
   return <>{preparedChildren}</>
@@ -480,7 +514,7 @@ export function AuthSignUpButton({ children = 'Sign up', ...rest }: AuthSignUpBu
   }
   const preparedChildren = prepareAuthButtonChild(
     children,
-    rest.fallbackRedirectUrl ?? getCurrentAbsoluteUrl(),
+    rest.fallbackRedirectUrl,
     AUTH_SIGN_UP_PATH,
   )
   return <>{preparedChildren}</>
@@ -500,6 +534,7 @@ export function AuthSignOutButton({ children = 'Sign out' }: PropsWithChildren) 
   return React.cloneElement(child, {
     onClick: async (event: React.MouseEvent) => {
       await originalOnClick?.(event)
+      await waitForClerk()
       await authStore.getClerkHandle()?.signOut({ redirectUrl: '/' })
     },
   })
@@ -525,7 +560,7 @@ export async function getAuthToken(): Promise<string | null> {
   try {
     if (!authStore.isClerkLoaded()) {
       // No session in this browser: there is no token to wait for.
-      if ((await readSessionHint(authKey)) === 'signed-out') return null
+      if (!(await shouldRestoreBrowserSession(authKey))) return null
       await waitForClerk()
     }
     const token = await window.Clerk?.session?.getToken()
@@ -539,9 +574,54 @@ export async function getAuthToken(): Promise<string | null> {
 /** The browser has a Clerk session. The API still verifies each request's cookie. */
 export async function hasAuthSession(): Promise<boolean> {
   if (typeof window === 'undefined' || !authKey) return false
-  if (!authStore.isClerkLoaded()) {
-    if ((await readSessionHint(authKey)) === 'signed-out') return false
+  if (!authStore.isClerkLoaded() && !authStore.getSnapshot().value.isSignedIn) {
+    if (!(await shouldRestoreBrowserSession(authKey))) return false
     await waitForClerk()
   }
   return authStore.getSnapshot().value.isSignedIn
+}
+
+async function shouldRestoreBrowserSession(key: string): Promise<boolean> {
+  if (authStore.getSnapshot().value.isSignedIn) return true
+  const { mayRestore } = await inspectClerkCookies(document.cookie, key)
+  return mayRestore || (await readSessionHint(key)) === 'signed-in'
+}
+
+let browserRefresh: Promise<void> | null = null
+
+/** A usable browser cookie can go straight to the API while Clerk loads. */
+export async function prepareBrowserCookieSession(): Promise<boolean> {
+  if (typeof window === 'undefined' || !authKey) return true
+  const snapshot = authStore.getSnapshot()
+  if (snapshot.clerkLoaded && snapshot.value.isLoaded && !snapshot.value.isSignedIn) return false
+  const currentUserId = snapshot.value.user?.id
+  const selected = await inspectClerkCookies(document.cookie, authKey)
+  const session = selected.session
+  // Do not fetch under one cookie while query keys and UI still belong to another account.
+  const active = authStore.getSnapshot()
+  if (active.clerkLoaded && active.value.isLoaded && !active.value.isSignedIn) return false
+  if (session && [currentUserId, active.value.user?.id].some(id => id && session.userId !== id)) {
+    throw new ApiAuthRequiredError()
+  }
+  if (session && selected.hasSessionMarker && isFreshClerkSession(session)) return true
+  if (!selected.mayRestore && !(await shouldRestoreBrowserSession(authKey))) return true
+
+  if (!browserRefresh) {
+    browserRefresh = (async () => {
+      await waitForClerk()
+      const current = await inspectClerkCookies(document.cookie, authKey)
+      const activeId = authStore.getSnapshot().value.user?.id
+      if (current.session && activeId && current.session.userId !== activeId) return
+      if (!current.session || !current.hasSessionMarker || !isFreshClerkSession(current.session)) {
+        await window.Clerk?.session?.getToken({ skipCache: true })
+      }
+    })().catch(() => undefined).finally(() => { browserRefresh = null })
+  }
+  await browserRefresh
+  const refreshed = await inspectClerkCookies(document.cookie, authKey)
+  const settled = authStore.getSnapshot()
+  const userId = settled.value.user?.id
+  if ((currentUserId && userId && currentUserId !== userId) ||
+    (refreshed.session && userId && refreshed.session.userId !== userId)) throw new ApiAuthRequiredError()
+  return !(settled.clerkLoaded && settled.value.isLoaded && !settled.value.isSignedIn)
 }

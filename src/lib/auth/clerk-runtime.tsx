@@ -40,6 +40,8 @@ function ClerkStateBridge() {
     : null), [user])
 
   useEffect(() => {
+    // Clerk's session and user hooks can settle on different renders.
+    if (isLoaded && isSignedIn && !mappedUser && authStore.getSnapshot().value.user) return
     authStore.publishClerk({ isLoaded, isSignedIn: Boolean(isSignedIn), user: mappedUser }, clerk)
   }, [isLoaded, isSignedIn, mappedUser, clerk])
 
@@ -64,6 +66,7 @@ export default function ClerkRuntime({ publishableKey }: { readonly publishableK
       localization={resolveClerkLocalization(getUserLocale())}
       signInUrl={AUTH_SIGN_IN_PATH}
       signUpUrl={AUTH_SIGN_UP_PATH}
+      allowedRedirectOrigins={typeof window === 'undefined' ? undefined : [window.location.origin]}
     >
       <ClerkStateBridge />
       {widgets.map((widget) => <ClerkWidgetPortal key={widget.id} widget={widget} />)}

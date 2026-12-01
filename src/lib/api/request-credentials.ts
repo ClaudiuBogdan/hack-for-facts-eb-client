@@ -23,15 +23,21 @@ export function enableBrowserSessionProxy(options: BrowserSession = {}): void {
   browserSession = options
 }
 
-let readSsrSession: () => string | null = () => null
+export type VerifiedSsrSession = { readonly cookie: string; readonly userId: string }
 
-/** Installed by the server entry. Only the current request can supply a cookie. */
-export function installSsrSessionReader(reader: () => string | null): void {
+let readSsrSession: () => VerifiedSsrSession | null = () => null
+
+/** Installed by the server entry; backed by request-local state. */
+export function installSsrSessionReader(reader: () => VerifiedSsrSession | null): void {
   readSsrSession = reader
 }
 
 export function hasSsrSession(): boolean {
   return readSsrSession() !== null
+}
+
+export function readSsrUserId(): string | null {
+  return readSsrSession()?.userId ?? null
 }
 
 type ApiRequest = {
@@ -71,7 +77,7 @@ export function prepareApiRequest(url: string, init: RequestInit, authenticate =
     }
   }
 
-  const cookie = authenticate ? readSsrSession() : null
+  const cookie = authenticate ? readSsrSession()?.cookie : null
   if (cookie) {
     const api = new URL(getApiBaseUrl())
     const target = new URL(url, api)
@@ -89,7 +95,9 @@ export function prepareApiRequest(url: string, init: RequestInit, authenticate =
 /** Resolve credentials before a fetch and before any last-moment checks in its caller. */
 export async function resolveApiRequest(url: string, init: RequestInit, authenticate = true): Promise<ApiRequest> {
   const request = prepareApiRequest(url, init, authenticate)
-  if (request.browserAuth === 'cookie') await browserSession?.waitForSession?.()
+  if (request.browserAuth === 'cookie' && (await browserSession?.waitForSession?.()) === false) {
+    return { ...request, init: { ...request.init, credentials: 'omit' } }
+  }
   if (request.browserAuth === 'bearer') {
     const token = await browserSession?.getBearer?.()
     if (token) {

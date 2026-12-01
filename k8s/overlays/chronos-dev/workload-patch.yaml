@@ -60,6 +60,13 @@ spec:
           envFrom:
             - configMapRef:
                 name: hack-for-facts-eb-client-config
+          env:
+            - name: AUTH_DOCUMENT_RELAY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: transparenta-eu-dev-auth-document-relay
+                  key: AUTH_DOCUMENT_RELAY_KEY
+                  optional: true
           securityContext:
             runAsNonRoot: true
             allowPrivilegeEscalation: false

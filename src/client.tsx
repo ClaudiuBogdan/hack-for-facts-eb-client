@@ -6,7 +6,8 @@ import { activateLanguageForHydration } from "@/lib/i18n-hydration";
 import { getUserLocale } from "@/lib/utils";
 import { getReactRootErrorHandlers } from "@/lib/sentry";
 import { env } from "@/config/env";
-import { getAuthToken, hasAuthSession } from "@/lib/auth";
+import { authStore } from "@/lib/auth/auth-store";
+import { getAuthToken, normalizeAuthRedirectSearch, prepareBrowserCookieSession } from "@/lib/auth";
 import { enableBrowserSessionProxy } from "@/lib/api/request-credentials";
 import { registerChunkErrorHandler } from "@/lib/chunk-recovery";
 
@@ -17,10 +18,12 @@ async function bootstrap() {
 
   if (hasWindow) {
     if (env.VITE_CLERK_PUBLISHABLE_KEY) {
+      normalizeAuthRedirectSearch();
+      if (window.__APP_AUTH__?.userId) authStore.seedVerifiedSession(window.__APP_AUTH__.userId);
       enableBrowserSessionProxy({
         localProxy: import.meta.env.DEV,
         proxyGraphql: import.meta.env.DEV && Boolean(import.meta.env.VITE_API_PROXY_TARGET),
-        waitForSession: hasAuthSession,
+        waitForSession: prepareBrowserCookieSession,
         getBearer: getAuthToken,
       });
     }

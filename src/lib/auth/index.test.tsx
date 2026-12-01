@@ -61,7 +61,7 @@ function setCookie(value: string) {
 }
 
 function clearCookies() {
-  for (const name of [SESSION_COOKIE, '__client_uat']) {
+  for (const name of [SESSION_COOKIE, '__client_uat', '__session']) {
     document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`
   }
 }
@@ -99,6 +99,7 @@ beforeEach(async () => {
   clerk.providerProps.length = 0
   clerk.mounts = 0
   clerk.windowClerk = undefined
+  window.history.replaceState({}, '', '/')
   clearCookies()
 })
 
@@ -446,6 +447,61 @@ describe('Clerk widgets', () => {
     expect(JSON.parse(form.getAttribute('data-props') ?? '{}')).toMatchObject({ routing: 'path', path: '/sign-up', signInUrl: '/sign-in' })
   })
 
+  it.each(['/sign-in', '/sign-up'])('keeps the full return URL when completing or switching the %s form', async (path) => {
+    const target = `${window.location.origin}/entity-analytics?page=3&filter=a%2Bb&filter=%2F12#results`
+    window.history.replaceState({}, '', auth.buildAuthNavigationTarget(path, target))
+    const signIn = path === '/sign-in'
+    renderApp(signIn ? <auth.AuthSignIn /> : <auth.AuthSignUp />)
+
+    const form = await screen.findByTestId(signIn ? 'clerk-sign-in' : 'clerk-sign-up')
+    expect(JSON.parse(form.getAttribute('data-props') ?? '{}')).toMatchObject({
+      forceRedirectUrl: target,
+      [signIn ? 'signUpForceRedirectUrl' : 'signInForceRedirectUrl']: target,
+    })
+  })
+
+  it.each(['//other.example.org/path', '/sign-in/factor-one', '/auth/session-callback'])('uses home for the invalid return URL %s', async (target) => {
+    window.history.replaceState({}, '', `/sign-in?redirect_url=${encodeURIComponent(target)}`)
+    renderApp(<auth.AuthSignIn />)
+
+    const form = await screen.findByTestId('clerk-sign-in')
+    expect(JSON.parse(form.getAttribute('data-props') ?? '{}')).toMatchObject({ forceRedirectUrl: '/', signUpForceRedirectUrl: '/' })
+  })
+
+  it('rejects a blob return URL even if its embedded origin matches', async () => {
+    const target = `blob:${window.location.origin}/example`
+    window.history.replaceState({}, '', `/sign-in?redirect_url=${encodeURIComponent(target)}`)
+    renderApp(<auth.AuthSignIn />)
+
+    const form = await screen.findByTestId('clerk-sign-in')
+    expect(JSON.parse(form.getAttribute('data-props') ?? '{}')).toMatchObject({ forceRedirectUrl: '/' })
+  })
+
+  it('keeps the explicit return URL when Clerk query overrides are also present', () => {
+    const target = '/entity-analytics?page=3&filter=a%2Bb#results'
+    const search = new URLSearchParams({
+      redirect_url: target,
+      sign_in_force_redirect_url: '/sign-up',
+      sign_up_fallback_redirect_url: 'https://other.example.org',
+      __clerk_status: 'complete',
+    })
+    window.history.replaceState({}, '', `/sign-in?${search}`)
+    auth.normalizeAuthRedirectSearch()
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+      redirect_url: target, __clerk_status: 'complete',
+    })
+  })
+
+  it('preserves a safe return URL from Clerk when switching auth forms', () => {
+    const target = '/entities?page=5#results'
+    const search = new URLSearchParams({ sign_up_force_redirect_url: target })
+    window.history.replaceState({}, '', `/sign-up?${search}`)
+    auth.normalizeAuthRedirectSearch()
+    expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+      redirect_url: `${window.location.origin}${target}`,
+    })
+  })
+
   it('signs out through Clerk after the child’s own click, back to /', async () => {
     setCookie('1794919910')
     clerk.state = { isLoaded: true, isSignedIn: true }
@@ -557,6 +613,30 @@ describe('getAuthToken', () => {
     renderApp()
 
     expect(await auth.getAuthToken()).toBeNull()
+  })
+})
+
+describe('prepareBrowserCookieSession', () => {
+  it('uses a fresh cookie without starting Clerk and refuses a different account', async () => {
+    const host = 'fixture.clerk.accounts.dev'
+    mockAuthKey.value = `pk_test_${Buffer.from(`${host}$`).toString('base64')}`
+    vi.resetModules()
+    const { prepareBrowserCookieSession } = await import('./index')
+    const { authStore } = await import('./auth-store')
+    const { ApiAuthRequiredError } = await import('@/lib/api/auth-required')
+    const now = Math.floor(Date.now() / 1000)
+    function setSession(userId: string) {
+      const claims = { iss: `https://${host}`, sub: userId, sid: `sess_${userId}`, iat: now, exp: now + 60 }
+      document.cookie = `__session=header.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
+    }
+    document.cookie = `__client_uat=${now}`
+    setSession('user_alice')
+    await expect(prepareBrowserCookieSession()).resolves.toBe(true)
+    expect(authStore.getSnapshot().clerkRequested).toBe(false)
+
+    authStore.seedVerifiedSession('user_alice')
+    setSession('user_bob')
+    await expect(prepareBrowserCookieSession()).rejects.toBeInstanceOf(ApiAuthRequiredError)
   })
 })
 

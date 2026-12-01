@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Link } from '@tanstack/react-router'
 import { MessageSquarePlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/lib/auth'
+import { AuthSignInButton, useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import {
   deleteAgentConversation,
@@ -82,11 +81,11 @@ export function AgentPage() {
         <p className="mt-2 text-muted-foreground">
           <Trans>Sign in to chat with the agent about Romanian public data.</Trans>
         </p>
-        <Button asChild className="mt-6">
-          <Link to="/sign-in">
+        <AuthSignInButton>
+          <Button type="button" className="mt-6">
             <Trans>Sign in</Trans>
-          </Link>
-        </Button>
+          </Button>
+        </AuthSignInButton>
       </div>
     )
   }
