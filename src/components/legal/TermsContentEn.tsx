@@ -5,7 +5,8 @@ export function TermsContentEn() {
     <div className="mx-auto w-full max-w-4xl p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-semibold">Terms of Use</h1>
-        <p className="text-sm text-muted-foreground">Effective Date: April 6, 2026 · Version: 3.0</p>
+        <p className="text-sm text-muted-foreground">Effective Date: January 1, 2027 · Version: 3.1</p>
+        <p className="text-sm text-muted-foreground">Until then, version 3.0 applies (available on request).</p>
         <p className="text-sm text-muted-foreground">Provider: Claudiu Constantin Bogdan, individual operator of Transparenta.eu. Contact: contact@transparenta.eu</p>
       </div>
 
@@ -19,6 +20,7 @@ export function TermsContentEn() {
             <li>Community forum for civic discussion, integrated with your platform account.</li>
             <li>Tools to contact public institutions on your behalf (opt-in, per action).</li>
             <li>AI-enhanced or experimental features may assist with public-data analysis, document processing, summarization, extraction, and research (some opt-in).</li>
+            <li>The Service's content and data compilation may not be used for text and data mining or AI training without our written permission; search-engine indexing and AI answers that link to the source remain allowed.</li>
           </ul>
         </div>
 
@@ -31,6 +33,7 @@ export function TermsContentEn() {
             <li>Expanded notification types beyond budget reports to include platform updates and campaign alerts.</li>
             <li>Updated data storage and retention to cover forum, correspondence, and AI data.</li>
             <li>Strengthened notification procedure for future terms updates.</li>
+            <li>Added the Text and data mining and AI training section, stating the reservation of rights under Article 4(3) of Directive (EU) 2019/790.</li>
           </ul>
         </div>
 
@@ -153,6 +156,16 @@ export function TermsContentEn() {
           <li><strong>Public Sharing:</strong> If you choose to post, publish, or share content publicly through the Service, including contributions in public forum areas or publicly shared maps and similar public outputs, that content may become accessible to the public, may be indexed by search engines, and may be copied or reshared by others.</li>
           <li><strong>User Warranties:</strong> You represent that you have the rights necessary to submit the content and that its use as permitted by these Terms does not infringe third-party rights or applicable law.</li>
           <li>The Service's software, design, and original content are protected by copyright and other intellectual property laws.</li>
+        </ul>
+
+        <h3>Text and data mining and AI training</h3>
+        <ul>
+          <li><strong>Reservation of Rights:</strong> The rightsholder of Transparenta.eu expressly reserves the use of the Service's content for text and data mining, within the meaning of Article 4(3) of Directive (EU) 2019/790 and of Romanian Law no. 8/1996 on copyright and related rights, as republished and amended, including by Law no. 69/2022. The reservation covers the Service's texts, visualizations and design, its data compilation, including the database as a whole, and the outputs of its API, MCP server, markdown pages and other machine interfaces.</li>
+          <li><strong>What This Means:</strong> Without our prior written permission, you may not carry out text and data mining on this content, except as set out under "What Remains Allowed". This includes using it to train, fine-tune, evaluate or otherwise develop artificial intelligence models, and to build datasets or corpora for those purposes.</li>
+          <li><strong>What Remains Allowed:</strong> The reservation does not limit: (a) search engines indexing the Service to show it in search results; (b) AI assistants and agents reading a page, its markdown version or the API to answer a person's question, with a link to the source; (c) text and data mining for scientific research by research organisations and cultural heritage institutions under Article 3 of Directive (EU) 2019/790; (d) personal, non-automated use and the other exceptions provided by law.</li>
+          <li><strong>Data From Sources:</strong> Data and documents published by public authorities and other sources keep their own licence or legal status, and source code published under an open-source licence keeps that licence. The reservation concerns only what Transparenta.eu creates and compiles.</li>
+          <li><strong>Machine-Readable Reservation:</strong> The reservation is also expressed by machine-readable means: the <code>tdm-reservation</code> header and the <code>/.well-known/tdmrep.json</code> file (the TDMRep protocol), the <code>Content-Signal</code> header and <code>robots.txt</code>.</li>
+          <li><strong>Requesting Permission:</strong> To request permission, write to contact@transparenta.eu.</li>
         </ul>
 
         <h3>Exports and attribution</h3>

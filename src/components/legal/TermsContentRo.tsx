@@ -5,7 +5,8 @@ export function TermsContentRo() {
     <div className="mx-auto w-full max-w-4xl p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-semibold">Termeni de utilizare</h1>
-        <p className="text-sm text-muted-foreground">Data intrării în vigoare: 6 aprilie 2026 · Versiunea: 3.0</p>
+        <p className="text-sm text-muted-foreground">Data intrării în vigoare: 1 ianuarie 2027 · Versiunea: 3.1</p>
+        <p className="text-sm text-muted-foreground">Până la această dată se aplică versiunea 3.0, disponibilă la cerere.</p>
         <p className="text-sm text-muted-foreground">Furnizor: Claudiu Constantin Bogdan, operator individual al Transparenta.eu. Contact: contact@transparenta.eu</p>
       </div>
 
@@ -19,6 +20,7 @@ export function TermsContentRo() {
             <li>Forum comunitar pentru discuții civice, integrat cu contul dumneavoastră de pe platformă.</li>
             <li>Instrumente pentru a contacta instituțiile publice în numele dumneavoastră (opt-in, per acțiune).</li>
             <li>Funcții îmbunătățite cu AI sau experimentale pot ajuta la analiza datelor publice, procesarea documentelor, rezumare, extragere și cercetare (unele pe bază de opt-in).</li>
+            <li>Conținutul și compilația de date ale Serviciului nu pot fi folosite pentru extragerea de text și de date ori pentru antrenarea modelelor AI fără acordul nostru scris; indexarea în motoarele de căutare și răspunsurile AI cu trimitere la sursă rămân permise.</li>
           </ul>
         </div>
 
@@ -31,6 +33,7 @@ export function TermsContentRo() {
             <li>S-au extins tipurile de notificări dincolo de rapoartele bugetare pentru a include actualizări ale platformei și alerte de campanie.</li>
             <li>S-au actualizat stocarea și păstrarea datelor pentru a acoperi datele de forum, corespondență și AI.</li>
             <li>S-a consolidat procedura de notificare pentru actualizări viitoare ale termenilor.</li>
+            <li>S-a adăugat secțiunea Extragerea de text și de date și antrenarea modelelor AI, care exprimă rezervarea drepturilor potrivit art. 4 alin. (3) din Directiva (UE) 2019/790.</li>
           </ul>
         </div>
 
@@ -153,6 +156,16 @@ export function TermsContentRo() {
           <li><strong>Partajare publică:</strong> Dacă alegeți să postați, publicați sau distribuiți conținut în mod public prin Serviciu, inclusiv contribuții în zone publice ale forumului sau hărți publice și alte rezultate publice similare, acel conținut poate deveni accesibil publicului, poate fi indexat de motoarele de căutare și poate fi copiat sau redistribuit de alte persoane.</li>
           <li><strong>Garanțiile utilizatorului:</strong> Declarați că dețineți drepturile necesare pentru a transmite conținutul respectiv și că utilizarea lui în condițiile prevăzute de acești Termeni nu încalcă drepturile terților sau legislația aplicabilă.</li>
           <li>Software-ul, designul și conținutul original al Serviciului sunt protejate de drepturile de autor și alte legi privind proprietatea intelectuală.</li>
+        </ul>
+
+        <h3>Extragerea de text și de date și antrenarea modelelor AI</h3>
+        <ul>
+          <li><strong>Rezervarea drepturilor:</strong> Titularul drepturilor asupra Transparenta.eu își rezervă în mod expres utilizarea conținutului Serviciului pentru extragerea de text și de date, în sensul art. 4 alin. (3) din Directiva (UE) 2019/790 și al Legii nr. 8/1996 privind dreptul de autor și drepturile conexe, republicată, cu modificările și completările ulterioare, inclusiv cele aduse prin Legea nr. 69/2022. Rezervarea acoperă textele, vizualizările și designul Serviciului, compilația de date, inclusiv baza de date în ansamblul ei, precum și rezultatele API-ului, ale serverului MCP, ale paginilor markdown și ale celorlalte interfețe destinate programelor.</li>
+          <li><strong>Ce înseamnă:</strong> Fără acordul nostru prealabil, exprimat în scris, nu puteți efectua extragere de text și de date asupra acestui conținut, în afara celor arătate la „Ce rămâne permis”. Aceasta include folosirea lui pentru a antrena, ajusta (fine-tuning), evalua sau dezvolta în alt mod modele de inteligență artificială și pentru a constitui seturi de date sau corpusuri în aceste scopuri.</li>
+          <li><strong>Ce rămâne permis:</strong> Rezervarea nu limitează: (a) indexarea Serviciului de către motoarele de căutare, pentru afișarea lui în rezultatele căutării; (b) citirea unei pagini, a versiunii ei markdown sau a API-ului de către asistenți și agenți AI pentru a răspunde la întrebarea unei persoane, cu trimitere la sursă; (c) extragerea de text și de date în scopul cercetării științifice de către organizațiile de cercetare și instituțiile de patrimoniu cultural, potrivit art. 3 din Directiva (UE) 2019/790; (d) utilizarea personală, neautomatizată, și celelalte excepții prevăzute de lege.</li>
+          <li><strong>Datele din surse:</strong> Datele și documentele publicate de autoritățile publice și de alte surse își păstrează licența sau regimul juridic propriu, iar codul sursă publicat sub o licență open-source își păstrează acea licență. Rezervarea privește numai ceea ce creează și compilează Transparenta.eu.</li>
+          <li><strong>Exprimarea automată a rezervării:</strong> Rezervarea este exprimată și prin mijloace care pot fi citite automat: antetul <code>tdm-reservation</code> și fișierul <code>/.well-known/tdmrep.json</code> (protocolul TDMRep), antetul <code>Content-Signal</code> și fișierul <code>robots.txt</code>.</li>
+          <li><strong>Cererea acordului:</strong> Pentru a cere acordul, scrieți-ne la contact@transparenta.eu.</li>
         </ul>
 
         <h3>Exporturi și atribuire</h3>
