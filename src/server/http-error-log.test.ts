@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { createServer, request } from "node:http";
 import { it, expect, vi } from "vitest";
 
-import installHttpLogging from "./http-error-log";
+import installHttpLogging, { accessRoute } from "./http-error-log";
 
 it("emits separate, newline-terminated 5xx and access records without raw request data", async () => {
   vi.stubEnv("TRANSPARENTA_API_ACCESS_LOG", "production");
@@ -63,4 +63,10 @@ it("emits separate, newline-terminated 5xx and access records without raw reques
     stderr.mockRestore();
     vi.unstubAllEnvs();
   }
+});
+
+it("labels the sitemap index and its child files as guides in the access log", () => {
+  expect(accessRoute("/sitemap.xml")).toBe("web.guide");
+  expect(accessRoute("/sitemap-entities-1.xml")).toBe("web.guide");
+  expect(accessRoute("/sitemapx")).toBe("web.other");
 });

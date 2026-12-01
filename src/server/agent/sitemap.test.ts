@@ -3,15 +3,16 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * `public/sitemap.xml` lists the site's section front doors and nothing else.
+ * `public/sitemap-sections.xml`, the first file of the sitemap index (`/sitemap.xml`), lists the site's section front doors and nothing else.
  * - Owner, 1 Dec 2026, by the question tool: "32 now, design all types".
  * - personal-data reviewed it the same day: GO for exactly these 32, provided the digit and query bans below stay.
- * - Detail pages wait for generated child sitemaps. Each needs its own privacy review and the owner's approval first.
+ * - Detail pages are in the generated child sitemaps (`src/server/sitemap/child-sitemaps.ts`), each type released after
+ *   its own privacy GO.
  * The inclusion rule, and the pages checked and left out, are in docs/seo-agent-readiness.md (Sitemap).
  */
 
 const ROOT = path.resolve(__dirname, '../../..')
-const SITEMAP = readFileSync(path.join(ROOT, 'public/sitemap.xml'), 'utf8')
+const SITEMAP = readFileSync(path.join(ROOT, 'public/sitemap-sections.xml'), 'utf8')
 const ROUTE_TREE = readFileSync(path.join(ROOT, 'src/routeTree.gen.ts'), 'utf8')
 const ORIGIN = 'https://transparenta.eu'
 
@@ -67,7 +68,7 @@ function listedPaths(xml: string): string[] {
   })
 }
 
-describe('public/sitemap.xml', () => {
+describe('public/sitemap-sections.xml', () => {
   it('is one urlset in the sitemaps.org namespace, not an index', () => {
     expect(() => urlsetBody(SITEMAP)).not.toThrow()
     expect(SITEMAP).not.toContain('<sitemapindex')

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Every page public/sitemap.xml lists must answer as an indexable page on a running site. The rule is in
+// Every page public/sitemap-sections.xml (the sitemap index's sections) lists must answer as an indexable page on a running site. The rule is in
 // docs/seo-agent-readiness.md (Sitemap). For each listed path, fetched as a crawler would and paced one at a time:
 //   - 200, with no redirect;
 //   - no `noindex` in the page's robots meta. The `X-Robots-Tag` header is not judged: Chronos dev's crawl guard puts
@@ -15,7 +15,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const base = (process.argv[2] ?? "http://127.0.0.1:3000").replace(/\/+$/u, "");
 const SITE = "https://transparenta.eu";
-const sitemap = readFileSync("public/sitemap.xml", "utf8");
+const sitemap = readFileSync("public/sitemap-sections.xml", "utf8");
 const paths = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/gu)].map(([, loc]) => {
   if (!loc.startsWith(`${SITE}/`)) throw new Error(`not a ${SITE} address: ${loc}`);
   return loc.slice(SITE.length);
