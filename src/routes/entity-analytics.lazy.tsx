@@ -126,6 +126,7 @@ function EntityAnalyticsPage() {
       const all: EntityAnalyticsDataPoint[] = []
       for (let fetched = 0; fetched < total; fetched += pageSizeBatch) {
         const batch = await fetchEntityAnalytics({
+          forExport: true,
           filter: entityRankingFilter(normalizeFilterForSort(effectiveFilter, sortBy)),
           sort: sortBy ? { by: mapColumnIdToSortBy(sortBy), order: (normalizeOrder(sortOrder) as 'asc' | 'desc') } : undefined,
           limit: pageSizeBatch,

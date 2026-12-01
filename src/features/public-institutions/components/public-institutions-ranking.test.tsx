@@ -169,6 +169,6 @@ describe('PublicInstitutionsRanking, past the first page', () => {
     })
     expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
     expect(screen.queryByText(/Fișierul nu a putut fi făcut/u)).not.toBeInTheDocument()
-    expect(exportRead.fn).toHaveBeenCalledTimes(1)
+    expect(exportRead.fn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ limit: 500, offset: 0, forExport: true }))
   })
 })

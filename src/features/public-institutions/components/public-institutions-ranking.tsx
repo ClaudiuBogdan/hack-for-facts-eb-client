@@ -58,6 +58,7 @@ async function readAllRows(page: PublicInstitutionsState, total: number): Promis
   const rows: EntityAnalyticsDataPoint[] = []
   for (let offset = 0; offset < total; offset += EXPORT_BATCH) {
     const batch = await fetchEntityAnalytics({
+      forExport: true,
       filter: entityRankingFilter(selection.filter),
       sort: { by: selection.sortBy === 'county_name' ? 'county_code' : selection.sortBy, order: selection.sortOrder },
       limit: EXPORT_BATCH,

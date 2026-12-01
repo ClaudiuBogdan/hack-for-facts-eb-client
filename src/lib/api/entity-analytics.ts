@@ -71,6 +71,8 @@ export async function fetchEntityAnalytics(params: {
   limit?: number;
   offset?: number;
   signal?: AbortSignal;
+  /** Full-file exports require a bearer even for their first batch. */
+  readonly forExport?: boolean;
 }): Promise<EntityAnalyticsConnection> {
   const data = await graphqlQuery<{
     entityAnalytics: EntityAnalyticsConnection;
@@ -82,7 +84,7 @@ export async function fetchEntityAnalytics(params: {
       limit: params.limit,
       offset: params.offset,
     },
-    { signal: params.signal, auth: (params.offset ?? 0) > 0 ? "gated" : "none" },
+    { signal: params.signal, auth: params.forExport || (params.offset ?? 0) > 0 ? "gated" : "none" },
   );
   return data.entityAnalytics;
 }

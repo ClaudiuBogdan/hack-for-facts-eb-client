@@ -140,5 +140,7 @@ describe('/entity-analytics past the first page', () => {
     expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument()
     expect(api.exports).toBe(1)
+    const { fetchEntityAnalytics } = await import('@/lib/api/entity-analytics')
+    expect(fetchEntityAnalytics).toHaveBeenCalledWith(expect.objectContaining({ limit: 500, offset: 0, forExport: true }))
   })
 })

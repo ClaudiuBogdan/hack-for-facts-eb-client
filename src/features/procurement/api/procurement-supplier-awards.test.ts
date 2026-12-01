@@ -104,6 +104,8 @@ describe('fetchSupplierContractAwards', () => {
     if (read.kind !== 'found') throw new Error('not found')
     expect(read.awards.picture).toMatchObject({ count: 140, scanned: 100, complete: false })
     expect(calls('ProcurementSupplierAwardsMore').map(([, variables]) => (variables as Raw).page)).toEqual([2])
+    expect(calls('ProcurementSupplierAwards')[0]?.[2].auth).toBeUndefined()
+    expect(calls('ProcurementSupplierAwardsMore')[0]?.[2].auth).toBe('gated')
   })
 
   it('drops a second page read on another snapshot rather than mix two', async () => {

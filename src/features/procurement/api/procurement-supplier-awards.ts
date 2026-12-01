@@ -190,7 +190,7 @@ export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal):
  */
 async function readMore(cui: string, window: { readonly from: string; readonly to: string }, page: number, signal?: AbortSignal): Promise<RawSupplierAwardPage | null | 'missing' | 'refused'> {
   try {
-    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_MORE_QUERY, { code: cui, ...window, page }, { operationName: 'ProcurementSupplierAwardsMore', signal })
+    const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_MORE_QUERY, { code: cui, ...window, page }, { operationName: 'ProcurementSupplierAwardsMore', auth: 'gated', signal })
     return supplierAwardsMoreSchema.parse(raw).records
   } catch (error) {
     if (signal?.aborted) throw error

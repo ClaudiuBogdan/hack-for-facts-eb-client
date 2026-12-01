@@ -5,6 +5,7 @@ vi.mock("@/config/env", () => ({
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }));
+import { configureBrowserApi } from "./request-credentials";
 import { AnalyticsFilterSchema } from "@/schemas/charts";
 import {
   fetchEntityAnalytics,
@@ -13,6 +14,7 @@ import {
 } from "./entity-analytics";
 
 afterEach(() => {
+  configureBrowserApi();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -51,7 +53,24 @@ it("uses public native transport with cancellation and preserves unavailable aux
   );
   const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
   expect(request.variables.filter.is_territorial_executive).toBe(false);
-  // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+});
+
+it("authenticates the initial 500-row CSV batch while keeping large public first pages immediate", async () => {
+  const waitForClerk = vi.fn(async () => true);
+  const getBearer = vi.fn(async () => "signed-in");
+  configureBrowserApi({ waitForClerk, getBearer });
+  const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+    const rowCount = new Headers(init?.headers).get("authorization") === "Bearer signed-in" ? 500 : 100;
+    const nodes = Array.from({ length: rowCount }, (_, index) => ({ entity_cui: String(index) }));
+    return Response.json({ data: { entityAnalytics: { nodes, pageInfo: { ...pageInfo, totalCount: 500, hasNextPage: rowCount < 500 } } } });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const params = { filter, limit: 500, offset: 0 };
+  expect((await fetchEntityAnalytics(params)).nodes).toHaveLength(100);
+  expect(waitForClerk).not.toHaveBeenCalled();
+  expect(getBearer).not.toHaveBeenCalled();
+  expect((await fetchEntityAnalytics({ ...params, forExport: true })).nodes).toHaveLength(500);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 it("does not return a partial classification vector to a treemap", async () => {
