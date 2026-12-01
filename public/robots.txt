@@ -2,6 +2,9 @@
 # AI answers (input) yes, training no. Stated as Content Signals
 # (draft-romm-aipref-contentsignals; contentsignals.org), and repeated in the
 # Content-Signal header of every page and markdown response.
+# Text-and-data-mining rights are reserved (Directive (EU) 2019/790 Art. 4(3)):
+# the TDMRep header tdm-reservation: 1 on every response, and
+# https://transparenta.eu/.well-known/tdmrep.json (owner, 2026-12-01).
 User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
@@ -27,6 +30,34 @@ User-agent: CCBot
 Disallow: /
 
 User-agent: Google-Extended
+Disallow: /
+
+# Added 2026-12-01: their vendors document them as collecting for model
+# training. Applebot, Meta-WebIndexer, Amzn-SearchBot and the user-triggered
+# fetchers stay allowed under User-agent: *.
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: Meta-ExternalAgent
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: AI2Bot
+Disallow: /
+
+# Added 2026-12-01: known training crawlers with no vendor page found.
+User-agent: Bytespider
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: cohere-training-data-crawler
+Disallow: /
+
+User-agent: Diffbot
 Disallow: /
 
 # A guide for agents: https://transparenta.eu/llms.txt

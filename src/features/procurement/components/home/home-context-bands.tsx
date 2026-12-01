@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { Link, type LinkOptions } from '@tanstack/react-router'
 import { msg, t } from '@lingui/core/macro'
@@ -7,31 +7,25 @@ import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { COMPANY_HUB_SNAPSHOT } from '@/features/private-companies/lib/hub-snapshot'
-import { HUB_CAPTION_CLASS, HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { HubLoadError, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
-import { cn } from '@/lib/utils'
 import type { ProcurementHomeMap, ProcurementHomeRecent } from '@/schemas/procurement-home'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
 import { categoryOfCode } from '../../lib/home-categories'
-import { contractsCount, countText, moneyFigure, moneyText, monthText, percentText } from '../../lib/home-format'
-import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure, perResidents, procedureLabel, type NationalRead, type RecentRecord } from '../../lib/home-model'
-import { countyLede, directAverageLede, growthLede, unpublishedLede } from '../../lib/home-text'
+import { monthText } from '../../lib/home-format'
+import { perResidents, type NationalRead, type RecentRecord } from '../../lib/home-model'
+import { countyLede } from '../../lib/home-text'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { countyRecordsSearch, startSearches } from '../../lib/home-links'
 import { HOME_RECENT_RECORDS } from '../../hooks/use-procurement-home'
 import type { HomeAwards } from '../../lib/home-awards'
-import { Bone, HomeBand, ProvisionalMark, RULED_NOTE_CLASS, TextPending, type NationalState } from './home-chrome'
+import { Bone, HomeBand, ProvisionalMark, TextPending, type NationalState } from './home-chrome'
 import { AwardRows, PendingRows, RecordRows } from './home-rows'
 import { takesFilter } from '../../lib/analytics-model'
 
 /** A lede the national read writes, until it lands: two lines, three on a phone. */
 const NATIONAL_LEDE_PENDING = <TextPending lines={2} narrow={3} />
-
-function ledeOf(read: NationalRead | undefined, national: NationalState, lede: (read: NationalRead) => ReactNode): ReactNode {
-  if (read) return lede(read)
-  return national.isError ? null : NATIONAL_LEDE_PENDING
-}
 
 // ───────────────────────────────────────────────────────── the counties ──
 
@@ -196,258 +190,6 @@ function CountyBandPending({ caveat, source }: { readonly caveat: ReactNode; rea
         {ranks(38)}
       </div>
     </div>
-  )
-}
-
-// ─────────────────────────────────────────────────────────── the years ──
-
-/**
- * Money per year as columns, the part-year hatched and named. The first and
- * last complete years are written above their columns so the chart reads
- * without a pointer; each column is a button with its value in its name and
- * in the readout above the chart.
- */
-/** The year in progress, when the read kept a column for it (through its cutoff month): from the data, not the clock. */
-function partYearOf(read: NationalRead): number | null {
-  const next = read.year + 1
-  return read.directYears.some((point) => point.year === next && point.value !== null) ? next : null
-}
-
-function YearColumns({ read }: { readonly read: NationalRead }) {
-  const partYear = partYearOf(read)
-  const points = read.directYears.filter((point) => point.year >= DIRECT_COMPARABLE_FROM && point.year <= (partYear ?? read.year) && point.value !== null)
-  const max = Math.max(...points.map((point) => point.value ?? 0), 1)
-  const complete = points.filter((point) => point.year !== partYear)
-  const ends = new Set([complete[0]?.year, complete[complete.length - 1]?.year])
-  const [active, setActive] = useState<number | null>(null)
-  const current = points.find((point) => point.year === active) ?? null
-  if (points.length === 0) return null
-  return (
-    <figure>
-      <figcaption className="sr-only">{t`Valoarea achizițiilor directe pe an`}</figcaption>
-      <p className="h-10 text-sm text-muted-foreground" aria-live="polite">
-        {current ? (
-          <>
-            <span className="font-semibold tabular-nums text-foreground">{current.value === null ? '—' : moneyText(current.value)}</span>{' '}
-            {current.year === partYear ? t`în ${current.year}, până în ${monthText(read.cutoff.direct ?? `${current.year}-01`)}` : t`în ${current.year}`}
-          </>
-        ) : null}
-      </p>
-      <div className="flex h-56 items-end gap-1.5 border-b border-foreground/30 sm:gap-2" onPointerLeave={() => setActive(null)}>
-        {points.map((point) => {
-          const part = point.year === partYear
-          return (
-            <button
-              key={point.year}
-              type="button"
-              className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              onPointerEnter={() => setActive(point.year)}
-              onFocus={() => setActive(point.year)}
-              onBlur={() => setActive(null)}
-              onClick={() => setActive(point.year)}
-              aria-label={`${point.year}: ${point.value === null ? '—' : moneyText(point.value)}${part ? `, ${t`an în curs`}` : ''}`}
-            >
-              {ends.has(point.year) && active === null ? (
-                <span className="mb-1 block text-center text-[0.625rem] font-semibold tabular-nums text-foreground" aria-hidden="true">
-                  {moneyFigure(point.value ?? 0)}
-                </span>
-              ) : null}
-              <span
-                className={cn(
-                  'block w-full transition-colors',
-                  part ? 'border border-dashed border-primary/60 bg-primary/10' : 'bg-primary/70 group-hover:bg-primary',
-                  active === point.year && !part && 'bg-primary',
-                )}
-                style={{ height: `${(((point.value ?? 0) / max) * 100).toFixed(1)}%` }}
-              />
-            </button>
-          )
-        })}
-      </div>
-      <div className="mt-2 flex gap-1.5 sm:gap-2" aria-hidden="true">
-        {points.map((point) => (
-          <MonoLabel key={point.year} className={cn('min-w-0 flex-1 text-center tabular-nums text-muted-foreground', point.year % 2 === 1 && 'max-sm:invisible')}>
-            {String(point.year).slice(2)}
-          </MonoLabel>
-        ))}
-      </div>
-    </figure>
-  )
-}
-
-/** Heights, in percent, of the columns drawn before the read: rising, the part year last. */
-const PENDING_COLUMNS = [42, 50, 56, 63, 72, 84, 92, 36]
-
-/** The columns before their read: the readout's line, the chart's frame and the labels' row, at the chart's height. */
-function YearColumnsPending() {
-  return (
-    <div aria-hidden="true">
-      <p className="h-10" />
-      <div className="flex h-56 items-end gap-1.5 border-b border-foreground/30 sm:gap-2">
-        {PENDING_COLUMNS.map((height, index) => (
-          <span key={index} className="block flex-1 animate-pulse bg-muted" style={{ height: `${height}%` }} />
-        ))}
-      </div>
-      <MonoLabel className="mt-2 block">&nbsp;</MonoLabel>
-    </div>
-  )
-}
-
-export function HomeYearsBand({
-  read,
-  national,
-}: {
-  readonly read: NationalRead | undefined
-  readonly national: NationalState
-}) {
-  const partYear = read ? partYearOf(read) : null
-  return (
-    <HomeBand id="in-timp" labelledBy="procurement-home-years-title">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <HubSectionHead
-            titleId="procurement-home-years-title"
-            title={
-              <Trans>
-                Achizițiile directe,
-                <br />
-                an de an
-              </Trans>
-            }
-            lede={ledeOf(read, national, growthLede)}
-          />
-          {partYear && read?.cutoff.direct ? (
-            <p className="mt-6 max-w-[56ch] text-sm leading-relaxed text-muted-foreground" data-reveal>
-              <Trans>
-                {partYear} e în curs: coloana ei are datele până în {monthText(read.cutoff.direct)}.
-              </Trans>
-            </p>
-          ) : !read && !national.isError ? (
-            <p className="mt-6 max-w-[56ch] text-sm leading-relaxed">
-              <TextPending lines={1} narrow={2} />
-            </p>
-          ) : null}
-        </div>
-        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
-          <p className={HUB_CAPTION_CLASS}>
-            <Trans>Valoarea achizițiilor directe pe an, lei, fără TVA</Trans>
-          </p>
-          <div className="mt-2">
-            {read ? <YearColumns read={read} /> : national.isError ? <HubLoadError onRetry={national.retry} /> : <YearColumnsPending />}
-          </div>
-        </div>
-      </div>
-    </HomeBand>
-  )
-}
-
-// ──────────────────────────────────────────────────────── how it's bought ──
-
-const PROCEDURE_ROW_CLASS = 'grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-x-4 px-1 py-2.5 text-sm'
-
-/** The procedures SEAP names in a year's awards: the rows the list holds before its read. */
-const PENDING_PROCEDURES = 9
-
-export function HomeHowBand({
-  read,
-  year,
-  national,
-}: {
-  readonly read: NationalRead | undefined
-  readonly year: number
-  readonly national: NationalState
-}) {
-  const { i18n } = useLingui()
-  const total = read?.contract.count ?? null
-  const direct = read ? directAverageLede(read) : null
-  const waiting = !read && !national.isError
-  return (
-    <HomeBand id="cum" labelledBy="procurement-home-how-title">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <HubSectionHead
-            titleId="procurement-home-how-title"
-            title={
-              <Trans>
-                Licitație, negociere
-                <br />
-                sau cumpărare directă
-              </Trans>
-            }
-            lede={ledeOf(read, national, unpublishedLede)}
-          />
-          {direct ? (
-            <p className={RULED_NOTE_CLASS} data-reveal>
-              {direct}
-            </p>
-          ) : waiting ? (
-            <p className={RULED_NOTE_CLASS}>
-              <TextPending lines={3} narrow={4} />
-            </p>
-          ) : null}
-        </div>
-        <div className="lg:col-span-6 lg:col-start-7" data-reveal>
-          <p className={HUB_CAPTION_CLASS}>
-            <Trans>Contractele atribuite în {year}, după procedură</Trans>
-          </p>
-          {!read ? (
-            national.isError ? (
-              <div className="mt-3">
-                <HubLoadError onRetry={national.retry} />
-              </div>
-            ) : (
-              <ol className="mt-3 divide-y divide-border/70 border-y border-border/70" aria-hidden="true">
-                {Array.from({ length: PENDING_PROCEDURES }, (_, row) => (
-                  <li key={row} className={PROCEDURE_ROW_CLASS}>
-                    <span className="min-w-0">
-                      {/* The longer procedure names take two lines on a phone: one row in three here. */}
-                      <span className="block leading-snug">
-                        <Bone className={row % 2 === 0 ? 'w-2/3' : 'w-3/5'} />
-                        {row % 3 === 2 ? <Bone className="w-1/2 sm:hidden" /> : null}
-                      </span>
-                      <span className="mt-1 block h-1 bg-muted" />
-                    </span>
-                    <Bone className="w-10" />
-                    <Bone />
-                  </li>
-                ))}
-              </ol>
-            )
-          ) : total !== null && total > 0 && read.procedures.rows.length > 0 ? (
-            <ol className="mt-3 divide-y divide-border/70 border-y border-border/70">
-              {read.procedures.rows.map((row) => {
-                const share = row.count / total
-                const unpublished = isUnpublishedProcedure(row.key)
-                const label = procedureLabel(row.key)
-                return (
-                  <li key={row.key} className={PROCEDURE_ROW_CLASS}>
-                    <span className="min-w-0">
-                      <span className={cn('block leading-snug text-foreground', unpublished && 'font-semibold')}>{label ? i18n._(label) : row.key}</span>
-                      <span className="mt-1 block h-1 bg-muted" aria-hidden="true">
-                        <span className={cn('block h-1', unpublished ? 'bg-foreground' : 'bg-primary/70')} style={{ width: `${Math.max(share * 100, 0.6).toFixed(1)}%` }} />
-                      </span>
-                    </span>
-                    <span className="text-right tabular-nums text-muted-foreground">
-                      <span className="sr-only">{contractsCount(row.count)}</span>
-                      <span aria-hidden="true">{countText(row.count)}</span>
-                    </span>
-                    <span className="text-right font-semibold tabular-nums text-foreground">{percentText(share)}</span>
-                  </li>
-                )
-              })}
-            </ol>
-          ) : total === null ? (
-            <p className="mt-3 border-y py-3 text-sm text-muted-foreground">
-              <Trans>Numărul contractelor din {read.year} nu e disponibil acum.</Trans>
-            </p>
-          ) : (
-            <p className="mt-3 border-y py-3 text-sm text-muted-foreground">
-              <Trans>SEAP nu a publicat procedurile contractelor din {read.year}.</Trans>
-            </p>
-          )}
-        </div>
-      </div>
-    </HomeBand>
   )
 }
 

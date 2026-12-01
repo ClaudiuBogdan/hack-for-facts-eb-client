@@ -85,21 +85,13 @@ export interface NationalRead {
   /** Direct-acquisition sellers by value (contract money of a firm leaves out its consortia). */
   /** Null while D6 is enforced and the release is off: the API refuses direct purchases' supplier rankings (said, never blank). */
   readonly directSellers: Ranking | null
-  /** Contract awards by procedure type, by number. */
-  readonly procedures: Ranking
+  /** The served share of the contract awards' buyers past the ranking (the API's `other` bucket); null when it served none. */
+  readonly contractBuyersRest: number | null
   readonly counties: Readonly<Record<HomeGrain, readonly CountyFigure[]>>
   /** Direct acquisitions per year, from the first comparable year. */
   readonly directYears: readonly YearPoint[]
   /** The newest month each population is complete enough to read. */
   readonly cutoff: Readonly<Record<HomeGrain, string | null>>
-  /**
-   * Contract-award money that went to consortia: SEAP publishes the whole
-   * award, not each member's part, so no firm's total holds it. `total` is the
-   * awards' money (firms + unknown + consortia).
-   */
-  readonly consortium: { readonly joint: number; readonly total: number } | null
-  /** The same for the roads category (CPV 45233 and 45221): null when a prefix's totals could not be read. */
-  readonly roadsConsortium: { readonly joint: number; readonly total: number } | null
 }
 
 export interface HomeParty {

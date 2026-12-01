@@ -1,8 +1,8 @@
 import type { I18n } from '@lingui/core'
 import { describe, expect, it, vi } from 'vitest'
 import { OTHER_CATEGORY } from './home-categories'
-import { categoriesRead, nationalRead } from './home.fixture'
-import { consortiumLede, countyLede, directAverageLede, directPurchasesNote, frameworksNote, growthLede, unpublishedLede, whatLede } from './home-text'
+import { categoriesRead } from './home.fixture'
+import { countyLede, directPurchasesNote, frameworksNote, whatLede } from './home-text'
 
 // Pin the page language: figures read with Romanian separators.
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
@@ -23,34 +23,7 @@ describe('whatLede', () => {
   })
 })
 
-describe('consortiumLede', () => {
-  it('names the consortia’s share, and the roads’ when it is higher', () => {
-    expect(consortiumLede(nationalRead(), { joint: 89, total: 100 })).toMatch(/^52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme; la drumuri, 89%\. SEAP publică/)
-    expect(consortiumLede(nationalRead(), { joint: 1, total: 100 })).toMatch(/^52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme\. SEAP/)
-  })
-
-  it('says nothing while consortia hold less than a fifth, or the read has no split', () => {
-    expect(consortiumLede(nationalRead({ consortium: { joint: 10, total: 100 } }), null)).toBeNull()
-    expect(consortiumLede(nationalRead({ consortium: null }), null)).toBeNull()
-  })
-})
-
 describe('the other ledes', () => {
-  it('say the share negotiated without a notice while it is 5% or more', () => {
-    expect(unpublishedLede(nationalRead())).toBe('19% din contractele atribuite în 2025 (7.636 de contracte) au fost negociate fără anunț prealabil.')
-    expect(unpublishedLede(nationalRead({ contract: { ...nationalRead().contract, count: 1_000_000 } }))).toBeNull()
-  })
-
-  it('say the average direct purchase', () => {
-    expect(directAverageLede(nationalRead())).toMatch(/2,01\u00a0mil\. de achiziții directe, de 8\.948\u00a0lei în medie/)
-  })
-
-  it('say how direct purchases grew, only when they grew by half or more', () => {
-    expect(growthLede(nationalRead())).toBe('Achizițiile directe au crescut de la 9,1\u00a0mld.\u00a0lei în 2019 la 18,0\u00a0mld.\u00a0lei în 2025, în lei ai fiecărui an.')
-    const flat = nationalRead({ directYears: [{ year: 2019, value: 10, count: 1 }, { year: 2025, value: 12, count: 1 }] })
-    expect(growthLede(flat)).toBeNull()
-  })
-
   it('name the county that buys most and least per resident, against the country', () => {
     const line = countyLede(
       [

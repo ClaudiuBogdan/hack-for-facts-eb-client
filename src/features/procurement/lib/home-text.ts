@@ -2,8 +2,7 @@ import type { I18n } from '@lingui/core'
 import { plural, t } from '@lingui/core/macro'
 import type { CategoryFigure, ReaderCategory } from './home-categories'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY } from './home-categories'
-import { bigCountText, contractsCount, directPurchasesBig, lowerFirst, moneyText, percentText } from './home-format'
-import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure, seriesSpan, type NationalRead } from './home-model'
+import { bigCountText, lowerFirst, moneyText, percentText } from './home-format'
 
 /**
  * The front door's sentences. Each is computed from the read and returns
@@ -55,55 +54,6 @@ export function whatLede(
       ? t`La achizițiile directe, cei mai mulți bani merg pe ${lowerFirst(i18n._(top.category.label))} (${percentText(top.share, 0)}).`
       : ''
   return [lead, next, directLine].filter(Boolean).join(' ')
-}
-
-/** The share of awards negotiated without a prior notice, while it is material (5% or more). */
-export function unpublishedLede(read: NationalRead): string | null {
-  const row = read.procedures.rows.find((entry) => isUnpublishedProcedure(entry.key))
-  const total = read.contract.count
-  if (!row || total === null || total <= 0 || row.count / total < 0.05) return null
-  const share = percentText(row.count / total, 0)
-  const count = contractsCount(row.count)
-  return t`${share} din contractele atribuite în ${read.year} (${count}) au fost negociate fără anunț prealabil.`
-}
-
-/** The number of direct purchases, and their average over the ones with a published value. */
-export function directAverageLede(read: NationalRead): string | null {
-  const { value, count, valued } = read.direct
-  if (value === null || count === null || count <= 0 || valued === null || valued <= 0) return null
-  const purchases = directPurchasesBig(count)
-  const average = moneyText(value / valued)
-  return t`Pe lângă contracte, instituțiile au făcut ${purchases}, de ${average} în medie: cumpărături sub pragul pentru licitație.`
-}
-
-/** Direct acquisitions from the first comparable year, while they grew by half or more. */
-export function growthLede(read: NationalRead): string | null {
-  const span = seriesSpan(read.directYears, DIRECT_COMPARABLE_FROM, read.year)
-  if (!span || span.first.value === null || span.last.value === null || span.first.value <= 0) return null
-  if (span.last.value / span.first.value < 1.5) return null
-  const from = moneyText(span.first.value)
-  const to = moneyText(span.last.value)
-  const fromYear = span.first.year
-  const toYear = span.last.year
-  return t`Achizițiile directe au crescut de la ${from} în ${fromYear} la ${to} în ${toYear}, în lei ai fiecărui an.`
-}
-
-/**
- * „52% din valoarea contractelor … a mers la asocieri de firme; la drumuri,
- * 89%." — while consortia hold a fifth of the money or more.
- */
-export function consortiumLede(read: NationalRead, roads: { readonly joint: number; readonly total: number } | null): string | null {
-  const consortium = read.consortium
-  if (!consortium || consortium.total <= 0) return null
-  const fraction = consortium.joint / consortium.total
-  if (fraction < 0.2) return null
-  const share = percentText(fraction, 0)
-  const roadsFraction = roads && roads.total > 0 ? roads.joint / roads.total : null
-  const lead =
-    roadsFraction !== null && roadsFraction > fraction
-      ? t`${share} din valoarea contractelor atribuite în ${read.year} a mers la asocieri de firme; la drumuri, ${percentText(roadsFraction, 0)}.`
-      : t`${share} din valoarea contractelor atribuite în ${read.year} a mers la asocieri de firme.`
-  return `${lead} ${t`SEAP publică valoarea întregului contract, nu partea fiecărei firme, așa că niciun clasament al firmelor nu o poate arăta.`}`
 }
 
 /** The county that buys most per resident and the one that buys least, against the country. */

@@ -73,7 +73,7 @@ describe('respondWithMarkdown', () => {
   it('hands the renderer no query that holds a valid CNP: the markdown never repeats one (owner, 1 Dec 2026)', async () => {
     await respondWithMarkdown({
       router: routerWith(ENTITY_LEAF),
-      request: new Request('https://transparenta.eu/entities/4267117?year=2023&ref=1800101401237'),
+      request: new Request('https://transparenta.eu/entities/4267117?year=2023&ref=5990101401234'),
       responseHeaders: new Headers(),
       status: 200,
       kind: 'accept',
@@ -85,7 +85,7 @@ describe('respondWithMarkdown', () => {
 
   it('names the markdown twin with the page query, unless the query holds a valid CNP', () => {
     expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?plati=2024'))).toBe('</companies/160796.md?plati=2024>; rel="alternate"; type="text/markdown"')
-    expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?ref=1800101401237'))).toBe('</companies/160796.md>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?ref=5990101401234'))).toBe('</companies/160796.md>; rel="alternate"; type="text/markdown"')
   })
 
   it('hands the renderer a re-encoded query, never the raw one', async () => {

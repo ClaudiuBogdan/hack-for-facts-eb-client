@@ -5,7 +5,7 @@ const redirect = (status: number, location: string, headers: Record<string, stri
 
 describe('uncachedWhenLocationHoldsCnp: no cache keeps a redirect to an address with a valid CNP (owner, 1 Dec 2026)', () => {
   it('marks a 301 or a 307 whose Location holds a valid CNP no-store, for browsers and the CDN', () => {
-    for (const response of [redirect(301, '/companies/160796?ref=1800101401237'), redirect(307, '/companies/1800101401237')]) {
+    for (const response of [redirect(301, '/companies/160796?ref=5990101401234'), redirect(307, '/companies/5990101401234')]) {
       const out = uncachedWhenLocationHoldsCnp(response)
 
       expect(out.status).toBe(response.status)
@@ -17,7 +17,7 @@ describe('uncachedWhenLocationHoldsCnp: no cache keeps a redirect to an address 
 
   it('leaves any other response as it was: a redirect without one, a page', () => {
     const plain = redirect(301, '/companies/160796', { 'cache-control': 'public, max-age=60' })
-    const page = new Response('<p>1800101401237</p>', { status: 200 })
+    const page = new Response('<p>5990101401234</p>', { status: 200 })
 
     expect(uncachedWhenLocationHoldsCnp(plain)).toBe(plain)
     expect(uncachedWhenLocationHoldsCnp(page)).toBe(page)

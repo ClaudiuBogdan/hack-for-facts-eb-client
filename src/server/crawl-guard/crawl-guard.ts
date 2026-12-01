@@ -16,6 +16,8 @@
  * nothing here runs: `public/robots.txt` stays a static file and every
  * response is the app's own.
  */
+import { headerOnNodeResponses } from '../node-response-header'
+
 export type CrawlGuard = {
   readonly disallowAll: boolean
   readonly uaLog: boolean
@@ -175,56 +177,13 @@ export function guardedFetch(
   }
 }
 
-type WriteHead = (this: NodeResponse, statusCode: number, ...rest: unknown[]) => unknown
-
-/** The part of Node's `http.ServerResponse` the header needs. */
-export interface NodeResponse {
-  hasHeader(name: string): boolean
-  setHeader(name: string, value: string): unknown
-}
-
-function rawHeadersHave(headers: unknown, name: string): boolean {
-  const lower = name.toLowerCase()
-  if (Array.isArray(headers)) {
-    return Array.isArray(headers[0])
-      ? (headers as unknown[][]).some((pair) => String(pair[0]).toLowerCase() === lower)
-      : headers.some((value, index) => index % 2 === 0 && String(value).toLowerCase() === lower)
-  }
-  return headers !== null && typeof headers === 'object' && Object.keys(headers).some((key) => key.toLowerCase() === lower)
-}
-
 /**
- * Every response Node's HTTP/1 server writes through `ServerResponse` carries
- * the noindex header — also those written outside the app's fetch handler
- * (Node's own 417 for `Expect`, the adapter's 500 on a failed stream), which
- * no `Response` of the app's passes through. Not covered: the 400 Node's
- * parser writes straight to the socket for a malformed request, and HTTP/2,
- * which this server does not speak. Installed only with `ROBOTS_DISALLOW_ALL`
- * on; returns the uninstall.
+ * Every response Node's HTTP/1 server writes carries the noindex header (`headerOnNodeResponses`: also Node's own
+ * answers, which no `Response` of the app's passes through). Installed only with `ROBOTS_DISALLOW_ALL` on; returns the
+ * uninstall.
  */
-export function noindexNodeResponses(prototype: { writeHead: WriteHead }): () => void {
-  const original = prototype.writeHead
-  prototype.writeHead = function (this: NodeResponse, statusCode: number, ...rest: unknown[]) {
-    const at = rest.findIndex((arg) => typeof arg === 'object' && arg !== null)
-    const headers = at === -1 ? undefined : rest[at]
-    if (this.hasHeader(NOINDEX_HEADER) || rawHeadersHave(headers, NOINDEX_HEADER)) return original.call(this, statusCode, ...rest)
-    if (at === -1) {
-      this.setHeader(NOINDEX_HEADER, NOINDEX_VALUE)
-      return original.call(this, statusCode, ...rest)
-    }
-    // A copy: the caller's headers may be frozen, or shared.
-    const tagged = Array.isArray(headers)
-      ? Array.isArray(headers[0])
-        ? [...(headers as unknown[][]), [NOINDEX_HEADER, NOINDEX_VALUE]]
-        : [...headers, NOINDEX_HEADER, NOINDEX_VALUE]
-      : { ...(headers as Record<string, unknown>), [NOINDEX_HEADER]: NOINDEX_VALUE }
-    const args = [...rest]
-    args[at] = tagged
-    return original.call(this, statusCode, ...args)
-  }
-  return () => {
-    prototype.writeHead = original
-  }
+export function noindexNodeResponses(prototype: Parameters<typeof headerOnNodeResponses>[0]): () => void {
+  return headerOnNodeResponses(prototype, NOINDEX_HEADER, NOINDEX_VALUE)
 }
 
 export const currentCrawlGuard = (): CrawlGuard =>
