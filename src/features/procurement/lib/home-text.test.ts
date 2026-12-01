@@ -2,7 +2,7 @@ import type { I18n } from '@lingui/core'
 import { describe, expect, it, vi } from 'vitest'
 import { OTHER_CATEGORY } from './home-categories'
 import { categoriesRead, nationalRead } from './home.fixture'
-import { consortiumLede, countyLede, directAverageLede, directPurchasesNote, contractListComingText, frameworksNote, growthLede, unpublishedLede, whatLede } from './home-text'
+import { consortiumLede, countyLede, directAverageLede, directPurchasesNote, frameworksNote, growthLede, unpublishedLede, whatLede } from './home-text'
 
 // Pin the page language: figures read with Romanian separators.
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
@@ -63,10 +63,6 @@ describe('the other ledes', () => {
     )
     expect(line).toBe('București cumpără direct de 1.394\u00a0lei pe locuitor, Giurgiu de 621\u00a0lei. Media țării: 922\u00a0lei.')
     expect(countyLede([{ code: 'B', value: 1 }], 1, (code) => code)).toBeNull()
-  })
-
-  it('say the national contract-award list is coming, never that there are none', () => {
-    expect(contractListComingText()).toBe('Lista națională a contractelor atribuite vine în curând.')
   })
 })
 

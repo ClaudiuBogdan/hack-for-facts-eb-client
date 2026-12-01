@@ -1,5 +1,6 @@
 import type { HomeCategoriesRead } from '../api/procurement-home-api'
 import { READER_CATEGORIES, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
+import type { HomeAward, HomeAwards } from './home-awards'
 import type { NationalRead, RankedRow, RecentRecord } from './home-model'
 
 /**
@@ -89,6 +90,46 @@ export function bigContract(overrides: Partial<RecentRecord> = {}): RecentRecord
       { cui: '6630030432', name: 'Ozaltin Insaat' },
     ],
     value: 6_626_000_000,
+    ...overrides,
+  }
+}
+
+/** One award as the front door lists it: 2025's largest on dev (1 December 2026), a joint win. */
+export function homeAward(overrides: Partial<HomeAward> = {}): HomeAward {
+  return {
+    id: 'elicitatie_api_pub:ca:100548706:106357678',
+    linked: true,
+    detailsPending: false,
+    date: '2025-05-14',
+    title: 'Proiectarea și execuția Autostrăzii Brașov – Târgu Mureș – Cluj – Oradea',
+    buyer: { kind: 'company', name: 'Compania Naţională de Administrare a Infrastructurii Rutiere S.A.', code: '16054368' },
+    winners: [
+      { kind: 'foreign', name: 'Makyol Insaat Sanayi Turizm ve Ticaret A.S.', country: null },
+      { kind: 'foreign', name: 'Ozaltin Insaat Ticaret ve Sanayi A.S.', country: null },
+    ],
+    joint: true,
+    value: 6_626_404_001,
+    ...overrides,
+  }
+}
+
+/** A list of awards: the joint win above, then a single winner's. */
+export function homeAwards(overrides: Partial<HomeAwards> = {}): HomeAwards {
+  return {
+    rows: [
+      homeAward(),
+      homeAward({
+        id: 'elicitatie_api_pub:ca:100571024:106722980',
+        date: '2025-08-27',
+        title: 'Proiectare şi execuție lucrări aferente obiectivului de investiții',
+        buyer: { kind: 'company', name: 'Compania Naţională de Căi Ferate CFR SA', code: '9620939' },
+        winners: [{ kind: 'company', name: 'Porr Construct SRL', code: '16601724' }],
+        joint: false,
+        value: 2_143_133_821.64,
+      }),
+    ],
+    newestFirst: false,
+    unavailable: false,
     ...overrides,
   }
 }

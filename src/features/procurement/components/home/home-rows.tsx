@@ -9,6 +9,8 @@ import type { CategoryFigure } from '../../lib/home-categories'
 import { countText, dayText, firmsCount, moneyText, percentText, unitCount } from '../../lib/home-format'
 import type { HomeGrain, RankedRow, Ranking, RecentRecord } from '../../lib/home-model'
 import { Bone } from './home-chrome'
+import { caPartyLabel } from '../../lib/contract-award-model'
+import type { HomeAward } from '../../lib/home-awards'
 import { caReservedSupplierBucket, isLinkedSupplierBucket, isShownSupplierBucket, supplierBucketName } from '../../lib/withheld-party'
 
 /**
@@ -318,6 +320,67 @@ export function RecordRows({
                 </RowCaption>
               </span>
             </RecordLink>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/**
+ * Contract awards one per row, the whole row the award's page where the API
+ * has its details: the title, then the winners (an association said as one,
+ * every member named as the award's page names it), then the buyer; the
+ * value on the right — the whole contract's, as SEAP published it — and the
+ * award day under it.
+ */
+export function AwardRows({ awards, plain = false, className }: { readonly awards: readonly HomeAward[]; readonly plain?: boolean; readonly className?: string }) {
+  return (
+    <ol className={cn(LIST, className)}>
+      {awards.map((award) => {
+        const winners = award.winners?.map((winner) => caPartyLabel(winner)).join(' · ') ?? null
+        const body = (
+          <>
+            <span className="min-w-0">
+              {award.detailsPending ? (
+                // Counted by the figures, its published record not in this release (the analytics list's words).
+                <span className="block text-sm italic leading-snug text-muted-foreground">{t`Detaliile nu sunt disponibile acum`}</span>
+              ) : (
+                <span className="line-clamp-2 text-sm font-medium leading-snug text-foreground group-hover:underline group-hover:underline-offset-4">
+                  {award.title ?? t`Fără titlu publicat`}
+                </span>
+              )}
+              {winners ? (
+                <span className="mt-1 block truncate text-xs text-muted-foreground">
+                  {award.joint ? <span className="text-foreground/80">{t`În asociere:`} </span> : <span className="sr-only">{t`Câștigător:`} </span>}
+                  {winners}
+                </span>
+              ) : null}
+              {award.buyer ? (
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                  <span className="sr-only">{t`Cumpărător:`} </span>
+                  {caPartyLabel(award.buyer, 'buyer')}
+                </span>
+              ) : null}
+            </span>
+            <span className="text-right">
+              {/* No published value (the API withholds it, or has none): no amount, never 0 lei. */}
+              {award.value !== null ? <span className="block whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">{moneyText(award.value)}</span> : null}
+              <RowCaption plain={plain} className="block whitespace-nowrap text-muted-foreground">
+                {award.date ? dayText(award.date) : ''}
+              </RowCaption>
+            </span>
+          </>
+        )
+        return (
+          <li key={award.id}>
+            {award.linked ? (
+              <Link to="/procurement/contract-awards/$id" params={{ id: award.id }} className={cn(ROW, ROW_LINK, 'py-3')}>
+                {body}
+              </Link>
+            ) : (
+              <div className={cn(ROW, 'py-3')}>{body}</div>
+            )}
           </li>
         )
       })}
