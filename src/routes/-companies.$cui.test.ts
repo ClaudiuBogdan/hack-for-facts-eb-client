@@ -278,6 +278,16 @@ describe('/companies/$cui loader', () => {
     expect(route.head({ params: { cui: '1234567890123' }, loaderData: undefined })).toEqual({})
   })
 
+  it('states its own AI policy unless the server rendered an open company: no search, no AI input (owner, 1 Dec 2026)', async () => {
+    const route = await importRoute()
+    const closedSignal = { 'Content-Signal': 'search=no, ai-input=no, ai-train=no' }
+
+    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: false } } })).toEqual(closedSignal)
+    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: true } } })).toEqual({})
+    // A shell past the deadline names no company yet, and the browser may show a closed one: closed too.
+    expect(route.headers({ loaderData: { cui: '2816464', ssrStatus: 'timed-out' } })).toMatchObject({ ...closedSignal, 'Retry-After': '5' })
+  })
+
   it('serves the shell as a 503 past the SSR deadline, never as a missing company', async () => {
     vi.doMock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline', async (importOriginal) => {
       const actual = await importOriginal<typeof import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')>()

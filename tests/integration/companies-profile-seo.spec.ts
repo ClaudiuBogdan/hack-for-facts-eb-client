@@ -23,6 +23,8 @@ import { waitForHydration } from '../utils/test-helpers'
 
 const DACIA = '160796'
 const ABC = '23617561'
+/** A synthetic code that passes the CNP checks (the API's own test value), for what must never be kept or repeated. */
+const CNP = '1800101401237'
 
 /** A fixture of companies-profile.spec's folder; mock fixtures resolve under this spec's own (companies-profile-seo-flow). */
 const shared = (name: string) => `../companies-profile-flow/${name}`
@@ -94,6 +96,13 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     const suffix = await request.get(`/companies/${DACIA}.md`)
     expect(suffix.status()).toBe(200)
     expect(suffix.headers()['content-type']).toBe('text/markdown; charset=utf-8')
+    // A query holding a valid CNP is repeated by neither the markdown nor the page's link to it (owner, 1 Dec 2026).
+    const withCode = await request.get(`/companies/${DACIA}.md?ref=${CNP}`)
+    expect(withCode.status()).toBe(200)
+    expect(await withCode.text()).not.toContain(CNP)
+    const pageWithCode = await request.get(`/companies/${DACIA}?ref=${CNP}`, { headers: { accept: 'text/html' } })
+    expect(pageWithCode.headers()['link']).toContain(`</companies/${DACIA}.md>; rel="alternate"; type="text/markdown"`)
+    expect(pageWithCode.headers()['link']).not.toContain(CNP)
     const json = await request.get(`/companies/${DACIA}`, { headers: { accept: 'application/json' } })
     expect(json.status()).toBe(200)
     expect(json.headers()['content-type']).toContain('text/html')
@@ -103,6 +112,14 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     const moved = await request.get(`/companies/RO0${DACIA}?plati=contracte`, { maxRedirects: 0 })
     expect(moved.status()).toBe(301)
     expect(moved.headers()['location']).toContain(`/companies/${DACIA}?plati=contracte`)
+    // A redirect that carries a valid CNP (a canonical 301, the router's trailing-slash 307) is kept by no cache.
+    for (const path of [`/companies/RO${DACIA}?ref=${CNP}`, `/companies/${CNP}/`]) {
+      const carried = await request.get(path, { maxRedirects: 0 })
+      expect(carried.status()).toBeGreaterThanOrEqual(300)
+      expect(carried.status()).toBeLessThan(400)
+      expect(carried.headers()['cache-control']).toBe('no-store')
+      expect(carried.headers()['cdn-cache-control']).toBe('no-store')
+    }
 
     expect((await request.get('/companies/abc')).status()).toBe(404)
     for (const path of ['/companies/1234567890123', '/companies/RO1234567890123']) {
@@ -120,6 +137,8 @@ test.describe('Company profile - SEO, SSR and agents (contract)', () => {
     const response = await request.get(`/companies/${ABC}`)
     expect(response.status()).toBe(200)
     expect(response.headers()['link'] ?? '').not.toContain('.md>')
+    // No search, no AI input: the site's policy is an open company's only (owner, 1 Dec 2026).
+    expect(response.headers()['content-signal']).toBe('search=no, ai-input=no, ai-train=no')
     const html = await response.text()
     expect(html).toContain(`<title>Profil firmă — CUI ${ABC} — Transparenta.eu</title>`)
     expect(html).toMatch(/<meta name="robots" content="noindex,follow"/)

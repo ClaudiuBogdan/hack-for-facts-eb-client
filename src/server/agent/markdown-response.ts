@@ -4,6 +4,7 @@ import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from '@/features/private-companies/agent/company-markdown'
 import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/company-markdown-extras'
 import type { SeoLocale } from '@/lib/page-head'
+import { holdsValidCnp } from '@/lib/privacy/cnp'
 import type { MarkdownRequest } from './representation'
 
 /**
@@ -118,10 +119,18 @@ function readHead(matches: readonly MatchLike[]): RendererInput['head'] & { read
   return { title, description, canonical, robots }
 }
 
-/** The query, re-encoded: brackets, parentheses and angle brackets cannot reach a markdown link or a header. */
+/**
+ * The query, re-encoded: brackets, parentheses and angle brackets cannot reach a markdown link or a header. A query
+ * that holds a valid CNP is left out whole (owner, 1 Dec 2026): no agent output repeats one.
+ */
 function safeSearch(url: URL): string {
   const search = new URLSearchParams(url.searchParams).toString()
-  return search ? `?${search}` : ''
+  return search && !holdsValidCnp(search) ? `?${search}` : ''
+}
+
+/** The HTML page's `Link` to its markdown twin, with the page's query when it may be repeated (`safeSearch`). */
+export function markdownAlternateLink(url: URL): string {
+  return `<${url.pathname}.md${safeSearch(url)}>; rel="alternate"; type="text/markdown"`
 }
 
 /**

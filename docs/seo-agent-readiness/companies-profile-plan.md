@@ -320,6 +320,47 @@ fails closed**:
   plan covers it, and the pre-push note names that approval (client-companies' brief requires
   the owner's word, through root, for any privacy-rule change).
 
+### 4.1 After the Astra review (owner, 1 Dec 2026)
+
+**The owner's direction.** On 1 Dec the owner, relayed by personal-data, said: "exclude potential
+personal data from seo indexing or other scrapping". On the push of this branch they answered: "We
+are working on masking the name from the api. Maybe we can publish it that way. Ask root but review
+with astra first".
+- That is the owner's explicit exception for an Astra run, recorded here as root's rule asks.
+- The review ran on `gpt-6.2-astra` xhigh, read-only, with web search off, over `c45aed1eb..cd8817e26`.
+- Its verdict was "hold publication". Each finding was checked against the code and the build, and
+  the triage went to the owner.
+
+**What the owner approved, in their words: "Build it".**
+- **A valid CNP, by the API's rule.** `src/lib/privacy/cnp.ts` is a client copy of the server's
+  `isValidCnp` (`src/common/privacy/cnp.ts`, mask version 1):
+  - exactly 13 digits that touch no other digit;
+  - a sex/century digit of 1–9, a month and a day;
+  - the 279146358279 checksum.
+
+  In text from an address, a percent escape (`%20`) is a boundary. The owner asked to apply the new
+  rules "only on those codes", a valid CNP, not every long number.
+- **Redirects.** A redirect whose `Location` holds a valid CNP is never cached (`no-store` for
+  browsers and the CDN). This covers the canonical 301 and the router's trailing-slash 307, which
+  leave before any route header applies (`src/lib/ssr/personal-code-redirect.ts`).
+- **Agent outputs.** The markdown copy's `url` and the HTML's `Link` to it leave out a query that
+  holds a valid CNP.
+- **Telemetry.** It also masks a valid CNP glued to a percent escape, and a key that holds one.
+- **Closed pages.** A closed company page (any render that is not an open company's) sends
+  `Content-Signal: search=no, ai-input=no, ai-train=no` instead of the site's policy. Until the API's
+  PFA mask ships, its body shows the name the API serves.
+- **Unchanged.** The 11+ digit masks (the 404 page, the footer link, telemetry) and the 404 for codes
+  over 10 digits stay as they are, since personal-data's acceptance of CSEO-033 rests on them.
+
+**Parked by the owner.** These wait, in their words: "Let's see if we can get the personal data out
+of public pages first and then we can decide".
+- sole traders' supplier pages;
+- `X-Robots-Tag`;
+- a 10-digit limit on the procurement addresses;
+- edge rate limits.
+
+SRLs named after a person stay indexed ("Keep indexed").
+
 ## 5. Handed to others
 
 - **client-companies (answered 2026-11-30), on its own branch:**

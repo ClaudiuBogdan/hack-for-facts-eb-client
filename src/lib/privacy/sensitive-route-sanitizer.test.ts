@@ -268,6 +268,14 @@ describe('the output guard', () => {
     expect(sanitizeJusticeTelemetryString('Error: no profile for 1590082')).toBe('Error: no profile for 1590082')
   })
 
+  it('sends no valid CNP glued to a percent escape or held in a key (owner, 1 Dec 2026, after the Astra review)', () => {
+    const cnp = '1800101401237'
+    for (const text of ['/companies/%20' + cnp, 'ion%20' + cnp, 'https://transparenta.eu/companies/%2F' + cnp + '?lang=en']) {
+      expect(sanitizeJusticeTelemetryString(text)).not.toContain(cnp)
+    }
+    expect(JSON.stringify(sanitizeJusticeTelemetryValue({ [cnp]: 'seen', [`page:${cnp}`]: 1 }))).not.toContain(cnp)
+  })
+
   it('keeps what hides nothing exactly as it was', () => {
     // A company's code is masked, its address read in the clear (TEL-001: no party code in telemetry); nothing else of it changes.
     const safe = cookies('/companies/123?tab=litigii#results')

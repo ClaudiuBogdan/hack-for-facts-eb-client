@@ -1,6 +1,7 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
+import { CLOSED_COMPANY_CONTENT_SIGNAL } from '@/features/private-companies/seo/company-profile-access'
 import type { CompanySeoSnapshot } from '@/features/private-companies/seo/company-seo-snapshot'
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
 import { getSiteUrl } from '@/config/env'
@@ -122,7 +123,14 @@ export const Route = createFileRoute('/companies/$cui')({
     } satisfies PrivateCompanyRouteLoaderData
   },
   // A shell served past the SSR deadline is temporary: no-store and Retry-After (the layout's no-store stands otherwise).
-  headers: ({ loaderData }) => ((loaderData as PrivateCompanyRouteLoaderData | undefined)?.ssrStatus === 'timed-out' ? createDegradedHeaders() : {}),
+  // Only an open company keeps the site's AI policy; any other render says no search and no AI input (owner, 1 Dec 2026).
+  headers: ({ loaderData }) => {
+    const data = loaderData as PrivateCompanyRouteLoaderData | undefined
+    return {
+      ...(data?.ssrStatus === 'timed-out' ? createDegradedHeaders() : {}),
+      ...(data?.seo?.open === true ? {} : { 'Content-Signal': CLOSED_COMPANY_CONTENT_SIGNAL }),
+    }
+  },
   // The server's render names the company (or, closed, does not: PRIV-GC4D). Without the server's profile — a client
   // navigation, a 404, a shell past the deadline — the route adds no head: the page names the tab itself, and a
   // not-found never repeats the address it was given.
