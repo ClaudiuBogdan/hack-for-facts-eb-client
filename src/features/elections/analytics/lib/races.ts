@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro'
 import type { CountyMayorRacesResponse } from '@/schemas/elections-results'
+import type { ElectionsCurseYear } from '@/schemas/elections-search'
 import { lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
 
 /**
@@ -13,6 +14,19 @@ import { lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
  * its ballot label (a party or a local alliance), and an independent is
  * „independent", its name dropped here.
  */
+
+/** Each Curse year's ballot day (owner, 1 December 2026): 2004's two rounds apart, the general day of the others. */
+export const CURSE_YEAR_OCCURRENCE: Readonly<Record<ElectionsCurseYear, string>> = {
+  2024: 'ro:local:2024:2024-06-09',
+  2020: 'ro:local:2020:2020-09-27',
+  2016: 'ro:local:2016:2016-06-05',
+  2012: 'ro:local:2012:2012-06-10',
+  '2004b': 'ro:local:2004:2004-06-20',
+  '2004a': 'ro:local:2004:2004-06-06',
+}
+
+/** Whether the source ranks the year's races: 2016 and 2020 are not ranked yet (server ask S11), never inferred here. */
+export const isRankedYear = (year: ElectionsCurseYear): boolean => year !== 2016 && year !== 2020
 
 export type RaceSide = { readonly line: Line; readonly label: string | null; readonly votes: number }
 

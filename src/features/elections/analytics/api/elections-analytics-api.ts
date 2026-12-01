@@ -2,6 +2,8 @@ import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   chamberCountiesResponseSchema,
   presidentCountiesResponseSchema,
+  referendumCountiesResponseSchema,
+  referendumsResponseSchema,
   chamberPlacesResponseSchema,
   scopeCountiesResponseSchema,
   type ChamberPlacesResponse,
@@ -14,7 +16,9 @@ import {
   presidentResponseSchema,
   type CountyMayorRacesResponse,
   type PlaceTurnoutResponse,
+  type ReferendumsResponse,
 } from '@/schemas/elections-results'
+import { ELECTIONS_REFERENDUMS, type ElectionsReferendumKey } from '@/schemas/elections-search'
 import {
   COUNTY_DAYS,
   TURNOUT_DAY_SPECS,
@@ -46,6 +50,7 @@ import {
   type PresidentBallot,
   type PresidentMap,
 } from '../lib/party-map'
+import { REFERENDUM_QUESTIONS, referendumContestKey, referendumCountiesOf, referendumOffice } from '../lib/referendums'
 
 /**
  * The analysis page's reads. Each is one request, parsed and folded into
@@ -186,12 +191,12 @@ const MAX_RACE_PAGES = 4
  * are offset pages read one by one, so a publication landing between two of them could repeat or skip a contest:
  * the pages must add up to the first page's total, each place once, or the read fails and is tried again.
  */
-export async function fetchCountyMayorRaces(county: string, signal?: AbortSignal): Promise<CountyRaces> {
+export async function fetchCountyMayorRaces(county: string, occurrence: string = LOCAL_2024, signal?: AbortSignal): Promise<CountyRaces> {
   const pages: CountyMayorRacesResponse[] = []
   for (let page = 1; page <= MAX_RACE_PAGES; page += 1) {
     const data = await graphqlQuery<unknown>(
       COUNTY_MAYOR_RACES_QUERY,
-      { occurrenceKey: LOCAL_2024, filter: { offices: { in: ['mayor'] }, countyCodes: { in: [county] } }, page },
+      { occurrenceKey: occurrence, filter: { offices: { in: ['mayor'] }, countyCodes: { in: [county] } }, page },
       { operationName: 'ElectionsCountyMayorRaces', signal, auth: 'none' },
     )
     const parsed = countyMayorRacesResponseSchema.parse(data)
@@ -379,6 +384,45 @@ export async function fetchMapCounties(ballot: PartyBallot, signal?: AbortSignal
   const codes = new Set(parsed.counties.items.map((item) => item.place.countyCode))
   if (parsed.counties.hasMore || parsed.counties.items.length !== parsed.counties.total || codes.size !== parsed.counties.items.length) throw new Error(`The county read for ${ballot} is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
   return scopeCountiesOf(ballot, parsed)
+}
+
+const REFERENDUM_TALLY = 'tallies { measure value status share { percent } competitor { kind label } } turnout { measure value status issues includesDiaspora } participation { percent }'
+
+/** Every national referendum question's wording and national result, in one request (20 aliases). */
+export const REFERENDUMS_QUERY = /* GraphQL */ `
+  query ElectionsReferendums {
+    ${ELECTIONS_REFERENDUMS.flatMap((key) => {
+      const { occurrence } = REFERENDUM_QUESTIONS[key]
+      const contest = referendumContestKey(key)
+      return [
+        `c_${key}: electionContest(contestKey: "${contest}") { ballotQuestion }`,
+        `n_${key}: electionResult(occurrenceKey: "${occurrence}", office: "${referendumOffice(key)}", scopeKey: "national", contestKey: "${contest}") { ${REFERENDUM_TALLY} }`,
+      ]
+    }).join('\n    ')}
+  }
+`
+
+/** One referendum question's counties, inside its national contest, on one page. */
+export const REFERENDUM_COUNTIES_QUERY = /* GraphQL */ `
+  query ElectionsReferendumCounties($occurrenceKey: ID!, $office: String!, $contestKey: ID!) {
+    counties: electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, scopeType: county, contestKey: $contestKey, page: 1, pageSize: 100) {
+      total hasMore items { place { countyCode } ${REFERENDUM_TALLY} }
+    }
+  }
+`
+
+export async function fetchReferendums(signal?: AbortSignal): Promise<ReferendumsResponse> {
+  const data = await graphqlQuery<unknown>(REFERENDUMS_QUERY, {}, { operationName: 'ElectionsReferendums', signal, auth: 'none' })
+  return referendumsResponseSchema.parse(data)
+}
+
+export async function fetchReferendumCounties(key: ElectionsReferendumKey, signal?: AbortSignal): Promise<ReturnType<typeof referendumCountiesOf>> {
+  const { occurrence } = REFERENDUM_QUESTIONS[key]
+  const data = await graphqlQuery<unknown>(REFERENDUM_COUNTIES_QUERY, { occurrenceKey: occurrence, office: referendumOffice(key), contestKey: referendumContestKey(key) }, { operationName: 'ElectionsReferendumCounties', signal, auth: 'none' })
+  const parsed = referendumCountiesResponseSchema.parse(data)
+  const codes = new Set(parsed.counties.items.map((item) => item.place.countyCode))
+  if (parsed.counties.hasMore || parsed.counties.items.length !== parsed.counties.total || codes.size !== parsed.counties.items.length) throw new Error(`The county read for ${key} is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
+  return referendumCountiesOf(parsed)
 }
 
 /** A presidential round by county, by candidate (the browser's read: the labels name independents). */

@@ -4,6 +4,7 @@ import { useInView } from "react-intersection-observer";
 import { produce } from "immer";
 import { Chart } from "@/schemas/charts";
 import { convertToTimeSeriesData, convertToAggregatedData, useChartData, SeriesId, Unit } from "../../hooks/useChartData";
+import { withShownGaps } from "../../hooks/chart-shown-periods";
 import { ChartDisplayArea } from "../chart-view/ChartDisplayArea";
 import { ChartPreviewSkeleton } from "@/components/charts/components/chart-list/ChartPreviewSkeleton";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,8 @@ export function ChartPreview({ chart, className, height, onClick, customizeChart
 
     return (
         <div ref={ref} className={cn("w-full", className)} onClick={onClick}>
-            {!isLoadingData && <ChartCoverageNotice dataSeriesMap={dataSeriesMap} />}
+            {/* Only the gaps the chart shows: a total over 2025 says nothing of a gap in 2024. */}
+            {!isLoadingData && <ChartCoverageNotice dataSeriesMap={dataSeriesMap ? withShownGaps(previewChart, dataSeriesMap) : dataSeriesMap} />}
             {!inView ? (
                 <div style={height ? { height } : undefined} />
             ) : isLoadingData || !data.dataMap ? (

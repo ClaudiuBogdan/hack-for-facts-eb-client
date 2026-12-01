@@ -10,7 +10,7 @@ import { getSiteUrl } from '@/config/env'
 import { shareableUrl } from '@/lib/shareable-url'
 import { POPULATION_METHODOLOGY, POPULATION_SOURCE_URL } from '@/lib/population-methodology'
 import { cn } from '@/lib/utils'
-import { chartSources } from '../chart-sources'
+import { chartSources, INS_TEMPO_URL } from '../chart-sources'
 import { ChartStyleContext } from '../components/chart-renderer/chart-style'
 import { ChartRenderer } from '../components/chart-renderer/components/ChartRenderer'
 import type { AnnotationPositionChange } from '../components/chart-renderer/components/interfaces'
@@ -111,7 +111,8 @@ function Message({ title, detail, role, children }: { readonly title: string; re
 /**
  * Who made the picture and whose data it shows. The link is the page's address, which carries the whole chart,
  * so an exported image leads back to the chart as it was drawn. Budget data cites the Ministry of Finance's
- * budget site; company figures name their publishers, unlinked (no single file holds them).
+ * budget site, INS series INS Tempo; company figures name their publishers, unlinked (no single file holds them).
+ * Own data and constants name no publisher.
  */
 function SourceLine({ series, populationNote }: { readonly series: Series[]; readonly populationNote: boolean }) {
   const address = typeof window !== 'undefined' ? shareableUrl(window.location.href) : getSiteUrl()
@@ -122,16 +123,19 @@ function SourceLine({ series, populationNote }: { readonly series: Series[]; rea
       <span className="font-medium text-foreground">Ministerul Finanțelor</span>
     </a>
   )
+  const ins = (
+    <a href={INS_TEMPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
+      <Trans>Source: </Trans>
+      <span className="font-medium text-foreground">INS Tempo</span>
+    </a>
+  )
   return (
     <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1 px-4 pb-4 pt-2 text-xs text-muted-foreground md:px-6">
       {sources.companies ? (
-        <>
-          <span className="max-w-[76ch]">{t`Surse: registrul ONRC, declarațiile fiscale ANAF, situațiile financiare depuse la Ministerul Finanțelor (2008–2018) și la ANAF (2019 încoace)`}</span>
-          {sources.budget ? budget : null}
-        </>
-      ) : (
-        budget
-      )}
+        <span className="max-w-[76ch]">{t`Surse: registrul ONRC, declarațiile fiscale ANAF, situațiile financiare depuse la Ministerul Finanțelor (2008–2018) și la ANAF (2019 încoace)`}</span>
+      ) : null}
+      {sources.budget ? budget : null}
+      {sources.ins ? ins : null}
       {populationNote ? <PopulationNote /> : null}
       <a href={address} target="_blank" rel="noopener noreferrer" id="chart-footer-link" className="font-medium text-foreground">
         Transparenta.eu

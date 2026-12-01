@@ -130,11 +130,11 @@ function ViewFigures({ choice, onJudet, pickerId, sectionLink }: {
     onJudet(county)
     document.getElementById(pickerId)?.focus()
   }
-  return <CurseFigures judet={choice.judet ?? undefined} sectionLink={sectionLink} onJudet={selectCounty} />
+  return <CurseFigures judet={choice.judet ?? undefined} year={2024} sectionLink={sectionLink} onJudet={selectCounty} />
 }
 
 function TabBody({ view, tab, judet, onJudet }: { readonly view: ViewKey; readonly tab: TabSpec; readonly judet: string | null; readonly onJudet: (code: string | null) => void }) {
-  if (view === 'curse') return <CurseSection section={tab.key} judet={judet ?? undefined} />
+  if (view === 'curse') return <CurseSection section={tab.key} judet={judet ?? undefined} year={2024} />
   if (view === 'mandate' && (tab.state === 'built' || tab.state === 'partly')) return <MandateSection section={tab.key} judet={judet ?? undefined} onJudet={(code) => onJudet(code ?? null)} />
   return <TabPending state={tab.state === 'built' ? 'later' : tab.state}>{tab.note}</TabPending>
 }

@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro'
-import { Flag, Landmark, Map as MapIcon, Users, Vote, type LucideIcon } from 'lucide-react'
+import { Flag, Landmark, ListChecks, Map as MapIcon, Users, Vote, type LucideIcon } from 'lucide-react'
 import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_ANALYTICS_VIEWS, type ElectionsAnalyticsView } from '@/schemas/elections-search'
 
 /**
- * The five views and all 25 sections (owner, 2026-11-28: keep every tab).
+ * The six views and their sections (owner, 2026-11-28: keep every tab; 2026-12-01: the referendums' view).
  * The keys are the address's (`ELECTIONS_ANALYTICS_VIEWS`); here they get
  * their names, icons and what each section says until it is drawn:
  * - `drawn`: drawn from the API's figures;
@@ -58,6 +58,12 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
         candidati: { label: t`Candidați`, title: t`Câți candidați a avut fiecare cursă`, state: 'drawn', note: '' },
         tip: { label: t`Tip`, title: t`Cel mai votat, după felul localității`, state: 'drawn', note: '' },
       }
+    case 'referendum':
+      return {
+        rezultate: { label: t`Rezultate`, title: t`Întrebările și răspunsurile, la fiecare referendum`, state: 'drawn', note: t`Partea fiecărui răspuns din voturile valabile, cum o dă API-ul; validitatea, cum a fost publicată.` },
+        harta: { label: t`Hartă`, title: t`Unde s-a votat „Da”, pe județe`, state: 'drawn', note: t`Partea răspunsului „Da” din voturile valabile ale fiecărui județ.` },
+        prezenta: { label: t`Prezență`, title: t`Câți au votat la fiecare referendum`, state: 'drawn', note: t`Cei care au votat și înscrișii pe liste; rata, doar unde o dă API-ul.` },
+      }
   }
 }
 
@@ -67,6 +73,7 @@ const HEAD: Readonly<Record<ElectionsAnalyticsView, () => Pick<ViewSpec, 'label'
   harta: () => ({ label: t`Hartă`, icon: MapIcon, question: t`Unde e puternic fiecare partid` }),
   prezenta: () => ({ label: t`Prezență`, icon: Vote, question: t`Câți au votat, unde și când` }),
   curse: () => ({ label: t`Curse`, icon: Flag, question: t`Cât de strânse au fost cursele pentru primărie` }),
+  referendum: () => ({ label: t`Referendumuri`, icon: ListChecks, question: t`Ce au hotărât românii la referendumuri, 1991–2019` }),
 }
 
 /** One view, named in the current language. */
@@ -82,7 +89,7 @@ export function viewSpec(view: ElectionsAnalyticsView, county?: string): ViewSpe
   return { key: view, ...HEAD[view](), sections }
 }
 
-/** The five views in the bar's order. */
+/** The six views in the bar's order. */
 export function viewSpecs(): readonly ViewSpec[] {
   return ELECTIONS_ANALYTICS_VIEW_ORDER.map(view => viewSpec(view))
 }

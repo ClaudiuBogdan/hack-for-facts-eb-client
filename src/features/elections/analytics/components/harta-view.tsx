@@ -1,7 +1,6 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
-import { countyNameRo } from '@/lib/territory-counties'
 import type { ElectionsMapBallotKey, ElectionsMapParty } from '@/schemas/elections-search'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useChamberPlaces, useCountyMayorRaces, useCountyTurnout, useMapCounties, useMapGeometry, usePresidentMap } from '../hooks/use-elections-analytics'
@@ -15,7 +14,6 @@ import {
   isPresidentBallot,
   presidentShare,
   divergingSteps,
-  equalSteps,
   isNoChange,
   mapBallotLabel,
   mapLinesOf,
@@ -30,6 +28,7 @@ import {
 import type { Race } from '../lib/races'
 import { CountyPickerTiles } from './analytics-charts'
 import { HartaBallotPicker } from './harta-ballot-picker'
+import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
 import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
 
 /**
@@ -84,18 +83,6 @@ function Picker({ label, value, options, onChange }: { readonly label: string; r
   )
 }
 
-/** Shares in five equal steps between the lowest and the highest place: the legend says what each spans. */
-function shareSteps(values: readonly number[], pct: (value: number) => string) {
-  const edges = equalSteps(values)
-  const lo = Math.min(...values)
-  const hi = Math.max(...values)
-  const bounds = [lo, ...edges, hi]
-  return {
-    edges,
-    legend: SHADE_SWATCHES.map((swatch, index) => ({ swatch, text: t`${pct(bounds[index] ?? lo)} – ${pct(bounds[index + 1] ?? hi)}` })),
-  }
-}
-
 /** A share as a table or a label says it: with the known-defect mark where a row behind it is SUSPECT. */
 function shareText(place: PlaceLines, line: Line, pct: (value: number) => string): string {
   const share = placeShare(place, line)
@@ -119,21 +106,6 @@ function shareCells(places: readonly PlaceLines[], line: Line, nameOf: (place: P
   }
   return { cells, legend: steps?.legend ?? [] }
 }
-
-type Query = { readonly status: 'pending' | 'error' | 'success'; readonly refetch: () => unknown }
-
-/** A failed read says so with a retry, never an empty map; a pending one holds the map's place. */
-function stateOf(queries: readonly Query[], failure: string): ReactNode | null {
-  const failed = queries.find((query) => query.status === 'error')
-  if (failed) return <ElectionsLoadError onRetry={() => void failed.refetch()}>{failure}</ElectionsLoadError>
-  if (queries.some((query) => query.status === 'pending')) return pending
-  return null
-}
-
-const countyName = (code: string) => (code === 'B' ? 'București' : (countyNameRo(code) ?? code))
-
-/** Every county the map draws, by name: the tables list all of them, a county not served included. */
-const countyCodes = (geometry: UatMapGeometry) => Object.keys(geometry.counties).sort((a, b) => countyName(a).localeCompare(countyName(b), 'ro'))
 
 type PutereProps = { readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void; readonly onJudet: (code: string | undefined) => void }
 

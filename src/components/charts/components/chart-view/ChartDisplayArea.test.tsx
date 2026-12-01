@@ -234,15 +234,29 @@ describe('ChartDisplayArea — the footer names the sources of what is drawn', (
     expect(budgetLink()).toHaveAttribute('href', BUDGET_SITE)
   })
 
+  it('credits INS Tempo, not the budget site, for an INS chart', () => {
+    renderChart([ins('i')])
+    expect(budgetHrefs()).toBe(0)
+    expect(screen.getByRole('link', { name: /INS Tempo/ })).toHaveAttribute('href', 'http://statistici.insse.ro:8077/tempo-online/')
+  })
+
+  it('credits no publisher for hand-entered data alone', () => {
+    renderChart([custom('m')])
+    expect(budgetHrefs()).toBe(0)
+    expect(screen.queryByRole('link', { name: /INS Tempo/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Transparenta.eu' })).toBeInTheDocument()
+  })
+
   it('does not credit the budget site with INS or hand-entered series beside company figures', () => {
     renderChart([company('f'), ins('i'), custom('m'), calc('per', ['f', 'i'])])
     expect(companySources()).toBeInTheDocument()
     expect(budgetHrefs()).toBe(0)
   })
 
-  it('leaves charts without company figures as they were, whatever else they draw', () => {
+  it('credits only the publishers a chart without company figures draws: INS, not the budget site', () => {
     renderChart([ins('i'), custom('m')])
-    expect(budgetHrefs()).toBe(1)
+    expect(budgetHrefs()).toBe(0)
+    expect(screen.getByRole('link', { name: /INS Tempo/ })).toBeInTheDocument()
     expect(companySources()).toBeNull()
   })
 

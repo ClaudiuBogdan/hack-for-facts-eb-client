@@ -1,14 +1,18 @@
+import { useId } from 'react'
 import { plural, t } from '@lingui/core/macro'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
 import { countyNameRo } from '@/lib/territory-counties'
 import { reloadForFreshCode } from '@/lib/chunk-recovery'
 import { cn } from '@/lib/utils'
+import { ELECTIONS_CURSE_YEARS, type ElectionsCurseYear } from '@/schemas/elections-search'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useCountyMayorRaces, usePlaceKinds } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { lineLabel, lineStyle, type LineCount } from '../lib/lines'
-import { BIN_POINTS, candidateBins, closestRaces, leadersByKind, marginBins, raceSummary, placeKindLabel as kindLabel, type Race, type RaceSide } from '../lib/races'
-import { Absent, CountyPickerTiles, LegendRow } from './analytics-charts'
+import { curseYearLabel, unrankedText as yearUnrankedText } from '../lib/curse-notes'
+import { BIN_POINTS, candidateBins, closestRaces, isRankedYear, leadersByKind, marginBins, raceSummary, placeKindLabel as kindLabel, type Race, type RaceSide } from '../lib/races'
+import { Absent, CountyPickerTiles, LegendRow, SectionPending } from './analytics-charts'
 import type { SectionLink } from './mandate-view'
 
 /**
@@ -19,18 +23,70 @@ import type { SectionLink } from './mandate-view'
 
 const countyName = (code: string) => (code === 'B' ? 'București' : (countyNameRo(code) ?? code))
 
+const CHIP = 'h-11 px-3 text-sm data-[state=on]:bg-foreground data-[state=on]:text-background sm:h-8'
+
+/** The year chips (owner, 1 December 2026): every local election, newest first; a chosen chip stays chosen. */
+function YearChips({ year, onYear }: { readonly year: ElectionsCurseYear; readonly onYear: (year: ElectionsCurseYear) => void }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1 pt-6">
+      <span id={id} className="text-xs font-medium text-muted-foreground">
+        {t`Anul`}
+      </span>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        aria-labelledby={id}
+        className="flex-wrap justify-start"
+        value={String(year)}
+        onValueChange={(next) => {
+          // The chips' values are text; a plain year goes back to the address as a number.
+          const chosen = ELECTIONS_CURSE_YEARS.find((key) => String(key) === next)
+          if (chosen !== undefined && chosen !== year) onYear(chosen)
+        }}
+      >
+        {ELECTIONS_CURSE_YEARS.map((key) => (
+          <ToggleGroupItem key={key} value={String(key)} className={CHIP}>
+            {curseYearLabel(key)}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  )
+}
+
+/** The year's chips above the view's figures. */
+export function CurseFigures(props: {
+  readonly judet: string | undefined
+  readonly year: ElectionsCurseYear
+  readonly sectionLink: SectionLink
+  readonly onJudet: (code: string) => void
+  /** Without it (a prototype drawing one year), no year chips. */
+  readonly onYear?: (year: ElectionsCurseYear) => void
+}) {
+  return (
+    <>
+      {props.onYear ? <YearChips year={props.year} onYear={props.onYear} /> : null}
+      {isRankedYear(props.year) ? <CurseFacts {...props} /> : <p className="max-w-[60ch] py-8 text-sm leading-relaxed text-muted-foreground">{yearUnrankedText(props.year)}</p>}
+    </>
+  )
+}
+
 /** The view's figures, or the prompt to choose a county. */
-export function CurseFigures({
+function CurseFacts({
   judet,
+  year,
   sectionLink,
   onJudet,
 }: {
   readonly judet: string | undefined
+  readonly year: ElectionsCurseYear
   readonly sectionLink: SectionLink
   readonly onJudet: (code: string) => void
 }) {
   const format = useAnalyticsFormat()
-  const races = useCountyMayorRaces(judet)
+  const races = useCountyMayorRaces(judet, year)
   if (!judet) {
     return (
       <div className="grid gap-6 py-8 sm:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] sm:items-start">
@@ -86,9 +142,12 @@ function ChooseCounty() {
   return <p className="text-sm text-muted-foreground">{t`Alege un județ mai sus.`}</p>
 }
 
-export function CurseSection({ section, judet }: { readonly section: string; readonly judet: string | undefined }) {
-  const races = useCountyMayorRaces(judet)
-  const kinds = usePlaceKinds(section === 'tip' && judet !== undefined)
+export function CurseSection({ section, judet, year }: { readonly section: string; readonly judet: string | undefined; readonly year: ElectionsCurseYear }) {
+  const races = useCountyMayorRaces(judet, year)
+  const ranked = isRankedYear(year)
+  const kinds = usePlaceKinds(ranked && section === 'tip' && judet !== undefined)
+  // A year the source does not rank: said, never drawn from anything else.
+  if (!ranked) return <SectionPending state="waits">{yearUnrankedText(year)}</SectionPending>
   if (!judet) return <ChooseCounty />
   if (races.isPending) return <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
   if (races.isError) return <ElectionsLoadError onRetry={() => void races.refetch()}>{t`Nu am putut citi cursele.`}</ElectionsLoadError>

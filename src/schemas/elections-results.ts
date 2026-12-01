@@ -170,6 +170,31 @@ export type ScopeCountiesResponse = z.infer<typeof scopeCountiesResponseSchema>
 export const presidentCountiesResponseSchema = scopeCountiesResponseSchema.extend({ n: mapTalliesSchema.nullable() })
 export type PresidentCountiesResponse = z.infer<typeof presidentCountiesResponseSchema>
 
+/**
+ * The referendums (owner, 1 December 2026): a ballot option's votes and the API's share of them, and the counts of who
+ * voted and who is on the lists. No person is named anywhere in these reads.
+ */
+const referendumTallySchema = z.object({
+  measure: z.string(),
+  value: z.string().regex(/^\d+$/u),
+  status: z.string(),
+  share: z.object({ percent: z.string().nullable() }).nullable(),
+  competitor: z.object({ kind: z.string(), label: z.string() }),
+})
+const referendumResultSchema = turnoutSchema.extend({ tallies: z.array(referendumTallySchema) })
+/** Every question in one request: its wording (`c_<key>`) and its national result (`n_<key>`); `null` where not served. */
+export const referendumsResponseSchema = z.record(
+  z.string().regex(/^[cn]_r\d{4}[ab]?$/u),
+  z.object({ ballotQuestion: z.string().nullish(), tallies: z.array(referendumTallySchema).optional(), turnout: z.array(turnoutRowSchema).optional(), participation: turnoutSchema.shape.participation.optional() }).nullable(),
+)
+export type ReferendumsResponse = z.infer<typeof referendumsResponseSchema>
+export type ReferendumResult = z.infer<typeof referendumResultSchema>
+/** One question's counties, all on one page. */
+export const referendumCountiesResponseSchema = z.object({
+  counties: z.object({ total: z.number().int(), hasMore: z.boolean(), items: z.array(referendumResultSchema.extend({ place: z.object({ countyCode: z.string().nullable() }) })) }),
+})
+export type ReferendumCountiesResponse = z.infer<typeof referendumCountiesResponseSchema>
+
 /** The place page's identity: its own contest's jurisdiction, and nothing of the contest that could name a person. */
 export const placeIdentityResponseSchema = z.object({
   electionContest: z

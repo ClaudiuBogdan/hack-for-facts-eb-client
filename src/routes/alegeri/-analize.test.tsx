@@ -112,6 +112,20 @@ describe('/alegeri/analize', () => {
     expect(asked.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
   })
 
+  it('names the referendums view in its own title, not the local elections’, and keeps it out of the index', () => {
+    const head = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'referendum', dupa: undefined, judet: undefined } } })
+    const text = JSON.stringify(head)
+    expect(text).toContain('Referendumurile naționale, 1991–2019 — Transparenta.eu')
+    expect(text).not.toContain('locale 2024')
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+  })
+
+  it('names the Curse year in its title, not the 2024 mandates', () => {
+    const text = JSON.stringify(route.head({ match: { context: { locale: 'ro' }, search: { tip: 'curse', an: 2012, dupa: undefined, judet: 'CJ' } } }))
+    expect(text).toContain('Cursele pentru primărie, alegerile locale 2012 — Transparenta.eu')
+    expect(JSON.stringify(route.head({ match: { context: { locale: 'ro' }, search: { tip: 'curse', an: '2004b', dupa: undefined, judet: 'CJ' } } }))).toContain('alegerile locale 2004, turul 2')
+  })
+
   it('is served once and never kept', () => {
     expect(route.headers()).toMatchObject({ 'CDN-Cache-Control': 'no-store' })
   })

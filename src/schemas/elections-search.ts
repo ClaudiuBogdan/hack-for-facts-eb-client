@@ -111,9 +111,10 @@ export const ELECTIONS_ANALYTICS_VIEWS = {
   harta: ['putere', 'schimbare', 'primarii', 'fluxuri', 'prezenta', 'diferente'],
   prezenta: ['timp', 'judete', 'localitati', 'strainatate', 'tip'],
   curse: ['diferente', 'stranse', 'candidati', 'tip'],
+  referendum: ['rezultate', 'harta', 'prezenta'],
 } as const
 export type ElectionsAnalyticsView = keyof typeof ELECTIONS_ANALYTICS_VIEWS
-export const ELECTIONS_ANALYTICS_VIEW_ORDER: readonly ElectionsAnalyticsView[] = ['partide', 'mandate', 'harta', 'prezenta', 'curse']
+export const ELECTIONS_ANALYTICS_VIEW_ORDER: readonly ElectionsAnalyticsView[] = ['partide', 'mandate', 'harta', 'prezenta', 'curse', 'referendum']
 /** The view a bare address opens: the one drawn first. */
 export const ELECTIONS_ANALYTICS_DEFAULT_VIEW: ElectionsAnalyticsView = 'mandate'
 
@@ -141,6 +142,22 @@ export const ELECTIONS_MAP_PARTIES = [
 ] as const
 export type ElectionsMapParty = (typeof ELECTIONS_MAP_PARTIES)[number]
 
+/**
+ * The Referendumuri view's question (`referendum`, owner, 1 December 2026): the national referendums, newest first; a
+ * day with two questions as `a`/`b` (2009, 2019), and the two 2007 days as `a` (May) and `b` (November).
+ */
+export const ELECTIONS_REFERENDUMS = ['r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003', 'r1991'] as const
+export type ElectionsReferendumKey = (typeof ELECTIONS_REFERENDUMS)[number]
+/**
+ * The Curse view's year (`an`, owner, 1 December 2026): the local elections' mayor races, newest first; 2004 by round
+ * (`b` the runoffs, `a` the first round). 2016 and 2020 are on the switch, their races not ranked by the source yet. A
+ * plain year is a number, as the router reads `an=2016` and writes it back bare (a string would come back quoted).
+ */
+export const ELECTIONS_CURSE_YEARS = [2024, 2020, 2016, 2012, '2004b', '2004a'] as const
+export type ElectionsCurseYear = (typeof ELECTIONS_CURSE_YEARS)[number]
+/** The questions the address can name: 1991 is served nationally only, so no map or county turnout opens on it. */
+const REFERENDUM_ADDRESS: readonly ElectionsReferendumKey[] = ['r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003']
+
 export type ElectionsAnalyticsSearch = {
   readonly tip: ElectionsAnalyticsView | undefined
   readonly dupa: string | undefined
@@ -150,10 +167,20 @@ export type ElectionsAnalyticsSearch = {
   readonly partid: ElectionsMapParty | undefined
   /** Hartă only, a presidential round: the candidate the map draws, by place in the national vote (1 = most voted). */
   readonly candidat: number | undefined
+  /** Referendumuri only: the question its map and turnout draw. */
+  readonly referendum: ElectionsReferendumKey | undefined
+  /** Curse only: the local elections' year its races are read from. */
+  readonly an: ElectionsCurseYear | undefined
 }
 
 const isView = (value: unknown): value is ElectionsAnalyticsView => typeof value === 'string' && Object.prototype.hasOwnProperty.call(ELECTIONS_ANALYTICS_VIEWS, value)
 const oneOf = <T extends string>(values: readonly T[], value: unknown): T | undefined => (typeof value === 'string' && (values as readonly string[]).includes(value) ? (value as T) : undefined)
+
+/** A Curse year as the address holds it: a number for a plain year (a quoted one read as the same), a round as text. */
+const curseYearOf = (value: unknown): ElectionsCurseYear | undefined => {
+  const year = typeof value === 'string' && /^\d{4}$/u.test(value) ? Number(value) : value
+  return (ELECTIONS_CURSE_YEARS as readonly unknown[]).includes(year) ? (year as ElectionsCurseYear) : undefined
+}
 
 /** A candidate's place, written bare or as text: a whole number from 1 to 40 (a round has at most 14 candidates). */
 const placeOf = (value: unknown): number | undefined => {
@@ -175,6 +202,8 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
     alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined,
     partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
     candidat: map ? placeOf(raw.candidat) : undefined,
+    referendum: tip === 'referendum' ? oneOf(REFERENDUM_ADDRESS, raw.referendum) : undefined,
+    an: tip === 'curse' ? curseYearOf(raw.an) : undefined,
   }
 }
 

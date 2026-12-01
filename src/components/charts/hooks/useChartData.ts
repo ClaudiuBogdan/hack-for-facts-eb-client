@@ -32,6 +32,8 @@ import {
 } from "@/lib/chart-data-validation";
 import { getXAxisUnit, parseMonth, parseQuarter } from "@/lib/chart-data-utils";
 import { insSeriesRuntimeMapper } from "@/lib/ins-chart-series-utils";
+import { periodToDate, periodYear, withShownGaps } from "./chart-shown-periods";
+import { chartYearBounds } from "@/schemas/chart-defaults";
 
 interface UseChartDataProps {
     chart?: Chart;
@@ -331,7 +333,7 @@ export function useChartData({ chart, enabled = true }: UseChartDataProps) {
         });
 
         // Include calculated/custom series (a disabled series is still read: a calculation may use it)
-        const calc = calculateAllSeriesData(chart.series, map);
+        const calc = calculateAllSeriesData(chart.series, map, { yearRange: chart.config.yearRange });
 
         // Company figures the chart cannot draw as configured (a chart type, a monthly
         // neighbour) give way, said; a saved address reaches here without the editor.
@@ -351,7 +353,8 @@ export function useChartData({ chart, enabled = true }: UseChartDataProps) {
     // Validate the data (base validation + calculation warnings)
     const validationResult = useMemo(() => {
         if (!dataSeriesMap) return null;
-        const base = validateAnalyticsSeries(dataSeriesMap, drawn);
+        // Only the gaps the chart shows are said: a total over 2025 has nothing to say about a gap in 2024.
+        const base = validateAnalyticsSeries(chart ? withShownGaps(chart, dataSeriesMap) : dataSeriesMap, drawn);
         const calculationWarnings = computedSeries?.calcWarnings ?? [];
         const insWarnings = computedSeries?.insWarnings ?? [];
         const calcWarningsResult =
@@ -371,7 +374,7 @@ export function useChartData({ chart, enabled = true }: UseChartDataProps) {
                 } as ValidationResult)
                 : null;
         return combineValidationResults(base, calcWarningsResult, insWarningsResult);
-    }, [dataSeriesMap, computedSeries, drawn]);
+    }, [chart, dataSeriesMap, computedSeries, drawn]);
 
     // Sanitize invalid points if needed
     const sanitizedDataSeriesMap = useMemo(() => {
@@ -563,8 +566,9 @@ export function convertToTimeSeriesData(
     const filteredBuckets = isYear
         ? sortedBuckets.filter((label) => {
             const n = Number(label);
-            const start = chart.config.yearRange?.start ?? (Number(sortedBuckets[0]) || defaultYearRange.start);
-            const end = chart.config.yearRange?.end ?? (Number(sortedBuckets[sortedBuckets.length - 1]) || defaultYearRange.end);
+            // The same bounds the editor's slider reads: one outside 1900–2100 is open on its side.
+            const start = chartYearBounds(chart.config.yearRange).start ?? (Number(sortedBuckets[0]) || defaultYearRange.start);
+            const end = chartYearBounds(chart.config.yearRange).end ?? (Number(sortedBuckets[sortedBuckets.length - 1]) || defaultYearRange.end);
             return Number.isFinite(n) && n >= start && n <= end;
         })
         : sortedBuckets;
@@ -709,65 +713,6 @@ export function convertToTimeSeriesData(
 }
 
 
-/**
- * Converts a period string (YYYY, YYYY-MM, YYYY-Qx) to a Date object.
- * This is useful for comparing periods of different granularities.
- * @param period The period string.
- * @param boundary Whether to return the start or end of the period.
- * @returns A Date object, or null if the format is invalid.
- */
-function periodToDate(period: string, boundary: "start" | "end"): Date | null {
-    if (typeof period !== 'string') return null;
-    const trimmedPeriod = period.trim();
-
-    // YYYY
-    const yearMatch = trimmedPeriod.match(/^(\d{4})$/);
-    if (yearMatch) {
-        const year = parseInt(yearMatch[1], 10);
-        if (boundary === "start") return new Date(Date.UTC(year, 0, 1));
-        return new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
-    }
-
-    // YYYY-MM
-    const monthMatch = trimmedPeriod.match(/^(\d{4})-(\d{2})$/);
-    if (monthMatch) {
-        const year = parseInt(monthMatch[1], 10);
-        const month = parseInt(monthMatch[2], 10);
-        if (month < 1 || month > 12) return null;
-        if (boundary === "start") return new Date(Date.UTC(year, month - 1, 1));
-        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-        return new Date(Date.UTC(year, month - 1, lastDay, 23, 59, 59, 999));
-    }
-
-    // YYYY-Q[1-4]
-    const quarterMatch = trimmedPeriod.match(/^(\d{4})-Q([1-4])$/);
-    if (quarterMatch) {
-        const year = parseInt(quarterMatch[1], 10);
-        const quarter = parseInt(quarterMatch[2], 10);
-        const startMonthIndex = (quarter - 1) * 3;
-        if (boundary === "start") {
-            return new Date(Date.UTC(year, startMonthIndex, 1));
-        } else {
-            const endMonthIndex = startMonthIndex + 2;
-            const lastDay = new Date(Date.UTC(year, endMonthIndex + 1, 0)).getUTCDate();
-            return new Date(Date.UTC(year, endMonthIndex, lastDay, 23, 59, 59, 999));
-        }
-    }
-
-    return null;
-}
-
-
-/**
- * The calendar year of a period label (YYYY, YYYY-MM, YYYY-Qx, in either case) or of a date (YYYY-MM-DD), or null
- * when it has none.
- */
-function periodYear(period: string): number | null {
-    const fromPeriod = periodToDate(period, "start")?.getUTCFullYear();
-    if (fromPeriod != null) return fromPeriod;
-    const leading = /^\s*(\d{4})-/.exec(period);
-    return leading ? Number(leading[1]) : null;
-}
 
 
 /**
@@ -814,8 +759,7 @@ export function convertToAggregatedData(
         return { data: [], unitMap, validation: { isValid: true, errors, warnings: [{ type: 'missing_data', seriesId: enabledSeries[0].id, message: t`The relative comparison has no usable baseline for this period.` }] } };
     }
 
-    const rangeStart = chart.config.yearRange?.start;
-    const rangeEnd = chart.config.yearRange?.end;
+    const { start: rangeStart, end: rangeEnd } = chartYearBounds(chart.config.yearRange);
     const hasYearRange = rangeStart != null || rangeEnd != null;
     // A label with no year (a category) cannot be judged by a range of years: it is kept.
     const inYearRange = (label: string) => {

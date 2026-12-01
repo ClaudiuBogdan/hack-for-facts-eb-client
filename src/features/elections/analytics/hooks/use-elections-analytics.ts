@@ -3,7 +3,9 @@ import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { ElectionsCurseYear, ElectionsReferendumKey } from '@/schemas/elections-search'
+import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
@@ -66,11 +68,13 @@ export function usePartyHistory(enabled = true) {
 }
 
 /** One county's mayor races; idle without a county. */
-export function useCountyMayorRaces(county: string | undefined) {
+export function useCountyMayorRaces(county: string | undefined, year: ElectionsCurseYear = 2024) {
+  const occurrence = CURSE_YEAR_OCCURRENCE[year]
   return useQuery({
-    queryKey: electionsAnalyticsKeys.countyMayorRaces(LOCAL_2024, county ?? ''),
-    queryFn: ({ signal }) => fetchCountyMayorRaces(county ?? '', signal),
-    enabled: county !== undefined,
+    queryKey: electionsAnalyticsKeys.countyMayorRaces(occurrence, county ?? ''),
+    queryFn: ({ signal }) => fetchCountyMayorRaces(county ?? '', occurrence, signal),
+    // A year the source does not rank reads nothing: its sections say so (owner, 1 December 2026).
+    enabled: county !== undefined && isRankedYear(year),
     staleTime: STALE_TIME,
   })
 }
@@ -119,6 +123,21 @@ export function useMapCounties(ballot: PartyBallot | undefined) {
     queryKey: electionsAnalyticsKeys.mapCounties(ballot ?? ''),
     queryFn: ({ signal }) => fetchMapCounties(ballot ?? 'c2024', signal),
     enabled: ballot !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** Every national referendum question's wording and national result (the Referendumuri view). */
+export function useReferendums(enabled = true) {
+  return useQuery({ queryKey: electionsAnalyticsKeys.referendums(), queryFn: ({ signal }) => fetchReferendums(signal), enabled, staleTime: STALE_TIME })
+}
+
+/** One referendum question's counties; idle without a question. */
+export function useReferendumCounties(key: ElectionsReferendumKey | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.referendumCounties(key ?? ''),
+    queryFn: ({ signal }) => fetchReferendumCounties(key ?? 'r2019a', signal),
+    enabled: key !== undefined,
     staleTime: STALE_TIME,
   })
 }

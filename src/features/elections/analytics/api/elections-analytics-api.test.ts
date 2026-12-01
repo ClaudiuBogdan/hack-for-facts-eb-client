@@ -7,7 +7,7 @@ import fixture from '../lib/fixtures/local-2024-mayor-races.json'
 const graphqlQuery = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery }))
 
-const { fetchCountyMayorRaces, fetchCountyCouncil, fetchMapCounties, fetchPresidentMap, fetchCountyTurnout } = await import('./elections-analytics-api')
+const { fetchCountyMayorRaces, fetchCountyCouncil, fetchMapCounties, fetchPresidentMap, fetchCountyTurnout, fetchReferendums, fetchReferendumCounties } = await import('./elections-analytics-api')
 
 const CLUJ = countyMayorRacesResponseSchema.parse(fixture.CJ)
 const items = CLUJ.electionContests.items
@@ -22,6 +22,14 @@ describe('fetchCountyMayorRaces', () => {
     expect(graphqlQuery.mock.calls.map((call) => (call[1] as { page: number }).page)).toEqual([1, 2])
     expect(graphqlQuery.mock.calls[0]?.[1]).toMatchObject({ filter: { offices: { in: ['mayor'] }, countyCodes: { in: ['CJ'] } } })
     expect(result.races.map((race) => race.siruta)).toEqual(items.map((item) => item.jurisdiction.sirutaCode))
+  })
+
+  it('reads the chosen year’s ballot day, 2024 when none is given', async () => {
+    graphqlQuery.mockResolvedValueOnce(pageOf(items, false)).mockResolvedValueOnce(pageOf(items, false))
+    await fetchCountyMayorRaces('CJ', 'ro:local:2012:2012-06-10')
+    expect(graphqlQuery.mock.calls[0]?.[1]).toMatchObject({ occurrenceKey: 'ro:local:2012:2012-06-10' })
+    await fetchCountyMayorRaces('CJ')
+    expect(graphqlQuery.mock.calls[1]?.[1]).toMatchObject({ occurrenceKey: LOCAL_2024 })
   })
 
   it('fails a read whose pages changed under it: a repeated place, or pages that do not add up to the total', async () => {
@@ -120,5 +128,24 @@ describe('fetchCountyTurnout', () => {
     await expect(fetchCountyTurnout()).rejects.toThrow(/p2025b is not whole \(1 of 2\)/u)
     graphqlQuery.mockResolvedValueOnce({ ...whole, p2025a: day(['AB', 'AB']) })
     await expect(fetchCountyTurnout()).rejects.toThrow(/p2025a is not whole/u)
+  })
+})
+
+describe('the referendums’ reads', () => {
+  it('asks every question’s wording and national result in one request', async () => {
+    graphqlQuery.mockResolvedValueOnce({ c_r2018: { ballotQuestion: 'Q?' }, n_r2018: null })
+    await fetchReferendums()
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+    const [query, , options] = graphqlQuery.mock.calls[0] as [string, unknown, { operationName: string }]
+    expect(options.operationName).toBe('ElectionsReferendums')
+    expect(query).toContain('c_r2019b: electionContest(contestKey: "ro:referendum:2019:2019-05-26:referendum:q2:national") { ballotQuestion }')
+    expect(query).toContain('n_r1991: electionResult(occurrenceKey: "ro:referendum:1991:1991-12-08", office: "referendum:q1", scopeKey: "national", contestKey: "ro:referendum:1991:1991-12-08:referendum:q1:national")')
+    expect(query.match(/: electionContest\(/gu)).toHaveLength(10)
+  })
+
+  it('reads one question’s counties inside its national contest, and fails a read that is not whole', async () => {
+    graphqlQuery.mockResolvedValueOnce({ counties: { total: 42, hasMore: false, items: [] } })
+    await expect(fetchReferendumCounties('r2018')).rejects.toThrow(/not whole \(0 of 42\)/u)
+    expect(graphqlQuery.mock.calls[0]?.[1]).toEqual({ occurrenceKey: 'ro:referendum:2018:2018-10-06', office: 'referendum:q1', contestKey: 'ro:referendum:2018:2018-10-06:referendum:q1:national' })
   })
 })
