@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
@@ -11,7 +11,7 @@ import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalManda
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
-import { ReferendumSection } from './referendum-view'
+import { ReferendumPicker, ReferendumSection } from './referendum-view'
 import { referendumNotes } from '../lib/referendum-notes'
 import { curseYearLabel } from '../lib/curse-notes'
 import { DEFAULT_REFERENDUM, REFERENDUM_MAP_KEYS, referendumDaysOf } from '../lib/referendums'
@@ -351,7 +351,6 @@ function SectionBody({
   onChoice,
   onJudet,
   referendum,
-  onReferendum,
   curseYear,
 }: {
   readonly view: ElectionsAnalyticsView
@@ -362,7 +361,6 @@ function SectionBody({
   readonly onChoice: (next: MapChoice) => void
   readonly onJudet: (code: string | undefined) => void
   readonly referendum: ElectionsReferendumKey | undefined
-  readonly onReferendum: (key: ElectionsReferendumKey) => void
   readonly curseYear: ElectionsCurseYear
 }) {
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
@@ -378,7 +376,7 @@ function SectionBody({
     ) : view === 'harta' ? (
       <HartaSection section={section.key} judet={judet} choice={choice} onChoice={onChoice} onJudet={onJudet} />
     ) : view === 'referendum' ? (
-      <ReferendumSection section={section.key} referendum={referendum} onReferendum={onReferendum} />
+      <ReferendumSection section={section.key} referendum={referendum} />
     ) : null
   return (
     <>
@@ -399,7 +397,6 @@ export function ElectionsAnalyticsPage({
 }) {
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
-  const spec = viewSpec(view, judet)
   // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
   const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
@@ -412,6 +409,7 @@ export function ElectionsAnalyticsPage({
   // The Hartă notes read every figure its maps draw: the same reads as the sections, from the cache.
   const harta = view === 'harta'
   const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT
+  const spec = viewSpec(view, judet, harta ? mapBallot : undefined)
   const mapCounties = useMapCounties(harta && !isPresidentBallot(mapBallot) ? mapBallot : undefined).data
   const presidentMap = usePresidentMap(harta && isPresidentBallot(mapBallot) ? mapBallot : undefined).data
   // The Referendumuri notes read the questions and the chosen question's counties, from the cache the sections fill.
@@ -489,16 +487,26 @@ export function ElectionsAnalyticsPage({
       {spec.sections.map((section) => {
         const id = sectionId(view, section.key)
         return (
-          <section key={id} id={id} className="scroll-mt-28 border-b" aria-labelledby={`${id}-titlu`}>
-            <RuledFrame className="py-12 sm:py-16">
-              <h2 id={`${id}-titlu`} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                {section.title}
-              </h2>
-              <div className="mt-8">
-                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} onReferendum={onReferendum} curseYear={search.an ?? 2024} />
-              </div>
-            </RuledFrame>
-          </section>
+          <Fragment key={id}>
+            {/* Referendumuri: one question picker, above the map and the turnout it switches. */}
+            {view === 'referendum' && section.key === 'harta' ? (
+              <section className="border-b bg-muted/20" aria-label={t`Întrebarea`}>
+                <RuledFrame className="py-6">
+                  <ReferendumPicker referendum={search.referendum} onReferendum={onReferendum} />
+                </RuledFrame>
+              </section>
+            ) : null}
+            <section id={id} className="scroll-mt-28 border-b" aria-labelledby={`${id}-titlu`}>
+              <RuledFrame className="py-12 sm:py-16">
+                <h2 id={`${id}-titlu`} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                  {section.title}
+                </h2>
+                <div className="mt-8">
+                  <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />
+                </div>
+              </RuledFrame>
+            </section>
+          </Fragment>
         )
       })}
       <footer className="bg-muted/20">

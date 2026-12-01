@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey } from '@/schemas/elections-search'
 import type { ChamberCountiesResponse, ChamberPlacesResponse, ElectionResultTally, PresidentCountiesResponse, ScopeCountiesResponse } from '@/schemas/elections-results'
+import { placeName } from './display-name'
 import { foldLines, lineOfCompetitor, total, type Line, type LineCount } from './lines'
 import { candidateLabel } from './president'
 
@@ -119,7 +120,7 @@ function placeLinesOf(code: string, tallies: readonly ElectionResultTally[], nam
   const votes = foldLines(tallies, 'votes', 'none')
   if (!votes) return null
   const rows = tallies.filter((tally) => tally.measure === 'votes')
-  return { code, ...(name === undefined ? {} : { name }), votes, whole: total(votes), verified: rows.every((tally) => tally.status === 'VERIFIED') }
+  return { code, ...(name === undefined ? {} : { name: placeName(name) }), votes, whole: total(votes), verified: rows.every((tally) => tally.status === 'VERIFIED') }
 }
 
 /**
@@ -356,5 +357,5 @@ export function placesDrawable(geometry: UatMapGeometry, county: string, codes: 
 
 /** A county's localities as the INS outlines name them: the places its locality map draws, by SIRUTA code. */
 export function countyOutlines(geometry: UatMapGeometry, county: string): readonly { readonly code: string; readonly name: string }[] {
-  return geometry.siruta.flatMap((code, index) => (geometry.county[index] === county ? [{ code, name: geometry.name[index] ?? code }] : []))
+  return geometry.siruta.flatMap((code, index) => (geometry.county[index] === county ? [{ code, name: placeName(geometry.name[index] ?? code) }] : []))
 }

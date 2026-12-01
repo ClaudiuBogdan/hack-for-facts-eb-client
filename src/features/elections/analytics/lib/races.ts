@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { CountyMayorRacesResponse } from '@/schemas/elections-results'
 import type { ElectionsCurseYear } from '@/schemas/elections-search'
+import { ballotName, placeName } from './display-name'
 import { lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
 
 /**
@@ -58,7 +59,7 @@ type RawSide = NonNullable<CountyMayorRacesResponse['electionContests']['items']
 function sideOf(side: RawSide): RaceSide {
   const line = lineOfCompetitor(side.competitor)
   // A named line speaks for itself; an independent's label is a person's name and is never kept.
-  const label = line === 'other' && side.competitor.kind !== 'independent' && side.competitor.kind !== 'independents_bucket' ? side.competitor.label : null
+  const label = line === 'other' && side.competitor.kind !== 'independent' && side.competitor.kind !== 'independents_bucket' ? ballotName(side.competitor.label) : null
   return { line, label, votes: Number(side.votes) }
 }
 
@@ -81,7 +82,7 @@ export function countyRacesOf(pages: readonly CountyMayorRacesResponse[]): Count
     }
     races.push({
       siruta: item.jurisdiction.sirutaCode,
-      place: item.jurisdiction.name,
+      place: placeName(item.jurisdiction.name),
       leader: sideOf(race.leader),
       runnerUp: race.runnerUp ? sideOf(race.runnerUp) : null,
       candidates: race.competitorCount,

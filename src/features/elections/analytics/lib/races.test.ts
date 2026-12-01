@@ -54,6 +54,17 @@ describe('countyRacesOf', () => {
     expect(result).toEqual({ races: [], withoutRace: 1, annulled: 2 })
   })
 
+  it('writes the place and a list outside the named lines as a reader does', () => {
+    const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
+    const first = page.electionContests.items.find((item) => item.race?.runnerUp)
+    if (!first?.race?.runnerUp) throw new Error('fixture has no contested race')
+    const list = { kind: 'list' as const, actorKey: null, label: 'PARTIDUL CIVIC MAGHIAR - MAGYAR POLGÁRI PÁRT' }
+    const item = { ...first, jurisdiction: { ...first.jurisdiction, name: 'MUNICIPIUL CLUJ-NAPOCA' }, race: { ...first.race, leader: { ...first.race.leader, competitor: list } } }
+    const result = countyRacesOf([{ electionContests: { ...page.electionContests, total: 1, items: [item] } }])
+    expect(result.races[0]?.place).toBe('Municipiul Cluj-Napoca')
+    expect(result.races[0]?.leader).toMatchObject({ line: 'other', label: 'Partidul Civic Maghiar - Magyar Polgári Párt' })
+  })
+
   it('keeps nothing of a named independent: neither the name nor the key', () => {
     const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
     const first = page.electionContests.items.find((item) => item.race?.runnerUp)
@@ -62,7 +73,8 @@ describe('countyRacesOf', () => {
     const item = { ...first, race: { ...first.race, leader: { ...first.race.leader, competitor: named }, runnerUp: { ...first.race.runnerUp, competitor: { ...named, kind: 'independents_bucket' as const } } } }
     const result = countyRacesOf([{ electionContests: { ...page.electionContests, items: [item] } }])
     expect(result.races[0]?.leader).toMatchObject({ line: 'ind', label: null })
-    expect(JSON.stringify(result)).not.toMatch(/POPESCU|popescu/u)
+    expect(result.races[0]?.runnerUp).toMatchObject({ line: 'ind', label: null })
+    expect(JSON.stringify(result)).not.toMatch(/popescu/iu)
   })
 })
 

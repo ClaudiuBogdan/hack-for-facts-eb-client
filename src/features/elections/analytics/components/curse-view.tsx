@@ -125,6 +125,7 @@ function CurseFacts({
 }
 
 /** Annulled contests, counted in Romanian's three plural forms. */
+const placesText = (count: number): string => plural(count, { one: '# localitate', few: '# localități', other: '# de localități' })
 const annulledText = (count: number): string => plural(count, { one: '# anulată', few: '# anulate', other: '# de anulate' })
 
 /** A county without a race to draw: what the API lists instead. */
@@ -146,8 +147,8 @@ export function CurseSection({ section, judet, year }: { readonly section: strin
   const races = useCountyMayorRaces(judet, year)
   const ranked = isRankedYear(year)
   const kinds = usePlaceKinds(ranked && section === 'tip' && judet !== undefined)
-  // A year the source does not rank: said, never drawn from anything else.
-  if (!ranked) return <SectionPending state="waits">{yearUnrankedText(year)}</SectionPending>
+  // A year the source does not rank: said once above the sections, never drawn from anything else.
+  if (!ranked) return <SectionPending state="waits" />
   if (!judet) return <ChooseCounty />
   if (races.isPending) return <div className="h-48 animate-pulse bg-muted/30" aria-hidden="true" />
   if (races.isError) return <ElectionsLoadError onRetry={() => void races.refetch()}>{t`Nu am putut citi cursele.`}</ElectionsLoadError>
@@ -313,7 +314,7 @@ function KindBars({ races, kinds, sectors }: { readonly races: readonly Race[]; 
           <figure key={kind} className="min-w-0">
             <figcaption className="flex items-baseline justify-between gap-3 text-sm">
               <span className="font-medium text-foreground">{kindLabel(kind)}</span>
-              <span className="tabular-nums text-muted-foreground">{t`${format.n(whole)} localități`}</span>
+              <span className="tabular-nums text-muted-foreground">{placesText(whole)}</span>
             </figcaption>
             <div className="mt-2 flex h-5 overflow-hidden bg-muted" role="img" aria-label={`${kindLabel(kind)}: ${lines.map((row) => `${lineLabel(row.line)} ${format.n(row.value)}`).join(', ')}`}>
               {lines.map((row) => (

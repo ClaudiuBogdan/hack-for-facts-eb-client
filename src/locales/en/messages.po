@@ -58636,10 +58636,6 @@ msgstr "We couldn't read the map."
 msgid "Partea din voturi"
 msgstr "Share of the votes"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:39
-msgid "Partea partidului din voturile valabile ale fiecărui județ; cu un județ ales, la Camera 2024, a fiecărei localități."
-msgstr "The party's share of each county's valid votes; with a county chosen, at the Chamber 2024, of each locality's."
-
 #: src/features/elections/analytics/lib/harta-notes.ts:41
 msgid "Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide."
 msgstr "A party's share: its votes divided by the place's valid votes, as on Parties."
@@ -59912,10 +59908,6 @@ msgstr "grey: „Yes” is not in the data"
 msgid "gri: rata nu e în date"
 msgstr "grey: the rate is not in the data"
 
-#: src/features/elections/analytics/components/referendum-view.tsx:269
-msgid "În toată țara:"
-msgstr "Nationwide:"
-
 #. placeholder {0}: format.n(registered)
 #: src/features/elections/analytics/components/referendum-view.tsx:149
 msgid "înscriși pe liste {0}"
@@ -60077,10 +60069,6 @@ msgstr "Before 2024 the lists carry no party key in the data: we link them to th
 msgid "locale {0}"
 msgstr "local {0}"
 
-#: src/features/elections/analytics/lib/curse-notes.ts:11
-msgid "Sursa nu clasifică încă toate cursele din {shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna (cerere către server S11)."
-msgstr "The source does not rank all the races of {shown} yet, so we show no first place, gap or number of candidates for any of them (server request S11)."
-
 #. placeholder {0}: only[1].join(', ')
 #. placeholder {1}: only[0]
 #: src/features/elections/analytics/components/elections-analytics-page.tsx:133
@@ -60094,6 +60082,34 @@ msgstr "The 2004 second round: only the places with a second round, not every ma
 #: src/features/elections/analytics/lib/curse-notes.ts:27
 msgid "Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea."
 msgstr "The 2004 first round: where no candidate passed the threshold, the mayor was chosen in the second round."
+
+#: src/features/elections/analytics/components/curse-view.tsx:128
+msgid "{count, plural, one {# localitate} few {# localități} other {# de localități}}"
+msgstr "{count, plural, one {# place} other {# places}}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:264
+msgid "În toată țara, {shown}:"
+msgstr "Nationwide, {shown}:"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:87
+msgid "Partea candidatului din voturile valabile ale fiecărui județ, la {shown}."
+msgstr "The candidate's share of each county's valid votes, {shown}."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:89
+msgid "Partea partidului din voturile valabile ale fiecărui județ, la {shown}."
+msgstr "The party's share of each county's valid votes, {shown}."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:88
+msgid "Partea partidului din voturile valabile ale fiecărui județ, la Camera 2024; cu un județ ales, a fiecărei localități."
+msgstr "The party's share of each county's valid votes, Chamber 2024; with a county chosen, of each of its places."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:11
+msgid "Sursa nu clasifică încă toate cursele din {shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna."
+msgstr "The source does not yet rank all the races of {shown}, so we show no leader, gap or number of candidates for any of them."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:87
+msgid "Unde e puternic un candidat"
+msgstr "Where a candidate is strong"
 
 #: src/features/procurement/components/home/home-context-bands.tsx
 msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."

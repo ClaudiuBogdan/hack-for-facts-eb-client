@@ -295,7 +295,9 @@ test.describe('Elections analysis — the referendums', () => {
     await expect(page.locator('#referendum-prezenta').getByRole('table')).toBeVisible()
     await expect(page.locator('#referendum-prezenta svg path[data-county]')).toHaveCount(0)
     // 2018: a served rate per county, drawn as a map; the choice is in the address.
-    await page.locator('#referendum-prezenta').getByRole('radio', { name: '2018' }).click()
+    // One question picker, above the map and the turnout.
+    await expect(page.getByRole('radiogroup', { name: 'Referendumul' })).toHaveCount(1)
+    await page.getByRole('radiogroup', { name: 'Referendumul' }).getByRole('radio', { name: '2018' }).click()
     await expect(page).toHaveURL(/referendum=r2018/u)
     await expect(page.locator('#referendum-prezenta svg path[data-county]')).toHaveCount(42)
     expect(await page.locator('#referendum-prezenta svg path[data-county][class*="fill-choropleth"]').count()).toBeGreaterThan(40)

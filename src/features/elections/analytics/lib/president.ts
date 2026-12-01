@@ -1,4 +1,5 @@
 import type { ElectionResultTally, PresidentResponse } from '@/schemas/elections-results'
+import { ballotName } from './display-name'
 import { lineLabel, lineOfCompetitor, type Line } from './lines'
 
 /**
@@ -48,7 +49,7 @@ type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competi
 /** A candidate's name on the page: an independent as on the ballot; a party's candidate (served as the party) by its short name, or the list's ballot name where it has no line. */
 export function candidateLabel(competitor: ElectionResultTally['competitor']): string {
   const line = lineOfCompetitor(competitor)
-  return competitor.kind === 'independent' || line === 'other' || line === 'ind' ? competitor.label : lineLabel(line)
+  return competitor.kind === 'independent' || line === 'other' || line === 'ind' ? ballotName(competitor.label) : lineLabel(line)
 }
 
 function candidatesOf(tallies: readonly Tally[]): { readonly candidates: readonly Candidate[]; readonly whole: number } | null {
