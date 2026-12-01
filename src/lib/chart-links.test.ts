@@ -59,6 +59,20 @@ describe('chart-links', () => {
     });
   });
 
+  it('opens an INS chart on every period its series holds, not cut to the budget years 2016–2026', () => {
+    const state = buildInsStatsChartState({
+      datasetCode: 'POP107D',
+      datasetLabel: 'Population by domicile',
+      entityName: 'Sibiu',
+      temporalSplit: 'year',
+      classificationSelections: {},
+      unitKey: 'PERS',
+      isCounty: true,
+      countyCode: 'SB',
+    });
+    expect(state.chart.config.yearRange).toBeUndefined();
+  });
+
   it('omits optional INS fields when split is all and unit is __none__', () => {
     const state = buildInsStatsChartState({
       datasetCode: 'POP107D',
