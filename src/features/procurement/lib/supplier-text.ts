@@ -27,11 +27,6 @@ function otherCounties(value: number): string {
   return plural(value, { one: 'alt județ', few: 'alte # județe', other: 'alte # de județe' })
 }
 
-/** „1 contract câștigat", „3 contracte câștigate", „21 de contracte câștigate". */
-function contractsWon(value: number): string {
-  return plural(value, { one: '# contract câștigat', few: '# contracte câștigate', other: '# de contracte câștigate' })
-}
-
 /**
  * Why the page shows no contract awards, when it does not (PROC-KB0Z step 1):
  * still being read, none listed for the code (the API never says whether a
@@ -130,6 +125,89 @@ function soldSentence(profile: SupplierView): string {
 }
 
 /**
+ * A list with no row: no sale at all, or — with the contract awards not read — no direct purchase, the awards said as
+ * they stand; or, for a period with direct purchases, that the list's rows are not named (PROC-001: never absence).
+ */
+export function noRowsText(profile: SupplierView, list: 'clients' | 'counties'): string {
+  const period = periodText(profile.period)
+  if ((profile.direct.count ?? 0) > 0) {
+    return list === 'clients' ? t`Instituțiile care au cumpărat direct în ${period} nu sunt listate.` : t`Județul instituțiilor nu este publicat pentru achizițiile directe din ${period}.`
+  }
+  // Awards read whose buyer (or its county) the API does not give: never „no sale".
+  if (profile.contracts.count > 0) {
+    return list === 'clients' ? t`Instituțiile contractelor citite nu sunt publicate.` : t`Județul instituțiilor nu este publicat pentru contractele citite.`
+  }
+  // Awards unread, or counted only from the floor: never „no sale".
+  const awards = contractsStateText(profile) ?? contractsClippedText(profile)
+  return awards !== null ? `${t`Nicio achiziție directă în ${period}.`} ${awards}` : t`Nicio vânzare în ${period}.`
+}
+
+/** A figure of the head's sentences as written there: the page links it to the analysis on its own question. */
+export interface HeadFact {
+  readonly kind: 'direct' | 'buyers' | 'contracts' | 'category' | 'buyer'
+  /** The words of the sentence the link sits on. */
+  readonly text: string
+}
+
+/**
+ * The figures `headSentence` writes, in its own words and order: the direct purchases' money (or their number, with no
+ * published money), the institutions, the contracts. None for the sentences that say the firm sold nothing.
+ */
+export function headFacts(profile: SupplierView): readonly HeadFact[] {
+  const directCount = profile.direct.count ?? 0
+  const contracts = profile.contracts.count
+  const facts: HeadFact[] = []
+  if (directCount > 0) {
+    const money = profile.direct.value !== null ? moneyText(profile.direct.value) : null
+    facts.push({ kind: 'direct', text: money ?? directPurchasesCount(directCount) })
+    if (money && profile.direct.clients) facts.push({ kind: 'buyers', text: institutionsCount(profile.direct.clients) })
+  }
+  if (contracts > 0) facts.push({ kind: 'contracts', text: contractsCount(contracts) })
+  return facts
+}
+
+/** A category leads the head's second sentence when it holds at least this much of the direct-purchase money. */
+const LEAD_CATEGORY_SHARE = 0.2
+
+/**
+ * The head's second sentence, on the period's direct purchases: what the firm mostly sells (a named category with a
+ * fifth of the money or more) and its largest client by value, when its name is known. Null with neither.
+ */
+/**
+ * A share as a percentage that never rounds up to the whole: 99,6%, and 99,9% at most, for a part. „All" is never
+ * decided from a share (a floating-point 0,9999999995 is not all): the callers compare counts.
+ */
+function shareText(share: number, digits = 0): string {
+  if (share >= 1 || share < 0.995) return percentText(Math.min(share, 1), digits)
+  return percentText(Math.min(Math.floor(share * 1000) / 1000, 0.999), 1)
+}
+
+export function headLead(profile: SupplierView, i18n: I18n): { readonly text: string; readonly facts: readonly HeadFact[]; readonly category: CategoryFigure | null; readonly buyer: string | null } | null {
+  if ((profile.direct.count ?? 0) === 0) return null
+  const first = profile.directCategories.find((row) => (row.value ?? 0) > 0)
+  const lead = first && (first.share ?? 0) >= LEAD_CATEGORY_SHARE && first.category.key !== OTHER_CATEGORY.key && first.category.key !== UNKNOWN_CATEGORY.key ? first : null
+  const category = lead ? lowerFirst(i18n._(lead.category.label)) : null
+  const top = profile.directClients.rankedBy === 'value' ? profile.directClients.rows[0] : undefined
+  const buyer = top && top.share !== null ? knownClientName(profile, top.cui) : null
+  if (!category && !buyer) return null
+  // Each with its share of the period's direct-purchase money: how specialised the firm is, and how much hangs on one client.
+  const categoryShare = shareText(lead?.share ?? 0)
+  const buyerShare = shareText(top?.share ?? 0, (top?.share ?? 0) < 0.1 ? 1 : 0)
+  const text =
+    category && buyer
+      ? t`Vinde direct mai ales ${category} (${categoryShare} din bani); cel mai mare client direct, ${buyer}, a cumpărat ${buyerShare}.`
+      : category
+        ? t`Vinde direct mai ales ${category} (${categoryShare} din bani).`
+        : t`Cel mai mare client direct, ${buyer ?? ''}, a cumpărat ${buyerShare} din bani.`
+  return {
+    text,
+    facts: [...(category ? [{ kind: 'category' as const, text: category }] : []), ...(buyer ? [{ kind: 'buyer' as const, text: buyer }] : [])],
+    category: lead,
+    buyer: buyer && top ? top.cui : null,
+  }
+}
+
+/**
  * How much of the firm's direct sales came from its largest clients — awarded
  * values, never said as paid — and the other
  * side: the institution the firm weighed most for, its share of that
@@ -142,13 +220,14 @@ export function clientsLede(profile: SupplierView): string | null {
   const parts: string[] = []
   const topName = top ? knownClientName(profile, top.cui) : null
   if (profile.directClients.rankedBy === 'value' && top?.share != null && topName) {
-    if (top.share >= 0.995) parts.push(t`Toate achizițiile directe din ${year} au venit de la ${topName}.`)
+    // Decided by the count: its purchases are every direct purchase of the period.
+    if (top.count > 0 && top.count === profile.direct.count) parts.push(t`Toate achizițiile directe din ${year} au venit de la ${topName}.`)
     else {
       const three = rows.slice(0, 3).reduce((sum, row) => sum + (row.share ?? 0), 0)
       parts.push(
         rows.length >= 4 && three - top.share >= 0.05
-          ? t`${topName} a cumpărat ${percentText(top.share, 0)} din valoarea vânzărilor directe ale firmei din ${year}; primele trei instituții, ${percentText(three, 0)}.`
-          : t`${topName} a cumpărat ${percentText(top.share, 0)} din valoarea vânzărilor directe ale firmei din ${year}.`,
+          ? t`${topName} a cumpărat ${shareText(top.share)} din valoarea vânzărilor directe ale firmei din ${year}; primele trei instituții, ${shareText(three)}.`
+          : t`${topName} a cumpărat ${shareText(top.share)} din valoarea vânzărilor directe ale firmei din ${year}.`,
       )
     }
   } else if ((profile.direct.count ?? 0) === 0) {
@@ -195,23 +274,6 @@ export function steadyLede(profile: SupplierView, rows: readonly PartyYears[]): 
   return t`${institutionsCount(steady.length)} au cumpărat direct de la firmă în aproape fiecare an din ${span}, între ele ${first}.`
 }
 
-/** What the firm sells most: by the direct purchases' money, or by the contracts' whole value. */
-export function whatLede(rows: readonly CategoryFigure[], grain: 'direct' | 'contract', year: string, i18n: I18n): string | null {
-  const named = (row: CategoryFigure) => row.category.key !== OTHER_CATEGORY.key && row.category.key !== UNKNOWN_CATEGORY.key
-  const top = rows.find(named)
-  if (!top || top.share === null) return null
-  // „Altele" or the records with no CPV code may hold more: the named leader is then no headline.
-  if (rows.some((row) => !named(row) && (row.share ?? 0) > (top.share ?? 0))) return null
-  const label = lowerFirst(i18n._(top.category.label))
-  if (grain === 'contract') {
-    return top.share >= 0.5 ? t`Mai mult de jumătate din valoarea contractelor din ${year} e la ${label}.` : t`Cea mai mare valoare a contractelor din ${year} e la ${label}.`
-  }
-  if (top.share >= 0.995) return t`Tot ce a vândut direct în ${year} ține de ${label}.`
-  if (top.share >= 0.5) return t`Vinde mai ales ${label}: ${percentText(top.share, 0)} din banii achizițiilor directe din ${year}.`
-  // Below a half it is the category with the most money, not „the largest part" (DESIGN, §13).
-  return t`Categoria cu cei mai mulți bani din ${year} e ${label} (${percentText(top.share, 0)}); firma vinde și altceva.`
-}
-
 /**
  * Local or national: the firm's own county's part, or how many counties its
  * buyers are in — always saying which sales it counts (the direct purchases,
@@ -234,7 +296,8 @@ export function whereLede(profile: SupplierView): string | null {
   }
   // „All" of the awards only when their counties account for every one.
   const whole = direct || rows.reduce((sum, row) => sum + row.count, 0) === profile.contracts.count
-  if (whole && rows.length === 1 && (top.share ?? 0) >= 0.995) {
+  // By the count: the one county's records are every record of the period.
+  if (rows.length === 1 && top.count > 0 && top.count === (direct ? profile.direct.count : profile.contracts.count)) {
     const where = inCounty(top.code)
     if (top.code === profile.county) {
       return direct
@@ -247,7 +310,7 @@ export function whereLede(profile: SupplierView): string | null {
   }
   const home = profile.county ? rows.find((row) => row.code === profile.county) : undefined
   if (home?.share != null && home.share >= 0.5) {
-    const share = percentText(home.share, 0)
+    const share = shareText(home.share)
     const where = inCounty(home.code)
     const others = otherCounties(rows.length - 1)
     // „The rest" only when every award's county is known: else the share is said, and nothing of the others.
@@ -259,31 +322,10 @@ export function whereLede(profile: SupplierView): string | null {
   if (top.share === null) return null
   if (!direct) return tied ? t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}.` : t`A câștigat contracte de la instituții din ${countiesCount(rows.length)}; cele mai multe, din ${countyName(top.code)}.`
   return profile.countiesRankedBy === 'value'
-    ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele din ${countyName(top.code)} au cumpărat cel mai mult (${percentText(top.share, 0)} din valoare).`
+    ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele din ${countyName(top.code)} au cumpărat cel mai mult (${shareText(top.share)} din valoare).`
     : tied
       ? t`A vândut direct instituțiilor din ${countiesCount(rows.length)}.`
       : t`A vândut direct instituțiilor din ${countiesCount(rows.length)}; cele mai multe achiziții, din ${countyName(top.code)}.`
-}
-
-/** The two routes, in plain words. */
-export function howLede(profile: SupplierView): string | null {
-  const year = periodText(profile.period)
-  const direct = profile.direct.count ?? 0
-  const contracts = profile.contracts.count
-  const unreadable = contractsStateText(profile)
-  if (unreadable !== null) {
-    // Unknown, never none: the direct purchases said, the contract awards said as they stand.
-    return direct > 0 ? `${t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație.`} ${unreadable}` : unreadable
-  }
-  if (direct > 0 && contracts > 0) {
-    return t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație, și ${contractsWon(contracts)} printr-o procedură: licitație, negociere sau alta.`
-  }
-  // A period the floor cuts: no award counted from the floor, never „only direct".
-  const clipped = contracts === 0 ? contractsClippedText(profile) : null
-  if (direct > 0 && clipped !== null) return `${t`În ${year}, ${directPurchasesCount(direct)}, adică vânzări fără licitație.`} ${clipped}`
-  if (direct > 0) return t`În ${year} a vândut doar prin achiziții directe: instituția alege firma fără licitație, pentru sume sub pragurile legii.`
-  if (contracts > 0) return t`În ${year} n-a vândut nimic prin achiziții directe; a câștigat ${contractsCount(contracts)} printr-o procedură.`
-  return null
 }
 
 /** The awards won together with other winners, and the partner seen most often. */

@@ -2,10 +2,11 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { shouldRetryQuery } from '@/lib/queryClient'
 import { CaReadSpentError, CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError, isRepublished } from '../api/procurement-contract-award-api'
 import { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, type SupplierAwardsRequest } from '../api/procurement-supplier-awards'
+import { fetchSupplierProcedures } from '../api/procurement-supplier-procedures'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
 import { SUPPLIER_LARGEST_RECORDS, fetchProcurementSupplier, fetchProcurementSupplierDirect } from '../api/procurement-supplier-api'
 import type { RecentRecord } from '../lib/home-model'
-import { answersChoice, type PeriodChoice } from '../lib/profile-period'
+import { answersChoice, type PeriodChoice, type ProfilePeriod } from '../lib/profile-period'
 import { procurementSupplierKeys } from '../lib/supplier-keys'
 import type { SupplierProfile } from '../lib/supplier-model'
 
@@ -82,6 +83,22 @@ export function useProcurementSupplierAwardTotals(request: { readonly cui: strin
     queryKey: request ? procurementSupplierKeys.awardTotals(request.cui, request.from, request.to) : [...procurementSupplierKeys.all, 'award-totals', 'none'],
     queryFn: ({ signal }) => fetchSupplierContractAwardTotals(request!, signal),
     retry: awardRetry,
+    ...DA_QUERY_CACHE,
+    enabled: request !== null,
+  })
+}
+
+/**
+ * The period's contract awards by procedure type, read in the browser only and beside the awards (never on the server:
+ * the render carries nothing of a firm's contract awards). Keyed by the profile's own resolved period; null asks nothing
+ * (another period's profile still shown, or a code the API withholds).
+ */
+export function useProcurementSupplierProcedures(request: { readonly cui: string; readonly period: ProfilePeriod } | null) {
+  return useQuery({
+    queryKey: request
+      ? procurementSupplierKeys.procedures(request.cui, request.period.from, request.period.through ?? String(request.period.year))
+      : [...procurementSupplierKeys.all, 'procedures', 'none'],
+    queryFn: ({ signal }) => fetchSupplierProcedures(request!.cui, request!.period, signal),
     ...DA_QUERY_CACHE,
     enabled: request !== null,
   })

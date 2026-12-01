@@ -1,50 +1,47 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, type LinkOptions } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
-import { RuledFrame } from '@/components/landing-skin/ruled-frame'
-import { HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
-import type { ProcurementSupplierGrain } from '@/schemas/procurement-supplier'
-import { allCategoriesText } from '../../lib/buyer-text'
-import { categoryOfCode } from '../../lib/home-categories'
-import { countText, moneyText, monthText } from '../../lib/home-format'
-import { supplierCountySearch, supplierRecordsSearch } from '../../lib/home-links'
-import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
-import { getUserLocale } from '@/lib/utils'
+import { CountyRows, ProcedureRows } from '../profile/profile-rows'
+import { AwardRecordList, RecordList } from './supplier-rows'
 import { useProcurementSupplierAwardTotals } from '../../hooks/use-procurement-supplier'
+import { allCategoriesText } from '../../lib/buyer-text'
 import type { CaServedText } from '../../lib/contract-award-model'
 import { caTotalText } from '../../lib/contract-award-text'
-import { clientName, contractClients, type SupplierView } from '../../lib/supplier-model'
-import { clientsLede, contractsClippedText, contractsStateText, howLede, partnersLede, steadyLede, whatLede, whereLede } from '../../lib/supplier-text'
-import { HomeBand, ProvisionalMark } from '../home/home-chrome'
-import { CategoryRows } from '../home/home-rows'
-import { PartyYearsMatrix } from '../profile/party-years-matrix'
-import { CountyRows } from '../profile/profile-rows'
-import { AwardRecordList, ClientRows, PartnerRows, RecordList } from './supplier-rows'
+import { categoryOfCode, type CategoryFigure } from '../../lib/home-categories'
+import { contractsCount, countText, directPurchasesCount, moneyText, monthText, percentText } from '../../lib/home-format'
+import { DIRECT_COMPARABLE_FROM, type RecentRecord } from '../../lib/home-model'
+import { periodLinkSearch } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
-import { periodYear } from '../../lib/profile-period'
-import { takesFilter } from '../../lib/analytics-model'
+import type { ProcedureMix, SupplierView } from '../../lib/supplier-model'
+import { contractsClippedText, contractsStateText, noRowsText, partnersLede, whereLede } from '../../lib/supplier-text'
+import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { HubCountyBand, type HubCountyBandDefinition } from '@/features/statistics/components/hub/hub-county-band'
+import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
+import { cn, getUserLocale } from '@/lib/utils'
+import type { ProcurementSupplierGrain } from '@/schemas/procurement-supplier'
+import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
+import { linkCodeOf, analyticsLinkOf, exactPrefixOf } from '../../lib/supplier-links'
+import { AnalyticsLink, Band, CAPTION_CLASS, CONTRACT_FILL, DIRECT_FILL, EMPTY_CLASS, FillRows, OUT_LINK_CLASS, QUIET_LINK_CLASS, QUIET_NOTE_CLASS, ShareStrip, Stat, type StripSegment } from './supplier-parts'
 
 /**
- * A firm's page's bands, one per question: who buys from it (and what it is
- * to them), what it sells, where its buyers are, how it wins, with whom, the
- * largest records, and the firm last. Each opens with a sentence computed from
- * the read, or none when the data has nothing worth saying.
+ * The bands after the clients: how the firm gets its sales (the two routes
+ * side by side, the awards by procedure, the direct purchases by size), what
+ * it sells, where its buyers are, with whom it wins, the largest records, and
+ * the firm last. Each keeps its caveats behind the one marker in its title,
+ * and its rows open the analysis on their own question (`lib/supplier-links.ts`).
  */
 
-const HALF = 'lg:col-span-5'
-const OTHER_HALF = 'min-w-0 lg:col-span-6 lg:col-start-7'
 /** Two columns of rows on a wide screen, the rows kept whole. */
 const COLUMNS = 'lg:columns-2 lg:gap-12 [&>li]:break-inside-avoid'
 const CATEGORIES_SHOWN = 8
-const OUT_LINK = 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline sm:min-h-0'
-const EMPTY = 'border-y py-4 text-sm text-muted-foreground'
 
-function grainOf(choice: ProcurementSupplierGrain): 'direct' | 'contract' {
-  return choice === 'directe' ? 'direct' : 'contract'
+interface ReadState<T> {
+  readonly data: T | undefined
+  readonly isError: boolean
+  readonly retry: () => void
 }
 
 function GrainToggle({ value, onChange }: { readonly value: ProcurementSupplierGrain; readonly onChange: (value: ProcurementSupplierGrain) => void }) {
@@ -61,391 +58,479 @@ function GrainToggle({ value, onChange }: { readonly value: ProcurementSupplierG
   )
 }
 
-// ─────────────────────────────────────────────────────── who buys ──
+// ─────────────────────────────────────────────────────── how it sells ──
+
+/** A row's name as a link: the row's own words, underlined on a pointer. */
+const ROW_NAME_LINK = 'rounded-[1px] underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /**
- * A list with no row: no sale at all, or — with the contract awards not read — no direct purchase, the awards said as
- * they stand; or, for a period with direct purchases, that the list's rows are not named (PROC-001: never absence).
+ * The awards by procedure, by number: the analysis's own count of the period, said with its own total. Shown only beside
+ * awards that were read: a code whose awards are not listed, or not read, gets the awards' state, never a count.
  */
-function noRowsText(profile: SupplierView, list: 'clients' | 'counties'): string {
-  const period = periodText(profile.period)
-  if ((profile.direct.count ?? 0) > 0) {
-    return list === 'clients' ? t`Instituțiile care au cumpărat direct în ${period} nu sunt listate.` : t`Județul instituțiilor nu este publicat pentru achizițiile directe din ${period}.`
-  }
-  // Awards read whose buyer (or its county) the API does not give: never „no sale".
-  if (profile.contracts.count > 0) {
-    return list === 'clients' ? t`Instituțiile contractelor citite nu sunt publicate.` : t`Județul instituțiilor nu este publicat pentru contractele citite.`
-  }
-  // Awards unread, or counted only from the floor: never „no sale".
-  const awards = contractsStateText(profile) ?? contractsClippedText(profile)
-  return awards !== null ? `${t`Nicio achiziție directă în ${period}.`} ${awards}` : t`Nicio vânzare în ${period}.`
+function ProcedureMixRows({ view, procedures }: { readonly view: SupplierView; readonly procedures: ReadState<ProcedureMix> }) {
+  const period = periodText(view.period)
+  const mix = procedures.data
+  const unread = contractsStateText(view)
+  // No procedure counted in a period whose awards are only partly published (cut by the floor): said as that, never as none.
+  const clipped = contractsClippedText(view)
+  return (
+    <div>
+      <h3 className={CAPTION_CLASS}>{unread === null && mix && mix.served && mix.total > 0 ? <Trans>Contracte, după procedură: {contractsCount(mix.total)} numărate</Trans> : <Trans>Contracte, după procedură</Trans>}</h3>
+      <div className="mt-3">
+        {view.awardsState === 'pending' ? (
+          <HubPending rows={4} />
+        ) : unread !== null ? (
+          <p className={EMPTY_CLASS}>{unread}</p>
+        ) : procedures.isError && !mix ? (
+          <HubLoadError onRetry={procedures.retry} />
+        ) : !mix ? (
+          <HubPending rows={4} />
+        ) : !mix.served ? (
+          // An abstained answer's empty buckets are no answer: unknown, never „none".
+          <p className={EMPTY_CLASS}>
+            <Trans>Procedura contractelor nu este disponibilă acum pentru {period}.</Trans>
+          </p>
+        ) : mix.total === 0 && clipped !== null ? (
+          <p className={EMPTY_CLASS}>{clipped}</p>
+        ) : (
+          <>
+            <ProcedureRows procedures={mix.rows} unlisted={mix.unlisted} empty={t`Niciun contract numărat pe proceduri în ${period}.`} />
+            {mix.total > 0 && clipped !== null ? <p className={cn('mt-2', QUIET_NOTE_CLASS)}>{clipped}</p> : null}
+          </>
+        )}
+      </div>
+    </div>
+  )
 }
 
-export function SupplierClientsBand({ profile, index }: { readonly profile: SupplierView; readonly index: string }) {
-  const contracts = contractClients(profile)
-  const hasDirect = profile.directClients.rows.length > 0
-  const hasContracts = contracts.rows.length > 0
-  const matrix = profile.clientYears.filter((row) => row.total > 0)
+export function SupplierHowBand({ view, procedures }: { readonly view: SupplierView; readonly procedures: ReadState<ProcedureMix> }) {
+  const period = periodText(view.period)
+  const hasDirect = (view.direct.count ?? 0) > 0
+  const awardsText = contractsStateText(view) ?? contractsClippedText(view)
+  const { contracts } = view
   return (
-    <HomeBand id="clienti" labelledBy="supplier-clients-title">
-      <HubSectionHead titleId="supplier-clients-title" index={index} title={<Trans>Cine cumpără de la firmă</Trans>} lede={clientsLede(profile)} />
-      <div className={hasDirect && hasContracts ? 'mt-8 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12' : 'mt-8 max-w-3xl'} data-reveal>
-        {hasDirect ? (
-          <div className="min-w-0">
-            <MonoLabel className="block text-muted-foreground">
-              <Trans>Achiziții directe, după valoare, {periodText(profile.period)}</Trans>
-            </MonoLabel>
-            <ClientRows className="mt-3" profile={profile} ranking={profile.directClients} grain="direct" />
-          </div>
-        ) : null}
-        {hasContracts ? (
-          <div className="min-w-0">
-            <MonoLabel className="block text-muted-foreground">
-              {profile.contracts.complete ? (
-                <Trans>Contracte câștigate, după număr, {periodText(profile.period)}</Trans>
-              ) : (
-                <Trans>Cele mai mari {profile.contracts.scanned} contracte câștigate, după număr, {periodText(profile.period)}</Trans>
-              )}
-            </MonoLabel>
-            <ClientRows className="mt-3" profile={profile} ranking={contracts} grain="contract" />
-          </div>
-        ) : null}
-        {!hasDirect && !hasContracts ? <p className={EMPTY}>{noRowsText(profile, 'clients')}</p> : null}
-      </div>
-      {matrix.length > 1 ? (
-        <div className="mt-12" data-reveal>
-          <h3 className="text-lg font-semibold tracking-tight text-foreground">
-            <Trans>An de an</Trans>
-          </h3>
-          <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-            {steadyLede(profile, matrix) ?? <Trans>Instituțiile care au cumpărat cel mai mult direct de la firmă din {DIRECT_COMPARABLE_FROM} încoace, pe ani.</Trans>}
+    <Band
+      id="cum"
+      title={<Trans>Cum ajunge la contracte</Trans>}
+      note={
+        <>
+          <p>
+            <Trans>Achiziție directă: instituția alege firma și cumpără fără licitație, pentru sume sub pragurile legii. Valorile sunt fără TVA.</Trans>
           </p>
-          <PartyYearsMatrix
-            className="mt-4"
-            rows={matrix}
-            year={periodYear(profile.period)}
-            kind="authority"
-            nameOf={(cui) => clientName(profile, cui)}
-            caption={t`Achiziții directe de la firmă, pe instituții și ani, lei`}
-          />
+          <p>
+            <Trans>
+              Contract prin procedură: instituția anunță ce cumpără și alege dintre oferte. Negocierea fără anunț prealabil e excepția. Cele două numere nu se adună: o achiziție directă și un
+              contract nu sunt același lucru.
+            </Trans>
+          </p>
+          <p>
+            <Trans>
+              Procedurile sunt numărate de analiza SEAP, pe contractele de sine stătătoare din perioadă; acordurile-cadru sunt numărate separat, așa că numărul lor poate fi sub cel al
+              contractelor din lista firmei.
+            </Trans>
+          </p>
+        </>
+      }
+    >
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
+        <Stat
+          ink={DIRECT_FILL}
+          value={view.direct.count === null ? '—' : countText(view.direct.count)}
+          label={<Trans>achiziții directe, {period}</Trans>}
+          notes={[
+            hasDirect && view.direct.value !== null ? t`${moneyText(view.direct.value)}, fără TVA` : null,
+            t`fără licitație`,
+            // The mean over the purchases with a published value: how large a routine sale is.
+            hasDirect && view.direct.value !== null && (view.direct.valued ?? 0) > 0 ? t`în medie ${moneyText(view.direct.value / (view.direct.valued ?? 1))} pe achiziție` : null,
+            hasDirect ? (
+              <AnalyticsLink key="link" search={analyticsLinkOf({ tip: 'directe', furnizor: linkCodeOf(view), period: view.period, dupa: 'inregistrari' })} hint={t`achizițiile directe de la firmă din perioadă, în analiză`} kind="how-direct" className={cn('mt-1', QUIET_LINK_CLASS)}>
+                <Trans>Vezi achizițiile directe</Trans>
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </AnalyticsLink>
+            ) : null,
+          ]}
+        />
+        <Stat
+          ink={CONTRACT_FILL}
+          value={view.contractsUnavailable ? '—' : countText(contracts.count)}
+          label={<Trans>contracte câștigate prin procedură, {period}</Trans>}
+          notes={[
+            view.contractsUnavailable ? (view.awardsState === 'pending' ? t`se citesc` : awardsText) : null,
+            contracts.together > 0 ? (contracts.complete ? t`${contracts.together} în asociere` : t`cel puțin ${contracts.together} în asociere`) : null,
+            !view.contractsUnavailable && contracts.count > 0 ? t`${contracts.valued} cu valoare publicată` : null,
+            !view.contractsUnavailable && contracts.count > 0 ? (
+              <AnalyticsLink key="link" search={analyticsLinkOf({ tip: 'contracte', furnizor: linkCodeOf(view), period: view.period, dupa: 'inregistrari' })} hint={t`contractele câștigate de firmă în perioadă, în analiză; acordurile-cadru sunt numărate separat acolo`} kind="how-contracts" className={cn('mt-1', QUIET_LINK_CLASS)}>
+                <Trans>Vezi contractele</Trans>
+                <ArrowUpRight className="size-3" aria-hidden="true" />
+              </AnalyticsLink>
+            ) : null,
+          ]}
+        />
+      </div>
+        <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+          <ProcedureMixRows view={view} procedures={procedures} />
         </div>
-      ) : null}
-      {profile.weights.size > 0 ? (
-        <p className="mt-6 max-w-[70ch] text-xs leading-relaxed text-muted-foreground">
-          <Trans>
-            „Din achizițiile ei directe”: valoarea achizițiilor directe ale instituției de la firmă, împărțită la valoarea tuturor achizițiilor
-            directe ale instituției în același an, calculat de Transparenta.eu.
-          </Trans>
-        </p>
-      ) : null}
-    </HomeBand>
+      </div>
+    </Band>
   )
 }
 
 // ───────────────────────────────────────────────────── what it sells ──
 
-export function SupplierWhatBand({
-  profile,
-  index,
-  choice,
-  onChoice,
-}: {
-  readonly profile: SupplierView
-  readonly index: string
-  readonly choice: ProcurementSupplierGrain
-  readonly onChoice: (choice: ProcurementSupplierGrain) => void
-}) {
+const STRIP_CATEGORIES = 5
+
+export function SupplierWhatBand({ view, choice, onChoice }: { readonly view: SupplierView; readonly choice: ProcurementSupplierGrain; readonly onChoice: (choice: ProcurementSupplierGrain) => void }) {
   const { i18n } = useLingui()
   const [all, setAll] = useState(false)
-  const grain = grainOf(choice)
-  // The contract awards' own CPV codes, by count: every award's when all were read, else the largest ones'.
-  const rows = grain === 'contract' ? profile.categories.contract : profile.categories.direct
+  const grain = choice === 'directe' ? 'direct' : 'contract'
+  const rows: readonly CategoryFigure[] = grain === 'contract' ? view.categories.contract : view.categories.direct
   const shown = all ? rows : rows.slice(0, CATEGORIES_SHOWN)
-  const lede = whatLede(rows, grain, periodText(profile.period), i18n)
-  const both = (profile.direct.count ?? 0) > 0 && profile.contracts.count > 0
+  const both = (view.direct.count ?? 0) > 0 && view.contracts.count > 0
+  const period = periodText(view.period)
+  // The strip follows what the rows measure: the money of the direct purchases, the number of the awards read.
+  const total = grain === 'contract' ? view.contracts.scanned : null
+  const fractionOf = (row: CategoryFigure) => (grain === 'contract' ? (total ? row.count / total : 0) : (row.share ?? 0))
+  const top = rows.filter((row) => fractionOf(row) > 0).slice(0, STRIP_CATEGORIES)
+  const rest = Math.max(0, 1 - top.reduce((sum, row) => sum + fractionOf(row), 0))
+  const strip: StripSegment[] = [
+    ...top.map((row) => ({ key: row.category.key, label: i18n._(row.category.label), fraction: fractionOf(row), figure: percentText(fractionOf(row), 0) })),
+    ...(rest > 0.005 ? [{ key: 'rest', label: t`Restul`, fraction: rest, figure: percentText(rest, 0), rest: true }] : []),
+  ]
+  const tip = grain === 'contract' ? 'contracte' : 'directe'
+  const records = total ?? rows.reduce((sum, row) => sum + row.count, 0)
+  const topRow = Math.max(1, ...rows.map((row) => (grain === 'contract' ? row.count : (row.value ?? 0))))
   return (
-    <HomeBand id="ce" labelledBy="supplier-what-title">
-      <HubSectionHead
-        titleId="supplier-what-title"
-        index={index}
-        title={<Trans>Ce vinde</Trans>}
-        lede={
-          lede && grain === 'contract' ? (
-            <>
-              {lede} <ProvisionalMark />
-            </>
-          ) : (
-            lede
-          )
-        }
-        aside={both ? <GrainToggle value={choice} onChange={onChoice} /> : null}
-      />
-      <div className="mt-8" data-reveal>
-        {rows.length === 0 ? (
-          <p className={EMPTY}>
-            {grain === 'direct' ? (
-              <Trans>Nicio achiziție directă în {periodText(profile.period)}.</Trans>
-            ) : (
-              (contractsStateText(profile) ?? contractsClippedText(profile) ?? <Trans>Niciun contract în {periodText(profile.period)}.</Trans>)
-            )}
+    <Band
+      id="ce"
+      title={<Trans>Ce vinde</Trans>}
+      aside={both ? <GrainToggle value={choice} onChange={onChoice} /> : null}
+      analysis={
+        rows.length > 0
+          ? {
+              search: analyticsLinkOf({ tip, furnizor: linkCodeOf(view), period: view.period, dupa: 'categorie' }),
+              hint: grain === 'contract' ? t`contractele firmei pe diviziuni CPV, în analiză` : t`achizițiile directe de la firmă pe diviziuni CPV, în analiză`,
+              kind: 'band-what',
+            }
+          : undefined
+      }
+      note={
+        grain === 'direct' ? (
+          <p>
+            <Trans>Categoriile adună codurile CPV ale achizițiilor directe; valorile sunt fără TVA.</Trans>
           </p>
         ) : (
-          <CategoryRows rows={shown} grain={grain} byCount={grain === 'contract'} total={grain === 'contract' ? profile.contracts.scanned : undefined} className={COLUMNS} />
-        )}
-        {rows.length > CATEGORIES_SHOWN ? (
-          <button
-            type="button"
-            onClick={() => setAll((value) => !value)}
-            aria-expanded={all}
-            className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 sm:min-h-0"
-          >
-            {all ? <Trans>Arată mai puține</Trans> : allCategoriesText(rows.length)}
-          </button>
-        ) : null}
-        <p className="mt-3 max-w-[70ch] text-xs leading-relaxed text-muted-foreground">
-          {grain === 'direct' ? (
-            <Trans>Categoriile adună codurile CPV ale achizițiilor; valorile sunt fără TVA.</Trans>
-          ) : (
-            <>
-              {profile.contracts.complete ? (
-                <Trans>Categoriile numără contractele după codul lor CPV, și pe cele câștigate în asociere.</Trans>
-              ) : (
-                <Trans>Categoriile numără cele mai mari {profile.contracts.scanned} contracte ale perioadei după codul lor CPV, și pe cele câștigate în asociere.</Trans>
-              )}
-            </>
-          )}
+          <p>
+            {view.contracts.complete ? (
+              <Trans>Categoriile numără contractele după codul lor CPV, și pe cele câștigate în asociere. Valorile contractelor nu se adună aici.</Trans>
+            ) : (
+              <Trans>Categoriile numără cele mai mari {view.contracts.scanned} contracte ale perioadei după codul lor CPV, și pe cele câștigate în asociere.</Trans>
+            )}
+          </p>
+        )
+      }
+    >
+      {rows.length === 0 ? (
+        <p className={EMPTY_CLASS}>
+          {grain === 'direct' ? <Trans>Nicio achiziție directă în {period}.</Trans> : (contractsStateText(view) ?? contractsClippedText(view) ?? <Trans>Niciun contract în {period}.</Trans>)}
         </p>
-      </div>
-    </HomeBand>
+      ) : (
+        <>
+          {strip.length > 1 ? (
+            <div className="mb-8 max-w-4xl">
+              <span className={CAPTION_CLASS}>{grain === 'direct' ? <Trans>Valoarea achizițiilor directe, pe categorii, {period}</Trans> : <Trans>Contractele, pe categorii, {period}</Trans>}</span>
+              <ShareStrip className="mt-3" segments={strip} label={t`Împărțirea pe categorii`} />
+            </div>
+          ) : null}
+          <FillRows
+            className={COLUMNS}
+            label={t`Categoriile, de la cea mai mare`}
+            rows={shown.map((row) => {
+              const share = grain === 'contract' ? (records > 0 ? row.count / records : null) : row.share
+              const counted = grain === 'contract' ? contractsCount(row.count) : directPurchasesCount(row.count)
+              // Only a category that is one CPV code can be asked of the analysis; the others stay without a link.
+              const prefix = exactPrefixOf(row.category)
+              const own = prefix ? analyticsLinkOf({ tip, furnizor: linkCodeOf(view), cpv: prefix, period: view.period, dupa: 'inregistrari' }) : null
+              const others = prefix ? analyticsLinkOf({ tip, cpv: prefix, period: view.period, dupa: 'firma' }) : null
+              return {
+                key: row.category.key,
+                label: i18n._(row.category.label),
+                fraction: grain === 'contract' ? row.count / topRow : row.value === null ? null : row.value / topRow,
+                // No published money is unknown, never 0 lei.
+                figure: grain === 'contract' ? counted : row.value !== null ? moneyText(row.value) : '—',
+                meta: (
+                  <>
+                    {[share !== null ? percentText(share) : null, grain === 'contract' ? null : counted].filter(Boolean).join(' · ')}
+                    {own || others ? (
+                      <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                        {own ? (
+                          <AnalyticsLink search={own} hint={t`ce a vândut firma în această categorie, în analiză`} kind="category-own" className={QUIET_LINK_CLASS}>
+                            <Trans>ale firmei</Trans>
+                            <ArrowUpRight className="size-3" aria-hidden="true" />
+                          </AnalyticsLink>
+                        ) : null}
+                        {others ? (
+                          <AnalyticsLink search={others} hint={t`firmele care vând în această categorie, în analiză`} kind="category-others" className={QUIET_LINK_CLASS}>
+                            <Trans>cine mai vinde</Trans>
+                            <ArrowUpRight className="size-3" aria-hidden="true" />
+                          </AnalyticsLink>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </>
+                ),
+              }
+            })}
+          />
+          {rows.length > CATEGORIES_SHOWN ? (
+            <button type="button" onClick={() => setAll((value) => !value)} aria-expanded={all} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 sm:min-h-0">
+              {all ? <Trans>Arată mai puține</Trans> : allCategoriesText(rows.length)}
+            </button>
+          ) : null}
+        </>
+      )}
+    </Band>
   )
 }
 
 // ──────────────────────────────────────────────────── where they are ──
 
-export function SupplierWhereBand({ profile, index }: { readonly profile: SupplierView; readonly index: string }) {
-  const direct = profile.countiesOf === 'direct'
-  // A row opens the explorer on what it counts: the firm's direct purchases, or its contracts, from that county.
-  // None while the contract tabs cannot take a county (PROC-003): a link without it would answer a wider question.
-  const searchOf = direct || takesFilter('contracte', 'loc') ? (code: string) => supplierCountySearch(profile.cui, code, profile.period, direct ? 'direct' : 'contract') : undefined
-  return (
-    <HomeBand id="unde" labelledBy="supplier-where-title">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className={HALF}>
-          <HubSectionHead titleId="supplier-where-title" index={index} title={<Trans>Unde sunt clienții</Trans>} lede={whereLede(profile)} />
-        </div>
-        <div className={OTHER_HALF} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
-            {!direct ? (
-              profile.contracts.complete ? (
-                <Trans>Contractele, după județul instituției, {periodText(profile.period)}</Trans>
-              ) : (
-                <Trans>Cele mai mari {profile.contracts.scanned} contracte, după județul instituției, {periodText(profile.period)}</Trans>
-              )
-            ) : profile.countiesRankedBy === 'value' ? (
-              <Trans>Banii achizițiilor directe, după județul instituției, {periodText(profile.period)}</Trans>
-            ) : (
-              <Trans>Achizițiile directe, după județul instituției, {periodText(profile.period)}</Trans>
-            )}
-          </MonoLabel>
-          <CountyRows
-            className="mt-3"
-            rows={profile.counties}
-            rankedBy={profile.countiesRankedBy}
-            home={profile.county}
-            homeLabel={t`județul firmei`}
-            searchOf={searchOf}
-            empty={noRowsText(profile, 'counties')}
-          />
-        </div>
-      </div>
-    </HomeBand>
-  )
+/** Fewer counties than this and a map of the country is mostly blank: the list alone says it. */
+const MAP_FROM_COUNTIES = 12
+
+function countyLayerOf(view: SupplierView): StatisticsHubCountyLayer {
+  const valued = new Map(view.counties.flatMap((row) => (row.value !== null ? [[row.code, row.value] as const] : [])))
+  // A county the ranking does not name sent no direct purchase to the firm in the period: zero, known. One named with no published value is hatched.
+  const unvalued = new Set(view.counties.filter((row) => row.value === null).map((row) => row.code))
+  return {
+    code: `supplier-direct-${view.cui}-${view.period.from}`,
+    period: null,
+    unit: 'other',
+    unitLabel: 'lei',
+    values: ROMANIA_COUNTIES.filter((county) => !unvalued.has(county.code)).map((county) => ({ code: county.code, name: countyNameRo(county.code) ?? county.code, value: Math.round(valued.get(county.code) ?? 0) })),
+    missingCounties: [...unvalued],
+    national: null,
+  }
 }
 
-// ─────────────────────────────────────────────────────── how it wins ──
-
-export function SupplierHowBand({ profile, index }: { readonly profile: SupplierView; readonly index: string }) {
+export function SupplierWhereBand({ view }: { readonly view: SupplierView }) {
+  const direct = view.countiesOf === 'direct'
+  const period = periodText(view.period)
+  // A county's records in the analysis; no link where the population refuses the buyer's county (contracts: PROC-003).
+  const countySearch = (code: string) => analyticsLinkOf({ tip: direct ? 'directe' : 'contracte', furnizor: linkCodeOf(view), judet: code, period: view.period, dupa: 'inregistrari' })
+  const linked = view.counties.some((row) => countySearch(row.code) !== null)
+  const searchOf = linked ? (code: string) => countySearch(code) ?? {} : undefined
+  const mapped = direct && view.countiesRankedBy === 'value' && view.counties.filter((row) => (row.value ?? 0) > 0).length >= MAP_FROM_COUNTIES
+  const definition: HubCountyBandDefinition = {
+    legend: t`Achiziții directe de la firmă, ${period}, după județul instituției`,
+    unit: t`lei`,
+    digits: 0,
+    ramp: 'steps',
+    caveat: t`Valoarea achizițiilor directe de la firmă, fără TVA, după județul instituției care a cumpărat. Instituțiile centrale au sediul în București.`,
+    source: null,
+    open: t`Deschide achizițiile din județ`,
+  }
+  const countyLink = (code: string): LinkOptions => ({ to: '/procurement/analytics', search: countySearch(code) ?? {} })
+  const home = view.county ? view.counties.find((row) => row.code === view.county) : undefined
   return (
-    <HomeBand id="cum" labelledBy="supplier-how-title">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className={HALF}>
-          <HubSectionHead titleId="supplier-how-title" index={index} title={<Trans>Cum câștigă</Trans>} lede={howLede(profile)} />
-        </div>
-        <div className={OTHER_HALF} data-reveal>
-          <dl className="space-y-4 text-sm leading-relaxed">
-            <div>
-              <dt className="font-semibold text-foreground">
-                <Trans>Achiziție directă</Trans>
-              </dt>
-              <dd className="text-muted-foreground">
-                <Trans>Instituția alege firma și cumpără fără licitație. E permisă pentru sume mici, sub pragurile legii.</Trans>
-              </dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-foreground">
-                <Trans>Contract prin procedură</Trans>
-              </dt>
-              <dd className="text-muted-foreground">
+    <Band id="unde" title={<Trans>Unde sunt clienții</Trans>} lede={whereLede(view)}>
+      {mapped ? (
+        <>
+          <HubCountyBand layer={countyLayerOf(view)} definition={definition} countyLink={countyLink} />
+          {view.county ? (
+            <p className={cn('mt-4', QUIET_NOTE_CLASS)}>
+              {home?.share != null ? (
                 <Trans>
-                  Instituția anunță ce cumpără și alege dintre ofertele primite. Negocierea fără anunț public e excepția: instituția discută direct cu firmele
-                  alese de ea.
+                  Județul firmei: {countyNameRo(view.county) ?? view.county}, {percentText(home.share, 0)} din valoare.
                 </Trans>
-              </dd>
-            </div>
-          </dl>
-          {/* Procurement v3 does not serve an award's procedure yet: no breakdown is guessed. */}
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            <Trans>Procedura prin care a fost atribuit fiecare contract nu este servită încă.</Trans>
-          </p>
+              ) : (
+                <Trans>Județul firmei: {countyNameRo(view.county) ?? view.county}.</Trans>
+              )}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <div className="max-w-3xl">
+          <span className={CAPTION_CLASS}>
+            {!direct ? (
+              view.contracts.complete ? (
+                <Trans>Contractele, după județul instituției, {period}</Trans>
+              ) : (
+                <Trans>Cele mai mari {view.contracts.scanned} contracte, după județul instituției, {period}</Trans>
+              )
+            ) : view.countiesRankedBy === 'value' ? (
+              <Trans>Banii achizițiilor directe, după județul instituției, {period}</Trans>
+            ) : (
+              <Trans>Achizițiile directe, după județul instituției, {period}</Trans>
+            )}
+          </span>
+          <CountyRows
+            className="mt-3"
+            rows={view.counties}
+            rankedBy={view.countiesRankedBy}
+            home={view.county}
+            homeLabel={t`județul firmei`}
+            searchOf={searchOf}
+            limit={12}
+            empty={noRowsText(view, 'counties')}
+          />
         </div>
-      </div>
-    </HomeBand>
+      )}
+    </Band>
   )
 }
 
 // ───────────────────────────────────────────────────────── with whom ──
 
-export function SupplierPartnersBand({ profile, index }: { readonly profile: SupplierView; readonly index: string }) {
-  const { contracts } = profile
+export function SupplierPartnersBand({ view }: { readonly view: SupplierView }) {
+  const { contracts } = view
   return (
-    <HomeBand id="cu-cine" labelledBy="supplier-partners-title">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className={HALF}>
-          <HubSectionHead titleId="supplier-partners-title" index={index} title={<Trans>Cu cine câștigă</Trans>} lede={partnersLede(profile)} />
-          <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4 text-sm" data-reveal>
-            <div>
-              <dt className="text-muted-foreground">
-                <Trans>Contracte în asociere</Trans>
-              </dt>
-              <dd className="text-2xl font-semibold tabular-nums text-foreground">{countText(contracts.together)}</dd>
-            </div>
-          </dl>
-          <p className="mt-4 max-w-[55ch] text-xs leading-relaxed text-muted-foreground" data-reveal>
-            <Trans>
-              Într-o asociere, câțiva câștigători semnează împreună un singur contract. SEAP publică valoarea întregului contract, nu partea fiecăruia, așa
-              că totalurile în lei ale firmei lasă aceste contracte deoparte.
-            </Trans>
-          </p>
+    <Band
+      id="cu-cine"
+      title={<Trans>Cu cine câștigă</Trans>}
+      lede={partnersLede(view)}
+      note={
+        <p>
+          <Trans>
+            Într-o asociere, câțiva câștigători semnează împreună un singur contract. SEAP publică valoarea întregului contract, nu partea fiecăruia, așa că totalurile în lei ale firmei lasă aceste
+            contracte deoparte.
+          </Trans>
+        </p>
+      }
+    >
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-4">
+          <Stat ink={CONTRACT_FILL} value={countText(contracts.together)} label={<Trans>contracte în asociere, {periodText(view.period)}</Trans>} notes={[contracts.complete ? null : t`dintre cele mai mari ${contracts.scanned} citite`]} />
         </div>
-        <div className={OTHER_HALF} data-reveal>
-          <MonoLabel className="block text-muted-foreground">
-            <Trans>Partenerii de asociere, {periodText(profile.period)}</Trans>
-          </MonoLabel>
-          <PartnerRows className="mt-3" partners={contracts.partners} period={profile.period} />
+        <div className="min-w-0 lg:col-span-8">
+          <span className={CAPTION_CLASS}>
+            <Trans>Partenerii de asociere</Trans>
+          </span>
+          <FillRows
+            className="mt-3"
+            fill="bg-chart-2"
+            label={t`Partenerii de asociere, după numărul de contracte împreună`}
+            rows={contracts.partners.slice(0, 10).map((partner) => ({
+              key: partner.key,
+              // A supplier the API shows opens its own page; a company named from the register, its contracts in the analysis; anyone else stays a name.
+              label:
+                partner.link?.to === 'supplier' ? (
+                  <Link to="/procurement/suppliers/$cui" params={{ cui: partner.link.code }} search={periodLinkSearch(view.period)} className={ROW_NAME_LINK}>
+                    {partner.label}
+                  </Link>
+                ) : partner.link?.to === 'winner' ? (
+                  <AnalyticsLink
+                    search={analyticsLinkOf({ tip: 'contracte', furnizor: partner.link.code, period: view.period, dupa: 'inregistrari' })}
+                    hint={t`contractele câștigate de partener în perioadă, în analiză`}
+                    kind="partner"
+                    className={ROW_NAME_LINK}
+                  >
+                    {partner.label}
+                  </AnalyticsLink>
+                ) : (
+                  partner.label
+                ),
+              meta: partner.buyers.slice(0, 2).join(' · '),
+              fraction: partner.contracts / Math.max(1, ...contracts.partners.map((item) => item.contracts)),
+              figure: contractsCount(partner.contracts),
+            }))}
+          />
         </div>
       </div>
-    </HomeBand>
+    </Band>
   )
 }
 
 // ──────────────────────────────────────────────────────── the largest ──
 
 export function SupplierLargestBand({
-  profile,
-  index,
+  view,
   direct,
   choice,
   onChoice,
 }: {
-  readonly profile: SupplierView
-  readonly index: string
-  readonly direct: { readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
+  readonly view: SupplierView
+  readonly direct: ReadState<readonly RecentRecord[]>
   readonly choice: ProcurementSupplierGrain
   readonly onChoice: (choice: ProcurementSupplierGrain) => void
 }) {
   const { i18n } = useLingui()
-  const grain = grainOf(choice)
-  const both = profile.contracts.count > 0 && (profile.direct.count ?? 0) > 0
+  const grain = choice === 'directe' ? 'direct' : 'contract'
+  const both = view.contracts.count > 0 && (view.direct.count ?? 0) > 0
+  const period = periodText(view.period)
   const fallbackTitle = (record: { readonly cpvCode: string | null }) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
   return (
-    <HomeBand id="cele-mai-mari" labelledBy="supplier-largest-title">
-      <HubSectionHead
-        titleId="supplier-largest-title"
-        index={index}
-        title={<Trans>Cele mai mari din {periodText(profile.period)}</Trans>}
-        lede={
-          grain === 'contract' ? (
-            <Trans>Contractele cu cea mai mare valoare, fiecare cu toți câștigătorii lui, așa cum îi arată sursa.</Trans>
-          ) : (
-            <Trans>Achizițiile directe cu cea mai mare valoare, fără TVA.</Trans>
-          )
-        }
-        aside={both ? <GrainToggle value={choice} onChange={onChoice} /> : null}
-      />
-      <div className="mt-8" data-reveal>
-        {grain === 'contract' ? (
-          <LargestAwards profile={profile} fallbackTitle={fallbackTitle} />
-        ) : direct.isError && !direct.data ? (
-          <HubLoadError onRetry={direct.retry} />
-        ) : direct.data ? (
-          direct.data.length > 0 ? (
-            <RecordList records={direct.data} cui={profile.cui} fallbackTitle={fallbackTitle} className={COLUMNS} />
-          ) : (
-            <p className={EMPTY}>
-              <Trans>Nicio achiziție directă cu valoare publicată în {periodText(profile.period)}.</Trans>
+    <Band
+      id="cele-mai-mari"
+      title={<Trans>Cele mai mari din {period}</Trans>}
+      aside={both ? <GrainToggle value={choice} onChange={onChoice} /> : null}
+      note={
+        grain === 'contract' ? (
+          <>
+            <p>
+              <Trans>Valoarea e a întregului contract, atribuită, nu plătită; la un acord-cadru, cea maximă. Fiecare contract apare cu toți câștigătorii lui, așa cum îi arată sursa.</Trans>
             </p>
-          )
+          </>
         ) : (
-          <HubPending rows={6} />
-        )}
-        {grain === 'direct' ? (
-          <div className="mt-3 flex justify-end">
-            <Link to="/procurement/analytics" search={supplierRecordsSearch(profile.cui, profile.period, 'direct')} className={OUT_LINK}>
-              <Trans>Toate achizițiile directe din {periodText(profile.period)}</Trans>
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-        ) : null}
-      </div>
-    </HomeBand>
+          <p>
+            <Trans>Achizițiile directe cu cea mai mare valoare, fără TVA.</Trans>
+          </p>
+        )
+      }
+    >
+      {grain === 'contract' ? (
+        <LargestAwards view={view} fallbackTitle={fallbackTitle} />
+      ) : direct.isError && !direct.data ? (
+        <HubLoadError onRetry={direct.retry} />
+      ) : direct.data ? (
+        direct.data.length > 0 ? (
+          <RecordList records={direct.data} cui={view.cui} fallbackTitle={fallbackTitle} className={COLUMNS} />
+        ) : (
+          <p className={EMPTY_CLASS}>
+            <Trans>Nicio achiziție directă cu valoare publicată în {period}.</Trans>
+          </p>
+        )
+      ) : (
+        <HubPending rows={6} />
+      )}
+      {grain === 'direct' ? (
+        <div className="mt-3 flex justify-end">
+          <AnalyticsLink search={analyticsLinkOf({ tip: 'directe', furnizor: linkCodeOf(view), period: view.period, dupa: 'inregistrari' })} hint={t`toate achizițiile directe de la firmă din perioadă, în analiză`} kind="largest-direct" className={OUT_LINK_CLASS}>
+            <Trans>Toate achizițiile directe din {period}</Trans>
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </AnalyticsLink>
+        </div>
+      ) : null}
+    </Band>
   )
 }
 
-/**
- * The contract awards' money (the money build's, per value kind) and the
- * largest awards read, with the way to every award of the firm on its
- * contract-award list (PROC-KB0Z step 1).
- */
-function LargestAwards({ profile, fallbackTitle }: { readonly profile: SupplierView; readonly fallbackTitle: (record: { readonly cpvCode: string | null }) => string | null }) {
-  const unread = contractsStateText(profile)
-  const awards = profile.awards
-  if (profile.awardsState === 'pending') return <HubPending rows={6} />
-  if (unread !== null || !awards) return <p className={EMPTY}>{unread}</p>
-  const year = periodYear(profile.period)
-  // The list takes a calendar year from the first published one (the API's floor); the last twelve months open every year.
-  const floorYear = Number(awards.window.floor.slice(0, 4))
-  const listYear = profile.period.kind === 'year' && year !== null && year >= floorYear ? year : undefined
+function LargestAwards({ view, fallbackTitle }: { readonly view: SupplierView; readonly fallbackTitle: (record: { readonly cpvCode: string | null }) => string | null }) {
+  const unread = contractsStateText(view)
+  const awards = view.awards
+  const period = periodText(view.period)
+  if (view.awardsState === 'pending') return <HubPending rows={6} />
+  if (unread !== null || !awards) return <p className={EMPTY_CLASS}>{unread}</p>
+  const clipped = contractsClippedText(view)
   return (
     <>
-      <SupplierAwardTotals cui={profile.cui} window={awards.window} listed={profile.contracts.largest.length > 0 ? 'rows' : profile.contracts.count > 0 ? 'link' : 'none'} />
-      {profile.contracts.largest.length > 0 ? (
-        <AwardRecordList records={profile.contracts.largest} fallbackTitle={fallbackTitle} className={COLUMNS} />
+      <SupplierAwardTotals cui={view.cui} window={awards.window} listed={view.contracts.largest.length > 0 ? 'rows' : view.contracts.count > 0 ? 'link' : 'none'} />
+      {view.contracts.largest.length > 0 ? (
+        <AwardRecordList records={view.contracts.largest} fallbackTitle={fallbackTitle} className={COLUMNS} />
       ) : (
-        <p className={EMPTY}>
-          {profile.contracts.count > 0 ? (
-            <Trans>Niciun contract cu valoare publicată în {periodText(profile.period)}.</Trans>
-          ) : awards.clipped ? (
-            <Trans>Niciun contract atribuit publicat în {periodText(profile.period)}.</Trans>
-          ) : (
-            <Trans>Niciun contract în {periodText(profile.period)}.</Trans>
-          )}
+        <p className={EMPTY_CLASS}>
+          {view.contracts.count > 0 ? <Trans>Niciun contract cu valoare publicată în {period}.</Trans> : awards.clipped ? <Trans>Niciun contract atribuit publicat în {period}.</Trans> : <Trans>Niciun contract în {period}.</Trans>}
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="max-w-[70ch] text-xs leading-relaxed text-muted-foreground">
-          {[
-            contractsClippedText(profile),
-            profile.contracts.undated > 0 ? t`${countText(profile.contracts.undated)} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă.` : null,
-            t`Valoarea e a întregului contract, atribuită, nu plătită; la un acord-cadru, cea maximă.`,
-          ]
-            .filter(Boolean)
-            .join(' ')}
+        <p className={cn('max-w-[70ch]', QUIET_NOTE_CLASS)}>
+          {[clipped, view.contracts.undated > 0 ? t`${countText(view.contracts.undated)} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă.` : null].filter(Boolean).join(' ')}
         </p>
-        {profile.contracts.count > 0 ? (
-          <Link to="/procurement/contract-awards/winners/$cui" params={{ cui: profile.cui }} search={listYear !== undefined ? { year: listYear } : {}} className={OUT_LINK}>
-            {listYear !== undefined ? <Trans>Toate contractele din {listYear}</Trans> : <Trans>Toate contractele câștigate</Trans>}
+        {view.contracts.count > 0 ? (
+          <AnalyticsLink search={analyticsLinkOf({ tip: 'contracte', furnizor: linkCodeOf(view), period: view.period, dupa: 'inregistrari' })} hint={t`toate contractele câștigate de firmă în perioadă, în analiză`} kind="largest-contracts" className={OUT_LINK_CLASS}>
+            <Trans>Toate contractele din {period}</Trans>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </Link>
+          </AnalyticsLink>
         ) : null}
       </div>
     </>
@@ -493,7 +578,7 @@ function SupplierAwardTotals({ cui, window, listed }: { readonly cui: string; re
         {query.data.figures.map((figure) => (
           <div key={figure.valueKind}>
             <dt className="text-xs text-muted-foreground">{served(figure.label)}</dt>
-            <dd className="mt-1 font-semibold tabular-nums text-foreground">{caTotalText(figure.sumLei, figure.valueKind === 'modification_change')}</dd>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-foreground">{caTotalText(figure.sumLei, figure.valueKind === 'modification_change')}</dd>
           </div>
         ))}
       </dl>
@@ -506,71 +591,54 @@ function SupplierAwardTotals({ cui, window, listed }: { readonly cui: string; re
 
 // ──────────────────────────────────────────────────────────── the firm ──
 
-/**
- * The firm's size and its history in SEAP, late; what it is and its status
- * are the head's. Its turnover sits beside its public sales, never divided by
- * them: an award spans years and a framework counts its ceiling. The source,
- * said once for the page.
- */
-export function SupplierFirmBand({ profile, index }: { readonly profile: SupplierView; readonly index: string | null }) {
-  const cutoff = profile.cutoff.direct
-  const source = (
-    <p className="max-w-[80ch] text-xs leading-relaxed text-muted-foreground">
-      <Trans>
-        Sursa: SEAP și e-licitatie.ro; registrul firmelor (ONRC, ANAF). Achizițiile directe sunt fără TVA și se compară între ani din {DIRECT_COMPARABLE_FROM};
-        valorile contractelor sunt atribuite, nu plăți.
-      </Trans>{' '}
-      {cutoff ? <Trans>Datele SEAP merg până în {monthText(cutoff)}.</Trans> : null}
-    </p>
-  )
-  const { company } = profile
-  if (!index || !company) {
-    return (
-      <section className="border-b" aria-label={t`Sursa datelor`}>
-        <RuledFrame className="py-8">{source}</RuledFrame>
-      </section>
-    )
-  }
-  const { latest } = company
+/** The firm's size and its history in SEAP, late, and the source, said once for the page. */
+export function SupplierFirmBand({ view }: { readonly view: SupplierView }) {
+  const cutoff = view.cutoff.direct
+  const { company } = view
+  const latest = company?.latest ?? null
   const facts = [
-    profile.firstYear !== null
-      ? { term: t`Prima vânzare în SEAP`, value: profile.firstYear === DIRECT_COMPARABLE_FROM ? t`${DIRECT_COMPARABLE_FROM} sau mai devreme` : String(profile.firstYear) }
-      : null,
+    view.firstYear !== null ? { term: t`Prima vânzare în SEAP`, value: view.firstYear === DIRECT_COMPARABLE_FROM ? t`${DIRECT_COMPARABLE_FROM} sau mai devreme` : String(view.firstYear) } : null,
     latest?.turnover != null ? { term: t`Cifra de afaceri, ${latest.fiscalYear}`, value: moneyText(latest.turnover) } : null,
     latest?.employees != null ? { term: t`Angajați, ${latest.fiscalYear}`, value: countText(latest.employees) } : null,
   ].filter((fact): fact is NonNullable<typeof fact> => fact !== null)
   return (
-    <HomeBand id="firma" labelledBy="supplier-firm-title">
-      <HubSectionHead
-        titleId="supplier-firm-title"
-        index={index}
-        title={<Trans>Firma</Trans>}
-        lede={
-          latest?.turnover != null ? (
-            <Trans>
-              Cifra de afaceri e aici doar ca măsură a mărimii firmei. Nu o împărțim la vânzările către stat: un contract se întinde pe mai mulți ani, iar
-              valoarea lui nu e o plată.
-            </Trans>
-          ) : null
-        }
-        aside={
-          <Link to="/companies/$cui" params={{ cui: profile.cui }} className={OUT_LINK}>
+    <Band
+      id="firma"
+      last
+      title={company ? <Trans>Firma</Trans> : <Trans>Despre date</Trans>}
+      note={
+        latest?.turnover != null ? (
+          <p>
+            <Trans>Cifra de afaceri e aici doar ca măsură a mărimii firmei. Nu o împărțim la vânzările către stat: un contract se întinde pe mai mulți ani, iar valoarea lui nu e o plată.</Trans>
+          </p>
+        ) : undefined
+      }
+      aside={
+        company ? (
+          <Link to="/companies/$cui" params={{ cui: view.cui }} className={OUT_LINK_CLASS}>
             <Trans>Profilul firmei</Trans>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
-        }
-      />
+        ) : null
+      }
+    >
       {facts.length > 0 ? (
-        <dl className="mt-8 grid grid-cols-1 gap-x-12 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3" data-reveal>
+        <dl className="grid grid-cols-1 gap-x-12 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           {facts.map((fact) => (
             <div key={fact.term} className="border-t pt-3">
               <dt className="text-muted-foreground">{fact.term}</dt>
-              <dd className="mt-1 text-foreground">{fact.value}</dd>
+              <dd className="mt-1 text-lg font-semibold tabular-nums text-foreground">{fact.value}</dd>
             </div>
           ))}
         </dl>
       ) : null}
-      <div className="mt-8">{source}</div>
-    </HomeBand>
+      <p className={cn('max-w-[80ch]', facts.length > 0 && 'mt-8', QUIET_NOTE_CLASS)}>
+        <Trans>
+          Sursa: SEAP și e-licitatie.ro; registrul firmelor (ONRC, ANAF). Achizițiile directe sunt fără TVA și se compară între ani din {DIRECT_COMPARABLE_FROM}; valorile contractelor sunt atribuite, nu
+          plăți.
+        </Trans>{' '}
+        {cutoff ? <Trans>Datele SEAP merg până în {monthText(cutoff)}.</Trans> : null}
+      </p>
+    </Band>
   )
 }
