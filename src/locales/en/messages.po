@@ -59072,3 +59072,200 @@ msgstr "President {year}, round {round} (annulled)"
 #: src/features/elections/analytics/lib/harta-notes.ts:47
 msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
 msgstr "President: a party's candidate shows the party's short name, an independent the name on the ballot; the order follows the votes nationwide, abroad included. By county there are only the 2000 runoff and the rounds of 2014–2025; the first round of 2024 was annulled."
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:14
+msgid "{missing} județe nu sunt în datele referendumului ales; pe hartă sunt punctate."
+msgstr "{missing} counties are not in the chosen referendum's data; they are dashed on the map."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:316
+msgid "{name}: {value}"
+msgstr "{name}: {value}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:223
+msgid "{name}: Da {value}"
+msgstr "{name}: Yes {value}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:89
+msgid "{year} · întrebarea {n}"
+msgstr "{year} · question {n}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:85
+msgid "{year} · mai"
+msgstr "{year} · May"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:86
+msgid "{year} · nov."
+msgstr "{year} · Nov."
+
+#. placeholder {0}: format.n(voted)
+#: src/features/elections/analytics/components/referendum-view.tsx:147
+msgid "Au votat {0}"
+msgstr "Voted {0}"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:65
+msgid "Câți au votat la fiecare referendum"
+msgstr "How many voted at each referendum"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:147
+msgid "Câți au votat nu e în date."
+msgstr "How many voted is not in the data."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:76
+msgid "Ce au hotărât românii la referendumuri, 1991–2019"
+msgstr "What Romanians decided in referendums, 1991–2019"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:65
+msgid "Cei care au votat și înscrișii pe liste; rata, doar unde o dă API-ul."
+msgstr "Who voted and who is on the lists; the rate only where the API gives one."
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:11
+msgid "Cifrele a {unchecked} întrebări nu sunt încă toate verificate de platformă."
+msgstr "The figures of {unchecked} questions are not all verified by the platform yet."
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:16
+msgid "Cifrele din {countyUnchecked} județe nu sunt încă toate verificate de platformă."
+msgstr "The figures of {countyUnchecked} counties are not all verified by the platform yet."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:271
+msgid "Cifrele din toată țara nu sunt în date."
+msgstr "The nationwide figures are not in the data."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:130
+msgid "Da {yes}"
+msgstr "Yes {yes}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:232
+msgid "gri: „Da” nu e în date"
+msgstr "grey: „Yes” is not in the data"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:321
+msgid "gri: rata nu e în date"
+msgstr "grey: the rate is not in the data"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:269
+msgid "În toată țara:"
+msgstr "Nationwide:"
+
+#. placeholder {0}: format.n(registered)
+#: src/features/elections/analytics/components/referendum-view.tsx:149
+msgid "înscriși pe liste {0}"
+msgstr "on the lists {0}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:149
+msgid "înscrișii pe liste nu sunt în date"
+msgstr "who is on the lists is not in the data"
+
+#. placeholder {0}: numberOf(question.key)
+#: src/features/elections/analytics/components/referendum-view.tsx:177
+msgid "Întrebarea {0}"
+msgstr "Question {0}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:178
+msgid "Întrebarea nu e în date."
+msgstr "The question is not in the data."
+
+#: src/routes/alegeri/analize.tsx:52
+msgid "Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale."
+msgstr "The questions of the national referendums of 1991–2019, the answers, the published validity and the turnout, by county, from the official results."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:63
+msgid "Întrebările și răspunsurile, la fiecare referendum"
+msgstr "The questions and the answers, at each referendum"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:70
+msgid "nevalid: cvorum neatins"
+msgstr "invalid: quorum not met"
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:22
+msgid "Nicio rată de prezență în toată țara: înscrișii pe liste sunt cei din țară, iar cei care au votat includ și voturile din străinătate."
+msgstr "No nationwide turnout rate: those on the lists are the ones inside the country, while those who voted include the votes cast abroad."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:163
+msgid "Niciun referendum în date."
+msgstr "No referendum in the data."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:131
+msgid "Nu {no}"
+msgstr "No {no}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:265
+msgid "Nu am putut citi cifrele din toată țara."
+msgstr "We could not read the nationwide figures."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:160
+msgid "Nu am putut citi referendumurile."
+msgstr "We could not read the referendums."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:63
+msgid "Partea fiecărui răspuns din voturile valabile, cum o dă API-ul; validitatea, cum a fost publicată."
+msgstr "Each answer's share of the valid votes, as the API gives it; the validity, as it was published."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:64
+msgid "Partea răspunsului „Da” din voturile valabile ale fiecărui județ."
+msgstr "The share of „Yes” in each county's valid votes."
+
+#. placeholder {0}: chipOf(question)
+#: src/features/elections/analytics/components/referendum-view.tsx:225
+msgid "Partea răspunsului „Da”, {0}, pe județe"
+msgstr "The share of „Yes”, {0}, by county"
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:23
+msgid "Pe județe, rata apare doar unde o dă API-ul (2003, 2007, 2012, 2018); la 2009 și 2019, tabelul arată cifrele."
+msgstr "By county, the rate appears only where the API gives it (2003, 2007, 2012, 2018); for 2009 and 2019, the table shows the counts."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:281
+msgid "Pentru acest referendum API-ul nu dă o rată pe județe: tabelul arată cei care au votat și înscrișii pe liste."
+msgstr "For this referendum the API gives no rate by county: the table shows who voted and who is on the lists."
+
+#. placeholder {0}: chipOf(question)
+#: src/features/elections/analytics/components/referendum-view.tsx:275
+msgid "Prezența pe județe, {0}"
+msgstr "Turnout by county, {0}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:124
+msgid "Răspunsurile nu sunt în date."
+msgstr "The answers are not in the data."
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:103
+msgid "referendum {year}"
+msgstr "referendum {year}"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:99
+msgid "Referendumul"
+msgstr "Referendum"
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:24
+msgid "Referendumul din 1991 e doar în cifrele din toată țara. Referendumurile locale (București 2024, Sânger 2026) nu sunt în această vedere."
+msgstr "The 1991 referendum is in the nationwide figures only. Local referendums (Bucharest 2024, Sânger 2026) are not in this view."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:76
+msgid "Referendumuri"
+msgstr "Referendums"
+
+#: src/routes/alegeri/analize.tsx:50
+msgid "Referendumurile naționale, 1991–2019 — Transparenta.eu"
+msgstr "National referendums, 1991–2019 — Transparenta.eu"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:64
+msgid "Unde s-a votat „Da”, pe județe"
+msgstr "Where „Yes” was voted, by county"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:70
+msgid "valid, consultativ"
+msgstr "valid, consultative"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:70
+msgid "valid, cu efect obligatoriu"
+msgstr "valid, binding"
+
+#: src/features/elections/analytics/lib/referendum-notes.ts:21
+msgid "Validitatea fiecărui referendum e cea publicată, nu una calculată din cifre: un referendum fără cvorum își păstrează cifrele, marcate „nevalid”."
+msgstr "Each referendum's validity is the published one, not one computed from the figures: a referendum without quorum keeps its figures, marked „invalid”."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:62
+msgid "Validitatea nu a putut fi citită."
+msgstr "The validity could not be read."
+
+#: src/features/elections/analytics/components/referendum-view.tsx:69
+msgid "validitatea nu e în date"
+msgstr "the validity is not in the data"
