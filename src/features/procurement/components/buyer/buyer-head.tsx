@@ -82,6 +82,7 @@ function BuyerTopRow({
         latest={profile?.latest ?? homeYear()}
         recent={recentOptionOf(profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.awards.count ?? 0 } : null)}
         emptyLabel={t`fără achiziții`}
+        first={profile?.firstYear}
         onChoice={onChoice}
       />
     </ProfileTopRow>

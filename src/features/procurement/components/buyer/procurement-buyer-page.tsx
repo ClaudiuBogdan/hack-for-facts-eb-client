@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import type { ProcurementBuyerGrain, ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
 import { useProcurementBuyer, useProcurementBuyerDirectCategories, useProcurementBuyerRecords } from '../../hooks/use-procurement-buyer'
 import { hasAnyRecord, isEmptyYear, perResident, type BuyerProfile, type BuyerRecords } from '../../lib/buyer-model'
-import { changeText, countyShareLede, countyName } from '../../lib/buyer-text'
+import { changeText, countyShareLede, countyName, directFromText } from '../../lib/buyer-text'
 import { contractsCount, directPurchasesCount, monthText, moneyText, percentText } from '../../lib/home-format'
 import { buyerRecordsSearch, sectionIndex, type HomeSection } from '../../lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
@@ -248,7 +248,7 @@ function BuyerBody({
   const what = search.ce ?? whatDefault
   const largest = search.mari ?? largestDefault
   // Read for the profile shown once its band shows them: the profile neither waits for them nor fails with them.
-  const directCategories = useProcurementBuyerDirectCategories(profile.identity.cui, profile.period, !empty && what === 'directe')
+  const directCategories = useProcurementBuyerDirectCategories(profile.identity.cui, profile.period, !empty && what === 'directe' && profile.directPublished)
 
   const sections: HomeSection[] = empty
     ? hasContext
@@ -282,6 +282,7 @@ function BuyerBody({
             partYear={profile.partYear}
             cutoff={profile.cutoff}
             contractLabel={t`Contracte atribuite`}
+            first={profile.firstYear}
             readout={{ label: t`Ultimele 12 luni`, value: profile.direct.value, count: profile.direct.count, contracts: profile.awards.count }}
             onYear={onChoice}
           />
@@ -342,12 +343,25 @@ function EmptyYearBand({ profile }: { readonly profile: BuyerProfile }) {
   return (
     <HomeBand id="an-fara-achizitii" labelledBy="buyer-empty-title">
       <h2 id="buyer-empty-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        {anyYear ? <Trans>Nicio achiziție în {periodText(profile.period)}</Trans> : <Trans>Nicio achiziție publicată</Trans>}
+        {!profile.directPublished ? (
+          <Trans>Niciun contract atribuit în {periodText(profile.period)}</Trans>
+        ) : anyYear ? (
+          <Trans>Nicio achiziție în {periodText(profile.period)}</Trans>
+        ) : (
+          <Trans>Nicio achiziție publicată</Trans>
+        )}
       </h2>
       <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
-        {anyYear ? (
+        {anyYear || !profile.directPublished ? (
           <>
-            <Trans>SEAP nu are achiziții directe sau contracte ale instituției în {periodText(profile.period)}.</Trans>{' '}
+            {/* A year before 2019 has contract awards only (owner, 1 December 2026): its direct purchases are said unpublished, never none. */}
+            {profile.directPublished ? (
+              <Trans>SEAP nu are achiziții directe sau contracte ale instituției în {periodText(profile.period)}.</Trans>
+            ) : (
+              <>
+                <Trans>SEAP nu are contracte atribuite ale instituției în {periodText(profile.period)}.</Trans> {directFromText()}
+              </>
+            )}{' '}
             {other ? (
               <Link
                 to="/procurement/institutions/$cui"

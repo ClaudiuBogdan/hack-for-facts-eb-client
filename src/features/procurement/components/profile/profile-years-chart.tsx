@@ -24,6 +24,7 @@ export function ProfileYearsChart({
   cutoff,
   contractLabel,
   readout = null,
+  first = DIRECT_COMPARABLE_FROM,
   onYear,
   className,
 }: {
@@ -38,6 +39,8 @@ export function ProfileYearsChart({
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
   /** The line's name: „Contracte atribuite" on a buyer's page, „Contracte câștigate" on a firm's. */
   readonly contractLabel: string
+  /** The first year drawn: 2019, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`), its direct-purchase bar empty. */
+  readonly first?: number
   readonly onYear: (year: number) => void
   readonly className?: string
 }) {
@@ -45,7 +48,7 @@ export function ProfileYearsChart({
   const titleId = useId()
   // The page's year always has its column: a year in progress with no record yet is still the one described.
   const last = Math.max(partYear ?? latest, year ?? 0)
-  const years = Array.from({ length: Math.max(0, last - DIRECT_COMPARABLE_FROM + 1) }, (_, index) => DIRECT_COMPARABLE_FROM + index)
+  const years = Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => first + index)
   const direct = new Map(directYears.map((point) => [point.year, point]))
   const contracts = new Map(contractYears.map((point) => [point.year, point]))
   const max = Math.max(1, ...years.map((y) => direct.get(y)?.value ?? 0))
@@ -72,7 +75,7 @@ export function ProfileYearsChart({
     <figure className={className} aria-labelledby={titleId}>
       {/* The years under the columns say what the chart spans; the name stays for assistive technology. */}
       <span id={titleId} className="sr-only">
-        <Trans>Pe ani, din {DIRECT_COMPARABLE_FROM}</Trans>
+        <Trans>Pe ani, din {first}</Trans>
       </span>
       {/* Not a live region: each column's name carries its figures, and a pointer passing over them is not news. */}
       {shown === null ? (

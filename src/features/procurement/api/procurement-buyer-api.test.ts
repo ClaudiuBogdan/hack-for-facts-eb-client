@@ -22,7 +22,12 @@ vi.mock('./procurement-cutoff', async (importOriginal) => {
   return {
     ...actual,
     readProcurementCutoff: () => cutoffRead(),
-    readCutoffOutcome: () => cutoffRead().then((cutoff) => ({ cutoff, failed: false }), () => ({ cutoff: actual.NO_CUTOFF, failed: true })),
+    // A test's cutoff may carry the contract awards' floor (`contractFloor`), as the shared read does.
+    readCutoffOutcome: () =>
+      cutoffRead().then(
+        (cutoff) => ({ cutoff, contractFloor: (cutoff as { readonly contractFloor?: string | null }).contractFloor ?? null, failed: false }),
+        () => ({ cutoff: actual.NO_CUTOFF, contractFloor: null, failed: true }),
+      ),
   }
 })
 
@@ -319,6 +324,42 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.directPrev).toBeNull()
   })
 
+  it('reads a year before 2019 for its contract awards only, from the API’s floor (owner, 1 December 2026)', async () => {
+    cutoffRead.mockResolvedValue({ ...CUTOFF, contractFloor: '2018-01-01' } as Cutoff)
+    answer(
+      {
+        ...emptyProfile('4364446', 2018, 2025),
+        awards: { blocks: [{ recordCount: '40', withValueCount: '31', valueAwardedSum: '9100000.00' }] },
+        // A year the money build holds before the floor is not the page's: the floor is read, not assumed.
+        awardYearsCount: series({ '2017': '5', '2018': '40', '2019': '50' }),
+        spanSuppliers: [{ rankedBy: 'value', buckets: [] }],
+        entity: otopeni().entity,
+      },
+      () => Promise.resolve(extras()),
+    )
+    const profile = await fetchProcurementBuyer('4364446', 2018)
+    const figures = callOf('ProcurementBuyerFigures')?.[1] ?? {}
+    // None of the period's direct-purchase reads, in any request.
+    const asked = graphqlQuery.mock.calls.flatMap(([, variables]) => Object.keys((variables ?? {}) as Record<string, unknown>))
+    for (const alias of ['direct', 'directPrev', 'directSellers', 'directMonthsValue', 'directMonthsCount', 'directSuppliers', 'directCounties']) expect(asked).not.toContain(alias)
+    expect(asked).toContain('directYearsCount')
+    expect(figures.awards).toEqual({ authorityCui: '4364446', year: 2018, grain: 'contract', recordKind: 'contract_award' })
+    // The contract awards' years from as early as an address may name; the page keeps the floor's on.
+    expect(figures.awardYearsCount).toMatchObject({ from: '2007-01' })
+    expect(profile).toMatchObject({ directPublished: false, firstYear: 2018, direct: { count: null, value: null }, directMonths: [], directSuppliers: null, supplierPlaces: false })
+    expect(profile.awardYears.map((point) => point.year)).toEqual([2018, 2019])
+    // No county share for a year with no direct purchase published.
+    expect(callOf('ProcurementBuyerExtras')?.[1]).not.toHaveProperty('county')
+  })
+
+  it('starts the years at 2019 when the API serves no earlier floor, and keeps direct purchases from 2019 on', async () => {
+    cutoffRead.mockResolvedValue({ ...CUTOFF, contractFloor: '2021-01-01' } as Cutoff)
+    answer({ ...otopeni(), awardYearsCount: series({ '2018': '3', '2019': '9', '2025': '12' }) }, () => Promise.resolve(extras()))
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    expect(profile).toMatchObject({ directPublished: true, firstYear: 2019, direct: { count: 293 } })
+    expect(profile.awardYears.map((point) => point.year)).toEqual([2019, 2025])
+  })
+
   it('stands without the budget platform: a failed identity read names the buyer by its label, and is not kept', async () => {
     const raw = otopeni()
     graphqlQuery.mockImplementation((_query: string, _variables: unknown, options: { readonly operationName: string }) => {
@@ -562,6 +603,13 @@ describe('fetchProcurementBuyerRecords', () => {
     expect(records.contracts?.[0]).toMatchObject({ id: 'c1', value: 9_610_000, winners: [{ cui: '16634489', name: 'Construct & Acting SRL' }] })
     expect(records.direct[0]).toMatchObject({ id: 'd1', date: '2025-06-02', title: 'Lucrari de amenajare parc', value: 899_000 })
   })
+  it('reads no direct purchase for a year before 2019, which has contract awards only', async () => {
+    graphqlQuery.mockResolvedValue({ procurementContracts: { items: [] } })
+    const records = await fetchProcurementBuyerRecords('4364446', 2018, 8)
+    expect(records.direct).toEqual([])
+    expect(graphqlQuery.mock.calls.map(([, variables]) => (variables as { s?: unknown }).s).filter(Boolean)).toEqual([])
+  })
+
   it('lists no contracts while the API has legacy procurement off, and keeps the direct purchases', async () => {
     const off = { message: 'legacy procurement data is not served by this API; use the direct-acquisition release', path: ['procurementContracts'], extensions: { code: 'SERVICE_UNAVAILABLE' } }
     const direct = { l: { meta: { disclosureKey: 'off' }, items: [{ id: 'd1', date: '2025-06-02', title: 'X', cpvLabel: null, authority: { cui: '4364446', name: 'ORASUL OTOPENI', displayName: null }, supplier: { cui: '30153499', name: 'UPPER LEVEL SRL', displayName: null, displayKind: 'company' }, valueRon: '899000' }] } }

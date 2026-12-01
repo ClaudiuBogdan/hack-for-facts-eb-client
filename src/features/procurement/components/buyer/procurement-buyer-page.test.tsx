@@ -109,6 +109,50 @@ describe('ProcurementBuyerPage', () => {
     expect(directCategories).not.toHaveBeenCalled()
   })
 
+  it('shows a year before 2019 by its contract awards, its direct purchases said published from 2019, never „none" (owner, 1 December 2026)', () => {
+    const profile = buyerProfile({
+      period: yearPeriod(2018),
+      firstYear: 2018,
+      directPublished: false,
+      direct: { count: null, valued: null, value: null, suppliers: null },
+      directPrev: null,
+      directMonths: [],
+      directSuppliers: null,
+      supplierCounties: [],
+      supplierPlaces: false,
+      countyShare: null,
+      awardYears: [
+        { year: 2018, value: null, count: 40 },
+        { year: 2019, value: null, count: 9 },
+      ],
+    })
+    const html = renderToStaticMarkup(page({}, { choice: 2018, profile, records: { contracts: null, direct: [] } }))
+    expect(html).toContain('Achizițiile directe sunt publicate din 2019.')
+    expect(html).not.toMatch(/Nicio achiziție directă în 2018/u)
+    expect(html).not.toContain('Toate achizițiile directe din 2018')
+    expect(html).toContain('a atribuit 12 contracte')
+    // The chart starts at the page's first year.
+    expect(html).toContain('Pe ani, din 2018')
+    expect(directCategories).not.toHaveBeenCalled()
+  })
+
+  it('says a year before 2019 with no contract award as none of those, its direct purchases published from 2019', () => {
+    const profile = buyerProfile({
+      period: yearPeriod(2018),
+      firstYear: 2018,
+      directPublished: false,
+      direct: { count: null, valued: null, value: null, suppliers: null },
+      directPrev: null,
+      awards: { count: 0, valued: 0, value: null, suppliers: null },
+      frameworks: 0,
+      directMonths: [],
+    })
+    const html = renderToStaticMarkup(page({}, { choice: 2018, profile, records: { contracts: null, direct: [] } }))
+    expect(html).toContain('Niciun contract atribuit în 2018')
+    expect(html).toContain('SEAP nu are contracte atribuite ale instituției în 2018. Achizițiile directe sunt publicate din 2019.')
+    expect(html).not.toContain('Nicio achiziție în 2018')
+  })
+
   it('shows the direct purchases by category once their read lands, for the profile’s own period', async () => {
     directCategories.mockResolvedValue(buyerDirectCategories())
     render(page())

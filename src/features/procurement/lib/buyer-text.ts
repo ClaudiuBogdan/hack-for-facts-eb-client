@@ -90,6 +90,11 @@ export function buyerKind(identity: BuyerIdentity): string {
  * „Comună din județul Sălaj, cu 3.553 de locuitori. În 2025 a făcut 145 de
  * achiziții directe, de 2,84 mil. lei fără TVA, și a atribuit 3 contracte."
  */
+/** A year before direct purchases are published (owner, 1 December 2026): said so, never „none". */
+export function directFromText(): string {
+  return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.`
+}
+
 export function headSentence(profile: BuyerProfile): string {
   const { identity } = profile
   const year = periodLongText(profile.period)
@@ -125,6 +130,7 @@ export function headSentence(profile: BuyerProfile): string {
   // Contracts unread (the API abstaining while legacy procurement is off): said so, never „only directly" or „none" — as the
   // public enterprises' page says it.
   if (awardsRead === null && !signed) {
+    if (!profile.directPublished) return `${who} ${t`Contractele atribuite din ${period} nu s-au putut citi acum.`}`
     return `${who} ${bought ? t`${bought}; contractele atribuite nu s-au putut citi acum.` : t`În ${period} nu are achiziții directe publicate în SEAP; contractele atribuite nu s-au putut citi acum.`}`
   }
   const activity = bought
@@ -137,7 +143,9 @@ export function headSentence(profile: BuyerProfile): string {
       ? t`În ${year} a atribuit ${awarded}.`
       : signed
         ? t`În ${year} a semnat ${signed}.`
-        : t`În ${year} nu are achiziții publicate în SEAP.`
+        : profile.directPublished
+          ? t`În ${year} nu are achiziții publicate în SEAP.`
+          : t`În ${year} nu are contracte atribuite publicate în SEAP.`
   return `${who} ${activity}`
 }
 

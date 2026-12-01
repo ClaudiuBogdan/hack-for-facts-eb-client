@@ -5517,6 +5517,10 @@ msgstr "The direct purchases of the highest value, excluding VAT."
 msgid "Achizițiile directe din {period} nu s-au putut citi acum."
 msgstr "The direct purchases of {period} could not be read just now."
 
+#: src/features/procurement/lib/buyer-text.ts:95
+msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}."
+msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}."
+
 #. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/buyer/buyer-bands.tsx:249
 msgid "Achizițiile directe, după județul firmei, {0}"
@@ -27875,6 +27879,10 @@ msgstr "In {year} it sold nothing through direct purchases; it won {0} through a
 msgid "În {year} nu are achiziții publicate în SEAP."
 msgstr "In {year} it has no purchases published in SEAP."
 
+#: src/features/procurement/lib/buyer-text.ts:148
+msgid "În {year} nu are contracte atribuite publicate în SEAP."
+msgstr "In {year} it has no contract awards published in SEAP."
+
 #. placeholder {0}: directPurchasesCount(direct)
 #. placeholder {1}: contractsWon(contracts)
 #: src/features/procurement/lib/supplier-text.ts:206
@@ -35989,6 +35997,11 @@ msgid "Niciun contract atribuit câștigat."
 msgstr "No contract awards won."
 
 #. placeholder {0}: periodText(profile.period)
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:347
+msgid "Niciun contract atribuit în {0}"
+msgstr "No contract awarded in {0}"
+
+#. placeholder {0}: periodText(profile.period)
 #: src/features/procurement/components/buyer/buyer-bands.tsx:386
 msgid "Niciun contract atribuit în {0} cu valoare publicată."
 msgstr "No contract awarded in {0} with a published value."
@@ -40298,6 +40311,10 @@ msgstr "By year, {span}"
 #: src/features/procurement/components/profile/profile-years-chart.tsx:75
 msgid "Pe ani, din {DIRECT_COMPARABLE_FROM}"
 msgstr "By year, since {DIRECT_COMPARABLE_FROM}"
+
+#: src/features/procurement/components/profile/profile-years-chart.tsx:78
+msgid "Pe ani, din {first}"
+msgstr "By year, since {first}"
 
 #: src/features/national-budget/analytics/lib/analytics-view.ts:487
 msgid "Pe bugete"
@@ -46691,6 +46708,11 @@ msgstr "SEAP has no direct purchases or contracts with this tax code as the buye
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:385
 msgid "SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "SEAP has no direct purchases or contracts with this tax code as the supplier since {DIRECT_COMPARABLE_FROM}."
+
+#. placeholder {0}: periodText(profile.period)
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:362
+msgid "SEAP nu are contracte atribuite ale instituției în {0}."
+msgstr "SEAP has no contract awards of this institution in {0}."
 
 #: src/features/procurement/components/home/home-context-bands.tsx:530
 msgid "SEAP nu are încă înregistrări cu valoare pentru această lună."
@@ -56331,6 +56353,10 @@ msgstr "{0, plural, one {# awarded contract} other {# awarded contracts}}"
 #: src/features/private-companies/components/profile/company-money-band.tsx:535
 msgid "contract atribuit"
 msgstr "awarded contract"
+
+#: src/features/procurement/lib/buyer-text.ts:133
+msgid "Contractele atribuite din {period} nu s-au putut citi acum."
+msgstr "The contract awards for {period} could not be read just now."
 
 #: src/features/private-companies/components/profile/company-money-band.tsx:402
 msgid "Contractele atribuite firmei →"

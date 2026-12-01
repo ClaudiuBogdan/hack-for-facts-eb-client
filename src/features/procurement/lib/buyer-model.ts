@@ -109,8 +109,18 @@ export interface BuyerProfile {
   readonly frameworks: number | null
   /** Direct purchases per year from 2019, the year in progress through its cutoff month. */
   readonly directYears: readonly YearPoint[]
-  /** Contract awards per year from 2019 (counts), the year in progress likewise. */
+  /** Contract awards per year from the page's first year (`firstYear`, counts), the year in progress likewise. */
   readonly awardYears: readonly YearPoint[]
+  /**
+   * The page's first year (owner, 1 December 2026): 2019, or the contract awards' floor year when the API serves an
+   * earlier one (`profileFirstYear`), and never after the year the page shows. Its year list and chart start there.
+   */
+  readonly firstYear: number
+  /**
+   * Whether the period's direct purchases are published (`directPublishedIn`): not for a year before 2019, which has
+   * contract awards only. Such a year reads no direct purchase and says they are published from 2019, never „none".
+   */
+  readonly directPublished: boolean
   /** The year in progress, when the read kept a column for it. */
   readonly partYear: number | null
   /** The newest month SEAP is complete enough to read, nationally, per population. */
