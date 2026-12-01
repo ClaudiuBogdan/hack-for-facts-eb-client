@@ -79,6 +79,9 @@ describe('the analytics answers a profile page opens', () => {
     const now = new Date('2026-09-29T12:00:00Z')
     expect(allYears(now)).toBe('2019-01..2026-12')
     expect(buyerAllRecordsSearch('4364446', 'contract', now)).toEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2019-01..2026-12', dupa: 'inregistrari' })
+    // A buyer's contract awards from its first year when the API's floor is earlier (owner, 1 December 2026); direct purchases from 2019.
+    expect(buyerAllRecordsSearch('4364446', 'contract', now, 2018)).toMatchObject({ perioada: '2018-01..2026-12' })
+    expect(buyerAllRecordsSearch('4364446', 'direct', now, 2018)).toMatchObject({ perioada: '2019-01..2026-12' })
     expect(supplierRecordsSearch('9813902', null, 'direct', now)).toMatchObject({ perioada: '2019-01..2026-12' })
   })
 })

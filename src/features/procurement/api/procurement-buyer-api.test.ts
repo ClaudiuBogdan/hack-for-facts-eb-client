@@ -335,9 +335,12 @@ describe('fetchProcurementBuyer', () => {
         spanSuppliers: [{ rankedBy: 'value', buckets: [] }],
         entity: otopeni().entity,
       },
-      () => Promise.resolve(extras()),
+      // As the API answers: no county share, which the follow-up did not ask for.
+      () => Promise.resolve({ ...extras(), county: undefined }),
     )
     const profile = await fetchProcurementBuyer('4364446', 2018)
+    // Every read asked answered: the page is whole, not partial.
+    expect(profile).toMatchObject({ partial: false, namesUnread: false, countyShare: null })
     const figures = callOf('ProcurementBuyerFigures')?.[1] ?? {}
     // None of the period's direct-purchase reads, in any request.
     const asked = graphqlQuery.mock.calls.flatMap(([, variables]) => Object.keys((variables ?? {}) as Record<string, unknown>))

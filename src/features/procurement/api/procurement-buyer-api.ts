@@ -446,7 +446,8 @@ export function mapBuyerExtras(
   return {
     names,
     supplierYears,
-    countyValue: county ? (buyerStatsSchema.parse(raw.county).blocks[0]?.valueAwardedSum ?? null) : null,
+    // Not asked for a year with no direct purchase published (`buyerExtrasFields`): no share, never a failed read.
+    countyValue: county && raw.county !== undefined ? (buyerStatsSchema.parse(raw.county).blocks[0]?.valueAwardedSum ?? null) : null,
   }
 }
 

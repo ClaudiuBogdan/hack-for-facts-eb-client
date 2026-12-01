@@ -5517,6 +5517,10 @@ msgstr "The direct purchases of the highest value, excluding VAT."
 msgid "Achizițiile directe din {period} nu s-au putut citi acum."
 msgstr "The direct purchases of {period} could not be read just now."
 
+#: src/features/procurement/components/profile/profile-years-chart.tsx:49
+msgid "achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}"
+msgstr "direct purchases are published from {DIRECT_COMPARABLE_FROM}"
+
 #: src/features/procurement/lib/buyer-text.ts:95
 msgid "Achizițiile directe sunt publicate din {DIRECT_COMPARABLE_FROM}."
 msgstr "Direct purchases are published from {DIRECT_COMPARABLE_FROM}."
@@ -23831,6 +23835,10 @@ msgstr "no code in the source"
 #: src/features/procurement/lib/analytics-text.ts:120
 msgid "Fără cod la acest nivel (codificate mai general)"
 msgstr "No code at this level (coded more broadly)"
+
+#: src/features/procurement/components/buyer/buyer-head.tsx:88
+msgid "fără contracte atribuite"
+msgstr "no contract awards"
 
 #: src/features/procurement/lib/analytics-text.ts:118
 msgid "Fără CUI al firmei (firme străine, persoane)"

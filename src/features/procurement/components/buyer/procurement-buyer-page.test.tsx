@@ -131,8 +131,10 @@ describe('ProcurementBuyerPage', () => {
     expect(html).not.toMatch(/Nicio achiziție directă în 2018/u)
     expect(html).not.toContain('Toate achizițiile directe din 2018')
     expect(html).toContain('a atribuit 12 contracte')
-    // The chart starts at the page's first year.
+    // The chart starts at the page's first year, its 2018 column saying the direct purchases unpublished, never none.
     expect(html).toContain('Pe ani, din 2018')
+    expect(html).toContain('2018: achizițiile directe sunt publicate din 2019, 40 de contracte')
+    expect(html).toMatch(/2019: (?!achizițiile directe sunt publicate)/u)
     expect(directCategories).not.toHaveBeenCalled()
   })
 

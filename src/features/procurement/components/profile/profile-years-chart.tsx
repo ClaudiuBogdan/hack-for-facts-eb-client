@@ -45,6 +45,8 @@ export function ProfileYearsChart({
   readonly className?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
+  // A year before direct purchases are published (a buyer's contract-award years, owner 1 December 2026): said so, never „none".
+  const noDirect = (y: number) => (y < DIRECT_COMPARABLE_FROM ? t`achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}` : t`nicio achiziție directă`)
   const titleId = useId()
   // The page's year always has its column: a year in progress with no record yet is still the one described.
   const last = Math.max(partYear ?? latest, year ?? 0)
@@ -100,7 +102,7 @@ export function ProfileYearsChart({
         ) : shownDirect?.count ? (
           '—'
         ) : (
-          t`nicio achiziție directă`
+          noDirect(shown)
         )}
         {shownDirect?.count ? ` · ${directPurchasesCount(shownDirect.count)}` : ''}
         {isPartShown && cutoff.direct ? ` ${t`până în ${monthText(cutoff.direct)}`}` : ''}
@@ -138,7 +140,7 @@ export function ProfileYearsChart({
                 type="button"
                 aria-pressed={y === year}
                 aria-label={[
-                  `${y}: ${point?.value != null ? moneyText(point.value) : point?.count ? '—' : t`nicio achiziție directă`}`,
+                  `${y}: ${point?.value != null ? moneyText(point.value) : point?.count ? '—' : noDirect(y)}`,
                   count > 0 ? contractsCount(count) : null,
                   isPart ? (cutoff.direct ? t`an în curs, până în ${monthText(cutoff.direct)}` : t`an în curs`) : null,
                 ]
