@@ -16,12 +16,13 @@ import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
 import { categoryOfCode } from '../../lib/home-categories'
 import { contractsCount, countText, moneyFigure, moneyText, monthText, percentText } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure, perResidents, procedureLabel, type NationalRead, type RecentRecord } from '../../lib/home-model'
-import { contractListComingText, countyLede, directAverageLede, growthLede, unpublishedLede } from '../../lib/home-text'
+import { countyLede, directAverageLede, growthLede, unpublishedLede } from '../../lib/home-text'
 import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { countyRecordsSearch, startSearches } from '../../lib/home-links'
 import { HOME_RECENT_RECORDS } from '../../hooks/use-procurement-home'
-import { Bone, HomeBand, RULED_NOTE_CLASS, TextPending, type NationalState } from './home-chrome'
-import { PendingRows, RecordRows } from './home-rows'
+import type { HomeAwards } from '../../lib/home-awards'
+import { Bone, HomeBand, ProvisionalMark, RULED_NOTE_CLASS, TextPending, type NationalState } from './home-chrome'
+import { AwardRows, PendingRows, RecordRows } from './home-rows'
 import { takesFilter } from '../../lib/analytics-model'
 
 /** A lede the national read writes, until it lands: two lines, three on a phone. */
@@ -462,23 +463,36 @@ export function HomeRecentBand({
   /** The shown population's own newest complete month; null when the source has none yet, undefined until the national read says. */
   readonly month: string | null | undefined
   readonly national: NationalState
-  readonly recent: { readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
+  /** The shown population's records: the direct purchases', or the contract awards'. */
+  readonly recent:
+    | { readonly kind: 'directe'; readonly data: readonly RecentRecord[] | undefined; readonly isError: boolean; readonly retry: () => void }
+    | { readonly kind: 'contracte'; readonly data: HomeAwards | undefined; readonly isError: boolean; readonly retry: () => void }
   readonly kind: ProcurementHomeRecent
   readonly onKind: (kind: ProcurementHomeRecent) => void
 }) {
   const { i18n } = useLingui()
-  const records = recent.data
-  // The contracts are not listed until the national list is served (`contractListComingText`): no month, no read.
-  const coming = kind === 'contracte'
   const categoryOf = (record: RecentRecord) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
+  const count = recent.kind === 'contracte' ? recent.data?.rows.length : recent.data?.length
   return (
     <HomeBand id="recente" labelledBy="procurement-home-recent-title">
       <HubSectionHead
         titleId="procurement-home-recent-title"
-        title={month && !coming ? <Trans>Cele mai mari din {monthText(month)}</Trans> : <Trans>Cele mai noi</Trans>}
+        title={month && !(recent.kind === 'contracte' && recent.data?.newestFirst) ? <Trans>Cele mai mari din {monthText(month)}</Trans> : <Trans>Cele mai noi</Trans>}
         lede={
-          coming ? null : month ? (
-            <Trans>Achizițiile directe cu cea mai mare valoare finalizate în {monthText(month)}, cea mai nouă lună completă din SEAP, fără TVA.</Trans>
+          month ? (
+            kind === 'contracte' ? (
+              <>
+                {/* Ordered by date when the API refuses the value order: the lede says what the list holds then. */}
+                {recent.kind === 'contracte' && recent.data?.newestFirst ? (
+                  <Trans>Contractele atribuite în {monthText(month)}, cea mai nouă lună completă din SEAP, cele mai noi întâi.</Trans>
+                ) : (
+                  <Trans>Contractele atribuite cu cea mai mare valoare publicată în {monthText(month)}, cea mai nouă lună completă din SEAP.</Trans>
+                )}{' '}
+                <ProvisionalMark plain />
+              </>
+            ) : (
+              <Trans>Achizițiile directe cu cea mai mare valoare finalizate în {monthText(month)}, cea mai nouă lună completă din SEAP, fără TVA.</Trans>
+            )
           ) : month === undefined && !national.isError ? (
             NATIONAL_LEDE_PENDING
           ) : null
@@ -496,9 +510,7 @@ export function HomeRecentBand({
         }
       />
       <div className="mt-8" data-reveal>
-        {coming ? (
-          <p className="border-y py-4 text-sm text-muted-foreground">{contractListComingText()}</p>
-        ) : month === undefined ? (
+        {month === undefined ? (
           national.isError ? (
             <HubLoadError onRetry={national.retry} />
           ) : (
@@ -508,19 +520,28 @@ export function HomeRecentBand({
           <p className="border-y py-4 text-sm text-muted-foreground">
             <Trans>SEAP nu are încă o lună completă pentru acestea.</Trans>
           </p>
-        ) : recent.isError && !records ? (
+        ) : recent.isError && !recent.data ? (
           <HubLoadError onRetry={recent.retry} />
-        ) : records ? (
-          records.length > 0 ? (
-            <RecordRows plain records={records} lead="title" fallbackTitle={categoryOf} />
-          ) : (
-            <p className="border-y py-4 text-sm text-muted-foreground">
-              <Trans>SEAP nu are încă înregistrări cu valoare pentru această lună.</Trans>
-            </p>
-          )
-        ) : (
+        ) : count === undefined ? (
           <PendingRows plain shape="record" rows={HOME_RECENT_RECORDS} />
+        ) : recent.kind === 'contracte' && recent.data?.unavailable ? (
+          <p className="border-y py-4 text-sm text-muted-foreground">
+            <Trans>Lista contractelor atribuite nu e disponibilă acum.</Trans>
+          </p>
+        ) : count === 0 ? (
+          <p className="border-y py-4 text-sm text-muted-foreground">
+            <Trans>SEAP nu are încă înregistrări cu valoare pentru această lună.</Trans>
+          </p>
+        ) : recent.kind === 'contracte' ? (
+          <AwardRows plain awards={recent.data?.rows ?? []} />
+        ) : (
+          <RecordRows plain records={recent.data ?? []} lead="title" fallbackTitle={categoryOf} />
         )}
+        {recent.kind === 'contracte' && recent.data?.newestFirst ? (
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            <Trans>Valoarea nu poate ordona lista acum: contractele lunii, cele mai noi întâi.</Trans>
+          </p>
+        ) : null}
       </div>
     </HomeBand>
   )

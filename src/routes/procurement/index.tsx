@@ -17,12 +17,12 @@ import type { ProcurementHomeInitialData } from '@/features/procurement/componen
  * door's own choices — the idiom `/companies` uses for the retired
  * company directory's links.
  *
- * The national picture and the categories are read on the server, each
- * under its own deadline (`procurement-home-ssr.ts`), and seed the page's
- * queries; the national contract-award lists are not read (PROC-KB0Z: the
- * bands say they are coming). On a client-side
- * navigation the loader starts them and returns at once, so the page frame
- * paints and the bands fill in.
+ * The national picture, the categories and the year's largest contract
+ * awards are read on the server, each under its own deadline
+ * (`procurement-home-ssr.ts`), and seed the page's queries; the newest
+ * month's records wait for the national read's month, in the browser. On a
+ * client-side navigation the loader starts them and returns at once, so the
+ * page frame paints and the bands fill in.
  */
 export const Route = createFileRoute('/procurement/')({
   ssr: true,
@@ -48,6 +48,7 @@ export const Route = createFileRoute('/procurement/')({
     if (!shouldBlockLoaderForSsr()) {
       void context.queryClient.prefetchQuery(hooks.procurementHomeNationalQueryOptions(year)).catch(() => undefined)
       void context.queryClient.prefetchQuery(hooks.procurementHomeCategoriesQueryOptions(year)).catch(() => undefined)
+      void context.queryClient.prefetchQuery(hooks.procurementHomeAwardsQueryOptions(year)).catch(() => undefined)
       return { year }
     }
     // Read directly, not through the query client: a query created on the

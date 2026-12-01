@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        image-sha: c9e00e5587d51aa69655884d59b140a050845617
+        image-sha: 66be8f0238fb4ae7811295cdbf7baf5854a5e75a
     spec:
       serviceAccountName: hack-for-facts-eb-client
       imagePullSecrets:
@@ -50,6 +50,13 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: hack-for-facts-eb-client
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            timeoutSeconds: 6
+            periodSeconds: 5
+            failureThreshold: 2
           envFrom:
             - configMapRef:
                 name: hack-for-facts-eb-client-config

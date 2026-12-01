@@ -151,8 +151,20 @@ describe('loggablePathOf', () => {
     expect(loggablePathOf('/x/0b9c7a1e-3f2d-4c5b-8a69-7d1e2f3a4b5c')).toBe('/x/:redacted')
   })
 
+  it('redacts a segment holding a personal code: a valid CNP, or any run of 11+ digits (PRJ-DMHY, owner 1 Dec 2026)', () => {
+    // A synthetic code that passes the CNP checks (the API's own test value), as typed and as encoded.
+    expect(loggablePathOf('/companies/1800101401237')).toBe('/companies/:redacted')
+    expect(loggablePathOf('/companies/%31%38%30%30%31%30%31%34%30%31%32%33%37')).toBe('/companies/:redacted')
+    // 11+ digits that are no CNP are redacted too, inside a segment as well.
+    expect(loggablePathOf('/companies/12345678901')).toBe('/companies/:redacted')
+    expect(loggablePathOf('/companies/RO1234567890123')).toBe('/companies/:redacted')
+    // The 20+ character rule is unchanged.
+    expect(loggablePathOf('/x/abcdefghij0123456789')).toBe('/x/:redacted')
+  })
+
   it('keeps ids and slugs, which name what was crawled', () => {
-    for (const path of ['/achizitii/contracte/10120196', '/entities/4267117', '/primaria-municipiului-bucuresti', '/achizitii/directe/DA123456789']) {
+    // A company code (CUI) has at most 10 digits: it stays readable.
+    for (const path of ['/achizitii/contracte/10120196', '/entities/4267117', '/primaria-municipiului-bucuresti', '/achizitii/directe/DA123456789', '/companies/1590082', '/companies/1234567890']) {
       expect(loggablePathOf(path)).toBe(path)
     }
   })

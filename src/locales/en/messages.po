@@ -11346,6 +11346,10 @@ msgstr "Foreign winner"
 msgid "Câștigător străin · {place}"
 msgstr "Foreign winner · {place}"
 
+#: src/features/procurement/components/home/home-rows.tsx:355
+msgid "Câștigător:"
+msgstr "Winner:"
+
 #: src/features/procurement/lib/contract-award-model.ts:153
 msgid "Câștigător nepublicat"
 msgstr "Winner not published"
@@ -16065,6 +16069,11 @@ msgstr "Contracts"
 msgid "Contractele atribuite"
 msgstr "Contracts awarded"
 
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:485
+msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+msgstr "The contracts awarded with the highest published value in {0}, the newest complete month in SEAP."
+
 #: src/features/procurement/components/buyer/buyer-bands.tsx:370
 msgid "Contractele atribuite cu cea mai mare valoare, fiecare cu toate firmele câștigătoare."
 msgstr "The awarded contracts of the highest value, each with every winning firm."
@@ -16085,6 +16094,10 @@ msgstr "Contracts awarded in {year}, by procedure"
 #: src/features/procurement/components/home/home-money-bands.tsx:224
 msgid "Contractele atribuite în {year}, după valoare, cu toate firmele câștigătoare; valoarea e a întregului contract."
 msgstr "Contracts awarded in {year}, by value, with every winning company; the value is the whole contract’s."
+
+#: src/features/procurement/components/home/home-money-bands.tsx:236
+msgid "Contractele atribuite în {year}, după valoarea publicată."
+msgstr "Contracts awarded in {year}, by published value."
 
 #: src/features/procurement/lib/analytics-text.ts:157
 msgid "Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după."
@@ -28048,6 +28061,10 @@ msgstr "In a consortium — not split by company"
 msgid "în asociere cu încă {count}"
 msgstr "jointly with {count}"
 
+#: src/features/procurement/components/home/home-rows.tsx:355
+msgid "În asociere:"
+msgstr "Jointly:"
+
 #: src/components/identity/identity-confidence-badge.tsx:181
 #~ msgid "în așteptare"
 #~ msgstr "în așteptare"
@@ -32214,6 +32231,11 @@ msgstr "ANAF’s list: {listWord}"
 #: src/features/privacy/components/cookie-settings-page.tsx:269
 msgid "Lista completă a ce se scrie în browserul tău, cu durata fiecărei chei, este în politica de cookie-uri."
 msgstr "The full list of what is written to your browser, with the lifetime of each key, is in the cookie policy."
+
+#: src/features/procurement/components/home/home-context-bands.tsx:524
+#: src/features/procurement/components/home/home-money-bands.tsx:193
+msgid "Lista contractelor atribuite nu e disponibilă acum."
+msgstr "The list of awarded contracts is not available right now."
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:107
 msgid "Lista contribuabililor inactivi (ANAF)"
@@ -46692,6 +46714,10 @@ msgstr "SEAP has no direct purchases or contracts with this tax code as the buye
 msgid "SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "SEAP has no direct purchases or contracts with this tax code as the supplier since {DIRECT_COMPARABLE_FROM}."
 
+#: src/features/procurement/components/home/home-money-bands.tsx:195
+msgid "SEAP nu are încă contracte atribuite cu valoare în {year}."
+msgstr "SEAP has no awarded contracts with a value in {year} yet."
+
 #: src/features/procurement/components/home/home-context-bands.tsx:530
 msgid "SEAP nu are încă înregistrări cu valoare pentru această lună."
 msgstr "SEAP has no records with a value for this month yet."
@@ -54566,6 +54592,14 @@ msgstr "The framework agreements’ ceiling"
 #~ msgid "Valoarea minimă"
 #~ msgstr "Minimum value"
 
+#: src/features/procurement/components/home/home-money-bands.tsx:234
+msgid "Valoarea nu poate ordona lista acum: contractele atribuite în {year}, cele mai noi întâi."
+msgstr "The value cannot order the list right now: the contracts awarded in {year}, newest first."
+
+#: src/features/procurement/components/home/home-context-bands.tsx:533
+msgid "Valoarea nu poate ordona lista acum: contractele lunii, cele mai noi întâi."
+msgstr "The value cannot order the list right now: the month’s contracts, newest first."
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:477
 msgid "Valoarea numărată e fără TVA."
 msgstr "The counted value excludes VAT."
@@ -55438,6 +55472,10 @@ msgstr "See also in other sections"
 #: src/features/legal/components/reader/legal-reader-page.tsx:750
 msgid "Vezi textul pe legislatie.just.ro"
 msgstr "View the text on legislatie.just.ro"
+
+#: src/features/procurement/components/home/home-money-bands.tsx:230
+msgid "Vezi toate în analiză"
+msgstr "See them all in the analysis"
 
 #: src/features/parliament/components/parliament-hub-bill-activity.tsx:120
 msgid "Vezi toate proiectele"
@@ -56479,8 +56517,8 @@ msgid "Venituri − cheltuieli"
 msgstr "Revenue − spending"
 
 #: src/features/procurement/lib/home-text.ts:115
-msgid "Lista națională a contractelor atribuite vine în curând."
-msgstr "The national list of contract awards is coming soon."
+#~ msgid "Lista națională a contractelor atribuite vine în curând."
+#~ msgstr "The national list of contract awards is coming soon."
 
 #. placeholder {0}: contracts.valued
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:83
@@ -59507,3 +59545,7 @@ msgstr "The 2004 second round: only the places with a second round, not every ma
 #: src/features/elections/analytics/lib/curse-notes.ts:27
 msgid "Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea."
 msgstr "The 2004 first round: where no candidate passed the threshold, the mayor was chosen in the second round."
+
+#: src/features/procurement/components/home/home-context-bands.tsx
+msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+msgstr "The contracts awarded in {0}, the newest complete month in SEAP, newest first."
