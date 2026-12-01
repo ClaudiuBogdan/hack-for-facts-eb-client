@@ -1,3 +1,4 @@
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { graphqlQuery, GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import {
   contractAwardResponseSchema,
@@ -98,7 +99,8 @@ async function secondRead<T>(read: () => Promise<T>, signal: AbortSignal | undef
   try {
     return await read()
   } catch (error) {
-    if (signal?.aborted) throw error
+    // A later page refused to a reader not signed in (owner, 1 December 2026) stays itself: the list offers the sign-in.
+    if (signal?.aborted || isAuthRequired(error)) throw error
     const off = offOr(error, signal)
     throw off instanceof CaRecordsOffError ? off : new CaReadSpentError(error)
   }

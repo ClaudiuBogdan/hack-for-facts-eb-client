@@ -1,5 +1,6 @@
 import { formatNumber } from '@/lib/utils'
 import { Trans } from '@lingui/react/macro'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
 import { PnrrProjectTable } from '../table/PnrrProjectTable'
 import { PnrrProjectSearchInput } from '../filters/PnrrProjectSearchInput'
@@ -10,11 +11,16 @@ export function PnrrProjectsView({
   projectRecordCount,
   filterState,
   isPageStatePending = false,
+  gate,
+  isPageHeld,
 }: {
   readonly page: PnrrWorkerProjectPage
   readonly projectRecordCount: number
   readonly filterState: ReturnType<typeof usePnrrFilterState>
   readonly isPageStatePending?: boolean
+  /** Past the first page (`PnrrProjectTable`). */
+  readonly gate?: PagingGateState
+  readonly isPageHeld?: boolean
 }) {
   return (
     <div className="space-y-6">
@@ -46,6 +52,8 @@ export function PnrrProjectsView({
         page={page}
         filterState={filterState}
         isPageStatePending={isPageStatePending}
+        gate={gate}
+        isPageHeld={isPageHeld}
       />
     </div>
   )

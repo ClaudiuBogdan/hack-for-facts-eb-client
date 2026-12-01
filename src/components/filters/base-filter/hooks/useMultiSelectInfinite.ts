@@ -2,6 +2,7 @@ import { useRef, useEffect, useMemo } from 'react';
 import { useInfiniteQuery, type QueryFunction } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { PageData } from '../interfaces';
+import { isAuthRequired } from '@/lib/api/auth-required';
 
 export interface UseMultiSelectInfiniteProps<T, TPageParam = number> {
     queryKey: string[];
@@ -42,6 +43,10 @@ export function useMultiSelectInfinite<T, TPageParam = number>({
         [data]
     );
 
+    // A next page the API refuses to a visitor who is not signed in (owner, 1 December 2026): the options
+    // already read stay listed and nothing more is asked for; the list is not in error.
+    const refused = items.length > 0 && isAuthRequired(error);
+
     const totalCount = useMemo(
         () => data?.pages[0]?.pageInfo?.totalCount ?? items.length,
         [data, items.length]
@@ -65,10 +70,10 @@ export function useMultiSelectInfinite<T, TPageParam = number>({
     useEffect(() => {
         const [last] = [...rowVirtualizer.getVirtualItems()].reverse();
         if (!last) return;
-        if (last.index >= items.length - 1 - 3 && hasNextPage && !isFetchingNextPage) {
+        if (last.index >= items.length - 1 - 3 && hasNextPage && !isFetchingNextPage && !refused) {
             fetchNextPage();
         }
-    }, [rowVirtualizer.scrollOffset, rowVirtualizer, hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+    }, [rowVirtualizer.scrollOffset, rowVirtualizer, hasNextPage, isFetchingNextPage, fetchNextPage, items.length, refused]);
 
 
     return {
@@ -77,11 +82,11 @@ export function useMultiSelectInfinite<T, TPageParam = number>({
         parentRef,
         rowVirtualizer,
         isLoading,
-        isError,
-        error,
+        isError: isError && !refused,
+        error: refused ? null : error,
         refetch,
         fetchNextPage,
-        hasNextPage,
+        hasNextPage: hasNextPage && !refused,
         isFetchingNextPage,
     };
 }

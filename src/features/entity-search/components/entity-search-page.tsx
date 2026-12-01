@@ -8,7 +8,10 @@ import {
 } from '../lib/entity-search-answer'
 import { t } from '@lingui/core/macro'
 import { useEntityTagLabel } from '@/hooks/filters/useFilterLabels'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -107,20 +110,33 @@ export function EntitySearchPage() {
   const search = useEntitySearch(queryInput)
   const hasQuery = normalizedQuery.length > 0
   /**
+   * Hits past the first page are a signed-in visitor's (owner, 1 December
+   * 2026). A later page the API refused for want of one is no failure of the
+   * search: the hits read stay, and "load more" becomes the sign-in control.
+   */
+  const laterRefused =
+    search.isError && search.isFetchNextPageError && isAuthRequired(search.error)
+  const failed = search.isError && !laterRefused
+  const gate = usePagingGate({
+    hasMore: search.hasNextPage,
+    error: search.error,
+  })
+  /**
    * Infinite query: the loaded pages read as one answer, and only if every
    * page was read the same way — a Meili outage, a new index generation or a
    * registry change that starts between "load more" calls lands on a LATER
    * page (D5), and then the search starts again rather than mixing pages. An
    * error or a refusal hides every page the query still holds: a failed
-   * re-read must not leave an older answer, or its counts, on screen. Without
-   * a query there is no answer at all, whatever the previous one was.
+   * re-read must not leave an older answer, or its counts, on screen (the
+   * sign-in refusal above aside). Without a query there is no answer at all,
+   * whatever the previous one was.
    */
   const answer = useMemo(
     () =>
-      hasQuery && !search.isError && search.data
+      hasQuery && !failed && search.data
         ? readEntitySearchAnswer(search.data.pages)
         : null,
-    [hasQuery, search.isError, search.data],
+    [hasQuery, failed, search.data],
   )
   const hits = answer?.hits ?? EMPTY_HITS
   const facets = answer?.facets ?? EMPTY_FACETS
@@ -132,7 +148,7 @@ export function EntitySearchPage() {
   // and company state are not shown as this query's answer.
   const settledAnswer = answer !== null && !isPlaceholder ? answer : null
   const isAwaitingAnswer =
-    hasQuery && !search.isError && (answer === null || (isPlaceholder && !hasResults))
+    hasQuery && !failed && (answer === null || (isPlaceholder && !hasResults))
   const showsSkeleton = isAwaitingAnswer && search.isFetching
   const activeDescendantId =
     activeIndex >= 0 && activeIndex < hits.length
@@ -286,7 +302,7 @@ export function EntitySearchPage() {
     hasQuery || selectedTypes.length > 0 || facets.length > 0
   const shouldShowResultsHeader =
     hasQuery &&
-    !search.isError &&
+    !failed &&
     !answer?.moved &&
     (search.isFetching || answer !== null)
   const countsShown = settledAnswer?.countsShown ?? false
@@ -359,7 +375,7 @@ export function EntitySearchPage() {
             selectedTypes={selectedTypes}
             onSelectPopularType={selectPopularType}
           />
-        ) : search.isError ? (
+        ) : failed ? (
           <EntityEmptyState
             variant={errorVariant(search.error)}
             query={normalizedQuery}
@@ -399,13 +415,18 @@ export function EntitySearchPage() {
 
         {/* The next page is the server's own offset: a page that shows nothing can still have one. */}
         {answer && !answer.moved && !isPlaceholder && search.hasNextPage ? (
-          <EntityLoadMore
-            isLoading={search.isFetchingNextPage}
-            disabled={!search.hasNextPage}
-            onClick={() => {
-              void search.fetchNextPage()
-            }}
-          />
+          gate === 'sign-in' || gate === 'renew' ? (
+            <SignInToSeeMore state={gate} className="justify-center pt-2" />
+          ) : (
+            <EntityLoadMore
+              isLoading={search.isFetchingNextPage}
+              disabled={!search.hasNextPage || gate !== 'open'}
+              onClick={() => {
+                // Until the visitor is known, nothing is read past the first page.
+                if (gate === 'open') void search.fetchNextPage()
+              }}
+            />
+          )
         ) : null}
       </section>
     </main>

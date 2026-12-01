@@ -2,6 +2,8 @@ import { ChevronRight, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { cn } from '@/lib/utils'
 import {
   parliamentListIntroClassName,
@@ -175,6 +177,15 @@ type FooterProps = {
   readonly summary: ReactNode
   /** The pager, or the "load more" button. */
   readonly children?: ReactNode
+  /**
+   * Opt-in, for a list the API pages (owner, 1 December 2026: an anonymous
+   * visitor reads the first page only). `sign-in` or `renew` puts the shared
+   * sign-in control where the pager or "load more" was; `pending` and `open`
+   * render the children, which hold still themselves while `pending`.
+   */
+  readonly gate?: PagingGateState
+  /** Where the reader returns after signing in (default: this page as it is). */
+  readonly gateReturnTo?: string
   readonly className?: string
 }
 
@@ -190,8 +201,16 @@ type FooterProps = {
 export function ParliamentListFooter({
   summary,
   children,
+  gate = 'open',
+  gateReturnTo,
   className,
 }: FooterProps) {
+  const control =
+    gate === 'sign-in' || gate === 'renew' ? (
+      <SignInToSeeMore state={gate} returnTo={gateReturnTo} />
+    ) : (
+      children
+    )
   return (
     <div
       className={cn(
@@ -201,9 +220,9 @@ export function ParliamentListFooter({
       )}
     >
       <p className={parliamentListMutedClassName}>{summary}</p>
-      {children ? (
+      {control ? (
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          {children}
+          {control}
         </div>
       ) : null}
     </div>

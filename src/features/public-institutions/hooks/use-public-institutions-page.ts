@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
+import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
 import { usePeriodLabel } from '@/hooks/use-period-label'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { useEntityAnalyticsFilter } from '@/hooks/useEntityAnalyticsFilter'
 import { entityRankingFilter } from '@/lib/api/entity-analytics'
 import { resolveEntityAnalyticsFilter } from '@/lib/entity-analytics-query'
@@ -24,13 +26,21 @@ export function usePublicInstitutionsPage(initialPreferences: Preferences) {
   const { i18n } = useLingui()
   const [currency] = useUserCurrency(initialPreferences.currency)
   const [inflationAdjusted] = useUserInflationAdjusted(initialPreferences.inflationAdjusted)
-  const selection = selectionOf(
-    { filter: state.filter, sortBy: state.sortBy, sortOrder: state.sortOrder, page: state.page, pageSize: state.pageSize },
+  // A later page is a signed-in visitor's (owner, 1 December 2026): until the browser knows the visitor is signed in
+  // (the server render, hydration, an anonymous visitor) the first page is read, as the loader reads it; the address keeps the page asked.
+  const heldPage = useHoldLaterPage(state.page > 1)
+  const asked = selectionOf(
+    { filter: state.filter, sortBy: state.sortBy, sortOrder: state.sortOrder, page: heldPage ? 1 : state.page, pageSize: state.pageSize },
     { currency, inflationAdjusted },
     resolveEntityAnalyticsFilter,
     entityRankingFilter,
   )
-  const ranking = useQuery(rankingQueryOptions(selection))
+  const askedRanking = useQuery(rankingQueryOptions(asked))
+  // A later page the API refused (a session it no longer accepts): the first page stands in, with the sign-in control.
+  const laterRefused = asked.page > 1 && isAuthRequired(askedRanking.error)
+  const selection = laterRefused ? { ...asked, page: 1 } : asked
+  const firstPage = useQuery({ ...rankingQueryOptions({ ...asked, page: 1 }), enabled: laterRefused })
+  const ranking = laterRefused ? firstPage : askedRanking
   const periodLabel = usePeriodLabel(state.filter.report_period as ReportPeriodInput | undefined)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const perCapita = selection.measure === 'per_capita'
@@ -51,6 +61,8 @@ export function usePublicInstitutionsPage(initialPreferences: Preferences) {
     /** Which reports the amounts come from: the head's two choices, or the secondary officers' an older link may ask for. */
     reports: reportType === DETAILED_REPORT ? ('detailed' as const) : reportType === SECONDARY_REPORT ? ('secondary' as const) : ('principal' as const),
     ranking,
+    /** The API's refusal of the later page asked (the shown page is then the first): the ranking's foot offers to sign in. */
+    rankingRefusal: laterRefused ? askedRanking.error : null,
     periodLabel,
     topic,
     subject,

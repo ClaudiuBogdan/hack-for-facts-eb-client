@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { shouldRetryQuery } from '@/lib/queryClient'
 import {
   CaReadSpentError,
@@ -64,6 +65,8 @@ export function useBuyerContractAwards(request: BuyerContractAwardsRequest | nul
     queryFn: ({ signal }) => fetchBuyerContractAwards(request!, signal),
     retry,
     ...DA_QUERY_CACHE,
+    // A later page is a signed-in reader's (owner, 1 December 2026): dropped when the reader changes; still a D6 read.
+    ...(request !== null && request.page > 1 ? { meta: { ...DA_QUERY_CACHE.meta, ...AUTH_SCOPED_META } } : {}),
     enabled: request !== null,
   })
 }
@@ -94,5 +97,7 @@ export function useWinnerContractAwards(request: WinnerContractAwardsRequest) {
     queryFn: ({ signal }) => fetchWinnerContractAwards(request, signal),
     retry,
     ...DA_QUERY_CACHE,
+    // A later page is a signed-in reader's (owner, 1 December 2026): dropped when the reader changes; still a D6 read.
+    ...(request.page > 1 ? { meta: { ...DA_QUERY_CACHE.meta, ...AUTH_SCOPED_META } } : {}),
   })
 }

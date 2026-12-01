@@ -3,7 +3,10 @@ import { Link } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { downloadMapDataCsv } from '@/lib/map-data-csv'
 import { cn } from '@/lib/utils'
 import type { CompanyAnalysisMetric, CompanyAnalysisRecord, CompanyAnalysisStatus } from '@/schemas/company-analytics'
@@ -24,7 +27,9 @@ import { STATUS_ACTIVE } from '../../lib/company-status-codes'
  * values last, the CUI breaking ties). The pages follow the API's own
  * cursors, kept here in a stack: a new scope, year, order or release is a
  * new list (the page keys this component by them), and a cursor the API
- * refuses starts the list over. Names are the companies directory's current
+ * refuses starts the list over. The first page is everyone's; a later one a
+ * signed-in visitor's (owner, 1 December 2026): for anyone else the next-page
+ * button is the shared sign-in control. Names are the companies directory's current
  * public ones, not the edition's; a place or status without a consensus says
  * why; the date ONRC recorded is its civil date, never a founding date.
  *
@@ -113,14 +118,25 @@ export function AnalyticsRecords({
   const { i18n } = useLingui()
   const locale = localeOf(i18n.locale)
   const [cursors, setCursors] = useState<readonly (string | null)[]>([null])
-  const after = cursors[cursors.length - 1] ?? null
-  const records = useCompanyAnalysisRecords(question, after)
-  const page = cursors.length
+  // A later page is a signed-in visitor's (owner, 1 December 2026): until the browser knows the visitor is signed in
+  // (the server render, hydration, a sign-out mid-list) the first page is read; the stack is kept for their return.
+  const held = useHoldLaterPage(cursors.length > 1)
+  const after = held ? null : (cursors[cursors.length - 1] ?? null)
+  const asked = useCompanyAnalysisRecords(question, after)
+  // A later page the API refused (a session it no longer accepts): the first page stands in, with the sign-in control.
+  const laterRefused = after !== null && isAuthRequired(asked.error)
+  const firstPage = useCompanyAnalysisRecords(laterRefused ? question : null, null)
+  const records = laterRefused ? firstPage : asked
+  const page = after === null || laterRefused ? 1 : cursors.length
+  const gate = usePagingGate({ hasMore: Boolean(records.data?.pageInfo.hasNextPage && records.data.pageInfo.endCursor), error: asked.error })
   const extra = question.recordMetrics.filter((metric) => metric !== question.metric)
 
   const sortByMetric = () => onChange({ ...state, sort: 'METRIC', direction: state.sort === 'METRIC' && question.direction === 'DESC' ? 'ASC' : null })
   const sortByCui = () => onChange({ ...state, sort: 'CUI', direction: state.sort === 'CUI' && question.direction === 'ASC' ? 'DESC' : null })
 
+  if (records.isError && isAuthRequired(records.error)) {
+    return <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} className={cn('py-6', className)} />
+  }
   if (records.isError && !isReleaseRefused(records.error)) {
     const refused = isCursorRefused(records.error)
     return (
@@ -238,9 +254,19 @@ export function AnalyticsRecords({
           <button type="button" disabled={page === 1} onClick={() => setCursors(cursors.slice(0, -1))} className={PAGER} aria-label={t`Pagina anterioară`}>
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
-          <button type="button" disabled={!pageInfo.hasNextPage || !pageInfo.endCursor} onClick={() => pageInfo.endCursor && setCursors([...cursors, pageInfo.endCursor])} className={PAGER} aria-label={t`Pagina următoare`}>
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </button>
+          {gate === 'sign-in' || gate === 'renew' ? (
+            <SignInToSeeMore state={gate} className="ml-1" />
+          ) : (
+            <button
+              type="button"
+              disabled={!pageInfo.hasNextPage || !pageInfo.endCursor || gate === 'pending'}
+              onClick={() => pageInfo.endCursor && setCursors([...cursors.slice(0, page), pageInfo.endCursor])}
+              className={PAGER}
+              aria-label={t`Pagina următoare`}
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+          )}
         </span>
       </div>
     </div>

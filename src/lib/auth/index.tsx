@@ -336,6 +336,15 @@ export function useAuth() {
   return ctx
 }
 
+/**
+ * The auth state, or `null` outside an `<AuthProvider>` (a test or an embed
+ * that mounts none). Unlike {@link useAuth}, it never throws: for UI that
+ * merely adapts to sign-in, such as a list's paging gate.
+ */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useAuthContextValue()
+}
+
 export function useUser() {
   const ctx = useAuth()
   return ctx.user

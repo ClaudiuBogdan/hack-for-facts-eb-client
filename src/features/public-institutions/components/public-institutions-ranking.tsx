@@ -3,10 +3,14 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useAuthScope, usePagingGate } from '@/components/auth/use-paging-gate'
 import { BudgetAnalyticsError } from '@/components/entity-analytics/BudgetAnalyticsError'
 import { PopulationMethodologyNote } from '@/components/normalization/population-methodology-note'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { entityRankingFilter, fetchEntityAnalytics } from '@/lib/api/entity-analytics'
+import type { AuthScope } from '@/lib/auth/auth-scope'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { downloadMapDataCsv } from '@/lib/map-data-csv'
 import { populationMethodologyReference } from '@/lib/population-methodology'
@@ -66,18 +70,42 @@ async function readAllRows(page: PublicInstitutionsState, total: number): Promis
   return rows
 }
 
+/**
+ * The foot's one sign-in control (owner, 1 December 2026): a later page and
+ * the whole list as a file are a signed-in visitor's, and a refusal of either
+ * (a session the API no longer accepts) asks to sign in again. Null while the
+ * foot reads on as before.
+ */
+function useFootGate(page: PublicInstitutionsState, pages: number, exportRefusal: unknown): 'sign-in' | 'renew' | 'pending' | null {
+  const pagerGate = usePagingGate({ hasMore: page.selection.page < pages, error: page.rankingRefusal })
+  const exportGate = usePagingGate({ hasMore: true, error: exportRefusal })
+  if (pagerGate === 'renew' || exportGate === 'renew') return 'renew'
+  if (pagerGate === 'sign-in' || exportGate === 'sign-in') return 'sign-in'
+  if (pagerGate === 'pending' || exportGate === 'pending') return 'pending'
+  return null
+}
+
 function RankingFoot({ page, shown, total }: { readonly page: PublicInstitutionsState; readonly shown: number; readonly total: number }) {
   const [exporting, setExporting] = useState<'idle' | 'busy' | 'failed'>('idle')
-  const first = (page.page - 1) * page.pageSize + 1
+  // A file the API refused for want of a signed-in visitor, for the identity it was refused to only.
+  const [exportRefusal, setExportRefusal] = useState<{ readonly scope: AuthScope; readonly error: unknown } | null>(null)
+  const authScope = useAuthScope()
+  // The page shown, not the address's: a later page asked is read once the visitor is known signed in.
+  const current = page.selection.page
+  const first = (current - 1) * page.pageSize + 1
   const pages = Math.max(1, Math.ceil(total / page.pageSize))
+  const gate = useFootGate(page, pages, exportRefusal?.scope === authScope ? exportRefusal.error : null)
   const exportCsv = async () => {
     setExporting('busy')
     try {
       const rows = await readAllRows(page, total)
       downloadMapDataCsv(rankingCsv(rows, populationMethodologyReference()), `institutii-publice-${page.selection.year ?? 'perioada'}.csv`)
       setExporting('idle')
-    } catch {
-      setExporting('failed')
+    } catch (error) {
+      if (isAuthRequired(error)) {
+        setExportRefusal({ scope: authScope, error })
+        setExporting('idle')
+      } else setExporting('failed')
     }
   }
   return (
@@ -90,18 +118,35 @@ function RankingFoot({ page, shown, total }: { readonly page: PublicInstitutions
           </span>
         ) : null}
       </span>
-      <span className="flex items-center gap-1">
-        <button type="button" disabled={exporting === 'busy'} onClick={() => void exportCsv()} className="inline-flex min-h-11 items-center gap-1 px-2 hover:text-foreground disabled:opacity-60 sm:min-h-8">
-          <Download className="size-3.5" aria-hidden="true" />
-          {exporting === 'busy' ? t`Se pregătește…` : t`CSV`}
-        </button>
-        <span className="px-1 tabular-nums">{t`Pagina ${formatNumber(page.page)} din ${formatNumber(pages)}`}</span>
-        <button type="button" disabled={page.page <= 1} onClick={() => page.setPagination(page.page - 1)} className={PAGER} aria-label={t`Pagina anterioară`}>
+      <span className="flex flex-wrap items-center justify-end gap-1">
+        {gate === 'sign-in' || gate === 'renew' ? null : (
+          <button
+            type="button"
+            disabled={exporting === 'busy' || gate === 'pending'}
+            onClick={() => void exportCsv()}
+            className="inline-flex min-h-11 items-center gap-1 px-2 hover:text-foreground disabled:opacity-60 sm:min-h-8"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            {exporting === 'busy' ? t`Se pregătește…` : t`CSV`}
+          </button>
+        )}
+        <span className="px-1 tabular-nums">{t`Pagina ${formatNumber(current)} din ${formatNumber(pages)}`}</span>
+        <button type="button" disabled={current <= 1} onClick={() => page.setPagination(current - 1)} className={PAGER} aria-label={t`Pagina anterioară`}>
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
-        <button type="button" disabled={page.page >= pages} onClick={() => page.setPagination(page.page + 1)} className={PAGER} aria-label={t`Pagina următoare`}>
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </button>
+        {gate === 'sign-in' || gate === 'renew' ? (
+          <SignInToSeeMore state={gate} className="ml-1" />
+        ) : (
+          <button
+            type="button"
+            disabled={current >= pages || gate === 'pending'}
+            onClick={() => page.setPagination(current + 1)}
+            className={PAGER}
+            aria-label={t`Pagina următoare`}
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </span>
     </div>
   )
@@ -133,8 +178,9 @@ export function PublicInstitutionsRanking({ page }: { readonly page: PublicInsti
   const { ranking, perCapita, selection, locale, currency } = page
   const rows: readonly EntityAnalyticsDataPoint[] = ranking.data?.nodes ?? []
   const total = ranking.data?.pageInfo.totalCount ?? 0
-  const first = (page.page - 1) * page.pageSize + 1
+  const first = (selection.page - 1) * page.pageSize + 1
   const previous = usePreviousYear(page, rows)
+  const refusal = usePagingGate({ hasMore: false, error: ranking.error })
   const unit = page.unit.startsWith('%') ? page.unit : undefined
   // Per inhabitant on a phone, one amount fits: the one the list is ordered by.
   const byTotal = perCapita && selection.sortBy === 'total_amount'
@@ -146,6 +192,9 @@ export function PublicInstitutionsRanking({ page }: { readonly page: PublicInsti
         <div className="py-6">
           <BudgetAnalyticsError error={ranking.error} />
         </div>
+      ) : ranking.isError && isAuthRequired(ranking.error) ? (
+        // Refused for want of a signed-in visitor: the one control, never a retry that cannot succeed.
+        <SignInToSeeMore state={refusal === 'renew' ? 'renew' : 'sign-in'} className="py-6" />
       ) : ranking.isError ? (
         <p role="alert" className="py-6 text-sm text-muted-foreground">
           {t`Clasamentul nu a putut fi citit.`}{' '}

@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { usePagingGate } from "@/components/auth/use-paging-gate";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -10,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isAuthRequired } from "@/lib/api/auth-required";
 import type {
   MemberVoteChoice,
   ParliamentVotesSearch,
@@ -110,6 +112,7 @@ export function VotesListLayout({ search }: Props) {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -118,6 +121,10 @@ export function VotesListLayout({ search }: Props) {
 
   const chamberFilter = getVotesChamberFilter(search);
   const votes = data?.pages.flatMap((page) => page.votes) ?? [];
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // past it, and when the API refuses the next page, the rows stay and the
+  // sign-in control takes the place of "load more".
+  const gate = usePagingGate({ hasMore: hasNextPage, error });
   // The count the ACTIVE FILTER matches, from the server. Capped at 10,000:
   // when the cap bit we say "peste 10.000" rather than print a number the
   // source never actually reached.
@@ -358,7 +365,9 @@ export function VotesListLayout({ search }: Props) {
             <Skeleton key={index} className="h-28 w-full rounded-none" />
           ))}
         </div>
-      ) : isError ? (
+      ) : /* A refused next page is no failure: the votes stay on screen, and
+             the sign-in control takes the place of "load more". */
+      isError && !(isAuthRequired(error) && votes.length > 0) ? (
         <ParliamentInlineLoadError
           title="Lista voturilor nu a putut fi încărcată"
           description="Nu putem spune că nu există rezultate cât timp citirea datelor a eșuat."
@@ -407,14 +416,18 @@ export function VotesListLayout({ search }: Props) {
                 </>
               )
             }
+            gate={gate}
           >
             {hasNextPage ? (
               <Button
                 type="button"
                 variant="outline"
                 className="h-11 rounded-none border-2 border-parliament-fg px-5 text-base font-normal"
-                onClick={() => void fetchNextPage()}
-                disabled={isFetchingNextPage}
+                onClick={() => {
+                  if (gate === "open") void fetchNextPage();
+                }}
+                // Until the visitor is known, nothing is read past the first page.
+                disabled={isFetchingNextPage || gate !== "open"}
               >
                 {isFetchingNextPage ? "Se încarcă…" : "Încarcă voturi mai vechi"}
               </Button>

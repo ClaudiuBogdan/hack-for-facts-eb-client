@@ -45,6 +45,31 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+// The paging gate reads the visitor (owner, 1 December 2026: an anonymous
+// visitor reads the first page only). The sign-in control's own button reads
+// the auth context, which no test mounts: it renders its child as it is.
+const auth = vi.hoisted(() => {
+  const signedIn = {
+    isEnabled: true,
+    isLoaded: true,
+    isSignedIn: true,
+    user: { id: 'user_1' },
+    signOut: async () => {},
+  }
+  return {
+    signedIn,
+    anonymous: { ...signedIn, isSignedIn: false, user: null },
+    value: signedIn as Record<string, unknown>,
+  }
+})
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => (
+    <>{children}</>
+  ),
+}))
+
 const useParliamentMemberSpeeches = vi.fn()
 const useParliamentMemberSpeechActivity = vi.fn()
 
@@ -95,6 +120,7 @@ function mockSpeeches(speeches: ParliamentMemberSpeech[]) {
 }
 
 beforeEach(() => {
+  auth.value = auth.signedIn
   navigate.mockClear()
   useParliamentMemberSpeeches.mockReturnValue(idle)
   useParliamentMemberSpeechActivity.mockReturnValue({
@@ -230,5 +256,62 @@ describe('member interventions — toolbar and states', () => {
         /\/parlament\/(proiecte|voturi)\//,
       )
     }
+  })
+})
+
+describe('member interventions — an anonymous visitor reads the first page only', () => {
+  const firstPage = {
+    ...idle,
+    data: {
+      pages: [{ speeches: [speech({ speechKey: 'a' })], total: 80 }],
+    },
+    hasNextPage: true,
+  }
+
+  it('puts the sign-in control where "load more" was, keeping the interventions', () => {
+    auth.value = auth.anonymous
+    useParliamentMemberSpeeches.mockReturnValue(firstPage)
+
+    render(<MemberInterventiiTab member={member} search={{}} />)
+
+    expect(screen.getByText('Rezumatul a.')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Încarcă mai multe intervenții' }),
+    ).toBeNull()
+  })
+
+  it('keeps the interventions when the API refuses the next page, never the failure notice', () => {
+    auth.value = auth.anonymous
+    useParliamentMemberSpeeches.mockReturnValue({
+      ...firstPage,
+      isError: true,
+      error: new GraphQLRequestError('refused', {
+        graphQLErrors: [
+          { message: 'sign in', extensions: { code: 'AUTH_REQUIRED' } },
+        ],
+      }),
+    })
+
+    render(<MemberInterventiiTab member={member} search={{}} />)
+
+    expect(screen.getByText('Rezumatul a.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
+    expect(
+      screen.getByRole('button', {
+        name: 'Autentifică-te pentru a vedea mai mult',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('lets a signed-in visitor load more', () => {
+    useParliamentMemberSpeeches.mockReturnValue(firstPage)
+
+    render(<MemberInterventiiTab member={member} search={{}} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Încarcă mai multe intervenții' }),
+    ).toBeEnabled()
+    expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
   })
 })

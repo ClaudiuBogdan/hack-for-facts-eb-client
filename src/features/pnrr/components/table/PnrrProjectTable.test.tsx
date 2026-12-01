@@ -418,4 +418,36 @@ describe('PnrrProjectTable', () => {
 
     expect(closePanel).toHaveBeenCalledTimes(1)
   })
+
+  describe('past the first page (owner, 1 December 2026)', () => {
+    const manyPages = () => makePage([PROJECT], { totalCount: 60, totalPages: 3 })
+
+    it('puts the sign-in control where the page controls were, the rows kept', () => {
+      usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
+      render(<PnrrProjectTable page={manyPages()} filterState={makeFilterState()} gate="sign-in" isPageHeld />)
+
+      expect(screen.getAllByText('Test Project')).toHaveLength(2)
+      expect(screen.queryByRole('button', { name: 'Next project page' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    })
+
+    it('holds the way past the first page while the visitor is not known', () => {
+      usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
+      render(<PnrrProjectTable page={manyPages()} filterState={makeFilterState()} gate="pending" isPageHeld />)
+
+      for (const next of screen.getAllByRole('button', { name: 'Next project page' })) expect(next).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Go to project page 2' })).toBeDisabled()
+      expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+    })
+
+    it('never corrects the address of a page it holds at page 1', async () => {
+      usePnrrProjectDetailMock.mockReturnValue({ data: undefined })
+      const setPagination = vi.fn()
+      render(<PnrrProjectTable page={makePage([PROJECT])} filterState={makeFilterState({ setPagination })} gate="sign-in" isPageHeld />)
+
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      expect(setPagination).not.toHaveBeenCalled()
+    })
+  })
 })
+

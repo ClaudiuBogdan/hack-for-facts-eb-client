@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { graphqlQuery, isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { throwIfCancelled } from '@/lib/ssr/deadline-signal'
 import { isCanonicalCui } from '../lib/enterprise-cui'
@@ -71,35 +72,46 @@ const indicatorsResponseSchema = z.object({
 
 type Options = { readonly signal?: AbortSignal }
 
+/** The indicator cells read, and whether the read stopped short of them all. */
+type IndicatorWalk = {
+  /** Null: unknown (a failed page, a changed snapshot, pages that do not end), never a short list. */
+  readonly cells: readonly PublicEnterpriseIndicator[] | null
+  /** The API refused a later page for want of a signed-in visitor: `cells` are the pages read before it, not all of them. */
+  readonly cut: boolean
+}
+
 /**
- * Every indicator page after the first. Null when one fails, the snapshot
+ * Every indicator page after the first. Unknown when one fails, the snapshot
  * changes under the cursor (a cursor is pinned to it), or the pages do not
- * end: the cells are then unknown, never a short list.
+ * end. A later page refused for want of a signed-in visitor (owner,
+ * 1 December 2026; a server render is anonymous) keeps the cells read before
+ * it, and the read says it was cut.
  */
 async function readRemainingIndicators(
   cui: string,
   first: z.infer<typeof publicEnterpriseIndicatorPageSchema>,
   { signal }: Options,
-): Promise<readonly PublicEnterpriseIndicator[] | null> {
+): Promise<IndicatorWalk> {
   const cells = first.edges.map((edge) => edge.node)
   let page = first
   for (let read = 1; page.pageInfo.hasNextPage; read += 1) {
-    if (read >= MAX_INDICATOR_PAGES || !page.pageInfo.endCursor) return null
+    if (read >= MAX_INDICATOR_PAGES || !page.pageInfo.endCursor) return { cells: null, cut: false }
     try {
       const data = indicatorsResponseSchema.parse(
         await graphqlQuery(PUBLIC_ENTERPRISE_INDICATORS_QUERY, { cui, after: page.pageInfo.endCursor }, { operationName: 'PublicEnterpriseIndicators', auth: 'none', signal }),
       )
       const next = data.publicEnterprise?.indicators
-      if (!next || next.snapshotId !== first.snapshotId) return null
+      if (!next || next.snapshotId !== first.snapshotId) return { cells: null, cut: false }
       cells.push(...next.edges.map((edge) => edge.node))
       page = next
-    } catch {
-      // A reader who left: the abort goes through. A deadline or a failure: the cells are unknown.
+    } catch (error) {
+      // A reader who left: the abort goes through. A refusal: the cells read so far. A deadline or a failure: the cells are unknown.
       throwIfCancelled(signal)
-      return null
+      if (isAuthRequired(error)) return { cells, cut: true }
+      return { cells: null, cut: false }
     }
   }
-  return cells
+  return { cells, cut: false }
 }
 
 /** The authorities' records and their enterprises; null when the read fails. */
@@ -137,8 +149,10 @@ export async function fetchPublicEnterprise(cui: string, { signal }: Options = {
   if (!found) return none
   const { indicators: firstPage, ...profile } = found
   const authorityCuis = [...new Set(profile.authorityEdges.map((edge) => edge.authorityCui).filter((value): value is string => value !== null && isCanonicalCui(value)))]
-  const [indicators, authorities] = await Promise.all([readRemainingIndicators(cui, firstPage, { signal }), readAuthorities(authorityCuis, { signal })])
+  const [walk, authorities] = await Promise.all([readRemainingIndicators(cui, firstPage, { signal }), readAuthorities(authorityCuis, { signal })])
+  const indicators = walk.cells
   // A lane the API reports unavailable leaves its part unread: the render is not cached and the next visit reads again.
+  // So does an indicator read cut at a refused later page: partial, read again by the next visit (a signed-in one reads them all).
   const lanesDown = profile.sources.some((source) => source.laneStatus === 'unavailable')
-  return { cui, profile, indicators, authorities, partial: indicators === null || authorities === null || lanesDown }
+  return { cui, profile, indicators, authorities, partial: indicators === null || walk.cut || authorities === null || lanesDown }
 }

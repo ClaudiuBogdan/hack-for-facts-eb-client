@@ -9738,6 +9738,14 @@ msgstr "aug."
 msgid "August"
 msgstr "August"
 
+#: src/components/auth/sign-in-to-see-more.tsx:32
+msgid "Autentifică-te din nou pentru a vedea mai mult"
+msgstr "Autentifică-te din nou pentru a vedea mai mult"
+
+#: src/components/auth/sign-in-to-see-more.tsx:32
+msgid "Autentifică-te pentru a vedea mai mult"
+msgstr "Autentifică-te pentru a vedea mai mult"
+
 #: src/features/procurement/components/procurement-party-ranking.tsx:426
 msgid "Authority"
 msgstr "Autoritate contractantă"

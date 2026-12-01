@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react'
 import { hashKey, keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import type { CompanyAnalysisDimension, CompanyAnalysisRelease } from '@/schemas/company-analytics'
 import { isCapabilityRefused, isCursorRefused, isReleaseRefused, readCompanyAnalysisRelease } from '../api/company-analytics-api'
 import { planBreakdown, planOptions, planRecords, planSeries, planStats, resolveQuestion, type PlannedRead, type ResolvedQuestion } from '../api/company-analytics-plan'
@@ -163,15 +165,17 @@ export function useCompanyAnalysisRelease(pin: string | null) {
 
 // ──────────────────────────────────────────────────────────── the answer ──
 
-function usePlanned<T>(read: PlannedRead<T> | null, options: { readonly keepPrevious?: boolean } = {}) {
+function usePlanned<T>(read: PlannedRead<T> | null, options: { readonly keepPrevious?: boolean; readonly authScoped?: boolean } = {}) {
   const seeded = useSeeded()
   return useQuery({
     queryKey: read?.key ?? [...companyAnalyticsKeys.all, 'idle'],
     queryFn: ({ signal }) => read!.read(signal),
     enabled: read?.enabled ?? false,
     staleTime: STALE,
-    retry: (count, error) => !isReleaseRefused(error) && !isCursorRefused(error) && !isCapabilityRefused(error) && count < 2,
+    // A later page refused to a visitor who is not signed in is the same answer again: never retried.
+    retry: (count, error) => !isReleaseRefused(error) && !isCursorRefused(error) && !isCapabilityRefused(error) && !isAuthRequired(error) && count < 2,
     ...(options.keepPrevious ? { placeholderData: keepPreviousData } : {}),
+    ...(options.authScoped ? { meta: AUTH_SCOPED_META } : {}),
     ...(read ? seeded<T>(read) : {}),
   })
 }
@@ -192,8 +196,13 @@ export function useCompanyAnalysisSeries(question: ResolvedQuestion | null, rele
   return usePlanned(question && release && enabled ? planSeries(question, release) : null)
 }
 
+/**
+ * A page of the companies. A later page (a cursor) is read for a signed-in
+ * visitor only (owner, 1 December 2026), so its answer is dropped when the
+ * identity changes (`AUTH_SCOPED_META`); the first page is everyone's.
+ */
 export function useCompanyAnalysisRecords(question: ResolvedQuestion | null, after: string | null) {
-  return usePlanned(question ? planRecords(question, after) : null)
+  return usePlanned(question ? planRecords(question, after) : null, { authScoped: after !== null })
 }
 
 /** A filter's options (legal forms, observed statuses) from the year's whole population, while the filters are open. */

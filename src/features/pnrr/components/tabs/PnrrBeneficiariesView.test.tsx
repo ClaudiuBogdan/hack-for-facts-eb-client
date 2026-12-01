@@ -304,4 +304,27 @@ describe('PnrrBeneficiariesView', () => {
       screen.getByRole('button', { name: /View all filtered projects/ }),
     ).toBeInTheDocument()
   })
+
+  describe('past the first page (owner, 1 December 2026)', () => {
+    const rows = () => makePage([makeBeneficiaryRow({ name: 'COMUNA REDIU', cui: '111' })], { totalCount: 60, totalPages: 3 })
+
+    it('puts the sign-in control where the page controls were, the rows kept', () => {
+      usePnrrBeneficiaryDetailMock.mockReturnValue({ data: undefined })
+      render(<PnrrBeneficiariesView page={rows()} filterState={makeFilterState()} gate="sign-in" />)
+
+      expect(screen.getByText('111')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Next/ })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    })
+
+    it('holds the way past the first page while the visitor is not known', () => {
+      usePnrrBeneficiaryDetailMock.mockReturnValue({ data: undefined })
+      render(<PnrrBeneficiariesView page={rows()} filterState={makeFilterState()} gate="pending" />)
+
+      expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled()
+      expect(screen.getByRole('button', { name: '2' })).toBeDisabled()
+      expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+    })
+  })
 })
+

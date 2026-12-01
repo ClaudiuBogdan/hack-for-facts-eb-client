@@ -1,9 +1,22 @@
 import type { ReactNode } from 'react'
 import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { LegalAnalyticsArgs, LegalAnalyticsView } from '@/schemas/legal-analytics'
 
 let search: Record<string, unknown> = {}
+
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+let authValue: AuthContextValue = SIGNED_IN
+
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => authValue,
+  // The module's own button reads the provider these tests do not mount.
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
@@ -58,6 +71,7 @@ describe('the analysis page and its reads', () => {
     search = {}
     calls.length = 0
     intercept = () => undefined
+    authValue = SIGNED_IN
   })
 
   it('never shows the previous question\'s figures under a new question while its answer loads', async () => {
@@ -162,5 +176,35 @@ describe('the analysis page and its reads', () => {
     // one request for the next page, not three
     expect(actsCalls()).toEqual([null, 'cursor-1'])
     expect(within(acts).getByRole('button', { name: 'Mai multe acte' })).toBeEnabled()
+  })
+
+  it('offers an anonymous visitor the sign-in control where „Mai multe acte" was, and reads no next page', async () => {
+    authValue = ANONYMOUS
+    intercept = (view, args) => (view === 'acts' && args.cursor === undefined ? firstPage() : undefined)
+    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
+    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    expect((await within(acts).findAllByRole('link')).length).toBeGreaterThan(0)
+    expect(await within(acts).findByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(within(acts).queryByRole('button', { name: 'Mai multe acte' })).not.toBeInTheDocument()
+    expect(actsCalls()).toEqual([null])
+  })
+
+  it('keeps the acts and does not start over when the API refuses the next page to the visitor', async () => {
+    intercept = (view, args) => {
+      if (view !== 'acts') return undefined
+      if (args.cursor === undefined) return firstPage()
+      return Promise.reject(new ApiAuthRequiredError())
+    }
+    render(<LegislationAnalyticsPage />, { queryClient: createTestQueryClient() })
+    const acts = await screen.findByRole('region', { name: 'Actele din selecție' })
+    const listed = (await within(acts).findAllByRole('link')).length
+    fireEvent.click(within(acts).getByRole('button', { name: 'Mai multe acte' }))
+    // a session the API no longer accepts: sign in again
+    expect(await within(acts).findByRole('button', { name: /Autentifică-te din nou/ })).toBeInTheDocument()
+    expect(within(acts).getAllByRole('link')).toHaveLength(listed)
+    expect(within(acts).queryByText(/Următoarele acte nu s-au încărcat/)).not.toBeInTheDocument()
+    expect(within(acts).queryByRole('button', { name: 'Mai multe acte' })).not.toBeInTheDocument()
+    // the refused cursor once: neither retried nor followed by the first page again
+    expect(actsCalls()).toEqual([null, 'cursor-1'])
   })
 })

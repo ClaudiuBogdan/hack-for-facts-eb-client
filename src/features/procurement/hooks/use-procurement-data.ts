@@ -1,5 +1,6 @@
 import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import {
   fetchProcurementAuthoritySlice,
   fetchProcurementSearch,
@@ -83,6 +84,8 @@ export function useProcurementSupplierRecords(cui: string) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) =>
       last?.hasNextPage && last.endCursor ? last.endCursor : undefined,
+    // Its continuations are a signed-in reader's (owner, 1 December 2026): no caller pages it today; one that does gates `fetchNextPage`.
+    meta: AUTH_SCOPED_META,
     enabled: Boolean(cui),
   })
 }

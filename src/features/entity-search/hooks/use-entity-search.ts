@@ -20,6 +20,7 @@ import {
   type UseInfiniteQueryResult,
   type InfiniteData,
 } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { searchEntitiesLive } from '../api/entity-search-api.live'
 import type {
   EntitySearchInput,
@@ -64,5 +65,9 @@ export function useEntitySearch(
     // waits through two backoffs for the same answer. The page offers an
     // explicit retry instead.
     retry: false,
+    // Hits past the first page are a signed-in visitor's (owner, 1 December
+    // 2026): the pages read are dropped when the identity changes, and the
+    // search starts again from its first page.
+    meta: AUTH_SCOPED_META,
   })
 }

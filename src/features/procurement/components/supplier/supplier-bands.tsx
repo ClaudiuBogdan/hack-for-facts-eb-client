@@ -3,7 +3,10 @@ import { Link, type LinkOptions } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { CountyRows, ProcedureRows } from '../profile/profile-rows'
 import { AwardRecordList, RecordList } from './supplier-rows'
 import { useProcurementSupplierAwardTotals } from '../../hooks/use-procurement-supplier'
@@ -505,10 +508,17 @@ export function SupplierLargestBand({
   )
 }
 
+/** The API's refusal of the awards' later page, as the paging gate reads it (the read keeps the first page and says only that). */
+const PAGE_REFUSED = new ApiAuthRequiredError()
+
 function LargestAwards({ view, fallbackTitle }: { readonly view: SupplierView; readonly fallbackTitle: (record: { readonly cpvCode: string | null }) => string | null }) {
   const unread = contractsStateText(view)
   const awards = view.awards
   const period = periodText(view.period)
+  // The awards past the first page are a signed-in reader's (owner, 1 December 2026). Held back or refused, the bands say
+  // they count the largest read, and the way to sign in follows the list.
+  const held = awards?.pastFirstPage
+  const gate = usePagingGate({ hasMore: held !== undefined, error: held === 'refused' ? PAGE_REFUSED : undefined })
   if (view.awardsState === 'pending') return <HubPending rows={6} />
   if (unread !== null || !awards) return <p className={EMPTY_CLASS}>{unread}</p>
   const clipped = contractsClippedText(view)
@@ -522,6 +532,7 @@ function LargestAwards({ view, fallbackTitle }: { readonly view: SupplierView; r
           {view.contracts.count > 0 ? <Trans>Niciun contract cu valoare publicată în {period}.</Trans> : awards.clipped ? <Trans>Niciun contract atribuit publicat în {period}.</Trans> : <Trans>Niciun contract în {period}.</Trans>}
         </p>
       )}
+      {gate === 'sign-in' || gate === 'renew' ? <SignInToSeeMore state={gate} className="mt-3" /> : null}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className={cn('max-w-[70ch]', QUIET_NOTE_CLASS)}>
           {[clipped, view.contracts.undated > 0 ? t`${countText(view.contracts.undated)} dintre contractele firmei nu au dată de atribuire și nu apar în nicio perioadă.` : null].filter(Boolean).join(' ')}

@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from '@/config/env'
 import {
   computeAggregates,
   flattenPnrrProjectRecords,
@@ -6,6 +7,7 @@ import {
   buildPnrrDashboardPartSearch,
   buildPnrrOverviewMapSearchKey,
   buildPnrrOverviewSearchKey,
+  isPnrrGatedPartRequest,
   PNRR_DASHBOARD_RELEASE_HEADER,
   PNRR_DETAIL_PARAM_MAX_LENGTH,
   PNRR_MAP_SERIES_IDS,
@@ -14,6 +16,7 @@ import {
   pickPnrrOverviewMapSelection,
   type PnrrOverviewPart,
 } from '@/features/pnrr/lib/pnrr-overview-request'
+import { AUTH_REQUIRED_CODE } from '@/lib/api/auth-required'
 import {
   normalizePnrrSeoSnapshotSearch,
   type PnrrSeoSnapshotSearch,
@@ -79,6 +82,11 @@ const RELEASE_PINNED_CACHE_CONTROL =
   'public, max-age=60, s-maxage=3600, stale-while-revalidate=600'
 /** Without a release in the URL, the answer follows the active release. */
 const UNPINNED_CACHE_CONTROL = 'public, max-age=0, s-maxage=60'
+/**
+ * A later page or the full CSV, served to one verified visitor (or refused):
+ * never kept by the CDN or a shared cache, which would serve it to anyone.
+ */
+const VISITOR_CACHE_CONTROL = 'private, no-store'
 
 const logger = createLogger('pnrr-overview')
 const PART_SET: ReadonlySet<string> = new Set(PNRR_OVERVIEW_PARTS)
@@ -270,15 +278,13 @@ function readDetailParam(url: URL, name: string): string | null {
   return value ? value : null
 }
 
+/** `partSearch`: the part's own keys, as the client sent them (`buildPnrrDashboardPartSearch`). */
 function answerPart(
   model: PnrrReleaseModel,
   part: PnrrOverviewPart,
-  search: Partial<PnrrSearchState>,
+  partSearch: Partial<PnrrSearchState>,
   url: URL,
 ): PartAnswer | null {
-  // Each part reads only the keys it depends on, as the client sent them.
-  const partSearch = buildPnrrDashboardPartSearch(part, search)
-
   switch (part) {
     case 'summary':
       return json(readOrBuildOverview(model, partSearch))
@@ -384,8 +390,105 @@ function hasInvalidPartInput(part: string, url: URL): boolean {
   return part === 'map' && !SERIES_SET.has(url.searchParams.get('series') ?? 'total-value')
 }
 
+/*
+ * The paging rule (owner, 1 December 2026): the first page of the projects,
+ * anomalies and beneficiaries lists is open to everyone; a later page and the
+ * full CSV need a signed-in visitor. The answers are built here, from the
+ * release model, so the API's own rule never sees these reads: the handler
+ * applies it itself. The summary, maps, filter options, details and release
+ * checks stay open.
+ */
+
+/**
+ * Who asks for a later page or the export: `signed-in` when our API accepted
+ * the visitor's token, `anonymous` with no token or one the API refused, and
+ * `unavailable` when the API could not say (an outage, a timeout, an answer it
+ * never gives), which is never read as either.
+ */
+export type PnrrVisitorCheck = 'signed-in' | 'anonymous' | 'unavailable'
+
+/** Verifies the visitor a request comes from; injectable for tests. */
+export type PnrrVisitorVerifier = (request: Request) => Promise<PnrrVisitorCheck>
+
+/**
+ * An API route that answers a signed-in visitor and refuses (401) anyone
+ * else: the client's own notifications list. The handler reads only its
+ * status; a dedicated session check on the API would do the same for less.
+ */
+export const PNRR_VISITOR_CHECK_PATH = '/api/v1/notifications'
+const VISITOR_CHECK_TIMEOUT_MS = 5_000
+
+function bearerTokenOf(request: Request): string | null {
+  const header = request.headers.get('authorization')?.trim()
+  const match = header ? /^Bearer\s+(\S+)$/i.exec(header) : null
+  return match?.[1] ?? null
+}
+
+/** The check's address on our configured API origin: absolute http(s) only, else none (the token goes nowhere else). */
+function visitorCheckUrl(apiBaseUrl: string): string | null {
+  try {
+    const url = new URL(`${apiBaseUrl.replace(/\/+$/, '')}${PNRR_VISITOR_CHECK_PATH}`)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Asks our API whether the visitor's bearer token belongs to a signed-in
+ * user: the token goes to the configured API origin only, with no redirect
+ * followed, under a deadline, and the answer is not kept for another request.
+ */
+export async function verifyPnrrVisitorWithApi(
+  request: Request,
+  {
+    apiBaseUrl = getApiBaseUrl,
+    fetchImpl = fetch,
+  }: { readonly apiBaseUrl?: () => string; readonly fetchImpl?: typeof fetch } = {},
+): Promise<PnrrVisitorCheck> {
+  const token = bearerTokenOf(request)
+  if (!token) return 'anonymous'
+  const target = visitorCheckUrl(apiBaseUrl())
+  if (!target) return 'unavailable'
+  try {
+    const response = await fetchImpl(target, {
+      method: 'GET',
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(VISITOR_CHECK_TIMEOUT_MS),
+    })
+    // Only the status matters: the body is the visitor's own and is not read.
+    void response.body?.cancel().catch(() => undefined)
+    if (response.ok) return 'signed-in'
+    if (response.status === 401 || response.status === 403) return 'anonymous'
+    return 'unavailable'
+  } catch {
+    return 'unavailable'
+  }
+}
+
+export type PnrrOverviewDeps = {
+  readonly verifyVisitor: PnrrVisitorVerifier
+}
+
+const defaultOverviewDeps: PnrrOverviewDeps = {
+  verifyVisitor: (request) => verifyPnrrVisitorWithApi(request),
+}
+
+/** The refusal the client's `apiFetch` reads as `AUTH_REQUIRED` (`@/lib/api/auth-required`). */
+function authRequiredResponse(): Response {
+  return new Response(JSON.stringify({ code: AUTH_REQUIRED_CODE }), {
+    status: 401,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': VISITOR_CACHE_CONTROL,
+    },
+  })
+}
+
 export async function handlePnrrOverviewRequest(
   request: Request,
+  deps: PnrrOverviewDeps = defaultOverviewDeps,
 ): Promise<Response> {
   const url = new URL(request.url)
   if (url.search.length > MAX_OVERVIEW_QUERY_LENGTH) {
@@ -409,6 +512,16 @@ export async function handlePnrrOverviewRequest(
     return errorResponse(400, 'invalid_search')
   }
 
+  // Each part reads only the keys it depends on, as the client sent them; the gate judges the same values.
+  const partSearch = buildPnrrDashboardPartSearch(part as PnrrOverviewPart, search)
+  const gated = isPnrrGatedPartRequest(part as PnrrOverviewPart, partSearch)
+  if (gated) {
+    const visitor = await deps.verifyVisitor(request)
+    if (visitor === 'anonymous') return authRequiredResponse()
+    // Never the page, and never a refusal a signed-in visitor would be asked to sign in again for.
+    if (visitor !== 'signed-in') return errorResponse(503, 'visitor_check_unavailable')
+  }
+
   try {
     const active = await readPnrrActiveRelease(declaredRelease)
     if (declaredRelease && declaredRelease !== active.releaseId) {
@@ -417,17 +530,19 @@ export async function handlePnrrOverviewRequest(
       })
     }
     const model = await loadPnrrReleaseModel(active)
-    const answer = answerPart(model, part as PnrrOverviewPart, search, url)
+    const answer = answerPart(model, part as PnrrOverviewPart, partSearch, url)
     if (!answer) return errorResponse(400, 'invalid_request')
 
     return new Response(answer.body, {
       status: 200,
       headers: {
         'content-type': answer.contentType,
-        'cache-control': declaredRelease
-          ? RELEASE_PINNED_CACHE_CONTROL
-          : UNPINNED_CACHE_CONTROL,
-        vary: 'Accept-Encoding',
+        'cache-control': gated
+          ? VISITOR_CACHE_CONTROL
+          : declaredRelease
+            ? RELEASE_PINNED_CACHE_CONTROL
+            : UNPINNED_CACHE_CONTROL,
+        vary: gated ? 'Accept-Encoding, Authorization' : 'Accept-Encoding',
         [PNRR_DASHBOARD_RELEASE_HEADER]: model.releaseId,
         ...(answer.disposition
           ? { 'content-disposition': answer.disposition }

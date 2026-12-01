@@ -21,8 +21,17 @@ vi.mock('@/hooks/filters/useFilterLabels', () => ({
   useEntityTagLabel: () => ({ map: (tag: string) => tag }),
 }))
 
-vi.mock('@/lib/auth', () => ({
+const SIGNED_IN = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
+const ANONYMOUS = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const PENDING = { isEnabled: true, isLoaded: false, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
   getAuthToken: vi.fn().mockResolvedValue(null),
+  useOptionalAuth: () => auth.value,
+  // The module's own button reads the provider these tests do not mount.
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
 }))
 
 vi.mock('@/config/env', () => ({
@@ -98,6 +107,7 @@ const loadMore = () => fireEvent.click(screen.getByRole('button', { name: 'Înca
 beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
+  auth.value = SIGNED_IN
   // jsdom has no layout: the page scrolls the active row into view.
   Element.prototype.scrollIntoView = vi.fn()
 })
@@ -296,6 +306,51 @@ describe('paging', () => {
 
     expect(await screen.findByText('DEDEMAN SRL')).toBeInTheDocument()
     expect(sentOffsets()).toEqual([0, 20, 0])
+  })
+})
+
+/** The API's refusal of a later page to a visitor who is not signed in (owner, 1 December 2026). */
+const AUTH_REQUIRED_BODY = { data: null, errors: [{ message: 'Sign in to read further', extensions: { code: 'AUTH_REQUIRED' } }] }
+
+describe('hits past the first page (owner, 1 December 2026)', () => {
+  it('shows an anonymous visitor the first page, and the sign-in control where "load more" was', async () => {
+    auth.value = ANONYMOUS
+    serve({ 'dedeman@0': [answerBody(CURRENT_PAGE)] })
+    renderPage({ q: 'dedeman' })
+
+    await screen.findByText('DEDEMAN SRL')
+    expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Încarcă mai mult' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('option')).toHaveLength(4)
+    expect(sentOffsets()).toEqual([0])
+  })
+
+  it('reads nothing past the first page while the visitor is not known yet', async () => {
+    auth.value = PENDING
+    serve({ 'dedeman@0': [answerBody(CURRENT_PAGE)] })
+    renderPage({ q: 'dedeman' })
+
+    await screen.findByText('DEDEMAN SRL')
+    expect(screen.getByRole('button', { name: 'Încarcă mai mult' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Autentifică-te/u })).not.toBeInTheDocument()
+    loadMore()
+    expect(sentOffsets()).toEqual([0])
+  })
+
+  it('keeps the hits read when the API refuses the next page to a session it no longer accepts, and offers to sign in again', async () => {
+    serve({ 'dedeman@0': [answerBody(CURRENT_PAGE)], 'dedeman@20': [AUTH_REQUIRED_BODY] })
+    renderPage({ q: 'dedeman' })
+    await screen.findByText('DEDEMAN SRL')
+
+    loadMore()
+
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.getAllByRole('option')).toHaveLength(4)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Rezultate — 4 afișate')
+    expect(screen.queryByRole('button', { name: 'Încarcă mai mult' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeInTheDocument()
+    // Refused once, never retried.
+    expect(sentOffsets()).toEqual([0, 20])
   })
 })
 

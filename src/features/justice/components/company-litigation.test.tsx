@@ -1,7 +1,24 @@
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import { CompanyLitigationCases, CompanyLitigationSummary } from './company-litigation'
+
+// The visitor, for the paging rule: no provider (null) reads on as before.
+const auth = vi.hoisted(() => ({ value: null as AuthContextValue | null }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children: ReactNode }) => <>{children}</>,
+}))
+const visitor = (isLoaded: boolean, isSignedIn: boolean): AuthContextValue => ({
+  isEnabled: true,
+  isLoaded,
+  isSignedIn,
+  user: isSignedIn ? { id: 'u1' } : null,
+  signOut: async () => {},
+})
 
 const cases = vi.hoisted(() => ({
   current: {
@@ -86,5 +103,40 @@ describe('CompanyLitigationCases', () => {
     expect(screen.getByText('Tribunalul București')).toBeInTheDocument()
     expect(screen.getByText('Următoarele dosare nu au putut fi citite.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mai multe dosare' })).toBeNull()
+  })
+
+  describe('past the first page (owner, 1 December 2026)', () => {
+    const base = cases.current
+    afterEach(() => {
+      cases.current = base
+      auth.value = null
+    })
+
+    it('offers an anonymous visitor the sign-in control in place of „Mai multe dosare", the cases shown kept', () => {
+      cases.current = { ...base, isFetchNextPageError: false }
+      auth.value = visitor(true, false)
+      render(<CompanyLitigationCases cui="1" />)
+      expect(screen.getByText('Tribunalul București')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mai multe dosare' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    })
+
+    it('offers nothing further until the visitor is known', () => {
+      cases.current = { ...base, isFetchNextPageError: false }
+      auth.value = visitor(false, false)
+      render(<CompanyLitigationCases cui="1" />)
+      expect(screen.getByText('Tribunalul București')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Mai multe dosare' })).toBeNull()
+      expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+    })
+
+    it('turns a refused next page into the renewal, never a retry, the cases shown kept', () => {
+      cases.current = { ...base, isError: true, isFetchNextPageError: true, error: new ApiAuthRequiredError() } as typeof base
+      auth.value = visitor(true, true)
+      render(<CompanyLitigationCases cui="1" />)
+      expect(screen.getByText('Tribunalul București')).toBeInTheDocument()
+      expect(screen.queryByText('Următoarele dosare nu au putut fi citite.')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    })
   })
 })

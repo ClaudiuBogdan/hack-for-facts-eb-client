@@ -24,6 +24,8 @@ import {
   GraphQLRequestError,
   graphqlQuery,
   isAbortError,
+  isDeterministicGraphQLFailure,
+  isGraphQLAuthRequired,
   isGraphQLInvalidInput,
   isGraphQLTimeout,
 } from './graphql-client'
@@ -83,7 +85,8 @@ describe('graphqlQuery', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok-123')
   })
 
-  it('skips auth initialization for explicitly public queries', async () => {
+  it('attaches the token to reads marked auth none too, uncached (paging rule, 1 Dec 2026)', async () => {
+    vi.mocked(getAuthToken).mockResolvedValue('tok-123')
     fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
 
     await graphqlQuery('query { ok }', undefined, {
@@ -91,9 +94,36 @@ describe('graphqlQuery', () => {
       operationName: 'publicQuery',
     })
 
-    expect(getAuthToken).not.toHaveBeenCalled()
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok-123')
+    expect(init.cache).toBe('no-store')
+  })
+
+  it('sends an anonymous read with the default cache mode', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
+
+    await graphqlQuery('query { ok }')
+
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit
     expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
+    expect(init.cache).toBeUndefined()
+  })
+
+  it('types the paging refusal: AUTH_REQUIRED, operation-level, never retried, not alerted', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: null, errors: [{ message: 'Sign in to read further', extensions: { code: 'AUTH_REQUIRED' } }] }))
+
+    const error = await graphqlQuery('query { legalActs(offset: 100) { nodes { id } } }').catch((caught: unknown) => caught)
+
+    expect(isGraphQLAuthRequired(error)).toBe(true)
+    expect(isDeterministicGraphQLFailure(error)).toBe(true)
+  })
+
+  it('types a 401 with a REST-style AUTH_REQUIRED body as the same refusal', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'AUTH_REQUIRED' }, { ok: false, status: 401, statusText: 'Unauthorized' }))
+
+    const error = await graphqlQuery('query { ok }').catch((caught: unknown) => caught)
+
+    expect(isGraphQLAuthRequired(error)).toBe(true)
   })
 
   it('proceeds anonymously when token retrieval throws', async () => {

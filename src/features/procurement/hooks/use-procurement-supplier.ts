@@ -1,4 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { shouldRetryQuery } from '@/lib/queryClient'
 import { CaReadSpentError, CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError, isRepublished } from '../api/procurement-contract-award-api'
 import { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, type SupplierAwardsRequest } from '../api/procurement-supplier-awards'
@@ -66,13 +68,18 @@ const awardRetry = (failureCount: number, error: unknown) =>
  * it. Null asks nothing.
  */
 export function useProcurementSupplierAwards(request: SupplierAwardsRequest | null) {
+  // The second page is a signed-in reader's (owner, 1 December 2026): the first page alone on the server, while the
+  // browser does not know the reader, and for a reader not signed in. In the key, so a sign-in reads the rest.
+  const laterPages = !useHoldLaterPage(true)
   return useQuery({
     queryKey: request
-      ? procurementSupplierKeys.awards(request.cui, request.from, request.to, request.years.map((entry) => `${entry.year}:${entry.to ?? '-'}`).join(','))
+      ? [...procurementSupplierKeys.awards(request.cui, request.from, request.to, request.years.map((entry) => `${entry.year}:${entry.to ?? '-'}`).join(',')), laterPages ? 'all-pages' : 'first-page']
       : [...procurementSupplierKeys.all, 'awards', 'none'],
-    queryFn: ({ signal }) => fetchSupplierContractAwards(request!, signal),
+    queryFn: ({ signal }) => fetchSupplierContractAwards(request!, signal, { laterPages }),
     retry: awardRetry,
     ...DA_QUERY_CACHE,
+    // A read past the first page is the signed-in reader's: dropped when the reader changes; still a D6 read.
+    ...(laterPages ? { meta: { ...DA_QUERY_CACHE.meta, ...AUTH_SCOPED_META } } : {}),
     enabled: request !== null,
   })
 }

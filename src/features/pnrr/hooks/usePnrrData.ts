@@ -4,14 +4,19 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import type { PnrrProject, PnrrSearchState } from '@/schemas/pnrr'
+import { apiFetch } from '@/lib/api/api-auth'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import type { PnrrMapSeriesId } from './usePnrrMapSeries'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
 import { usePnrrDashboardReleaseId } from '../lib/pnrr-release-context'
 import {
   buildPnrrDashboardPartKey,
+  buildPnrrDashboardPartSearch,
   buildPnrrOverviewMapSearchKey,
   buildPnrrOverviewRequestPath,
   buildPnrrOverviewSearchKey,
+  isPnrrGatedPartRequest,
   PNRR_DASHBOARD_RELEASE_HEADER,
   pnrrDashboardPartQueryKey,
   pnrrOverviewMapPreviewQueryKey,
@@ -56,9 +61,11 @@ export class PnrrDashboardReleaseMismatchError extends Error {
 
 const DASHBOARD_RETRY_COUNT = 1
 
+/** Never a release mismatch (the release is re-read) nor a page refused for want of sign-in (the same visitor gets the same answer). */
 function retryUnlessReleaseMismatch(failureCount: number, error: unknown) {
   return (
     !(error instanceof PnrrDashboardReleaseMismatchError) &&
+    !isAuthRequired(error) &&
     failureCount < DASHBOARD_RETRY_COUNT
   )
 }
@@ -75,6 +82,9 @@ async function readReleaseFromBody(response: Response): Promise<string | null> {
 /**
  * One release-pinned request. A 409, or an answer built from another release,
  * makes the page re-read the active release instead of showing the answer.
+ * It carries a signed-in visitor's token (`apiFetch`): a later page or the
+ * full CSV is answered to a signed-in visitor only, and refused to anyone
+ * else as `ApiAuthRequiredError`.
  */
 async function fetchPinned(
   queryClient: QueryClient,
@@ -82,7 +92,7 @@ async function fetchPinned(
   releaseId: string,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     headers: { accept: 'application/json, text/csv' },
     signal,
   })
@@ -134,9 +144,15 @@ function usePnrrDashboardPart<TResult>(
   const releaseId = usePnrrDashboardReleaseId()
   const queryClient = useQueryClient()
   const partKey = buildPnrrDashboardPartKey(part, search, options.params)
+  // A later page is read for one visitor: dropped when the visitor signs in, out or changes.
+  const laterPage = isPnrrGatedPartRequest(
+    part,
+    buildPnrrDashboardPartSearch(part, search),
+  )
 
   return useQuery<TResult>({
     queryKey: pnrrDashboardPartQueryKey(releaseId, part, partKey),
+    ...(laterPage ? { meta: AUTH_SCOPED_META } : {}),
     queryFn: ({ signal }) =>
       fetchPinnedJson<TResult>(
         queryClient,

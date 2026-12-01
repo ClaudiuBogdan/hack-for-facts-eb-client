@@ -24,6 +24,7 @@ import {
 } from './procurement-analytics-api'
 import { forgetProcurementCutoff, untilAborted } from './procurement-cutoff'
 import { fetchProcurementGeographyOptions } from './procurement-reference-api'
+import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
 
 /**
  * The analytics page's server reads, for the route loader only.
@@ -31,7 +32,7 @@ import { fetchProcurementGeographyOptions } from './procurement-reference-api'
  * The cutoff first (every read's months hang on it, and every read is pinned
  * to the analysis build it was read from), then the answer's reads side by
  * side — the figures, the concentration, the ranking or the series or the
- * records' page the address holds, the years — and the names of what they
+ * records' first page, the years — and the names of what they
  * hold. No question is kept in the process (D6): each render reads afresh,
  * and only the CDN keeps the page.
  * They seed the page's queries under the keys the browser plans (see
@@ -86,8 +87,11 @@ const reference = createServerMemo<unknown>(KEEP_REFERENCE_MS, { maxEntries: 4 }
 export async function readProcurementAnalyticsForSsr(search: Readonly<Record<string, unknown>>): Promise<ProcurementAnalyticsServerRead> {
   const strings = analyticsSearchOf(search)
   const query = repaired(queryOf(strings))
-  // The records' page and order the address holds: the list the page opens on.
-  const view = recordsViewOf(strings, query)
+  // The records' order the address holds, on their first page: a server render is anonymous, and a later page needs a
+  // signed-in reader (owner, 1 December 2026). The address keeps its page; the browser reads it once it knows the reader.
+  // Without a sign-in configured the page reads the address's page, and so does this render (`canReadLaterPagesNow`).
+  const addressed = recordsViewOf(strings, query)
+  const view = canReadLaterPagesNow() ? addressed : { ...addressed, page: 1 }
   const latest = homeYear()
   // The shared cutoff read keeps itself (`procurement-cutoff.ts`): its build keys the question. Within the render's budget.
   const cutoffBudget = withDeadline(undefined, SSR_BUDGET_MS) ?? new AbortController().signal

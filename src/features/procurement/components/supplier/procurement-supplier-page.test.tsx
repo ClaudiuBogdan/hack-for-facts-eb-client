@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { fetchCompanyRegistry } from '@/features/private-companies/api/company-registry-api'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { createQueryClient } from '@/lib/queryClient'
 import type { ProcurementSupplierSearch } from '@/schemas/procurement-supplier'
@@ -72,7 +73,17 @@ vi.mock('../../api/procurement-supplier-awards', async (importOriginal) => ({
 // The awards by procedure, read in the browser only, beside the awards.
 const procedures = vi.hoisted(() => ({ read: vi.fn() }))
 vi.mock('../../api/procurement-supplier-procedures', () => ({ fetchSupplierProcedures: (...args: unknown[]) => procedures.read(...args) }))
+// The reader as the browser knows it: signed in unless a case says otherwise (owner, 1 December 2026: later pages are a signed-in reader's).
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'reader' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 beforeEach(() => {
+  auth.value = SIGNED_IN
   procedures.read.mockReset()
   procedures.read.mockResolvedValue({ served: true, rows: [{ key: 'Licitatie deschisa', count: 1 }], unlisted: 0, total: 1 })
   awards.read.mockReset()
@@ -281,6 +292,39 @@ describe('ProcurementSupplierPage', () => {
     expect(largest.textContent).toContain('Plafon acord-cadru')
     expect(largest.textContent).toContain('Totalul firmei, fără contractele în asociere.')
     expect(largest.textContent).not.toContain('984')
+  })
+
+  describe('the awards past the first page (owner, 1 December 2026)', () => {
+    const firstPage = (pastFirstPage?: 'held' | 'refused') => ({ kind: 'found', awards: supplierAwards({ ...consortiumContracts(), count: 80, scanned: 50, complete: false }, pastFirstPage ? { pastFirstPage } : {}) })
+
+    it('reads a reader not signed in the first page only, and says the way to sign in after the awards', async () => {
+      auth.value = ANONYMOUS
+      awards.read.mockResolvedValue(firstPage('held'))
+      render(page({ mari: 'contracte' }))
+      const largest = document.getElementById('cele-mai-mari')!
+      await vi.waitFor(() => expect(within(largest).getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument())
+      expect(awards.read.mock.calls[0]?.[2]).toEqual({ laterPages: false })
+      // After the awards listed, which stay.
+      const award = within(largest).getByRole('link', { name: /Compania Națională/u })
+      expect(award.compareDocumentPosition(within(largest).getByTestId('sign-in-to-see-more')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('reads a signed-in reader past the first page, and offers no sign-in', async () => {
+      awards.read.mockResolvedValue(firstPage())
+      render(page({ mari: 'contracte' }))
+      const largest = document.getElementById('cele-mai-mari')!
+      await vi.waitFor(() => expect(within(largest).getByRole('link', { name: /Compania Națională/u })).toBeInTheDocument())
+      expect(awards.read.mock.calls[0]?.[2]).toEqual({ laterPages: true })
+      expect(within(largest).queryByTestId('sign-in-to-see-more')).toBeNull()
+    })
+
+    it('offers a signed-in reader whose later page the API refused the sign-in again, the first page standing', async () => {
+      awards.read.mockResolvedValue(firstPage('refused'))
+      render(page({ mari: 'contracte' }))
+      const largest = document.getElementById('cele-mai-mari')!
+      await vi.waitFor(() => expect(within(largest).getByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument())
+      expect(within(largest).getByRole('link', { name: /Compania Națională/u })).toBeInTheDocument()
+    })
   })
 
   it('makes a year from the chart the page’s, the year in progress included, and writes it out', () => {

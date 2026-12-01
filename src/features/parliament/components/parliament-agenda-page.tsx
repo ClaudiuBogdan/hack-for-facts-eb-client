@@ -1,6 +1,9 @@
 import { useId } from 'react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { useParliamentAgendas } from '../hooks/use-parliament-data'
 import {
   agendaYearOptions,
@@ -41,8 +44,13 @@ type Props = {
  * question, which is why it is filtered rather than merely paged.
  */
 export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
-  const page = search.pagina ?? 1
-  const { data, isLoading, isError } = useParliamentAgendas(page, {
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // `?pagina=N` stays in the address and is read once the visitor is known to
+  // be signed in. Everything below speaks of the page actually read.
+  const requestedPage = search.pagina ?? 1
+  const holdPage = useHoldLaterPage(requestedPage > 1)
+  const page = holdPage ? 1 : requestedPage
+  const { data, isLoading, isError, error } = useParliamentAgendas(page, {
     // The SITTING year, never the approval year: 391 agendas carry no approval
     // date and the gap runs 8%-54% in every year, so filtering on it would have
     // returned 21 of 2011's 46 agendas and called that the year.
@@ -58,6 +66,13 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
   // it would read as "the current sitting", which it is not.
   const feature = page === 1 && activeFilters === 0 ? agendas[0] : undefined
   const rows = feature ? agendas.slice(1) : agendas
+  // A page the API refused (an expired session) with no rows to keep: the
+  // control alone. With rows on screen they stay, and the footer offers it.
+  const refusedBare = isError && isAuthRequired(error) && agendas.length === 0
+  const gate = usePagingGate({
+    hasMore: data !== undefined && page < lastPage,
+    error,
+  })
 
   return (
     <ParliamentShell activeTab="agenda">
@@ -78,7 +93,10 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
 
         <AgendaFilterBar search={search} onSearchChange={onSearchChange} />
 
-        {isError ? (
+        {refusedBare ? (
+          // A later page the API refused: no retry brings it, signing in does.
+          <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} />
+        ) : isError && !isAuthRequired(error) ? (
           <p className="border-l-[5px] border-l-[#d4351c] bg-[#fef7f7] px-4 py-3 text-base text-[#0b0c0c] dark:bg-[var(--pnrr-subtle)] dark:text-[var(--pnrr-fg)]">
             Nu am putut încărca ordinile de zi.
           </p>
@@ -90,7 +108,7 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
               <Skeleton key={index} className="h-24 w-full rounded-none" />
             ))}
           </div>
-        ) : agendas.length === 0 ? (
+        ) : refusedBare ? null : agendas.length === 0 ? (
           <p className="text-base leading-7 text-[#505a5f] dark:text-[var(--pnrr-muted)]">
             Nicio ordine de zi nu corespunde filtrelor alese.
           </p>
@@ -118,6 +136,7 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
                 {lastPage > 1 ? ` · pagina ${page} din ${lastPage}` : ''}
               </>
             }
+            gate={gate}
           >
             {lastPage > 1 ? (
               <nav className="flex items-center gap-3" aria-label="Paginare">
@@ -134,7 +153,8 @@ export function ParliamentAgendaPage({ search, onSearchChange }: Props) {
                 <Button
                   variant="outline"
                   className="rounded-none"
-                  disabled={page >= lastPage}
+                  // Until the visitor is known, nothing moves past the first page.
+                  disabled={page >= lastPage || gate === 'pending'}
                   onClick={() => {
                     onSearchChange({ ...search, pagina: page + 1 })
                   }}

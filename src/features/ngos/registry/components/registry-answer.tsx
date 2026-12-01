@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -273,13 +274,16 @@ function rowMeta(row: RegistryRecord, query: RegistryQuery, counties: NgoRegistr
  * time, in the export's order (the registration date, newest first — there
  * is no other), each opening its own page. The count is the tally's when
  * the selection is counted, „din cel puțin N" otherwise. A page waits for
- * its 25 distinct rows; a read that stops says so, with a retry.
+ * its 25 distinct rows; a read that stops says so, with a retry. Where the
+ * next page needs rows the visitor may not read (past the first 100, not
+ * signed in), the sign-in control stands in for the next arrow.
  */
 export function RecordsTable({
   query,
   counties,
   state,
   page,
+  held = false,
   onPage,
   onChange,
   className,
@@ -288,6 +292,8 @@ export function RecordsTable({
   readonly counties: NgoRegistrySummary['counties']
   readonly state: RegistryReadState
   readonly page: number
+  /** The address asks for a table page past the first request's rows, held at page 1 for a visitor not known to be signed in. */
+  readonly held?: boolean
   readonly onPage: (page: number) => void
   readonly onChange: (query: RegistryQuery) => void
   readonly className?: string
@@ -309,8 +315,12 @@ export function RecordsTable({
   const more = last < read.rows.length || state.more
   // At the last page a reader can reach, or where the read stopped at its cap: the filters narrow the rest.
   const capped = (page >= TABLE_PAGE_CAP && more) || (state.atCap && last >= read.rows.length)
+  // The next page needs rows past what is read, and the read may not go on: the sign-in control (or, until the visitor is known, a held arrow).
+  const beyondRead = state.more && last >= read.rows.length
+  const signIn = state.gate === 'sign-in' || state.gate === 'renew' ? state.gate : null
+  const waitingForVisitor = state.gate === 'pending' && beyondRead
   // The page's rows still being read (page 5, opened by its address, waits for the second request): the frame and its arrows stay.
-  const filling = rows.length < TABLE_PAGE && state.more && !state.error && !state.atCap
+  const filling = rows.length < TABLE_PAGE && state.more && !state.error && !state.atCap && state.gate === 'open'
   const pageText = formatNgoNumber(page)
   const atLeast = formatNgoNumber(read.rows.length)
   const firstText = formatNgoNumber(first + 1)
@@ -377,7 +387,7 @@ export function RecordsTable({
                 : t`${firstText}–${lastText} din cel puțin ${atLeast}`}
         </span>
         {page > 1 || more ? (
-          <span className="flex items-center gap-1">
+          <span className="flex flex-wrap items-center justify-end gap-1">
             <button
               type="button"
               disabled={page === 1}
@@ -387,15 +397,19 @@ export function RecordsTable({
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              disabled={!more || capped}
-              onClick={() => onPage(page + 1)}
-              className="inline-flex size-11 items-center justify-center border hover:bg-muted disabled:opacity-40 sm:size-8"
-              aria-label={t`Pagina următoare`}
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </button>
+            {signIn && beyondRead ? null : (
+              <button
+                type="button"
+                disabled={!more || capped || waitingForVisitor}
+                onClick={() => onPage(page + 1)}
+                className="inline-flex size-11 items-center justify-center border hover:bg-muted disabled:opacity-40 sm:size-8"
+                aria-label={t`Pagina următoare`}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            )}
+            {/* The rows read stay; the pages past them (or the page the address asked for), for a visitor not signed in, wait for a sign-in. */}
+            {signIn && (beyondRead || held) ? <SignInToSeeMore state={signIn} className="ml-1" /> : null}
           </span>
         ) : null}
       </div>

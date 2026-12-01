@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { legislationAnalyticsFixture } from '../mocks/fixtures/legislation-analytics'
-import { answersQuestion, fetchLegalAnalyticsLive } from './legal-analytics-api.live'
+import { answersQuestion, fetchLegalAnalyticsLive, LegalAnalyticsError } from './legal-analytics-api.live'
 
 vi.mock('@/config/env', () => ({
   env: { VITE_APP_ENVIRONMENT: 'test' },
   getApiBaseUrl: () => 'https://api.test',
+}))
+
+// A signed-in visitor: the token a gated read carries.
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  getAuthToken: vi.fn(async () => 'visitor-token'),
 }))
 
 const ANOTHER_QUESTION = 'Analytics response answers another question'
@@ -71,6 +78,26 @@ describe('fetchLegalAnalyticsLive', () => {
   it('keeps the field a 400 names', async () => {
     respond(400, { ok: false, error: 'InvalidInput', message: 'stale cursor', field: 'cursor' })
     await expect(fetchLegalAnalyticsLive('acts', { cursor: 'x' })).rejects.toMatchObject({ kind: 'invalid', status: 400, field: 'cursor' })
+  })
+
+  it('reads the acts list with the visitor\'s token, and the aggregate views as before', async () => {
+    respond(200, ok('acts', legislationAnalyticsFixture.acts))
+    await fetchLegalAnalyticsLive('acts', {})
+    const actsInit = vi.mocked(fetch).mock.calls[0]?.[1]
+    expect(new Headers(actsInit?.headers).get('Authorization')).toBe('Bearer visitor-token')
+
+    respond(200, ok('summary', stock))
+    await fetchLegalAnalyticsLive('summary', { population: 'stock' })
+    const summaryInit = vi.mocked(fetch).mock.calls[0]?.[1]
+    expect(new Headers(summaryInit?.headers).get('Authorization')).toBeNull()
+    expect(summaryInit?.cache).toBeUndefined()
+  })
+
+  it('raises the API\'s refusal of a later page as the typed refusal, never as a refused cursor', async () => {
+    respond(401, { ok: false, error: { code: 'AUTH_REQUIRED', message: 'Sign in to read further' } })
+    const failure = await fetchLegalAnalyticsLive('acts', { cursor: 'x' }).catch((error: unknown) => error)
+    expect(isAuthRequired(failure)).toBe(true)
+    expect(failure).not.toBeInstanceOf(LegalAnalyticsError)
   })
 })
 

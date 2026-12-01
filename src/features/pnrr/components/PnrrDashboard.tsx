@@ -35,8 +35,16 @@ import {
 import { PnrrInfoSheet } from "./filters/PnrrInfoSheet";
 import { PnrrExportButton } from "./table/PnrrExportButton";
 import { Button } from "@/components/ui/button";
+import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
+import {
+  useHoldLaterPage,
+  usePagingGate,
+} from "@/components/auth/use-paging-gate";
+import { isAuthRequired } from "@/lib/api/auth-required";
 import { AlertTriangle, Info, RefreshCw } from "lucide-react";
 import type { Currency } from "@/schemas/charts";
+import type { PnrrSearchState } from "@/schemas/pnrr";
+import type { PnrrWorkerAnomalyModel } from "../workers/pnrr-worker-types";
 
 /*
  * The PNRR dashboard. Every figure comes from the web server, which runs the
@@ -111,16 +119,26 @@ function PnrrDashboardContent({
   const release = status.data?.pnrrCurrentRelease ?? null;
   const releaseId = getPnrrFactReleaseId(release) ?? null;
 
+  // The paging rule (owner, 1 December 2026): a later page of the projects,
+  // anomalies or beneficiaries list is read once the visitor is known to be
+  // signed in; until then, and for an anonymous visitor, the first page. The
+  // address keeps the page asked for.
+  const holdPage = useHoldLaterPage((search.page ?? 1) > 1);
+  const holdBeneficiaryPage = useHoldLaterPage(
+    (search.beneficiaryPage ?? 1) > 1,
+  );
+  const readSearch = heldSearch(search, holdPage, holdBeneficiaryPage);
+
   // The header needs the overview's totals on every tab; each tab reads only
   // its own page or model, for the filters on screen.
   const serverOverviewQuery = usePnrrServerOverview(search, { enabled: true });
-  const projectPageQuery = usePnrrProjectPage(search, {
+  const projectPageQuery = usePnrrProjectPage(readSearch, {
     enabled: view === "projects",
   });
-  const beneficiaryPageQuery = usePnrrBeneficiaryPage(search, {
+  const beneficiaryPageQuery = usePnrrBeneficiaryPage(readSearch, {
     enabled: view === "beneficiaries",
   });
-  const anomalyModelQuery = usePnrrAnomalyModel(search, {
+  const anomalyModelQuery = usePnrrAnomalyModel(readSearch, {
     enabled: view === "anomalies",
   });
   const mapModelQuery = usePnrrMapModel(search, "total-value", {
@@ -199,6 +217,23 @@ function PnrrDashboardContent({
     : null;
   // Without a usable release there is nothing to ask for: retry re-reads it.
   const retryQuery = releaseId === null ? status : viewQuery;
+  // The list on screen past its first page: the sign-in control in its pager
+  // for a visitor who is not signed in, and in place of a later page the
+  // server refused (never retried, never shown as a failure).
+  const listRefusal = isAuthRequired(viewQuery.error)
+    ? viewQuery.error
+    : undefined;
+  const listGate = usePagingGate({
+    hasMore:
+      view === "projects"
+        ? hasLaterPage(projectPageQuery.data)
+        : view === "beneficiaries"
+          ? hasLaterPage(beneficiaryPageQuery.data)
+          : view === "anomalies"
+            ? anomalyHasLaterPage(anomalyModelQuery.data, search, holdPage)
+            : false,
+    error: listRefusal,
+  });
 
   const headerProjectCount = summary ? filteredAggregates.projectCount : 0;
   const officialAllocatedTotalEur =
@@ -287,6 +322,14 @@ function PnrrDashboardContent({
       >
         {loading ? (
           <PnrrContentSkeleton />
+        ) : !isViewReady && isAuthRequired(loadError) ? (
+          // A later page refused: the sign-in control, not a failure to retry.
+          <section
+            className="flex justify-center border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] p-8"
+            style={{ borderRadius: "6px" }}
+          >
+            <SignInToSeeMore state={listGate === "renew" ? "renew" : "sign-in"} />
+          </section>
         ) : !isViewReady ? (
           // `loading` and `loadError` do not cover every dataless state: with
           // the default `networkMode: 'online'`, an offline browser parks the
@@ -317,6 +360,8 @@ function PnrrDashboardContent({
                 projectRecordCount={filteredAggregates.projectRecordCount}
                 filterState={filterState}
                 isPageStatePending={projectPageQuery.isPlaceholderData}
+                gate={listGate}
+                isPageHeld={holdPage}
               />
             )}
             {view === "map" && mapModelQuery.data && (
@@ -329,6 +374,7 @@ function PnrrDashboardContent({
               <PnrrBeneficiariesView
                 page={beneficiaryPageQuery.data}
                 filterState={filterState}
+                gate={listGate}
               />
             )}
             {view === "anomalies" && anomalyModelQuery.data && (
@@ -337,6 +383,8 @@ function PnrrDashboardContent({
                 aggregates={filteredAggregates}
                 filterState={filterState}
                 isPageStatePending={anomalyModelQuery.isPlaceholderData}
+                gate={listGate}
+                isPageHeld={holdPage}
               />
             )}
           </>
@@ -379,6 +427,45 @@ function PnrrDashboardContent({
       )}
     </div>
   );
+}
+
+/** The search the lists read: page 1 where a later page is held (the address keeps the one asked for). */
+function heldSearch(
+  search: Partial<PnrrSearchState>,
+  holdPage: boolean,
+  holdBeneficiaryPage: boolean,
+): Partial<PnrrSearchState> {
+  if (!holdPage && !holdBeneficiaryPage) return search;
+  return {
+    ...search,
+    ...(holdPage ? { page: 1 } : {}),
+    ...(holdBeneficiaryPage ? { beneficiaryPage: 1 } : {}),
+  };
+}
+
+function hasLaterPage(
+  page: { readonly page?: number; readonly totalPages?: number } | undefined,
+): boolean {
+  return (
+    page?.page !== undefined &&
+    page.totalPages !== undefined &&
+    page.page < page.totalPages
+  );
+}
+
+/** As `PnrrAnomaliesView` pages its model: the page read (1 while held) against the pages its count makes. */
+function anomalyHasLaterPage(
+  model: PnrrWorkerAnomalyModel | undefined,
+  search: Partial<PnrrSearchState>,
+  holdPage: boolean,
+): boolean {
+  if (!model) return false;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(model.totalCount / (search.pageSize ?? 25)),
+  );
+  const page = holdPage ? 1 : Math.min(Math.max(1, search.page ?? 1), totalPages);
+  return page < totalPages;
 }
 
 function PnrrDataErrorState({

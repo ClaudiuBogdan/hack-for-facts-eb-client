@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import type {
   ElectionContest,
   ElectionContestPage,
@@ -59,6 +60,8 @@ export function electionContestsQueryOptions(occurrenceKey: string, search: Elec
     placeholderData: (previous: ElectionContestPage | undefined, previousQuery) =>
       !activatedAt && previousQuery?.queryKey[2] === occurrenceKey ? previous : undefined,
     staleTime: STALE_TIME,
+    // A later page is a signed-in visitor's (owner, 1 December 2026): its answer is dropped when the identity changes.
+    meta: (search.pagina ?? 1) > 1 ? AUTH_SCOPED_META : undefined,
   })
 }
 

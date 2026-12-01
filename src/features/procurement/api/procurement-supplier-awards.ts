@@ -1,3 +1,4 @@
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { graphqlQuery, GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import {
   SUPPLIER_AWARD_PAGE_SIZE,
@@ -91,7 +92,11 @@ export function supplierAwardYears(latest: number, cutoff: Parameters<typeof thr
 
 const snapshotOf = (field: { readonly dataAsOf: string; readonly disclosureKey: string }) => `${field.dataAsOf}|${field.disclosureKey}`
 
-export async function fetchSupplierContractAwards(request: SupplierAwardsRequest, signal?: AbortSignal): Promise<SupplierAwardsRead> {
+/**
+ * `laterPages`: whether the read may go past the first page — a signed-in reader's only (owner, 1 December 2026). Without
+ * it the first page stands with its summary, and the awards say a later page was held back (`pastFirstPage`).
+ */
+export async function fetchSupplierContractAwards(request: SupplierAwardsRequest, signal?: AbortSignal, { laterPages = true }: { readonly laterPages?: boolean } = {}): Promise<SupplierAwardsRead> {
   const { cui, years } = request
   const window = { from: request.from, to: request.to }
   // Not a code the API takes for a winner: nothing is asked.
@@ -125,10 +130,21 @@ export async function fetchSupplierContractAwards(request: SupplierAwardsRequest
   }
 
   const rows: RawSupplierAwardRow[] = [...first.records.items]
+  let pastFirstPage: SupplierAwards['pastFirstPage']
   for (let page = 2; page <= SUPPLIER_AWARD_PAGES && rows.length === (page - 1) * SUPPLIER_AWARD_PAGE_SIZE && first.records.hasMore; page += 1) {
+    // A reader not signed in (or not known yet): the first page stands, and the page says the rest needs a sign-in.
+    if (!laterPages) {
+      pastFirstPage = 'held'
+      break
+    }
     const more = await readMore(cui, window, page, signal)
     // The code refused now (withdrawn between the reads): none for it, the first page included — never the older half.
     if (more === 'missing') return { kind: 'missing' }
+    // The API refused the later page (a session it no longer accepts): the first page stands, with the way to sign in again.
+    if (more === 'refused') {
+      pastFirstPage = 'refused'
+      break
+    }
     // Another snapshot (a republish between the reads): the awards already read stand, the later page is not mixed in.
     if (more === null || snapshotOf(more) !== snapshotOf(first.records)) break
     rows.push(...more.items)
@@ -139,7 +155,7 @@ export async function fetchSupplierContractAwards(request: SupplierAwardsRequest
   const counted = years.map((entry) => ({ year: entry.year, counts: entry.to === null ? null : (first.years[yearIndex++] ?? null) }))
   return {
     kind: 'found',
-    awards: mapSupplierAwards({ cui, summary: first.summary, years: counted, rows, total: first.records.total, depthLimited: first.records.depthLimited, askedFrom: window.from }),
+    awards: mapSupplierAwards({ cui, summary: first.summary, years: counted, rows, total: first.records.total, depthLimited: first.records.depthLimited, askedFrom: window.from, pastFirstPage }),
   }
 }
 
@@ -170,14 +186,15 @@ export async function fetchSupplierHasAwards(cui: string, signal?: AbortSignal):
 
 /**
  * A later page; null when it failed (the awards already read stand, as the largest of fewer), `missing` when the API now
- * refuses the code (NOT_FOUND, INVALID_INPUT).
+ * refuses the code (NOT_FOUND, INVALID_INPUT), `refused` when it refuses the page to a reader not signed in (AUTH_REQUIRED).
  */
-async function readMore(cui: string, window: { readonly from: string; readonly to: string }, page: number, signal?: AbortSignal): Promise<RawSupplierAwardPage | null | 'missing'> {
+async function readMore(cui: string, window: { readonly from: string; readonly to: string }, page: number, signal?: AbortSignal): Promise<RawSupplierAwardPage | null | 'missing' | 'refused'> {
   try {
     const raw = await graphqlQuery<unknown>(SUPPLIER_AWARDS_MORE_QUERY, { code: cui, ...window, page }, { operationName: 'ProcurementSupplierAwardsMore', signal })
     return supplierAwardsMoreSchema.parse(raw).records
   } catch (error) {
     if (signal?.aborted) throw error
+    if (isAuthRequired(error)) return 'refused'
     return isMissingCode(error) ? 'missing' : null
   }
 }

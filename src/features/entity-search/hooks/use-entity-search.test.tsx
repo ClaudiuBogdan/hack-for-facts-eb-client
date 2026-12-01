@@ -14,6 +14,7 @@ vi.mock('@/config/env', () => ({
   getSiteUrl: () => 'http://localhost:3000',
 }))
 
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { entitySearchQueryKey, useEntitySearch } from './use-entity-search'
 import {
   answerBody,
@@ -165,5 +166,15 @@ describe('useEntitySearch cancellation', () => {
     const slowKey = entitySearchQueryKey({ q: 'slow', limit: 20 })
     expect(queryClient.getQueryState(slowKey)).toMatchObject({ dataUpdateCount: 0 })
     expect(queryClient.getQueryData(slowKey)).toBeUndefined()
+  })
+})
+
+describe('useEntitySearch and the paging rule (owner, 1 December 2026)', () => {
+  it('marks its pages as one identity’s, so they are dropped when the visitor signs in or out', async () => {
+    serve({ 'dedeman@0': CURRENT_PAGE })
+    const { result, queryClient } = renderSearch({ q: 'dedeman', limit: 20 })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryCache().find({ queryKey: entitySearchQueryKey({ q: 'dedeman', limit: 20 }) })?.meta).toEqual(AUTH_SCOPED_META)
   })
 })

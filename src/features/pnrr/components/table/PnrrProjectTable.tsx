@@ -29,6 +29,8 @@ import {
   FileWarning,
   MoreHorizontal,
 } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { PnrrProjectDrawer } from './PnrrProjectDrawer'
 import { usePnrrProjectDetail } from '../../hooks/usePnrrData'
 import type {
@@ -312,10 +314,20 @@ export function PnrrProjectTable({
   page,
   filterState,
   isPageStatePending = false,
+  gate = 'open',
+  isPageHeld = false,
 }: {
   readonly page: PnrrWorkerProjectPage
   readonly filterState: ReturnType<typeof usePnrrFilterState>
   readonly isPageStatePending?: boolean
+  /**
+   * The paging rule (owner, 1 December 2026), from the dashboard that reads
+   * the pages: `sign-in`/`renew` puts the sign-in control where the page
+   * controls were; `pending` holds them until the visitor is known.
+   */
+  readonly gate?: PagingGateState
+  /** The page shown is page 1 although the address asks for a later one: the address is not corrected to it. */
+  readonly isPageHeld?: boolean
 }) {
   const currency = usePnrrCurrency()
   const selectedProjectId =
@@ -337,6 +349,7 @@ export function PnrrProjectTable({
   useEffect(() => {
     if (
       !isPageStatePending &&
+      !isPageHeld &&
       requestedPage > page.totalPages &&
       requestedPage !== page.page
     ) {
@@ -344,6 +357,7 @@ export function PnrrProjectTable({
     }
   }, [
     isPageStatePending,
+    isPageHeld,
     page.page,
     page.pageSize,
     page.totalPages,
@@ -363,6 +377,9 @@ export function PnrrProjectTable({
   )
 
   const goToPage = useCallback((p: number) => setPagination(p, page.pageSize), [page.pageSize, setPagination])
+  // Until the visitor is known, nothing moves past the first page.
+  const heldByGate = gate === 'pending'
+  const signIn = gate === 'sign-in' || gate === 'renew' ? gate : null
   const hasDimensionConflict = hasPnrrComponentMeasureConflict(
     filterState.search,
   )
@@ -536,6 +553,10 @@ export function PnrrProjectTable({
             {page.page} / {page.totalPages}
           </span>
         </div>
+        {signIn ? (
+          // Past the first page, for a visitor who is not signed in: the rows shown stay, the pages go.
+          <SignInToSeeMore state={signIn} className="justify-center sm:justify-end" />
+        ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
           {/* Mobile compact pagination */}
           <div
@@ -558,7 +579,7 @@ export function PnrrProjectTable({
             <button
               type="button"
               aria-label={t`Next project page`}
-              disabled={page.page >= page.totalPages}
+              disabled={page.page >= page.totalPages || heldByGate}
               onClick={() => filterState.setPagination(page.page + 1, page.pageSize)}
               className="inline-flex h-8 w-8 items-center justify-center border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] text-[var(--pnrr-fg)] disabled:opacity-40 transition-colors hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
             >
@@ -600,7 +621,8 @@ export function PnrrProjectTable({
                     type="button"
                     aria-label={t`Go to project page ${item}`}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`h-8 w-8 shrink-0 border-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)] ${
+                    disabled={heldByGate && item > 1}
+                    className={`h-8 w-8 shrink-0 border-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)] disabled:opacity-40 ${
                       isActive
                         ? 'border-[var(--pnrr-fg)] bg-[var(--pnrr-fg)] text-[var(--pnrr-bg)]'
                         : 'border-[var(--pnrr-border)] bg-[var(--pnrr-card)] text-[var(--pnrr-fg)] hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)]'
@@ -615,7 +637,7 @@ export function PnrrProjectTable({
             <button
               type="button"
               aria-label={t`Next project page`}
-              disabled={page.page >= page.totalPages}
+              disabled={page.page >= page.totalPages || heldByGate}
               onClick={() => filterState.setPagination(page.page + 1, page.pageSize)}
               className="inline-flex h-8 items-center gap-1 border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] px-3 text-xs font-bold text-[var(--pnrr-fg)] disabled:opacity-40 transition-colors hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
             >
@@ -624,6 +646,7 @@ export function PnrrProjectTable({
             </button>
           </div>
         </div>
+        )}
       </div>
 
       <PnrrProjectDrawer

@@ -29,7 +29,11 @@ import {
 } from './pnrr-dashboard-release'
 import {
   handlePnrrOverviewRequest,
+  PNRR_VISITOR_CHECK_PATH,
   readPnrrOverviewForSsr,
+  verifyPnrrVisitorWithApi,
+  type PnrrVisitorCheck,
+  type PnrrVisitorVerifier,
 } from './pnrr-overview'
 
 // The dashboard's read path must never reach the frozen S3 file set.
@@ -70,6 +74,10 @@ function workerResult(search: Partial<PnrrSearchState>) {
   return JSON.parse(JSON.stringify(result)) as typeof result
 }
 
+// Who the handler is told the visitor is, for a later page or the export.
+let visitor: PnrrVisitorCheck
+const verifyVisitor = vi.fn<PnrrVisitorVerifier>(async () => visitor)
+
 async function request(
   search: Partial<PnrrSearchState>,
   part: PnrrOverviewPart = 'summary',
@@ -82,10 +90,13 @@ async function request(
     new Request(
       `https://example.test${buildPnrrOverviewRequestPath(search, part, options)}`,
     ),
+    { verifyVisitor },
   )
 }
 
 beforeEach(() => {
+  visitor = 'anonymous'
+  verifyVisitor.mockClear()
   now = 1_000_000
   activeRelease = makeFixtureRelease(FIXTURE_RELEASE_ID)
   readRelease.mockClear()
@@ -177,6 +188,7 @@ describe('the release-backed dashboard answers', () => {
   })
 
   it('exports the filtered projects as CSV, named and sourced by the release', async () => {
+    visitor = 'signed-in'
     const response = await request({ counties: ['Cluj'] }, 'csv')
     const csv = await response.text()
 
@@ -295,6 +307,134 @@ describe('the release-backed dashboard answers', () => {
     expect((await send(`search=${'a'.repeat(5000)}`)).status).toBe(414)
     expect(readRelease).not.toHaveBeenCalled()
     expect(fetchSnapshot).not.toHaveBeenCalled()
+  })
+})
+
+describe('the paging rule: later pages and the full CSV need a signed-in visitor', () => {
+  const send = (query: string) =>
+    handlePnrrOverviewRequest(
+      new Request(
+        `https://example.test/api/pnrr/overview?release=${FIXTURE_RELEASE_ID}&${query}`,
+      ),
+      { verifyVisitor },
+    )
+
+  it.each([
+    ['projects page 2', 'part=projects&page=2'],
+    ['anomalies page 3', 'part=anomalies&page=3'],
+    ['beneficiaries page 2', 'part=beneficiaries&beneficiaryPage=2'],
+    ['the full CSV', 'part=csv'],
+    ['a page written as a decimal', 'part=projects&page=2.0'],
+    ['a fractional page past the first', 'part=beneficiaries&beneficiaryPage=2.7'],
+  ])('refuses %s to an anonymous visitor, uncached, before any read', async (_name, query) => {
+    const response = await send(query)
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ code: 'AUTH_REQUIRED' })
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(verifyVisitor).toHaveBeenCalledTimes(1)
+    expect(fetchSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('keeps the first pages, the summary, the maps, the options and the details open without asking', async () => {
+    for (const query of [
+      'part=projects',
+      'part=projects&page=1&pageSize=100',
+      'part=anomalies',
+      'part=beneficiaries&beneficiaryPage=1',
+      'part=summary',
+      'part=map-preview',
+      'part=map',
+      'part=facets',
+      'part=project&projectId=key%3Aproject-1',
+      'part=beneficiary&detailCui=4267117',
+    ]) {
+      const response = await send(query)
+      expect(response.status, query).toBe(200)
+      expect(response.headers.get('cache-control'), query).toContain('public')
+    }
+    expect(verifyVisitor).not.toHaveBeenCalled()
+  })
+
+  it('reads a page it cannot parse as the first page, and serves that one', async () => {
+    const response = await send(`part=projects&page=${encodeURIComponent('"2"')}`)
+
+    expect(response.status).toBe(200)
+    expect(((await response.json()) as PnrrWorkerProjectPage).page).toBe(1)
+    expect(verifyVisitor).not.toHaveBeenCalled()
+  })
+
+  it('serves a verified visitor the later page and the CSV, never for a shared cache', async () => {
+    visitor = 'signed-in'
+
+    for (const query of ['part=projects&page=2', 'part=beneficiaries&beneficiaryPage=2', 'part=anomalies&page=2', 'part=csv']) {
+      const response = await send(query)
+      expect(response.status, query).toBe(200)
+      expect(response.headers.get('cache-control'), query).toBe('private, no-store')
+      expect(response.headers.get('vary'), query).toContain('Authorization')
+    }
+  })
+
+  it('answers 503, not a refusal, when the visitor cannot be checked', async () => {
+    visitor = 'unavailable'
+
+    const response = await send('part=projects&page=2')
+
+    expect(response.status).toBe(503)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ error: 'visitor_check_unavailable' })
+    expect(fetchSnapshot).not.toHaveBeenCalled()
+  })
+})
+
+describe('verifyPnrrVisitorWithApi', () => {
+  const API = 'https://api.example.test'
+  const withToken = (value: string | null) =>
+    new Request('https://app.example.test/api/pnrr/overview?part=csv', {
+      headers: value === null ? {} : { authorization: value },
+    })
+
+  it('asks nothing for a request without a bearer token', async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+
+    expect(await verifyPnrrVisitorWithApi(withToken(null), { apiBaseUrl: () => API, fetchImpl })).toBe('anonymous')
+    expect(await verifyPnrrVisitorWithApi(withToken('Basic abc'), { apiBaseUrl: () => API, fetchImpl })).toBe('anonymous')
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('sends the token to the configured API only, with no redirect followed', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{"ok":true,"data":[]}', { status: 200 }))
+
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok-1'), { apiBaseUrl: () => `${API}/`, fetchImpl })).toBe('signed-in')
+    const [target, init] = fetchImpl.mock.calls[0]!
+    expect(String(target)).toBe(`${API}${PNRR_VISITOR_CHECK_PATH}`)
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer tok-1')
+    expect(init?.redirect).toBe('error')
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it.each([
+    [401, 'anonymous'],
+    [403, 'anonymous'],
+    [404, 'unavailable'],
+    [500, 'unavailable'],
+    [503, 'unavailable'],
+  ] as const)('reads an API answer %i as %s', async (status, expected) => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}', { status }))
+
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: () => API, fetchImpl })).toBe(expected)
+  })
+
+  it('cannot say when the API is unreachable or not configured as an http(s) origin', async () => {
+    const failing = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('fetch failed')
+    })
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: () => API, fetchImpl: failing })).toBe('unavailable')
+
+    const unused = vi.fn<typeof fetch>()
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: () => '', fetchImpl: unused })).toBe('unavailable')
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: () => 'file:///etc', fetchImpl: unused })).toBe('unavailable')
+    expect(unused).not.toHaveBeenCalled()
   })
 })
 

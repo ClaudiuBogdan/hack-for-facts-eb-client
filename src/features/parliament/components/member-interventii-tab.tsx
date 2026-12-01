@@ -3,8 +3,11 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { BookOpen } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { cn } from '@/lib/utils'
 import type { MemberSpeechesSearch, ParliamentMember } from '@/schemas/parliament'
 import {
@@ -131,6 +134,10 @@ export function MemberInterventiiTab({ member, search }: Props) {
     [speeches],
   )
   const total = pages[0]?.total ?? speeches.length
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // past it, and when the API refuses the next page, the interventions stay
+  // and the sign-in control takes the place of "load more".
+  const gate = usePagingGate({ hasMore: hasNextPage, error })
   const activeCount = countActiveMemberSpeechFilters(search)
   const selectedDay =
     search.from && search.from === search.to ? search.from : undefined
@@ -267,7 +274,9 @@ export function MemberInterventiiTab({ member, search }: Props) {
             <Skeleton key={row} className="h-44 w-full rounded-none" />
           ))}
         </div>
-      ) : isError ? (
+      ) : /* A refused next page is no failure: the interventions stay on
+             screen, and the sign-in control takes the place of "load more". */
+      isError && !(isAuthRequired(error) && speeches.length > 0) ? (
         <ParliamentStenogramFailureNotice
           failure={classifyStenogramFailure(error)}
           onRetry={() => void refetch()}
@@ -325,14 +334,19 @@ export function MemberInterventiiTab({ member, search }: Props) {
             </section>
           ))}
 
-          {hasNextPage ? (
+          {gate === 'sign-in' || gate === 'renew' ? (
+            <SignInToSeeMore state={gate} className="pt-2" />
+          ) : hasNextPage ? (
             <div className="pt-2">
               <Button
                 type="button"
                 variant="outline"
                 className="rounded-none border-2 px-6"
-                disabled={isFetchingNextPage}
-                onClick={() => void fetchNextPage()}
+                // Until the visitor is known, nothing is read past the first page.
+                disabled={isFetchingNextPage || gate !== 'open'}
+                onClick={() => {
+                  if (gate === 'open') void fetchNextPage()
+                }}
               >
                 {isFetchingNextPage ? (
                   <Trans>Se încarcă…</Trans>

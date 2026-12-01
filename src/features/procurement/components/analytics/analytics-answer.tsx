@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUpRight, Check, ChevronLeft, ChevronRight, Info, Link2, TriangleAlert } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { dayText, monthText } from '@/features/procurement/lib/home-format'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
@@ -339,14 +342,27 @@ export function AnswerRecords({
 }) {
   // A framework has no value to order by (a ceiling at most): its records come newest first, with no choice.
   const valued = POPULATIONS[query.tip].money !== 'none'
-  const { page } = view
+  // A later page is a signed-in reader's (owner, 1 December 2026): until the browser knows one, the first page is read —
+  // as the server read it — and the address keeps the page asked.
+  const page = useHoldLaterPage(view.page > 1) ? 1 : view.page
   const { read: records, retry } = useRecords(query, answer.cutoff, view.sort, page)
+  const more = page * RECORDS_PAGE < Math.min(records.data?.total ?? 0, RECORDS_WINDOW)
+  const gate = usePagingGate({ hasMore: more, error: records.error })
   // The order the rows come in: newest first where the API refused the value order (its spend gate withholds the money, DA-008).
   const sort = records.data?.valueOrderWithheld === true ? 'date_desc' : view.sort
   // A value order is offered only while the figures say the money is served: not before their verdict, without it, or on a failed read.
   const ordersByValue = valued && !answer.figures.isError && answer.figures.data?.now?.awardedWithheld === false && records.data?.valueOrderWithheld !== true
   const order = (next: RecordsSort) => () => onView({ sort: next, page: 1 })
   const setPage = (next: number) => onView({ sort: view.sort, page: next })
+  // A later page the API refused (a session it no longer accepts): the way to sign in, and back to the first page — never a retry.
+  if (!answer.cutoffFailed && isAuthRequired(records.error)) return (
+      <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 py-6 text-sm text-muted-foreground', className)}>
+        <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} />
+        <button type="button" onClick={() => setPage(1)} className="font-medium text-foreground underline underline-offset-4">
+          {t`Mergi la prima pagină`}
+        </button>
+      </div>
+    )
   // No cutoff, no build: nothing is listed — said, with a retry that reads the cutoff again.
   if (answer.cutoffFailed || records.isError) return (
       <p className={cn('py-6 text-sm text-muted-foreground', className)}>
@@ -360,7 +376,6 @@ export function AnswerRecords({
   if (records.data.abstained) return <p className={cn('py-6 text-sm text-muted-foreground', className)}>{t`Lista nu se arată: cifrele acestei selecții nu pot fi date (vezi „Cum am calculat").`}</p>
   const { rows, total } = records.data
   const first = (page - 1) * RECORDS_PAGE + 1
-  const more = page * RECORDS_PAGE < Math.min(total ?? 0, RECORDS_WINDOW)
   // A shared address can hold a page past the list's end: said, with the way back to its start — never an empty selection.
   if (rows.length === 0 && page > 1)
     return (
@@ -446,12 +461,15 @@ export function AnswerRecords({
           {total !== null && page === 1 && !more ? listTotalText(total) : t`${first}–${first + rows.length - 1} din ${countText(total ?? 0)}`}
           {query.tip !== 'directe' ? ` · ${t`o asociere apare o dată pentru fiecare membru, cu valoarea o singură dată`}` : ''}
         </span>
-        {page > 1 || more ? (
+        {/* Past the first page, a reader not signed in gets the way to sign in where the pages were; nothing moves on while the reader is not known. */}
+        {gate === 'sign-in' || gate === 'renew' ? (
+          <SignInToSeeMore state={gate} />
+        ) : page > 1 || more ? (
           <span className="flex items-center gap-1">
             <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="inline-flex size-8 items-center justify-center border hover:bg-muted disabled:opacity-40" aria-label={t`Pagina anterioară`}>
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
-            <button type="button" disabled={!more} onClick={() => setPage(page + 1)} className="inline-flex size-8 items-center justify-center border hover:bg-muted disabled:opacity-40" aria-label={t`Pagina următoare`}>
+            <button type="button" disabled={!more || gate === 'pending'} onClick={() => setPage(page + 1)} className="inline-flex size-8 items-center justify-center border hover:bg-muted disabled:opacity-40" aria-label={t`Pagina următoare`}>
               <ChevronRight className="size-4" aria-hidden="true" />
             </button>
           </span>

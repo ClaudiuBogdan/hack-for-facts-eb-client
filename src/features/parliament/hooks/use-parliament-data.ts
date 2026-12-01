@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import type {
   ParliamentBillsSearch,
   ParliamentChamber,
@@ -56,6 +57,15 @@ import type { MemberSpeechesFilterInput } from '../lib/member-speeches-filter'
 import type { ParliamentSpeechesFilterInput } from '../lib/parliament-speeches-filter'
 import type { ParliamentStenogramSessionsFilterInput } from '../lib/parliament-stenogram-filter'
 
+/**
+ * The meta of a pager read past its first page (owner, 1 December 2026: only a
+ * signed-in visitor reads further): its answer is dropped when the identity
+ * changes. A first page is open to everyone and keeps no meta.
+ */
+function laterPageMeta(page: number | undefined) {
+  return (page ?? 1) > 1 ? AUTH_SCOPED_META : undefined
+}
+
 export function useParliamentHub() {
   return useQuery(parliamentHubQuery())
 }
@@ -64,6 +74,7 @@ export function useParliamentMembers(search: ParliamentMembersSearch) {
   return useQuery({
     queryKey: [...PARLIAMENT_QUERY_KEY, 'members', search],
     queryFn: () => fetchParliamentMembers(search),
+    meta: laterPageMeta(search.page),
   })
 }
 
@@ -175,6 +186,8 @@ export function useParliamentVotesBrowse(search: ParliamentVotesSearch) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined,
+    // Its later pages are a signed-in visitor's: dropped when the identity changes.
+    meta: AUTH_SCOPED_META,
   })
 }
 
@@ -201,6 +214,7 @@ export function useParliamentMemberVotingHistory(
     getNextPageParam: (lastPage) =>
       lastPage?.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined,
     enabled: Boolean(memberId),
+    meta: AUTH_SCOPED_META,
   })
 }
 
@@ -245,6 +259,7 @@ export function useParliamentMemberSpeeches(
     getNextPageParam: (lastPage) =>
       lastPage?.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined,
     enabled: Boolean(memberId),
+    meta: AUTH_SCOPED_META,
   })
 }
 
@@ -282,6 +297,7 @@ export function useParliamentSpeeches(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined,
+    meta: AUTH_SCOPED_META,
   })
 }
 
@@ -368,6 +384,7 @@ export function useParliamentStenogramSessions(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.hasNextPage && lastPage.endCursor ? lastPage.endCursor : undefined,
+    meta: AUTH_SCOPED_META,
   })
 }
 
@@ -422,6 +439,7 @@ export function useParliamentMemberInitiatives(
     enabled: Boolean(memberId),
     // Keep the previous page visible while the next loads (smoother paging).
     placeholderData: (prev) => prev,
+    meta: laterPageMeta(page),
   })
 }
 
@@ -433,7 +451,8 @@ export function useParliamentJudete() {
 }
 
 export function useParliamentBills(search: ParliamentBillsSearch) {
-  return useQuery(parliamentBillsQuery(search))
+  // The hub's server read shares the query; only the list's later pages carry the meta.
+  return useQuery({ ...parliamentBillsQuery(search), meta: laterPageMeta(search.page) })
 }
 
 export function useParliamentBillDetail(billId: string) {
@@ -536,7 +555,7 @@ export function useParliamentCommitteeDocuments(
 // ── plenary agenda (ordinea de zi) ───────────────────────────────────────────
 
 export function useParliamentAgendas(page: number, filter?: ParliamentAgendaFilterInput) {
-  return useQuery(parliamentAgendasQuery(page, filter))
+  return useQuery({ ...parliamentAgendasQuery(page, filter), meta: laterPageMeta(page) })
 }
 
 export function useParliamentAgenda(agendaKey: string) {

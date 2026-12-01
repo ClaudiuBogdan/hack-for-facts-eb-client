@@ -2,8 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { PROCUREMENT_BUYER_AWARD_MAX_PAGE, type ProcurementBuyerAwardOrder } from '@/schemas/procurement-buyer'
 import { CaRecordsOffError, type BuyerContractAwardTotalsRequest } from '../../api/procurement-contract-award-api'
 import { useBuyerContractAwards, useBuyerContractAwardTotals } from '../../hooks/use-procurement-contract-award'
@@ -53,7 +56,9 @@ export function BuyerAwardsBand({
 }) {
   // Asked as it is: the answer says the floor, and whether the period lies before it or is cut by it.
   const published = caWindowOf(profile.period)
-  const query = useBuyerContractAwards({ cui: profile.identity.cui, from: published.from, to: published.to, sort: SORT_OF[order], page })
+  // A later page is a signed-in reader's (owner, 1 December 2026): until the browser knows one, the first page; the address keeps the page asked.
+  const read = useHoldLaterPage(page > 1) ? 1 : page
+  const query = useBuyerContractAwards({ cui: profile.identity.cui, from: published.from, to: published.to, sort: SORT_OF[order], page: read })
   // A failed read shows nothing of an earlier answer: no rows, no counts, no notes.
   const data = query.isError ? undefined : query.data
   const cut = data ? floorCut(published, data.floor) : null
@@ -85,6 +90,8 @@ export function BuyerAwardsBand({
           <p className="border-y py-4 text-sm text-muted-foreground">
             <Trans>Contractele atribuite nu sunt disponibile acum.</Trans>
           </p>
+        ) : isAuthRequired(query.error) ? (
+          <PageRefused error={query.error} onFirst={() => onPage(1)} />
         ) : query.isError ? (
           // A failed read wins over rows kept from before it.
           <HubLoadError onRetry={() => void query.refetch()} />
@@ -187,28 +194,53 @@ function AwardRow({ row, year }: { readonly row: CaRecordRow; readonly year: num
   )
 }
 
-/** Said from the answer shown: while another page is on its way, the rows kept are labelled as theirs. */
+/**
+ * Said from the answer shown: while another page is on its way, the rows kept are labelled as theirs. Past the first
+ * page, a reader not signed in gets the way to sign in in place of the page buttons (owner, 1 December 2026); nothing
+ * moves on while the browser does not know the reader yet.
+ */
 export function Pager({ data, onPage }: { readonly data: Pick<BuyerContractAwards, 'page' | 'pageSize' | 'total' | 'hasMore'>; readonly onPage: (page: number) => void }) {
   const page = data.page
   const pages = Math.min(Math.ceil(Math.min(data.total, LIST_DEPTH) / data.pageSize), PROCUREMENT_BUYER_AWARD_MAX_PAGE)
+  const gate = usePagingGate({ hasMore: data.hasMore && page < pages })
   if (pages <= 1 && page === 1) return null
   const button = 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-40 sm:min-h-0'
+  const gated = gate === 'sign-in' || gate === 'renew'
   return (
-    <nav className="mt-4 flex items-center justify-between gap-4" aria-label={t`Paginile contractelor`}>
-      <button type="button" className={button} disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        <ChevronLeft className="size-4" aria-hidden="true" />
-        <Trans>Înapoi</Trans>
-      </button>
+    <nav className="mt-4 flex flex-wrap items-center justify-between gap-4" aria-label={t`Paginile contractelor`}>
+      {gated ? null : (
+        <button type="button" className={button} disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          <Trans>Înapoi</Trans>
+        </button>
+      )}
       <p className="text-sm text-muted-foreground tabular-nums">
         <Trans>
           Pagina {countText(page)} din {countText(Math.max(pages, 1))}
         </Trans>
       </p>
-      <button type="button" className={button} disabled={!data.hasMore || page >= pages} onClick={() => onPage(page + 1)}>
-        <Trans>Înainte</Trans>
-        <ChevronRight className="size-4" aria-hidden="true" />
-      </button>
+      {gate === 'sign-in' || gate === 'renew' ? (
+        <SignInToSeeMore state={gate} />
+      ) : (
+        <button type="button" className={button} disabled={!data.hasMore || page >= pages || gate === 'pending'} onClick={() => onPage(page + 1)}>
+          <Trans>Înainte</Trans>
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </nav>
+  )
+}
+
+/** A later page the API refused (a session it no longer accepts): the way to sign in, and back to the first page — never a retry. */
+export function PageRefused({ error, onFirst }: { readonly error: unknown; readonly onFirst: () => void }) {
+  const gate = usePagingGate({ hasMore: true, error })
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y py-4 text-sm text-muted-foreground">
+      <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} />
+      <button type="button" onClick={onFirst} className="font-medium text-foreground underline underline-offset-4">
+        <Trans>Înapoi la prima pagină</Trans>
+      </button>
+    </div>
   )
 }
 

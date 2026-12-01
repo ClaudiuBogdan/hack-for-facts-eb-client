@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { cn } from '@/lib/utils'
 import { getPaginationRange } from '@/lib/pagination-range'
 import {
@@ -13,6 +14,11 @@ type Props = {
   readonly page: number
   readonly totalPages: number
   readonly total: number
+  /**
+   * Whether the pager may read past the first page: `sign-in`/`renew` put the
+   * sign-in control in its place, `pending` holds it on the first page.
+   */
+  readonly gate?: PagingGateState
   readonly onPageChange: (page: number) => void
 }
 
@@ -21,6 +27,7 @@ export function MembersPagination({
   page,
   totalPages,
   total,
+  gate = 'open',
   onPageChange,
 }: Props) {
   if (totalPages <= 1 && total === 0) {
@@ -28,6 +35,8 @@ export function MembersPagination({
   }
 
   const safePage = Math.min(Math.max(1, page), totalPages)
+  // Until the visitor is known, nothing moves past the first page.
+  const held = gate === 'pending'
 
   return (
     <ParliamentListFooter
@@ -40,6 +49,7 @@ export function MembersPagination({
           {totalPages > 1 ? ` · pagina ${safePage} din ${totalPages}` : ''}
         </>
       }
+      gate={gate}
     >
       {totalPages > 1 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
@@ -58,7 +68,7 @@ export function MembersPagination({
             </span>
             <button
               type="button"
-              disabled={safePage >= totalPages}
+              disabled={safePage >= totalPages || held}
               onClick={() => onPageChange(safePage + 1)}
               className={cn(parliamentPaginationButtonClassName, 'h-8 w-8')}
               aria-label="Pagina următoare"
@@ -92,6 +102,7 @@ export function MembersPagination({
                   <button
                     key={item}
                     type="button"
+                    disabled={held && item > 1}
                     onClick={() => onPageChange(item)}
                     className={cn(
                       'h-8 w-8 shrink-0 border-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-parliament-focus',
@@ -109,7 +120,7 @@ export function MembersPagination({
 
             <button
               type="button"
-              disabled={safePage >= totalPages}
+              disabled={safePage >= totalPages || held}
               onClick={() => onPageChange(safePage + 1)}
               className={cn(parliamentPaginationButtonClassName, 'gap-1 px-3 text-xs font-bold')}
               aria-label="Pagina următoare"
