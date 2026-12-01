@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro'
 import { LogIn } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { AUTH_SIGN_IN_PATH, AuthSignInButton, buildAuthNavigationTarget, useOptionalAuth } from '@/lib/auth'
-import { authStore } from '@/lib/auth/auth-store'
+import { AUTH_SIGN_IN_PATH, AuthSignInButton, buildAuthNavigationTarget, signOutWithFeedback, useOptionalAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 type SignInToSeeMoreProps = {
@@ -40,9 +39,7 @@ export function SignInToSeeMore({ state = 'sign-in', returnTo, className }: Sign
     // A session the API no longer accepts: sign out of it, then sign in again and come back here.
     const renew = () => {
       const target = buildAuthNavigationTarget(AUTH_SIGN_IN_PATH, returnTo ?? currentUrl())
-      const handle = authStore.getClerkHandle()
-      if (handle) void handle.signOut({ redirectUrl: target })
-      else window.location.assign(target)
+      void signOutWithFeedback(target)
     }
     return (
       <div className={cn('flex flex-wrap items-center gap-2', className)} data-testid="sign-in-to-see-more">

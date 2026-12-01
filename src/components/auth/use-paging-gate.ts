@@ -1,5 +1,5 @@
 import { readSsrUserId } from '@/lib/api/request-credentials'
-import { isAuthRequired } from '@/lib/api/auth-required'
+import { ApiAuthUnavailableError, isAuthRequired } from '@/lib/api/auth-required'
 import { authKey, useOptionalAuth } from '@/lib/auth'
 import { authScopeOf, type AuthScope } from '@/lib/auth/auth-scope'
 import { authStore, type AuthContextValue } from '@/lib/auth/auth-store'
@@ -39,11 +39,11 @@ export type PagingGateInput = {
 
 /** The gate for one list, from the visitor's auth state: pure, for tests and non-React callers. */
 export function pagingGateState(auth: AuthFacts, { hasMore, error }: PagingGateInput): PagingGateState {
+  if (error instanceof ApiAuthUnavailableError || (auth.isEnabled && !auth.isLoaded && (hasMore || isAuthRequired(error)))) return 'pending'
   if (error != null && isAuthRequired(error)) return auth.isSignedIn ? 'renew' : 'sign-in'
   if (!hasMore) return 'open'
   // No sign-in configured (a local build without Clerk): nothing to offer; the API decides.
   if (!auth.isEnabled) return 'open'
-  if (!auth.isLoaded) return 'pending'
   return auth.isSignedIn ? 'open' : 'sign-in'
 }
 

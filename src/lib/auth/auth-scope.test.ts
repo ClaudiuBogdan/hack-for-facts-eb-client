@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { ApiAuthRequiredError, ApiAuthUnavailableError } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META, applyAuthScopeChange, authScopeOf, installAuthScopeSync, notifyAuthCookieRenewed, onAuthScopeChange } from './auth-scope'
 import { ANONYMOUS_AUTH_VALUE, LOADING_AUTH_VALUE, authStore, resetAuthStoreForTests, type AuthContextValue } from './auth-store'
 
@@ -25,6 +25,23 @@ describe('authScopeOf', () => {
 })
 
 describe('applyAuthScopeChange', () => {
+  it.each(['pending', 'same user, new session'] as const)('starts a new document when a signed-in session becomes %s', async (scenario) => {
+    const client = await clientWith()
+    const reload = vi.fn()
+    const handle = { signOut: async () => undefined }
+    const session = { isLoaded: true, isSignedIn: true, user: { id: 'alice' }, sessionId: 'old' }
+    authStore.publishClerk(session, handle)
+    const stop = installAuthScopeSync(client, { reload })
+    if (scenario === 'pending') authStore.publishClerk({ isLoaded: false, isSignedIn: false, user: null }, handle)
+    else authStore.publishClerk({ ...session, sessionId: 'new' }, handle)
+    expect(authStore.isReplacingSession()).toBe(true)
+    expect(reload).toHaveBeenCalledOnce()
+    expect(client.getQueryCache().getAll()).toHaveLength(0)
+    authStore.publishClerk({ ...session, sessionId: 'new' }, handle)
+    expect(reload).toHaveBeenCalledOnce()
+    stop()
+  })
+
   it('on sign-out clears every answer, tells module caches and starts the page over', async () => {
     const client = await clientWith()
     const heard = vi.fn()
@@ -121,16 +138,16 @@ describe('installAuthScopeSync', () => {
     stop()
   })
 
-  it('retries a refusal when a cookie is renewed after the identity was already known', async () => {
+  it.each([ApiAuthRequiredError, ApiAuthUnavailableError])('retries %p on cookie renewal only for the current identity', async (AuthError) => {
     const client = await clientWith()
     authStore.seedVerifiedSession('u1')
     const stop = installAuthScopeSync(client)
     const read = vi.fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new ApiAuthRequiredError())
+      .mockRejectedValueOnce(new AuthError())
       .mockResolvedValueOnce('restored page')
     const observer = new QueryObserver(client, { queryKey: ['after-refresh'], queryFn: read })
     const unsubscribe = observer.subscribe(() => undefined)
-    await vi.waitFor(() => expect(client.getQueryState(['after-refresh'])?.error).toBeInstanceOf(ApiAuthRequiredError))
+    await vi.waitFor(() => expect(client.getQueryState(['after-refresh'])?.error).toBeInstanceOf(AuthError))
     notifyAuthCookieRenewed('u2')
     expect(read).toHaveBeenCalledTimes(1)
     notifyAuthCookieRenewed('u1')

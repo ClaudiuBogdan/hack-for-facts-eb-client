@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InteractiveStateRecord, LearningProgressEvent } from '@/features/learning/types'
@@ -39,6 +40,7 @@ const syncCampaignProgressMock = vi.fn(async (params?: unknown) => {
 
 vi.mock('@/lib/auth', () => ({
   useAuth: () => authState,
+  useAuthOwner: () => useSyncExternalStore(authStore.subscribe, authStore.getOwner),
 }))
 
 vi.mock('../api/campaign-progress', () => ({
@@ -81,6 +83,11 @@ function createRemoteResponse(
   }
 }
 
+function signIn(userId: string) {
+  authState = { ...authState, isLoaded: true, isSignedIn: true, user: { id: userId } }
+  authStore.publishClerk(authState, { signOut: vi.fn() })
+}
+
 function Wrapper({ children }: { readonly children: ReactNode }) {
   return <CampaignProgressProvider>{children}</CampaignProgressProvider>
 }
@@ -106,6 +113,7 @@ function isInteractiveUpdatedEvent(
 
 describe('use-campaign-progress', () => {
   beforeEach(() => {
+    resetAuthStoreForTests()
     window.localStorage.clear()
     authState = {
       isLoaded: true,
@@ -390,11 +398,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('keeps the newer local active challenge module when sync resolves older remote data', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     window.localStorage.setItem(
       CAMPAIGN_PROGRESS_STORAGE_KEY,
@@ -458,12 +462,55 @@ describe('use-campaign-progress', () => {
     expect(migratedActiveModuleEvent?.payload.auditEvents).toBeUndefined()
   })
 
+  it('keeps adopted progress and late bootstrap responses with their original account', async () => {
+    signIn('user-1')
+    const originalOwner = authStore.getOwner()
+    window.localStorage.setItem(CAMPAIGN_PROGRESS_STORAGE_KEY, JSON.stringify(createSnapshot({ selectedEntityCui: '111' })))
+    let resolveRead!: (value: ReturnType<typeof createRemoteResponse>) => void
+    fetchCampaignProgressMock.mockImplementationOnce(() => new Promise(resolve => { resolveRead = resolve }))
+    const observed: (string | null)[] = []
+    const { result } = renderHook(() => {
+      const current = useCampaignProgress()
+      if (authState.user?.id === 'user-2') observed.push(current.progress.selectedEntityCui)
+      return current
+    }, { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.progress.selectedEntityCui).toBe('111'))
+    expect(fetchCampaignProgressMock).toHaveBeenCalledWith(expect.objectContaining({ owner: originalOwner }))
+    act(() => result.current.setSelectedEntity({ entityCui: '222' }))
+    act(() => signIn('user-2'))
+    await waitFor(() => expect(result.current.isInitialResolutionReady).toBe(true))
+    await act(async () => resolveRead(createRemoteResponse({ selectedEntityCui: '333' })))
+    expect(observed.length).toBeGreaterThan(0)
+    expect(observed.every((value) => value === null)).toBe(true)
+    expect(JSON.parse(window.localStorage.getItem(`${CAMPAIGN_PROGRESS_STORAGE_KEY}:user-1`) ?? '{}').selectedEntityCui).toBe('222')
+    expect(JSON.parse(window.localStorage.getItem(`${CAMPAIGN_PROGRESS_STORAGE_KEY}:user-2`) ?? '{}').selectedEntityCui).toBeNull()
+  })
+
+  it('keeps an interrupted sync queued and skips its follow-up read after an account switch', async () => {
+    signIn('user-1')
+    const originalOwner = authStore.getOwner()
+    let resolveWrite!: () => void
+    syncCampaignProgressMock.mockImplementationOnce(() => new Promise(resolve => { resolveWrite = resolve }))
+    const { result } = renderHook(() => useCampaignProgress(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isInitialResolutionReady).toBe(true))
+    act(() => result.current.setSelectedEntity({ entityCui: '123' }))
+    let sync!: Promise<void>
+    act(() => { sync = result.current.sync() })
+    expect(syncCampaignProgressMock).toHaveBeenCalledWith(expect.objectContaining({ owner: originalOwner }))
+    act(() => signIn('user-2'))
+    await waitFor(() => expect(result.current.isInitialResolutionReady).toBe(true))
+    fetchCampaignProgressMock.mockClear()
+    await act(async () => {
+      resolveWrite()
+      await sync
+    })
+    expect(fetchCampaignProgressMock).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(`${CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY}:user-1`)).toContain('123')
+    expect(window.localStorage.getItem(`${CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY}:user-2`)).toBe('[]')
+  })
+
   it('keeps initial resolution pending for signed-in users until sync resolves', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     let resolveFetchCampaignProgress!: (value: {
       snapshot: CampaignProgressSnapshot
@@ -515,11 +562,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('completes initial resolution when the remote learning-progress fetch fails', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     fetchCampaignProgressMock.mockRejectedValue(new Error('NotFoundError'))
@@ -541,11 +584,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('does not synthesize audit events for bootstrap migrations after a fetch failure', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     window.localStorage.setItem(
       CAMPAIGN_PROGRESS_STORAGE_KEY,
@@ -590,11 +629,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('resets campaign progress without emitting a global progress.reset event', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     window.localStorage.setItem(
       CAMPAIGN_PROGRESS_STORAGE_KEY,
@@ -677,11 +712,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('keeps reset challenge progress cleared when bootstrap merges older remote interaction records', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     fetchCampaignProgressMock.mockResolvedValue(createRemoteResponse(
       {
@@ -754,11 +785,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('projects approved remote review outcomes into challenge progress during sync', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     fetchCampaignProgressMock.mockResolvedValue(createRemoteResponse(
       {
@@ -819,11 +846,7 @@ describe('use-campaign-progress', () => {
   })
 
   it('refreshes remote review outcomes when the window regains focus', async () => {
-    authState = {
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     fetchCampaignProgressMock
       .mockResolvedValueOnce(createRemoteResponse({

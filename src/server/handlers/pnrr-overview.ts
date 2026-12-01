@@ -1,5 +1,5 @@
 import { getApiBaseUrl } from '@/config/env'
-import { proxySessionCookie } from '@/server/backend-proxy'
+import { acceptsBrowserSession, proxySessionCookie } from '@/server/backend-proxy'
 import {
   computeAggregates,
   flattenPnrrProjectRecords,
@@ -458,7 +458,7 @@ export async function verifyPnrrVisitorWithApi(
   }: { readonly apiBaseUrl?: () => string; readonly fetchImpl?: typeof fetch } = {},
 ): Promise<PnrrVisitorCheck> {
   const token = bearerTokenOf(request)
-  const cookie = request.headers.has('authorization') ? null : await proxySessionCookie(request)
+  const cookie = request.headers.has('authorization') || !acceptsBrowserSession(request) ? null : await proxySessionCookie(request)
   if (!token && !cookie) return 'anonymous'
   const target = visitorCheckUrl(apiBaseUrl)
   if (!target) return 'unavailable'

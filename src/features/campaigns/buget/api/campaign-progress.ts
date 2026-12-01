@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from '@/config/env'
+import type { AuthOwner } from '@/lib/auth/auth-store'
 import { fetchApi } from '@/lib/api/request-credentials'
 import { parseLearningProgressEvents } from '@/features/learning/schemas/progress-events'
 import { parseLearningProgressRemoteSnapshot } from '@/features/learning/schemas/progress'
@@ -25,12 +26,14 @@ type ApiResponse<T> = {
 }
 
 export async function fetchCampaignProgress(params: {
+  readonly owner: AuthOwner
+  readonly signal?: AbortSignal
   since?: string | null
 }): Promise<CampaignProgressResponse> {
   const query = params.since ? `?since=${encodeURIComponent(params.since)}` : ''
   const endpoint = `${getApiBaseUrl()}/api/v1/learning/progress${query}`
 
-  const response = await fetchApi(endpoint)
+  const response = await fetchApi(endpoint, { signal: params.signal }, { required: true, owner: params.owner })
 
   if (!response.ok) {
     const errorPayload: ApiResponse<never> = await response
@@ -65,6 +68,7 @@ export async function fetchCampaignProgress(params: {
 }
 
 export async function syncCampaignProgress(params: {
+  readonly owner: AuthOwner
   events: readonly LearningProgressEvent[]
   clientUpdatedAt: string
 }): Promise<void> {
@@ -79,7 +83,7 @@ export async function syncCampaignProgress(params: {
       clientUpdatedAt: params.clientUpdatedAt,
       events: params.events,
     }),
-  })
+  }, { required: true, owner: params.owner })
 
   if (!response.ok) {
     const errorPayload: ApiResponse<never> = await response

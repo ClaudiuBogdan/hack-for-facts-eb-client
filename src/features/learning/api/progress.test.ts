@@ -1,17 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { syncLearningProgressEvents } from './progress'
+import { enableBrowserSessionProxy } from '@/lib/api/request-credentials'
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
+import { fetchLearningProgress, syncLearningProgressEvents } from './progress'
 import type { LearningProgressEvent } from '../types'
 
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: () => 'https://api.example.com',
 }))
 
-vi.mock('@/lib/auth', () => ({
-  getAuthToken: vi.fn(async () => 'token-1'),
-}))
+function signIn(userId: string) {
+  authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: userId } }, { signOut: vi.fn() })
+  const owner = authStore.getOwner()
+  if (!owner) throw new Error('Expected owner')
+  return owner
+}
 
 describe('learning progress API', () => {
   beforeEach(() => {
+    resetAuthStoreForTests()
+    enableBrowserSessionProxy({ getBearer: async () => 'token-1' })
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -29,6 +36,15 @@ describe('learning progress API', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('rejects reads and writes for an account whose credentials changed', async () => {
+    const owner = signIn('user-1')
+    signIn('user-2')
+    await expect(fetchLearningProgress({ owner })).rejects.toMatchObject({ code: 'AUTH_REQUIRED' })
+    await expect(syncLearningProgressEvents({ owner, clientUpdatedAt: '2026-03-31T10:00:00Z', events: [] }))
+      .resolves.toMatchObject({ ok: false })
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('does not transmit client-generated system audit events during public sync', async () => {
@@ -92,6 +108,7 @@ describe('learning progress API', () => {
     }
 
     await syncLearningProgressEvents({
+      owner: signIn('user-1'),
       clientUpdatedAt: '2026-03-31T10:00:00.000Z',
       events: [event],
     })

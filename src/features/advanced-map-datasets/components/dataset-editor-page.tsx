@@ -438,7 +438,7 @@ function mergeImportedRows(
 
 export function AdvancedMapDatasetEditorPage({
   mode,
-  resourceKey,
+  resourceKey: resource,
   datasetId,
   cloneRef,
   valuesView,
@@ -452,7 +452,8 @@ export function AdvancedMapDatasetEditorPage({
   const navigate = useNavigate({
     from: mode === 'new' ? '/maps/datasets/new' : '/maps/datasets/$datasetId',
   });
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, user } = useAuth();
+  const resourceKey = JSON.stringify([user?.id ?? null, resource]);
   const uatDirectoryQuery = useAdvancedMapDatasetUatDirectoryQuery();
   const datasetQuery = useAdvancedMapDatasetOwnerDetailQuery(datasetId ?? '', mode === 'edit' && datasetId !== undefined);
   const createDatasetMutation = useCreateAdvancedMapDatasetMutation();
@@ -582,7 +583,7 @@ export function AdvancedMapDatasetEditorPage({
   }, [draft, replaceDraft, uatDirectoryQuery.data]);
 
   useEffect(() => {
-    if (!uatDirectoryQuery.data || draft.rows.length > 0) {
+    if (!isLoaded || !isSignedIn || !uatDirectoryQuery.data || draft.rows.length > 0) {
       return;
     }
 
@@ -604,7 +605,7 @@ export function AdvancedMapDatasetEditorPage({
       setIsInitialStateResolved(true);
       return;
     }
-  }, [cloneRef, draft.rows.length, mode, replaceDraft, resourceKey, uatDirectoryQuery.data]);
+  }, [cloneRef, draft.rows.length, isLoaded, isSignedIn, mode, replaceDraft, resourceKey, uatDirectoryQuery.data]);
 
   const {
     snapshots,
@@ -934,7 +935,7 @@ export function AdvancedMapDatasetEditorPage({
           rows: saveRows,
         });
 
-        const nextResourceKey = `dataset:${createdDataset.id}`;
+        const nextResourceKey = JSON.stringify([user?.id ?? null, `dataset:${createdDataset.id}`]);
         migrateAdvancedMapDatasetDraftStorage(resourceKey, nextResourceKey);
         await migrateLocalDatasetSnapshotsResourceKey(resourceKey, nextResourceKey);
         toast.success(t`Data series created`);

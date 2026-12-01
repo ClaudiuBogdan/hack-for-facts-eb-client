@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import { roRO } from '@clerk/localizations'
 
 // The instance cookie for the mocked key 'pk_test_abc' (see session-hint.test.ts).
@@ -11,15 +12,17 @@ const SESSION_COOKIE = '__client_uat_xAsktmsC'
 const mockLocale = { value: 'ro' as 'ro' | 'en' }
 const mockAuthKey = { value: 'pk_test_abc' }
 const clerk = {
-  state: { isLoaded: true, isSignedIn: false },
+  state: { isLoaded: true, isSignedIn: false, userId: null as string | null },
   user: null as null | { id: string; firstName: string; lastName: string; primaryEmailAddress: { emailAddress: string } },
   signOut: vi.fn(() => Promise.resolve()),
   providerProps: [] as Array<Record<string, unknown>>,
   /** Commits of ClerkProvider (an effect), unlike `providerProps`, which a render that never commits also fills. */
   mounts: 0,
   /** What clerk-js installs as window.Clerk once its provider mounts. */
-  windowClerk: undefined as undefined | { session?: { getToken: () => Promise<string> } },
+  windowClerk: undefined as undefined | { session?: { id: string; user: { id: string }; getToken: () => Promise<string> } },
 }
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
 vi.mock('@/lib/logger', () => ({
   createLogger: vi.fn(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() })),
@@ -93,13 +96,15 @@ beforeEach(async () => {
   mockLocale.value = 'ro'
   vi.resetModules()
   auth = await import('./index')
-  clerk.state = { isLoaded: true, isSignedIn: false }
+  clerk.state = { isLoaded: true, isSignedIn: false, userId: null }
   clerk.user = null
   clerk.signOut.mockClear()
+  vi.mocked(toast.error).mockClear()
   clerk.providerProps.length = 0
   clerk.mounts = 0
   clerk.windowClerk = undefined
   window.history.replaceState({}, '', '/')
+  window.sessionStorage.clear()
   clearCookies()
 })
 
@@ -139,7 +144,7 @@ describe('AuthProvider', () => {
 
   it('loads Clerk and publishes its state when the cookie holds a session', async () => {
     setCookie('1794919910')
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
     clerk.user = { id: 'user_1', firstName: 'Ana', lastName: 'Pop', primaryEmailAddress: { emailAddress: 'ana@example.org' } }
     renderApp()
 
@@ -150,6 +155,16 @@ describe('AuthProvider', () => {
       signInUrl: '/sign-in',
       signUpUrl: '/sign-up',
     })
+  })
+
+  it('uses the active session identity when the profile still belongs to the previous account', async () => {
+    const { authStore } = await import('./auth-store')
+    setCookie('1794919910')
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_new' }
+    clerk.user = { id: 'user_previous', firstName: 'Ana', lastName: 'Pop', primaryEmailAddress: { emailAddress: 'ana@example.org' } }
+    renderApp()
+    await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: true, user: null }))
+    expect(authStore.getSnapshot().value.user).toEqual({ id: 'user_new' })
   })
 
   it('omits Clerk’s localization for English', async () => {
@@ -220,8 +235,8 @@ describe('AuthProvider', () => {
     const pending = document.createComment('$?')
     document.body.appendChild(pending)
     setCookie('1794919910')
-    clerk.state = { isLoaded: true, isSignedIn: true }
-    clerk.windowClerk = { session: { getToken: () => Promise.resolve('early-token') } }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
+    clerk.windowClerk = { session: { id: 'sess_1', user: { id: 'user_1' }, getToken: () => Promise.resolve('early-token') } }
     try {
       renderApp()
 
@@ -253,7 +268,7 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: false }))
 
     setCookie('1794919910')
-    clerk.state = { isLoaded: false, isSignedIn: false }
+    clerk.state = { isLoaded: false, isSignedIn: false, userId: null }
     act(() => {
       window.dispatchEvent(new Event('focus'))
     })
@@ -367,7 +382,7 @@ describe('AuthProvider', () => {
       return <AuthProbe />
     }
     setCookie('1794919910')
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
     renderApp(<Page />)
 
     await waitFor(() => expect(readAuth()).toMatchObject({ isSignedIn: true }))
@@ -380,7 +395,7 @@ describe('AuthProvider', () => {
     expect(clerk.providerProps).toHaveLength(0)
 
     setCookie('1794919910')
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
@@ -393,7 +408,7 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: false }))
 
     setCookie('1794919910')
-    clerk.state = { isLoaded: false, isSignedIn: false }
+    clerk.state = { isLoaded: false, isSignedIn: false, userId: null }
     act(() => {
       window.dispatchEvent(new Event('focus'))
     })
@@ -419,6 +434,40 @@ describe('hasPendingStreamedBoundary', () => {
 })
 
 describe('Clerk widgets', () => {
+  it.each([true, false])('loads Clerk without a cookie only on the intended auth return page (%s)', async (returning) => {
+    const target = '/settings/notifications?tag=a%2Bb&tag=%2F12#results'
+    window.history.replaceState({}, '', auth.buildAuthNavigationTarget('/sign-in', target))
+    const signIn = renderApp(<auth.AuthSignIn />)
+    await screen.findByTestId('clerk-sign-in')
+    signIn.unmount()
+    const previousMounts = clerk.mounts
+
+    // A redirect creates a new document and an empty in-memory auth store.
+    vi.resetModules()
+    auth = await import('./index')
+    window.history.replaceState({}, '', returning ? target : '/map')
+    clearCookies()
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
+    clerk.user = { id: 'user_1', firstName: 'Ana', lastName: 'Pop', primaryEmailAddress: { emailAddress: 'ana@example.org' } }
+    renderApp()
+
+    await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: returning }))
+    expect(clerk.mounts > previousMounts).toBe(returning)
+    if (returning) expect(window.location.href).toBe(`${window.location.origin}${target}`)
+  })
+
+  it('stops displaying the widget spinner and offers a retry when Clerk fails to load', async () => {
+    clerk.state = { isLoaded: false, isSignedIn: false, userId: null }
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    renderApp(<auth.AuthSignIn />)
+    expect(screen.getByLabelText('Loading')).toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_001) })
+    expect(screen.queryByLabelText('Loading')).toBeNull()
+    expect(toast.error).toHaveBeenCalledWith(expect.any(String), {
+      action: { label: expect.any(String), onClick: expect.any(Function) },
+    })
+  })
+
   it('loads Clerk for the sign-in form and renders it in place, without legacy redirect props', async () => {
     renderApp(
       <>
@@ -504,7 +553,7 @@ describe('Clerk widgets', () => {
 
   it('signs out through Clerk after the child’s own click, back to /', async () => {
     setCookie('1794919910')
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
     const childClick = vi.fn()
     renderApp(
       <>
@@ -522,6 +571,17 @@ describe('Clerk widgets', () => {
 
     expect(childClick).toHaveBeenCalledTimes(1)
     expect(clerk.signOut).toHaveBeenCalledWith({ redirectUrl: '/' })
+  })
+
+  it('shows feedback if the sign-out request fails and keeps the current account visible', async () => {
+    setCookie('1794919910')
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
+    clerk.signOut.mockRejectedValueOnce(new Error('offline'))
+    renderApp(<><AuthProbe /><auth.AuthSignOutButton><button type="button">Sign out</button></auth.AuthSignOutButton></>)
+    await waitFor(() => expect(readAuth()).toMatchObject({ isSignedIn: true }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })))
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(readAuth()).toMatchObject({ isSignedIn: true })
   })
 })
 
@@ -573,8 +633,8 @@ describe('getAuthToken', () => {
   it('loads Clerk for a session and returns its token once it has loaded', async () => {
     setCookie('1794919910')
     // clerk-js installs window.Clerk only when its provider mounts: a read that did not wait gets nothing.
-    clerk.windowClerk = { session: { getToken: vi.fn().mockResolvedValue('my-token') } }
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.windowClerk = { session: { id: 'sess_1', user: { id: 'user_1' }, getToken: vi.fn().mockResolvedValue('my-token') } }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
     renderApp()
 
     expect(await auth.getAuthToken()).toBe('my-token')
@@ -582,12 +642,12 @@ describe('getAuthToken', () => {
 
   it('asks Clerk directly once it has loaded, whatever the cookie says', async () => {
     setCookie('1794919910')
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
     renderApp()
     await waitFor(() => expect(readAuth()).toMatchObject({ isSignedIn: true }))
 
     clearCookies()
-    ;(window as { Clerk?: unknown }).Clerk = { session: { getToken: vi.fn().mockResolvedValue('fresh') } }
+    ;(window as { Clerk?: unknown }).Clerk = { session: { id: 'sess_1', user: { id: 'user_1' }, getToken: vi.fn().mockResolvedValue('fresh') } }
     expect(await auth.getAuthToken()).toBe('fresh')
   })
 
@@ -609,10 +669,22 @@ describe('getAuthToken', () => {
 
   it('returns null and does not throw when getToken fails', async () => {
     setCookie('1794919910')
-    clerk.windowClerk = { session: { getToken: vi.fn().mockRejectedValue(new Error('network error')) } }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_1' }
+    const getToken = vi.fn().mockRejectedValue(new Error('network error'))
+    clerk.windowClerk = { session: { id: 'sess_1', user: { id: 'user_1' }, getToken } }
     renderApp()
 
     expect(await auth.getAuthToken()).toBeNull()
+    expect(getToken).toHaveBeenCalled()
+  })
+
+  it.each([true, false])('ignores a stale browser session without a known active user (isSignedIn=%s)', async (isSignedIn) => {
+    const { authStore } = await import('./auth-store')
+    authStore.publishClerk({ isLoaded: true, isSignedIn, user: null }, { signOut: clerk.signOut })
+    const getToken = vi.fn(async () => 'stale-token')
+    ;(window as { Clerk?: unknown }).Clerk = { session: { id: 'sess_old', user: { id: 'user_previous' }, getToken } }
+    await expect(auth.getAuthToken()).resolves.toBeNull()
+    expect(getToken).not.toHaveBeenCalled()
   })
 
   it('does not return an automatic bearer token across a Clerk account switch', async () => {
@@ -654,7 +726,7 @@ describe('prepareBrowserCookieSession', () => {
     const { authStore } = await import('./auth-store')
     const { ApiAuthRequiredError } = await import('@/lib/api/auth-required')
     setSession('user_alice')
-    await expect(auth.prepareBrowserCookieSession()).resolves.toBe(true)
+    await expect(auth.prepareBrowserCookieSession()).resolves.toBe('ready')
     expect(authStore.getSnapshot().clerkRequested).toBe(false)
 
     authStore.seedVerifiedSession('user_alice')
@@ -666,18 +738,18 @@ describe('prepareBrowserCookieSession', () => {
     const path = '/settings/notifications?tag=a%2Bb&tag=%2F12#results'
     window.history.replaceState({}, '', path)
     setSession('user_alice', now - 1)
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_alice' }
     clerk.user = { id: 'user_alice', firstName: 'Ana', lastName: 'Pop', primaryEmailAddress: { emailAddress: 'ana@example.org' } }
     let finishRenewal!: (token: string) => void
     const renewal = new Promise<string>((resolve) => { finishRenewal = resolve })
     const getToken = vi.fn(() => renewal)
-    clerk.windowClerk = { session: { getToken } }
+    clerk.windowClerk = { session: { id: 'sess_user_alice', user: { id: 'user_alice' }, getToken } }
     renderApp()
 
     await waitFor(() => expect(getToken).toHaveBeenCalledWith({ skipCache: true }))
     const requests = Promise.all([auth.prepareBrowserCookieSession(), auth.prepareBrowserCookieSession()])
     await act(async () => finishRenewal(setSession('user_alice')))
-    await expect(requests).resolves.toEqual([true, true])
+    await expect(requests).resolves.toEqual(['ready', 'ready'])
     expect(getToken).toHaveBeenCalledTimes(1)
     expect(window.location.href).toBe(`${window.location.origin}${path}`)
   })
@@ -685,11 +757,11 @@ describe('prepareBrowserCookieSession', () => {
   it('omits an expired cookie once Clerk reports that the session ended', async () => {
     setSession('user_alice', now - 1)
     const getToken = vi.fn(async () => 'unused')
-    clerk.windowClerk = { session: { getToken } }
+    clerk.windowClerk = { session: { id: 'sess_user_alice', user: { id: 'user_alice' }, getToken } }
     renderApp()
 
     await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: false }))
-    await expect(auth.prepareBrowserCookieSession()).resolves.toBe(false)
+    await expect(auth.prepareBrowserCookieSession()).resolves.toBe('anonymous')
     expect(getToken).not.toHaveBeenCalled()
   })
 
@@ -697,14 +769,14 @@ describe('prepareBrowserCookieSession', () => {
     const scope = await import('./auth-scope')
     const notify = vi.spyOn(scope, 'notifyAuthCookieRenewed')
     setSession('user_alice', now - 1)
-    clerk.state = { isLoaded: true, isSignedIn: true }
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_alice' }
     clerk.user = { id: 'user_alice', firstName: 'Ana', lastName: 'Pop', primaryEmailAddress: { emailAddress: 'ana@example.org' } }
     const getToken = vi.fn(async () => { throw new Error('offline') })
-    clerk.windowClerk = { session: { getToken } }
+    clerk.windowClerk = { session: { id: 'sess_user_alice', user: { id: 'user_alice' }, getToken } }
     renderApp()
 
     await waitFor(() => expect(getToken).toHaveBeenCalled())
-    await expect(auth.prepareBrowserCookieSession()).resolves.toBe(false)
+    await expect(auth.prepareBrowserCookieSession()).resolves.toBe('unavailable')
     expect(notify).not.toHaveBeenCalled()
     setSession('user_alice')
     await act(async () => { window.dispatchEvent(new Event('online')) })
@@ -719,14 +791,14 @@ describe('waitForClerk', () => {
     vi.resetModules()
     const mod = await import('./index')
 
-    await expect(mod.waitForClerk()).resolves.toBeUndefined()
+    await expect(mod.waitForClerk()).resolves.toBe(false)
   })
 
   it('requests Clerk and resolves when it has loaded', async () => {
     renderApp()
     await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true }))
 
-    await auth.waitForClerk()
+    await expect(auth.waitForClerk()).resolves.toBe(true)
     expect(clerk.providerProps.length).toBeGreaterThan(0)
   })
 })

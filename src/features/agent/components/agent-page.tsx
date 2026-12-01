@@ -5,7 +5,9 @@ import { MessageSquarePlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { AuthSignInButton, useAuth } from '@/lib/auth'
+import { AuthSignInButton, useAuth, useAuthOwner } from '@/lib/auth'
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
 import {
   deleteAgentConversation,
@@ -28,48 +30,7 @@ const newConversationId = () =>
  */
 export function AgentPage() {
   const { isLoaded, isSignedIn } = useAuth()
-  const { t } = useLingui()
-  const queryClient = useQueryClient()
-  const [activeId, setActiveId] = useState<string>(() => newConversationId())
-  const [openedExisting, setOpenedExisting] = useState(false)
-
-  const conversations = useQuery({
-    queryKey: ['agent', 'conversations'],
-    queryFn: listAgentConversations,
-    enabled: isSignedIn,
-  })
-
-  const activeConversation = useQuery({
-    queryKey: ['agent', 'conversation', activeId],
-    queryFn: () => getAgentConversation(activeId),
-    enabled: isSignedIn && openedExisting,
-  })
-
-  const initialMessages = useMemo(
-    () => (openedExisting ? activeConversation.data?.messages : undefined),
-    [openedExisting, activeConversation.data]
-  )
-
-  // After each completed exchange: mirror the live messages into the
-  // conversation cache (so reopening this thread doesn't serve stale data)
-  // and refresh the sidebar (new threads appear, titles update).
-  const handleExchangeFinish = useCallback(
-    (conversationId: string, messages: UIMessage[]) => {
-      queryClient.setQueryData<AgentConversationDetail>(
-        ['agent', 'conversation', conversationId],
-        previous => ({
-          id: conversationId,
-          title: previous?.title ?? null,
-          createdAt: previous?.createdAt ?? new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          messages,
-        })
-      )
-      void queryClient.invalidateQueries({ queryKey: ['agent', 'conversations'] })
-    },
-    [queryClient]
-  )
-
+  const owner = useAuthOwner()
   if (!isLoaded) return null
 
   if (!isSignedIn) {
@@ -90,6 +51,54 @@ export function AgentPage() {
     )
   }
 
+  return owner ? <AgentWorkspace key={owner.generation} owner={owner} /> : null
+}
+
+function AgentWorkspace({ owner }: { readonly owner: AuthOwner }) {
+  const { t } = useLingui()
+  const queryClient = useQueryClient()
+  const [activeId, setActiveId] = useState<string>(() => newConversationId())
+  const [openedExisting, setOpenedExisting] = useState(false)
+
+  const conversations = useQuery({
+    queryKey: ['agent', owner.userId, owner.generation, 'conversations'],
+    queryFn: ({ signal }) => listAgentConversations(owner, signal),
+    meta: AUTH_SCOPED_META,
+  })
+
+  const activeConversation = useQuery({
+    queryKey: ['agent', owner.userId, owner.generation, 'conversation', activeId],
+    queryFn: ({ signal }) => getAgentConversation(activeId, owner, signal),
+    enabled: openedExisting,
+    meta: AUTH_SCOPED_META,
+  })
+
+  const initialMessages = useMemo(
+    () => (openedExisting ? activeConversation.data?.messages : undefined),
+    [openedExisting, activeConversation.data]
+  )
+
+  // After each completed exchange: mirror the live messages into the
+  // conversation cache (so reopening this thread doesn't serve stale data)
+  // and refresh the sidebar (new threads appear, titles update).
+  const handleExchangeFinish = useCallback(
+    (conversationId: string, messages: UIMessage[]) => {
+      if (authStore.getOwner() !== owner) return
+      queryClient.setQueryData<AgentConversationDetail>(
+        ['agent', owner.userId, owner.generation, 'conversation', conversationId],
+        previous => ({
+          id: conversationId,
+          title: previous?.title ?? null,
+          createdAt: previous?.createdAt ?? new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          messages,
+        })
+      )
+      void queryClient.invalidateQueries({ queryKey: ['agent', owner.userId, owner.generation, 'conversations'] })
+    },
+    [queryClient, owner]
+  )
+
   const startNewConversation = () => {
     setOpenedExisting(false)
     setActiveId(newConversationId())
@@ -102,13 +111,15 @@ export function AgentPage() {
 
   const removeConversation = async (id: string) => {
     try {
-      await deleteAgentConversation(id)
+      await deleteAgentConversation(id, owner)
     } catch {
+      if (authStore.getOwner() !== owner) return
       toast.error(t`Could not delete the conversation. Please try again.`)
       return
     }
-    queryClient.removeQueries({ queryKey: ['agent', 'conversation', id] })
-    await queryClient.invalidateQueries({ queryKey: ['agent', 'conversations'] })
+    if (authStore.getOwner() !== owner) return
+    queryClient.removeQueries({ queryKey: ['agent', owner.userId, owner.generation, 'conversation', id] })
+    await queryClient.invalidateQueries({ queryKey: ['agent', owner.userId, owner.generation, 'conversations'] })
     if (id === activeId) startNewConversation()
   }
 
@@ -156,6 +167,7 @@ export function AgentPage() {
         {chatReady ? (
           <AgentChat
             key={activeId}
+            owner={owner}
             conversationId={activeId}
             initialMessages={initialMessages}
             onExchangeFinish={messages => handleExchangeFinish(activeId, messages)}

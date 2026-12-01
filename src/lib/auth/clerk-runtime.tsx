@@ -26,24 +26,24 @@ authStore.setSignOutErrorReporter((error) => {
 })
 
 function ClerkStateBridge() {
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, userId, sessionId } = useAuth()
   const { user } = useUser()
   const clerk = useClerk()
 
-  const mappedUser = useMemo<AuthUser | null>(() => (user
-    ? {
-      id: user.id,
+  const mappedUser = useMemo<AuthUser | null>(() => {
+    if (!isSignedIn || !userId) return null
+    if (user?.id !== userId) return { id: userId }
+    return {
+      id: userId,
       firstName: user.firstName ?? null,
       lastName: user.lastName ?? null,
       email: user.primaryEmailAddress?.emailAddress ?? null,
     }
-    : null), [user])
+  }, [isSignedIn, user, userId])
 
   useEffect(() => {
-    // Clerk's session and user hooks can settle on different renders.
-    if (isLoaded && isSignedIn && !mappedUser && authStore.getSnapshot().value.user) return
-    authStore.publishClerk({ isLoaded, isSignedIn: Boolean(isSignedIn), user: mappedUser }, clerk)
-  }, [isLoaded, isSignedIn, mappedUser, clerk])
+    authStore.publishClerk({ isLoaded, isSignedIn: Boolean(isSignedIn), user: mappedUser, sessionId }, clerk)
+  }, [isLoaded, isSignedIn, mappedUser, clerk, sessionId])
 
   return null
 }

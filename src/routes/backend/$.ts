@@ -5,7 +5,7 @@ import { proxyGraphql } from '@/server/graphql-proxy'
 import { acceptsBrowserSession, getBackendProxyTarget, proxySessionCookie } from '@/server/backend-proxy'
 
 const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' }
-const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'last-event-id'] as const
+const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'last-event-id', 'x-expected-user-id'] as const
 const RESPONSE_HEADERS = ['content-type', 'content-disposition', 'retry-after', 'x-vercel-ai-ui-message-stream'] as const
 
 type StreamingRequestInit = RequestInit & { duplex?: 'half' }

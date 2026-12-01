@@ -1,5 +1,5 @@
 import type { QueryClient, Query } from '@tanstack/react-query'
-import { isAuthRequired } from '@/lib/api/auth-required'
+import { ApiAuthUnavailableError, isAuthRequired } from '@/lib/api/auth-required'
 import { authStore, type AuthContextValue } from './auth-store'
 
 /**
@@ -31,7 +31,7 @@ function isAuthScoped(query: Query): boolean {
 
 /** A query that holds an answer only one identity may see, or a refusal another identity may not get. */
 function heldForIdentity(query: Query): boolean {
-  return isAuthScoped(query) || isAuthRequired(query.state.error)
+  return isAuthScoped(query) || isAuthRequired(query.state.error) || query.state.error instanceof ApiAuthUnavailableError
 }
 
 const scopeListeners = new Set<(scope: AuthScope) => void>()
@@ -44,7 +44,7 @@ export function notifyAuthCookieRenewed(userId: string): void {
 function retryRestoredQueries(queryClient: QueryClient): void {
   // An unauthenticated read may still be in flight when the browser obtains its cookie.
   const held = new Set(queryClient.getQueryCache().findAll({
-    predicate: (query) => isAuthRequired(query.state.error) ||
+    predicate: (query) => isAuthRequired(query.state.error) || query.state.error instanceof ApiAuthUnavailableError ||
       (isAuthScoped(query) && query.state.fetchStatus !== 'idle'),
   }))
   if (held.size > 0) void queryClient.resetQueries({ predicate: (query) => held.has(query) })
@@ -113,27 +113,44 @@ export async function applyAuthScopeChange(queryClient: QueryClient, from: AuthS
  * retries sign-in refusals if Clerk restored a session after the SSR read.
  * Browser only; returns the unsubscribe.
  */
-export function installAuthScopeSync(queryClient: QueryClient): () => void {
+export function installAuthScopeSync(queryClient: QueryClient, options: AuthScopeChangeOptions = {}): () => void {
   if (typeof window === 'undefined') return () => undefined
-  window.addEventListener('beforeunload', () => {
-    unloading = true
-  })
+  const startedUnloading = () => { unloading = true }
+  const restored = (event: PageTransitionEvent) => {
+    unloading = false
+    if (event.persisted && authStore.isReplacingSession()) (options.reload ?? reloadPage)()
+  }
+  window.addEventListener('pagehide', startedUnloading)
+  window.addEventListener('pageshow', restored)
   const initial = authScopeOf(authStore.getSnapshot().value)
   let known: AuthScope | null = initial === 'pending' ? null : initial
-  const unsubscribe = authStore.subscribe(() => {
+  let replacingSession = false
+  const syncScope = () => {
     const scope = authScopeOf(authStore.getSnapshot().value)
+    if (authStore.isReplacingSession()) {
+      if (!replacingSession) {
+        replacingSession = true
+        // The previous document owner is known even if Clerk is still pending.
+        void applyAuthScopeChange(queryClient, `user:${authStore.getDocumentUserId()}`, scope, options)
+      }
+      return
+    }
     if (scope === 'pending') return
-    if (known !== null && known !== scope) void applyAuthScopeChange(queryClient, known, scope)
+    if (known !== null && known !== scope) void applyAuthScopeChange(queryClient, known, scope, options)
     if (known === null && scope.startsWith('user:')) {
       retryRestoredQueries(queryClient)
     }
     known = scope
-  })
+  }
+  const unsubscribe = authStore.subscribe(syncScope)
+  syncScope()
   const onCookieRenewed = (userId: string) => {
     if (known === `user:${userId}`) retryRestoredQueries(queryClient)
   }
   cookieRenewalListeners.add(onCookieRenewed)
   return () => {
+    window.removeEventListener('pagehide', startedUnloading)
+    window.removeEventListener('pageshow', restored)
     cookieRenewalListeners.delete(onCookieRenewed)
     unsubscribe()
   }

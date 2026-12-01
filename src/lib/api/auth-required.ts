@@ -25,6 +25,14 @@ export class ApiAuthRequiredError extends Error {
   }
 }
 
+/** Authentication is still being restored or the SDK could not finish loading. */
+export class ApiAuthUnavailableError extends Error {
+  constructor() {
+    super('Authentication is temporarily unavailable')
+    this.name = 'ApiAuthUnavailableError'
+  }
+}
+
 type ErrorEntry = { readonly extensions?: Record<string, unknown> | null } | null | undefined
 
 function entriesOf(error: unknown): readonly ErrorEntry[] {

@@ -1,3 +1,4 @@
+import { authStore } from '@/lib/auth/auth-store';
 import {
   toSerializableAdvancedMapDatasetDraft,
   type AdvancedMapDatasetDraft,
@@ -14,6 +15,7 @@ const inMemoryCloneHandoffRecord = new Map<string, string>();
 let preferInMemoryCloneHandoffRecord = false;
 
 interface StoredDatasetCloneHandoff {
+  ownerId: string | null;
   draft: AdvancedMapDatasetDraft;
   createdAt: string;
   expiresAt: string;
@@ -113,6 +115,7 @@ export function createDatasetCloneHandoff(
   const serializableDraft = toSerializableAdvancedMapDatasetDraft(draft);
 
   record[token] = {
+    ownerId: authStore.getDocumentUserId(),
     draft: serializableDraft,
     createdAt: nowIsoTimestamp,
     expiresAt: new Date(Date.now() + ttlMs).toISOString(),
@@ -135,7 +138,7 @@ export function consumeDatasetCloneHandoff(token: string): AdvancedMapDatasetDra
   const record = cleanupExpiredDatasetCloneHandoffs(readDatasetCloneHandoffRecord());
   const matchedEntry = record[normalizedToken];
 
-  if (!matchedEntry) {
+  if (!matchedEntry || (matchedEntry.ownerId !== null && matchedEntry.ownerId !== authStore.getDocumentUserId())) {
     writeDatasetCloneHandoffRecord(record);
     return null;
   }

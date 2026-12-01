@@ -40,7 +40,8 @@ interface MapAnalyticsEditorPageProps {
 }
 
 export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonly<MapAnalyticsEditorPageProps>) {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, user } = useAuth();
+  const snapshotKey = JSON.stringify([user?.id ?? null, mapId]);
   const navigate = useNavigate({ from: '/maps/editor/$mapId' });
   const [isOwnerConfigModalOpen, setIsOwnerConfigModalOpen] = useState(false);
   const [ownerConfigDescriptionEditorOpen, setOwnerConfigDescriptionEditorOpen] = useState(false);
@@ -68,7 +69,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     markCurrentAsSaved,
     setBaselineFromHash,
   } = useMapLocalSnapshots({
-    mapId,
+    mapId: snapshotKey,
     mapState,
     mapDescription: mapDescriptionDraft,
     currentVisibility: mapQuery.data?.state ?? 'private',
@@ -90,7 +91,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   });
 
   useMapEditorInitialState({
-    mapId,
+    mapId: snapshotKey,
     mapQueryData: mapQuery.data,
     isMapQueryFetching: mapQuery.isFetching,
     draftMapState: mapState,

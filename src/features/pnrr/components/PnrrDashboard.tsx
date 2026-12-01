@@ -220,9 +220,6 @@ function PnrrDashboardContent({
   // The list on screen past its first page: the sign-in control in its pager
   // for a visitor who is not signed in, and in place of a later page the
   // server refused (never retried, never shown as a failure).
-  const listRefusal = isAuthRequired(viewQuery.error)
-    ? viewQuery.error
-    : undefined;
   const listGate = usePagingGate({
     hasMore:
       view === "projects"
@@ -232,7 +229,7 @@ function PnrrDashboardContent({
           : view === "anomalies"
             ? anomalyHasLaterPage(anomalyModelQuery.data, search, holdPage)
             : false,
-    error: listRefusal,
+    error: viewQuery.error,
   });
 
   const headerProjectCount = summary ? filteredAggregates.projectCount : 0;

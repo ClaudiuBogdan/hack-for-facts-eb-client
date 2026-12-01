@@ -1,21 +1,22 @@
-import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { createLazyFileRoute, useNavigate, useLocation } from '@tanstack/react-router';
+import { useEffect, useMemo, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
 import { AlertEditorView } from '@/components/alerts/components/AlertEditorView';
-import { useAlertDraftStore } from '@/components/alerts/hooks/useAlertDraftStore';
+import { useAlertEditorDraft } from '@/features/alerts/hooks/use-alert-editor-draft';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Alert as UiAlert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { createEmptyAlert, AlertSchema, type Alert } from '@/schemas/alerts';
+import { createEmptyAlert, type Alert } from '@/schemas/alerts';
 import { useAlertDetail, useSaveAlertMutation } from '@/features/alerts/hooks/useAlertsApi';
 import { Analytics } from '@/lib/analytics';
 import { toast } from 'sonner';
 import { serializeAlertForShare } from '@/lib/alert-links';
 import { Link2, Save, Eye } from 'lucide-react';
 import { AlertPreviewModal } from '@/features/notifications/components/alerts/AlertPreviewModal';
-import { useAuth, AuthSignInButton } from '@/lib/auth';
+import { useAuth, useAuthOwner, AuthSignInButton } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import type { AuthOwner } from '@/lib/auth/auth-store';
 import { getSiteUrl } from '@/config/env';
 
 export const Route = createLazyFileRoute('/alerts/new')({
@@ -25,72 +26,44 @@ export const Route = createLazyFileRoute('/alerts/new')({
 interface AlertSearch {
   alert?: Partial<Alert>;
   copyFrom?: string;
+  preset?: Partial<Alert>;
 }
 
 function RouteComponent() {
-  const rawSearch = Route.useSearch() as AlertSearch;
-  const urlAlert = rawSearch?.alert;
-  const copyFrom = rawSearch?.copyFrom;
+  const owner = useAuthOwner();
+  const entry = useLocation({ select: (location) => location.state.__TSR_key });
+  const search = Route.useSearch() as AlertSearch;
+  // A new account or shared input starts a fresh, private draft.
+  return <NewAlertEditor key={`${owner?.generation}:${entry}`} search={search} owner={owner} entry={entry} />;
+}
+
+function NewAlertEditor({ search, owner, entry }: { readonly search: AlertSearch; readonly owner: AuthOwner | null; readonly entry?: string }) {
   const navigate = useNavigate({ from: '/alerts/new' });
   const { isSignedIn, isLoaded } = useAuth();
-  const store = useAlertDraftStore();
   const saveMutation = useSaveAlertMutation();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-
-  // If copying from an existing alert, fetch it
+  const shared = search.alert ?? search.preset;
+  const copyFrom = shared ? undefined : search.copyFrom;
   const copyQuery = useAlertDetail(copyFrom ?? '', { enabled: Boolean(copyFrom) && isSignedIn });
 
-  // Initialize alert state in URL on mount or when parameters change
-  useEffect(() => {
-    // Skip if already initialized in URL
-    if (store.alert) return;
-
-    let newAlert: Alert;
-
-    if (urlAlert) {
-      // Use alert from URL (shared link)
-      const base = createEmptyAlert();
-      newAlert = AlertSchema.parse({
-        ...base,
-        ...urlAlert,
-        filter: urlAlert.filter ?? base.filter,
-        lastEvaluatedAt: undefined,
-      });
-    } else if (copyFrom && copyQuery.data) {
-      // Copy from existing alert
-      const source = copyQuery.data;
-      const base = createEmptyAlert();
-      newAlert = AlertSchema.parse({
-        ...base,
-        title: source.title,
-        description: source.description,
-        isActive: source.isActive,
-        filter: source.filter,
-        conditions: source.conditions,
-      });
-      Analytics.capture(Analytics.EVENTS.AlertCloned, { source_id: copyFrom });
-    } else if (!copyFrom) {
-      // Fresh create (only if not waiting for copyFrom)
-      newAlert = createEmptyAlert();
-    } else {
-      // Still loading copyFrom
-      return;
+  const source = useMemo(() => {
+    if (copyFrom) {
+      if (!copyQuery.data) return undefined;
+      return createEmptyAlert({ ...copyQuery.data, id: undefined, lastEvaluatedAt: undefined });
     }
+    return createEmptyAlert({ ...shared, lastEvaluatedAt: undefined });
+  }, [copyFrom, copyQuery.data, shared]);
+  const store = useAlertEditorDraft(source, owner, entry);
 
-    // Initialize state in URL
-    navigate({
-      search: {
-        alert: newAlert,
-        view: 'overview',
-      },
-      replace: true,
-    });
-  }, [copyFrom, copyQuery.data, urlAlert, store.alert, navigate]);
+  useEffect(() => {
+    if (copyFrom && copyQuery.data) Analytics.capture(Analytics.EVENTS.AlertCloned, { source_id: copyFrom });
+  }, [copyFrom, copyQuery.data]);
 
   const handleCreate = () => {
     if (!store.alert) return;
     saveMutation.mutate(store.alert, {
       onSuccess: (saved) => {
+        store.clearDraft();
         Analytics.capture(Analytics.EVENTS.AlertCreated, { alert_id: saved.id });
         navigate({
           to: '/settings/notifications',
@@ -122,7 +95,7 @@ function RouteComponent() {
   })();
 
   // Loading states (auth or data)
-  const isDataLoading = (copyFrom && copyQuery.isLoading) || !store.alert;
+  const isDataLoading = isSignedIn && (!owner || copyQuery.isLoading);
   if (!isLoaded || isDataLoading) {
     const loadingText = !isLoaded ? t`Loading...` : t`Preparing new alert…`;
     return (
@@ -179,6 +152,8 @@ function RouteComponent() {
       </div>
     );
   }
+
+  if (!store.alert) return <LoadingSpinner />;
 
   return (
     <div className="container mx-auto max-w-4xl px-4">

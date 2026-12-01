@@ -1,6 +1,6 @@
 import { createLogger } from "../logger";
-import { fetchApi } from "./request-credentials";
-import { ApiAuthRequiredError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
+import { resolveApiRequest } from "./request-credentials";
+import { ApiAuthRequiredError, ApiAuthUnavailableError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
 import { getApiBaseUrl } from "@/config/env";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
 
@@ -128,7 +128,7 @@ export async function graphqlRequest<T = unknown>(
       variableKeys: variables === undefined ? [] : Object.keys(variables),
     });
 
-    const response = await fetchApi(endpoint, {
+    const request = await resolveApiRequest(endpoint, {
       method: "POST",
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers: {
@@ -141,12 +141,13 @@ export async function graphqlRequest<T = unknown>(
       ...(options?.signal ? { signal: options.signal } : {}),
     }, !options?.skipAuth);
 
+    const response = await fetch(request.url, request.init);
     const rawText = await response.text();
     const parsed = parseJsonSafely(rawText);
 
     // A later page refused to a visitor who is not signed in (owner, 1 December 2026): typed, never retried.
     if (isAuthRequiredBody(response.status, parsed) || hasAuthRequiredEntry(errorEntriesOf(parsed))) {
-      throw new ApiAuthRequiredError();
+      throw request.credentialUnavailable ? new ApiAuthUnavailableError() : new ApiAuthRequiredError();
     }
 
     if (!response.ok) {
@@ -180,7 +181,7 @@ export async function graphqlRequest<T = unknown>(
     return result.data;
   } catch (error) {
     // The sign-in refusal is a state the list shows, not a failure to alert on.
-    if (error instanceof ApiAuthRequiredError) throw error;
+    if (error instanceof ApiAuthRequiredError || error instanceof ApiAuthUnavailableError) throw error;
     logger.error("GraphQL request failed", { error });
     if (error instanceof Error) {
       throw error;

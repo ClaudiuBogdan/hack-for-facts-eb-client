@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Keyboard, LogIn, LogOut, Settings, UserRound } from "lucide-react";
+import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -58,6 +59,7 @@ export function NavUser(_props: NavUserProps) {
       await signOut();
     } catch (error) {
       logger.error("Logout Failed", { error: String(error) });
+      toast.error(t`Something went wrong.`);
     }
   };
 

@@ -85,6 +85,7 @@ export function NewMapRouteComponent() {
         : '';
 
     if (cloneRef.length > 0) {
+      if (!isLoaded || !isSignedIn) return { status: 'missing' };
       const cachedResolution = cachedCloneResolutionByRef.current.get(cloneRef);
       if (cachedResolution) {
         return cachedResolution;
@@ -136,7 +137,7 @@ export function NewMapRouteComponent() {
       mapDescription: '',
       source: 'legacy_state',
     };
-  }, [search]);
+  }, [isLoaded, isSignedIn, search]);
 
   const handleCreateMapFromState = useCallback(
     (attempt: MapCreationAttempt) => {

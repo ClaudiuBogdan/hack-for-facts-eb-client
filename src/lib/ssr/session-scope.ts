@@ -2,8 +2,10 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { env, getApiBaseUrl } from '@/config/env'
 import { installSsrSessionReader, type VerifiedSsrSession } from '@/lib/api/request-credentials'
 import { inspectClerkCookies, isFreshClerkSession, type ClerkSessionCookie } from '@/lib/auth/session-cookie'
+import { createLogger } from '@/lib/logger'
 import { asNoStore } from './da-name-scope'
 
+const logger = createLogger('ssr-auth')
 const sessionScope = new AsyncLocalStorage<VerifiedSsrSession | null>()
 installSsrSessionReader(() => sessionScope.getStore() ?? null)
 
@@ -19,8 +21,13 @@ async function verifySession(request: Request, session: ClerkSessionCookie | nul
       redirect: 'error',
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(650)]),
     })
-    return response.status === 204 ? { cookie, userId: session.userId } : null
+    if (response.status === 204) return { cookie, userId: session.userId }
+    if (response.status !== 401 && response.status !== 403) {
+      logger.warn('Session verification unavailable', { status: response.status })
+    }
+    return null
   } catch {
+    if (!request.signal.aborted) logger.warn('Session verification request failed')
     return null
   }
 }

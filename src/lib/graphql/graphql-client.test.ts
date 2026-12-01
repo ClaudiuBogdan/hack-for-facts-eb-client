@@ -13,6 +13,7 @@ vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }))
 
+import { ApiAuthUnavailableError } from '@/lib/api/auth-required'
 import { enableBrowserSessionProxy } from '@/lib/api/request-credentials'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
@@ -73,7 +74,7 @@ describe('graphqlQuery', () => {
   it('uses the same-origin cookie for reads marked auth none, without caching', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
 
-    enableBrowserSessionProxy()
+    enableBrowserSessionProxy({ waitForSession: async () => 'ready' })
     await graphqlQuery('query { ok }', undefined, {
       auth: 'none',
       operationName: 'publicQuery',
@@ -101,6 +102,21 @@ describe('graphqlQuery', () => {
     const error = await graphqlQuery('query { ok }').catch((caught: unknown) => caught)
 
     expect(isGraphQLAuthRequired(error)).toBe(true)
+  })
+
+  it('keeps public reads available and reports a temporary auth failure on gated pages when renewal fails', async () => {
+    enableBrowserSessionProxy({ waitForSession: async () => 'unavailable' })
+    try {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ data: { public: true } }))
+        .mockResolvedValueOnce(jsonResponse({ errors: [{ message: 'Sign in', extensions: { code: 'AUTH_REQUIRED' } }] }))
+      await expect(graphqlQuery('query { public }')).resolves.toEqual({ public: true })
+      const error = await graphqlQuery('query { gated }').catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(ApiAuthUnavailableError)
+      expect(isGraphQLAuthRequired(error)).toBe(false)
+      expect(fetchMock.mock.calls.map(([, init]) => init.credentials)).toEqual(['omit', 'omit'])
+    } finally {
+      enableBrowserSessionProxy({ waitForSession: async () => 'ready' })
+    }
   })
 
   it('throws GraphQLRequestError carrying graphQLErrors when errors[] is non-empty', async () => {

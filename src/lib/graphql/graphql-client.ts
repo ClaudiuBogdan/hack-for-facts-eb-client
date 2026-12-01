@@ -15,7 +15,7 @@
 import { getApiBaseUrl } from '@/config/env'
 import { assertNoAdvanceSince, checkResponseKeys } from '@/lib/disclosure-key'
 import { GRAPHQL_API_PATH, resolveApiRequest } from '@/lib/api/request-credentials'
-import { AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
+import { ApiAuthUnavailableError, AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
 import { errorName, isTimeoutReason } from '@/lib/ssr/deadline-signal'
@@ -239,6 +239,9 @@ export async function graphqlQuery<T>(
 
   const parsed = parseJsonSafely(rawText) as GraphQLResponseBody<T> | null
   noteLegacyAnswer(parsed?.errors)
+  if (request.credentialUnavailable && (response.status === 401 || hasAuthRequiredEntry(parsed?.errors))) {
+    throw new ApiAuthUnavailableError()
+  }
 
   if (!response.ok) {
     // A 401 carrying the paging refusal in a REST-style body reads as the same typed refusal.

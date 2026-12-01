@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { ApiAuthRequiredError, ApiAuthUnavailableError } from '@/lib/api/auth-required'
 import { pagingGateState } from './use-paging-gate'
 
 const anonymous = { isEnabled: true, isLoaded: true, isSignedIn: false }
@@ -24,7 +24,8 @@ describe('pagingGateState', () => {
 
   it('turns a refusal into the control, or the renewal for a session the API rejects', () => {
     expect(pagingGateState(anonymous, { hasMore: false, error: new ApiAuthRequiredError() })).toBe('sign-in')
-    expect(pagingGateState(pending, { hasMore: true, error: new ApiAuthRequiredError() })).toBe('sign-in')
+    expect(pagingGateState(pending, { hasMore: true, error: new ApiAuthRequiredError() })).toBe('pending')
+    expect(pagingGateState(signedIn, { hasMore: true, error: new ApiAuthUnavailableError() })).toBe('pending')
     expect(pagingGateState(signedIn, { hasMore: true, error: new ApiAuthRequiredError() })).toBe('renew')
     expect(pagingGateState(anonymous, { hasMore: true, error: new Error('network') })).toBe('sign-in')
     expect(pagingGateState(signedIn, { hasMore: true, error: new Error('network') })).toBe('open')

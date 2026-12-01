@@ -466,6 +466,9 @@ describe('verifyPnrrVisitorWithApi', () => {
       const headers = new Headers(fetchImpl.mock.calls[0]?.[1]?.headers)
       expect(headers.get('cookie')).toBe('__session=test.jwt.signature')
       expect(headers.get('authorization')).toBeNull()
+      const foreign = new Request(input, { headers: { cookie: '__session=test.jwt.signature', 'sec-fetch-site': 'cross-site' } })
+      expect(await verifyPnrrVisitorWithApi(foreign, { apiBaseUrl: () => API, fetchImpl })).toBe('anonymous')
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
       expect(await verifyPnrrVisitorWithApi(input, { apiBaseUrl: () => API, fetchImpl })).toBe('unavailable')
     } finally {
       cookie.mockRestore()
