@@ -355,6 +355,14 @@ describe('fetchProcurementBuyer', () => {
     expect(callOf('ProcurementBuyerExtras')?.[1]).not.toHaveProperty('county')
   })
 
+  it('reads the follow-up once more when the county share it asked for is missing (Sol review, round 2)', async () => {
+    answer(otopeni(), () => Promise.resolve({ ...extras(), county: undefined }), () => Promise.resolve(extras()))
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    expect(graphqlQuery.mock.calls.filter((call) => (call[2] as { readonly operationName: string }).operationName === 'ProcurementBuyerExtras')).toHaveLength(2)
+    expect(profile.partial).toBe(false)
+    expect(profile.countyShare).not.toBeNull()
+  })
+
   it('starts the years at 2019 when the API serves no earlier floor, and keeps direct purchases from 2019 on', async () => {
     cutoffRead.mockResolvedValue({ ...CUTOFF, contractFloor: '2021-01-01' } as Cutoff)
     answer({ ...otopeni(), awardYearsCount: series({ '2018': '3', '2019': '9', '2025': '12' }) }, () => Promise.resolve(extras()))

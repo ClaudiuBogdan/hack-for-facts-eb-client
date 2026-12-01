@@ -446,8 +446,7 @@ export function mapBuyerExtras(
   return {
     names,
     supplierYears,
-    // Not asked for a year with no direct purchase published (`buyerExtrasFields`): no share, never a failed read.
-    countyValue: county && raw.county !== undefined ? (buyerStatsSchema.parse(raw.county).blocks[0]?.valueAwardedSum ?? null) : null,
+    countyValue: county ? (buyerStatsSchema.parse(raw.county).blocks[0]?.valueAwardedSum ?? null) : null,
   }
 }
 
@@ -558,7 +557,9 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
       const variables: Record<string, unknown> = Object.fromEntries(extraFields.map((field) => [field.alias, field.scope]))
       variables.cuis = keys.cuis
       const raw = await graphqlQuery<RawBuyerProfile>(procurementBuyerExtrasQuery(extraFields), variables, { operationName: 'ProcurementBuyerExtras', signal, disclosureSeen: seenWithKeys })
-      return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest, keys.county)
+      // The county share is asked, and so read, only for a period with direct purchases published (`buyerExtrasFields`):
+      // one asked and missing still fails the follow-up, which is read once more.
+      return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest, directPublishedIn(period) ? keys.county : null)
     }
     try {
       return await readExtras().catch((error: unknown) => {
