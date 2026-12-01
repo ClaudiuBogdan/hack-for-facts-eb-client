@@ -154,8 +154,8 @@ describe('loggablePathOf', () => {
 
   it('redacts a segment holding a personal code: a valid CNP, or any run of 11+ digits (PRJ-DMHY, owner 1 Dec 2026)', () => {
     // A synthetic code that passes the CNP checks (the API's own test value), as typed and as encoded.
-    expect(loggablePathOf('/companies/1800101401237')).toBe('/companies/:redacted')
-    expect(loggablePathOf('/companies/%31%38%30%30%31%30%31%34%30%31%32%33%37')).toBe('/companies/:redacted')
+    expect(loggablePathOf('/companies/5990101401234')).toBe('/companies/:redacted')
+    expect(loggablePathOf('/companies/%35%39%39%30%31%30%31%34%30%31%32%33%34')).toBe('/companies/:redacted')
     // 11+ digits that are no CNP are redacted too, inside a segment as well.
     expect(loggablePathOf('/companies/12345678901')).toBe('/companies/:redacted')
     expect(loggablePathOf('/companies/RO1234567890123')).toBe('/companies/:redacted')

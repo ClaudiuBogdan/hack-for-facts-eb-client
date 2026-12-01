@@ -23,8 +23,8 @@ import { waitForHydration } from '../utils/test-helpers'
 
 const DACIA = '160796'
 const ABC = '23617561'
-/** A synthetic code that passes the CNP checks (the API's own test value), for what must never be kept or repeated. */
-const CNP = '1800101401237'
+/** A code that passes the CNP checks but is no one's (born 1 January 2099), for what must never be kept or repeated. */
+const CNP = '5990101401234'
 
 /** A fixture of companies-profile.spec's folder; mock fixtures resolve under this spec's own (companies-profile-seo-flow). */
 const shared = (name: string) => `../companies-profile-flow/${name}`

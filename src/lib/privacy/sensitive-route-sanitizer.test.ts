@@ -269,7 +269,7 @@ describe('the output guard', () => {
   })
 
   it('sends no valid CNP glued to a percent escape or held in a key (owner, 1 Dec 2026, after the Astra review)', () => {
-    const cnp = '1800101401237'
+    const cnp = '5990101401234'
     for (const text of ['/companies/%20' + cnp, 'ion%20' + cnp, 'https://transparenta.eu/companies/%2F' + cnp + '?lang=en']) {
       expect(sanitizeJusticeTelemetryString(text)).not.toContain(cnp)
     }
