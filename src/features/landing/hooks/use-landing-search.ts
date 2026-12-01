@@ -81,6 +81,7 @@ export function useSearchResults({
   roles = NO_ROLES,
   isUat = false,
   suggestions: suggestionsEnabled = true,
+  uatsFirst = suggestionsEnabled,
   initialTerm = '',
   enabled = true,
 }: {
@@ -117,6 +118,12 @@ export function useSearchResults({
    * narrow them to nothing.
    */
   readonly suggestions?: boolean
+  /**
+   * Whether a place's city hall comes first when the text names a UAT, as on
+   * the landing. On wherever chips are; a page with a fixed scope that holds
+   * the city halls among other kinds asks for it (the procurement front door).
+   */
+  readonly uatsFirst?: boolean
   /** The text the field starts with: what was typed into the plain field before this one. */
   readonly initialTerm?: string
   /** Off, nothing is asked or kept: a field whose results could not be offered (D6: a direct purchase's supplier by name). */
@@ -138,7 +145,7 @@ export function useSearchResults({
   const trimmed = term.trim()
   const normalized = useDebouncedValue(trimmed, debounceMs)
   const isQueryable = normalized.length >= MIN_QUERY_CHARS
-  const uatQuery = suggestionsEnabled && filters.length === 0 && entityTags.length === 0
+  const uatQuery = uatsFirst && filters.length === 0 && entityTags.length === 0
     && roles.length === 0 && docTypes.length > 1 && docTypes.includes('organization')
     ? uatLookupQuery(normalized)
     : null

@@ -8,7 +8,8 @@ import { procurementHrefOf } from '../../lib/home-links'
 /**
  * The site's search, scoped to who buys and who sells: institutions, state
  * companies and firms. A result opens its procurement page — the reader came
- * here for contracts.
+ * here for contracts. When the text names a place, its city hall comes
+ * first, as in the landing's search.
  *
  * It takes focus on arrival only when the reader arrived at the top, as the
  * hubs' searches do: a link to one of the page's bands would otherwise land
@@ -26,6 +27,8 @@ export function ProcurementHomeSearchField({ autoFocus, className }: { readonly 
       className={className}
       docTypes={['organization', 'public_enterprise', 'company']}
       fixedScope={{ label: t`Achiziții`, Icon: Landmark }}
+      // The city hall first when the text names a place, as on the landing: most readers look for their own.
+      uatsFirst
       placeholder={t`Instituție, firmă sau CUI…`}
       autoFocus={autoFocus && !isMobile && !hash}
       scrollToTopOnFocus={isMobile}
