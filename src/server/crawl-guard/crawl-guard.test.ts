@@ -16,11 +16,12 @@ import {
 
 /**
  * sha256 of `public/robots.txt`, pinned so a change is always deliberate. Last
- * changed 2026-11-28 (SEO pilot): the owner's AI policy as a Content-Signal line
- * (search yes, AI answers yes, training no); the bot rules are as before.
+ * changed 2026-12-01 (owner): the TDM reservation noted, and eight more training
+ * crawlers disallowed (docs/seo-agent-readiness/tdm-reservation.md). Before that,
+ * 2026-11-28 (SEO pilot): the AI policy as a Content-Signal line.
  */
 const PUBLIC_ROBOTS_SHA256 =
-  'ce484d32850bae17e01f25418adfb463bd50e1199d8fe3749608adfc4d267488'
+  '74b098364b3108397efaa0487d2f1c4ff179b9b215f116cddf35e5298231619e'
 
 const OFF = crawlGuardOf({})
 const NOINDEX_ONLY = crawlGuardOf({ ROBOTS_DISALLOW_ALL: 'true' })
