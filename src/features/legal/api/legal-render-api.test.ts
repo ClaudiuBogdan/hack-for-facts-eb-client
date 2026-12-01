@@ -249,6 +249,44 @@ describe('legal_v2 render payloads', () => {
     expect(typeof actLink?.target_act_id).toBe('number')
   })
 
+  it('parses a CNP-masked response whose head hashes carry the opaque generation token', async () => {
+    // Since the API masks CNPs (owner decision 2026-11-30), no hash of the source text is
+    // public: the server puts `gen1:<documentId>:<runId>:<compilerVersion>` in the TLDF head's
+    // `text_sha256` and `generation.body_sha256`, in `meta.generationToken` and in its
+    // deprecated alias `meta.textSha256`. The reader's manifest/chunk pin only compares these
+    // for equality, so a token must pass the contract like a hash did.
+    const rows = (await import('../mocks/fixtures/tldf/render-rows-v2-f900012.json'))
+      .default as { tldf: Record<string, unknown> & { generation: Record<string, unknown> } }[]
+    const stored = rows[0]?.tldf
+    if (stored === undefined) throw new Error('fixture missing')
+    const token = `gen1:f900012:${String(stored.generation['run_id'])}:unit-compiler`
+    const tldf = {
+      ...stored,
+      text_sha256: token,
+      generation: { ...stored.generation, body_sha256: token },
+    }
+    stubFetch(200, {
+      ok: true,
+      data: { documentId: 'f900012', kind: 'envelope', chunkIndex: 0, chunkCount: 1, tldf },
+      meta: {
+        requestId: 'r',
+        runId: String(stored.generation['run_id']),
+        generationToken: token,
+        textSha256: token,
+        compilerVersion: 'unit-compiler',
+        compiledAt: '2026-11-30T00:00:00Z',
+        bodyMask: 'cnp/1',
+        renderSource: 'legal_v2:tldf-unit/1',
+      },
+    })
+
+    const data = await fetchLegalRenderLive('f900012')
+    expect(data.kind).toBe('envelope')
+    if (data.kind !== 'envelope') return
+    expect(data.tldf.text_sha256).toBe(token)
+    expect(data.tldf.generation.body_sha256).toBe(token)
+  })
+
   it.each(['not_loaded', 'composition_not_served', 'label_missing', 'source_not_bound'])(
     '409 RENDER_UNAVAILABLE %s → unavailable, terminal, "text not yet available"',
     async (renderStatus) => {
