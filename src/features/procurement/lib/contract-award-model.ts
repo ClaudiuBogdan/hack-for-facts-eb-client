@@ -329,6 +329,7 @@ export interface CaLot {
   readonly currency: string | null
   readonly euFunded: boolean | null
   readonly cancelled: boolean
+  readonly description?: string | null
 }
 
 export interface ContractAward extends CaRecordRow {
@@ -348,6 +349,7 @@ export interface ContractAward extends CaRecordRow {
   readonly sourceUrl: string | null
   readonly lotCount: number
   readonly lots: readonly CaLot[]
+  readonly description?: string | null
 }
 
 /** A portal page only: any other address is not shown as SEAP's. */
@@ -363,6 +365,7 @@ function portalUrl(url: string | null): string | null {
 
 export function mapContractAward(raw: RawContractAward): ContractAward {
   const { record } = raw
+  const descriptions = new Map(raw.descriptions?.map(({ lotOrder, text }) => [lotOrder, clean(text)]))
   return {
     ...rowOf(record),
     dataAsOf: raw.dataAsOf,
@@ -377,8 +380,10 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
     noticeNo: clean(record.noticeNo),
     sourceUrl: portalUrl(record.sourceUrl),
     lotCount: record.lotCount,
+    description: descriptions.get(null) ?? null,
     lots: raw.lots.map((lot) => ({
       order: lot.lotOrder,
+      description: descriptions.get(lot.lotOrder) ?? null,
       number: clean(lot.lotNumber),
       title: clean(lot.title),
       cpvCode: clean(lot.cpvCode),

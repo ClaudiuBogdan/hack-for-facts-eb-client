@@ -217,6 +217,14 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
             ))}
           </ul>
         ) : null}
+        {award.description ? (
+          <section className="mt-10 max-w-4xl" aria-labelledby="award-description-title">
+            <h2 id="award-description-title" className="text-lg font-semibold tracking-tight text-foreground">
+              <Trans>Description</Trans>
+            </h2>
+            <p className="mt-2 whitespace-pre-line break-words text-sm text-foreground">{award.description}</p>
+          </section>
+        ) : null}
         {award.lots.length > 0 ? <AwardLots award={award} /> : null}
         <p className="mt-10 max-w-[80ch] text-xs leading-relaxed text-muted-foreground">
           {award.ceiling ? (
@@ -246,6 +254,7 @@ function AwardLots({ award }: { readonly award: ContractAward }) {
               {lot.number ? <span className="text-muted-foreground">{t`Lotul ${lot.number}`} · </span> : null}
               {lot.title ?? <CpvLabel code={lot.cpvCode} variant="compact" />}
             </p>
+            {lot.description ? <p className="mt-1 whitespace-pre-line break-words text-sm text-foreground">{lot.description}</p> : null}
             <p className="mt-1 text-xs text-muted-foreground">
               {[lotEstimateText(lot), lot.euFunded ? t`fonduri europene` : null, lot.cancelled ? t`anulat` : null]
                 .filter((part): part is string => part !== null)

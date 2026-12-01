@@ -65,6 +65,29 @@ describe('ProcurementContractAwardPage', () => {
     expect(html).toContain('href="https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234"')
   })
 
+  it('renders only the labelled notice and matching lot text on the detail page', () => {
+    const base = rawAward().award
+    const raw = {
+      award: {
+        ...base,
+        lots: [{ ...base.lots[0]!, lotOrder: 2 }, ...base.lots],
+        descriptions: [
+          { lotOrder: 1, text: 'Specific first lot text' },
+          { lotOrder: null, text: 'Notice text [e-mail]' },
+          { lotOrder: 2, text: 'Specific second lot text' },
+          { lotOrder: 99, text: 'An unrelated lot' },
+        ],
+      },
+    }
+    const html = renderToStaticMarkup(page({ id: RECORD_ID, read: found(raw) }))
+    expect(html).toContain('Notice text [e-mail]')
+    expect(html).toContain('Specific first lot text')
+    expect(html).toContain('Specific second lot text')
+    expect(html.indexOf('Specific second lot text')).toBeLessThan(html.indexOf('Specific first lot text'))
+    expect(html).not.toContain('An unrelated lot')
+    expect(renderToStaticMarkup(page({ id: RECORD_ID, read: found() }))).not.toContain('award-description-title')
+  })
+
   it('says a masked, a code-only and a withheld winner as plain text, a person buyer with no link, and a joint win', () => {
     const raw = rawAward({
       record: {
