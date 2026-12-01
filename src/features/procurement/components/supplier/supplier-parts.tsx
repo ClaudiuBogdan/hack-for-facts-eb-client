@@ -79,6 +79,7 @@ export function Band({
   aside,
   analysis,
   last = false,
+  idPrefix = 'supplier',
   children,
 }: {
   readonly id: string
@@ -92,9 +93,11 @@ export function Band({
   /** The band's question in the analysis: „Vezi în analiză", at the band's foot. */
   readonly analysis?: BandAnalysis
   readonly last?: boolean
+  /** The page's own prefix for the title's id (`supplier-clienti-title`, `institution-ani-title`). */
+  readonly idPrefix?: string
   readonly children: ReactNode
 }) {
-  const titleId = `supplier-${id}-title`
+  const titleId = `${idPrefix}-${id}-title`
   return (
     <section id={id} className={cn('scroll-mt-14', !last && 'border-b')} aria-labelledby={titleId}>
       <RuledFrame className="py-12 sm:py-16">
@@ -140,7 +143,18 @@ const REST_TONE = 'bg-muted-foreground/25'
  * Parts of a whole as one strip, largest first, the rest grey; under it the
  * same parts as a legend.
  */
-export function ShareStrip({ segments, label, className }: { readonly segments: readonly StripSegment[]; readonly label: string; readonly className?: string }) {
+export function ShareStrip({
+  segments,
+  label,
+  className,
+  track = false,
+}: {
+  readonly segments: readonly StripSegment[]
+  readonly label: string
+  readonly className?: string
+  /** Leave the parts not drawn as an unlabelled track (no figure the API does not serve), instead of a „rest" segment. */
+  readonly track?: boolean
+}) {
   const shown = segments.filter((segment) => segment.fraction > 0)
   if (shown.length === 0) return null
   let tone = 0
@@ -148,7 +162,7 @@ export function ShareStrip({ segments, label, className }: { readonly segments: 
   return (
     <div className={className}>
       {/* Each part says its name and figure in a tooltip and as its name; its target is taller than the strip, so a thin strip is not a thin target. */}
-      <div className="flex w-full" role="group" aria-label={label}>
+      <div className={cn('flex w-full', track && 'rounded-[2px] bg-muted')} role="group" aria-label={label}>
         {toned.map(({ segment, tone: fill }) => (
           <MarkTip key={segment.key} tip={<TipLines value={segment.figure} label={segment.label} />}>
             <button

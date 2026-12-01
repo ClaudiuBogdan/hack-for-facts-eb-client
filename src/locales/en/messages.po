@@ -1428,8 +1428,8 @@ msgstr "{0} of the cases of {1} are tried at first instance in the local courts.
 
 #. placeholder {0}: steady.length
 #: src/features/procurement/lib/buyer-text.ts:218
-msgid "{0} dintre firmele de mai jos i-au vândut aproape în fiecare an din {DIRECT_COMPARABLE_FROM} încoace."
-msgstr "{0} of the firms below sold to it in almost every year since {DIRECT_COMPARABLE_FROM}."
+msgid "{0} dintre furnizorii de mai jos i-au vândut aproape în fiecare an din {DIRECT_COMPARABLE_FROM} încoace."
+msgstr "{0} of the suppliers below sold to it in almost every year since {DIRECT_COMPARABLE_FROM}."
 
 #. placeholder {0}: formatRon(slice.summary.directAcquisitionValueRon, 'compact')
 #: src/features/procurement/components/procurement-authority-slice.tsx:263
@@ -60382,3 +60382,353 @@ msgstr "Where a candidate is strong"
 #: src/features/procurement/components/home/home-context-bands.tsx
 msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
 msgstr "The contracts awarded in {0}, the newest complete month in SEAP, newest first."
+
+#: src/features/procurement/lib/buyer-text.ts:141
+msgid "{bought}, a atribuit {awarded} și a semnat {alsoSigned}."
+msgstr "{bought}, awarded {awarded} and signed {alsoSigned}."
+
+#: src/features/procurement/components/profile/profile-time-charts.tsx:279
+msgid "{partYear}: an în curs, date incomplete"
+msgstr "{partYear}: year in progress, incomplete data"
+
+#. placeholder {0}: monthText(through)
+#: src/features/procurement/components/buyer/buyer-bands.tsx:177
+#: src/features/procurement/components/profile/profile-time-charts.tsx:279
+msgid "{partYear}: an în curs, până în {0}"
+msgstr "{partYear}: year in progress, through {0}"
+
+#. placeholder {0}: firmsCount(count)
+#: src/features/procurement/components/buyer/buyer-time.tsx:82
+msgid "a cumpărat direct de la {0}"
+msgstr "bought directly from {0}"
+
+#. placeholder {0}: firmsCount(firms)
+#: src/features/procurement/lib/buyer-text.ts:263
+msgid "A cumpărat direct de la {0}."
+msgstr "It bought directly from {0}."
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:198
+msgid "Achiziții directe de la fiecare firmă, pe ani, lei fără TVA"
+msgstr "Direct purchases from each firm, by year, lei excl. VAT"
+
+#: src/features/procurement/components/profile/profile-time-charts.tsx:154
+msgid "achiziții directe nepublicate"
+msgstr "direct purchases not published"
+
+#: src/features/procurement/components/profile/profile-time-charts.tsx:143
+msgid "achiziții directe nepublicate (înainte de {DIRECT_COMPARABLE_FROM})"
+msgstr "direct purchases not published (before {DIRECT_COMPARABLE_FROM})"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:528
+msgid "Achiziții directe pe locuitor"
+msgstr "Direct purchases per inhabitant"
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:346
+msgid "achizițiile directe ale instituției din {DIRECT_COMPARABLE_FROM} încoace, în analiză"
+msgstr "the institution's direct purchases since {DIRECT_COMPARABLE_FROM}, in the analysis"
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:341
+msgid "achizițiile directe ale instituției din {pickedYear}, lună de lună, în analiză"
+msgstr "the institution's direct purchases in {pickedYear}, month by month, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:67
+msgid "achizițiile directe ale instituției din {year}, lună de lună, în analiză"
+msgstr "the institution's direct purchases in {year}, month by month, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:268
+#: src/features/procurement/components/buyer/buyer-head.tsx:94
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:108
+msgid "achizițiile directe ale instituției din perioadă, în analiză"
+msgstr "the institution's direct purchases in the period, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:380
+msgid "achizițiile directe ale instituției pe diviziuni CPV, în analiză"
+msgstr "the institution's direct purchases by CPV division, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:65
+msgid "Achizițiile directe ale instituției, pe ani și luni, lei fără TVA"
+msgstr "The institution's direct purchases, by year and month, lei excl. VAT"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:481
+msgid "Achizițiile directe cu cea mai mare valoare, fără TVA; furnizorul apare așa cum îl publică sursa. Cele mai mari contracte sunt mai sus, în lista contractelor, ordonată după valoare."
+msgstr "The direct purchases with the highest value, excl. VAT; the supplier appears as the source publishes it. The largest contracts are above, in the contracts list, ordered by value."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:354
+msgid "Achizițiile directe sunt în lei, fără TVA, și sunt publicate din {DIRECT_COMPARABLE_FROM}: un an dinainte e necunoscut, nu gol. Contractele sunt numărate, nu adunate în lei: valoarea lor e atribuită, nu plătită."
+msgstr "Direct purchases are in lei, excl. VAT, and are published from {DIRECT_COMPARABLE_FROM}: an earlier year is unknown, not empty. Contracts are counted, not summed in lei: their value is awarded, not paid."
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:83
+msgid "Achizițiile instituției, pe ani"
+msgstr "The institution's purchases, by year"
+
+#: src/routes/procurement/institutions/$cui.tsx:105
+msgid "Achizițiile publice ale instituției {name}: ce cumpără, de la ce firme, când și cum, din SEAP."
+msgstr "Public procurement of {name}: what it buys, from which firms, when and how, from SEAP."
+
+#: src/routes/procurement/institutions/$cui.tsx:106
+msgid "Achizițiile publice ale unei instituții: ce cumpără, de la ce firme, când și cum, din SEAP."
+msgstr "An institution's public procurement: what it buys, from which firms, when and how, from SEAP."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:332
+msgid "Achizițiile, an de an"
+msgstr "Purchases, year by year"
+
+#: src/features/procurement/components/buyer/buyer-awards-band.tsx:142
+msgid "acordurile-cadru incluse"
+msgstr "framework agreements included"
+
+#: src/features/procurement/components/buyer/buyer-head.tsx:160
+msgid "acordurile-cadru semnate de instituție, în analiză"
+msgstr "the framework agreements signed by the institution, in the analysis"
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:360
+msgid "Anul în curs merge până la ultima lună completă din SEAP. Sumele sunt în lei ai fiecărui an, fără inflație."
+msgstr "The year in progress runs through SEAP's last complete month. Amounts are in each year's lei, not adjusted for inflation."
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:91
+msgid "Anul obișnuit al instituției: partea fiecărei luni din banii unui an"
+msgstr "The institution's typical year: each month's share of a year's money"
+
+#: src/features/procurement/components/buyer/buyer-rows.tsx:37
+msgid "Câștigătorii contractelor atribuite, de la cel mai mare"
+msgstr "Winners of the awarded contracts, largest first"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:392
+msgid "Categoriile numără contractele atribuite după codul lor CPV. Valorile contractelor sunt provizorii și nu se adună aici."
+msgstr "The categories count the awarded contracts by their CPV code. Contract values are provisional and are not summed here."
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:443
+msgid "ce a cumpărat"
+msgstr "what it bought"
+
+#: src/features/procurement/components/buyer/buyer-rows.tsx:67
+msgid "ce a cumpărat de la ea"
+msgstr "what it bought from it"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:442
+msgid "ce a cumpărat instituția în această categorie, în analiză"
+msgstr "what the institution bought in this category, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:524
+msgid "Ce este"
+msgstr "What it is"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:478
+msgid "Cele mai mari achiziții directe din {period}"
+msgstr "The largest direct purchases in {period}"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:73
+msgid "Cifrele contractelor nu sunt calculate încă; contractele atribuite sunt listate mai jos."
+msgstr "The contracts' figures are not computed yet; the awarded contracts are listed below."
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:281
+msgid "contracte atribuite prin procedură, {period}"
+msgstr "contracts awarded through a procedure, {period}"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:148
+msgid "Contracte atribuite, după număr"
+msgstr "Contracts awarded, by number"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:303
+msgid "Contracte atribuite, după procedură"
+msgstr "Contracts awarded, by procedure"
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:77
+msgid "Contracte atribuite, număr"
+msgstr "Contracts awarded, number"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:290
+msgid "contractele atribuite de instituție în perioadă, în analiză"
+msgstr "the contracts the institution awarded in the period, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-head.tsx:110
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:128
+msgid "contractele atribuite de instituție în perioadă, în analiză; acordurile-cadru sunt numărate separat acolo"
+msgstr "the contracts the institution awarded in the period, in the analysis; framework agreements are counted separately there"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:416
+msgid "Contractele atribuite, pe categorii, {period}"
+msgstr "Contracts awarded, by category, {period}"
+
+#: src/features/procurement/components/buyer/buyer-rows.tsx:67
+msgid "contractele cu ea"
+msgstr "the contracts with it"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:380
+msgid "contractele instituției pe diviziuni CPV, în analiză"
+msgstr "the institution's contracts by CPV division, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:121
+msgid "Cum se împart banii achizițiilor directe între firme, {period}"
+msgstr "How the direct purchases' money splits between firms, {period}"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:449
+msgid "de la cine"
+msgstr "from whom"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:179
+msgid "Firme de la care a cumpărat direct, pe an"
+msgstr "Firms it bought from directly, by year"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:180
+msgid "Firme pe an, achiziții directe"
+msgstr "Firms per year, direct purchases"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:98
+msgid "firmele care au câștigat contractele instituției în perioadă, în analiză"
+msgstr "the firms that won the institution's contracts in the period, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:188
+msgid "Firmele care i-au vândut cel mai mult direct din {DIRECT_COMPARABLE_FROM} încoace, an de an"
+msgstr "The firms that sold it the most directly since {DIRECT_COMPARABLE_FROM}, year by year"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:96
+#: src/features/procurement/components/buyer/buyer-head.tsx:101
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:146
+msgid "firmele de la care instituția a cumpărat direct în perioadă, în analiză"
+msgstr "the firms the institution bought from directly in the period, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:448
+msgid "firmele de la care instituția a cumpărat în această categorie, în analiză"
+msgstr "the firms the institution bought from in this category, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-rows.tsx:37
+msgid "Furnizorii achizițiilor directe, de la cel mai mare"
+msgstr "Suppliers of the direct purchases, largest first"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:107
+msgid "Furnizorii apar așa cum îi publică sursa: persoanele fizice sunt un singur grup, fără nume. O firmă înregistrată cu două coduri fiscale apare de două ori, așa că partea celor mai mari poate fi mai mare decât arată lista."
+msgstr "Suppliers appear as the source publishes them: natural persons are one group, unnamed. A firm registered under two tax codes appears twice, so the share of the largest may be larger than the list shows."
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:123
+msgid "Împărțirea valorii achizițiilor directe între firme"
+msgstr "The split of the direct purchases' value between firms"
+
+#: src/features/procurement/lib/buyer-text.ts:148
+msgid "În {year} a atribuit {awarded} și a semnat {alsoSigned}."
+msgstr "In {year} it awarded {awarded} and signed {alsoSigned}."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:174
+msgid "La primul furnizor"
+msgstr "To the first supplier"
+
+#. placeholder {0}: identity.population.year
+#: src/features/procurement/components/buyer/buyer-bands.tsx:527
+msgid "Locuitori ({0})"
+msgstr "Inhabitants ({0})"
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:92
+msgid "Media anilor compleți {span}; fiecare an cântărește la fel, oricât a cumpărat instituția în el."
+msgstr "The mean of the complete years {span}; each year weighs the same, however much the institution bought in it."
+
+#: src/features/procurement/components/profile/profile-time-charts.tsx:297
+#: src/features/procurement/components/profile/profile-time-charts.tsx:298
+msgid "nepublicate"
+msgstr "not published"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:492
+msgid "Nicio achiziție directă în {period} cu valoare publicată."
+msgstr "No direct purchase in {period} with a published value."
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:52
+msgid "Nicio achiziție publicată din {firstYear} încoace."
+msgstr "No purchase published since {firstYear}."
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:104
+msgid "Părțile sunt din valoarea achizițiilor directe, fără TVA, atribuită firmelor, nu plătită. Contractele sunt numărate, nu adunate în lei."
+msgstr "The shares are of the direct purchases' value, excl. VAT, awarded to firms, not paid. Contracts are counted, not summed in lei."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:124
+msgid "plus {signed}"
+msgstr "plus {signed}"
+
+#: src/features/procurement/lib/buyer-text.ts:271
+msgid "Primul furnizor are {first} din valoarea achizițiilor directe din {period}, primii cinci {share}."
+msgstr "The first supplier has {first} of the direct purchases' value in {period}, the first five {share}."
+
+#: src/features/procurement/lib/buyer-text.ts:272
+msgid "Primul furnizor are {first} din valoarea achizițiilor directe din {period}, primii trei {share}."
+msgstr "The first supplier has {first} of the direct purchases' value in {period}, the first three {share}."
+
+#: src/features/procurement/lib/buyer-text.ts:269
+msgid "Primul furnizor are {first} din valoarea achizițiilor directe din {period}."
+msgstr "The first supplier has {first} of the direct purchases' value in {period}."
+
+#: src/features/procurement/lib/buyer-text.ts:249
+msgid "Restul firmelor"
+msgstr "The other firms"
+
+#: src/features/procurement/components/buyer/buyer-head.tsx:189
+msgid "Se încarcă profilul instituției"
+msgstr "Loading the institution's profile"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:526
+msgid "Sediu"
+msgstr "Address"
+
+#. placeholder {0}: countText(frameworks)
+#: src/features/procurement/components/buyer/buyer-bands.tsx:285
+msgid "și {0} acorduri-cadru semnate"
+msgstr "and {0} framework agreements signed"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:285
+msgid "și un acord-cadru semnat"
+msgstr "and one framework agreement signed"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:502
+msgid "toate achizițiile directe ale instituției din perioadă, în analiză"
+msgstr "all the institution's direct purchases in the period, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-head.tsx:152
+msgid "toate achizițiile directe ale instituției, în analiză"
+msgstr "all the institution's direct purchases, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-head.tsx:157
+msgid "toate contractele atribuite de instituție, în analiză"
+msgstr "all the contracts the institution awarded, in the analysis"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:247
+msgid "Valoarea contractelor e atribuită, nu plătită, și e provizorie; acordurile-cadru sunt numărate separat."
+msgstr "The contracts' value is awarded, not paid, and provisional; framework agreements are counted separately."
+
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:123
+msgid "fără acordurile-cadru"
+msgstr "framework agreements not included"
+
+#: src/features/procurement/lib/home-format.ts:105
+msgid "{value, plural, one {# furnizor} few {# furnizori} other {# de furnizori}}"
+msgstr "{value, plural, one {# supplier} other {# suppliers}}"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:178
+msgid "Furnizori de la care a cumpărat direct, pe an"
+msgstr "Suppliers it bought from directly, by year"
+
+#: src/features/procurement/components/buyer/buyer-bands.tsx:179
+msgid "Furnizori pe an, achiziții directe"
+msgstr "Suppliers per year, direct purchases"
+
+#: src/features/procurement/components/buyer/buyer-time.tsx:81
+#: src/features/procurement/components/buyer/procurement-buyer-page.tsx:142
+msgid "Furnizori, achiziții directe"
+msgstr "Suppliers, direct purchases"
+
+#: src/features/procurement/lib/buyer-text.ts:272
+msgid "Primul furnizor are {first} din valoarea achizițiilor directe cu furnizor cunoscut din {period}, primii cinci {share}."
+msgstr "The first supplier has {first} of the value of the direct purchases with a known supplier in {period}, the first five {share}."
+
+#: src/features/procurement/lib/buyer-text.ts:271
+msgid "Primul furnizor are {first} din valoarea achizițiilor directe cu furnizor cunoscut din {period}."
+msgstr "The first supplier has {first} of the value of the direct purchases with a known supplier in {period}."
+
+#: src/features/procurement/components/buyer/buyer-awards-band.tsx:153
+msgid "Sus, analiza numără {awarded} în aceeași perioadă; lista e o citire separată."
+msgstr "Above, the analysis counts {awarded} in the same period; the list is a separate read."
+
+#: src/features/procurement/components/buyer/buyer-awards-band.tsx:155
+msgid "Sus, analiza numără {awarded} și {signed} în aceeași perioadă; lista e o citire separată."
+msgstr "Above, the analysis counts {awarded} and {signed} in the same period; the list is a separate read."
+
+#. placeholder {0}: steady.length
+#: src/features/procurement/lib/buyer-text.ts:286
+msgid "Toți cei {0} furnizori de mai jos i-au vândut aproape în fiecare an din {DIRECT_COMPARABLE_FROM} încoace."
+msgstr "All {0} suppliers below have sold to it almost every year since {DIRECT_COMPARABLE_FROM}."

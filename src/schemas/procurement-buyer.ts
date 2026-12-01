@@ -9,10 +9,9 @@ import { z } from 'zod'
  */
 
 /**
- * Which population a band counts. Each band's default follows the buyer's
- * year — direct purchases for „Ce cumpără" unless there were none, contracts
- * for „Cele mai mari" when there were any — so the page keeps a choice only
- * when it differs from that default.
+ * Which population „Ce cumpără" counts. Its default follows the buyer's
+ * period — direct purchases unless there were none — so the page keeps a
+ * choice only when it differs from that default.
  */
 export const PROCUREMENT_BUYER_GRAINS = ['directe', 'contracte'] as const
 
@@ -26,21 +25,28 @@ export type ProcurementBuyerAwardOrder = (typeof PROCUREMENT_BUYER_AWARD_ORDERS)
 /** The furthest page a list may reach: the API lists to row 10,000, twenty a page. */
 export const PROCUREMENT_BUYER_AWARD_MAX_PAGE = 500
 
+/** „Achizițiile, an de an": the years (the default) or every month since 2019. */
+export const PROCUREMENT_BUYER_TIME_VIEWS = ['ani', 'luni'] as const
+
+export type ProcurementBuyerTimeView = (typeof PROCUREMENT_BUYER_TIME_VIEWS)[number]
+
 export interface ProcurementBuyerSearch {
   readonly year?: number
+  /** „Achizițiile, an de an": by month; the years are the default. */
+  readonly timp?: ProcurementBuyerTimeView
   /** „Ce cumpără". */
   readonly ce?: ProcurementBuyerGrain
-  /** „Cele mai mari". */
-  readonly mari?: ProcurementBuyerGrain
   /** „Contractele atribuite": their order, and the page shown. */
   readonly ordine?: ProcurementBuyerAwardOrder
   readonly pagina?: number
+  /** An old link's „Cele mai mari" choice: that band lists direct purchases only now, so the key is always dropped. */
+  readonly mari?: undefined
 }
 
 const schema = z.object({
   year: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
+  timp: z.enum(PROCUREMENT_BUYER_TIME_VIEWS).optional().catch(undefined),
   ce: z.enum(PROCUREMENT_BUYER_GRAINS).optional().catch(undefined),
-  mari: z.enum(PROCUREMENT_BUYER_GRAINS).optional().catch(undefined),
   ordine: z.enum(PROCUREMENT_BUYER_AWARD_ORDERS).optional().catch(undefined),
   pagina: z.coerce.number().int().min(1).max(PROCUREMENT_BUYER_AWARD_MAX_PAGE).optional().catch(undefined),
 })
@@ -54,10 +60,11 @@ export function parseProcurementBuyerSearch(raw: Record<string, unknown>): Procu
   const parsed = schema.parse(raw)
   return {
     year: parsed.year,
+    timp: parsed.timp && parsed.timp !== 'ani' ? parsed.timp : undefined,
     ce: parsed.ce,
-    mari: parsed.mari,
     // The defaults stay out of the URL: newest first, the first page.
     ordine: parsed.ordine && parsed.ordine !== 'noi' ? parsed.ordine : undefined,
     pagina: parsed.pagina !== undefined && parsed.pagina > 1 ? parsed.pagina : undefined,
+    mari: undefined,
   }
 }

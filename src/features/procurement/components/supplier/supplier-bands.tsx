@@ -28,6 +28,7 @@ import type { ProcurementSupplierGrain } from '@/schemas/procurement-supplier'
 import type { StatisticsHubCountyLayer } from '@/schemas/statistics'
 import { linkCodeOf, analyticsLinkOf, exactPrefixOf } from '../../lib/supplier-links'
 import { AnalyticsLink, Band, CAPTION_CLASS, CONTRACT_FILL, DIRECT_FILL, EMPTY_CLASS, FillRows, OUT_LINK_CLASS, QUIET_LINK_CLASS, QUIET_NOTE_CLASS, ShareStrip, Stat, type StripSegment } from './supplier-parts'
+import { ShowMoreButton } from '../profile/show-more'
 
 /**
  * The bands after the clients: how the firm gets its sales (the two routes
@@ -286,9 +287,7 @@ export function SupplierWhatBand({ view, choice, onChoice }: { readonly view: Su
             })}
           />
           {rows.length > CATEGORIES_SHOWN ? (
-            <button type="button" onClick={() => setAll((value) => !value)} aria-expanded={all} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 sm:min-h-0">
-              {all ? <Trans>Arată mai puține</Trans> : allCategoriesText(rows.length)}
-            </button>
+            <ShowMoreButton expanded={all} onToggle={() => setAll((value) => !value)} more={allCategoriesText(rows.length)} />
           ) : null}
         </>
       )}

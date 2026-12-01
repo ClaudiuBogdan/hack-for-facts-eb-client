@@ -94,14 +94,14 @@ describe('/procurement/institutions/$cui', () => {
     expect(() => route.params.parse({ cui: 'RO4291620' })).toThrow('not-found')
   })
 
-  it('keeps the year and the two band choices, and drops what it cannot use', async () => {
+  it('keeps the year and the two band choices, and drops what it cannot use — an old link’s „Cele mai mari" choice too', async () => {
     const route = await importRoute()
-    expect(route.validateSearch({ year: '2023', ce: 'contracte', mari: 'directe' })).toEqual({ year: 2023, ce: 'contracte', mari: 'directe' })
-    expect(route.validateSearch({ year: 'x', ce: 'all', mari: 3, cpv: '45', month: '2025-01' })).toEqual({})
+    expect(route.validateSearch({ year: '2023', timp: 'luni', ce: 'contracte', mari: 'directe' })).toEqual({ year: 2023, timp: 'luni', ce: 'contracte' })
+    expect(route.validateSearch({ year: 'x', timp: 'zile', ce: 'all', mari: 3, cpv: '45', month: '2025-01' })).toEqual({})
   })
 
   it('reads the profile and the records on the server, for the year asked — the year in progress included', async () => {
-    readForSsrMock.mockResolvedValue({ choice: 2023, profile: PROFILE, records: { contracts: [], direct: [] } })
+    readForSsrMock.mockResolvedValue({ choice: 2023, profile: PROFILE, records: { direct: [] } })
     const queryClient = createQueryClient()
     const route = await importRoute()
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cui: '4291620' }, deps: { year: 2023 } }))
@@ -163,17 +163,15 @@ describe('/procurement/institutions/$cui', () => {
     const route = await importRoute()
     vi.stubEnv('DEV', false)
     try {
-      const whole = route.headers({ loaderData: { choice: 2025, profile: PROFILE, records: { contracts: [], direct: [] }, disclosure: 'v1' } })
+      const whole = route.headers({ loaderData: { choice: 2025, profile: PROFILE, records: { direct: [] }, disclosure: 'v1' } })
       // D6: a render whose publication is unknown is kept nowhere.
-      expect(route.headers({ loaderData: { choice: 2025, profile: PROFILE, records: { contracts: [], direct: [] }, disclosure: null } })['CDN-Cache-Control']).toBe('no-store')
+      expect(route.headers({ loaderData: { choice: 2025, profile: PROFILE, records: { direct: [] }, disclosure: null } })['CDN-Cache-Control']).toBe('no-store')
       expect(whole).toMatchObject({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' })
       expect(whole.Vary).toBeUndefined()
       for (const loaderData of [
-        { choice: 2025, records: { contracts: [], direct: [] } },
+        { choice: 2025, records: { direct: [] } },
         { choice: 2025, profile: PROFILE },
-        { choice: 2025, profile: { ...PROFILE, partial: true }, records: { contracts: [], direct: [] } },
-        // The largest contracts not served (legacy procurement off at the API): a degraded render, kept nowhere.
-        { choice: 2025, profile: PROFILE, records: { contracts: null, direct: [] }, disclosure: 'v1' },
+        { choice: 2025, profile: { ...PROFILE, partial: true }, records: { direct: [] } },
       ]) {
         const headers = route.headers({ loaderData })
         expect(headers['Cache-Control']).toBe('no-store')

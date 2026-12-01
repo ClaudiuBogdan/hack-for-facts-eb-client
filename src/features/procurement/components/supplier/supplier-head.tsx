@@ -17,9 +17,9 @@ import type { SupplierView } from '../../lib/supplier-model'
 import { headFacts, headLead, headSentence, type HeadFact } from '../../lib/supplier-text'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
-import type { AnalyticsUrlSearch } from '../../lib/analytics-model'
 import { analyticsLinkOf, exactPrefixOf, linkCodeOf } from '../../lib/supplier-links'
-import { AnalyticsLink } from './supplier-parts'
+import { LinkedSentence, OUT_LINK, OutLink, type FactLink } from '../profile/profile-head-parts'
+import { HEADING } from '../profile/profile-heading'
 
 /**
  * The page's head, at parity with the company profile's: the way back in
@@ -30,14 +30,6 @@ import { AnalyticsLink } from './supplier-parts'
  * the top row with the data's date. The years are the page's first band, not
  * a chart beside the name.
  */
-
-const HEADING: Record<ReturnType<typeof nameLength>, string> = {
-  short: 'text-4xl sm:text-6xl lg:text-7xl',
-  medium: 'text-3xl sm:text-5xl lg:text-6xl',
-  long: 'text-2xl sm:text-4xl lg:text-5xl',
-}
-
-const OUT_LINK = 'inline-flex min-h-11 items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline sm:min-h-0'
 
 /** The way back, in plain text (the company profile's rule, not mono capitals). */
 function Kicker({ county }: { readonly county: string | null }) {
@@ -91,56 +83,6 @@ function TopRow({
         onChoice={onChoice}
       />
     </ProfileTopRow>
-  )
-}
-
-const FACT_CLASS = 'font-normal text-foreground underline decoration-primary/50 decoration-2 underline-offset-[0.3em]'
-const FACT_LINK_CLASS = cn(FACT_CLASS, 'rounded-[1px] transition-colors hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')
-
-/** Where a fact of the sentence leads: the analytics page on its question (`search`, null when it cannot answer exactly it), or a band of this page. */
-type FactLink = { readonly search: AnalyticsUrlSearch | null; readonly hint: string; readonly kind: string } | { readonly hash: string; readonly hint: string }
-
-/** A fact inside the head's sentences, underlined in the value tier, as the company profile's; a link where it leads somewhere. */
-function Fact({ children, link }: { readonly children: ReactNode; readonly link: FactLink }) {
-  if ('hash' in link) {
-    return (
-      <a href={`#${link.hash}`} className={FACT_LINK_CLASS} title={link.hint}>
-        {children}
-        <span className="sr-only"> ({link.hint})</span>
-      </a>
-    )
-  }
-  if (!link.search) return <strong className={FACT_CLASS}>{children}</strong>
-  return (
-    <AnalyticsLink search={link.search} hint={link.hint} kind={link.kind} className={FACT_LINK_CLASS}>
-      {children}
-    </AnalyticsLink>
-  )
-}
-
-/**
- * A sentence as the page's text helpers write it (`supplier-text.ts`: one wording, tested there), with its figures made
- * links: each fact is found in the sentence by its own words, in order, and a fact the sentence does not hold stays out.
- */
-function LinkedSentence({ text, facts, linkOf }: { readonly text: string; readonly facts: readonly HeadFact[]; readonly linkOf: (fact: HeadFact) => FactLink }) {
-  const parts: ReactNode[] = []
-  let rest = text
-  for (const fact of facts) {
-    const at = rest.indexOf(fact.text)
-    if (at < 0) continue
-    parts.push(
-      rest.slice(0, at),
-      <Fact key={fact.kind} link={linkOf(fact)}>
-        {fact.text}
-      </Fact>,
-    )
-    rest = rest.slice(at + fact.text.length)
-  }
-  return (
-    <>
-      {parts}
-      {rest}
-    </>
   )
 }
 
@@ -202,17 +144,6 @@ function SoldSentences({ profile }: { readonly profile: SupplierView }) {
         </>
       ) : null}
     </>
-  )
-}
-
-/** A way out into the analysis; nothing when the analysis cannot answer the question (no bare words in the row of links). */
-function OutLink({ search, hint, kind, children }: { readonly search: AnalyticsUrlSearch | null; readonly hint: string; readonly kind: string; readonly children: ReactNode }) {
-  if (!search) return null
-  return (
-    <AnalyticsLink search={search} hint={hint} kind={kind} className={OUT_LINK}>
-      {children}
-      <ArrowUpRight className="size-3.5" aria-hidden="true" />
-    </AnalyticsLink>
   )
 }
 

@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowUpRight } from 'lucide-react'
-import { MarkTip, TipLines } from '../profile/mark-tip'
+import { CountByYear } from '../profile/profile-time-charts'
+import { countYearsOf } from '../../lib/profile-model'
+import { ShowMoreButton } from '../profile/show-more'
 import { PartyYearsMatrix } from '../profile/party-years-matrix'
 import { contractsCount, countText, directPurchasesCount, institutionsCount, moneyText, percentText } from '../../lib/home-format'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
@@ -48,13 +50,8 @@ export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
   const strip = stripOf(view)
   const matrix = view.clientYears.filter((row) => row.total > 0)
   // The series names only the years with a purchase: a year between them had none, and is drawn as none.
-  const counted = new Map((view.buyersByYear ?? []).map((point) => [point.year, point.count]))
-  const firstBuyerYear = Math.max(DIRECT_COMPARABLE_FROM, Math.min(...counted.keys()))
-  const lastBuyerYear = view.partYear ?? view.latest
-  const buyers =
-    counted.size > 0
-      ? Array.from({ length: Math.max(0, lastBuyerYear - firstBuyerYear + 1) }, (_, index) => ({ year: firstBuyerYear + index, count: counted.get(firstBuyerYear + index) ?? 0 }))
-      : []
+  const buyers = countYearsOf(view.buyersByYear, view.partYear ?? view.latest)
+  const { partYear } = view
   const period = periodText(view.period)
   const steady = steadyLede(view, matrix)
   return (
@@ -118,21 +115,20 @@ export function SupplierClientsBand({ view }: { readonly view: SupplierView }) {
         ) : null}
         {!hasDirect && !hasContracts ? <p className={EMPTY_CLASS}>{noRowsText(view, 'clients')}</p> : null}
       </div>
-      {more ? (
-        <button
-          type="button"
-          onClick={() => setAll((value) => !value)}
-          aria-expanded={all}
-          className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 sm:min-h-0"
-        >
-          {all ? <Trans>Arată mai puține</Trans> : <Trans>Arată mai multe instituții</Trans>}
-        </button>
-      ) : null}
+      {more ? <ShowMoreButton expanded={all} onToggle={() => setAll((value) => !value)} more={<Trans>Arată mai multe instituții</Trans>} /> : null}
       {matrix.length > 1 || buyers.length > 1 ? (
         <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
           {buyers.length > 1 ? (
             <div className="min-w-0 lg:col-span-4">
-              <BuyersByYear buyers={buyers} partYear={view.partYear} picked={periodYear(view.period)} />
+              <CountByYear
+                points={buyers}
+                partYear={partYear}
+                partLabel={partYear !== null ? t`${partYear}: an în curs` : ''}
+                picked={periodYear(view.period)}
+                caption={<Trans>Instituții care au cumpărat direct, pe an</Trans>}
+                label={t`Instituții cliente pe an`}
+                countOf={institutionsCount}
+              />
             </div>
           ) : null}
           {matrix.length > 1 ? (
@@ -232,80 +228,5 @@ function ClientRows({
         }
       })}
     />
-  )
-}
-
-/** How many institutions bought directly from the firm, year by year: one bar a year, its figure above it. */
-function BuyersByYear({
-  buyers,
-  partYear,
-  picked,
-}: {
-  readonly buyers: readonly { readonly year: number; readonly count: number }[]
-  readonly partYear: number | null
-  readonly picked: number | null
-}) {
-  const max = Math.max(1, ...buyers.map((point) => point.count))
-  return (
-    <figure>
-      <figcaption className={CAPTION_CLASS}>
-        <Trans>Instituții care au cumpărat direct, pe an</Trans>
-      </figcaption>
-      <ol className="mt-3 flex h-40 items-end border-b" aria-label={t`Instituții cliente pe an`}>
-        {buyers.map((point) => {
-          const part = point.year === partYear
-          return (
-            <li key={point.year} className="h-full min-w-0 flex-1">
-              <MarkTip tip={<TipLines value={institutionsCount(point.count)} label={part ? t`${partYear}: an în curs` : String(point.year)} />}>
-                {/* The whole column is the target, its figure and the gap beside the bar included. */}
-                <button
-                  type="button"
-                  aria-label={`${point.year}: ${institutionsCount(point.count)}`}
-                  className="group flex h-full w-full flex-col items-center justify-end px-[3px] outline-none"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mb-1 text-[0.6875rem] leading-none tabular-nums group-hover:font-semibold group-hover:text-foreground',
-                      point.year === picked ? 'font-semibold text-foreground' : 'text-muted-foreground',
-                    )}
-                  >
-                    {countText(point.count)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'block w-full rounded-t-sm transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring motion-reduce:transition-none',
-                      point.count === 0
-                        ? ''
-                        : part
-                          ? 'border border-b-0 border-dashed border-primary bg-primary/15 group-hover:bg-primary/30 group-data-[state$=open]:bg-primary/30'
-                          : point.year === picked
-                            ? 'bg-primary'
-                            : 'bg-primary/45 group-hover:bg-primary/70 group-data-[state$=open]:bg-primary/70',
-                    )}
-                    style={{ height: `${point.count > 0 ? Math.max((point.count / max) * 78, 1.5) : 0}%` }}
-                  />
-                </button>
-              </MarkTip>
-            </li>
-          )
-        })}
-      </ol>
-      <div className="mt-1.5 flex text-[0.6875rem] tabular-nums text-muted-foreground" aria-hidden="true">
-        {buyers.map((point) => (
-          <span key={point.year} className={cn('min-w-0 flex-1 text-center', point.year === picked && 'font-semibold text-foreground')}>
-            ’{String(point.year).slice(2)}
-            {point.year === partYear ? <span className="ml-px inline-block size-1 rounded-full bg-current align-middle opacity-70" /> : null}
-          </span>
-        ))}
-      </div>
-      {partYear !== null && buyers.some((point) => point.year === partYear) ? (
-        <p className={cn('mt-2 inline-flex items-center gap-1.5', QUIET_NOTE_CLASS)}>
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/70" />
-          {t`${partYear}: an în curs`}
-        </p>
-      ) : null}
-    </figure>
   )
 }

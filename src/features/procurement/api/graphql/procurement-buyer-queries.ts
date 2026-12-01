@@ -30,7 +30,14 @@ export const buyerStatsSchema = z.object({
 export const buyerSeriesSchema = z.array(z.object({ points: z.array(z.object({ bucket: z.string(), value: decimal })).nullable() }))
 
 /** Distinct known firms in a scope, whatever its span: a series' distinct counts cannot be added across its buckets. */
-export const buyerConcentrationSchema = z.array(z.object({ supplierCount: z.number().nullable() }))
+export const buyerConcentrationSchema = z.array(
+  z.object({
+    supplierCount: z.number().nullable(),
+    /** The first supplier bucket's share of the money, and the first five buckets' (a reserved group counts as one bucket). */
+    top1Share: decimal.optional(),
+    top5Share: decimal.optional(),
+  }),
+)
 
 export const buyerBreakdownSchema = z.array(
   z.object({
@@ -105,7 +112,7 @@ export interface BuyerField {
 function fieldOf(field: BuyerField): string {
   if (field.kind === 'stats') return `${field.alias}: procurementStats(scope: $${field.alias}) { ${field.withScope ? STATS_WITH_SCOPE : STATS} }`
   if (field.kind === 'series') return `${field.alias}: procurementSeries(scope: $${field.alias}, ${field.args ?? ''}) { ${SERIES}${field.withBuild ? ` meta { buildId${field.withFloor ? ' caAwardDayFrom' : ''} }` : ''} }`
-  if (field.kind === 'concentration') return `${field.alias}: procurementConcentration(scope: $${field.alias}, basis: count) { supplierCount meta { disclosureKey } }`
+  if (field.kind === 'concentration') return `${field.alias}: procurementConcentration(scope: $${field.alias}, basis: value) { supplierCount top1Share top5Share meta { disclosureKey } }`
   return `${field.alias}: procurementBreakdown(scope: $${field.alias}, ${field.args ?? ''}) { ${field.withVerdict ? BREAKDOWN_WITH_VERDICT : BREAKDOWN} }`
 }
 

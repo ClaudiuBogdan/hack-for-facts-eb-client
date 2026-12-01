@@ -14,7 +14,8 @@ import { caWindowOf, floorCut, type BuyerContractAwards, type CaRecordRow, type 
 import { beforeFloorText, caAmountText, caKindText, caTotalText, winnersUnnamedText } from '../../lib/contract-award-text'
 import type { BuyerProfile } from '../../lib/buyer-model'
 import { categoryOfCode } from '../../lib/home-categories'
-import { countText, dayText } from '../../lib/home-format'
+import { contractsCount, countText, dayText } from '../../lib/home-format'
+import { frameworksCount } from '../../lib/buyer-text'
 import { periodYear } from '../../lib/profile-period'
 import { periodText } from '../../lib/profile-period-text'
 import { getUserLocale } from '@/lib/utils'
@@ -48,7 +49,8 @@ export function BuyerAwardsBand({
   onPage,
 }: {
   readonly profile: BuyerProfile
-  readonly index: string
+  /** The band's number in a numbered page; none on the institution page. */
+  readonly index?: string
   readonly order: ProcurementBuyerAwardOrder
   readonly page: number
   readonly onOrder: (order: ProcurementBuyerAwardOrder) => void
@@ -69,7 +71,7 @@ export function BuyerAwardsBand({
         titleId="buyer-awards-title"
         index={index}
         title={<Trans>Contractele atribuite</Trans>}
-        lede={data && cut !== 'before' ? awardsLede(data, period) : null}
+        lede={data && cut !== 'before' ? awardsLede(data, period, profile.frameworks !== 0, headCounts(profile, data.recordCount)) : null}
         aside={
           cut !== 'before' ? (
             <IndicatorToggle
@@ -132,8 +134,28 @@ export function BuyerAwardsBand({
   )
 }
 
-/** „124 de contracte atribuite în 2024, 118 cu valoare publicată; 3 în verificare, cu valoarea în afara totalurilor." */
-function awardsLede(data: BuyerContractAwards, period: string): string {
+/**
+ * „124 de contracte atribuite în 2024, 118 cu valoare publicată; 3 în verificare, cu valoarea în afara totalurilor."
+ * The list holds the framework agreements among its records: said (`withFrameworks`) unless the profile counted none, so
+ * its count reads as the head's contracts and framework agreements together, not as another count of contracts — also
+ * when the framework count is unknown (its read refused, or not sent while the transport holds legacy reads off).
+ */
+/**
+ * The page's head counts the analysis's contract awards and framework agreements; this list is a read of its own, and the
+ * two can part (a record one build holds and the other does not yet). When the list's count is not the head's two
+ * together, the lede says what the head counts, so neither reads as the other's: never a figure of the page's own making.
+ */
+function headCounts(profile: BuyerProfile, listed: number): string | null {
+  const awards = profile.awards.count
+  const frameworks = profile.frameworks
+  if (awards === null || frameworks === null || awards + frameworks === listed) return null
+  const awarded = contractsCount(awards)
+  if (frameworks === 0) return t`Sus, analiza numără ${awarded} în aceeași perioadă; lista e o citire separată.`
+  const signed = frameworksCount(frameworks)
+  return t`Sus, analiza numără ${awarded} și ${signed} în aceeași perioadă; lista e o citire separată.`
+}
+
+function awardsLede(data: Pick<BuyerContractAwards, 'recordCount' | 'valuedCount' | 'identityReviewCount'>, period: string, withFrameworks = false, apart: string | null = null): string {
   const parts = [
     plural(data.recordCount, {
       one: `# contract atribuit în ${period}`,
@@ -141,15 +163,16 @@ function awardsLede(data: BuyerContractAwards, period: string): string {
       other: `# de contracte atribuite în ${period}`,
     }),
   ]
+  if (withFrameworks && data.recordCount > 0) parts.push(t`acordurile-cadru incluse`)
   if (data.recordCount > 0) {
     const valued = countText(data.valuedCount)
     parts.push(t`${valued} cu valoare publicată`)
   }
   const head = parts.join(', ')
-  if (data.identityReviewCount === 0) return `${head}.`
-  const review = countText(data.identityReviewCount)
   // Counted among the records; only their value stays out of any total (the API's `additive`).
-  return `${head}; ${t`${review} în verificare, cu valoarea în afara totalurilor`}.`
+  const review = countText(data.identityReviewCount)
+  const sentence = data.identityReviewCount === 0 ? `${head}.` : `${head}; ${t`${review} în verificare, cu valoarea în afara totalurilor`}.`
+  return apart ? `${sentence} ${apart}` : sentence
 }
 
 function AwardRow({ row, year }: { readonly row: CaRecordRow; readonly year: number | undefined }) {

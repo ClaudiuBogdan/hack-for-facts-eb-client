@@ -20,6 +20,7 @@ import {
 } from './graphql/procurement-buyer-queries'
 import { SUPPLIER_DAYS_PER_REQUEST, SUPPLIER_NAMES_QUERY, supplierDirectNameSchema, supplierDirectNamesQuery } from './graphql/procurement-supplier-queries'
 import { readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
+import { PARTY_YEARS_DEADLINE_MS, partyYearFields, partyYearsOf } from './procurement-party-years'
 import { partyOf } from './procurement-home-api'
 import { buyerName } from '../lib/buyer-model'
 import { levelCpvLeaves, readerCategories, type CpvBucket } from '../lib/home-categories'
@@ -117,9 +118,6 @@ function analysis(operationName: string, fields: readonly BuyerField[], signal?:
   return graphqlQuery<Raw>(procurementBuyerQuery(operationName, fields, false), variables, { operationName, signal })
 }
 
-/** The institutions-per-year read's own deadline: the chart is an extra, and the profile never waits long for it. */
-const BUYER_YEARS_DEADLINE_MS = 2_500
-
 /** A read the page can do without: null on a failure, rethrown when the reader left. */
 async function settle<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T | null> {
   try {
@@ -189,14 +187,7 @@ export function supplierMonthFields(cui: string, latest: number): BuyerField[] {
  * at `partThrough` (SEAP's cutoff month): a distinct count cannot be cut after the read. Without a cutoff, complete years only.
  */
 export function supplierBuyerYearFields(cui: string, latest: number, partThrough: string | null): BuyerField[] {
-  return [
-    {
-      alias: 'buyersByYear',
-      kind: 'series',
-      scope: { supplierCui: cui, ...DIRECT, from: `${DIRECT_COMPARABLE_FROM}-01`, to: partThrough ?? `${latest}-12` },
-      args: 'bucket: year, measure: distinctAuthorities',
-    },
-  ]
+  return partyYearFields({ alias: 'buyersByYear', scope: { supplierCui: cui }, measure: 'distinctAuthorities', latest, partThrough })
 }
 
 /** The direct purchases' CPV levels, read flat for the reader's categories (`direct…`). */
@@ -325,9 +316,7 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
   const partMonths = monthsOf(part).map((month) => ({ month, value: monthValues.get(month) ?? null, count: monthCounts.get(month) ?? null }))
   const directYears = truncatePartYear(directPoints, partMonths, part, partThrough)
   const directMonths = [...new Set([...monthValues.keys(), ...monthCounts.keys()])].sort().map((month) => ({ month, value: monthValues.get(month) ?? null, count: monthCounts.get(month) ?? null }))
-  const buyersByYear = reads.buyerYears
-    ? [...pointsOf(buyerSeriesSchema.parse(reads.buyerYears.buyersByYear ?? []))].flatMap(([bucket, value]) => (value !== null ? [{ year: Number(bucket), count: value }] : [])).sort((a, b) => a.year - b.year)
-    : null
+  const buyersByYear = partyYearsOf(reads.buyerYears, 'buyersByYear')
 
   const directClients = ranking(breakdown('directClients'))
   if (showsDirectPurchases({ directYears: directPoints, directClients })) markDaSupplierNamed()
@@ -406,7 +395,7 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   // Its own request under its own short deadline, and one the page does without: late, failed or malformed, the profile
   // goes out whole without that chart. It never rejects, so it can neither fail the profile nor hold it to the caller's deadline.
   const buyerYearsRead = cutoffRead
-    .then((outcome) => analysis('ProcurementSupplierBuyerYears', supplierBuyerYearFields(cui, latest, throughMonth(latest + 1, outcome.cutoff)), withDeadline(signal, BUYER_YEARS_DEADLINE_MS)))
+    .then((outcome) => analysis('ProcurementSupplierBuyerYears', supplierBuyerYearFields(cui, latest, throughMonth(latest + 1, outcome.cutoff)), withDeadline(signal, PARTY_YEARS_DEADLINE_MS)))
     .then((raw) => (buyerSeriesSchema.safeParse(raw.buyersByYear ?? []).success ? raw : null))
     .catch(() => null)
 
