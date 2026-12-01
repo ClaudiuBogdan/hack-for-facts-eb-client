@@ -411,11 +411,12 @@ export type PnrrVisitorCheck = 'signed-in' | 'anonymous' | 'unavailable'
 export type PnrrVisitorVerifier = (request: Request) => Promise<PnrrVisitorCheck>
 
 /**
- * An API route that answers a signed-in visitor and refuses (401) anyone
- * else: the client's own notifications list. The handler reads only its
- * status; a dedicated session check on the API would do the same for less.
+ * The API's session check (owner, 1 December 2026): 204 for a valid bearer,
+ * 401 `AUTH_REQUIRED` otherwise, always `private, no-store`, no database
+ * read. The handler reads only its status: 204 signed in, 401/403 anonymous,
+ * anything else unavailable (503).
  */
-export const PNRR_VISITOR_CHECK_PATH = '/api/v1/notifications'
+export const PNRR_VISITOR_CHECK_PATH = '/api/v1/auth/session'
 const VISITOR_CHECK_TIMEOUT_MS = 5_000
 
 function bearerTokenOf(request: Request): string | null {
@@ -424,12 +425,21 @@ function bearerTokenOf(request: Request): string | null {
   return match?.[1] ?? null
 }
 
-/** The check's address on our configured API origin: absolute http(s) only, else none (the token goes nowhere else). */
-function visitorCheckUrl(apiBaseUrl: string): string | null {
+/**
+ * The check's address on our configured API origin: absolute http(s) only,
+ * the check's path on the base's own path, with no query or fragment the base
+ * may carry; else none (the token goes nowhere else).
+ */
+function visitorCheckUrl(readBase: () => string): string | null {
   try {
-    const url = new URL(`${apiBaseUrl.replace(/\/+$/, '')}${PNRR_VISITOR_CHECK_PATH}`)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null
+    const url = new URL(readBase())
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+    url.pathname = `${url.pathname.replace(/\/+$/, '')}${PNRR_VISITOR_CHECK_PATH}`
+    url.search = ''
+    url.hash = ''
+    return url.toString()
   } catch {
+    // A malformed or missing API address (`getApiBaseUrl` throws on one) is a check that cannot be made: 503.
     return null
   }
 }
@@ -448,7 +458,7 @@ export async function verifyPnrrVisitorWithApi(
 ): Promise<PnrrVisitorCheck> {
   const token = bearerTokenOf(request)
   if (!token) return 'anonymous'
-  const target = visitorCheckUrl(apiBaseUrl())
+  const target = visitorCheckUrl(apiBaseUrl)
   if (!target) return 'unavailable'
   try {
     const response = await fetchImpl(target, {
@@ -457,9 +467,10 @@ export async function verifyPnrrVisitorWithApi(
       redirect: 'error',
       signal: AbortSignal.timeout(VISITOR_CHECK_TIMEOUT_MS),
     })
-    // Only the status matters: the body is the visitor's own and is not read.
+    // Only the status matters: the body is the visitor's own and is not read. Signed in is the check's own 204,
+    // nothing else: another 2xx (a gateway's fallback page) proves nothing.
     void response.body?.cancel().catch(() => undefined)
-    if (response.ok) return 'signed-in'
+    if (response.status === 204) return 'signed-in'
     if (response.status === 401 || response.status === 403) return 'anonymous'
     return 'unavailable'
   } catch {

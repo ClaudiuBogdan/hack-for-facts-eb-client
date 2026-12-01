@@ -443,8 +443,16 @@ describe('verifyPnrrVisitorWithApi', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
+  it('asks the API’s session check, which answers 204 for a valid bearer', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+
+    expect(PNRR_VISITOR_CHECK_PATH).toBe('/api/v1/auth/session')
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok-1'), { apiBaseUrl: () => API, fetchImpl })).toBe('signed-in')
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(`${API}/api/v1/auth/session`)
+  })
+
   it('sends the token to the configured API only, with no redirect followed', async () => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{"ok":true,"data":[]}', { status: 200 }))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
 
     expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok-1'), { apiBaseUrl: () => `${API}/`, fetchImpl })).toBe('signed-in')
     const [target, init] = fetchImpl.mock.calls[0]!
@@ -455,15 +463,32 @@ describe('verifyPnrrVisitorWithApi', () => {
   })
 
   it.each([
+    [200, 'unavailable'],
+    [201, 'unavailable'],
     [401, 'anonymous'],
     [403, 'anonymous'],
     [404, 'unavailable'],
     [500, 'unavailable'],
     [503, 'unavailable'],
   ] as const)('reads an API answer %i as %s', async (status, expected) => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}', { status }))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(status === 401 ? '{"ok":false,"error":"AUTH_REQUIRED"}' : '{}', { status }))
 
     expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: () => API, fetchImpl })).toBe(expected)
+  })
+
+  it('asks on the base’s own path, never after a query or fragment the base carries', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+    await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: () => `${API}/edge/?x=1#f`, fetchImpl })
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(`${API}/edge/api/v1/auth/session`)
+  })
+
+  it('reads a malformed API address as a check that cannot be made, not a crash', async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+    const throwing = () => {
+      throw new Error('INTERNAL_API_URL is not a URL')
+    }
+    expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok'), { apiBaseUrl: throwing, fetchImpl })).toBe('unavailable')
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('cannot say when the API is unreachable or not configured as an http(s) origin', async () => {
