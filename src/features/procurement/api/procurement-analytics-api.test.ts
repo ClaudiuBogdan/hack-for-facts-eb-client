@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The pages and links under test as they are once shown again (PROC-001); hidden, `src/routes/procurement/-legacy-pages-hidden.test.ts` covers them.
 vi.mock('@/features/procurement/lib/legacy-pages', () => ({ LEGACY_RECORD_PAGES_HIDDEN: false }))
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
+import { newestKey } from '@/lib/disclosure-key'
 import { queryOf } from '../lib/analytics-model'
 import { whileServed } from '../lib/analytics-served.fixture'
 import { DisclosureMismatchError, resetDaReleaseForTests } from './procurement-da-release-status'
-import { isStaleBuild, planAnswer, planRecords, readConcentration, readFigures, readNames, readRanking, readRecords, scopeOf, type AnalyticsCutoff } from './procurement-analytics-api'
+import { isStaleBuild, planAnswer, planRecords, readConcentration, readCaSupplierNames, readFigures, readNames, readRanking, readRecords, scopeOf, type AnalyticsCutoff } from './procurement-analytics-api'
 /** The publication with D6 off, as the release's status names it. */
 const OFF = 'off:-:nod6:-'
 
@@ -281,19 +282,19 @@ describe('D6 on direct purchases, whatever the release flag', () => {
     expect(records.rows[0]?.supplier).toEqual({ cui: '9446547', name: 'POPESCU ION' })
   })
 
-  it('a supplier the address names is known as a company by its own latest record, and never named (DA-009)', async () => {
+  it('a supplier the address names is named by its own latest record as the API serves it, never by the registry (owner, 1 December 2026)', async () => {
     const latest = (supplier: Record<string, unknown> | null) => ({ items: supplier ? [{ supplier }] : [], meta: { disclosureKey: 'off' } })
     graphql.query.mockResolvedValueOnce({
       // Each answer names the D6 state it was served under (API doc 10); 'v1' plans D6 off.
-      // A company's served name is read but never kept: the page shows a company by its code alone.
-      da0: latest({ cui: '14837428', name: 'REGISTRY NAME SRL', displayKind: 'company' }),
+      // A company by the name its own record serves.
+      da0: latest({ cui: '14837428', name: 'SERVED NAME SRL', displayKind: 'company' }),
       da1: latest({ cui: null, displayKind: 'natural_person' }),
       da2: latest(null),
       // Another code's record, or one with no kind, says nothing about this one.
       da3: latest({ cui: '4305858', displayKind: 'company' }),
     })
     const names = await readNames([], [], new AbortController().signal, ['14837428', '9446547', '1234', '4305857'], 'v1')
-    expect([...names.daSuppliers.entries()]).toEqual([['14837428', '14837428']])
+    expect([...names.daSuppliers.entries()]).toEqual([['14837428', 'SERVED NAME SRL']])
     expect(release.fresh).toBe(1)
     // Kept apart from the registry's names: a buyer of the same CUI never names the supplier.
     expect(names.orgs.size).toBe(0)
@@ -303,7 +304,60 @@ describe('D6 on direct purchases, whatever the release flag', () => {
     // Its latest record's kind, and the name it serves for a masked person (step 2) — a supplier breakdown over a supplier scope is refused by the API.
     expect(query).toContain('procurementRecords(scope: { grain: direct_acquisition, supplierCui: $da0 }, sort: date_desc, page: 1, pageSize: 1) { items { supplier { cui name displayKind } }')
     expect(query).not.toContain('procurementDirectAcquisitions')
-    expect(JSON.stringify([...names.daSuppliers])).not.toContain('REGISTRY NAME')
+    expect(query).not.toContain('procurementContractAwardWinnerSummary')
+  })
+
+  it('a contract supplier the address names is named by its winner summary as served, only for its own code', async () => {
+    const summary = (winner: Record<string, unknown> | null, disclosureKey = 'off') => ({ disclosureKey, winner })
+    graphql.query.mockResolvedValueOnce({
+      ca0: summary({ displayKind: 'company', fiscalCode: '14837428', name: 'SERVED SRL', disclosed: true }),
+      // A company seen only in awards (outside the DA gate) is served with its registry name: named, as its winner page names it.
+      ca1: summary({ displayKind: 'company', fiscalCode: '4305857', name: 'AWARDS ONLY SRL', disclosed: false }),
+      ca2: summary({ displayKind: 'company', fiscalCode: '4305858', name: 'ANOTHER CODE SRL', disclosed: true }),
+      ca3: summary({ displayKind: 'person_masked', fiscalCode: '30111222', name: 'Ion P*** PFA', disclosed: true }, '2026-11-19T03:10:00.123456Z'),
+    })
+    // Codes the by-winner reads refuse are never asked: they would fail the read.
+    const names = await readCaSupplierNames(['RO123', '0012', '14837428', '4305857', '4305859', '30111222'], 'v1', new AbortController().signal)
+    expect([...names.entries()]).toEqual([
+      ['14837428', 'SERVED SRL'],
+      ['4305857', 'AWARDS ONLY SRL'],
+    ])
+    const [query, variables] = graphql.query.mock.calls[graphql.query.mock.calls.length - 1] as [string, Record<string, unknown>]
+    expect(query).toContain('ca0: procurementContractAwardWinnerSummary(winnerFiscalCode: $ca0) { disclosureKey winner { displayKind fiscalCode name disclosed } }')
+    expect(variables).toEqual({ ca0: '14837428', ca1: '4305857', ca2: '4305859', ca3: '30111222' })
+    expect(release.fresh).toBe(1)
+  })
+
+  it('a contract summary under another publication names no one, and never moves the D6 key watch', async () => {
+    const before = newestKey()
+    graphql.query.mockResolvedValueOnce({ ca0: { disclosureKey: '2099-01-01T00:00:00.000000Z', winner: { displayKind: 'company', fiscalCode: '14837428', name: 'SERVED SRL', disclosed: true } } })
+    expect((await readCaSupplierNames(['14837428'], 'v1', new AbortController().signal)).size).toBe(0)
+    expect(newestKey()).toBe(before)
+  })
+
+  it('a masked contract winner keeps its served masked name whatever its gate; a person-coded one is never asked', async () => {
+    graphql.query.mockResolvedValueOnce({
+      ca0: { disclosureKey: 'off', winner: { displayKind: 'person_masked', fiscalCode: '30111222', name: 'Ion P*** PFA', disclosed: false } },
+      ca1: { disclosureKey: 'off', winner: { displayKind: 'person_masked', fiscalCode: '30111223', name: 'Ana P*** PFA', disclosed: true } },
+    })
+    const names = await readCaSupplierNames(['30111222', '30111223', '1850101123456'], 'v1', new AbortController().signal)
+    expect([...names.entries()]).toEqual([
+      ['30111222', 'Ion P*** PFA'],
+      ['30111223', 'Ana P*** PFA'],
+    ])
+    const [, variables] = graphql.query.mock.calls[graphql.query.mock.calls.length - 1] as [string, Record<string, unknown>]
+    expect(Object.values(variables)).not.toContain('1850101123456')
+  })
+
+  it('a contract supplier with no published award, or a publish in between, costs that name alone', async () => {
+    graphql.query.mockRejectedValueOnce(new Error('NOT_FOUND'))
+    expect((await readCaSupplierNames(['47387800'], 'v1', new AbortController().signal)).size).toBe(0)
+    // A publish while the read is in flight.
+    graphql.query.mockImplementationOnce(async () => {
+      release.version = 'v2'
+      return { ca0: { disclosureKey: 'off', winner: { displayKind: 'company', fiscalCode: '14837428', name: 'SERVED SRL', disclosed: true } } }
+    })
+    expect((await readCaSupplierNames(['14837428'], 'v1', new AbortController().signal)).size).toBe(0)
   })
 
   it('step 2: a masked person the address names keeps the API\'s masked name, one shown by its code alone keeps nothing more, an unknown kind nothing', async () => {

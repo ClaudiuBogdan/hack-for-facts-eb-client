@@ -160,6 +160,17 @@ function servedKeyOf(version: string | null): string {
 }
 
 /**
+ * Whether an answer's key is the plan's D6 state, compared only: the D6 key
+ * watch is neither told nor asked. For a contract-award answer, which keys on
+ * the same release but never moves the watch (`procurement-contract-award-queries.ts`).
+ */
+export function servedAsPlanned(expected: string | null, served: string | null | undefined): boolean {
+  const want = servedKeyOf(expected)
+  const got = served ?? null
+  return got !== null && got !== 'unavailable' && want !== 'unavailable' && (got === want || (want !== 'off' && sameKey(got, want)))
+}
+
+/**
  * A name-bearing direct-purchase answer (a ranking, a records page) is kept
  * only under the D6 state it was served under (API contract: key DA caches
  * by build and disclosure key), and never under a publication older than the
@@ -170,11 +181,10 @@ function servedKeyOf(version: string | null): string {
  * is read again.
  */
 export function assertServedUnder(expected: string | null, served: string | null | undefined): void {
-  const want = servedKeyOf(expected)
   const got = served ?? null
   // Whatever the plan, a newer publication served is remembered: an older plan's answer that follows it is refused.
   noteKey(got)
-  if (got !== null && got !== 'unavailable' && want !== 'unavailable' && !isOlderThanNewest(got) && (got === want || (want !== 'off' && sameKey(got, want)))) return
+  if (servedAsPlanned(expected, got) && !isOlderThanNewest(got!)) return
   cached = null
   throw new DisclosureMismatchError(expected, got)
 }

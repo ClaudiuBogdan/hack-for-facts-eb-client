@@ -1,4 +1,4 @@
-import { assertServedUnder, daSupplierReads, disclosureVersion } from './procurement-da-release-status'
+import { assertServedUnder, daSupplierReads, disclosureVersion, servedAsPlanned } from './procurement-da-release-status'
 import { LEGACY_RECORD_PAGES_HIDDEN } from '../lib/legacy-pages'
 import { withoutLeadingZeros } from '../lib/fiscal-code'
 import { z } from 'zod'
@@ -21,6 +21,7 @@ import {
 } from '../lib/analytics-model'
 import { procurementAnalyticsKeys } from '../lib/analytics-keys'
 import { caReservedSupplierBucket, daSupplierLabel, daSupplierShown, scrubSupplierBucket } from '../lib/withheld-party'
+import { caWinnerShown, isCaWinnerCode } from '../lib/contract-award-model'
 
 /**
  * The analytics page's reads. A query compiles to independent reads, each
@@ -340,7 +341,7 @@ export async function readSeries(scope: Scope, bucket: 'year' | 'quarter' | 'mon
 
 // ───────────────────────────────────────────────────────────────── names ──
 
-/** A DA supplier's latest record, read for its D6 kind alone: whether the API serves it as a company (DA-009). */
+/** A DA supplier's latest record, read for the supplier as the API serves it there: a company's name, a masked name, a code (D6). */
 const daSupplierKindSchema = z.object({ items: z.array(z.object({ supplier: z.object({ cui: z.string().nullable(), name: z.string().nullable().optional(), displayKind: z.string().nullable().optional() }) })), meta: z.object({ disclosureKey: z.string().nullable().optional() }).nullable().optional() })
 
 const namesSchema = z.object({
@@ -352,23 +353,18 @@ export interface Names {
   readonly orgs: ReadonlyMap<string, string>
   readonly cpv: ReadonlyMap<string, { readonly ro: string | null; readonly en: string | null }>
   /**
-   * Direct-purchase suppliers the address names that the API shows (D6), by code: the code for a company (never
-   * named, DA-009: the page shows the code of a company only), the masked name the API serves for a masked person,
+   * Direct-purchase suppliers the address names that the API shows (D6), by code: the name the API serves on the
+   * supplier's own latest record (a company's, or a masked person's), the code for a company served without a name,
    * and '' for a supplier the API shows by its code alone (step 2).
    */
   readonly daSuppliers: ReadonlyMap<string, string>
+  /** Contract suppliers the address names, by code, as `readCaSupplierNames` reads them in the browser. No entry, no name. */
+  readonly caSuppliers?: ReadonlyMap<string, string>
 }
 
 /** At most this many direct-purchase suppliers named by their own records (a filter holds one). */
 const DA_SUPPLIER_NAMES = 4
 
-/**
- * The names a page shows: institutions' and companies' from the registry
- * spine, CPV codes' labels — and a direct-purchase supplier given by the
- * address (`daSuppliers`) only from its own direct purchases, and only when
- * the API serves it there as a company (D6): the registry would name a
- * person the direct purchases withhold.
- */
 /** Whether an answer was served under the plan's publication (`assertServedUnder`), as a yes or no. */
 function servedUnderPlan(planned: string | null, served: unknown): boolean {
   try {
@@ -380,15 +376,16 @@ function servedUnderPlan(planned: string | null, served: unknown): boolean {
 }
 
 /**
- * The names the page shows. A direct-purchase supplier's name is kept only
- * under the publication it was planned under (D6): each answer's own
- * `meta.disclosureKey` must be the plan's, and the publication is also asked
- * afresh after the read — a publish in between drops the names rather than
- * keep them under the old key.
+ * The names the page shows: institutions' from the registry spine, CPV codes'
+ * labels, and a direct-purchase supplier the address gives only as its own
+ * latest purchase serves it (owner, 1 December 2026), never from the registry
+ * (DA-009). That name is kept only under the publication it was planned under
+ * (D6): each answer's own `meta.disclosureKey` must be the plan's, and the
+ * publication is also asked afresh after the read — a publish in between drops
+ * the names rather than keep them under the old key.
  */
 export async function readNames(cuis: readonly string[], codes: readonly string[], signal: AbortSignal, daSuppliers: readonly string[] = [], disclosure: string | null = null, disclosureSeen?: string | null): Promise<Names> {
-  // DA-009: a DA supplier the address names is never named — no read serves one supplier's gated name, and the legacy
-  // records' names are gated by code alone. Its latest record says only whether the API serves it as a company.
+  // A DA supplier the address names is named by its own latest record, as the API serves it there (DA-009, 1 December 2026).
   const asked = disclosure === null ? [] : daSuppliers.slice(0, DA_SUPPLIER_NAMES)
   const raw = await graphqlQuery<Record<string, unknown>>(
     `query AnalyticsNames($cuis: [String!]!, $codes: [String!]!, $withOrgs: Boolean!, $withCpv: Boolean!${asked.map((_, index) => `, $da${index}: String!`).join('')}) {
@@ -411,12 +408,57 @@ export async function readNames(cuis: readonly string[], codes: readonly string[
     // Shown by the API's own word on its record (a company, a masked name, a code), by the API's code form (a supplier scope on a withheld code matches nothing).
     const supplier = page.data.items[0]?.supplier
     const shown = supplier?.cui && withoutLeadingZeros(supplier.cui) === withoutLeadingZeros(cui) ? daSupplierShown({ displayKind: supplier.displayKind, name: supplier.name, code: supplier.cui }) : null
-    if (shown) daSuppliersNamed.set(cui, shown.kind === 'company' ? cui : shown.kind === 'masked' ? shown.name : '')
+    if (shown) daSuppliersNamed.set(cui, shown.kind === 'company' ? (shown.name ?? cui) : shown.kind === 'masked' ? shown.name : '')
   })
   const cpv = new Map<string, { ro: string | null; en: string | null }>()
   for (const code of parsed.cpv ?? []) cpv.set(code.cpvCode, { ro: code.labelRo, en: code.labelEn })
   const current = asked.length > 0 && (await disclosureVersion({ fresh: true }).catch(() => null)) === disclosure
   return { orgs, cpv, daSuppliers: current ? daSuppliersNamed : new Map<string, string>() }
+}
+
+/** A contract winner's summary, read for the winner as the API serves it (D6). */
+const caSupplierSchema = z.object({
+  disclosureKey: z.string().nullable().optional(),
+  winner: z.object({ displayKind: z.string(), fiscalCode: z.string().nullable(), name: z.string().nullable(), disclosed: z.boolean().nullable() }).nullable().optional(),
+})
+
+/**
+ * The contract suppliers the address names, by the name each one's own winner
+ * summary serves (owner, 1 December 2026), for its own code, whatever its
+ * `disclosed` (the direct purchases' gate, not the name's): a company's name or
+ * a masked person's masked name. The summary's key is compared with the plan
+ * (`servedAsPlanned`) but never given to the D6 key watch, which follows the
+ * direct purchases alone (as every contract-award read), and the publication
+ * is read afresh after. Read in the browser only, apart from the page's other names: the summary scans the
+ * winner's awards (PROC-004 bounds those scans on the server), and a code with
+ * no published award is refused, which here costs that name alone.
+ */
+export async function readCaSupplierNames(codes: readonly string[], disclosure: string, signal: AbortSignal): Promise<ReadonlyMap<string, string>> {
+  const asked = codes.filter(isCaWinnerCode).slice(0, DA_SUPPLIER_NAMES)
+  const named = new Map<string, string>()
+  if (asked.length === 0) return named
+  const raw = await graphqlQuery<Record<string, unknown>>(
+    `query AnalyticsContractSupplierNames(${asked.map((_, index) => `$ca${index}: String!`).join(', ')}) {
+      ${asked.map((_, index) => `ca${index}: procurementContractAwardWinnerSummary(winnerFiscalCode: $ca${index}) { disclosureKey winner { displayKind fiscalCode name disclosed } }`).join('\n      ')}
+    }`,
+    Object.fromEntries(asked.map((cui, index) => [`ca${index}`, cui])),
+    { operationName: 'AnalyticsContractSupplierNames', signal },
+  ).catch(() => null)
+  if (!raw) return named
+  asked.forEach((cui, index) => {
+    const summary = caSupplierSchema.safeParse(raw[`ca${index}`] ?? {})
+    if (!summary.success || !servedAsPlanned(disclosure, summary.data.disclosureKey)) return
+    const winner = summary.data.winner
+    // Only the asked code's own winner, with the name the API serves for it; anything else keeps the code label.
+    if (!winner || !winner.fiscalCode || withoutLeadingZeros(winner.fiscalCode) !== withoutLeadingZeros(cui)) return
+    const shown = caWinnerShown(winner)
+    // The names view decides first (server ca-records.ts `toCaWinner`): a hidden or unknown winner comes back withheld.
+    // `disclosed` only says whether the code is also in the direct purchases' gate: a company outside it (seen only in
+    // awards, owner 25 November 2026) is served with the view's name, as its winner page shows it.
+    if ((shown.kind === 'company' || shown.kind === 'masked') && shown.name) named.set(cui, shown.name)
+  })
+  if (named.size === 0) return named
+  return (await disclosureVersion({ fresh: true }).catch(() => null)) === disclosure ? named : new Map<string, string>()
 }
 
 const divisionsSchema = z.object({ procurementCpvDivisions: z.array(z.object({ divisionCode: z.string(), labelRo: z.string().nullable(), labelEn: z.string() })) })
