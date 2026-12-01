@@ -275,7 +275,7 @@ describe('legal_v2 render payloads', () => {
         textSha256: token,
         compilerVersion: 'unit-compiler',
         compiledAt: '2026-11-30T00:00:00Z',
-        bodyMask: 'cnp/1',
+        bodyMask: 'cnp/1+tldf-fold/1',
         renderSource: 'legal_v2:tldf-unit/1',
       },
     })
