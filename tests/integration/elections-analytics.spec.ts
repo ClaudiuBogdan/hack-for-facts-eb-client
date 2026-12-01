@@ -302,3 +302,29 @@ test.describe('Elections analysis — the referendums', () => {
     expect(reads.filter((operation) => operation === 'ElectionsReferendums')).toHaveLength(1)
   })
 })
+
+test.describe('Elections analysis — the Curse years', () => {
+  test('an older year draws its ranked races; a year the source does not rank is dashed and reads nothing', async ({ page }) => {
+    const reads: { operation: string; occurrence?: string }[] = []
+    page.on('request', (request) => {
+      const body = request.postData() ?? ''
+      const operation = /query\s+(Elections\w+)/u.exec(body)?.[1]
+      if (request.method() === 'POST' && operation) reads.push({ operation, occurrence: (JSON.parse(body) as { variables?: { occurrenceKey?: string } }).variables?.occurrenceKey })
+    })
+    // A canonical year link answers at once: the router reads `an=2012` as a number and writes it back bare.
+    expect((await page.request.get(`${ROUTE}?tip=curse&judet=CJ&an=2012`, { maxRedirects: 0 })).status()).toBe(200)
+    await page.goto(`${ROUTE}?tip=curse&judet=CJ&an=2012`)
+    await waitForPageReady(page)
+    await expect(page.getByRole('radiogroup', { name: 'Anul' }).getByRole('radio', { name: '2012' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('#curse-stranse ol li').first()).toBeVisible()
+    expect(reads.filter((read) => read.operation === 'ElectionsCountyMayorRaces').map((read) => read.occurrence)).toContain('ro:local:2012:2012-06-10')
+
+    reads.length = 0
+    await page.getByRole('radiogroup', { name: 'Anul' }).getByRole('radio', { name: '2016' }).click()
+    await expect(page).toHaveURL(/an=2016/u)
+    await expect(page.getByText('Încă nu e în date')).toHaveCount(4)
+    expect(params(page).judet).toBe('CJ')
+    expect(reads.filter((read) => read.operation === 'ElectionsCountyMayorRaces')).toHaveLength(0)
+  })
+})
+

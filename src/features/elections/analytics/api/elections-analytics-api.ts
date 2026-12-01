@@ -191,12 +191,12 @@ const MAX_RACE_PAGES = 4
  * are offset pages read one by one, so a publication landing between two of them could repeat or skip a contest:
  * the pages must add up to the first page's total, each place once, or the read fails and is tried again.
  */
-export async function fetchCountyMayorRaces(county: string, signal?: AbortSignal): Promise<CountyRaces> {
+export async function fetchCountyMayorRaces(county: string, occurrence: string = LOCAL_2024, signal?: AbortSignal): Promise<CountyRaces> {
   const pages: CountyMayorRacesResponse[] = []
   for (let page = 1; page <= MAX_RACE_PAGES; page += 1) {
     const data = await graphqlQuery<unknown>(
       COUNTY_MAYOR_RACES_QUERY,
-      { occurrenceKey: LOCAL_2024, filter: { offices: { in: ['mayor'] }, countyCodes: { in: [county] } }, page },
+      { occurrenceKey: occurrence, filter: { offices: { in: ['mayor'] }, countyCodes: { in: [county] } }, page },
       { operationName: 'ElectionsCountyMayorRaces', signal, auth: 'none' },
     )
     const parsed = countyMayorRacesResponseSchema.parse(data)

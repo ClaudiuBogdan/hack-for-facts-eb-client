@@ -50,7 +50,7 @@ describe.each([
     const count = await screen.findByText('Curse pentru primărie', { exact: true })
     expect(count.closest('dt')?.parentElement?.querySelector('dd')).toHaveTextContent('6')
     expect(fetchCountyMayorRaces).toHaveBeenCalledTimes(1)
-    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('B', expect.any(AbortSignal))
+    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('B', 'ro:local:2024:2024-06-09', expect.any(AbortSignal))
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
     try {

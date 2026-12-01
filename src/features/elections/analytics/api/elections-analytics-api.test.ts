@@ -24,6 +24,14 @@ describe('fetchCountyMayorRaces', () => {
     expect(result.races.map((race) => race.siruta)).toEqual(items.map((item) => item.jurisdiction.sirutaCode))
   })
 
+  it('reads the chosen year’s ballot day, 2024 when none is given', async () => {
+    graphqlQuery.mockResolvedValueOnce(pageOf(items, false)).mockResolvedValueOnce(pageOf(items, false))
+    await fetchCountyMayorRaces('CJ', 'ro:local:2012:2012-06-10')
+    expect(graphqlQuery.mock.calls[0]?.[1]).toMatchObject({ occurrenceKey: 'ro:local:2012:2012-06-10' })
+    await fetchCountyMayorRaces('CJ')
+    expect(graphqlQuery.mock.calls[1]?.[1]).toMatchObject({ occurrenceKey: LOCAL_2024 })
+  })
+
   it('fails a read whose pages changed under it: a repeated place, or pages that do not add up to the total', async () => {
     graphqlQuery.mockResolvedValueOnce(pageOf(items.slice(0, 50), true)).mockResolvedValueOnce(pageOf(items.slice(49), false))
     await expect(fetchCountyMayorRaces('CJ')).rejects.toThrow(/changed while they were read/u)

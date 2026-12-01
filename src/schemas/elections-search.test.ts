@@ -42,3 +42,20 @@ describe('parseElectionsAnalyticsSearch, the referendums view', () => {
     expect(elsewhere.referendum).toBeUndefined()
   })
 })
+
+describe('parseElectionsAnalyticsSearch, the Curse year', () => {
+  it('keeps a year as the router reads it from the address: a bare number, written back bare', () => {
+    expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: 2016 }).an).toBe(2016)
+    expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: 2012 }).an).toBe(2012)
+    expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: 2003 }).an).toBeUndefined()
+  })
+
+  it('reads the year on the Curse view only, every key returned', () => {
+    expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: '2012', judet: 'CJ' })).toMatchObject({ tip: 'curse', an: 2012, judet: 'CJ' })
+    expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: '2004b' }).an).toBe('2004b')
+    expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: '2003' }).an).toBeUndefined()
+    const elsewhere = parseElectionsAnalyticsSearch({ tip: 'harta', an: '2012' })
+    expect(elsewhere).toHaveProperty('an')
+    expect(elsewhere.an).toBeUndefined()
+  })
+})

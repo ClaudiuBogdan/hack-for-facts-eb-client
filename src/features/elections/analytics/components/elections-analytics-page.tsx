@@ -6,13 +6,14 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/components/analytics-parts'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
-import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsReferendumKey } from '@/schemas/elections-search'
+import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsCurseYear, type ElectionsReferendumKey } from '@/schemas/elections-search'
 import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
 import { ReferendumSection } from './referendum-view'
 import { referendumNotes } from '../lib/referendum-notes'
+import { curseYearLabel } from '../lib/curse-notes'
 import { DEFAULT_REFERENDUM, REFERENDUM_MAP_KEYS, referendumDaysOf } from '../lib/referendums'
 import { PartideFigures, PartideSection } from './partide-view'
 import { sectionId, viewSpec, viewSpecs, type SectionSpec } from '../lib/analytics-views'
@@ -78,7 +79,7 @@ function useActiveSection(ids: readonly string[]): string | null {
 const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
 
 /** The elections a view draws, by event key, each named as the sources line names it. */
-function sourcesOf(view: ElectionsAnalyticsView): readonly (readonly [string, string])[] {
+function sourcesOf(view: ElectionsAnalyticsView, curseYear: ElectionsCurseYear = 2024): readonly (readonly [string, string])[] {
   const of = (family: string, name: (year: string) => string, years: readonly string[]) => years.map((year) => [`ro:${family}:${year}`, name(year)] as const)
   const parliament = (years: readonly string[]) => of('parliamentary', (year) => t`parlamentare ${year}`, years)
   const european = (years: readonly string[]) => of('european', (year) => t`europarlamentare ${year}`, years)
@@ -100,6 +101,7 @@ function sourcesOf(view: ElectionsAnalyticsView): readonly (readonly [string, st
       ...of('local', (year) => t`locale ${year}`, ['2004', '2012', '2016', '2020', '2024']),
       ...presidential(['2000', '2014', '2019', '2024', '2025']),
     ]
+  if (view === 'curse') return [[`ro:local:${String(curseYear).slice(0, 4)}`, t`locale ${curseYearLabel(curseYear)}`] as const]
   if (view === 'referendum') return of('referendum', (year) => t`referendum ${year}`, ['1991', '2003', '2007', '2009', '2012', '2018', '2019'])
   return local
 }
@@ -112,12 +114,12 @@ const SYLLABLES: Readonly<Record<string, string>> = { Referendumuri: 'Referen\u0
 const syllables = (label: string) => SYLLABLES[label] ?? label
 
 /** The day each election the view draws was published on the platform, the elections of one day named together. */
-function SourcesLine({ view }: { readonly view: ElectionsAnalyticsView }) {
+function SourcesLine({ view, curseYear }: { readonly view: ElectionsAnalyticsView; readonly curseYear: ElectionsCurseYear }) {
   const events = useAllElectionEvents()
   const { locale } = useAnalyticsFormat()
   // In the reader's language, dated in Romania's zone: the same on the server and in any browser.
   const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Bucharest' })
-  const sources = sourcesOf(view)
+  const sources = sourcesOf(view, curseYear)
   const byDay = new Map<string, string[]>()
   for (const [key, name] of sources) {
     const at = events.data?.items.find((event) => event.eventKey === key)?.publication?.activatedAt
@@ -127,7 +129,8 @@ function SourcesLine({ view }: { readonly view: ElectionsAnalyticsView }) {
   }
   const days = [...byDay]
   const only = days[0]
-  if (sources.length === 1 && only) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă pe ${only[0]}.`}</p>
+  // One election: named, so a year chosen on Curse says which year the figures are.
+  if (sources.length === 1 && only) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale (${only[1].join(', ')}), publicate în platformă pe ${only[0]}.`}</p>
   if (days.length === 0) return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale.`}</p>
   const list = days.map(([day, names]) => t`${names.join(', ')} pe ${day}`).join('; ')
   return <p className="text-sm text-muted-foreground">{t`Surse: rezultatele oficiale, publicate în platformă: ${list}.`}</p>
@@ -255,6 +258,7 @@ function Bar({
                         partid: map ? search.partid : undefined,
                         candidat: map ? search.candidat : undefined,
                         referendum: item.key === 'referendum' ? search.referendum : undefined,
+                        an: item.key === 'curse' ? search.an : undefined,
                       })) as never
                     }
                     resetScroll={false}
@@ -348,6 +352,7 @@ function SectionBody({
   onJudet,
   referendum,
   onReferendum,
+  curseYear,
 }: {
   readonly view: ElectionsAnalyticsView
   readonly section: SectionSpec
@@ -358,13 +363,14 @@ function SectionBody({
   readonly onJudet: (code: string | undefined) => void
   readonly referendum: ElectionsReferendumKey | undefined
   readonly onReferendum: (key: ElectionsReferendumKey) => void
+  readonly curseYear: ElectionsCurseYear
 }) {
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
   const body: ReactNode =
     view === 'mandate' ? (
       <MandateSection section={section.key} judet={judet} initial={initial} onJudet={onJudet} />
     ) : view === 'curse' ? (
-      <CurseSection section={section.key} judet={judet} />
+      <CurseSection section={section.key} judet={judet} year={curseYear} />
     ) : view === 'partide' ? (
       <PartideSection section={section.key} />
     ) : view === 'prezenta' ? (
@@ -423,7 +429,7 @@ export function ElectionsAnalyticsPage({
     view === 'mandate'
       ? mandateNotes(mandates.data, judet)
       : view === 'curse'
-        ? curseNotes()
+        ? curseNotes(search.an ?? 2024)
         : view === 'partide'
           ? partideNotes(parties.data, partyHistory.data)
           : view === 'prezenta'
@@ -471,7 +477,7 @@ export function ElectionsAnalyticsPage({
             {view === 'mandate' ? (
               <MandateFigures judet={judet} initial={initialMandates} sectionLink={sectionLink} />
             ) : view === 'curse' ? (
-              <CurseFigures judet={judet} sectionLink={sectionLink} onJudet={onJudet} />
+              <CurseFigures judet={judet} year={search.an ?? 2024} sectionLink={sectionLink} onJudet={onJudet} onYear={(an) => onSearchChange({ ...search, an })} />
             ) : view === 'partide' ? (
               <PartideFigures sectionLink={sectionLink} />
             ) : (
@@ -489,7 +495,7 @@ export function ElectionsAnalyticsPage({
                 {section.title}
               </h2>
               <div className="mt-8">
-                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} onReferendum={onReferendum} />
+                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} onReferendum={onReferendum} curseYear={search.an ?? 2024} />
               </div>
             </RuledFrame>
           </section>
@@ -497,7 +503,7 @@ export function ElectionsAnalyticsPage({
       })}
       <footer className="bg-muted/20">
         <RuledFrame className="py-6">
-          <SourcesLine view={view} />
+          <SourcesLine view={view} curseYear={search.an ?? 2024} />
         </RuledFrame>
       </footer>
     </div>

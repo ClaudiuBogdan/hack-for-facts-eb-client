@@ -147,7 +147,7 @@ const REFERENDUM_EVENTS = {
   total: 2,
   hasMore: false,
 }
-const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined, referendum: undefined }
+const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined, referendum: undefined, an: undefined }
 const onSearchChange = vi.fn()
 
 function renderPage(search: Partial<ElectionsAnalyticsSearch> = {}, initial: typeof MANDATES | null = MANDATES) {
@@ -300,7 +300,7 @@ describe('the Curse view', () => {
     renderPage({ tip: 'curse', judet: 'CJ' })
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(await within(figures).findByText('Curse pentru primărie')).toBeInTheDocument()
-    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('CJ', expect.any(AbortSignal))
+    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('CJ', 'ro:local:2024:2024-06-09', expect.any(AbortSignal))
     const closest = within(document.getElementById('curse-stranse') as HTMLElement).getAllByRole('listitem')
     expect(closest).toHaveLength(10)
     expect(closest[0]).toHaveTextContent('1.63 puncte')
@@ -690,7 +690,7 @@ describe('the Hartă view', () => {
     // A race's own gap on its own locality, not just a shape drawn.
     const race = CJ_RACES.races.find((item) => item.runnerUp && !item.tied && item.marginPoints !== null)
     expect(race && titleOf(diferente, `path[data-siruta="${race.siruta}"]`)).toBe(race && `${race.place}: ${new Intl.NumberFormat('en').format(race.marginPoints ?? 0)} puncte`)
-    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('CJ', expect.any(AbortSignal))
+    expect(fetchCountyMayorRaces).toHaveBeenCalledWith('CJ', 'ro:local:2024:2024-06-09', expect.any(AbortSignal))
   })
 
   it('keeps the map’s election and party on the Hartă link only, and on the section links', () => {
@@ -851,5 +851,39 @@ describe('the Referendumuri view', () => {
     const chips = await within(section('harta')).findByRole('radiogroup', { name: 'Referendumul' })
     fireEvent.click(within(chips).getByRole('radio', { name: '2018' }))
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ tip: 'referendum', referendum: 'r2018' }))
+  })
+})
+
+describe('the Curse view’s years', () => {
+  it('picks the year in the figures band, newest first, and keeps the county', async () => {
+    fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+    renderPage({ tip: 'curse', judet: 'CJ' })
+    const years = await screen.findByRole('radiogroup', { name: 'Anul' })
+    expect(within(years).getAllByRole('radio').map((chip) => chip.textContent)).toEqual(['2024', '2020', '2016', '2012', '2004 · t2', '2004 · t1'])
+    fireEvent.click(within(years).getByRole('radio', { name: '2012' }))
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ tip: 'curse', an: 2012, judet: 'CJ' }))
+  })
+
+  it('reads the chosen year’s ballot day', async () => {
+    fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+    renderPage({ tip: 'curse', judet: 'CJ', an: '2004b' })
+    await waitFor(() => expect(fetchCountyMayorRaces).toHaveBeenCalledWith('CJ', 'ro:local:2004:2004-06-20', expect.any(AbortSignal)))
+    expect(fetchCountyMayorRaces).not.toHaveBeenCalledWith('CJ', 'ro:local:2024:2024-06-09', expect.anything())
+  })
+
+  it('draws a year the source does not rank as dashed panels, and reads nothing for it', async () => {
+    renderPage({ tip: 'curse', judet: 'CJ', an: 2016 })
+    expect(await screen.findAllByText('Încă nu e în date')).toHaveLength(4)
+    expect(screen.getAllByText(/Sursa nu clasifică încă toate cursele din 2016/u).length).toBeGreaterThan(0)
+    expect(fetchCountyMayorRaces).not.toHaveBeenCalled()
+  })
+})
+
+describe('the Curse view’s sources', () => {
+  it('names the year it draws', async () => {
+    fetchCountyMayorRaces.mockResolvedValue(CJ_RACES)
+    fetchElectionEvents.mockResolvedValue({ items: [{ eventKey: 'ro:local:2012', publication: { activatedAt: '2026-11-29T11:00:00.000Z' }, occurrences: [] }], page: 1, pageSize: 20, total: 1, hasMore: false })
+    renderPage({ tip: 'curse', judet: 'CJ', an: 2012 })
+    expect(await screen.findByText(/Surse: rezultatele oficiale \(locale 2012\), publicate în platformă pe/u)).toBeInTheDocument()
   })
 })

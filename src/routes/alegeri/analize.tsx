@@ -42,15 +42,24 @@ export const Route = createFileRoute('/alegeri/analize')({
     const translator = translatorFor(match.context.locale)
     const search = match.search as Record<string, unknown>
     // Only the page's own keys make a question; the language (`lang`) is the site's, and leaves the page bare.
-    const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid', 'candidat', 'referendum'].every((key) => search[key] === undefined)
+    const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid', 'candidat', 'referendum', 'an'].every((key) => search[key] === undefined)
     // Named for what the page draws today (the SEO session, 2026-11-28): the title grows with the views.
-    // The referendums view draws other elections than the local ones: its own title and description (noindex as every view).
+    // The referendums view and an older Curse year draw other elections than 2024's local ones: their own title and
+    // description (noindex as every view).
     const referendums = search.tip === 'referendum'
+    const an = search.tip === 'curse' ? search.an : undefined
+    const year = an === '2004a' ? translator._(msg`2004, turul 1`) : an === '2004b' ? translator._(msg`2004, turul 2`) : an === undefined ? undefined : String(an)
     return electionsPageHead({
-      title: referendums ? translator._(msg`Referendumurile naționale, 1991–2019 — Transparenta.eu`) : translator._(msg`Analiza alegerilor locale 2024 — Transparenta.eu`),
+      title: referendums
+        ? translator._(msg`Referendumurile naționale, 1991–2019 — Transparenta.eu`)
+        : year && year !== '2024'
+          ? translator._(msg`Cursele pentru primărie, alegerile locale ${year} — Transparenta.eu`)
+          : translator._(msg`Analiza alegerilor locale 2024 — Transparenta.eu`),
       description: referendums
         ? translator._(msg`Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale.`)
-        : translator._(msg`Cine a obținut primăriile și mandatele de consilier la alegerile locale din 2024, pe partide și pe județe, din rezultatele oficiale.`),
+        : year && year !== '2024'
+          ? translator._(msg`Cât de strânse au fost cursele pentru primărie la alegerile locale ${year}, județ cu județ, din rezultatele oficiale.`)
+          : translator._(msg`Cine a obținut primăriile și mandatele de consilier la alegerile locale din 2024, pe partide și pe județe, din rezultatele oficiale.`),
       canonical: `${getSiteUrl()}/alegeri/analize`,
       indexed: bare,
     })

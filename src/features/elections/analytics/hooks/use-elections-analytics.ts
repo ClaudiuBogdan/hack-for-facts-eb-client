@@ -4,7 +4,8 @@ import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
 import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
-import type { ElectionsReferendumKey } from '@/schemas/elections-search'
+import type { ElectionsCurseYear, ElectionsReferendumKey } from '@/schemas/elections-search'
+import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
@@ -67,11 +68,13 @@ export function usePartyHistory(enabled = true) {
 }
 
 /** One county's mayor races; idle without a county. */
-export function useCountyMayorRaces(county: string | undefined) {
+export function useCountyMayorRaces(county: string | undefined, year: ElectionsCurseYear = 2024) {
+  const occurrence = CURSE_YEAR_OCCURRENCE[year]
   return useQuery({
-    queryKey: electionsAnalyticsKeys.countyMayorRaces(LOCAL_2024, county ?? ''),
-    queryFn: ({ signal }) => fetchCountyMayorRaces(county ?? '', signal),
-    enabled: county !== undefined,
+    queryKey: electionsAnalyticsKeys.countyMayorRaces(occurrence, county ?? ''),
+    queryFn: ({ signal }) => fetchCountyMayorRaces(county ?? '', occurrence, signal),
+    // A year the source does not rank reads nothing: its sections say so (owner, 1 December 2026).
+    enabled: county !== undefined && isRankedYear(year),
     staleTime: STALE_TIME,
   })
 }
