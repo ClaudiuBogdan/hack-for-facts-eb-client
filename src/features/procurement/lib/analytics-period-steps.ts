@@ -41,15 +41,25 @@ export function stepOf(period: Period): { readonly step: PeriodStep; readonly ye
 export const samePeriod = (a: Period, b: Period): boolean =>
   a.kind === b.kind && (a.kind !== 'year' || (b.kind === 'year' && a.year === b.year)) && (a.kind !== 'months' || (b.kind === 'months' && a.from === b.from && a.to === b.to))
 
-/** The years the menu offers, newest first: from `MENU_FIRST_YEAR` through the data's year, and the year asked whatever it is. */
-export function menuYears(lastYear: number, asked: Period): readonly number[] {
-  const years = Array.from({ length: Math.max(lastYear - MENU_FIRST_YEAR + 1, 1) }, (_, index) => lastYear - index)
+/**
+ * The first year a population's menu offers: `MENU_FIRST_YEAR`, or the contract awards' floor year when the API serves
+ * an earlier one (owner, 1 December 2026: the contracts and frameworks tabs start at min(2019, the floor's year); a floor
+ * inside a year still offers that year, cut at the floor). The direct purchases pass no floor and keep 2019.
+ */
+export function menuStartYear(contractFloor: string | null | undefined): number {
+  const year = contractFloor && /^\d{4}-\d{2}-\d{2}$/u.test(contractFloor) ? Number(contractFloor.slice(0, 4)) : MENU_FIRST_YEAR
+  return Math.min(MENU_FIRST_YEAR, year)
+}
+
+/** The years the menu offers, newest first: from its first year (`menuStartYear`) through the data's year, and the year asked whatever it is. */
+export function menuYears(lastYear: number, asked: Period, start: number = MENU_FIRST_YEAR): readonly number[] {
+  const years = Array.from({ length: Math.max(lastYear - start + 1, 1) }, (_, index) => lastYear - index)
   if (asked.kind === 'year' && !years.includes(asked.year)) return [...years, asked.year].sort((a, b) => b - a)
   return years
 }
 
-/** The first year the menu steps back to: 2019, or an earlier year the period asked names. */
-export function firstMenuYear(asked: Period): number {
-  const year = asked.kind === 'year' ? asked.year : asked.kind === 'months' ? Number(asked.from.slice(0, 4)) : MENU_FIRST_YEAR
-  return Math.min(MENU_FIRST_YEAR, year)
+/** The first year the menu steps back to: its first year (`menuStartYear`), or an earlier year the period asked names. */
+export function firstMenuYear(asked: Period, start: number = MENU_FIRST_YEAR): number {
+  const year = asked.kind === 'year' ? asked.year : asked.kind === 'months' ? Number(asked.from.slice(0, 4)) : start
+  return Math.min(start, year)
 }

@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { firstMenuYear, menuYears, monthPeriod, quarterMonths, samePeriod, stepOf } from './analytics-period-steps'
+import { firstMenuYear, menuStartYear, menuYears, monthPeriod, quarterMonths, samePeriod, stepOf } from './analytics-period-steps'
+
+describe('menuStartYear', () => {
+  it('starts the contract tabs at the API’s floor year when it is before 2019 (owner, 1 December 2026), else at 2019', () => {
+    expect(menuStartYear('2018-01-01')).toBe(2018)
+    // A floor inside a year still offers that year: the menu cuts nothing, the figures read from the floor.
+    expect(menuStartYear('2017-07-01')).toBe(2017)
+    expect(menuStartYear('2021-01-01')).toBe(2019)
+    expect(menuStartYear(null)).toBe(2019)
+    expect(menuStartYear(undefined)).toBe(2019)
+    expect(menuStartYear('2018')).toBe(2019)
+    expect(menuYears(2026, { kind: 'recent' }, menuStartYear('2018-01-01')).slice(-2)).toEqual([2019, 2018])
+    expect(firstMenuYear({ kind: 'recent' }, 2018)).toBe(2018)
+    expect(firstMenuYear({ kind: 'year', year: 2016 }, 2018)).toBe(2016)
+  })
+})
 
 describe('the analytics period menu’s steps', () => {
   it('turns a quarter into its three months', () => {
