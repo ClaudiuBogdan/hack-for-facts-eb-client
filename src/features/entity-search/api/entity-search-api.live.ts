@@ -79,8 +79,8 @@ export async function searchEntitiesLive(
 
   let data: unknown
   try {
-    // Public, anonymous search: never wait for the optional auth session
-    // (up to 10s while Clerk initializes) before sending the request.
+    // A later page of the search needs a signed-in visitor (owner, 1 December 2026): the transport sends the
+    // visitor's token whatever `auth` says, so a signed-in browser waits for Clerk before its first search.
     data = await graphqlQuery<unknown>(SEARCH_ENTITIES_QUERY, variables, {
       operationName: 'searchEntities',
       auth: 'none',

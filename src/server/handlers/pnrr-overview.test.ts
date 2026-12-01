@@ -28,6 +28,7 @@ import {
   resetPnrrDashboardReleaseState,
 } from './pnrr-dashboard-release'
 import {
+  handleGatedPnrrRawRequest,
   handlePnrrOverviewRequest,
   PNRR_VISITOR_CHECK_PATH,
   readPnrrOverviewForSsr,
@@ -375,6 +376,15 @@ describe('the paging rule: later pages and the full CSV need a signed-in visitor
     }
   })
 
+  it('serves a verified visitor the page asked for, not the first one', async () => {
+    visitor = 'signed-in'
+
+    const response = await send('part=projects&page=2&pageSize=1')
+
+    expect(response.status).toBe(200)
+    expect(((await response.json()) as PnrrWorkerProjectPage).page).toBe(2)
+  })
+
   it('answers 503, not a refusal, when the visitor cannot be checked', async () => {
     visitor = 'unavailable'
 
@@ -384,6 +394,37 @@ describe('the paging rule: later pages and the full CSV need a signed-in visitor
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(await response.json()).toEqual({ error: 'visitor_check_unavailable' })
     expect(fetchSnapshot).not.toHaveBeenCalled()
+  })
+})
+
+describe('the raw files: a full export', () => {
+  const raw = () => new Request('https://example.test/api/pnrr/raw/projects')
+  const serve = vi.fn(async () => new Response('[]', { status: 200, headers: { 'cache-control': 'public, max-age=31536000, immutable', vary: 'Accept-Encoding' } }))
+
+  beforeEach(() => serve.mockClear())
+
+  it('refuses an anonymous visitor before reading the file', async () => {
+    visitor = 'anonymous'
+    const response = await handleGatedPnrrRawRequest(raw(), serve, { verifyVisitor })
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ code: 'AUTH_REQUIRED' })
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(serve).not.toHaveBeenCalled()
+  })
+
+  it('answers 503 when the visitor cannot be checked', async () => {
+    visitor = 'unavailable'
+    expect((await handleGatedPnrrRawRequest(raw(), serve, { verifyVisitor })).status).toBe(503)
+    expect(serve).not.toHaveBeenCalled()
+  })
+
+  it('serves a verified visitor privately, never for a shared cache', async () => {
+    visitor = 'signed-in'
+    const response = await handleGatedPnrrRawRequest(raw(), serve, { verifyVisitor })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(response.headers.get('vary')).toBe('Accept-Encoding, Authorization')
+    expect(await response.text()).toBe('[]')
   })
 })
 

@@ -46,13 +46,14 @@ afterEach(() => {
 })
 
 describe('searchEntitiesLive under the shared-search contract', () => {
-  it('sends the public search anonymously, without waiting for an auth session', async () => {
+  it('sends a signed-out visitor’s search anonymously (the transport asks for the token, there is none)', async () => {
     vi.mocked(getAuthToken).mockClear()
     fetchMock.mockResolvedValue(respond(answerBody(CURRENT_PAGE)))
 
     await searchEntitiesLive({ q: 'dedeman' })
 
-    expect(getAuthToken).not.toHaveBeenCalled()
+    // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+    expect(getAuthToken).toHaveBeenCalled()
     const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
     expect(headers.has('Authorization')).toBe(false)
   })

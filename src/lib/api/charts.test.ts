@@ -30,7 +30,8 @@ it('sends the complete execution input to the native endpoint, preserving explic
   expect(JSON.parse(String(init.body)).variables).toEqual({ inputs: [{ ...input, filter: prepareFilterForServer(input.filter) }] })
   expect(JSON.parse(String(init.body)).variables.inputs[0].filter.is_territorial_executive).toBe(false)
   expect(JSON.parse(String(init.body)).query).toContain('missingPeriods')
-  expect(getAuthToken).not.toHaveBeenCalled()
+  // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+  expect(getAuthToken).toHaveBeenCalled()
 })
 
 it('keeps the not-yet-migrated static root on its separate transport', async () => {

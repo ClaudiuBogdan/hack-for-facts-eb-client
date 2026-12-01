@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META, applyAuthScopeChange, authScopeOf, installAuthScopeSync, onAuthScopeChange } from './auth-scope'
@@ -25,15 +25,31 @@ describe('authScopeOf', () => {
 })
 
 describe('applyAuthScopeChange', () => {
-  it('on sign-out drops the gated pages and every inactive answer, and tells module caches', async () => {
+  it('on sign-out clears every answer, tells module caches and starts the page over', async () => {
     const client = await clientWith()
     const heard = vi.fn()
+    const reload = vi.fn()
     const stop = onAuthScopeChange(heard)
-    await applyAuthScopeChange(client, 'user:u1', 'anonymous')
+    await applyAuthScopeChange(client, 'user:u1', 'anonymous', { reload })
     stop()
     expect(client.getQueryData(['gated-later-page'])).toBeUndefined()
     expect(client.getQueryData(['open-first-page'])).toBeUndefined()
     expect(heard).toHaveBeenCalledWith('anonymous')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('on sign-in keeps the page, reads nothing twice and never starts it over', async () => {
+    const client = await clientWith()
+    const reload = vi.fn()
+    const read = vi.fn(() => Promise.resolve('page three, signed in'))
+    const observer = new QueryObserver(client, { queryKey: ['gated-later-page'], queryFn: read, meta: AUTH_SCOPED_META })
+    const stop = observer.subscribe(() => undefined)
+    read.mockClear()
+    await applyAuthScopeChange(client, 'anonymous', 'user:u1', { reload })
+    await vi.waitFor(() => expect(client.getQueryData(['gated-later-page'])).toBe('page three, signed in'))
+    stop()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('on sign-in keeps open answers and drops the refusals and gated pages', async () => {
@@ -59,7 +75,7 @@ describe('applyAuthScopeChange', () => {
           })
         }),
     })
-    await applyAuthScopeChange(client, 'user:u1', 'user:u2')
+    await applyAuthScopeChange(client, 'user:u1', 'user:u2', { reload: vi.fn() })
     expect(aborted).toBe(true)
     await expect(reading).rejects.toThrow()
   })

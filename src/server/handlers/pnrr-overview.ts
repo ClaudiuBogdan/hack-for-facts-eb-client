@@ -486,6 +486,27 @@ function authRequiredResponse(): Response {
   })
 }
 
+/**
+ * A whole PNRR raw file (`/api/pnrr/raw/*`: every project, payment or
+ * indicator in one read) is a full export: a verified signed-in visitor
+ * only, answered `private, no-store` and never for a shared cache (owner,
+ * 1 December 2026). No page of the site reads these routes.
+ */
+export async function handleGatedPnrrRawRequest(
+  request: Request,
+  serve: () => Promise<Response>,
+  deps: PnrrOverviewDeps = defaultOverviewDeps,
+): Promise<Response> {
+  const visitor = await deps.verifyVisitor(request)
+  if (visitor === 'anonymous') return authRequiredResponse()
+  if (visitor !== 'signed-in') return errorResponse(503, 'visitor_check_unavailable')
+  const served = await serve()
+  const headers = new Headers(served.headers)
+  headers.set('cache-control', VISITOR_CACHE_CONTROL)
+  headers.set('vary', [headers.get('vary'), 'Authorization'].filter(Boolean).join(', '))
+  return new Response(served.body, { status: served.status, headers })
+}
+
 export async function handlePnrrOverviewRequest(
   request: Request,
   deps: PnrrOverviewDeps = defaultOverviewDeps,

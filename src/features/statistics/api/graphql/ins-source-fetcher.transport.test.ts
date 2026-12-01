@@ -54,7 +54,8 @@ describe('native INS actual HTTP transport', () => {
     )
     const init = fetchMock.mock.calls[0][1]
     expect(init.headers).not.toHaveProperty('Authorization')
-    expect(getAuthToken).not.toHaveBeenCalled()
+    // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+    expect(getAuthToken).toHaveBeenCalled()
     const body = JSON.parse(init.body)
     expect(body.query).toMatch(/descriptor:\s*insDataset/)
     expect(body.query).toContain('insObservations')
@@ -118,7 +119,8 @@ describe('native INS bootstrap actual HTTP transport', () => {
       expect(init.signal).toBe(signal)
       expect(init.headers).not.toHaveProperty('Authorization')
     }
-    expect(getAuthToken).not.toHaveBeenCalled()
+    // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+    expect(getAuthToken).toHaveBeenCalled()
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).query).toMatch(
       /descriptor:\s*insDataset/,
     )

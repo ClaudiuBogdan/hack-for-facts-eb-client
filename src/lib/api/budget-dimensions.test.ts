@@ -38,7 +38,8 @@ describe('native budget catalog reads', () => {
     expect(requestAt(0).body.variables).toEqual({ limit: 2000, offset: 0 })
     expect(requestAt(1).body.variables).toEqual({ limit: 2000, offset: 2000 })
     expect(requestAt(1).init.signal).toBe(signal)
-    expect(getAuthToken).not.toHaveBeenCalled()
+    // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+    expect(getAuthToken).toHaveBeenCalled()
     expect(requestAt(0).body.query).toContain('pageInfo { totalCount hasNextPage }')
   })
 

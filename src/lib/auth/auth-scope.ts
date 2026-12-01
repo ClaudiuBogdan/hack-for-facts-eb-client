@@ -48,28 +48,49 @@ export function onAuthScopeChange(listener: (scope: AuthScope) => void): () => v
   }
 }
 
+/** How the page starts over for a new identity; injectable for tests. */
+export type AuthScopeChangeOptions = {
+  readonly reload?: () => void
+}
+
+let unloading = false
+
+/** Starts the page over unless it is already leaving (a sign-out that navigates on its own). */
+function reloadPage(): void {
+  window.setTimeout(() => {
+    if (!unloading) window.location.reload()
+  }, RELOAD_DELAY_MS)
+}
+
+/** Long enough for a sign-out's own navigation (Clerk's `redirectUrl`) to start first. */
+const RELOAD_DELAY_MS = 300
+
 /**
- * What the query cache does when the identity changes between two known ones.
+ * What happens when the identity changes between two known ones.
  *
- * - Every read in flight is cancelled: its answer would land under the new
- *   identity.
- * - Signed in (anonymous → user): only the gated answers are read again —
- *   the refusals become pages, and an open page needs no new read.
- * - Signed out or another user: every gated answer is dropped at once and
- *   read again under the new identity, and inactive answers are dropped.
+ * - Leaving a signed-in identity (sign-out, another account, in this tab or
+ *   another): nothing read for it may stay on screen — not a cached answer,
+ *   not an observer's previous rows, not a list's own state of what it had
+ *   opened. Reads in flight are cancelled, the cache is cleared and the page
+ *   starts over as the new identity.
+ * - Signing in (anonymous → user): every read in flight is cancelled (its
+ *   answer would land under the new identity), and only the gated answers
+ *   are read again — the refusals become pages; an open page needs no new
+ *   read. A first read the cancel interrupted is read again, once.
  */
-export async function applyAuthScopeChange(queryClient: QueryClient, from: AuthScope, to: AuthScope): Promise<void> {
+export async function applyAuthScopeChange(queryClient: QueryClient, from: AuthScope, to: AuthScope, options: AuthScopeChangeOptions = {}): Promise<void> {
   for (const listener of scopeListeners) listener(to)
-  await queryClient.cancelQueries()
-  if (from === 'anonymous' && to.startsWith('user:')) {
-    await queryClient.resetQueries({ predicate: heldForIdentity })
-    // A cancelled first read reverts to pending without its data: read it again.
-    await queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.data === undefined })
+  if (from.startsWith('user:')) {
+    void queryClient.cancelQueries()
+    queryClient.clear()
+    const reload = options.reload ?? reloadPage
+    reload()
     return
   }
-  queryClient.removeQueries({ type: 'inactive' })
+  await queryClient.cancelQueries()
   await queryClient.resetQueries({ predicate: heldForIdentity })
-  await queryClient.invalidateQueries({ type: 'active' })
+  // Only reads the cancel left without data and not already being read again (a reset one is).
+  await queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.data === undefined && query.state.fetchStatus === 'idle' })
 }
 
 /**
@@ -80,6 +101,9 @@ export async function applyAuthScopeChange(queryClient: QueryClient, from: AuthS
  */
 export function installAuthScopeSync(queryClient: QueryClient): () => void {
   if (typeof window === 'undefined') return () => undefined
+  window.addEventListener('beforeunload', () => {
+    unloading = true
+  })
   const initial = authScopeOf(authStore.getSnapshot().value)
   let known: AuthScope | null = initial === 'pending' ? null : initial
   return authStore.subscribe(() => {

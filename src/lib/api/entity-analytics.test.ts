@@ -53,7 +53,8 @@ it("uses public native transport with cancellation and preserves unavailable aux
   );
   const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
   expect(request.variables.filter.is_territorial_executive).toBe(false);
-  expect(getAuthToken).not.toHaveBeenCalled();
+  // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+  expect(getAuthToken).toHaveBeenCalled();
 });
 
 it("does not return a partial classification vector to a treemap", async () => {

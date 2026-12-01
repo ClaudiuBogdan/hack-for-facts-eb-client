@@ -120,6 +120,8 @@ describe('/alegeri/$electionKey', () => {
   })
 
   it('server-renders the contests’ first page whatever the address asks, under the first page’s key (a server render is anonymous)', async () => {
+    // A server render with a sign-in configured: anonymous, so page one only.
+    laterPages.readable = false
     readEventForSsr.mockResolvedValue({ event: EVENT, contests: { occurrenceKey: 'ro:local:2024:2024-06-09', page: PAGE } })
     const loaderInput = input('ro:local:2024', { functie: 'mayor', pagina: 2 })
     const data = await asServerRender(() => route.loader(loaderInput))

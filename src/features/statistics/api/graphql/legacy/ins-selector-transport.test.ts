@@ -37,7 +37,8 @@ describe('INS series dataset selector transport', () => {
       query: expect.stringContaining('query InsDatasets'),
       variables: { filter: { search: 'POP107D' }, limit: 20, offset: 0 },
     })
-    expect(getAuthToken).not.toHaveBeenCalled()
+    // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
+    expect(getAuthToken).toHaveBeenCalled()
   })
 
   it('surfaces publication errors instead of treating them as an empty catalog', async () => {
