@@ -23,6 +23,16 @@ Root relayed the request on 1 Dec 2026, ~13:3xZ. The owner approved this exact b
    - PerplexityBot;
    - Claude-SearchBot and Claude-User.
 
+## Cloudflare's managed robots.txt (found 1 Dec 2026)
+
+- Cloudflare prepends its own managed block to robots.txt on both dev-chronos.transparenta.eu and transparenta.eu.
+  - It is a catch-all `User-agent: *` group with `Content-Signal: search=yes,ai-train=no,use=reference`, followed by about 31 named crawlers disallowed.
+  - It already names 6 of the 8 above: Amazonbot, Applebot-Extended, Bytespider, Diffbot, cohere-ai, meta-externalagent.
+  - It does not name AI2Bot or cohere-training-data-crawler.
+  - It also disallows Baiduspider and PetalBot, which are search-engine crawlers.
+- Root relayed a decision to keep Cloudflare's block and leave the client's file unchanged. Asked directly, the owner chose **"Keep all 8 as built"**: the client's file stays complete on its own, and repeating six names does no harm.
+- The client's file follows Cloudflare's block, so the site serves two `User-agent: *` groups and two Content-Signal lines (Cloudflare's and the site's).
+
 ## Trade-off the owner accepted
 
 - TDMRep's flag is binary, with no exceptions. So `tdm-reservation: 1` sits beside `Content-Signal: … ai-input=yes` on llms.txt and the markdown.
