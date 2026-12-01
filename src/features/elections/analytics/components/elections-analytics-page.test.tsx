@@ -7,8 +7,7 @@ import {
   countyMayorRacesResponseSchema,
   partyHistoryResponseSchema,
   partyResultsResponseSchema,
-  placeTurnoutResponseSchema,
-} from '@/schemas/elections-results'
+  placeTurnoutResponseSchema, referendumsResponseSchema } from '@/schemas/elections-results'
 import turnoutFixture from '../lib/fixtures/turnout-1990-2025.json'
 import { countyPlacesOf, countyTurnoutOf, countyTurnoutResponseSchema, turnoutDaysOf, turnoutDaysResponseSchema } from '../lib/turnout'
 import type { ElectionsAnalyticsSearch } from '@/schemas/elections-search'
@@ -22,7 +21,9 @@ import { countyRacesOf } from '../lib/races'
 import type { Line } from '../lib/lines'
 import type { MapCounties, PlaceLines, PresidentMap } from '../lib/party-map'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchElectionEvents } = vi.hoisted(() => ({
+const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+  fetchReferendums: vi.fn(),
+  fetchReferendumCounties: vi.fn(),
   fetchPartyHistory: vi.fn(),
   fetchMapCounties: vi.fn(),
   fetchPresidentMap: vi.fn(),
@@ -70,7 +71,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchReferendums, fetchReferendumCounties }))
 // The analysis page reads every event in one page; the same mock answers it.
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
@@ -113,7 +114,40 @@ const PRESIDENT: PresidentMap = {
     { code: 'AB', votes: [40, 40, null], whole: 80, verified: false, suspect: [false, true, false] },
   ],
 }
-const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined }
+/** Two referendum days: 2018 (quorum not met) and 2009 (two questions); county reads with and without rates. */
+const referendumResult = (yes: string, no: string) => ({
+  tallies: [
+    { measure: 'votes', value: '900', status: 'VERIFIED', share: { percent: yes }, competitor: { kind: 'ballot_option', label: 'Da' } },
+    { measure: 'votes', value: '100', status: 'VERIFIED', share: { percent: no }, competitor: { kind: 'ballot_option', label: 'Nu' } },
+  ],
+  turnout: [
+    { measure: 'registered', value: '18000', status: 'VERIFIED', issues: [], includesDiaspora: false },
+    { measure: 'voted', value: '3800', status: 'VERIFIED', issues: [], includesDiaspora: true },
+  ],
+  participation: null,
+})
+const REFERENDUMS = referendumsResponseSchema.parse({
+  c_r2018: { ballotQuestion: 'Sunteți de acord cu legea de revizuire?' },
+  n_r2018: referendumResult('93.40', '6.60'),
+  c_r2009a: { ballotQuestion: 'Prima întrebare din 2009?' },
+  n_r2009a: referendumResult('77.78', '22.22'),
+  c_r2009b: { ballotQuestion: 'A doua întrebare din 2009?' },
+  n_r2009b: referendumResult('88.84', '11.16'),
+})
+const referendumCounty = (code: string, rate: string | null) => ({ code, yes: 0.9, rate: rate === null ? null : Number(rate) / 100, voted: 400, registered: 1000, notes: ['domestic-roll'], verified: true })
+const REFERENDUM_RATES = { counties: [referendumCounty('CJ', '21.00'), referendumCounty('AB', '25.00')], notes: ['domestic-roll'], rated: true }
+const REFERENDUM_COUNTS = { counties: [referendumCounty('CJ', null), referendumCounty('AB', null)], notes: ['domestic-roll'], rated: false }
+const REFERENDUM_EVENTS = {
+  items: [
+    { eventKey: 'ro:referendum:2018', family: 'referendum', year: 2018, publication: null, occurrences: [{ occurrenceKey: 'ro:referendum:2018:2018-10-06', referendumValidity: 'quorum_not_met' }] },
+    { eventKey: 'ro:referendum:2009', family: 'referendum', year: 2009, publication: null, occurrences: [{ occurrenceKey: 'ro:referendum:2009:2009-11-22', referendumValidity: 'valid_consultative' }] },
+  ],
+  page: 1,
+  pageSize: 20,
+  total: 2,
+  hasMore: false,
+}
+const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined, referendum: undefined }
 const onSearchChange = vi.fn()
 
 function renderPage(search: Partial<ElectionsAnalyticsSearch> = {}, initial: typeof MANDATES | null = MANDATES) {
@@ -137,16 +171,19 @@ beforeEach(() => {
   fetchChamberPlaces.mockReset().mockResolvedValue(CJ_MAP_PLACES)
   fetchPresidentMap.mockReset().mockImplementation((ballot: PresidentMap['ballot']) => Promise.resolve({ ...PRESIDENT, ballot }))
   fetchElectionEvents.mockReset().mockResolvedValue({ items: [], page: 1, pageSize: 20, total: 0, hasMore: false })
+  fetchReferendums.mockReset().mockResolvedValue(REFERENDUMS)
+  fetchReferendumCounties.mockReset().mockImplementation((key: string) => Promise.resolve(key === 'r2009a' ? REFERENDUM_COUNTS : REFERENDUM_RATES))
   onSearchChange.mockReset()
   Element.prototype.scrollIntoView = vi.fn()
 })
 
 describe('the analysis page', () => {
-  it('opens on the Mandate view for the whole country, with the five views in the bar and its five sections', () => {
+  it('opens on the Mandate view for the whole country, with the six views in the bar and its five sections', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Cine a obținut mandatele la alegerile locale din 2024, în toată țara')
     const views = within(screen.getByRole('navigation', { name: 'Ce citești' })).getAllByRole('link')
-    expect(views.map((link) => link.textContent)).toEqual(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
+    // A soft hyphen breaks the long name on a phone; it reads as one word.
+    expect(views.map((link) => link.textContent?.replace(/\u00ad/gu, ''))).toEqual(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse', 'Referendumuri'])
     expect(screen.getByRole('link', { name: 'Mandate' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Partide' })).not.toHaveAttribute('aria-current')
     expect(sectionTitles()).toEqual([
@@ -750,5 +787,69 @@ describe('the Hartă view', () => {
     expect(diferente.querySelectorAll('path[data-siruta]')).toHaveLength(0)
     const row = within(within(diferente).getByRole('table')).getByRole('rowheader', { name: 'SECTORUL 1' }).closest('tr') as HTMLElement
     expect(within(row).getByRole('cell')).toHaveTextContent('0.69 puncte')
+  })
+})
+
+describe('the Referendumuri view', () => {
+  const section = (key: string) => document.getElementById(`referendum-${key}`) as HTMLElement
+
+  it('draws its three sections, each question with its wording, the API’s shares and the day’s validity as published', async () => {
+    fetchElectionEvents.mockResolvedValue(REFERENDUM_EVENTS)
+    renderPage({ tip: 'referendum' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ce au hotărât românii la referendumuri, 1991–2019')
+    expect(sectionTitles()).toEqual(['Întrebările și răspunsurile, la fiecare referendum', 'Unde s-a votat „Da”, pe județe', 'Câți au votat la fiecare referendum'])
+    const results = section('rezultate')
+    expect(await within(results).findByText('„Sunteți de acord cu legea de revizuire?”')).toBeInTheDocument()
+    expect(within(results).getByText('Da 93.4%')).toBeInTheDocument()
+    expect(await within(results).findByText('nevalid: cvorum neatins')).toBeInTheDocument()
+    expect(within(results).getByText('valid, consultativ')).toBeInTheDocument()
+    expect(within(results).getByText('Întrebarea 2')).toBeInTheDocument()
+  })
+
+  it('draws the turnout of a question whose counties have no served rate as a table of counts, never a rate map', async () => {
+    renderPage({ tip: 'referendum', referendum: 'r2009a' })
+    const turnout = section('prezenta')
+    const table = await within(turnout).findByRole('table')
+    expect(turnout.querySelector('path[data-county]')).toBeNull()
+    const cluj = within(table).getByRole('row', { name: /Cluj/u })
+    // The domestic-roll note qualifies who is on the lists: its mark sits beside that count, numbered as the list below.
+    expect(cluj).toHaveTextContent(/^Cluj400\s*1,0001$/u)
+    expect(within(turnout).getAllByText(/Registrul cuprinde listele din țară/u)).toHaveLength(1)
+  })
+
+  it('marks each count with its own note: the domestic roll beside who is on the lists, not beside who voted', async () => {
+    fetchElectionEvents.mockResolvedValue(REFERENDUM_EVENTS)
+    renderPage({ tip: 'referendum' })
+    const counts = (await within(section('rezultate')).findAllByText(/^Au votat 3,800/u))[0]
+    expect(counts?.textContent).toMatch(/^Au votat 3,800 · înscriși pe liste 18,0001$/u)
+  })
+
+  it('says a validity it could not read is a failed read with a retry, never missing', async () => {
+    fetchElectionEvents.mockRejectedValue(new Error('down'))
+    renderPage({ tip: 'referendum' })
+    expect((await within(section('rezultate')).findAllByText('Validitatea nu a putut fi citită.')).length).toBeGreaterThan(0)
+    expect(within(section('rezultate')).queryByText('validitatea nu e în date')).toBeNull()
+  })
+
+  it('keeps the national counts when the counties fail, and names a question by its number on a two-question day', async () => {
+    fetchReferendumCounties.mockRejectedValue(new Error('down'))
+    fetchReferendums.mockResolvedValue(referendumsResponseSchema.parse({ c_r2019a: { ballotQuestion: 'Prima?' }, n_r2019a: null, c_r2019b: { ballotQuestion: 'A doua?' }, n_r2019b: referendumResult('86.18', '13.82') }))
+    renderPage({ tip: 'referendum', referendum: 'r2019b' })
+    expect(await within(section('prezenta')).findByText('În toată țara:', { exact: false })).toBeInTheDocument()
+    expect(await within(section('prezenta')).findByText('Nu am putut citi prezența.')).toBeInTheDocument()
+    expect(await within(section('rezultate')).findByText('Întrebarea 1')).toBeInTheDocument()
+    expect(within(section('rezultate')).getByText('Întrebarea 2')).toBeInTheDocument()
+  })
+
+  it('explains a grey county on the „Da” map', async () => {
+    renderPage({ tip: 'referendum' })
+    expect(await within(section('harta')).findByText('gri: „Da” nu e în date')).toBeInTheDocument()
+  })
+
+  it('writes the chosen question to the address', async () => {
+    renderPage({ tip: 'referendum' })
+    const chips = await within(section('harta')).findByRole('radiogroup', { name: 'Referendumul' })
+    fireEvent.click(within(chips).getByRole('radio', { name: '2018' }))
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ tip: 'referendum', referendum: 'r2018' }))
   })
 })

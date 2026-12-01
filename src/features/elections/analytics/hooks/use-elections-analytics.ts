@@ -3,7 +3,8 @@ import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { ElectionsReferendumKey } from '@/schemas/elections-search'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
 import { LOCAL_2024, type LocalMandates } from '../lib/mandates'
@@ -119,6 +120,21 @@ export function useMapCounties(ballot: PartyBallot | undefined) {
     queryKey: electionsAnalyticsKeys.mapCounties(ballot ?? ''),
     queryFn: ({ signal }) => fetchMapCounties(ballot ?? 'c2024', signal),
     enabled: ballot !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** Every national referendum question's wording and national result (the Referendumuri view). */
+export function useReferendums(enabled = true) {
+  return useQuery({ queryKey: electionsAnalyticsKeys.referendums(), queryFn: ({ signal }) => fetchReferendums(signal), enabled, staleTime: STALE_TIME })
+}
+
+/** One referendum question's counties; idle without a question. */
+export function useReferendumCounties(key: ElectionsReferendumKey | undefined) {
+  return useQuery({
+    queryKey: electionsAnalyticsKeys.referendumCounties(key ?? ''),
+    queryFn: ({ signal }) => fetchReferendumCounties(key ?? 'r2019a', signal),
+    enabled: key !== undefined,
     staleTime: STALE_TIME,
   })
 }

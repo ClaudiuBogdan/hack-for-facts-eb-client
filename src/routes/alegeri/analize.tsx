@@ -42,11 +42,15 @@ export const Route = createFileRoute('/alegeri/analize')({
     const translator = translatorFor(match.context.locale)
     const search = match.search as Record<string, unknown>
     // Only the page's own keys make a question; the language (`lang`) is the site's, and leaves the page bare.
-    const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid'].every((key) => search[key] === undefined)
+    const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid', 'candidat', 'referendum'].every((key) => search[key] === undefined)
     // Named for what the page draws today (the SEO session, 2026-11-28): the title grows with the views.
+    // The referendums view draws other elections than the local ones: its own title and description (noindex as every view).
+    const referendums = search.tip === 'referendum'
     return electionsPageHead({
-      title: translator._(msg`Analiza alegerilor locale 2024 — Transparenta.eu`),
-      description: translator._(msg`Cine a obținut primăriile și mandatele de consilier la alegerile locale din 2024, pe partide și pe județe, din rezultatele oficiale.`),
+      title: referendums ? translator._(msg`Referendumurile naționale, 1991–2019 — Transparenta.eu`) : translator._(msg`Analiza alegerilor locale 2024 — Transparenta.eu`),
+      description: referendums
+        ? translator._(msg`Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale.`)
+        : translator._(msg`Cine a obținut primăriile și mandatele de consilier la alegerile locale din 2024, pe partide și pe județe, din rezultatele oficiale.`),
       canonical: `${getSiteUrl()}/alegeri/analize`,
       indexed: bare,
     })

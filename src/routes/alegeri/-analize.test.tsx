@@ -112,6 +112,14 @@ describe('/alegeri/analize', () => {
     expect(asked.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
   })
 
+  it('names the referendums view in its own title, not the local elections’, and keeps it out of the index', () => {
+    const head = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'referendum', dupa: undefined, judet: undefined } } })
+    const text = JSON.stringify(head)
+    expect(text).toContain('Referendumurile naționale, 1991–2019 — Transparenta.eu')
+    expect(text).not.toContain('locale 2024')
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+  })
+
   it('is served once and never kept', () => {
     expect(route.headers()).toMatchObject({ 'CDN-Cache-Control': 'no-store' })
   })

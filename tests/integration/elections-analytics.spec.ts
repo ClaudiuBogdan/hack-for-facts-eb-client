@@ -31,7 +31,7 @@ test.describe('Elections analysis — the server render', () => {
     expect(canonicals).toHaveLength(1)
     expect(canonicals[0]).toMatch(/\/alegeri\/analize"$/u)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cine a obținut mandatele la alegerile locale din 2024, în toată țara')
-    await expect(views(page).getByRole('link')).toHaveText(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse'])
+    await expect(views(page).getByRole('link')).toHaveText(['Partide', 'Mandate', 'Hartă', 'Prezență', 'Curse', /^Referen\u00addumuri$/u])
     await expect(views(page).getByRole('link', { name: 'Mandate' })).toHaveAttribute('aria-current', 'page')
     // Real links in the server's HTML: a crawler or an agent reaches every view (each one noindex).
     const html = await (await page.request.get(ROUTE)).text()
@@ -268,5 +268,37 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page).toHaveURL(/alegere=c2024/u)
     expect(params(page).candidat).toBeUndefined()
     expect(params(page).partid).toBe('psd')
+  })
+})
+
+test.describe('Elections analysis — the referendums', () => {
+  test('the Referendumuri view: each question with its validity as published, the „Da” map, the turnout counts', async ({ page }) => {
+    const reads: string[] = []
+    page.on('request', (request) => {
+      const operation = /query\s+(Elections\w+)/u.exec(request.postData() ?? '')?.[1]
+      if (request.method() === 'POST' && operation) reads.push(operation)
+    })
+    const server = await page.request.get(`${ROUTE}?tip=referendum`)
+    expect(server.status()).toBe(200)
+    await page.goto(`${ROUTE}?tip=referendum`)
+    await waitForPageReady(page)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ce au hotărât românii la referendumuri, 1991–2019')
+    const results = page.locator('#referendum-rezultate')
+    // The replay's events list is an older 20-event catalogue without the referendums, so the validity reads „nu e în
+    // date" here; the page's unit tests hold the marks, and the deployed check reads them from the live list.
+    await expect(results.getByText(/^Da \d+,\d\s%$/u)).toHaveCount(10)
+    await expect(results.getByText(/^„Sunteți de acord/u).first()).toBeVisible()
+    await expect(page.locator('#referendum-harta svg path[data-county]')).toHaveCount(42)
+    // Shaded from the „Da” shares, not only outlined: a map of grey or dashed counties would not pass.
+    expect(await page.locator('#referendum-harta svg path[data-county][class*="fill-choropleth"]').count()).toBeGreaterThan(40)
+    // 2019: counties without a served rate: a table of counts, no rate map.
+    await expect(page.locator('#referendum-prezenta').getByRole('table')).toBeVisible()
+    await expect(page.locator('#referendum-prezenta svg path[data-county]')).toHaveCount(0)
+    // 2018: a served rate per county, drawn as a map; the choice is in the address.
+    await page.locator('#referendum-prezenta').getByRole('radio', { name: '2018' }).click()
+    await expect(page).toHaveURL(/referendum=r2018/u)
+    await expect(page.locator('#referendum-prezenta svg path[data-county]')).toHaveCount(42)
+    expect(await page.locator('#referendum-prezenta svg path[data-county][class*="fill-choropleth"]').count()).toBeGreaterThan(40)
+    expect(reads.filter((operation) => operation === 'ElectionsReferendums')).toHaveLength(1)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ELECTIONS_MAP_BALLOTS, parseElectionsAnalyticsSearch } from './elections-search'
+import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_MAP_BALLOTS, ELECTIONS_REFERENDUMS, parseElectionsAnalyticsSearch } from './elections-search'
 
 describe('parseElectionsAnalyticsSearch, the Hartă keys', () => {
   it('reads the older elections and a candidate’s place', () => {
@@ -23,5 +23,22 @@ describe('parseElectionsAnalyticsSearch, the Hartă keys', () => {
       'c2024', 'c2020', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004', 'lc2024',
       'p2025b', 'p2025a', 'p2024a', 'p2019b', 'p2019a', 'p2014b', 'p2014a', 'p2000b',
     ])
+  })
+})
+
+describe('parseElectionsAnalyticsSearch, the referendums view', () => {
+  it('is the sixth view, with its three sections and its question key', () => {
+    expect(ELECTIONS_ANALYTICS_VIEW_ORDER).toEqual(['partide', 'mandate', 'harta', 'prezenta', 'curse', 'referendum'])
+    expect(parseElectionsAnalyticsSearch({ tip: 'referendum', dupa: 'harta', referendum: 'r2018' })).toMatchObject({ tip: 'referendum', dupa: 'harta', referendum: 'r2018' })
+    expect(parseElectionsAnalyticsSearch({ tip: 'referendum', referendum: 'r2020' }).referendum).toBeUndefined()
+    // 1991 is served nationally only: no map, no county turnout, so the address never names it.
+    expect(parseElectionsAnalyticsSearch({ tip: 'referendum', dupa: 'prezenta', referendum: 'r1991' }).referendum).toBeUndefined()
+    expect(ELECTIONS_REFERENDUMS).toEqual(['r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003', 'r1991'])
+  })
+
+  it('drops the question on any other view, the key still returned', () => {
+    const elsewhere = parseElectionsAnalyticsSearch({ tip: 'harta', referendum: 'r2018' })
+    expect(elsewhere).toHaveProperty('referendum')
+    expect(elsewhere.referendum).toBeUndefined()
   })
 })

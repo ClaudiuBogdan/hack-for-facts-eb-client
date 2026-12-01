@@ -6,11 +6,14 @@ import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/comp
 import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/components/analytics-parts'
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
-import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView } from '@/schemas/elections-search'
-import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsReferendumKey } from '@/schemas/elections-search'
+import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
 import { PrezentaFigures, PrezentaSection } from './prezenta-view'
+import { ReferendumSection } from './referendum-view'
+import { referendumNotes } from '../lib/referendum-notes'
+import { DEFAULT_REFERENDUM, REFERENDUM_MAP_KEYS, referendumDaysOf } from '../lib/referendums'
 import { PartideFigures, PartideSection } from './partide-view'
 import { sectionId, viewSpec, viewSpecs, type SectionSpec } from '../lib/analytics-views'
 import type { LocalMandates } from '../lib/mandates'
@@ -90,9 +93,23 @@ function sourcesOf(view: ElectionsAnalyticsView): readonly (readonly [string, st
       ...parliament(['1990', '1992', '1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']),
       ...local,
     ]
-  if (view === 'harta') return [...parliament(['2012', '2020', '2024']), ...europe, ...local, ...presidential(['2025'])]
+  if (view === 'harta')
+    return [
+      ...parliament(['2012', '2020', '2024']),
+      ...europe,
+      ...of('local', (year) => t`locale ${year}`, ['2004', '2012', '2016', '2020', '2024']),
+      ...presidential(['2000', '2014', '2019', '2024', '2025']),
+    ]
+  if (view === 'referendum') return of('referendum', (year) => t`referendum ${year}`, ['1991', '2003', '2007', '2009', '2012', '2018', '2019'])
   return local
 }
+
+/**
+ * The bar's long names with soft hyphens (U+00AD): a phone's six columns break them at a syllable with a hyphen. The
+ * browsers' own Romanian hyphenation is not everywhere, so the two names too long for a column carry their breaks.
+ */
+const SYLLABLES: Readonly<Record<string, string>> = { Referendumuri: 'Referen\u00addumuri', Referendums: 'Referen\u00addums' }
+const syllables = (label: string) => SYLLABLES[label] ?? label
 
 /** The day each election the view draws was published on the platform, the elections of one day named together. */
 function SourcesLine({ view }: { readonly view: ElectionsAnalyticsView }) {
@@ -218,7 +235,7 @@ function Bar({
     <div className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
       <nav aria-label={t`Ce citești`}>
         <RuledFrame className="py-0">
-          <ol className="grid grid-cols-5 sm:flex sm:gap-6">
+          <ol className="grid grid-cols-6 sm:flex sm:gap-6">
             {viewSpecs().map((item) => {
               const current = item.key === view
               // A real link (the SEO session, 2026-11-29): a crawler or an agent reaches every view; each stays noindex.
@@ -237,6 +254,7 @@ function Bar({
                         alegere: map ? search.alegere : undefined,
                         partid: map ? search.partid : undefined,
                         candidat: map ? search.candidat : undefined,
+                        referendum: item.key === 'referendum' ? search.referendum : undefined,
                       })) as never
                     }
                     resetScroll={false}
@@ -247,7 +265,8 @@ function Bar({
                     )}
                   >
                     <item.icon className={cn('size-4 shrink-0', current && 'text-primary')} aria-hidden="true" />
-                    {item.label}
+                    {/* Six views on a phone: a long name breaks at a syllable, hyphenated, rather than run into its neighbour. */}
+                    <span className="w-full min-w-0 hyphens-manual sm:w-auto">{syllables(item.label)}</span>
                   </Link>
                 </li>
               )
@@ -327,6 +346,8 @@ function SectionBody({
   choice,
   onChoice,
   onJudet,
+  referendum,
+  onReferendum,
 }: {
   readonly view: ElectionsAnalyticsView
   readonly section: SectionSpec
@@ -335,6 +356,8 @@ function SectionBody({
   readonly choice: MapChoice
   readonly onChoice: (next: MapChoice) => void
   readonly onJudet: (code: string | undefined) => void
+  readonly referendum: ElectionsReferendumKey | undefined
+  readonly onReferendum: (key: ElectionsReferendumKey) => void
 }) {
   if (section.state !== 'drawn') return <SectionPending state={section.state}>{section.note}</SectionPending>
   const body: ReactNode =
@@ -348,6 +371,8 @@ function SectionBody({
       <PrezentaSection section={section.key} judet={judet} onJudet={onJudet} />
     ) : view === 'harta' ? (
       <HartaSection section={section.key} judet={judet} choice={choice} onChoice={onChoice} onJudet={onJudet} />
+    ) : view === 'referendum' ? (
+      <ReferendumSection section={section.key} referendum={referendum} onReferendum={onReferendum} />
     ) : null
   return (
     <>
@@ -383,6 +408,14 @@ export function ElectionsAnalyticsPage({
   const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT
   const mapCounties = useMapCounties(harta && !isPresidentBallot(mapBallot) ? mapBallot : undefined).data
   const presidentMap = usePresidentMap(harta && isPresidentBallot(mapBallot) ? mapBallot : undefined).data
+  // The Referendumuri notes read the questions and the chosen question's counties, from the cache the sections fill.
+  const referendums = useReferendums(view === 'referendum').data
+  const referendumEvents = useAllElectionEvents()
+  const referendumDays = referendums
+    ? referendumDaysOf(referendums, (occurrence) => referendumEvents.data?.items.flatMap((event) => event.occurrences).find((item) => item.occurrenceKey === occurrence)?.referendumValidity ?? null)
+    : undefined
+  const chosenReferendum = search.referendum && REFERENDUM_MAP_KEYS.includes(search.referendum) ? search.referendum : DEFAULT_REFERENDUM
+  const referendumCounties = useReferendumCounties(view === 'referendum' ? chosenReferendum : undefined).data?.counties
   const chamber2020 = useMapCounties(harta ? 'c2020' : undefined).data
   const chamber2024 = useMapCounties(harta ? 'c2024' : undefined).data
   const mapPlaces = useChamberPlaces(harta && mapBallot === 'c2024' ? judet : undefined).data
@@ -402,10 +435,13 @@ export function ElectionsAnalyticsPage({
                   ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
                   ...(presidentMap ? { president: presidentMap } : {}),
                 })
-              : null
+              : view === 'referendum'
+                ? referendumNotes(referendumDays, referendumCounties)
+                : null
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
   const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
   const onChoice = (next: MapChoice) => onSearchChange({ ...search, ...next })
+  const onReferendum = (key: ElectionsReferendumKey) => onSearchChange({ ...search, referendum: key })
 
   // A shared address names its section: the page opens on it, once the sections are laid out.
   const { dupa } = search
@@ -429,7 +465,7 @@ export function ElectionsAnalyticsPage({
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <Head view={view} judet={judet} notes={notes} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onSection={onSection} />
-      {view !== 'harta' ? (
+      {view !== 'harta' && view !== 'referendum' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
             {view === 'mandate' ? (
@@ -453,7 +489,7 @@ export function ElectionsAnalyticsPage({
                 {section.title}
               </h2>
               <div className="mt-8">
-                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} />
+                <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} onReferendum={onReferendum} />
               </div>
             </RuledFrame>
           </section>
