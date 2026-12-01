@@ -96,6 +96,7 @@ export function YearsChart({
   through,
   text,
   partComputed = false,
+  allComputed = false,
   onChoice,
 }: {
   readonly columns: readonly YearColumn[]
@@ -108,6 +109,8 @@ export function YearsChart({
   readonly text: YearsChartText
   /** The year in progress's bar is the page's own sum of the months published, said so under the chart. */
   readonly partComputed?: boolean
+  /** Every year's bar is the page's own sum of the months published (the supplier page): one note says so for the chart. */
+  readonly allComputed?: boolean
   readonly onChoice: (year: number) => void
 }) {
   const max = Math.max(1, ...columns.map((column) => column.value ?? 0))
@@ -276,11 +279,12 @@ export function YearsChart({
           <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/70" />
           {!through
             ? t`${partYear}: an în curs, date incomplete`
-            : partComputed
+            : partComputed && !allComputed
               ? t`${partYear}: an în curs, până în ${monthText(through)}, calculat de Transparenta.eu din lunile publicate`
               : t`${partYear}: an în curs, până în ${monthText(through)}`}
         </p>
       ) : null}
+      {allComputed ? <p className={cn('mt-1', QUIET_NOTE_CLASS)}>{t`Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunile publicate.`}</p> : null}
       {/* The table is wider than a phone: `sr-only` on a table does not narrow it, so it sits in a clipped box of its own
           and never widens the page (the entity page's column does not clip it as the profile pages' roots do). */}
       <div className="sr-only">

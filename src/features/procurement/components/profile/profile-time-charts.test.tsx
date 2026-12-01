@@ -54,6 +54,14 @@ describe('YearsChart', () => {
     expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
   })
 
+  it('says once for the whole chart when every year is a sum of months (the supplier page)', () => {
+    const columns = [column(2025), column(2026, { part: true })]
+    wrap(<YearsChart columns={columns} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} allComputed onChoice={vi.fn()} />)
+    expect(screen.getAllByText(/calculat[ăe]* de Transparenta\.eu/u)).toHaveLength(1)
+    expect(screen.getByText('Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunile publicate.')).toBeInTheDocument()
+    expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
+  })
+
   it('keeps its table for assistive technology in a clipped box of its own, so a phone never scrolls sideways', () => {
     // `sr-only` on a table does not narrow it (its columns hold it wide); the box around it does, wherever the chart is drawn.
     wrap(<YearsChart columns={[column(2019), column(2020)]} picked={2020} hasDirect partYear={null} through={null} text={TEXT} onChoice={vi.fn()} />)

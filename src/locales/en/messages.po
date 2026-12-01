@@ -5582,6 +5582,10 @@ msgstr "Public procurement, {label}"
 msgid "Achizițiile din {period} nu s-au putut citi acum."
 msgstr "The purchases of {period} could not be read just now."
 
+#: src/features/procurement/components/profile/profile-time-charts.tsx
+msgid "Achizițiile directe pe ani: sume calculate de Transparenta.eu din lunile publicate."
+msgstr "Direct purchases by year: sums computed by Transparenta.eu from the published months."
+
 #: src/features/procurement/lib/analytics-text.ts:199
 msgid "Achizițiile directe"
 msgstr "Direct purchases"
