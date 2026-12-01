@@ -96,9 +96,27 @@ export function recentWindow(cutoff: Cutoff | null): { readonly from: string; re
   return through ? { from: shiftMonth(through, -11), through } : null
 }
 
-/** The year asked for, when a page can describe it (2019 through the year in progress); anything else, and no year, is the last twelve months. */
-export function periodChoice(requested: number | undefined, latest: number): PeriodChoice {
-  return requested !== undefined && Number.isInteger(requested) && requested >= DIRECT_COMPARABLE_FROM && requested <= latest + 1 ? requested : RECENT
+/**
+ * The year asked for, when a page can describe it (its first year — 2019, or a buyer's earlier contract-award year,
+ * `profileFirstYear` — through the year in progress); anything else, and no year, is the last twelve months.
+ */
+export function periodChoice(requested: number | undefined, latest: number, first: number = DIRECT_COMPARABLE_FROM): PeriodChoice {
+  return requested !== undefined && Number.isInteger(requested) && requested >= first && requested <= latest + 1 ? requested : RECENT
+}
+
+/**
+ * A buyer page's first year (owner, 1 December 2026): 2019, when direct purchases are published from, or the
+ * contract awards' floor year when the API serves an earlier one (`meta.caAwardDayFrom`). A floor inside a year still
+ * offers that year: its contract-award list starts at the floor. No floor read keeps 2019.
+ */
+export function profileFirstYear(contractFloor: string | null | undefined): number {
+  const year = contractFloor && /^\d{4}-\d{2}-\d{2}$/u.test(contractFloor) ? Number(contractFloor.slice(0, 4)) : DIRECT_COMPARABLE_FROM
+  return Math.min(DIRECT_COMPARABLE_FROM, year)
+}
+
+/** Whether a period's direct purchases are published: from 2019 (the last twelve months always are). A year before has contract awards only. */
+export function directPublishedIn(period: Pick<ProfilePeriod, 'kind' | 'year'>): boolean {
+  return period.kind === 'recent' || period.year >= DIRECT_COMPARABLE_FROM
 }
 
 /** Whether a choice's reads wait for SEAP's cutoff: the last twelve months end at it, the year in progress stops at it. */

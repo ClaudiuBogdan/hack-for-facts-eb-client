@@ -20,6 +20,10 @@ vi.mock('@/features/procurement/api/procurement-buyer-ssr', () => ({
   readProcurementBuyerForSsr: readForSsrMock,
 }))
 
+// The contract awards' floor the API serves (owner, 1 December 2026): read only for a year before 2019.
+const cutoffOutcome = vi.hoisted(() => vi.fn(() => Promise.resolve({ contractFloor: '2018-01-01' as string | null })))
+vi.mock('@/features/procurement/api/procurement-cutoff', () => ({ readCutoffOutcome: cutoffOutcome }))
+
 // Stubbed rather than partially mocked: `@/config/env` validates `import.meta.env`
 // at import time, and the query-options module pulls it in via the GraphQL client.
 vi.mock('@/config/env', () => ({
@@ -113,6 +117,23 @@ describe('/procurement/institutions/$cui', () => {
     await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: {} }))
     expect(readForSsrMock).toHaveBeenLastCalledWith('4291620', 'recent')
     await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: { year: 2015 } }))
+    expect(readForSsrMock).toHaveBeenLastCalledWith('4291620', 'recent')
+  })
+
+  it('describes a year before 2019 only while the API serves contract awards from it, the floor read for it alone', async () => {
+    readForSsrMock.mockResolvedValue({ choice: 2018 })
+    const route = await importRoute()
+    cutoffOutcome.mockClear()
+    await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: { year: 2023 } }))
+    expect(cutoffOutcome).not.toHaveBeenCalled()
+    await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: { year: 2018 } }))
+    expect(readForSsrMock).toHaveBeenLastCalledWith('4291620', 2018)
+    // A floor after the year asked, or none read (a failed read), is the last twelve months.
+    cutoffOutcome.mockResolvedValueOnce({ contractFloor: '2021-01-01' })
+    await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: { year: 2018 } }))
+    expect(readForSsrMock).toHaveBeenLastCalledWith('4291620', 'recent')
+    cutoffOutcome.mockResolvedValueOnce({ contractFloor: null })
+    await asServerRender(() => route.loader({ context: { queryClient: createQueryClient() }, params: { cui: '4291620' }, deps: { year: 2018 } }))
     expect(readForSsrMock).toHaveBeenLastCalledWith('4291620', 'recent')
   })
 

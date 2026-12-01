@@ -13,6 +13,7 @@ import type { ProcurementBuyerGrain } from '@/schemas/procurement-buyer'
 import { daSupplierName, perResident, type BuyerProfile, type BuyerRecords } from '../../lib/buyer-model'
 import {
   allCategoriesText,
+  directFromText,
   balanceLede,
   countyShareLede,
   decemberLede,
@@ -68,6 +69,11 @@ function ContractsUnread({ className }: { readonly className?: string }) {
       </a>
     </p>
   )
+}
+
+/** A year before direct purchases are published (owner, 1 December 2026): its direct-purchase parts say so, never „none". */
+function DirectFromNote({ className }: { readonly className?: string }) {
+  return <p className={cn('border-y py-4 text-sm text-muted-foreground', className)}>{directFromText()}</p>
 }
 
 function GrainToggle({ value, onChange }: { readonly value: ProcurementBuyerGrain; readonly onChange: (value: ProcurementBuyerGrain) => void }) {
@@ -131,7 +137,9 @@ export function BuyerWhatBand({
         aside={<GrainToggle value={choice} onChange={onChoice} />}
       />
       <div className="mt-8" data-reveal>
-        {!rows ? (
+        {grain === 'direct' && !profile.directPublished ? (
+          <DirectFromNote />
+        ) : !rows ? (
           direct.isError ? (
             <HubLoadError onRetry={direct.retry} />
           ) : (
@@ -185,7 +193,9 @@ export function BuyerWhoBand({ profile, index }: { readonly profile: BuyerProfil
           <MonoLabel className="block text-muted-foreground">
             <Trans>Achiziții directe, după valoare, {periodText(profile.period)}</Trans>
           </MonoLabel>
-          {profile.directSuppliers ? (
+          {!profile.directPublished ? (
+            <DirectFromNote className="mt-3" />
+          ) : profile.directSuppliers ? (
             <SupplierRows className="mt-3" profile={profile} ranking={profile.directSuppliers} grain="direct" />
           ) : (
             <p className="mt-3 border-y py-4 text-sm text-muted-foreground">{daSuppliersUnavailableText()}</p>
@@ -283,6 +293,8 @@ export function BuyerWhenBand({ profile, index }: { readonly profile: BuyerProfi
         <div className={OTHER_HALF} data-reveal>
           {hasMonths ? (
             <MonthStrip profile={profile} />
+          ) : !profile.directPublished ? (
+            <DirectFromNote />
           ) : (
             <p className="border-y py-4 text-sm text-muted-foreground">
               <Trans>Nicio achiziție directă în {periodText(profile.period)}.</Trans>
@@ -363,6 +375,8 @@ export function BuyerLargestBand({
   const contractsOff = records.data?.contracts === null || profile.awards.count === null
   const grain = contractsOff ? 'direct' : grainOf(choice)
   const list = grain === 'contract' ? records.data?.contracts : records.data?.direct
+  // A year before direct purchases are published: said, with no list and no way to a list of none.
+  const unpublished = grain === 'direct' && !profile.directPublished
   const fallbackTitle = (record: { readonly cpvCode: string | null }) => (record.cpvCode ? i18n._(categoryOfCode(record.cpvCode).label) : null)
   return (
     <HomeBand id="cele-mai-mari" labelledBy="buyer-largest-title">
@@ -380,7 +394,9 @@ export function BuyerLargestBand({
         aside={contractsOff ? undefined : <GrainToggle value={choice} onChange={onChoice} />}
       />
       <div className="mt-8" data-reveal>
-        {records.isError && !records.data ? (
+        {unpublished ? (
+          <DirectFromNote />
+        ) : records.isError && !records.data ? (
           <HubLoadError onRetry={records.retry} />
         ) : list ? (
           list.length > 0 ? (
@@ -405,14 +421,16 @@ export function BuyerLargestBand({
           ) : (
             <span />
           )}
-          <Link
-            to="/procurement/analytics"
-            search={buyerRecordsSearch(profile.identity.cui, profile.period, grain)}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline sm:min-h-0"
-          >
-            {grain === 'contract' ? <Trans>Toate contractele din {periodText(profile.period)}</Trans> : <Trans>Toate achizițiile directe din {periodText(profile.period)}</Trans>}
-            <ArrowUpRight className="size-3.5" aria-hidden="true" />
-          </Link>
+          {unpublished ? null : (
+            <Link
+              to="/procurement/analytics"
+              search={buyerRecordsSearch(profile.identity.cui, profile.period, grain)}
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline sm:min-h-0"
+            >
+              {grain === 'contract' ? <Trans>Toate contractele din {periodText(profile.period)}</Trans> : <Trans>Toate achizițiile directe din {periodText(profile.period)}</Trans>}
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </div>
     </HomeBand>

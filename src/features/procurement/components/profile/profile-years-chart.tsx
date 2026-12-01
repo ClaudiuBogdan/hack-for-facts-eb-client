@@ -24,6 +24,7 @@ export function ProfileYearsChart({
   cutoff,
   contractLabel,
   readout = null,
+  first = DIRECT_COMPARABLE_FROM,
   onYear,
   className,
 }: {
@@ -38,14 +39,18 @@ export function ProfileYearsChart({
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
   /** The line's name: „Contracte atribuite" on a buyer's page, „Contracte câștigate" on a firm's. */
   readonly contractLabel: string
+  /** The first year drawn: 2019, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`), its direct-purchase bar empty. */
+  readonly first?: number
   readonly onYear: (year: number) => void
   readonly className?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
+  // A year before direct purchases are published (a buyer's contract-award years, owner 1 December 2026): said so, never „none".
+  const noDirect = (y: number) => (y < DIRECT_COMPARABLE_FROM ? t`achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}` : t`nicio achiziție directă`)
   const titleId = useId()
   // The page's year always has its column: a year in progress with no record yet is still the one described.
   const last = Math.max(partYear ?? latest, year ?? 0)
-  const years = Array.from({ length: Math.max(0, last - DIRECT_COMPARABLE_FROM + 1) }, (_, index) => DIRECT_COMPARABLE_FROM + index)
+  const years = Array.from({ length: Math.max(0, last - first + 1) }, (_, index) => first + index)
   const direct = new Map(directYears.map((point) => [point.year, point]))
   const contracts = new Map(contractYears.map((point) => [point.year, point]))
   const max = Math.max(1, ...years.map((y) => direct.get(y)?.value ?? 0))
@@ -72,7 +77,7 @@ export function ProfileYearsChart({
     <figure className={className} aria-labelledby={titleId}>
       {/* The years under the columns say what the chart spans; the name stays for assistive technology. */}
       <span id={titleId} className="sr-only">
-        <Trans>Pe ani, din {DIRECT_COMPARABLE_FROM}</Trans>
+        <Trans>Pe ani, din {first}</Trans>
       </span>
       {/* Not a live region: each column's name carries its figures, and a pointer passing over them is not news. */}
       {shown === null ? (
@@ -97,7 +102,7 @@ export function ProfileYearsChart({
         ) : shownDirect?.count ? (
           '—'
         ) : (
-          t`nicio achiziție directă`
+          noDirect(shown)
         )}
         {shownDirect?.count ? ` · ${directPurchasesCount(shownDirect.count)}` : ''}
         {isPartShown && cutoff.direct ? ` ${t`până în ${monthText(cutoff.direct)}`}` : ''}
@@ -135,7 +140,7 @@ export function ProfileYearsChart({
                 type="button"
                 aria-pressed={y === year}
                 aria-label={[
-                  `${y}: ${point?.value != null ? moneyText(point.value) : point?.count ? '—' : t`nicio achiziție directă`}`,
+                  `${y}: ${point?.value != null ? moneyText(point.value) : point?.count ? '—' : noDirect(y)}`,
                   count > 0 ? contractsCount(count) : null,
                   isPart ? (cutoff.direct ? t`an în curs, până în ${monthText(cutoff.direct)}` : t`an în curs`) : null,
                 ]

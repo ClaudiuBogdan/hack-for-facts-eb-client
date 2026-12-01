@@ -59,9 +59,9 @@ function periodOf(period: ProfilePeriod): string {
   return period.through ? `${period.from}..${period.through}` : String(period.year)
 }
 
-/** Every year the platform reads, from 2019 through the end of the current one (the page stops at the data's cutoff). */
-export function allYears(now: Date = new Date()): string {
-  return `${DIRECT_COMPARABLE_FROM}-01..${now.getFullYear()}-12`
+/** Every year the platform reads, from 2019 (or a page's earlier first year) through the end of the current one (the page stops at the data's cutoff). */
+export function allYears(now: Date = new Date(), from: number = DIRECT_COMPARABLE_FROM): string {
+  return `${from}-01..${now.getFullYear()}-12`
 }
 
 /**
@@ -73,9 +73,12 @@ export function countyRecordsSearch(indicator: 'lei' | 'contracte', county: stri
   return analyticsSearch({ tip: indicator === 'lei' ? 'directe' : 'contracte', judet: county, perioada: year, dupa: 'inregistrari' })
 }
 
-/** Every record of a buyer in one population, every year. */
-export function buyerAllRecordsSearch(cui: string, grain: 'direct' | 'contract', now: Date = new Date()): AnalyticsUrlSearch {
-  return analyticsSearch({ tip: tipOf(grain), cumparator: cui, perioada: allYears(now), dupa: 'inregistrari' })
+/**
+ * Every record of a buyer in one population, every year: from 2019, or for its contract awards from the page's first
+ * year (`BuyerProfile.firstYear`, the API's floor when earlier; owner, 1 December 2026).
+ */
+export function buyerAllRecordsSearch(cui: string, grain: 'direct' | 'contract', now: Date = new Date(), contractFrom: number = DIRECT_COMPARABLE_FROM): AnalyticsUrlSearch {
+  return analyticsSearch({ tip: tipOf(grain), cumparator: cui, perioada: allYears(now, grain === 'contract' ? Math.min(contractFrom, DIRECT_COMPARABLE_FROM) : DIRECT_COMPARABLE_FROM), dupa: 'inregistrari' })
 }
 
 /** A buyer's records of a page's period: its direct purchases, or its contract awards (framework agreements apart). */

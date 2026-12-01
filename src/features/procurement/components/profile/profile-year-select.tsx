@@ -42,6 +42,7 @@ export function ProfileYearSelect({
   emptyLabel,
   uncovered,
   uncoveredLabel,
+  first = DIRECT_COMPARABLE_FROM,
   onChoice,
   className,
 }: {
@@ -57,12 +58,14 @@ export function ProfileYearSelect({
   /** A year whose figures are not all counted (a supplier's contract awards before the floor): said with `uncoveredLabel`, never as empty. */
   readonly uncovered?: (year: number) => boolean
   readonly uncoveredLabel?: string
+  /** The first year listed: 2019, or a buyer's earlier contract-award year (`BuyerProfile.firstYear`). */
+  readonly first?: number
   readonly onChoice: (choice: PeriodChoice) => void
   readonly className?: string
 }) {
   const labelId = useId()
   const newest = latest + 1
-  const years = Array.from({ length: newest - DIRECT_COMPARABLE_FROM + 1 }, (_, index) => newest - index)
+  const years = Array.from({ length: newest - first + 1 }, (_, index) => newest - index)
   return (
     <div className={cn('flex shrink-0 items-center gap-2', className)}>
       {/* On a phone the way back and the period share a line: the label stays for assistive technology. */}

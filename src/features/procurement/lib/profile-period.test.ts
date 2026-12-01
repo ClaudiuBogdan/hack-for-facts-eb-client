@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answersChoice, choiceOf, isPartYear, lastDayOf, needsCutoff, pageCutoff, periodChoice, periodLinkSearch, periodOf, periodYear, recentWindow, shiftMonth, throughMonth } from './profile-period'
+import { answersChoice, choiceOf, directPublishedIn, isPartYear, lastDayOf, needsCutoff, pageCutoff, periodChoice, periodLinkSearch, periodOf, periodYear, profileFirstYear, recentWindow, shiftMonth, throughMonth } from './profile-period'
 
 const CUTOFF = { direct: '2026-06', contract: '2026-05' }
 
@@ -50,6 +50,23 @@ describe('periodChoice', () => {
     expect(periodChoice(2018, 2025)).toBe('recent')
     expect(periodChoice(2027, 2025)).toBe('recent')
     expect(periodChoice(undefined, 2025)).toBe('recent')
+  })
+
+  it('takes a buyer’s earlier first year from the contract awards’ floor, never one of its own (owner, 1 December 2026)', () => {
+    expect(periodChoice(2018, 2025, profileFirstYear('2018-01-01'))).toBe(2018)
+    expect(periodChoice(2017, 2025, profileFirstYear('2018-01-01'))).toBe('recent')
+    // A floor inside a year still offers it; a floor after 2019, or none, keeps 2019.
+    expect(profileFirstYear('2018-07-01')).toBe(2018)
+    expect(profileFirstYear('2021-01-01')).toBe(2019)
+    expect(profileFirstYear(null)).toBe(2019)
+    expect(profileFirstYear('2018')).toBe(2019)
+    expect(periodChoice(2018, 2025, profileFirstYear(null))).toBe('recent')
+  })
+
+  it('says a year before 2019 has no direct purchase published; the last twelve months always have', () => {
+    expect(directPublishedIn({ kind: 'year', year: 2018 })).toBe(false)
+    expect(directPublishedIn({ kind: 'year', year: 2019 })).toBe(true)
+    expect(directPublishedIn({ kind: 'recent', year: 2026 })).toBe(true)
   })
 
   it('waits for SEAP’s cutoff only where the period ends at it', () => {

@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { hasAnyRecord, type BuyerProfile } from '../../lib/buyer-model'
 import { buyerKind, countyName, headSentence } from '../../lib/buyer-text'
 import { buyerAllRecordsSearch } from '../../lib/home-links'
-import { homeYear } from '../../lib/home-model'
+import { DIRECT_COMPARABLE_FROM, homeYear } from '../../lib/home-model'
 import { ProfileTopRow } from '../profile/profile-top-row'
 import { ProfileYearSelect } from '../profile/profile-year-select'
 import { choiceOf, type PeriodChoice } from '../../lib/profile-period'
@@ -82,6 +82,10 @@ function BuyerTopRow({
         latest={profile?.latest ?? homeYear()}
         recent={recentOptionOf(profile ? { period: profile.period, cutoff: profile.cutoff, directValue: profile.direct.value, contracts: profile.awards.count ?? 0 } : null)}
         emptyLabel={t`fără achiziții`}
+        first={profile?.firstYear}
+        // A year before 2019 holds contract awards only: one with none has no contract, not „no purchases".
+        uncovered={(year) => year < DIRECT_COMPARABLE_FROM}
+        uncoveredLabel={t`fără contracte atribuite`}
         onChoice={onChoice}
       />
     </ProfileTopRow>
@@ -148,7 +152,7 @@ export function BuyerHead({
                 <Trans>Toate achizițiile directe</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
-              <Link to="/procurement/analytics" search={buyerAllRecordsSearch(identity.cui, 'contract')} className={OUT_LINK}>
+              <Link to="/procurement/analytics" search={buyerAllRecordsSearch(identity.cui, 'contract', new Date(), profile.firstYear)} className={OUT_LINK}>
                 <Trans>Toate contractele</Trans>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
