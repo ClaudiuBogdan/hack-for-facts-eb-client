@@ -180,6 +180,12 @@ buildRouteHead({
   - **Errors and caching:**
     - a failed or unusable API answer is a 503 with `Retry-After` and `no-store`, never a partial list;
     - a list is cached no longer than the API keeps its own answer, at most an hour, with no stale-on-error.
+  - **Before a type is released (G1):** `node --import tsx scripts/sample-sitemap-pages.ts --sitemap <index or child file> [--origin <site>] [--types …] [--per-file 30] [--out <dir>]`.
+    - It renders an evenly spread sample of each child file's pages in Chromium and waits for hydration, as the integration tests do.
+    - It dumps each page's title, meta description, robots, canonical, JSON-LD and visible text to `<dir>/sitemap-<type>-<part>.jsonl`, with `summary.tsv`.
+    - Flags (`src/server/sitemap/sample-flags.ts`): valid CNPs (the API's rule), runs of 11 or more digits, person-form marks, "candidat…".
+    - It exits 1 on a page that is not a 200, carries noindex, or shows a valid CNP.
+    - The dump and the server's G3 counts go to personal-data for that type's GO. A local build with the type released and `INTERNAL_API_URL` set to the API holding the lists serves the child files before production lists them.
   - **Never listed:**
     - election contests (on hold: their rendered pages name candidates);
     - court decisions;
