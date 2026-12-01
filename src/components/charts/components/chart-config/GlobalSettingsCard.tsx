@@ -3,6 +3,7 @@ import { Label } from '@/components/ui/label';
 import { Chart, defaultYearRange } from '@/schemas/charts';
 import { chartYearBounds } from '@/schemas/chart-defaults';
 import { chartDataYears } from '../../hooks/chart-shown-periods';
+import { chartReadSeriesIds } from '@/lib/chart-calculation-utils';
 import { useChartData } from '../../hooks/useChartData';
 import { SettingsCard } from './SettingsCard';
 import { getChartTypeIcon } from '../../utils';
@@ -31,7 +32,7 @@ export const GlobalSettingsCard = React.memo(({ chart, onUpdateChart }: GlobalSe
     // a saved range inside it. The same read as the chart page's, so it comes from the cache. Before any data: the
     // budget years. No range means every year the data holds.
     const { dataSeriesMap } = useChartData({ chart });
-    const dataYears = dataSeriesMap ? chartDataYears(dataSeriesMap) : null;
+    const dataYears = dataSeriesMap ? chartDataYears(dataSeriesMap, chartReadSeriesIds(chart.series)) : null;
     const saved = chartYearBounds(chart.config.yearRange);
     const minYear = Math.min(dataYears?.first ?? defaultYearRange.start, saved.start ?? Number.POSITIVE_INFINITY);
     const maxYear = Math.max(dataYears?.last ?? defaultYearRange.end, saved.end ?? Number.NEGATIVE_INFINITY);

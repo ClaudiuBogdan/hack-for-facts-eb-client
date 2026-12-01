@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import type { DataValidationError, ValidationResult } from '@/lib/chart-data-validation'
 import type { AnalyticsSeries, Chart, Series } from '@/schemas/charts'
 import { chartYearBounds } from '@/schemas/chart-defaults'
-import { periodYear } from './chart-shown-periods'
+import { chartHasYearAxis, periodYear } from './chart-shown-periods'
 
 type PeriodSelection = { readonly interval?: { readonly start: string; readonly end: string }; readonly dates?: readonly string[] }
 
@@ -53,13 +53,14 @@ export function chartYearCoverage(chart: Chart, seriesMap: ReadonlyMap<string, A
   const warnings: DataValidationError[] = []
   if (start == null || end == null || start > end) return { isValid: true, errors: [], warnings }
   const total = chart.config.chartType.endsWith('-aggr')
+  const enabled = chart.series.filter((series) => series.enabled)
+  // A chart over time applies its range to a yearly axis only, and the axis is the renderer's: its first drawn series'.
+  if (!total && !chartHasYearAxis(chart, seriesMap)) return { isValid: true, errors: [], warnings }
 
-  for (const series of chart.series) {
-    if (!series.enabled) continue
+  for (const series of enabled) {
     const data = seriesMap.get(series.id)
     if (!data || data.data.length === 0) continue
     const labels = data.data.map((point) => String(point.x).trim())
-    if (!total && labels.some((label) => !/^\d{4}$/.test(label))) continue
 
     const present = new Set(labels.map(periodYear))
     const declared = new Set((data.missingPeriods ?? []).map(periodYear))

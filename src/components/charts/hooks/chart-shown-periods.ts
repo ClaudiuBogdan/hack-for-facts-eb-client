@@ -1,3 +1,6 @@
+import { chartReadSeriesIds } from '@/lib/chart-calculation-utils'
+import { getXAxisUnit } from '@/lib/chart-data-utils'
+import { chartYearBounds } from '@/schemas/chart-defaults'
 import type { AnalyticsSeries, Chart, Series } from '@/schemas/charts'
 
 /**
@@ -52,10 +55,11 @@ export function periodYear(period: string): number | null {
  * The first and last year the series hold, points and declared gaps alike, or null before any data: what an
  * open year range shows, and the span its slider offers.
  */
-export function chartDataYears(seriesMap: ReadonlyMap<string, AnalyticsSeries>): { first: number; last: number } | null {
+export function chartDataYears(seriesMap: ReadonlyMap<string, AnalyticsSeries>, only?: ReadonlySet<string>): { first: number; last: number } | null {
   let first = Number.POSITIVE_INFINITY
   let last = Number.NEGATIVE_INFINITY
-  for (const series of seriesMap.values()) {
+  for (const [id, series] of seriesMap) {
+    if (only && !only.has(id)) continue
     for (const label of [...series.data.map((point) => String(point.x)), ...(series.missingPeriods ?? [])]) {
       const year = periodYear(label)
       if (year === null) continue
@@ -93,16 +97,23 @@ function inOwnPeriod(series: Series | undefined, label: string): boolean {
  *
  * A label with no year (a category) is always shown.
  */
-export function chartShowsPeriod(chart: Chart, series: Series | undefined, label: string): boolean {
-  const start = chart.config.yearRange?.start
-  const end = chart.config.yearRange?.end
+export function chartShowsPeriod(chart: Chart, series: Series | undefined, label: string, yearAxis = true): boolean {
+  const { start, end } = chartYearBounds(chart.config.yearRange)
   const inRange = (year: number) => (start == null || year >= start) && (end == null || year <= end)
   if (chart.config.chartType.endsWith('-aggr')) {
     const year = periodYear(label)
     return (year === null || inRange(year)) && inOwnPeriod(series, label)
   }
+  // Over time the range is applied on a yearly axis only, and a yearly axis draws only year labels.
+  if (!yearAxis) return true
   const trimmed = label.trim()
-  return /^\d{4}$/.test(trimmed) ? inRange(Number(trimmed)) : true
+  return /^\d{4}$/.test(trimmed) && inRange(Number(trimmed))
+}
+
+/** Whether the chart over time draws a yearly axis: the renderer's own rule, the first drawn series' unit. */
+export function chartHasYearAxis(chart: Chart, seriesMap: ReadonlyMap<string, AnalyticsSeries>): boolean {
+  const disabled = new Set(chart.series.filter((series) => !series.enabled).map((series) => series.id))
+  return getXAxisUnit(new Map([...seriesMap].filter(([id]) => !disabled.has(id)))) === 'year'
 }
 
 /**
@@ -112,13 +123,16 @@ export function chartShowsPeriod(chart: Chart, series: Series | undefined, label
  */
 export function withShownGaps<S extends AnalyticsSeries>(chart: Chart, seriesMap: ReadonlyMap<string, S>): Map<string, S> {
   const shown = new Map<string, S>()
+  const read = chartReadSeriesIds(chart.series)
+  const yearAxis = chartHasYearAxis(chart, seriesMap)
   for (const [id, series] of seriesMap) {
     if (!series.missingPeriods?.length) {
       shown.set(id, series)
       continue
     }
     const config = chart.series.find((entry) => entry.id === id)
-    const missingPeriods = series.missingPeriods.filter((label) => chartShowsPeriod(chart, config, label))
+    // A disabled series nothing reads draws nothing: its gaps are nothing the chart has to say.
+    const missingPeriods = read.has(id) ? series.missingPeriods.filter((label) => chartShowsPeriod(chart, config, label, yearAxis)) : []
     shown.set(id, missingPeriods.length === series.missingPeriods.length ? series : { ...series, missingPeriods })
   }
   return shown

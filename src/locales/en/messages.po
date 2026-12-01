@@ -6901,6 +6901,10 @@ msgstr "Show annotation {name}"
 msgid "Afișează seria {name}"
 msgstr "Show series {name}"
 
+#: src/components/charts/components/chart-config/YearRangeSlider.tsx:40
+msgid "Afișează toți anii"
+msgstr "Show all years"
+
 #: src/components/charts/redesign/display-settings.tsx:111
 msgid "Afișează-le pe grafic"
 msgstr "Show them on the chart"
@@ -52579,11 +52583,9 @@ msgstr "The law's totals are their own printed lines (a reviewed descriptor), no
 msgid "Toți anii"
 msgstr "Toți anii"
 
-#. placeholder {0}: localValue[0]
-#. placeholder {1}: localValue[1]
 #: src/components/charts/components/chart-config/YearRangeSlider.tsx:40
-msgid "Toți anii ({0}–{1})"
-msgstr "All years ({0}–{1})"
+msgid "Toți anii ({span})"
+msgstr "All years ({span})"
 
 #. placeholder {0}: firstCaseYear(snapshot)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:368
@@ -53673,7 +53675,7 @@ msgstr "Some shares are missing: the API does not compute them from the place’
 
 #: src/components/charts/components/ChartDataError.tsx:247
 msgid "Unele serii nu au date în toți anii graficului."
-msgstr "Some series have no data for every year of the chart."
+msgstr "Some series have no data for some of the chart's years."
 
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:106
 msgid "Unele valori din adresă nu au putut fi citite"

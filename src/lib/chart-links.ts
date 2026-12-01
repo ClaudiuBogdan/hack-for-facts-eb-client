@@ -644,8 +644,6 @@ interface BuildInsComparisonChartOptions {
         /** The first and last period of the stretch the chart page can draw. */
         from: string;
         to: string;
-        /** The periods to ask for, when the source lacks some between `from` and `to`: an interval over a missing period empties the series. */
-        dates?: readonly string[];
     }[];
 }
 
@@ -692,9 +690,7 @@ export function buildInsComparisonChartState(options: BuildInsComparisonChartOpt
             datasetCode,
             aggregation: 'sum',
             hasValue: true,
-            period: entry.dates
-                ? { type: INS_CHART_PERIOD_TYPE[cadence], selection: { dates: [...entry.dates] } }
-                : { type: INS_CHART_PERIOD_TYPE[cadence], selection: { interval: { start: entry.from, end: entry.to } } },
+            period: { type: INS_CHART_PERIOD_TYPE[cadence], selection: { interval: { start: entry.from, end: entry.to } } },
             // A locality by its SIRUTA, as the entity charts ask for one; a county or the country by its code.
             ...(entry.level === 'LAU' ? { sirutaCodes: [entry.code] } : { territoryCodes: [entry.code] }),
             unitCodes: [unitCode],

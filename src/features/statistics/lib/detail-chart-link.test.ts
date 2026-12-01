@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildInsComparisonChartState } from '@/lib/chart-links'
 import { detailDataset, detailObservation } from '../test/detail-fixtures'
 import type { EffectiveScope } from './dataset-selection'
+import type { TimeSeriesPoint } from './time-series'
 import { detailChartOptions } from './detail-chart-link'
 
 /**
@@ -28,16 +29,17 @@ function scope(overrides: Partial<EffectiveScope> = {}): EffectiveScope {
   }
 }
 
-const rows = [2019, 2020, 2021, 2022].map((year) => detailObservation(year))
+const point = (period: string, value: number | null = 1): TimeSeriesPoint => ({ period, value, raw: value === null ? null : String(value), valueStatus: null })
+const points = ['2019', '2020', '2021', '2022'].map((period) => point(period))
 const base = {
   dataset,
   title: 'Populația după domiciliu',
   territoryLabel: 'România',
   unitWord: 'persoane',
   scope: scope(),
-  sampleRow: rows[0],
+  sampleRow: detailObservation(2019),
   periodicity: 'ANNUAL' as const,
-  rows,
+  points,
   drawn: true,
 }
 
@@ -49,8 +51,9 @@ describe('the dataset page’s series as a chart', () => {
       cadence: 'ANNUAL',
       unitCode: '0',
       unit: 'persoane',
-      classificationPins: ['D1:107'],
-      series: [{ code: 'RO', level: 'NATIONAL', label: 'România', color: '#1d4ed8', from: '2019', to: '2022', dates: ['2019', '2020', '2021', '2022'] }],
+      // Every pin the page filters its rows by, the geography one included: the chart page reads the same cell.
+      classificationPins: ['D0:931', 'D1:107'],
+      series: [{ code: 'RO', level: 'NATIONAL', label: 'România', color: '#1d4ed8', from: '2019', to: '2022' }],
     })
   })
 
@@ -75,10 +78,11 @@ describe('the dataset page’s series as a chart', () => {
     expect(detailChartOptions({ ...base, scope: scope({ territory: { kind: 'cod', value: 'RO11' }, territoryMode: 'explicit' }) })).toBeNull()
   })
 
-  it('takes the place a pinned geography axis resolved to from the rows', () => {
+  it('keeps a geography pinned on its axis, beside the place it resolved to, so the cell stays exact', () => {
     const county = detailObservation(2020, { territory: { code: 'TM', siruta_code: null, level: 'NUTS3', name_ro: 'Timiș' } })
     const options = detailChartOptions({ ...base, scope: scope({ territoryMode: 'source-coordinates' }), sampleRow: county })
     expect(options?.series[0]).toMatchObject({ code: 'TM', level: 'NUTS3' })
+    expect(options?.classificationPins).toEqual(['D0:931', 'D1:107'])
   })
 
   it('asks for the country when the matrix has no geography axis', () => {
@@ -88,23 +92,25 @@ describe('the dataset page’s series as a chart', () => {
     expect(options?.classificationPins).toEqual(['D0:931', 'D1:107'])
   })
 
-  it('starts and ends on periods with a value', () => {
-    const withBlanks = [detailObservation(2018, { value: null }), ...rows, detailObservation(2023, { value: null })]
-    expect(detailChartOptions({ ...base, rows: withBlanks })?.series[0]).toMatchObject({ from: '2019', to: '2022' })
+  it('draws the latest stretch without a gap, ending on the page’s latest value: the chart page cannot draw an INS gap', () => {
+    // IPC101A publishes no 2016: the chart page refuses a series across it, and asked around it would join the line.
+    const gapped = ['2014', '2015', '2016', '2017', '2018'].map((period) => point(period, period === '2016' ? null : 1))
+    expect(detailChartOptions({ ...base, points: gapped })?.series[0]).toMatchObject({ from: '2017', to: '2018' })
+    // A latest period without a value is not drawn either: the stretch ends on the last value.
+    const blankEnd = [point('2019'), point('2020'), point('2021', null)]
+    expect(detailChartOptions({ ...base, points: blankEnd })?.series[0]).toMatchObject({ from: '2019', to: '2020' })
   })
 
-  it('asks for the periods the page has values for, so a period the source lacks does not empty the chart', () => {
-    // IPC101A publishes no 2016: asked for an interval over it, the chart page refused the whole series.
-    const gapped = [2014, 2015, 2017, 2018].map((year) => detailObservation(year))
-    expect(detailChartOptions({ ...base, rows: gapped })?.series[0]).toMatchObject({ from: '2014', to: '2018', dates: ['2014', '2015', '2017', '2018'] })
-    const blank = [detailObservation(2018), detailObservation(2019, { value: null }), detailObservation(2020)]
-    expect(detailChartOptions({ ...base, rows: blank })?.series[0]).toMatchObject({ from: '2018', to: '2020', dates: ['2018', '2020'] })
+  it('asks for the periods the page draws, so a capped monthly window does not send more', () => {
+    const months = ['2025-10', '2025-11', '2025-12'].map((period) => point(period))
+    const options = detailChartOptions({ ...base, periodicity: 'MONTHLY', points: months })
+    expect(options).toMatchObject({ cadence: 'MONTHLY', series: [{ from: '2025-10', to: '2025-12' }] })
   })
 
   it('offers no chart when the page draws none, or the unit or cadence is unresolved', () => {
     expect(detailChartOptions({ ...base, drawn: false })).toBeNull()
     expect(detailChartOptions({ ...base, scope: scope({ unitCode: null }) })).toBeNull()
     expect(detailChartOptions({ ...base, periodicity: 'SEMESTRIAL' as never })).toBeNull()
-    expect(detailChartOptions({ ...base, rows: [detailObservation(2020, { value: null })] })).toBeNull()
+    expect(detailChartOptions({ ...base, points: [point('2020', null)] })).toBeNull()
   })
 })

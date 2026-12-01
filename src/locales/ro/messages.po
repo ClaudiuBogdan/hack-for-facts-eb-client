@@ -6901,6 +6901,10 @@ msgstr "Afișează adnotarea {name}"
 msgid "Afișează seria {name}"
 msgstr "Afișează seria {name}"
 
+#: src/components/charts/components/chart-config/YearRangeSlider.tsx:40
+msgid "Afișează toți anii"
+msgstr "Afișează toți anii"
+
 #: src/components/charts/redesign/display-settings.tsx:111
 msgid "Afișează-le pe grafic"
 msgstr "Afișează-le pe grafic"
@@ -52575,11 +52579,9 @@ msgstr "Totalurile legii sunt rândurile lor tipărite (un descriptor revizuit),
 msgid "Toți anii"
 msgstr ""
 
-#. placeholder {0}: localValue[0]
-#. placeholder {1}: localValue[1]
 #: src/components/charts/components/chart-config/YearRangeSlider.tsx:40
-msgid "Toți anii ({0}–{1})"
-msgstr "Toți anii ({0}–{1})"
+msgid "Toți anii ({span})"
+msgstr "Toți anii ({span})"
 
 #. placeholder {0}: firstCaseYear(snapshot)
 #: src/features/justice/components/hub/justice-hub-bands.tsx:368

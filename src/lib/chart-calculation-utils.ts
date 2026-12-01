@@ -210,6 +210,13 @@ export function evaluateCalculation(
         constantValue: operand,
       });
     } else if (typeof operand === 'string') {
+      // A constant series read by a strict or native calculation is a number, like a literal one: its own years
+      // would otherwise demand an operand of the native series wherever the constant has a point.
+      const referenced = allSeries.find(s => s.id === operand);
+      if ((requireCompleteOperands || native) && referenced?.type === 'custom-series-value') {
+        operandResults.push({ points: [], isConstant: true, constantValue: referenced.value });
+        continue;
+      }
       // Direct series reference
       const data = seriesData.get(operand);
       if (data) {
@@ -503,14 +510,32 @@ function resolveCalculationXAxisUnit(
   };
 }
 
-/** The first and last year the read series hold, or null when none holds a year. */
-function dataYears(dataSeriesMap: Map<string, AnalyticsSeries>): { start: number; end: number } | null {
+/**
+ * The series a chart reads: its enabled series and every series an enabled calculation reads, at any depth (a
+ * disabled operand included). A disabled series nothing reads plays no part in what the chart draws or says.
+ */
+export function chartReadSeriesIds(series: Series[]): Set<string> {
+  const read = new Set<string>();
+  for (const item of series) {
+    if (!item.enabled) continue;
+    read.add(item.id);
+    if (item.type === 'aggregated-series-calculation') getAllDependencies(item, { series }).forEach((dependency) => read.add(dependency.id));
+  }
+  return read;
+}
+
+/**
+ * The first and last year the read series hold, held to 1900–2100 like the chart's own range, or null when none
+ * holds a year.
+ */
+function dataYears(dataSeriesMap: Map<string, AnalyticsSeries>, read: ReadonlySet<string>): { start: number; end: number } | null {
   let start = Number.POSITIVE_INFINITY;
   let end = Number.NEGATIVE_INFINITY;
-  for (const data of dataSeriesMap.values()) {
+  for (const [id, data] of dataSeriesMap) {
+    if (!read.has(id)) continue;
     for (const point of data.data) {
       const year = Number(String(point.x).slice(0, 4));
-      if (!Number.isInteger(year) || !/^\d{4}/.test(String(point.x))) continue;
+      if (!/^\d{4}/.test(String(point.x)) || chartYearBounds({ start: year }).start === undefined) continue;
       start = Math.min(start, year);
       end = Math.max(end, year);
     }
@@ -519,15 +544,16 @@ function dataYears(dataSeriesMap: Map<string, AnalyticsSeries>): { start: number
 }
 
 /**
- * The years a constant is given: the chart's year range, so it reaches every year the chart can show. A missing
- * bound takes the years the other series hold (`fallback`), or 2016–2026 when they hold none, held to the other
- * bound: a range ending in 2012 over series from 2016 gives 2012 alone.
+ * The years a constant is given: every year the chart can show (its year range) and every year the series it reads
+ * hold, so a calculation over a constant has an operand wherever its other operands have a value, whatever the chart
+ * shows. With neither, 2016–2026, held to a single bound: a range ending in 2012 gives 2012 alone.
  */
-function constantYears(range?: { readonly start?: number; readonly end?: number }, fallback?: { start: number; end: number } | null): string[] {
+function constantYears(range?: { readonly start?: number; readonly end?: number }, data?: { start: number; end: number } | null): string[] {
   const yearRange = chartYearBounds(range);
-  const open = fallback ?? defaultYearRange;
-  const start = yearRange.start ?? Math.min(open.start, yearRange.end ?? open.start);
-  const end = yearRange.end ?? Math.max(open.end, yearRange.start ?? open.end);
+  const firsts = [yearRange.start, data?.start].filter((year): year is number => year !== undefined);
+  const lasts = [yearRange.end, data?.end].filter((year): year is number => year !== undefined);
+  const start = firsts.length > 0 ? Math.min(...firsts) : Math.min(defaultYearRange.start, yearRange.end ?? defaultYearRange.start);
+  const end = lasts.length > 0 ? Math.max(...lasts) : Math.max(defaultYearRange.end, yearRange.start ?? defaultYearRange.end);
   if (start > end) return constantYears(undefined);
   return Array.from({ length: end - start + 1 }, (_, index) => String(start + index));
 }
@@ -560,7 +586,7 @@ export function calculateAllSeriesData(
       });
     }
   }
-  const years = constantYears(options.yearRange, dataYears(dataSeriesMap));
+  const years = constantYears(options.yearRange, dataYears(dataSeriesMap, chartReadSeriesIds(series)));
   for (const s of series) {
     if (s.type === 'custom-series-value') {
       dataSeriesMap.set(s.id, {

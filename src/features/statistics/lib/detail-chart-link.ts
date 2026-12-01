@@ -9,7 +9,7 @@ import {
   type EffectiveScope,
 } from './dataset-selection'
 import { rowTerritoryPin } from './detail-compare-link'
-import { parseWireDecimal } from './value-status'
+import type { TimeSeriesPoint } from './time-series'
 
 export type DetailChartOptions = Parameters<typeof buildInsComparisonChartLink>[0]
 
@@ -18,7 +18,7 @@ const SERIES_COLOR = '#1d4ed8'
 
 /**
  * The dataset page's series as a chart on the chart page: one INS series of the same cell (territory,
- * non-geographic members, unit, cadence) over the years on screen, every period with a value.
+ * non-geographic members, unit, cadence), over the latest stretch of the page's chart without a gap.
  *
  * Only what the page itself draws, exactly: no link while the page draws no chart (`drawn`), the unit or the cadence
  * is unresolved, or the territory is one the chart page cannot ask for (a region). Never a fallback to the country,
@@ -34,12 +34,12 @@ export function detailChartOptions(params: {
   readonly scope: EffectiveScope
   readonly sampleRow: InsObservation | null
   readonly periodicity: InsPeriodicity
-  /** The rows the page draws, oldest first. */
-  readonly rows: readonly InsObservation[]
-  /** The page draws its chart from these rows. */
+  /** The periods the page's chart draws, oldest first, a gap as `null` (already cut to its point cap). */
+  readonly points: readonly TimeSeriesPoint[]
+  /** The page draws its chart from a complete selection. */
   readonly drawn: boolean
 }): DetailChartOptions | null {
-  const { dataset, title, territoryLabel, unitWord, scope, sampleRow, periodicity, rows, drawn } = params
+  const { dataset, title, territoryLabel, unitWord, scope, sampleRow, periodicity, points, drawn } = params
   if (!drawn || scope.unitCode === null || !isInsChartPeriodicity(periodicity)) return null
 
   const geographyTypes = new Set(dimensionsOfType(dataset.dimensions, 'TERRITORIAL').map(classificationTypeCode))
@@ -52,12 +52,15 @@ export function detailChartOptions(params: {
   const territory = pin === null ? null : parseComparisonToken(pin)
   if (territory === null) return null
 
-  // The periods with a value, asked for by name: the source may lack a period inside the window (IPC101A has no 2016),
-  // and an interval over it empties the whole series on the chart page.
-  const dates = rows.filter((row) => parseWireDecimal(row.value) !== null).map((row) => row.time_period.iso_period)
-  const from = dates[0]
-  const to = dates[dates.length - 1]
-  if (!from || !to) return null
+  // The latest stretch without a gap: the chart page refuses an INS series with a period missing (IPC101A has no
+  // 2016), and asked around the gap it would join the line where the page breaks it.
+  let last = points.length - 1
+  while (last >= 0 && points[last].value === null) last -= 1
+  if (last < 0) return null
+  let first = last
+  while (first > 0 && points[first - 1].value !== null) first -= 1
+  const from = points[first].period
+  const to = points[last].period
 
   return {
     datasetCode: dataset.code,
@@ -65,9 +68,9 @@ export function detailChartOptions(params: {
     cadence: periodicity,
     unitCode: scope.unitCode,
     unit: unitWord,
-    classificationPins: [...scope.classifications]
-      .filter(([typeCode]) => !geographyTypes.has(typeCode))
-      .map(([typeCode, code]) => `${typeCode}:${code}`),
-    series: [{ code: territory.code, level: territory.level, label: territoryLabel || title, color: SERIES_COLOR, from, to, dates }],
+    // Every pin the page filters its rows by (filterExactCell), the geography one included: two source members can
+    // resolve to one county, and the place alone would read both.
+    classificationPins: [...scope.classifications].map(([typeCode, code]) => `${typeCode}:${code}`),
+    series: [{ code: territory.code, level: territory.level, label: territoryLabel || title, color: SERIES_COLOR, from, to }],
   }
 }

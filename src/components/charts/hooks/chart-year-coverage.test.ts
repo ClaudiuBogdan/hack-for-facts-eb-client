@@ -74,4 +74,10 @@ describe('the years a drawn series lacks inside the chart’s range', () => {
   it('reads a range a link could abuse (a billion years) as no range, and returns at once', () => {
     expect(coverage(chartOf([budget('a')], { yearRange: { start: -1e9, end: 1e9 } }), { a: served('a', ['2020']) })).toEqual([])
   })
+
+  it('does not judge a yearly series on a chart whose axis is monthly: the range is not applied to it', () => {
+    const monthly = served('m', ['2025-01', '2025-02'])
+    const annual = served('a', ['2024'])
+    expect(coverage(chartOf([budget('m'), budget('a')], { yearRange: { start: 2025, end: 2025 } }), { m: monthly, a: annual })).toEqual([])
+  })
 })

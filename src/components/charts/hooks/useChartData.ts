@@ -33,6 +33,7 @@ import {
 import { getXAxisUnit, parseMonth, parseQuarter } from "@/lib/chart-data-utils";
 import { insSeriesRuntimeMapper } from "@/lib/ins-chart-series-utils";
 import { periodToDate, periodYear, withShownGaps } from "./chart-shown-periods";
+import { chartYearBounds } from "@/schemas/chart-defaults";
 
 interface UseChartDataProps {
     chart?: Chart;
@@ -565,8 +566,9 @@ export function convertToTimeSeriesData(
     const filteredBuckets = isYear
         ? sortedBuckets.filter((label) => {
             const n = Number(label);
-            const start = chart.config.yearRange?.start ?? (Number(sortedBuckets[0]) || defaultYearRange.start);
-            const end = chart.config.yearRange?.end ?? (Number(sortedBuckets[sortedBuckets.length - 1]) || defaultYearRange.end);
+            // The same bounds the editor's slider reads: one outside 1900–2100 is open on its side.
+            const start = chartYearBounds(chart.config.yearRange).start ?? (Number(sortedBuckets[0]) || defaultYearRange.start);
+            const end = chartYearBounds(chart.config.yearRange).end ?? (Number(sortedBuckets[sortedBuckets.length - 1]) || defaultYearRange.end);
             return Number.isFinite(n) && n >= start && n <= end;
         })
         : sortedBuckets;
@@ -757,8 +759,7 @@ export function convertToAggregatedData(
         return { data: [], unitMap, validation: { isValid: true, errors, warnings: [{ type: 'missing_data', seriesId: enabledSeries[0].id, message: t`The relative comparison has no usable baseline for this period.` }] } };
     }
 
-    const rangeStart = chart.config.yearRange?.start;
-    const rangeEnd = chart.config.yearRange?.end;
+    const { start: rangeStart, end: rangeEnd } = chartYearBounds(chart.config.yearRange);
     const hasYearRange = rangeStart != null || rangeEnd != null;
     // A label with no year (a category) cannot be judged by a range of years: it is kept.
     const inYearRange = (label: string) => {

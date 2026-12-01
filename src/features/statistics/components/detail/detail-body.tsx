@@ -124,7 +124,7 @@ export function DetailBody({
     scope,
     sampleRow: view.sampleRow,
     periodicity: view.periodicity,
-    rows: view.windowedRows,
+    points: view.chartSeries?.points ?? [],
     drawn:
       view.chartSeries !== null &&
       hasAnyValue(view.chartSeries) &&

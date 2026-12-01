@@ -31,28 +31,39 @@ export const YearRangeSlider = ({ value, onChange, min, max, allYears = false, o
     debouncedOnChange(newRange);
   };
 
+  // A move still waiting to be saved would put the range back after it is cleared.
+  const handleAllYears = () => {
+    debouncedOnChange.cancel();
+    onAllYears?.();
+  };
+
+  const span = localValue[0] === localValue[1] ? `${localValue[0]}` : `${localValue[0]}–${localValue[1]}`;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label><Trans>Year Range</Trans></Label>
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground tabular-nums">
-            {allYears ? <Trans>Toți anii ({localValue[0]}–{localValue[1]})</Trans> : `${localValue[0]}–${localValue[1]}`}
+            {allYears ? <Trans>Toți anii ({span})</Trans> : span}
           </span>
           {onAllYears && !allYears ? (
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={onAllYears}>
-              <Trans>Toți anii</Trans>
+            <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={handleAllYears}>
+              <Trans>Afișează toți anii</Trans>
             </Button>
           ) : null}
         </div>
       </div>
-      <Slider
-        value={localValue}
-        onValueChange={handleValueChange}
-        min={min}
-        max={max}
-        step={1}
-      />
+      {/* One year has nothing to choose between, and a slider with equal ends places its thumbs nowhere. */}
+      {min < max ? (
+        <Slider
+          value={localValue}
+          onValueChange={handleValueChange}
+          min={min}
+          max={max}
+          step={1}
+        />
+      ) : null}
     </div>
   );
 };

@@ -161,8 +161,10 @@ test.describe('Dataset detail — the disclosure ladder', () => {
     expect(chart.series).toHaveLength(1)
     const [series] = chart.series
     expect(series).toMatchObject({ type: 'ins-series', datasetCode: 'POP107D', territoryCodes: ['RO'] })
-    // Asked by name, so a period the source lacks inside the window does not empty the chart.
-    expect(series.period.selection.dates.length).toBeGreaterThan(0)
+    // The latest stretch without a gap, ending on the period the page leads with (the table's newest row, 2025).
+    expect(series.period).toMatchObject({ type: 'YEAR', selection: { interval: { end: '2025' } } })
+    expect(Number(series.period.selection.interval.start)).toBeLessThanOrEqual(2025)
+    expect(chart.config.yearRange).toEqual({ start: Number(series.period.selection.interval.start), end: 2025 })
   })
 
   test('the observations table is on the page, newest period first, as its period and its value', async ({
