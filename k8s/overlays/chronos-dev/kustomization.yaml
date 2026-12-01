@@ -25,4 +25,4 @@ patches:
 images:
 - name: harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client
   newName: harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client
-  newTag: 1be4b56f47e3e00e737fb52c4b1156b7c8188a4e
+  newTag: fb4f620f0aa4c4eb57879fc181a9e56d11ba922e
