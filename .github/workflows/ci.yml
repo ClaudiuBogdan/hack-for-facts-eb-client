@@ -244,30 +244,25 @@ jobs:
     needs: [typecheck, unit-tests, integration-tests, build, validate-learning-content, validate-challenge-content]
     permissions:
       contents: write
+    env:
+      IMAGE_REPOSITORY: harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Get Secrets from Bitwarden
+      - name: Get Griffin credentials from Bitwarden
         uses: bitwarden/sm-action@v1
         with:
           access_token: ${{ secrets.BW_ACCESS_TOKEN }}
           secrets: |
-            9b3cdd24-396a-457e-8d56-b2d600dda041 > DOCKER_REGISTRY_URL
-            c9992fd1-98c0-4e2c-a4e5-b2d600dd3367 > DOCKER_USERNAME
-            ca2abaf7-e7f5-40d5-a06a-b2d600dd4ba9 > DOCKER_PASSWORD
+            efcac3c2-9652-4491-aef7-b5130096c848 > DOCKER_USERNAME
+            54333f33-7c4e-4cd8-9fc9-b5130096c9bd > DOCKER_PASSWORD
 
-      - name: Normalize Registry URL
-        run: |
-          url="${DOCKER_REGISTRY_URL#https://}"
-          url="${url#http://}"
-          echo "DOCKER_REGISTRY=${url}" >> "$GITHUB_ENV"
-
-      - name: Login to Docker Registry
+      - name: Login to Griffin Harbor
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.DOCKER_REGISTRY }}
+          registry: harbor.musclecode.io
           username: ${{ env.DOCKER_USERNAME }}
           password: ${{ env.DOCKER_PASSWORD }}
 
@@ -276,11 +271,11 @@ jobs:
           docker build \
             --build-arg SENTRY_SOURCEMAPS=true \
             --build-arg VITE_APP_VERSION=${{ github.sha }} \
-            -t ${{ env.DOCKER_REGISTRY }}/hack-for-facts-eb-client:${{ github.sha }} \
+            -t "$IMAGE_REPOSITORY:$GITHUB_SHA" \
             .
 
       - name: Push Docker Image
-        run: docker push ${{ env.DOCKER_REGISTRY }}/hack-for-facts-eb-client:${{ github.sha }}
+        run: docker push "$IMAGE_REPOSITORY:$GITHUB_SHA"
 
       - name: Setup Kustomize
         env:
@@ -301,8 +296,14 @@ jobs:
       - name: Update Image Tag and SHA in Kustomization
         run: |
           cd ./k8s/overlays/chronos-dev
-          kustomize edit set image ${{ env.DOCKER_REGISTRY }}/hack-for-facts-eb-client=${{ env.DOCKER_REGISTRY }}/hack-for-facts-eb-client:${{ github.sha }}
+          kustomize edit set image "harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client=$IMAGE_REPOSITORY:$GITHUB_SHA"
           sed -i "s| image-sha: .*| image-sha: ${{ github.sha }}|" workload-patch.yaml
+          rendered="$(kustomize build .)"
+          workload="$(yq -o=json 'select(.kind == "Deployment" and .metadata.name == "hack-for-facts-eb-client")' <<< "$rendered")"
+          jq -e --arg image "$IMAGE_REPOSITORY:$GITHUB_SHA" --arg revision "$GITHUB_SHA" '
+            .spec.template.metadata.annotations["image-sha"] == $revision and
+            any(.spec.template.spec.containers[]; .name == "hack-for-facts-eb-client" and .image == $image)
+          ' <<< "$workload" >/dev/null
 
       - name: Commit and Push Changes
         env:
@@ -324,48 +325,66 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve Promoted Dev Image Tag
+      - name: Resolve Promoted Client Image
         id: promoted-image
         run: |
-          image_tag="$(awk '/newTag:/{print $2; exit}' k8s/base/kustomization.yaml)"
-          if [ -z "${image_tag}" ]; then
-            echo "Could not resolve image tag from k8s/base/kustomization.yaml" >&2
+          entry="$(yq -er '.images[] | select(.name == "harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client") | [.newName, .newTag, (.digest | tag), .digest] | @tsv' k8s/base/kustomization.yaml)"
+          if [[ "$entry" == *$'\n'* ]]; then
+            echo "Found multiple promoted client image entries." >&2
             exit 1
           fi
-          if [ "${image_tag}" = "latest" ]; then
-            echo "Refusing to deploy with mutable image tag 'latest' in production." >&2
+          IFS=$'\t' read -r repository tag digest_type digest <<< "$entry"
+          if [[ "$repository" != harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client && "$repository" != harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client ]]; then
+            echo "Could not resolve a supported promoted client image repository." >&2
             exit 1
           fi
-          echo "Using promoted image tag: ${image_tag}"
-          echo "tag=${image_tag}" >> "$GITHUB_OUTPUT"
+          if [[ ! "$tag" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "Could not resolve a fixed promoted client image tag." >&2
+            exit 1
+          fi
+          echo "registry=${repository%%/*}" >> "$GITHUB_OUTPUT"
+          image="$repository:$tag"
+          if [[ "$digest_type" != "!!null" ]]; then
+            if [[ "$digest_type" != "!!str" || ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+              echo "Invalid promoted client image digest." >&2
+              exit 1
+            fi
+            image="$repository@$digest"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Get Secrets from Bitwarden
+      - name: Get Phoenix credentials from Bitwarden
+        if: steps.promoted-image.outputs.registry == 'harbor.devostack.com'
         uses: bitwarden/sm-action@v1
         with:
           access_token: ${{ secrets.BW_ACCESS_TOKEN }}
           secrets: |
-            9b3cdd24-396a-457e-8d56-b2d600dda041 > DOCKER_REGISTRY_URL
             c9992fd1-98c0-4e2c-a4e5-b2d600dd3367 > DOCKER_USERNAME
             ca2abaf7-e7f5-40d5-a06a-b2d600dd4ba9 > DOCKER_PASSWORD
 
-      - name: Normalize Registry URL
-        run: |
-          url="${DOCKER_REGISTRY_URL#https://}"
-          url="${url#http://}"
-          echo "DOCKER_REGISTRY=${url}" >> "$GITHUB_ENV"
+      - name: Get Griffin credentials from Bitwarden
+        if: steps.promoted-image.outputs.registry == 'harbor.musclecode.io'
+        uses: bitwarden/sm-action@v1
+        with:
+          access_token: ${{ secrets.BW_ACCESS_TOKEN }}
+          secrets: |
+            ${{ vars.GRIFFIN_HARBOR_PULL_USERNAME_ID }} > DOCKER_USERNAME
+            ${{ vars.GRIFFIN_HARBOR_PULL_PASSWORD_ID }} > DOCKER_PASSWORD
 
       - name: Login to Docker Registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.DOCKER_REGISTRY }}
+          registry: ${{ steps.promoted-image.outputs.registry }}
           username: ${{ env.DOCKER_USERNAME }}
           password: ${{ env.DOCKER_PASSWORD }}
 
       - name: Extract Promoted Image Assets
+        env:
+          IMAGE: ${{ steps.promoted-image.outputs.image }}
         run: |
-          image="${{ env.DOCKER_REGISTRY }}/hack-for-facts-eb-client:${{ steps.promoted-image.outputs.tag }}"
-          docker pull "${image}"
-          container_id="$(docker create "${image}")"
+          docker pull "$IMAGE"
+          container_id="$(docker create "$IMAGE")"
           trap 'docker rm -f "${container_id}" >/dev/null 2>&1 || true' EXIT
           rm -rf ./sentry-artifacts
           docker cp "${container_id}:/app/sentry-artifacts" ./sentry-artifacts

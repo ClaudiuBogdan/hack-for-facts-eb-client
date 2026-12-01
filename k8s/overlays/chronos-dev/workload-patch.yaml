@@ -16,6 +16,9 @@ spec:
         image-sha: c9e00e5587d51aa69655884d59b140a050845617
     spec:
       serviceAccountName: hack-for-facts-eb-client
+      imagePullSecrets:
+        - name: registry-credentials-client
+        - name: transparenta-eu-dev-griffin-registry-pull
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
       securityContext:
