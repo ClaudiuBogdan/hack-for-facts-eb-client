@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        image-sha: 482bcff929a07badf796010ae8ba970a0cb43f38
+        image-sha: 56eab32f4acd3877deeed5e898257f1a7c3c1ae2
     spec:
       serviceAccountName: hack-for-facts-eb-client
       imagePullSecrets:
