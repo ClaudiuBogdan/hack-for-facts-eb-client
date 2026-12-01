@@ -1,9 +1,12 @@
-// Print the two ordered Cache Rules for the dev host. This command makes no network requests.
+// Print the two ordered Cache Rules for the selected web host. This command makes no network requests.
 import { readFileSync } from 'node:fs'
 
 const policy = JSON.parse(readFileSync(new URL('../config/cloudflare-public-html.json', import.meta.url), 'utf8'))
+const [target = 'dev', ...extra] = process.argv.slice(2)
+if (!['dev', 'prod'].includes(target) || extra.length) throw new Error('Usage: node scripts/cloudflare-public-html-rules.mjs [dev|prod]')
+const host = target === 'prod' ? 'transparenta.eu' : 'dev-chronos.transparenta.eu'
 const quote = value => JSON.stringify(value)
-const scope = `http.host eq "dev-chronos.transparenta.eu" and http.request.uri.path in {${policy.paths.map(quote).join(' ')}}`
+const scope = `http.host eq ${quote(host)} and http.request.uri.path in {${policy.paths.map(quote).join(' ')}}`
 const preferences = Object.keys(policy.preferences).map(name => `not (http.cookie contains ${quote(name)})`)
 const conditions = [
   scope,
@@ -18,15 +21,15 @@ const conditions = [
 ]
 console.log(JSON.stringify([
   {
-    ref: 'dev_public_html_default_bypass',
-    description: 'Bypass shared HTML by default on the five dev pages',
+    ref: `${target}_public_html_default_bypass`,
+    description: `Bypass shared HTML by default on the five ${target} pages`,
     action: 'set_cache_settings',
     expression: scope,
     action_parameters: { cache: false },
   },
   {
-    ref: 'dev_canonical_public_html',
-    description: 'Cache successful canonical dev HTML when the origin opts in',
+    ref: `${target}_canonical_public_html`,
+    description: `Cache successful canonical ${target} HTML when the origin opts in`,
     action: 'set_cache_settings',
     expression: conditions.join(' and '),
     action_parameters: { cache: true, edge_ttl: { mode: 'bypass_by_default' }, browser_ttl: { mode: 'respect_origin' } },
