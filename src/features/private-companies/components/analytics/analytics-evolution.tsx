@@ -11,7 +11,7 @@ import type { CompanyAnalysisCohortMode, CompanyAnalysisRelease, CompanyAnalysis
 import { isReleaseRefused } from '../../api/company-analytics-api'
 import type { ResolvedQuestion } from '../../api/company-analytics-plan'
 import { useCompanyAnalysisSeries } from '../../hooks/use-company-analytics'
-import { seriesCsv } from '../../lib/company-analytics-export'
+import { COMPANY_ANALYTICS_CSV_EXPORT, seriesCsv } from '../../lib/company-analytics-export'
 import { compactValueText, localeOf } from '../../lib/company-analytics-format'
 import { cohortLabel, metricGloss } from '../../lib/company-analytics-text'
 import type { CompanyAnalyticsState } from '../../lib/company-analytics-url'
@@ -123,10 +123,12 @@ export function AnalyticsEvolution({
         {toggle}
         <span className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <ChartButton state={state} question={question} release={release} uatNames={uatNames} label={t`Adaugă seria într-un grafic`} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-foreground hover:underline sm:min-h-0" />
-          <button type="button" onClick={() => downloadMapDataCsv(seriesCsv(data), `firme-serie-${data.metric.toLowerCase()}.csv`)} className="inline-flex min-h-11 items-center gap-1 hover:text-foreground sm:min-h-0">
-            <Download className="size-3.5" aria-hidden="true" />
-            {t`CSV`}
-          </button>
+          {COMPANY_ANALYTICS_CSV_EXPORT ? (
+            <button type="button" onClick={() => downloadMapDataCsv(seriesCsv(data), `firme-serie-${data.metric.toLowerCase()}.csv`)} className="inline-flex min-h-11 items-center gap-1 hover:text-foreground sm:min-h-0">
+              <Download className="size-3.5" aria-hidden="true" />
+              {t`CSV`}
+            </button>
+          ) : null}
         </span>
       </div>
       <p className="mt-4 min-h-10 text-sm tabular-nums text-muted-foreground" aria-live="polite">

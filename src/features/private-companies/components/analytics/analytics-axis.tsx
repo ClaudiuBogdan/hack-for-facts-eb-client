@@ -14,7 +14,7 @@ import type { CompanyAnalyticsPageData } from '../../hooks/use-company-analytics
 import { activityDerivationText, activityQualityParts, activitySourceTag } from '../../lib/company-activity-text'
 import { drillScope, nextDimension } from '../../lib/company-analytics-drill'
 import { activityRefused, mainActivityRefused } from '../../lib/company-analytics-answer'
-import { breakdownCsv } from '../../lib/company-analytics-export'
+import { COMPANY_ANALYTICS_CSV_EXPORT, breakdownCsv } from '../../lib/company-analytics-export'
 import { compactValueText, countText, exactValueText } from '../../lib/company-analytics-format'
 import { dimensionLabel, metricLabel, rankLabel } from '../../lib/company-analytics-text'
 import { withScope } from '../../lib/company-analytics-url'
@@ -120,7 +120,7 @@ export function RankedAxis({ page, dimension }: { readonly page: CompanyAnalytic
         label={t`Ordonează grupurile`}
         triggerClassName="h-9 w-auto gap-2 rounded-none border-foreground/25 px-3 text-sm shadow-none"
       />
-      {data ? (
+      {data && COMPANY_ANALYTICS_CSV_EXPORT ? (
         <button type="button" onClick={() => downloadMapDataCsv(breakdownCsv(data), `firme-${question.year}-${dimension.toLowerCase()}.csv`)} className="ml-auto inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-foreground sm:min-h-8">
           <Download className="size-3.5" aria-hidden="true" />
           {t`CSV`}

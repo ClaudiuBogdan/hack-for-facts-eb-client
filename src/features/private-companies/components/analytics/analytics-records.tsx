@@ -14,7 +14,7 @@ import { COMPANY_ANALYSIS_STATUSES, companyMetricUnit } from '@/schemas/company-
 import { isCursorRefused, isReleaseRefused } from '../../api/company-analytics-api'
 import { RECORDS_PAGE, type ResolvedQuestion } from '../../api/company-analytics-plan'
 import { useCompanyAnalysisRecords } from '../../hooks/use-company-analytics'
-import { recordsCsv } from '../../lib/company-analytics-export'
+import { COMPANY_ANALYTICS_CSV_EXPORT, recordsCsv } from '../../lib/company-analytics-export'
 import { compactValue, countText, exactValueText, localeOf } from '../../lib/company-analytics-format'
 import { civilDateText, countyLabel, metricLabel, onrcBasisPhrase, placeName, statusLabel } from '../../lib/company-analytics-text'
 import type { CompanyAnalyticsState } from '../../lib/company-analytics-url'
@@ -247,10 +247,12 @@ export function AnalyticsRecords({
           {metricSorted ? ` · ${t`firmele fără valoare raportată la final`}` : ''}
         </span>
         <span className="flex items-center gap-1">
-          <button type="button" onClick={() => downloadMapDataCsv(recordsCsv(records.data, question), `firme-${question.year}-pagina-${page}.csv`)} className="inline-flex min-h-11 items-center gap-1 px-2 hover:text-foreground sm:min-h-8">
-            <Download className="size-3.5" aria-hidden="true" />
-            {t`CSV`}
-          </button>
+          {COMPANY_ANALYTICS_CSV_EXPORT ? (
+            <button type="button" onClick={() => downloadMapDataCsv(recordsCsv(records.data, question), `firme-${question.year}-pagina-${page}.csv`)} className="inline-flex min-h-11 items-center gap-1 px-2 hover:text-foreground sm:min-h-8">
+              <Download className="size-3.5" aria-hidden="true" />
+              {t`CSV`}
+            </button>
+          ) : null}
           <button type="button" disabled={page === 1} onClick={() => setCursors(cursors.slice(0, -1))} className={PAGER} aria-label={t`Pagina anterioară`}>
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>

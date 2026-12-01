@@ -163,6 +163,12 @@ describe('CompanyAnalyticsPage', () => {
     await waitFor(() => expect(api.calls.filter((call) => call.op !== 'CompanyAnalysisRelease').every((call) => call.variables.release === '7')).toBe(true))
   })
 
+  it('offers no CSV export, for any visitor (owner, 1 December 2026)', async () => {
+    renderPage()
+    expect(await screen.findByText('Firma 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'CSV' })).not.toBeInTheDocument()
+  })
+
   it('says what „cu bilanț” counts: a statement in the standard history, never proof that a company did not file (D5)', async () => {
     renderPage()
     expect(await screen.findByText(FIGURES)).toBeInTheDocument()
