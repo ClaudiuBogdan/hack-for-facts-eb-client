@@ -2,13 +2,10 @@ import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import {
-  fetchProcurementAuthoritySlice,
   fetchProcurementSearch,
   fetchProcurementSupplierRecords,
-  type ProcurementAuthoritySliceScope,
 } from '../api/procurement-api'
 import { fetchCompanyProcurement } from '../api/procurement-company-read'
-import type { AuthorityProcurementSlice } from '@/schemas/procurement'
 import type { ProcurementSearchState } from '@/schemas/procurement-search'
 
 const PROCUREMENT_QUERY_KEY = ['procurement'] as const
@@ -43,35 +40,6 @@ export function procurementSupplierSliceQueryOptions(cui: string) {
 export function useProcurementSupplierSlice(cui: string) {
   return useQuery({
     ...procurementSupplierSliceQueryOptions(cui),
-    enabled: Boolean(cui),
-  })
-}
-
-export function procurementAuthoritySliceQueryOptions(
-  cui: string,
-  scope?: ProcurementAuthoritySliceScope,
-) {
-  return queryOptions({
-    queryKey: [
-      ...PROCUREMENT_QUERY_KEY,
-      'authority-slice',
-      cui,
-      scope ?? null,
-    ] as const,
-    queryFn: ({ signal }) => fetchProcurementAuthoritySlice(cui, scope, signal),
-    // D6: the slice ranks direct purchases' suppliers; kept only while shown, as the supplier's.
-    ...DA_QUERY_CACHE,
-  })
-}
-
-export function useProcurementAuthoritySlice(
-  cui: string,
-  initialData?: AuthorityProcurementSlice,
-  scope?: ProcurementAuthoritySliceScope,
-) {
-  return useQuery({
-    ...procurementAuthoritySliceQueryOptions(cui, scope),
-    initialData,
     enabled: Boolean(cui),
   })
 }

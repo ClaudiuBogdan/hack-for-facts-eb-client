@@ -1406,7 +1406,9 @@ export function ChallengeEntityAnalysisPage({
     readonly creditor: string | undefined
   } | undefined>(undefined)
   const confirmedBudget = budgetEntityDetailsQuery.data
-  const canRetainOverview = pageVariant === 'entities' && activeView === 'main-info'
+  // The views that keep the last confirmed overview on screen while another period loads: the budget's, and the
+  // procurement view, whose year bars change the page's year (owner, 1 December 2026).
+  const canRetainOverview = pageVariant === 'entities' && (activeView === 'main-info' || activeView === 'contracts')
   useEffect(() => {
     if (canRetainOverview && confirmedBudget?.cui === entityCui) {
       previousOverviewRef.current = {
@@ -1545,8 +1547,9 @@ export function ChallengeEntityAnalysisPage({
       })),
     [parentMainCreditorEntities],
   )
+  // The procurement view shows no budget line: its items are read when a view that shows them opens.
   const shouldEnableEntityLineItemsQuery =
-    !isIndependentNativeView && (!shouldUseEntityDefaultReportType ||
+    !isIndependentNativeView && activeView !== 'contracts' && (!shouldUseEntityDefaultReportType ||
     entityDetailsReportType === selectedReportType)
   const entityLineItemsQueryParams = useMemo(
     () => ({
@@ -2015,7 +2018,7 @@ export function ChallengeEntityAnalysisPage({
     [onStateChange, selectedYear],
   )
   const canPrefetchPeriod =
-    canRetainOverview && isHydrated && Boolean(overviewEntity) &&
+    activeView === 'main-info' && canRetainOverview && isHydrated && Boolean(overviewEntity) &&
     (!shouldUseEntityDefaultReportType || entityDetailsReportType !== undefined)
   const prefetchPeriod = useDebouncedCallback((target: ReturnType<typeof entityDetailsQueryOptions>) => {
     // Keep speculative summary reads from competing with an active read.
@@ -2327,6 +2330,16 @@ export function ChallengeEntityAnalysisPage({
       })
     },
     [onStateChange],
+  )
+
+  // The procurement view follows the page's year; a year picked there is the page's year, as a year (owner, 1 December 2026).
+  const handleProcurementYearChange = useCallback(
+    (year: number) => {
+      if (!CHALLENGE_AVAILABLE_YEARS.includes(year)) return
+      if (periodType === 'YEAR' && year === selectedYear) return
+      handleReportControlsChange({ periodType: 'YEAR', selectedYear: year })
+    },
+    [handleReportControlsChange, periodType, selectedYear],
   )
 
   const handleTreemapAccountCategoryToggle = () => {
@@ -2850,7 +2863,7 @@ export function ChallengeEntityAnalysisPage({
       case 'contracts':
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
-            <DeferredContractsView entity={entity} />
+            <DeferredContractsView entity={entity} year={selectedYear} onYearChange={handleProcurementYearChange} />
           </Suspense>
         )
 

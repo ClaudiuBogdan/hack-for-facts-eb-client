@@ -39,6 +39,8 @@ const LIST_DEPTH = 10_000
 
 /** Winners named on a row before „and N more winners" (not „firms": a withheld winner may be a person). */
 const WINNERS_SHOWN = 3
+/** The entity page's summary names two, in its narrower column. */
+const COMPACT_WINNERS_SHOWN = 2
 
 export function BuyerAwardsBand({
   profile,
@@ -175,26 +177,33 @@ function awardsLede(data: Pick<BuyerContractAwards, 'recordCount' | 'valuedCount
   return apart ? `${sentence} ${apart}` : sentence
 }
 
-function AwardRow({ row, year }: { readonly row: CaRecordRow; readonly year: number | undefined }) {
+/**
+ * One contract award: its title opening the contract's page, its winners as served (`CaPartyName`), its money and
+ * day. `compact` fits it into a narrower column (the entity page's summary): the title clamped to two lines, a
+ * two-column grid instead of eight and four of twelve.
+ */
+export function AwardRow({ row, year, compact = false }: { readonly row: CaRecordRow; readonly year: number | undefined; readonly compact?: boolean }) {
   const { i18n } = useLingui()
   const title = row.title ?? (row.cpvCode ? i18n._(categoryOfCode(row.cpvCode).label) : t`Contract atribuit`)
-  const more = row.winners.length - WINNERS_SHOWN
+  const shown = compact ? COMPACT_WINNERS_SHOWN : WINNERS_SHOWN
+  const more = row.winners.length - shown
+  const link = 'font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground'
   return (
-    <li className="grid grid-cols-1 gap-1 border-t py-4 sm:grid-cols-12 sm:gap-6">
-      <div className="min-w-0 sm:col-span-8">
+    <li className={compact ? 'grid grid-cols-1 gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6' : 'grid grid-cols-1 gap-1 border-t py-4 sm:grid-cols-12 sm:gap-6'}>
+      <div className={compact ? 'min-w-0' : 'min-w-0 sm:col-span-8'}>
         <Link
           to="/procurement/contract-awards/$id"
           params={{ id: row.recordId }}
-          className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+          className={compact ? `line-clamp-2 text-sm ${link}` : link}
         >
           {title}
         </Link>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={compact ? 'mt-1 text-xs text-muted-foreground' : 'mt-1 text-sm text-muted-foreground'}>
           {row.winners.length === 0 ? (
             t`Niciun câștigător publicat`
           ) : (
             <>
-              {row.winners.slice(0, WINNERS_SHOWN).map((winner, index) => (
+              {row.winners.slice(0, shown).map((winner, index) => (
                 <span key={`${winner.order ?? 'x'}-${index}`}>
                   {index > 0 ? ', ' : null}
                   <CaPartyName shown={winner.shown} role="winner" disclosed={winner.disclosed} year={year} />
@@ -205,7 +214,7 @@ function AwardRow({ row, year }: { readonly row: CaRecordRow; readonly year: num
           )}
         </p>
       </div>
-      <div className="text-sm sm:col-span-4 sm:text-right">
+      <div className={compact ? 'text-sm sm:text-right' : 'text-sm sm:col-span-4 sm:text-right'}>
         <p className="font-semibold tabular-nums text-foreground">{caAmountText(row, false)}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {[row.awardDay ? `${dayText(row.awardDay)} ${row.awardDay.slice(0, 4)}` : null, row.contractKind === 'ordinary' ? null : caKindText(row.contractKind), row.ceiling ? t`valoare maximă` : null, row.underReview ? t`în verificare` : null]

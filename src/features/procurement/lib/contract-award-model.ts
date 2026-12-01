@@ -83,9 +83,15 @@ export type CaPartyShown =
 
 const clean = (value: string | null | undefined): string | null => value?.trim() || null
 
+/** A served code as the page may keep it: one with a 13-digit run could be a person's (CNP), so it is no code at all. */
+const servedCode = (value: string | null | undefined): string | null => {
+  const code = clean(value)
+  return code !== null && /\d{13}/u.test(code) ? null : code
+}
+
 /** A winner as served. A kind the client does not know is withheld: a code or a name under it is not known to be shown. */
 export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'> & { readonly country?: string | null }): CaPartyShown {
-  const code = clean(winner.fiscalCode)
+  const code = servedCode(winner.fiscalCode)
   const name = clean(winner.name)
   switch (winner.displayKind) {
     case 'company':
@@ -112,7 +118,7 @@ export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalC
  * code; a buyer of unknown kind by its code alone.
  */
 export function caBuyerShown(buyer: Pick<RawCaBuyer, 'displayKind' | 'fiscalCode' | 'name'>): CaPartyShown & { readonly authority: boolean } {
-  const code = clean(buyer.fiscalCode)
+  const code = servedCode(buyer.fiscalCode)
   const name = clean(buyer.name)
   // An authority links to its page, which takes a CUI of digits only.
   if (buyer.displayKind === 'authority') return { kind: 'company', name, code, authority: code !== null && /^\d{1,12}$/u.test(code) }

@@ -95,6 +95,7 @@ export function YearsChart({
   partYear,
   through,
   text,
+  partComputed = false,
   onChoice,
 }: {
   readonly columns: readonly YearColumn[]
@@ -105,6 +106,8 @@ export function YearsChart({
   /** The year in progress's last month (SEAP's cutoff). */
   readonly through: string | null
   readonly text: YearsChartText
+  /** The year in progress's bar is the page's own sum of the months published, said so under the chart. */
+  readonly partComputed?: boolean
   readonly onChoice: (year: number) => void
 }) {
   const max = Math.max(1, ...columns.map((column) => column.value ?? 0))
@@ -271,32 +274,40 @@ export function YearsChart({
       {partYear !== null ? (
         <p className={cn('mt-3 inline-flex items-center gap-1.5', QUIET_NOTE_CLASS)}>
           <span aria-hidden="true" className="size-1.5 rounded-full bg-muted-foreground/70" />
-          {through ? t`${partYear}: an în curs, până în ${monthText(through)}` : t`${partYear}: an în curs, date incomplete`}
+          {!through
+            ? t`${partYear}: an în curs, date incomplete`
+            : partComputed
+              ? t`${partYear}: an în curs, până în ${monthText(through)}, calculat de Transparenta.eu din lunile publicate`
+              : t`${partYear}: an în curs, până în ${monthText(through)}`}
         </p>
       ) : null}
-      <table className="sr-only">
-        <caption>{text.caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t`An`}</th>
-            <th scope="col">{t`Achiziții directe, lei fără TVA`}</th>
-            <th scope="col">{t`Achiziții directe, număr`}</th>
-            <th scope="col">{text.contractsHead}</th>
-            <th scope="col">{text.partiesHead}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {columns.map((column) => (
-            <tr key={column.year}>
-              <th scope="row">{column.year}</th>
-              <td>{!column.published ? t`nepublicate` : column.value !== null ? moneyText(column.value) : '—'}</td>
-              <td>{!column.published ? t`nepublicate` : column.count !== null ? countText(column.count) : '—'}</td>
-              <td>{column.contracts !== null ? countText(column.contracts) : text.unknownShort}</td>
-              <td>{column.parties !== null ? countText(column.parties) : '—'}</td>
+      {/* The table is wider than a phone: `sr-only` on a table does not narrow it, so it sits in a clipped box of its own
+          and never widens the page (the entity page's column does not clip it as the profile pages' roots do). */}
+      <div className="sr-only">
+        <table>
+          <caption>{text.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t`An`}</th>
+              <th scope="col">{t`Achiziții directe, lei fără TVA`}</th>
+              <th scope="col">{t`Achiziții directe, număr`}</th>
+              <th scope="col">{text.contractsHead}</th>
+              <th scope="col">{text.partiesHead}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {columns.map((column) => (
+              <tr key={column.year}>
+                <th scope="row">{column.year}</th>
+                <td>{!column.published ? t`nepublicate` : column.value !== null ? moneyText(column.value) : '—'}</td>
+                <td>{!column.published ? t`nepublicate` : column.count !== null ? countText(column.count) : '—'}</td>
+                <td>{column.contracts !== null ? countText(column.contracts) : text.unknownShort}</td>
+                <td>{column.parties !== null ? countText(column.parties) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

@@ -603,6 +603,23 @@ describe('primarie index route', () => {
     expect(readClientInflationAdjustedPreferenceMock).not.toHaveBeenCalled()
   })
 
+  it('reads no budget line items on the server for the procurement view, and reads them for the others', async () => {
+    const route = await importRoute()
+    const ensured = async (view: string | undefined) => {
+      const ensureQueryData = vi.fn().mockResolvedValue(undefined)
+      await route.loader({
+        context: { queryClient: { ensureQueryData, prefetchQuery: vi.fn().mockResolvedValue(undefined), getQueryData: vi.fn().mockReturnValue({ cui: '12345678', entity_type: 'admin_municipality' }) } },
+        params: { cui: '12345678' },
+        location: { search: { year: 2025, ...(view ? { view } : {}) } },
+      })
+      return ensureQueryData.mock.calls.map(([options]) => (options as { queryKey: readonly unknown[] }).queryKey[0])
+    }
+    expect(await ensured('contracts')).not.toContain('entity-line-items')
+    expect(await ensured('contracts')).toContain('entity-details')
+    expect(await ensured(undefined)).toContain('entity-line-items')
+    expect(await ensured('commitments')).toContain('entity-line-items')
+  })
+
   it('reads the validated search: a year the schema drops never reaches the reads', async () => {
     const route = await importRoute()
     const loaderResult = await route.loader({

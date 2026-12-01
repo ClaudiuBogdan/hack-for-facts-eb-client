@@ -91,6 +91,17 @@ export function buyerKind(identity: BuyerIdentity): string {
  * „Comună din județul Sălaj, cu 3.553 de locuitori. În 2025 a făcut 145 de
  * achiziții directe, de 2,84 mil. lei fără TVA, și a atribuit 3 contracte."
  */
+/**
+ * The contracts' money, with how many of them it covers: the totals count a
+ * value only once checked, and a sum over five of twelve must not read as the
+ * twelve's — nor a sum they lack as a value SEAP lacks.
+ */
+export function awardsNote(profile: BuyerProfile): string {
+  const { count, valued, value } = profile.awards
+  if (value === null || value <= 0 || !valued) return t`fără valoare în totaluri`
+  return valued < (count ?? 0) ? t`${moneyText(value)} la ${contractsCount(valued)}, provizoriu` : t`${moneyText(value)}, provizoriu`
+}
+
 /** A year before direct purchases are published (owner, 1 December 2026): said so, never „none". */
 export function directFromText(): string {
   return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.`

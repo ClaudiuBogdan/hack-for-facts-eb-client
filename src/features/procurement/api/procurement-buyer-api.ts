@@ -554,6 +554,9 @@ async function readBuyerIdentity(cui: string, year: number, signal?: AbortSignal
 export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, signal?: AbortSignal): Promise<BuyerProfile> {
   const latest = homeYear()
   const cutoffRead = untilAborted(readCutoffOutcome(latest), signal)
+  // Handled at once too: a complete year awaits it only with the rest, so a reader who leaves while the release status is read
+  // would leave its rejection unhandled.
+  cutoffRead.catch(() => undefined)
   // The budget platform's record needs no period — the population is the last complete year's for any period reaching past it —
   // so it starts at once.
   const identityRead = readBuyerIdentity(cui, choice === RECENT ? latest : Math.min(choice, latest), signal)
