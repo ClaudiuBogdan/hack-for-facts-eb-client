@@ -14,7 +14,8 @@ vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
-import { enableBrowserSessionProxy } from './request-credentials';
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store';
+import { configureBrowserApi } from './request-credentials';
 import { ApiAuthRequiredError, ApiAuthUnavailableError } from './auth-required';
 import { graphqlRequest } from './graphql';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
@@ -24,6 +25,8 @@ describe('graphql api', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    configureBrowserApi();
+    resetAuthStoreForTests();
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -47,11 +50,12 @@ describe('graphql api', () => {
   });
 
   it.each(['anonymous', 'unavailable'] as const)('reports a gated legacy query according to the %s credential state', async (state) => {
-    enableBrowserSessionProxy({ localProxy: true, waitForSession: async () => state });
+    if (state === 'anonymous') authStore.publishAnonymous();
+    configureBrowserApi({ localProxy: true, getBearer: async () => null, waitForClerk: async () => false });
     fetchMock.mockResolvedValueOnce(Response.json({ data: null, errors: [{ extensions: { code: 'AUTH_REQUIRED' } }] }));
     await expect(graphqlRequest('query { gated }')).rejects.toBeInstanceOf(
       state === 'anonymous' ? ApiAuthRequiredError : ApiAuthUnavailableError
     );
-    expect(fetchMock).toHaveBeenCalledWith('/backend/graphql', expect.objectContaining({ credentials: 'omit' }));
+    expect(fetchMock).toHaveBeenCalledWith('/backend/graphql', expect.objectContaining({ credentials: 'same-origin' }));
   });
 });

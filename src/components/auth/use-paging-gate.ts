@@ -1,4 +1,3 @@
-import { readSsrUserId } from '@/lib/api/request-credentials'
 import { ApiAuthUnavailableError, isAuthRequired } from '@/lib/api/auth-required'
 import { authKey, useOptionalAuth } from '@/lib/auth'
 import { authScopeOf, type AuthScope } from '@/lib/auth/auth-scope'
@@ -59,10 +58,10 @@ export function useHoldLaterPage(isLaterPage: boolean): boolean {
   return !(auth.isLoaded && auth.isSignedIn)
 }
 
-/** Use the verified request identity on the server and the current auth state in the browser. */
+/** With sign-in configured, only a browser with a resolved session can request later pages. */
 export function canReadLaterPagesNow(): boolean {
   if (!authKey) return true
-  if (typeof window === 'undefined') return readSsrUserId() !== null
+  if (typeof window === 'undefined') return false
   const value = authStore.getSnapshot().value
   return value.isLoaded && value.isSignedIn
 }

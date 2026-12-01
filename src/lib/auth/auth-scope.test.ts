@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiAuthRequiredError, ApiAuthUnavailableError } from '@/lib/api/auth-required'
-import { AUTH_SCOPED_META, applyAuthScopeChange, authScopeOf, installAuthScopeSync, notifyAuthCookieRenewed, onAuthScopeChange } from './auth-scope'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META, applyAuthScopeChange, authScopeOf, installAuthScopeSync, onAuthScopeChange } from './auth-scope'
 import { ANONYMOUS_AUTH_VALUE, LOADING_AUTH_VALUE, authStore, resetAuthStoreForTests, type AuthContextValue } from './auth-store'
 
 const user = (id: string): AuthContextValue => ({ isEnabled: true, isLoaded: true, isSignedIn: true, user: { id }, signOut: () => Promise.resolve() })
@@ -138,23 +138,6 @@ describe('installAuthScopeSync', () => {
     stop()
   })
 
-  it.each([ApiAuthRequiredError, ApiAuthUnavailableError])('retries %p on cookie renewal only for the current identity', async (AuthError) => {
-    const client = await clientWith()
-    authStore.seedVerifiedSession('u1')
-    const stop = installAuthScopeSync(client)
-    const read = vi.fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new AuthError())
-      .mockResolvedValueOnce('restored page')
-    const observer = new QueryObserver(client, { queryKey: ['after-refresh'], queryFn: read })
-    const unsubscribe = observer.subscribe(() => undefined)
-    await vi.waitFor(() => expect(client.getQueryState(['after-refresh'])?.error).toBeInstanceOf(AuthError))
-    notifyAuthCookieRenewed('u2')
-    expect(read).toHaveBeenCalledTimes(1)
-    notifyAuthCookieRenewed('u1')
-    await vi.waitFor(() => expect(client.getQueryData(['after-refresh'])).toBe('restored page'))
-    unsubscribe()
-    stop()
-  })
   it('keeps open answers at first resolution and acts on a change between known identities', async () => {
     const client = await clientWith()
     const stop = installAuthScopeSync(client)

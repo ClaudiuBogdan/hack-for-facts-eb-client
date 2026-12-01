@@ -1,5 +1,6 @@
 import { ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { setPreferenceCookie } from '@/lib/user-preferences';
 import { i18n } from "@lingui/core";
 import { msg as t } from "@lingui/core/macro";
 import {
@@ -7,6 +8,7 @@ import {
   LOCALE_COOKIE_NAME,
   normalizeLocale,
   readBrowserLocaleCookie,
+  readBrowserStoredLocale,
   type SupportedLocale,
 } from "@/lib/i18n";
 
@@ -142,8 +144,6 @@ export function slugify(input: string): string {
 
 type Locale = SupportedLocale;
 
-const LOCALE_COOKIE_MAX_AGE_DAYS = 365;
-
 function getLocaleFromCookie(): Locale | null {
   return normalizeLocale(readBrowserLocaleCookie());
 }
@@ -171,30 +171,15 @@ export function getUserLocale(): Locale {
   }
 
   // Fall back to localStorage
-  const savedLocale: Locale | null =
-    typeof window !== 'undefined'
-      ? normalizeLocale(window.localStorage.getItem(LOCALE_COOKIE_NAME))
-      : null;
-  return savedLocale || DEFAULT_LOCALE;
+  return normalizeLocale(readBrowserStoredLocale()) || DEFAULT_LOCALE;
 }
 
 export function setUserLocale(locale: Locale): void {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(LOCALE_COOKIE_NAME, locale);
-    const maxAgeSeconds = LOCALE_COOKIE_MAX_AGE_DAYS * 24 * 60 * 60;
-    const cookieParts = [
-      `${LOCALE_COOKIE_NAME}=${encodeURIComponent(locale)}`,
-      "Path=/",
-      `Max-Age=${maxAgeSeconds}`,
-      "SameSite=Lax",
-    ];
-    if (window.location.protocol === "https:") {
-      cookieParts.push("Secure");
-    }
-    document.cookie = cookieParts.join("; ");
+    setPreferenceCookie(LOCALE_COOKIE_NAME, locale);
   }
 }
-
 
 type NormalizationUnitCurrency = 'RON' | 'EUR' | 'USD'
 

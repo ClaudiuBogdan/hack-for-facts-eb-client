@@ -1,9 +1,6 @@
 #!/usr/bin/env node
-// No page goes into a shared cache (CACHE-002). Every page renders from the reader's cookies through the root route
-// (language, theme, preferences, notices), so every HTML response must be `private, no-store`, whatever its status:
-// a 200, a 404, a 500 after a failed read. The share images render from the address alone and stay public; they must
-// not depend on cookies. The script starts the built server twice: once reading the API, once with the API unreachable,
-// so the pages' failed reads (5xx, degraded renders) are walked too.
+// HTML stays private to browsers and general shared caches. With the opt-in enabled, Cloudflare alone
+// may store successful canonical documents on five routes. Exercise the built server with and without API reads.
 //   node scripts/check-built-page-cache-headers.mjs [.output]
 
 import { spawn } from "node:child_process";
@@ -13,6 +10,8 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const outputDir = process.argv[2] ?? ".output";
+const policy = JSON.parse(readFileSync(new URL("../config/cloudflare-public-html.json", import.meta.url), "utf8"));
+const PUBLIC_SHELLS = new Set(["/", "/primarie", "/provocare"]);
 
 /** A value for each path parameter: the header must not depend on it, only the page's outcome (200, 404, 500) does. */
 const SAMPLE = {
@@ -85,6 +84,12 @@ async function walk(base, paths, label, failures) {
         await response.arrayBuffer();
         const cacheControl = response.headers.get("cache-control") ?? "";
         const cdnCacheControl = response.headers.get("cdn-cache-control") ?? "";
+        const cloudflare = response.headers.get("cloudflare-cdn-cache-control") ?? "";
+        const canKeep = shared("", cloudflare);
+        const permitted = policy.paths.includes(path) && response.status === 200 && (label !== "API down" || PUBLIC_SHELLS.has(path));
+        if (canKeep && (!permitted || response.headers.has("set-cookie"))) failures.push(`${label} ${path}: unexpected Cloudflare policy "${cloudflare}"`);
+        if (PUBLIC_SHELLS.has(path) && !canKeep) failures.push(`${label} ${path}: canonical HTML was not eligible (HTTP ${response.status})`);
+        if (response.headers.has("x-transparenta-html-cache-candidate")) failures.push(`${path}: internal cache nomination reached client`);
         statuses.set(response.status, (statuses.get(response.status) ?? 0) + 1);
         if (shared(cacheControl, cdnCacheControl)) failures.push(`${label} ${path}: HTTP ${response.status}, Cache-Control "${cacheControl}", CDN-Cache-Control "${cdnCacheControl}"`);
         if (path === "/__no-such-page__" && response.status !== 404) failures.push(`${label} ${path}: HTTP ${response.status}, expected 404`);
@@ -95,7 +100,7 @@ async function walk(base, paths, label, failures) {
   };
   await Promise.all(Array.from({ length: 6 }, worker));
   const summary = [...statuses].sort(([a], [b]) => a - b).map(([status, count]) => `${count}×${status}`).join(", ");
-  console.log(`${label}: ${paths.length} paths (${summary}), none shared-cacheable: ${failures.length === before ? "ok" : "see below"}`);
+  console.log(`${label}: ${paths.length} paths (${summary}), HTML cache policy: ${failures.length === before ? "ok" : "see below"}`);
   return statuses;
 }
 
@@ -118,16 +123,43 @@ async function checkShareImage(base, path, failures) {
 const paths = pagePaths();
 const failures = [];
 
-const reading = await startServer({});
+const disabled = await startServer({ CLOUDFLARE_PUBLIC_HTML: "" });
+try {
+  const page = await fetch(disabled.base, { headers: { cookie: "__session=test-only" }, signal: AbortSignal.timeout(30_000) });
+  await page.arrayBuffer();
+  if (page.status !== 200 || page.headers.has("cloudflare-cdn-cache-control") || page.headers.has("x-transparenta-html-cache-candidate")) {
+    failures.push("Default origin served a CDN cache policy or internal marker on the homepage");
+  }
+} finally {
+  disabled.server.kill();
+}
+
+const reading = await startServer({ CLOUDFLARE_PUBLIC_HTML: "true" });
 try {
   await walk(reading.base, paths, "API read", failures);
+  for (const [path, headers, expected] of [
+    ["/", { cookie: "__session=test-only; __client_uat=123" }, true],
+    ["/", { cookie: "__session=test-only; user-currency=RON; user-inflation-adjusted=false" }, false],
+    ["/", { cookie: "__session=test-only; ui-theme=dark; user-locale=en" }, false],
+    ["/", { cookie: "page-notices-dismissed=foo" }, false],
+    ["/", { authorization: "Bearer test-only" }, false],
+    ["/", { accept: "text/markdown" }, false],
+    ["/?q=test", {}, false],
+  ]) {
+    const response = await fetch(reading.base + path, { headers, signal: AbortSignal.timeout(30_000) });
+    const body = await response.text();
+    const cache = response.headers.get("cloudflare-cdn-cache-control") ?? "";
+    if (response.status !== 200 || shared("", cache) !== expected) failures.push(`${path} ${JSON.stringify(headers)}: HTTP ${response.status}, CF policy "${cache}"`);
+    if (headers.cookie?.includes("ui-theme=dark") && !/<html[^>]+lang="en"[^>]+class="dark"/u.test(body)) failures.push(`${path}: personalized request lost its language or theme`);
+    if (body.includes("test-only") || body.includes("window.__APP_AUTH__=")) failures.push(`${path}: a request credential or SSR auth identity entered the document`);
+  }
   for (const path of SHARE_IMAGES) await checkShareImage(reading.base, path, failures);
 } finally {
   reading.server.kill();
 }
 
 // The same pages with every server read failing: the 5xx and degraded renders must not be shareable either.
-const failing = await startServer({ INTERNAL_API_URL: "http://127.0.0.1:9" });
+const failing = await startServer({ CLOUDFLARE_PUBLIC_HTML: "true", INTERNAL_API_URL: "http://127.0.0.1:9" });
 try {
   const statuses = await walk(failing.base, paths, "API down", failures);
   if (![...statuses.keys()].some((status) => status >= 500)) failures.push("API down: no 5xx answered, so the failed-read case was not exercised");
@@ -137,6 +169,6 @@ try {
 
 if (failures.length > 0) {
   console.error(failures.join("\n"));
-  console.error("A page answered with a header a shared cache may keep (CACHE-002): pages render from cookies, so they send private, no-store.");
+  console.error("A document failed its cache or representation contract.");
   process.exit(1);
 }

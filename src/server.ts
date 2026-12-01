@@ -12,10 +12,10 @@ import {
   runWithRequestI18n,
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
-import { withSessionScope } from '@/lib/ssr/session-scope'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { uncachedWhenLocationHoldsCnp } from '@/lib/ssr/personal-code-redirect'
 import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, markdownAlternateLink, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { canSharePublicHtml, finalizePublicHtml } from '@/server/public-html-cache'
 import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
 installRequestScopedI18n()
@@ -82,8 +82,14 @@ const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
   const [request, ...rest] = args
-  const routed = routeAgentRequest(request)
-  const response = await runWithRequestI18n(() => withSessionScope(routed, () => withDaNameScope(() => startFetch(routed, ...rest))))
+  const canonical = process.env.CLOUDFLARE_PUBLIC_HTML === 'true' && canSharePublicHtml(request)
+  // Access and ingress have already run. The shareable render sees only its address and a fixed HTML representation.
+  // In particular neither an Access cookie, a Clerk session nor a future unkeyed request header can enter its HTML.
+  const routed = canonical
+    ? new Request(request.url, { headers: { accept: 'text/html' }, signal: request.signal })
+    : routeAgentRequest(request)
+  const response = await runWithRequestI18n(() => withDaNameScope(async () =>
+    finalizePublicHtml(await startFetch(routed, ...rest), canonical)))
   return uncachedWhenLocationHoldsCnp(readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response)
 }
 

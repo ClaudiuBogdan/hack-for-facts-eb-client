@@ -47,14 +47,18 @@ export async function clerkCookieSuffix(publishableKey: string): Promise<string 
 }
 
 /**
- * Pure decision from a cookie string. With a suffix only the instance's own
- * cookie counts. Without one, any `__client_uat` cookie holding a session
- * counts, the shared one or any instance's: the error can then only be towards
- * loading Clerk when it is not needed.
+ * A hint only starts Clerk. Its instance marker wins, including an explicit
+ * sign-out. Older sessions sometimes have only the plain Clerk cookie pair.
+ * In that case the SDK can determine which instance the session belongs to.
+ * The app never decodes or sends the cookie value.
  */
 export function sessionHintFromCookies(cookieString: string, suffix: string | null): SessionHint {
   if (suffix) {
-    return isSessionValue(readCookie(cookieString, `${COOKIE_PREFIX}_${suffix}`)) ? 'signed-in' : 'signed-out'
+    const marker = readCookie(cookieString, `${COOKIE_PREFIX}_${suffix}`)
+    if (marker !== undefined) return isSessionValue(marker) ? 'signed-in' : 'signed-out'
+    const hasScopedSession = Boolean(readCookie(cookieString, `__session_${suffix}`))
+    const hasPlainSession = isSessionValue(readCookie(cookieString, COOKIE_PREFIX)) && Boolean(readCookie(cookieString, '__session'))
+    return hasScopedSession || hasPlainSession ? 'signed-in' : 'signed-out'
   }
   for (const part of cookieString.split(';')) {
     const separator = part.indexOf('=')

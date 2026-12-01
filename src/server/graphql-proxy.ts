@@ -1,6 +1,5 @@
 import { GRAPHQL_API_PATH as API_PATH } from '@/lib/api/request-credentials'
-import { getRequestUrl } from '@tanstack/react-start/server'
-import { acceptsBrowserSession, getBackendProxyTarget, proxySessionCookie } from '@/server/backend-proxy'
+import { getBackendProxyTarget } from '@/server/backend-proxy'
 
 import { carriesOlderKey } from '@/lib/disclosure-key'
 
@@ -50,24 +49,19 @@ export async function proxyGraphql({ request }: { request: Request }): Promise<R
   }
 
   const authorization = request.headers.get('authorization')
-  const cookie = authorization === null ? await proxySessionCookie(request) : null
-  if (cookie && !acceptsBrowserSession(request, request.headers.has('origin') ? getRequestUrl().origin : undefined)) {
-    return new Response(null, { status: 403, headers: { 'cache-control': 'no-store' } })
-  }
   const body = await request.text()
 
   let response: Response
   try {
     response = await fetch(`${target}${API_PATH}`, {
       method: 'POST',
-      ...((cookie || authorization !== null) && { redirect: 'error', cache: 'no-store' }),
+      ...((authorization !== null) && { redirect: 'error', cache: 'no-store' }),
       signal: request.signal,
       headers: {
         Accept: request.headers.get('accept') ?? 'application/json',
         'Content-Type':
           request.headers.get('content-type') ?? 'application/json',
         ...(authorization !== null ? { Authorization: authorization } : {}),
-        ...(cookie ? { Cookie: cookie, 'Sec-Fetch-Site': 'same-origin' } : {}),
       },
       body,
     })
@@ -96,7 +90,7 @@ export async function proxyGraphql({ request }: { request: Request }): Promise<R
   }
   // The API's own caching word travels with its answer: it marks one that names a DA supplier `no-store`
   // (PROC-VDWQ), which no cache may then keep.
-  const cacheControl = cookie || authorization !== null
+  const cacheControl = authorization !== null
     ? 'private, no-store'
     : response.headers.get('cache-control')
   return new Response(text, {
@@ -106,7 +100,7 @@ export async function proxyGraphql({ request }: { request: Request }): Promise<R
       'Content-Type':
         response.headers.get('content-type') ?? 'application/json',
       ...(cacheControl ? { 'Cache-Control': cacheControl } : {}),
-      Vary: 'Cookie, Authorization',
+      Vary: 'Authorization',
     },
   })
 }

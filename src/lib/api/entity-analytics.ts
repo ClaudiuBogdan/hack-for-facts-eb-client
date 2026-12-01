@@ -82,7 +82,7 @@ export async function fetchEntityAnalytics(params: {
       limit: params.limit,
       offset: params.offset,
     },
-    { signal: params.signal, auth: "none" },
+    { signal: params.signal, auth: (params.offset ?? 0) > 0 ? "gated" : "none" },
   );
   return data.entityAnalytics;
 }

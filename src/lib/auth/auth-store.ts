@@ -116,14 +116,9 @@ function sameProps(a: Readonly<Record<string, unknown>>, b: Readonly<Record<stri
 
 /** Signs out through whichever Clerk instance has loaded; stable, so the value only changes with the state. */
 async function signOutThroughClerk(options?: { readonly redirectUrl?: string }): Promise<void> {
-  const initiatingOwner = owner
   try {
-    if (!clerkHandle) {
-      authStore.requestClerk({ forSession: true })
-      if (!(await authStore.whenClerkLoaded())) throw new ApiAuthUnavailableError()
-    }
+    if (!owner || authStore.isReplacingSession()) throw new ApiAuthRequiredError()
     if (!clerkHandle) throw new ApiAuthUnavailableError()
-    if (initiatingOwner && initiatingOwner !== owner) throw new ApiAuthRequiredError()
     await clerkHandle.signOut(options)
   } catch (error) {
     signOutErrorReporter(error)
@@ -132,10 +127,6 @@ async function signOutThroughClerk(options?: { readonly redirectUrl?: string }):
 }
 
 let signOutErrorReporter: (error: unknown) => void = () => undefined
-
-export function verifiedAuthValue(userId: string): AuthContextValue {
-  return { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: userId }, signOut: signOutThroughClerk }
-}
 
 export const authStore = {
   signOut: signOutThroughClerk,
@@ -173,13 +164,6 @@ export const authStore = {
 
   getServerSnapshot(): AuthSnapshot {
     return INITIAL_SNAPSHOT
-  },
-
-  /** The browser received this identity from a verified document response. */
-  seedVerifiedSession(userId: string): void {
-    if (!snapshot.clerkLoaded && !snapshot.value.isLoaded) {
-      emit({ ...snapshot, value: verifiedAuthValue(userId), clerkRequested: true })
-    }
   },
 
   /** No streamed boundary is pending any more: the page may show the state. */
@@ -239,6 +223,7 @@ export const authStore = {
       }
       emit({ ...snapshot, clerkLoaded: true, clerkUnavailable: false, value })
     }
+    if (!isLoaded) return
     const waiters = loadedWaiters
     loadedWaiters = []
     for (const resolve of waiters) resolve(true)
@@ -255,7 +240,7 @@ export const authStore = {
 
   /** Resolves when Clerk has loaded, or after `timeoutMs` if it never does. */
   whenClerkLoaded(timeoutMs = CLERK_LOAD_TIMEOUT_MS): Promise<boolean> {
-    if (snapshot.clerkLoaded) return Promise.resolve(true)
+    if (snapshot.clerkLoaded && snapshot.value.isLoaded) return Promise.resolve(true)
     if (snapshot.clerkUnavailable) return Promise.resolve(false)
     return new Promise((resolve) => {
       const timer = setTimeout(() => done(false), timeoutMs)
@@ -269,8 +254,8 @@ export const authStore = {
     })
   },
 
-  getClerkHandle(): ClerkHandle | null {
-    return clerkHandle
+  getSessionId(): string | null {
+    return sessionId
   },
 
   setWidget(widget: ClerkWidget): void {

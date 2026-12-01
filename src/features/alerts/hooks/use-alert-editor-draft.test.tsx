@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 it('recovers unsaved edits for the same account and history entry, then forgets them at a switch', () => {
-  authStore.seedVerifiedSession('one')
+  authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'one' } }, { signOut: async () => {} })
   const owner = authStore.getOwner()
   const source = createEmptyAlert({ title: 'Saved' })
   const first = renderHook(() => useAlertEditorDraft(source, owner, 'entry'))

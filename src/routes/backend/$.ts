@@ -1,8 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getRequestUrl } from '@tanstack/react-start/server'
 import { BACKEND_PROXY_PREFIX, GRAPHQL_API_PATH, isBackendPath } from '@/lib/api/request-credentials'
 import { proxyGraphql } from '@/server/graphql-proxy'
-import { acceptsBrowserSession, getBackendProxyTarget, proxySessionCookie } from '@/server/backend-proxy'
+import { getBackendProxyTarget } from '@/server/backend-proxy'
 
 const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store' }
 const REQUEST_HEADERS = ['accept', 'authorization', 'content-type', 'last-event-id', 'x-expected-user-id'] as const
@@ -20,11 +19,6 @@ async function proxyBackend({ request }: { request: Request }): Promise<Response
   }
   if (path === GRAPHQL_API_PATH && request.method === 'POST') return proxyGraphql({ request })
 
-  const cookie = request.headers.has('authorization') ? null : await proxySessionCookie(request)
-  if (cookie && !acceptsBrowserSession(request, request.headers.has('origin') ? getRequestUrl().origin : undefined)) {
-    return new Response(null, { status: 403, headers: PRIVATE_HEADERS })
-  }
-
   const target = getBackendProxyTarget(request.url)
   if (!target) return new Response(null, { status: 503, headers: PRIVATE_HEADERS })
 
@@ -32,10 +26,6 @@ async function proxyBackend({ request }: { request: Request }): Promise<Response
   for (const name of REQUEST_HEADERS) {
     const value = request.headers.get(name)
     if (value !== null) headers.set(name, value)
-  }
-  if (cookie) {
-    headers.set('cookie', cookie)
-    headers.set('sec-fetch-site', 'same-origin')
   }
 
   try {

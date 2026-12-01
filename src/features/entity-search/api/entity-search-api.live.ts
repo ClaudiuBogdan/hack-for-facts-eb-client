@@ -83,7 +83,7 @@ export async function searchEntitiesLive(
     // visitor's token whatever `auth` says, so a signed-in browser waits for Clerk before its first search.
     data = await graphqlQuery<unknown>(SEARCH_ENTITIES_QUERY, variables, {
       operationName: 'searchEntities',
-      auth: 'none',
+      auth: offset > 0 ? 'gated' : 'none',
       signal,
     })
   } catch (error) {

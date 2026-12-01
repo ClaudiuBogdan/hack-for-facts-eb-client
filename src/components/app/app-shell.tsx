@@ -4,6 +4,7 @@ import { Outlet, useLocation, useRouter, useRouterState } from "@tanstack/react-
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
+import { removeDefaultPreferenceCookies } from "@/lib/user-preferences";
 import { getUserLocale } from "@/lib/utils";
 import { hasAnalyticsConsent, onConsentChange } from "@/lib/consent";
 import { useSentryConsent } from "@/hooks/useSentryConsent";
@@ -31,7 +32,6 @@ import type { Currency } from "@/schemas/charts";
 
 type AppShellProps = {
   queryClient: QueryClient;
-  ssrUserId?: string | null;
   /** Theme resolved during SSR from cookie, used to prevent FOUC */
   ssrTheme?: ResolvedTheme;
   /** Currency resolved during SSR from cookie, used for hydration-safe global controls */
@@ -43,7 +43,6 @@ type AppShellProps = {
 export function AppShell({
   queryClient,
   ssrTheme,
-  ssrUserId,
   ssrCurrency,
   ssrInflationAdjusted,
 }: AppShellProps) {
@@ -57,6 +56,7 @@ export function AppShell({
   useWarmRouteCodeOnIntent();
 
   useEffect(() => {
+    removeDefaultPreferenceCookies();
     const userLocale = getUserLocale();
     Analytics.capture(Analytics.EVENTS.DefaultLanguage, { locale: userLocale });
     try {
@@ -102,7 +102,7 @@ export function AppShell({
   }, []);
 
   return (
-    <AuthProvider publishableKey={authKey} ssrUserId={ssrUserId}>
+    <AuthProvider publishableKey={authKey} pathname={location.pathname}>
       <ErrorProvider>
         <QueryClientProvider client={queryClient}>
           <I18nProvider i18n={i18n}>

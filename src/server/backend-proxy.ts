@@ -1,6 +1,3 @@
-import { env } from '@/config/env'
-import { clerkSessionCookie } from '@/lib/auth/session-cookie'
-
 const LOCAL_API_ORIGIN = 'http://127.0.0.1:3001'
 
 type ConfigSource = Readonly<Record<string, unknown>>
@@ -69,19 +66,4 @@ function safeOrigin(value: string): string | null {
   } catch {
     return null
   }
-}
-
-
-/** Browsers may attach a session only to requests from this web origin. */
-export function acceptsBrowserSession(request: Request, origin = new URL(request.url).origin): boolean {
-  const site = request.headers.get('sec-fetch-site')
-  const source = request.headers.get('origin')
-  if (site !== null && site !== 'same-origin' && site !== 'none') return false
-  if (source !== null) return source === origin
-  return site === 'same-origin' || request.method === 'GET' || request.method === 'HEAD'
-}
-
-export function proxySessionCookie(request: Request): Promise<string | null> {
-  const key = env.VITE_CLERK_PUBLISHABLE_KEY
-  return key ? clerkSessionCookie(request.headers.get('cookie'), key) : Promise.resolve(null)
 }

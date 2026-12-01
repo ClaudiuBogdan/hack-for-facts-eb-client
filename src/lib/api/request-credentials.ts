@@ -8,144 +8,102 @@ export const GRAPHQL_API_PATH = '/api/v1/graphql'
 /** These are the API routes the web app calls with a session. */
 export function isBackendPath(path: string): boolean {
   return path === '/graphql' || path === GRAPHQL_API_PATH || path === '/api/ins/dataset-requests' ||
-    /^\/api\/v1\/(?:admin\/campaigns|advanced-map-analytics|advanced-map-datasets|agent|auth\/session|campaigns|learning|legal\/analytics|notifications|short-links)(?:\/|$)/u.test(path)
+    /^\/api\/v1\/(?:admin\/campaigns|advanced-map-analytics|advanced-map-datasets|agent|campaigns|learning|legal\/analytics|notifications|short-links)(?:\/|$)/u.test(path)
 }
 
-export type CookieSessionState = 'ready' | 'anonymous' | 'unavailable'
 export type ApiAuthentication = boolean | { readonly required: true; readonly owner?: AuthOwner }
 
-type BrowserSession = {
+interface BrowserApi {
   readonly localProxy?: boolean
   readonly proxyGraphql?: boolean
-  readonly waitForSession?: () => Promise<CookieSessionState>
+  readonly waitForClerk?: () => Promise<boolean>
   readonly getBearer?: () => Promise<string | null>
 }
 
-let browserSession: BrowserSession | undefined
+let browserApi: BrowserApi | undefined
 
-/** Configured before hydration when the web app has a Clerk instance. */
-export function enableBrowserSessionProxy(options: BrowserSession = {}): void {
-  browserSession = options
+/** Installed by the browser entry before hydration. */
+export function configureBrowserApi(options?: BrowserApi): void {
+  browserApi = options
 }
 
-export type VerifiedSsrSession = { readonly cookie: string; readonly userId: string }
+export type ApiRequest = { readonly url: string; readonly init: RequestInit }
 
-let readSsrSession: () => VerifiedSsrSession | null = () => null
-
-/** Installed by the server entry; backed by request-local state. */
-export function installSsrSessionReader(reader: () => VerifiedSsrSession | null): void {
-  readSsrSession = reader
+function apiTarget(url: string) {
+  const origin = window.location.origin
+  const target = new URL(url, origin)
+  const backend = isBackendPath(target.pathname) && target.origin === new URL(getApiBaseUrl() || '/', origin).origin
+  const localOverview = target.origin === origin && target.pathname === '/api/pnrr/overview'
+  return { target, backend, localOverview }
 }
 
-export function hasSsrSession(): boolean {
-  return readSsrSession() !== null
+/** Route development requests through the proxy and keep gateway credentials on the web origin. */
+export function prepareApiRequest(url: string, init: RequestInit): ApiRequest {
+  const baseInit: RequestInit = { ...init, credentials: 'omit' }
+  // An explicitly supplied Cookie header would survive credentials: 'omit' on the server.
+  const headers = new Headers(init.headers)
+  if (headers.has('cookie')) {
+    headers.delete('cookie')
+    baseInit.headers = headers
+  }
+  if (typeof window === 'undefined') return { url, init: baseInit }
+  const { target, backend, localOverview } = apiTarget(url)
+  if (browserApi && backend && (target.pathname === GRAPHQL_API_PATH || browserApi.localProxy)) {
+    const prefix = target.pathname === GRAPHQL_API_PATH && !browserApi.proxyGraphql ? '' : BACKEND_PROXY_PREFIX
+    return { url: prefix + target.pathname + target.search, init: { ...baseInit, credentials: 'same-origin', redirect: 'error' } }
+  }
+  if (localOverview) return { url, init: { ...baseInit, credentials: 'same-origin', redirect: 'error' } }
+  return { url, init: baseInit }
 }
 
-export function readSsrUserId(): string | null {
-  return readSsrSession()?.userId ?? null
-}
-
-type ApiRequest = {
-  readonly url: string
-  readonly init: RequestInit
-  readonly browserAuth?: 'cookie' | 'bearer'
-  readonly credentialUnavailable?: boolean
-}
-
-export function prepareApiRequest(url: string, init: RequestInit, authenticate = true): ApiRequest {
-  if (typeof window !== 'undefined') {
-    const origin = window.location.origin
-    const target = new URL(url, origin)
-    const path = target.pathname
-    if (
-      browserSession &&
-      isBackendPath(path) &&
-      target.origin === new URL(getApiBaseUrl() || '/', origin).origin
-    ) {
-      // Preserve direct REST routes and their gateway policies in deployed
-      // environments. Local development proxies them to the local API.
-      if (path === GRAPHQL_API_PATH || browserSession.localProxy) {
-        const proxyPath = path === GRAPHQL_API_PATH && !browserSession.proxyGraphql ? path : BACKEND_PROXY_PREFIX + path
-        return {
-          url: proxyPath + target.search,
-          init: { ...init, credentials: authenticate ? 'same-origin' : 'omit', cache: 'no-store', redirect: 'error' },
-          ...(authenticate && { browserAuth: 'cookie' }),
-        }
-      }
-      if (authenticate && target.origin !== origin) return { url, init, browserAuth: 'bearer' }
-      return { url, init: { ...init, credentials: authenticate ? 'same-origin' : 'omit', cache: 'no-store' }, ...(authenticate && { browserAuth: 'cookie' }) }
-    }
-    const localApi = browserSession && target.origin === origin && path.startsWith('/api/')
-    return {
-      url,
-      init: authenticate ? init : { ...init, credentials: 'omit' },
-      ...(localApi && authenticate && { browserAuth: 'cookie' }),
-    }
+/** Public reads never consult Clerk. Private and gated reads resolve the current browser token. */
+export async function resolveApiRequest(url: string, init: RequestInit, authenticate: ApiAuthentication = false): Promise<ApiRequest> {
+  const request = prepareApiRequest(url, init)
+  const required = typeof authenticate === 'object'
+  const owner = required ? authenticate.owner ?? authStore.getOwner() : authenticate && authStore.getOwner()
+  if (owner && authStore.getOwner() !== owner) throw new ApiAuthRequiredError()
+  if (new Headers(init.headers).has('authorization')) {
+    return { ...request, init: { ...request.init, cache: 'no-store', redirect: 'error' } }
+  }
+  if (!authenticate) return request
+  if (typeof window === 'undefined' || !browserApi?.getBearer) {
+    if (required) throw new ApiAuthRequiredError()
+    return request
+  }
+  const { backend, localOverview } = apiTarget(url)
+  if (!backend && !localOverview) {
+    if (required) throw new ApiAuthRequiredError()
+    return request
   }
 
-  const cookie = authenticate ? readSsrSession()?.cookie : null
-  if (cookie) {
-    const api = new URL(getApiBaseUrl())
-    const target = new URL(url, api)
-    if (target.origin === api.origin && isBackendPath(target.pathname)) {
-      const headers = new Headers(init.headers)
-      headers.set('cookie', cookie)
-      // The SSR entry only supplies a cookie from this web request.
-      headers.set('sec-fetch-site', 'same-origin')
-      return { url, init: { ...init, headers, cache: 'no-store', redirect: 'error' } }
-    }
+  init.signal?.throwIfAborted()
+  if (!authStore.getSnapshot().value.isLoaded && browserApi.waitForClerk) {
+    if (!(await browserApi.waitForClerk())) throw new ApiAuthUnavailableError()
   }
-  return { url, init }
+  init.signal?.throwIfAborted()
+  const token = await browserApi.getBearer()
+  init.signal?.throwIfAborted()
+  if (owner && authStore.getOwner() !== owner) throw new ApiAuthRequiredError()
+  if (!token) {
+    const state = authStore.getSnapshot().value
+    if (!state.isLoaded || state.isSignedIn) throw new ApiAuthUnavailableError()
+    if (required) throw new ApiAuthRequiredError()
+    return request
+  }
+  const headers = new Headers(request.init.headers)
+  headers.set('authorization', `Bearer ${token}`)
+  const sessionEnd = authStore.getDocumentSessionSignal()
+  const signal = request.init.signal ? AbortSignal.any([request.init.signal, sessionEnd]) : sessionEnd
+  return { ...request, init: { ...request.init, headers, signal, cache: 'no-store', redirect: 'error' } }
 }
 
-/** Resolve credentials before a fetch and before any last-moment checks in its caller. */
-export async function resolveApiRequest(url: string, init: RequestInit, authenticate: ApiAuthentication = true): Promise<ApiRequest> {
-  const required = typeof authenticate === 'object' ? authenticate : null
-  const expectedOwner = required?.owner
-  if (expectedOwner && authStore.getOwner() !== expectedOwner) throw new ApiAuthRequiredError()
-  let request = prepareApiRequest(url, init, authenticate !== false)
-  if (expectedOwner && request.browserAuth) {
-    const headers = new Headers(request.init.headers)
-    headers.set('X-Expected-User-Id', expectedOwner.userId)
-    request = { ...request, init: { ...request.init, headers, redirect: 'error' } }
-  }
-  if (authenticate !== false && new Headers(request.init.headers).has('authorization')) return request
-  if (request.browserAuth === 'cookie') {
-    const state = await browserSession?.waitForSession?.() ?? 'anonymous'
-    if (expectedOwner && authStore.getOwner() !== expectedOwner) throw new ApiAuthRequiredError()
-    if (state === 'ready') return request
-    if (required) throw state === 'anonymous' ? new ApiAuthRequiredError() : new ApiAuthUnavailableError()
-    return { ...request, credentialUnavailable: state === 'unavailable', init: { ...request.init, credentials: 'omit' } }
-  }
-  if (request.browserAuth === 'bearer') {
-    const token = await browserSession?.getBearer?.()
-    if (expectedOwner && authStore.getOwner() !== expectedOwner) throw new ApiAuthRequiredError()
-    if (token) {
-      const headers = new Headers(request.init.headers)
-      headers.set('authorization', `Bearer ${token}`)
-      return { url: request.url, init: { ...request.init, headers, cache: 'no-store', redirect: 'error' } }
-    }
-    if (required) {
-      const state = authStore.getSnapshot().value
-      throw state.isLoaded && !state.isSignedIn ? new ApiAuthRequiredError() : new ApiAuthUnavailableError()
-    }
-    if (authStore.getSnapshot().value.isSignedIn || !authStore.getSnapshot().value.isLoaded) return { ...request, credentialUnavailable: true }
-  }
-  if (required && !new Headers(request.init.headers).has('cookie')) throw new ApiAuthRequiredError()
-  return request
-}
-
-export async function fetchApi(url: string, init: RequestInit = {}, authenticate: ApiAuthentication = true): Promise<Response> {
-  if (typeof window !== 'undefined' && browserSession && authenticate === true) {
-    const target = new URL(url, window.location.origin)
-    if (target.origin === new URL(getApiBaseUrl() || '/', window.location.origin).origin &&
-      requiresDocumentOwner(target.pathname, init.method)) {
-      // These older features keep queries, offline mutations and editor callbacks for the
-      // lifetime of the document. Never let a callback restart under a different owner.
+export async function fetchApi(url: string, init: RequestInit = {}, authenticate?: ApiAuthentication): Promise<Response> {
+  if (typeof window !== 'undefined' && browserApi && authenticate === undefined) {
+    const { target, backend } = apiTarget(url)
+    if (backend && requiresDocumentOwner(target.pathname, init.method)) {
+      // Editors and offline callbacks belong to the document's first signed-in account.
       const owner = authStore.getOwner()
       if (!owner || authStore.isReplacingSession()) throw new ApiAuthRequiredError()
-      const sessionEnd = authStore.getDocumentSessionSignal()
-      init = { ...init, signal: init.signal ? AbortSignal.any([init.signal, sessionEnd]) : sessionEnd }
       authenticate = { required: true, owner }
     }
   }

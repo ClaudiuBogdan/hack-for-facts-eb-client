@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableBrowserSessionProxy } from '@/lib/api/request-credentials'
+import { configureBrowserApi } from '@/lib/api/request-credentials'
 import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
 import { fetchLearningProgress, syncLearningProgressEvents } from './progress'
 import type { LearningProgressEvent } from '../types'
@@ -18,7 +18,7 @@ function signIn(userId: string) {
 describe('learning progress API', () => {
   beforeEach(() => {
     resetAuthStoreForTests()
-    enableBrowserSessionProxy({ getBearer: async () => 'token-1' })
+    configureBrowserApi({ getBearer: async () => 'token-1' })
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({

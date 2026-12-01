@@ -1,5 +1,4 @@
 import { getApiBaseUrl } from '@/config/env'
-import { acceptsBrowserSession, proxySessionCookie } from '@/server/backend-proxy'
 import {
   computeAggregates,
   flattenPnrrProjectRecords,
@@ -458,8 +457,7 @@ export async function verifyPnrrVisitorWithApi(
   }: { readonly apiBaseUrl?: () => string; readonly fetchImpl?: typeof fetch } = {},
 ): Promise<PnrrVisitorCheck> {
   const token = bearerTokenOf(request)
-  const cookie = request.headers.has('authorization') || !acceptsBrowserSession(request) ? null : await proxySessionCookie(request)
-  if (!token && !cookie) return 'anonymous'
+  if (!token) return 'anonymous'
   const target = visitorCheckUrl(apiBaseUrl)
   if (!target) return 'unavailable'
   try {
@@ -467,8 +465,7 @@ export async function verifyPnrrVisitorWithApi(
       method: 'GET',
       headers: {
         accept: 'application/json',
-        ...(token && { authorization: `Bearer ${token}` }),
-        ...(cookie && { cookie }),
+        authorization: `Bearer ${token}`,
       },
       redirect: 'error',
       signal: AbortSignal.timeout(VISITOR_CHECK_TIMEOUT_MS),
@@ -520,7 +517,7 @@ export async function handleGatedPnrrRawRequest(
   const served = await serve()
   const headers = new Headers(served.headers)
   headers.set('cache-control', VISITOR_CACHE_CONTROL)
-  headers.set('vary', [headers.get('vary'), 'Authorization', 'Cookie'].filter(Boolean).join(', '))
+  headers.set('vary', [headers.get('vary'), 'Authorization'].filter(Boolean).join(', '))
   return new Response(served.body, { status: served.status, headers })
 }
 
@@ -580,7 +577,7 @@ export async function handlePnrrOverviewRequest(
           : declaredRelease
             ? RELEASE_PINNED_CACHE_CONTROL
             : UNPINNED_CACHE_CONTROL,
-        vary: gated ? 'Accept-Encoding, Authorization, Cookie' : 'Accept-Encoding',
+        vary: gated ? 'Accept-Encoding, Authorization' : 'Accept-Encoding',
         [PNRR_DASHBOARD_RELEASE_HEADER]: model.releaseId,
         ...(answer.disposition
           ? { 'content-disposition': answer.disposition }

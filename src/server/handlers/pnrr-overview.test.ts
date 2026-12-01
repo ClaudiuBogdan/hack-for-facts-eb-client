@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as backendProxy from '@/server/backend-proxy'
 import type { PnrrSearchState } from '@/schemas/pnrr'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
 import {
@@ -424,7 +423,7 @@ describe('the raw files: a full export', () => {
     const response = await handleGatedPnrrRawRequest(raw(), serve, { verifyVisitor })
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(response.headers.get('vary')).toBe('Accept-Encoding, Authorization, Cookie')
+    expect(response.headers.get('vary')).toBe('Accept-Encoding, Authorization')
     expect(await response.text()).toBe('[]')
   })
 })
@@ -452,27 +451,13 @@ describe('verifyPnrrVisitorWithApi', () => {
     expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(`${API}/api/v1/auth/session`)
   })
 
-  it('forwards only the session cookie and requires an exact 204 to sign in', async () => {
+  it('keeps a cookie-only request anonymous without contacting the API', async () => {
     const input = new Request('https://app.example.test/api/pnrr/overview', {
-      headers: { cookie: '__session=test.jwt.signature; preferences=private' },
+      headers: { cookie: '__session=test.jwt.signature' },
     })
-    const cookie = vi.spyOn(backendProxy, 'proxySessionCookie').mockResolvedValue('__session=test.jwt.signature')
     const fetchImpl = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
-
-    try {
-      expect(await verifyPnrrVisitorWithApi(input, { apiBaseUrl: () => API, fetchImpl })).toBe('signed-in')
-      const headers = new Headers(fetchImpl.mock.calls[0]?.[1]?.headers)
-      expect(headers.get('cookie')).toBe('__session=test.jwt.signature')
-      expect(headers.get('authorization')).toBeNull()
-      const foreign = new Request(input, { headers: { cookie: '__session=test.jwt.signature', 'sec-fetch-site': 'cross-site' } })
-      expect(await verifyPnrrVisitorWithApi(foreign, { apiBaseUrl: () => API, fetchImpl })).toBe('anonymous')
-      expect(fetchImpl).toHaveBeenCalledTimes(1)
-      expect(await verifyPnrrVisitorWithApi(input, { apiBaseUrl: () => API, fetchImpl })).toBe('unavailable')
-    } finally {
-      cookie.mockRestore()
-    }
+    expect(await verifyPnrrVisitorWithApi(input, { apiBaseUrl: () => API, fetchImpl })).toBe('anonymous')
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('sends the token to the configured API only, with no redirect followed', async () => {

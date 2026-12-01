@@ -14,7 +14,9 @@ vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
+import { createUploadedMapDatasetSeries } from '@/features/advanced-map-analytics/uploaded-map-dataset';
 import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
+import { configureBrowserApi } from './request-credentials';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
 import { fetchGroupedSeriesData } from './map-series';
 
@@ -57,11 +59,12 @@ describe('fetchGroupedSeriesData', () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
+    configureBrowserApi();
     vi.clearAllMocks();
     vi.stubGlobal('fetch', fetchMock);
   });
 
-  it('posts grouped-series request with auth and unwraps success envelope', async () => {
+  it('posts public grouped-series data and unwraps the success envelope', async () => {
 
     const request = createSeriesRequest();
     const groupedData = createGroupedData(request.series[0].id);
@@ -131,6 +134,21 @@ describe('fetchGroupedSeriesData', () => {
         Authorization: expect.any(String),
       })
     );
+  });
+
+  it('uses the owner token for private dataset IDs and reads public IDs immediately', async () => {
+    const getBearer = vi.fn(async () => 'owner-token');
+    configureBrowserApi({ getBearer });
+    const dataset = { title: 'Population', description: 'Uploaded dataset', unit: 'inhabitants' };
+    const published = createUploadedMapDatasetSeries(dataset, { source: 'public', datasetPublicId: '2dd2fc76-8481-4706-a8f4-39d8f4d37f77' });
+    const owned = createUploadedMapDatasetSeries(dataset, { source: 'owner', datasetId: '8d2f8f2b-f8d9-4a9f-86e1-5c4fb4f0b68b' });
+    const data = createGroupedData(published.id);
+    fetchMock.mockImplementation(async () => Response.json({ ok: true, data }));
+    await fetchGroupedSeriesData({ granularity: 'UAT', series: [published] });
+    expect(getBearer).not.toHaveBeenCalled();
+    await fetchGroupedSeriesData({ granularity: 'UAT', series: [owned] });
+    expect(getBearer).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get('authorization'))).toEqual([null, 'Bearer owner-token']);
   });
 
   it('maps 401 and 403 responses to explicit authz messages', async () => {

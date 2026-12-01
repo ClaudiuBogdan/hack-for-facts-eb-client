@@ -68,13 +68,13 @@ describe('dataset-clone-handoff', () => {
 
   it('only lets the owner restore a private copy link across documents', () => {
     const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
-    authStore.seedVerifiedSession('alice');
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, { signOut: async () => {} });
     const handoff = createDatasetCloneHandoff(draft);
     resetAuthStoreForTests();
-    authStore.seedVerifiedSession('bob');
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'bob' } }, { signOut: async () => {} });
     expect(consumeDatasetCloneHandoff(handoff.token)).toBeNull();
     resetAuthStoreForTests();
-    authStore.seedVerifiedSession('alice');
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, { signOut: async () => {} });
     expect(consumeDatasetCloneHandoff(handoff.token)).toMatchObject({ resourceKey: 'resource-1' });
   });
 

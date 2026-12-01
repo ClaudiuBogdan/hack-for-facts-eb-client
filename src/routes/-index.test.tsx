@@ -28,6 +28,7 @@ describe('Index route', () => {
     const headers = (Route.options.headers as () => Record<string, string>)()
     expect(headers['Cache-Control']).toBeDefined()
     expect(createPublicPageCacheHeaders).toHaveBeenCalledWith({
+      canonicalHtml: true,
       browserMaxAgeSeconds: 3600,
       sharedMaxAgeSeconds: 3600,
       staleWhileRevalidateSeconds: 604800,

@@ -112,7 +112,7 @@ export async function fetchRecentChangesPageLive(
     },
     {
       operationName: 'legislationChangesFeed',
-      auth: 'none',
+      auth: options.after ? 'gated' : 'none',
       signal: options.signal,
     },
   )

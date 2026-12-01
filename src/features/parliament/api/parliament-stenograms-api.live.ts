@@ -61,7 +61,7 @@ export async function fetchParliamentStenogramSessionsLive(
       ...(filter ? { filter } : {}),
       ...(q ? { q } : {}),
     },
-    { operationName: 'parliamentStenogramSessions' },
+    { operationName: 'parliamentStenogramSessions', auth: after ? 'gated' : 'none' },
   )
   const parsed = parliamentStenogramSessionsResponseSchema.parse(data)
   if (!parsed.parliamentStenogramSessions) {
@@ -80,7 +80,7 @@ export async function fetchParliamentStenogramTranscriptLive(
   const data = await graphqlQuery<unknown>(
     PARLIAMENT_STENOGRAM_SESSION_QUERY,
     { sessionKey, offset, limit },
-    { operationName: 'parliamentStenogramSession' },
+    { operationName: 'parliamentStenogramSession', auth: offset > 0 ? 'gated' : 'none' },
   )
   const parsed = parliamentStenogramSessionResponseSchema.parse(data)
   if (!parsed.parliamentStenogramSession) {

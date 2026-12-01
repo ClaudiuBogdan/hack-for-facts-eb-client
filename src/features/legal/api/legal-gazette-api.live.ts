@@ -127,7 +127,7 @@ export async function fetchGazetteIssuesPageLive(
     },
     {
       operationName: 'legislationGazetteDirectory',
-      auth: 'none',
+      auth: (options.page ?? 1) > 1 ? 'gated' : 'none',
       signal: options.signal,
     },
   )

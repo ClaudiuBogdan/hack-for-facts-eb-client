@@ -45,10 +45,11 @@ export const Route = createFileRoute('/parlament/')({
   // A render with a failed read is not worth caching for everyone: it is
   // served once and the next request reads again.
   headers: ({ loaderData }) =>
-    loaderData?.complete === false
+    loaderData?.complete !== true
       ? // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
         { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
       : createPublicPageCacheHeaders({
+          canonicalHtml: true,
           sharedMaxAgeSeconds: 600,
           staleWhileRevalidateSeconds: 3600,
         }),

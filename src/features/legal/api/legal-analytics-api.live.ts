@@ -18,7 +18,7 @@
 
 import { getApiBaseUrl } from '@/config/env'
 import { apiFetch } from '@/lib/api/api-auth'
-import { isAuthRequired } from '@/lib/api/auth-required'
+import { ApiAuthUnavailableError, isAuthRequired } from '@/lib/api/auth-required'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
 import {
@@ -134,11 +134,11 @@ export async function fetchLegalAnalyticsLive<V extends LegalAnalyticsView>(
   try {
     // The acts list pages, and its later pages need a signed-in visitor: its read carries the token. The aggregate
     // views keep the plain read, so their answers stay cacheable by URL.
-    response = view === 'acts' ? await apiFetch(url, init) : await fetch(url, init)
+    response = view === 'acts' ? await apiFetch(url, init, Boolean(args.cursor)) : await fetch(url, init)
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
     // The API's refusal of a later page: the list keeps its rows and shows the sign-in control.
-    if (isAuthRequired(cause)) throw cause
+    if (isAuthRequired(cause) || cause instanceof ApiAuthUnavailableError) throw cause
     const message = cause instanceof Error ? cause.message : String(cause)
     logger.error('Analytics transport error', { view, message })
     throw new LegalAnalyticsError('failed', 'Analytics request failed')

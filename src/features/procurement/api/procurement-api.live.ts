@@ -298,7 +298,7 @@ async function fetchSearchRecords(
       const data = await graphqlQuery<unknown>(
         PROCUREMENT_PROCEDURES_QUERY,
         { ...variables, filter: buildProceduresFilter(params) },
-        { operationName: 'ProcurementProcedures', legacy: true },
+        { operationName: 'ProcurementProcedures', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
       )
       const page =
         procurementProceduresResponseSchema.parse(data).procurementProcedures
@@ -314,7 +314,7 @@ async function fetchSearchRecords(
       const data = await graphqlQuery<unknown>(
         PROCUREMENT_CONTRACTS_QUERY,
         { ...variables, filter: buildContractsFilter(params) },
-        { operationName: 'ProcurementContracts', legacy: true },
+        { operationName: 'ProcurementContracts', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
       )
       const page =
         procurementContractsResponseSchema.parse(data).procurementContracts
@@ -330,7 +330,7 @@ async function fetchSearchRecords(
       const data = await graphqlQuery<unknown>(
         PROCUREMENT_DIRECT_ACQUISITIONS_QUERY,
         { ...variables, filter: buildDirectAcquisitionsFilter(params) },
-        { operationName: 'ProcurementDirectAcquisitions', legacy: true },
+        { operationName: 'ProcurementDirectAcquisitions', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
       )
       const page = procurementDirectAcquisitionsResponseSchema.parse(data)
         .procurementDirectAcquisitions
@@ -346,7 +346,7 @@ async function fetchSearchRecords(
       const data = await graphqlQuery<unknown>(
         PROCUREMENT_MODIFICATIONS_QUERY,
         { ...variables, filter: buildModificationsFilter(params) },
-        { operationName: 'ProcurementModifications', legacy: true },
+        { operationName: 'ProcurementModifications', auth: params.page > 1 ? 'gated' : 'none', legacy: true },
       )
       const page =
         procurementModificationsResponseSchema.parse(data)
@@ -390,7 +390,7 @@ export async function fetchSupplierRecordsLive(
       first: SUPPLIER_RECORDS_PAGE_SIZE,
       after: after ?? null,
     },
-    { operationName: 'ProcurementSupplierRecords', legacy: true },
+    { operationName: 'ProcurementSupplierRecords', auth: after ? 'gated' : 'none', legacy: true },
   )
   return mapSupplierRecords(
     procurementSupplierRecordsResponseSchema.parse(data)

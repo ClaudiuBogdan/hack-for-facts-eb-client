@@ -88,7 +88,7 @@ export async function fetchRegistryRecords(
     { filter, first, after },
     {
       operationName: "NgoRegistryRecords",
-      auth: "none",
+      auth: after ? "gated" : "none",
       ...(signal === undefined ? {} : { signal }),
     },
   );

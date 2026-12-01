@@ -215,7 +215,7 @@ export async function submitDatasetRequestLive(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(payload),
-  })
+  }, true)
 
   const envelope = await parseDatasetRequestEnvelope(response)
 

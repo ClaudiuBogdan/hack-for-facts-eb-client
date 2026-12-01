@@ -65,8 +65,8 @@ describe('authStore', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 
-  it('keeps the verified owner through profile hydration and replaces it on a new session for the same user', () => {
-    authStore.seedVerifiedSession(ana.id)
+  it('keeps the Clerk owner through profile hydration and replaces it on a new session for the same user', () => {
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: ana.id }, sessionId: 'session-one' }, handle)
     const owner = authStore.getOwner()
     expect(owner?.userId).toBe(ana.id)
     authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: ana, sessionId: 'session-one' }, handle)
@@ -95,11 +95,11 @@ describe('authStore', () => {
     expect(handle.signOut).not.toHaveBeenCalled()
   })
 
-  it('does not sign out a different account that appeared while the verified user was waiting for Clerk', async () => {
-    authStore.seedVerifiedSession('alice')
-    const pending = authStore.signOut({ redirectUrl: '/' })
+  it('refuses a stale sign-out after the document switched to another account', async () => {
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, handle)
+    const signOut = authStore.getSnapshot().value.signOut
     authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'bob' } }, handle)
-    await expect(pending).rejects.toBeInstanceOf(ApiAuthRequiredError)
+    await expect(signOut()).rejects.toBeInstanceOf(ApiAuthRequiredError)
     expect(handle.signOut).not.toHaveBeenCalled()
   })
 

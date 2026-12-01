@@ -1,8 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 /**
  * Auth for the app, provider-agnostic. Clerk is loaded only when this browser
- * holds a session or a page shows a Clerk widget; anonymous visitors never load
- * or contact it. See docs/performance/2026-11-17-landing/clerk-on-demand.md.
+ * has a session hint, visits a private page, or needs a Clerk widget. See docs/performance/2026-11-17-landing/clerk-on-demand.md.
  */
 import React, {
   PropsWithChildren,
@@ -25,14 +24,11 @@ import { msg } from '@lingui/core/macro'
 import { toast } from 'sonner'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { env } from '@/config/env'
-import { ApiAuthRequiredError } from '@/lib/api/auth-required'
-import type { CookieSessionState } from '@/lib/api/request-credentials'
 import { createLogger } from '@/lib/logger'
-import { notifyAuthCookieRenewed } from './auth-scope'
+import { ApiAuthUnavailableError } from '@/lib/api/auth-required'
 import {
   LOADING_AUTH_VALUE,
   authStore,
-  verifiedAuthValue,
   type AuthContextValue,
   type AuthSnapshot,
   type AuthUser,
@@ -40,7 +36,6 @@ import {
 } from './auth-store'
 import { AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
 import { readSessionHint } from './session-hint'
-import { inspectClerkCookies, isFreshClerkSession, type ClerkSessionCookie } from './session-cookie'
 
 export type { AuthUser } from './auth-store'
 export { AUTH_ACCOUNT_URL, AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
@@ -50,7 +45,6 @@ const logger = createLogger('auth')
 declare global {
   interface Window {
     Clerk?: LoadedClerk
-    __APP_AUTH__?: { readonly userId: string }
   }
 }
 
@@ -267,69 +261,71 @@ async function whenStreamSettled(isActive: () => boolean): Promise<void> {
   }
 }
 
-/** Reads the session cookie: a session loads Clerk, none shows the signed-out state. */
-async function applySessionHint(publishableKey: string): Promise<void> {
-  const { session, mayRestore } = await inspectClerkCookies(document.cookie, publishableKey)
-  const returning = isPendingAuthReturn()
-  if (mayRestore || returning || authStore.getSnapshot().value.isSignedIn || (await readSessionHint(publishableKey)) === 'signed-in') {
-    authStore.requestClerk({ forSession: true })
-    if ((mayRestore || returning) && (!session || !isFreshClerkSession(session))) {
-      await refreshBrowserCookieSession(publishableKey)
-    } else {
-      reportRenewedCookie(session)
-    }
-  } else {
-    browserNeedsCookie = false
-    authStore.publishAnonymous()
-  }
+/** These pages need a definitive Clerk session even when the browser has no marker yet. */
+function needsClerkOnEntry(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean)
+  const [section, area, detail] = segments
+  return isAuthRoutePath(pathname) || section === 'settings' || section === 'alerts' ||
+    section === 'agent' || section === 'admin' || (section === 'provocare' && area === 'notificari') ||
+    (section === 'maps' && (area === 'editor' || (area === 'datasets' && detail !== 'public')))
 }
 
-function startClerkOnDemand(publishableKey: string): () => void {
+function startClerkOnDemand(publishableKey: string, pathname: string): () => void {
   let active = true
-  const isActive = () => active
+  const returning = isPendingAuthReturn()
 
-  const checkSession = () => {
-    void applySessionHint(publishableKey).catch((error: unknown) => {
-      logger.error('Failed to read the session hint', { error: error instanceof Error ? error.message : String(error) })
-      authStore.requestClerk({ forSession: true })
+  const checkSession = async () => {
+    if (!active || authStore.getSnapshot().clerkRequested) return
+    try {
+      const hint = await readSessionHint(publishableKey)
+      if (!active || authStore.getSnapshot().clerkRequested) return
+      if (hint === 'signed-in') authStore.requestClerk({ forSession: true })
+      else authStore.publishAnonymous()
+    } catch {
+      if (active) authStore.requestClerk({ forSession: true })
+    }
+  }
+
+  if (needsClerkOnEntry(pathname) || returning) authStore.requestClerk({ forSession: true })
+  let cancelIdle: (() => void) | undefined
+  if (!authStore.getSnapshot().clerkRequested) {
+    if (typeof window.requestIdleCallback === 'function') {
+      const idle = window.requestIdleCallback(() => { void checkSession() }, { timeout: 2000 })
+      cancelIdle = () => window.cancelIdleCallback(idle)
+    } else {
+      const timer = window.setTimeout(() => { void checkSession() }, 0)
+      cancelIdle = () => window.clearTimeout(timer)
+    }
+  }
+
+  // Start the failure timer only when Clerk was actually requested.
+  let watching = false
+  function watchClerk() {
+    if (watching || !authStore.getSnapshot().clerkRequested) return
+    watching = true
+    void authStore.whenClerkLoaded().then(ready => {
+      if (ready && active && returning) isPendingAuthReturn()
+    })
+  }
+  const stopWatching = authStore.subscribe(watchClerk)
+  watchClerk()
+  if (!authStore.getSnapshot().gateOpen) {
+    void whenStreamSettled(() => active).then(() => {
+      if (active) authStore.openGate()
     })
   }
 
-  // Runs after the shell's hydration commit. Clerk starts loading at once for
-  // a session (token reads wait for it); what the page shows changes only
-  // once no server boundary is pending.
-  let watching = false
-  let wasReady = authStore.isClerkLoaded()
-  function watchClerk() {
-    if (!wasReady && authStore.isClerkLoaded()) {
-      wasReady = true
-      checkSession()
-    }
-    if (watching || !authStore.getSnapshot().clerkRequested) return
-    watching = true
-    void authStore.whenClerkLoaded()
-  }
-  const stopWaiting = authStore.subscribe(watchClerk)
-  watchClerk()
-  checkSession()
-  void whenStreamSettled(isActive).then(() => {
-    if (active) authStore.openGate()
-  })
-
-  // A sign-in in another tab or window: check again when this one comes back.
   const onReturn = () => {
-    if (active && document.visibilityState === 'visible') checkSession()
+    if (document.visibilityState === 'visible') void checkSession()
   }
   document.addEventListener('visibilitychange', onReturn)
   window.addEventListener('focus', onReturn)
-  window.addEventListener('online', onReturn)
-
   return () => {
     active = false
-    stopWaiting()
+    cancelIdle?.()
+    stopWatching()
     document.removeEventListener('visibilitychange', onReturn)
     window.removeEventListener('focus', onReturn)
-    window.removeEventListener('online', onReturn)
   }
 }
 
@@ -372,13 +368,13 @@ function ClerkRuntimeSlot({ publishableKey }: { readonly publishableKey: string 
   )
 }
 
-function ClerkOnDemandProvider({ publishableKey, ssrUserId, children }: PropsWithChildren<{
+function ClerkOnDemandProvider({ publishableKey, pathname, children }: PropsWithChildren<{
   readonly publishableKey: string
-  readonly ssrUserId?: string | null
+  readonly pathname?: string
 }>) {
   const snapshot = useAuthSnapshot()
 
-  useEffect(() => startClerkOnDemand(publishableKey), [publishableKey])
+  useEffect(() => startClerkOnDemand(publishableKey, pathname ?? window.location.pathname), [publishableKey, pathname])
   useEffect(() => {
     if (!snapshot.clerkUnavailable) return
     toast.error(i18n._(msg`Something went wrong.`), {
@@ -386,9 +382,9 @@ function ClerkOnDemandProvider({ publishableKey, ssrUserId, children }: PropsWit
     })
   }, [snapshot.clerkUnavailable])
 
-  const serverValue = useMemo(() => ssrUserId ? verifiedAuthValue(ssrUserId) : LOADING_AUTH_VALUE, [ssrUserId])
-  const shown = snapshot.gateOpen ? snapshot.value : serverValue
-  const state = useMemo<AuthContextState>(() => ({ value: shown, serverValue }), [shown, serverValue])
+  const needsIdentity = pathname !== undefined && needsClerkOnEntry(pathname) && !snapshot.clerkLoaded
+  const shown = snapshot.gateOpen && !needsIdentity ? snapshot.value : LOADING_AUTH_VALUE
+  const state = useMemo<AuthContextState>(() => ({ value: shown, serverValue: LOADING_AUTH_VALUE }), [shown])
 
   // Clerk mounts beside the page, never around it, so its arrival remounts nothing.
   return (
@@ -411,12 +407,12 @@ function NoopAuthProvider({ children }: PropsWithChildren) {
   return <AuthContext.Provider value={DISABLED_AUTH_STATE}>{children}</AuthContext.Provider>
 }
 
-export function AuthProvider({ publishableKey, ssrUserId, children }: PropsWithChildren<{
+export function AuthProvider({ publishableKey, pathname, children }: PropsWithChildren<{
   readonly publishableKey?: string
-  readonly ssrUserId?: string | null
+  readonly pathname?: string
 }>) {
   if (publishableKey) {
-    return <ClerkOnDemandProvider publishableKey={publishableKey} ssrUserId={ssrUserId}>{children}</ClerkOnDemandProvider>
+    return <ClerkOnDemandProvider publishableKey={publishableKey} pathname={pathname}>{children}</ClerkOnDemandProvider>
   }
   return <NoopAuthProvider>{children}</NoopAuthProvider>
 }
@@ -643,16 +639,12 @@ export function waitForClerk(): Promise<boolean> {
 // Safe function for non-React modules to fetch a fresh auth token
 export async function getAuthToken(): Promise<string | null> {
   if (typeof window === 'undefined' || !authKey) return null
-  const startingOwner = authStore.getOwner()
+  const owner = authStore.getOwner()
+  if (!owner || authStore.isReplacingSession()) return null
   try {
-    if (!authStore.isClerkLoaded()) {
-      // No session in this browser: there is no token to wait for.
-      if (!(await shouldRestoreBrowserSession(authKey))) return null
-      if (!(await waitForClerk())) return null
-    }
-    const owner = startingOwner ?? authStore.getOwner()
     const session = window.Clerk?.session
-    if (!owner || owner !== authStore.getOwner() || session?.user?.id !== owner.userId) return null
+    const ownerSessionId = authStore.getSessionId()
+    if (session?.user?.id !== owner.userId || (ownerSessionId && session.id !== ownerSessionId)) return null
     const sessionId = session.id
     const token = await session.getToken()
     const active = window.Clerk?.session
@@ -665,74 +657,11 @@ export async function getAuthToken(): Promise<string | null> {
   }
 }
 
-/** The browser has a Clerk session. The API still verifies each request's cookie. */
+/** Private actions can request the SDK before the page's idle session check. */
 export async function hasAuthSession(): Promise<boolean> {
   if (typeof window === 'undefined' || !authKey) return false
-  if (!authStore.isClerkLoaded() && !authStore.getSnapshot().value.isSignedIn) {
-    if (!(await shouldRestoreBrowserSession(authKey))) return false
-    if (!(await waitForClerk())) return false
+  if ((!authStore.isClerkLoaded() || !authStore.getSnapshot().value.isLoaded) && !(await waitForClerk())) {
+    throw new ApiAuthUnavailableError()
   }
-  return authStore.getSnapshot().value.isSignedIn
-}
-
-async function shouldRestoreBrowserSession(key: string): Promise<boolean> {
-  if (authStore.getSnapshot().value.isSignedIn || isPendingAuthReturn()) return true
-  const { mayRestore } = await inspectClerkCookies(document.cookie, key)
-  return mayRestore || (await readSessionHint(key)) === 'signed-in'
-}
-
-let browserRefresh: Promise<void> | null = null
-let browserNeedsCookie = false
-
-function reportRenewedCookie(session: ClerkSessionCookie | null): void {
-  if (!browserNeedsCookie || !session || !isFreshClerkSession(session)) return
-  browserNeedsCookie = false
-  notifyAuthCookieRenewed(session.userId)
-}
-
-function refreshBrowserCookieSession(key: string): Promise<void> {
-  browserNeedsCookie = true
-  browserRefresh ??= (async () => {
-    if (!(await waitForClerk())) return
-    const { session } = await inspectClerkCookies(document.cookie, key)
-    const { value, clerkLoaded } = authStore.getSnapshot()
-    if (!clerkLoaded || !value.isSignedIn || (session && value.user && session.userId !== value.user.id)) return
-    // Clerk may already have renewed the cookie while its SDK initialized.
-    if (!session || !isFreshClerkSession(session)) {
-      await window.Clerk?.session?.getToken({ skipCache: true })
-    }
-    reportRenewedCookie((await inspectClerkCookies(document.cookie, key)).session)
-  })().catch(() => undefined).finally(() => { browserRefresh = null })
-  return browserRefresh
-}
-
-/** A usable browser cookie can go straight to the API while Clerk loads. */
-export async function prepareBrowserCookieSession(): Promise<CookieSessionState> {
-  if (typeof window === 'undefined' || !authKey) return 'anonymous'
-  const snapshot = authStore.getSnapshot()
-  if (snapshot.clerkLoaded && snapshot.value.isLoaded && !snapshot.value.isSignedIn) return 'anonymous'
-  const currentUserId = snapshot.value.user?.id
-  const selected = await inspectClerkCookies(document.cookie, authKey)
-  const session = selected.session
-  // Do not fetch under one cookie while query keys and UI still belong to another account.
-  const active = authStore.getSnapshot()
-  if (active.clerkLoaded && active.value.isLoaded && !active.value.isSignedIn) return 'anonymous'
-  if (session && [currentUserId, active.value.user?.id].some(id => id && session.userId !== id)) {
-    throw new ApiAuthRequiredError()
-  }
-  if (session && isFreshClerkSession(session)) {
-    reportRenewedCookie(session)
-    return 'ready'
-  }
-  if (!selected.mayRestore && !(await shouldRestoreBrowserSession(authKey))) return 'anonymous'
-
-  await refreshBrowserCookieSession(authKey)
-  const refreshed = await inspectClerkCookies(document.cookie, authKey)
-  const settled = authStore.getSnapshot()
-  const userId = settled.value.user?.id
-  if ((currentUserId && userId && currentUserId !== userId) ||
-    (refreshed.session && userId && refreshed.session.userId !== userId)) throw new ApiAuthRequiredError()
-  if (settled.clerkLoaded && settled.value.isLoaded && !settled.value.isSignedIn) return 'anonymous'
-  return settled.value.isSignedIn && refreshed.session && isFreshClerkSession(refreshed.session)
-    ? 'ready' : 'unavailable'
+  return authStore.getOwner() !== null && !authStore.isReplacingSession()
 }

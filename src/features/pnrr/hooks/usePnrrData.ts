@@ -91,11 +91,12 @@ async function fetchPinned(
   path: string,
   releaseId: string,
   signal?: AbortSignal,
+  gated = false,
 ): Promise<Response> {
   const response = await apiFetch(path, {
     headers: { accept: 'application/json, text/csv' },
     signal,
-  })
+  }, gated)
   const servedReleaseId =
     response.status === 409
       ? await readReleaseFromBody(response)
@@ -116,8 +117,9 @@ async function fetchPinnedJson<TResult>(
   path: string,
   releaseId: string,
   signal?: AbortSignal,
+  gated = false,
 ): Promise<TResult> {
-  const response = await fetchPinned(queryClient, path, releaseId, signal)
+  const response = await fetchPinned(queryClient, path, releaseId, signal, gated)
   return (await response.json()) as TResult
 }
 
@@ -162,6 +164,7 @@ function usePnrrDashboardPart<TResult>(
         }),
         releaseId ?? '',
         signal,
+        laterPage,
       ),
     enabled: options.enabled && releaseId !== null,
     // A release-pinned answer never changes.
@@ -337,6 +340,8 @@ export async function exportPnrrCsv({
     queryClient,
     buildPnrrOverviewRequestPath(search, 'csv', { releaseId }),
     releaseId,
+    undefined,
+    true,
   )
   return response.text()
 }

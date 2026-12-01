@@ -14,8 +14,9 @@
  */
 import { getApiBaseUrl } from '@/config/env'
 import { assertNoAdvanceSince, checkResponseKeys } from '@/lib/disclosure-key'
-import { GRAPHQL_API_PATH, resolveApiRequest } from '@/lib/api/request-credentials'
-import { ApiAuthUnavailableError, AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
+import { GRAPHQL_API_PATH, type ApiRequest } from '@/lib/api/request-credentials'
+import { withGraphQLPaging } from '@/lib/api/graphql-paging'
+import { AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
 import { errorName, isTimeoutReason } from '@/lib/ssr/deadline-signal'
@@ -167,8 +168,8 @@ export interface GraphQLQueryOptions {
    * codes may be withheld now: the request is not sent (D6).
    */
   readonly disclosureSeen?: string | null
-  /** Retained for existing callers. Gated reads use the current session. */
-  readonly auth?: 'optional' | 'none'
+  /** Known gated pages resolve a bearer before sending. Other reads start immediately. */
+  readonly auth?: 'optional' | 'none' | 'gated'
   /**
    * A legacy procurement read (`./legacy-procurement`): while the API has
    * answered legacy off within the last minute, it is not sent and fails as
@@ -192,9 +193,7 @@ export async function graphqlQuery<T>(
   options: GraphQLQueryOptions = {},
 ): Promise<T> {
   const endpoint = `${getApiBaseUrl()}${GRAPHQL_API_PATH}`
-  const label = options.operationName ?? 'graphql'
-
-  const request = await resolveApiRequest(endpoint, {
+  const init: RequestInit = {
     method: 'POST',
     referrerPolicy: API_FETCH_REFERRER_POLICY,
     signal: options.signal,
@@ -203,8 +202,13 @@ export async function graphqlQuery<T>(
       Accept: 'application/json',
     },
     body: JSON.stringify({ query, variables }),
-  })
+  }
+  const auth = options.auth === 'gated' || options.auth === 'optional' ? 'gated' : 'public'
+  return withGraphQLPaging(endpoint, init, query, auth, (request) => readGraphQLResponse<T>(request, query, options))
+}
 
+async function readGraphQLResponse<T>(request: ApiRequest, query: string, options: GraphQLQueryOptions): Promise<T> {
+  const label = options.operationName ?? 'graphql'
   // D6: checked just before sending.
   if (options.disclosureSeen !== undefined) assertNoAdvanceSince(options.disclosureSeen)
   // If legacy already answered off: not sent, and failed as the API answers it.
@@ -239,9 +243,6 @@ export async function graphqlQuery<T>(
 
   const parsed = parseJsonSafely(rawText) as GraphQLResponseBody<T> | null
   noteLegacyAnswer(parsed?.errors)
-  if (request.credentialUnavailable && (response.status === 401 || hasAuthRequiredEntry(parsed?.errors))) {
-    throw new ApiAuthUnavailableError()
-  }
 
   if (!response.ok) {
     // A 401 carrying the paging refusal in a REST-style body reads as the same typed refusal.

@@ -1,5 +1,6 @@
 import { createLogger } from "../logger";
-import { resolveApiRequest } from "./request-credentials";
+import { withGraphQLPaging } from "./graphql-paging";
+import type { ApiRequest } from "./request-credentials";
 import { ApiAuthRequiredError, ApiAuthUnavailableError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
 import { getApiBaseUrl } from "@/config/env";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
@@ -114,6 +115,16 @@ export async function graphqlRequest<T = unknown>(
   options?: GraphQLRequestOptions
 ): Promise<T> {
   const endpoint = `${getApiBaseUrl()}/graphql`;
+  return withGraphQLPaging(endpoint, {
+    method: "POST",
+    referrerPolicy: API_FETCH_REFERRER_POLICY,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+    signal: options?.signal,
+  }, query, options?.skipAuth ? "skip" : "public", (request) => readGraphQLResponse<T>(request, query, variables));
+}
+
+async function readGraphQLResponse<T>(request: ApiRequest, query: string, variables?: Record<string, unknown>): Promise<T> {
 
   try {
     // Operation name and variable KEYS only — never the values.
@@ -128,26 +139,13 @@ export async function graphqlRequest<T = unknown>(
       variableKeys: variables === undefined ? [] : Object.keys(variables),
     });
 
-    const request = await resolveApiRequest(endpoint, {
-      method: "POST",
-      referrerPolicy: API_FETCH_REFERRER_POLICY,
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        query,
-        variables,
-      }),
-      ...(options?.signal ? { signal: options.signal } : {}),
-    }, !options?.skipAuth);
-
     const response = await fetch(request.url, request.init);
     const rawText = await response.text();
     const parsed = parseJsonSafely(rawText);
 
     // A later page refused to a visitor who is not signed in (owner, 1 December 2026): typed, never retried.
     if (isAuthRequiredBody(response.status, parsed) || hasAuthRequiredEntry(errorEntriesOf(parsed))) {
-      throw request.credentialUnavailable ? new ApiAuthUnavailableError() : new ApiAuthRequiredError();
+      throw new ApiAuthRequiredError();
     }
 
     if (!response.ok) {

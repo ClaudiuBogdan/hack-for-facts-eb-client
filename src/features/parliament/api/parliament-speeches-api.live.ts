@@ -47,7 +47,7 @@ export async function fetchParliamentSpeechesLive(
       ...(filter ? { filter } : {}),
       ...(q ? { q } : {}),
     },
-    { operationName: 'parliamentSpeeches' },
+    { operationName: 'parliamentSpeeches', auth: after ? 'gated' : 'none' },
   )
   const parsed = parliamentSpeechesResponseSchema.parse(data)
   if (!parsed.parliamentSpeeches) {

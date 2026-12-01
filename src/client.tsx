@@ -6,9 +6,8 @@ import { activateLanguageForHydration } from "@/lib/i18n-hydration";
 import { getUserLocale } from "@/lib/utils";
 import { getReactRootErrorHandlers } from "@/lib/sentry";
 import { env } from "@/config/env";
-import { authStore } from "@/lib/auth/auth-store";
-import { getAuthToken, normalizeAuthRedirectSearch, prepareBrowserCookieSession } from "@/lib/auth";
-import { enableBrowserSessionProxy } from "@/lib/api/request-credentials";
+import { getAuthToken, normalizeAuthRedirectSearch, waitForClerk } from "@/lib/auth";
+import { configureBrowserApi } from "@/lib/api/request-credentials";
 import { registerChunkErrorHandler } from "@/lib/chunk-recovery";
 
 const hasWindow = typeof window !== "undefined";
@@ -19,11 +18,10 @@ async function bootstrap() {
   if (hasWindow) {
     if (env.VITE_CLERK_PUBLISHABLE_KEY) {
       normalizeAuthRedirectSearch();
-      if (window.__APP_AUTH__?.userId) authStore.seedVerifiedSession(window.__APP_AUTH__.userId);
-      enableBrowserSessionProxy({
+      configureBrowserApi({
         localProxy: import.meta.env.DEV,
         proxyGraphql: import.meta.env.DEV && Boolean(import.meta.env.VITE_API_PROXY_TARGET),
-        waitForSession: prepareBrowserCookieSession,
+        waitForClerk,
         getBearer: getAuthToken,
       });
     }

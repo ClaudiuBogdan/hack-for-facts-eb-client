@@ -35,14 +35,8 @@ function heldForIdentity(query: Query): boolean {
 }
 
 const scopeListeners = new Set<(scope: AuthScope) => void>()
-const cookieRenewalListeners = new Set<(userId: string) => void>()
-
-export function notifyAuthCookieRenewed(userId: string): void {
-  for (const listener of cookieRenewalListeners) listener(userId)
-}
-
 function retryRestoredQueries(queryClient: QueryClient): void {
-  // An unauthenticated read may still be in flight when the browser obtains its cookie.
+  // An unauthenticated read may still be in flight when Clerk restores the browser identity.
   const held = new Set(queryClient.getQueryCache().findAll({
     predicate: (query) => isAuthRequired(query.state.error) || query.state.error instanceof ApiAuthUnavailableError ||
       (isAuthScoped(query) && query.state.fetchStatus !== 'idle'),
@@ -144,14 +138,9 @@ export function installAuthScopeSync(queryClient: QueryClient, options: AuthScop
   }
   const unsubscribe = authStore.subscribe(syncScope)
   syncScope()
-  const onCookieRenewed = (userId: string) => {
-    if (known === `user:${userId}`) retryRestoredQueries(queryClient)
-  }
-  cookieRenewalListeners.add(onCookieRenewed)
   return () => {
     window.removeEventListener('pagehide', startedUnloading)
     window.removeEventListener('pageshow', restored)
-    cookieRenewalListeners.delete(onCookieRenewed)
     unsubscribe()
   }
 }

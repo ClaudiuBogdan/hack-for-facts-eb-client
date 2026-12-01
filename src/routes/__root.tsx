@@ -1,4 +1,3 @@
-import { readSsrUserId } from "@/lib/api/request-credentials";
 import type { ReactNode } from "react";
 import { createRootRouteWithContext, Scripts } from "@tanstack/react-router";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
@@ -63,8 +62,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
     // The locale this request resolved, for a route's `head` (`translatorFor`
     // in lib/i18n).
-    const ssrUserId = typeof window === "undefined" ? readSsrUserId() : window.__APP_AUTH__?.userId ?? null;
-    return { ssrTheme, ssrCurrency, ssrInflationAdjusted, locale, dismissedNotices, ssrUserId };
+    return { ssrTheme, ssrCurrency, ssrInflationAdjusted, locale, dismissedNotices };
   },
   errorComponent: ({ error }) => <GlobalErrorPage error={error} />,
   notFoundComponent: NotFoundPage,
@@ -80,15 +78,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function RootDocument({ children }: { readonly children: ReactNode }) {
   const ssrTheme = Route.useRouteContext({ select: (context) => context.ssrTheme as ResolvedTheme | undefined });
 
-  const ssrUserId = Route.useRouteContext({ select: (context) => context.ssrUserId });
-
   return (
-    <html lang={i18n.locale || DEFAULT_LOCALE} className={ssrTheme ?? DEFAULT_THEME} data-auth-state={ssrUserId ? "signed-in" : undefined}>
+    <html lang={i18n.locale || DEFAULT_LOCALE} className={ssrTheme ?? DEFAULT_THEME}>
       <head>
         <AppHeadContent />
-        {ssrUserId && (
-          <script dangerouslySetInnerHTML={{ __html: `window.__APP_AUTH__=${serializeForInlineScript({ userId: ssrUserId })};` }} />
-        )}
       </head>
       <body>
         {children}
@@ -99,13 +92,12 @@ function RootDocument({ children }: { readonly children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient, ssrTheme, ssrCurrency, ssrInflationAdjusted, ssrUserId } =
+  const { queryClient, ssrTheme, ssrCurrency, ssrInflationAdjusted } =
     Route.useRouteContext();
 
   return (
     <AppShell
       queryClient={queryClient}
-      ssrUserId={ssrUserId}
       ssrTheme={ssrTheme}
       ssrCurrency={ssrCurrency}
       ssrInflationAdjusted={ssrInflationAdjusted}

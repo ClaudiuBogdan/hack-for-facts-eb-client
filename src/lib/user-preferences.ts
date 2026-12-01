@@ -1,6 +1,10 @@
 import type { Currency } from '@/schemas/charts';
 import { createIsomorphicFn } from '@tanstack/react-start';
 
+import { preferences } from '../../config/cloudflare-public-html.json';
+
+const defaultCookies: Readonly<Record<string, string | undefined>> = preferences;
+
 export const USER_CURRENCY_STORAGE_KEY = 'user-currency';
 export const USER_INFLATION_ADJUSTED_STORAGE_KEY = 'user-inflation-adjusted';
 
@@ -24,9 +28,9 @@ function parseStoredValue(value: string | null): unknown | null {
  * percent-encoding (`%E0`) is returned as written, so a bad cookie reads as no preference instead of breaking every
  * page (ERR-003). Every browser cookie read goes through here.
  */
-export function readCookieValue(name: string): string | null {
+export function readCookieValue(name: string, cookies?: string): string | null {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  const match = (cookies ?? document.cookie).match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   if (!match) return null;
   try {
     return decodeURIComponent(match[1]);
@@ -104,15 +108,37 @@ export async function readUserInflationAdjustedPreference(): Promise<boolean> {
 /** A year by default; `{ session: true }` leaves out the expiry, so the browser drops it when it closes. */
 export function setPreferenceCookie(name: string, value: string, { session = false } = {}): void {
   if (typeof document === 'undefined') return;
-  const maxAgeSeconds = PREFERENCE_COOKIE_MAX_AGE_DAYS * 24 * 60 * 60;
+  const isDefault = defaultCookies[name] === value;
+  if (isDefault && readCookieValue(name) === null) return;
+  const maxAgeSeconds = isDefault ? 0 : PREFERENCE_COOKIE_MAX_AGE_DAYS * 24 * 60 * 60;
   const cookieParts = [
-    `${name}=${encodeURIComponent(value)}`,
+    `${name}=${isDefault ? '' : encodeURIComponent(value)}`,
     'Path=/',
-    ...(session ? [] : [`Max-Age=${maxAgeSeconds}`]),
+    ...(!session || isDefault ? [`Max-Age=${maxAgeSeconds}`] : []),
     'SameSite=Lax',
   ];
   if (window.location.protocol === 'https:') {
     cookieParts.push('Secure');
   }
   document.cookie = cookieParts.join('; ');
+}
+
+/** Remove older explicit defaults once the browser can reproduce the same preference without a cookie. */
+export function removeDefaultPreferenceCookies(): void {
+  if (typeof document === 'undefined') return;
+  const cookies = document.cookie;
+  if (!cookies) return;
+  for (const [name, value] of Object.entries(preferences)) {
+    if (readCookieValue(name, cookies) !== value) continue;
+    // Locale and theme cookies win over a conflicting localStorage preference. Keep that choice across reloads.
+    if (name === 'user-locale' || name === 'ui-theme') {
+      try {
+        const stored = window.localStorage.getItem(name);
+        if (stored !== null && stored !== value) window.localStorage.setItem(name, value);
+      } catch {
+        continue;
+      }
+    }
+    setPreferenceCookie(name, value);
+  }
 }

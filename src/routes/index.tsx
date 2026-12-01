@@ -20,6 +20,7 @@ export const Route = createFileRoute('/')({
   }),
   headers: () =>
     createPublicPageCacheHeaders({
+      canonicalHtml: true,
       browserMaxAgeSeconds: 3600,
       sharedMaxAgeSeconds: 3600,
       staleWhileRevalidateSeconds: 604800,

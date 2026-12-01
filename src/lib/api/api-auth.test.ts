@@ -6,59 +6,80 @@ import { apiFetch } from './api-auth'
 import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
 import { createDeferredPromise } from '@/test/helpers'
 import { ApiAuthRequiredError, ApiAuthUnavailableError } from './auth-required'
-import { enableBrowserSessionProxy, fetchApi, prepareApiRequest, resolveApiRequest } from './request-credentials'
+import { configureBrowserApi, fetchApi, prepareApiRequest, resolveApiRequest } from './request-credentials'
 
 describe('first-party API requests', () => {
   beforeEach(() => {
     resetAuthStoreForTests()
-    enableBrowserSessionProxy({ localProxy: true, waitForSession: async () => 'ready' })
+    configureBrowserApi({ localProxy: true, getBearer: async () => 'token' })
   })
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it('uses the browser cookie and keeps caller headers', () => {
+  it('routes local requests through the proxy while leaving caller headers intact', () => {
     const headers = { accept: 'application/json' }
     expect(prepareApiRequest('https://api.example.com/api/v1/legal/analytics/acts?offset=50', { headers })).toEqual({
       url: '/backend/api/v1/legal/analytics/acts?offset=50',
-      browserAuth: 'cookie',
-      init: { headers, credentials: 'same-origin', cache: 'no-store', redirect: 'error' },
+      init: { headers, credentials: 'same-origin', redirect: 'error' },
     })
   })
 
-  it('leaves other origins untouched and lets public requests omit the cookie', () => {
-    const init = {}
-    expect(prepareApiRequest('https://other.example.com/api/v1/graphql', init)).toEqual({
-      url: 'https://other.example.com/api/v1/graphql', init,
-    })
-    expect(prepareApiRequest('https://api.example.com/graphql', init, false)).toMatchObject({
-      url: '/backend/graphql', init: { credentials: 'omit' },
-    })
-  })
-
-  it('keeps bearer auth on a separately hosted REST API and uses cookies for GraphQL', async () => {
+  it('never resolves a bearer for an unrelated origin or a public request', async () => {
     const getBearer = vi.fn(async () => 'token')
-    enableBrowserSessionProxy({ getBearer, waitForSession: async () => 'ready' })
-    const rest = await resolveApiRequest('https://api.example.com/api/v1/agent/chat', { method: 'POST' })
-    expect(rest.url).toBe('https://api.example.com/api/v1/agent/chat')
-    expect(new Headers(rest.init.headers).get('authorization')).toBe('Bearer token')
-    const graphql = await resolveApiRequest('https://api.example.com/api/v1/graphql', { method: 'POST' })
-    expect(graphql.url).toBe('/api/v1/graphql')
-    expect(graphql.init.credentials).toBe('same-origin')
-    expect(getBearer).toHaveBeenCalledOnce()
+    const waitForClerk = vi.fn(async () => false)
+    configureBrowserApi({ getBearer, waitForClerk })
+    const external = await resolveApiRequest('https://other.example.com/api/v1/graphql', { credentials: 'include' }, true)
+    expect(external.init.credentials).toBe('omit')
+    const publicPage = await resolveApiRequest('https://api.example.com/api/v1/legal/analytics/acts', {})
+    expect(publicPage.init.credentials).toBe('omit')
+    expect(new Headers(publicPage.init.headers).has('authorization')).toBe(false)
+    expect(getBearer).not.toHaveBeenCalled()
+    expect(waitForClerk).not.toHaveBeenCalled()
   })
 
-  it.each(['anonymous', 'unavailable'] as const)('fails private writes before fetch when the cookie state is %s', async (state) => {
-    enableBrowserSessionProxy({ localProxy: true, waitForSession: async () => state })
+  it.each([
+    ['https://api.example.com/api/v1/agent/chat', 'https://api.example.com/api/v1/agent/chat', 'omit'],
+    ['https://api.example.com/api/v1/graphql', '/api/v1/graphql', 'same-origin'],
+    ['/api/pnrr/overview', '/api/pnrr/overview', 'same-origin'],
+  ])('attaches a bearer for a gated request to %s', async (url, target, credentials) => {
+    configureBrowserApi({ getBearer: async () => 'token' })
+    const request = await resolveApiRequest(url, {}, true)
+    expect(request.url).toBe(target)
+    expect(request.init.credentials).toBe(credentials)
+    expect(new Headers(request.init.headers).get('authorization')).toBe('Bearer token')
+  })
+
+  it('keeps SSR public even with a browser token provider and an incoming Cookie header', async () => {
+    const getBearer = vi.fn(async () => 'token')
+    configureBrowserApi({ getBearer })
+    vi.stubGlobal('window', undefined)
+    const request = await resolveApiRequest('https://api.example.com/api/v1/graphql', { headers: { cookie: 'session=private' } }, true)
+    expect(request.init.credentials).toBe('omit')
+    expect(new Headers(request.init.headers).has('cookie')).toBe(false)
+    expect(new Headers(request.init.headers).has('authorization')).toBe(false)
+    expect(getBearer).not.toHaveBeenCalled()
+  })
+
+  it('preserves explicit authorization without waiting for Clerk', async () => {
+    const waitForClerk = vi.fn()
+    configureBrowserApi({ waitForClerk, getBearer: vi.fn() })
+    const request = await resolveApiRequest('https://api.example.com/api/v1/agent/chat', {
+      headers: { authorization: 'Bearer supplied' },
+    }, { required: true })
+    expect(new Headers(request.init.headers).get('authorization')).toBe('Bearer supplied')
+    expect(request.init.credentials).toBe('omit')
+    expect(waitForClerk).not.toHaveBeenCalled()
+  })
+
+  it.each(['anonymous', 'unavailable'] as const)('fails private writes before fetch when identity is %s', async (state) => {
+    if (state === 'anonymous') authStore.publishAnonymous()
+    configureBrowserApi({ getBearer: async () => null, waitForClerk: async () => false })
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    const endpoint = 'https://api.example.com/api/v1/notifications'
-    await expect(fetchApi(endpoint, { method: 'POST' }, { required: true })).rejects.toBeInstanceOf(
+    await expect(fetchApi('https://api.example.com/api/v1/notifications', { method: 'POST' }, { required: true })).rejects.toBeInstanceOf(
       state === 'anonymous' ? ApiAuthRequiredError : ApiAuthUnavailableError,
     )
     expect(fetchMock).not.toHaveBeenCalled()
-    const optional = await resolveApiRequest(endpoint, {})
-    expect(optional.init.credentials).toBe('omit')
-    expect(Boolean(optional.credentialUnavailable)).toBe(state === 'unavailable')
   })
 
   it('never sends a pending private write with the next account’s bearer token', async () => {
@@ -66,8 +87,8 @@ describe('first-party API requests', () => {
     const getBearer = vi.fn(() => token.promise)
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
-    enableBrowserSessionProxy({ getBearer })
-    authStore.seedVerifiedSession('alice')
+    configureBrowserApi({ getBearer })
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, { signOut: async () => undefined })
     const owner = authStore.getOwner()
     if (!owner) throw new Error('Alice must have a session')
     const pending = fetchApi('https://api.example.com/api/v1/notifications', { method: 'POST' }, { required: true, owner })
@@ -78,26 +99,32 @@ describe('first-party API requests', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('preserves a temporary cookie outage when a public fallback request reaches a gated REST page', async () => {
-    enableBrowserSessionProxy({ localProxy: true, waitForSession: async () => 'unavailable' })
-    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ firstPage: true }))
-      .mockResolvedValueOnce(Response.json({ error: { code: 'AUTH_REQUIRED' } }, { status: 401 }))
+  it('starts the first REST page immediately and waits for Clerk on a gated continuation', async () => {
+    const ready = createDeferredPromise<boolean>()
+    const waitForClerk = vi.fn(() => ready.promise)
+    configureBrowserApi({ getBearer: async () => 'token', waitForClerk })
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response())
     vi.stubGlobal('fetch', fetchMock)
     const endpoint = 'https://api.example.com/api/v1/legal/analytics/acts'
-    await expect((await apiFetch(endpoint)).json()).resolves.toEqual({ firstPage: true })
-    await expect(apiFetch(endpoint + '?offset=50')).rejects.toBeInstanceOf(ApiAuthUnavailableError)
-    expect(fetchMock.mock.calls.map(([, init]) => init.credentials)).toEqual(['omit', 'omit'])
+    await apiFetch(endpoint)
+    expect(waitForClerk).not.toHaveBeenCalled()
+    const continuation = apiFetch(endpoint + '?cursor=next', {}, true)
+    expect(fetchMock).toHaveBeenCalledOnce()
+    ready.resolve(true)
+    await continuation
+    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('authorization')).toBe('Bearer token')
   })
 
   it.each(['/advanced-map-analytics/maps', '/advanced-map-datasets/json', '/admin/campaigns/funky/notifications'])(
     'binds %s and cancels its response when the document changes account', async (path) => {
-      authStore.seedVerifiedSession('alice')
+      authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, { signOut: async () => undefined })
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response())
       vi.stubGlobal('fetch', fetchMock)
       const endpoint = 'https://api.example.com/api/v1' + path
       await fetchApi(endpoint, { method: 'POST' })
       const init = fetchMock.mock.calls[0]?.[1]
-      expect(new Headers(init?.headers).get('X-Expected-User-Id')).toBe('alice')
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer token')
+      expect(new Headers(init?.headers).has('X-Expected-User-Id')).toBe(false)
       expect(init?.signal?.aborted).toBe(false)
       authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'bob' } }, { signOut: async () => undefined })
       expect(init?.signal?.aborted).toBe(true)
@@ -107,13 +134,15 @@ describe('first-party API requests', () => {
   )
 
   it.each(['advanced-map-analytics', 'advanced-map-datasets'])('allows public %s reads without an account', async (feature) => {
-    enableBrowserSessionProxy({ localProxy: true, waitForSession: async () => 'anonymous' })
+    const getBearer = vi.fn()
+    configureBrowserApi({ getBearer })
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response())
     vi.stubGlobal('fetch', fetchMock)
     await fetchApi(`https://api.example.com/api/v1/${feature}/public/123`)
     const init = fetchMock.mock.calls[0]?.[1]
     expect(init?.credentials).toBe('omit')
-    expect(new Headers(init?.headers).has('X-Expected-User-Id')).toBe(false)
+    expect(new Headers(init?.headers).has('authorization')).toBe(false)
+    expect(getBearer).not.toHaveBeenCalled()
   })
 
   it('raises the paging refusal as ApiAuthRequiredError and passes other responses through', async () => {

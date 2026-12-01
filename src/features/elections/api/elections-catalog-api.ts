@@ -184,6 +184,6 @@ export async function fetchElectionScopePlaces(
     pageSize,
     ...(placeSearch ? { placeSearch } : {}),
   }
-  const data = await graphqlQuery<unknown>(electionScopePlacesQuery(placeSearch), variables, { operationName: 'ElectionScopePlaces', auth: 'none', signal })
+  const data = await graphqlQuery<unknown>(electionScopePlacesQuery(placeSearch), variables, { operationName: 'ElectionScopePlaces', auth: page > 1 ? 'gated' : 'none', signal })
   return scopePlacesResponse.parse(data).electionResultScopes
 }

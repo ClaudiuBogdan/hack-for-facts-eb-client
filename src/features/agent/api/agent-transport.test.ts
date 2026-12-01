@@ -9,7 +9,7 @@ vi.mock('@/lib/api/request-credentials', () => ({ fetchApi: vi.fn() }))
 afterEach(resetAuthStoreForTests)
 
 it('binds a streaming request to its initiating owner and aborts it on an account change', async () => {
-  authStore.seedVerifiedSession('one')
+  authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'one' } }, { signOut: async () => {} })
   const owner = authStore.getOwner()!
   vi.mocked(fetchApi).mockImplementation((_url, init) => new Promise((_resolve, reject) => {
     init?.signal?.addEventListener('abort', () => reject(new DOMException('Session ended', 'AbortError')))

@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { createTestQueryClient } from '@/test/test-utils'
 import { createDeferredPromise } from '@/test/helpers'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
-import { enableBrowserSessionProxy } from '@/lib/api/request-credentials'
+import { configureBrowserApi } from '@/lib/api/request-credentials'
 import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
 import type { Notification } from '../types'
 import { notificationKeys } from './notification-keys'
@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
-  enableBrowserSessionProxy({ waitForSession: async () => 'ready' })
+  configureBrowserApi({ getBearer: async () => 'token' })
   signIn('alice')
 })
 
@@ -64,7 +64,7 @@ describe('useToggleNotification', () => {
     })
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       expect.stringMatching(/\/notifications\/notif-direct$/u),
-      expect.objectContaining({ method: 'PATCH', credentials: 'same-origin', body: JSON.stringify({ isActive: false }) }),
+      expect.objectContaining({ method: 'PATCH', credentials: 'omit', body: JSON.stringify({ isActive: false }) }),
     )
   })
 
