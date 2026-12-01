@@ -36,10 +36,13 @@ import {
 import { FRAMEWORKS_SCOPE } from '../lib/analytics-model'
 import { levelCpvLeaves, readerCategories, type CategoryFigure, type CpvBucket } from '../lib/home-categories'
 import { DIRECT_COMPARABLE_FROM, homeYear, truncatePartYear, type YearPoint } from '../lib/home-model'
+import { PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR } from '@/schemas/procurement-contract-award-winner'
 import {
   RECENT,
+  directPublishedIn,
   needsCutoff,
   periodOf,
+  profileFirstYear,
   profilePeriodOf,
   throughMonth,
   type Cutoff,
@@ -114,11 +117,11 @@ function pointsOf(series: RawBuyerSeries | undefined): ReadonlyMap<string, numbe
   return new Map((series?.[0]?.points ?? []).map((point) => [point.bucket, point.value]))
 }
 
-function yearPoints(values: RawBuyerSeries | undefined, counts: RawBuyerSeries | undefined, to: number): YearPoint[] {
+function yearPoints(values: RawBuyerSeries | undefined, counts: RawBuyerSeries | undefined, to: number, from: number = DIRECT_COMPARABLE_FROM): YearPoint[] {
   const valueOf = pointsOf(values)
   const countOf = pointsOf(counts)
   const points: YearPoint[] = []
-  for (let year = DIRECT_COMPARABLE_FROM; year <= to; year += 1) {
+  for (let year = from; year <= to; year += 1) {
     const key = String(year)
     if (!valueOf.has(key) && !countOf.has(key)) continue
     points.push({ year, value: valueOf.get(key) ?? null, count: countOf.get(key) ?? null })
@@ -180,29 +183,38 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
   const own = { authorityCui: cui }
   const inPeriod = { ...own, ...period.scope }
   const span = { from: `${DIRECT_COMPARABLE_FROM}-01`, to: `${part}-12` }
+  // The contract awards' years from as early as an address may name: the API counts them from its floor, and the page
+  // keeps the years from its own first one (`profileFirstYear`), so a floor moved earlier needs no change here.
+  const awardSpan = { from: `${PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR}-01`, to: `${part}-12` }
+  // A year before 2019 has contract awards only (owner, 1 December 2026): none of its direct purchases is read.
+  const direct = directPublishedIn(period)
   const fields: BuyerField[] = [
-    { alias: 'direct', kind: 'stats', scope: { ...inPeriod, ...DIRECT } },
+    ...(direct ? [{ alias: 'direct', kind: 'stats' as const, scope: { ...inPeriod, ...DIRECT } }] : []),
     // The year before only where it compares: not before 2019 (legacy rows), nor for the year in progress.
-    ...(period.before ? [{ alias: 'directPrev', kind: 'stats' as const, scope: { ...own, ...period.before, ...DIRECT } }] : []),
+    ...(period.before && direct ? [{ alias: 'directPrev', kind: 'stats' as const, scope: { ...own, ...period.before, ...DIRECT } }] : []),
     { alias: 'awards', kind: 'stats', scope: { ...inPeriod, ...AWARDS } },
     { alias: 'frameworks', kind: 'stats', scope: { ...inPeriod, ...FRAMEWORKS_SCOPE } },
     // Distinct firms over the whole period: the last twelve months span two calendar years, whose counts do not add up.
     // Direct purchases' supplier figures — not while D6 is enforced and the release is off (the API refuses them).
-    ...(reads.figures ? [{ alias: 'directSellers', kind: 'concentration' as const, scope: { ...inPeriod, ...DIRECT } }] : []),
+    ...(reads.figures && direct ? [{ alias: 'directSellers', kind: 'concentration' as const, scope: { ...inPeriod, ...DIRECT } }] : []),
     { alias: 'directYearsValue', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: year, measure: valueAwardedSum' },
     { alias: 'directYearsCount', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: year, measure: recordCount' },
-    { alias: 'awardYearsCount', kind: 'series', scope: { ...own, ...AWARDS, ...span }, args: 'bucket: year, measure: recordCount' },
+    { alias: 'awardYearsCount', kind: 'series', scope: { ...own, ...AWARDS, ...awardSpan }, args: 'bucket: year, measure: recordCount' },
     // The chart's column for the year in progress, by month: cut at each population's own cutoff.
     { alias: 'directPartValue', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directPartCount', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
     { alias: 'awardPartCount', kind: 'series', scope: { ...own, year: part, ...AWARDS }, args: 'bucket: month, measure: recordCount' },
-    { alias: 'directMonthsValue', kind: 'series', scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
-    { alias: 'directMonthsCount', kind: 'series', scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
-    ...(reads.figures ? [{ alias: 'directSuppliers', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplier, topN: 10, rankBy: value' }] : []),
+    ...(direct
+      ? [
+          { alias: 'directMonthsValue', kind: 'series' as const, scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
+          { alias: 'directMonthsCount', kind: 'series' as const, scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
+        ]
+      : []),
+    ...(reads.figures && direct ? [{ alias: 'directSuppliers', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplier, topN: 10, rankBy: value' }] : []),
     // As many firms as the page lists (eight); the reserved groups come beside them, and the rest in `other`.
     { alias: 'awardSuppliers', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: supplier, topN: 8, rankBy: count' },
     // Where the firms are — not with direct acquisitions release 1, which serves no supplier place (D6: a place can name a person).
-    ...(reads.places ? [{ alias: 'directCounties', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplierCounty, topN: 42, rankBy: value' }] : []),
+    ...(reads.places && direct ? [{ alias: 'directCounties', kind: 'breakdown' as const, scope: { ...inPeriod, ...DIRECT }, args: 'dimension: supplierCounty, topN: 42, rankBy: value' }] : []),
     { alias: 'procedures', kind: 'breakdown', scope: { ...inPeriod, ...AWARDS }, args: 'dimension: procedureType, topN: 8, rankBy: count' },
     { alias: 'buyerCounty', kind: 'breakdown', scope: { ...own, ...DIRECT }, args: 'dimension: buyerCounty, topN: 1, rankBy: count' },
     ...(reads.figures
@@ -282,6 +294,7 @@ export function mapBuyerProfile(
   period: Period,
   latest: number,
   cutoff: Cutoff,
+  firstYear: number = DIRECT_COMPARABLE_FROM,
 ): Omit<BuyerProfile, 'names' | 'supplierYears' | 'countyShare' | 'partial' | 'namesUnread'> {
   const part = latest + 1
   const stats = (alias: string) => buyerStatsSchema.parse(raw[alias])
@@ -299,8 +312,10 @@ export function mapBuyerProfile(
     part,
     partThrough,
   )
+  // From the page's first year, never after the year it shows: a floor moved earlier is read, not assumed.
+  const first = Math.min(firstYear, period.kind === 'year' ? period.year : firstYear)
   const awardYears = truncatePartYear(
-    yearPoints(undefined, series('awardYearsCount'), part),
+    yearPoints(undefined, series('awardYearsCount'), part, first),
     monthFigures(undefined, series('awardPartCount'), calendarMonths(part)),
     part,
     partThrough,
@@ -333,16 +348,19 @@ export function mapBuyerProfile(
     period: profilePeriodOf(period),
     latest,
     county: territory?.countyCode ?? topBuckets(breakdown('buyerCounty'))[0]?.key ?? null,
-    direct: figures(stats('direct'), sellers('directSellers')),
-    directPrev: period.before ? figures(stats('directPrev'), undefined) : null,
+    // A year with contract awards only reads no direct purchase: its figures are unknown, never „none".
+    direct: raw.direct === undefined ? figures(undefined, undefined) : figures(stats('direct'), sellers('directSellers')),
+    directPrev: period.before && raw.directPrev !== undefined ? figures(stats('directPrev'), undefined) : null,
     awards: figures(stats('awards'), undefined),
     // Not answered (the API's build has no framework roles): no figure, and the page leaves it out.
     frameworks: raw[FRAMEWORKS_ALIAS] === undefined ? null : (stats(FRAMEWORKS_ALIAS).blocks[0]?.recordCount ?? null),
     directYears,
     awardYears,
+    firstYear: first,
+    directPublished: directPublishedIn(period),
     partYear: directYears.some((point) => point.year === part) || awardYears.some((point) => point.year === part) ? part : null,
     cutoff: partThrough ? { direct: partThrough, contract: partThrough } : cutoff,
-    directMonths: monthFigures(series('directMonthsValue'), series('directMonthsCount'), period.months),
+    directMonths: raw.directMonthsValue === undefined ? [] : monthFigures(series('directMonthsValue'), series('directMonthsCount'), period.months),
     // D6: an unclassified supplier's CUI never enters the profile the page keeps and serialises.
     directSuppliers:
       raw.directSuppliers === undefined
@@ -385,8 +403,8 @@ export function buyerExtrasFields(cui: string, period: Period, latest: number, s
     scope: { authorityCui: cui, supplierCui: supplier, ...DIRECT, from: `${DIRECT_COMPARABLE_FROM}-01`, to: `${latest}-12` },
     args: 'bucket: year, measure: valueAwardedSum',
   }))
-  // The county over the same period as the buyer: its share compares like with like.
-  if (county) fields.push({ alias: 'county', kind: 'stats', scope: { buyerCounty: county, ...period.scope, ...DIRECT } })
+  // The county over the same period as the buyer: its share compares like with like (none for a year with no direct purchase published).
+  if (county && directPublishedIn(period)) fields.push({ alias: 'county', kind: 'stats', scope: { buyerCounty: county, ...period.scope, ...DIRECT } })
   return fields
 }
 
@@ -539,7 +557,9 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
       const variables: Record<string, unknown> = Object.fromEntries(extraFields.map((field) => [field.alias, field.scope]))
       variables.cuis = keys.cuis
       const raw = await graphqlQuery<RawBuyerProfile>(procurementBuyerExtrasQuery(extraFields), variables, { operationName: 'ProcurementBuyerExtras', signal, disclosureSeen: seenWithKeys })
-      return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest, keys.county)
+      // The county share is asked, and so read, only for a period with direct purchases published (`buyerExtrasFields`):
+      // one asked and missing still fails the follow-up, which is read once more.
+      return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest, directPublishedIn(period) ? keys.county : null)
     }
     try {
       return await readExtras().catch((error: unknown) => {
@@ -554,7 +574,7 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   })
 
   const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff] = await Promise.all([keysRead, figuresRead, frameworksRead, categoriesRead, identityRead, extrasRead, cutoffRead])
-  const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...categoriesRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff)
+  const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...categoriesRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff, profileFirstYear(cutoff.contractFloor))
   // The contract counts unread — the framework read refused, or the contract analysis abstaining (legacy procurement off at the
   // API): the page says them unavailable, and the profile is served once and read again, never kept that way.
   const contractsUnread = frameworksRaw[FRAMEWORKS_ALIAS] === undefined || mapped.awards.count === null
@@ -604,8 +624,9 @@ export async function fetchProcurementBuyerRecords(cui: string, choice: PeriodCh
       if (!signal?.aborted && error instanceof GraphQLRequestError && isLegacyOffAnswer(error.graphQLErrors)) return null
       throw error
     }),
-    // The analysis's own records of the period, by the value its figures sum (with release 1, the counted value).
-    readLargestDirect({ authorityCui: cui, ...period.scope }, limit, 'ProcurementBuyerDirect', signal),
+    // The analysis's own records of the period, by the value its figures sum (with release 1, the counted value);
+    // none read for a year with contract awards only.
+    directPublishedIn(period) ? readLargestDirect({ authorityCui: cui, ...period.scope }, limit, 'ProcurementBuyerDirect', signal) : Promise.resolve([]),
   ])
   return { contracts, direct }
 }

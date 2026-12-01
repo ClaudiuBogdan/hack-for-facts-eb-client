@@ -1,6 +1,7 @@
 import { daSuppliersUnavailableText } from '../../lib/withheld-party'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
@@ -8,9 +9,11 @@ import { HubLoadError, HubSectionHead } from '@/features/statistics/components/h
 import type { ProcurementHomeMoney, ProcurementHomeSellers } from '@/schemas/procurement-home'
 import type { HomeCategoriesRead } from '../../api/procurement-home-api'
 import type { NationalRead } from '../../lib/home-model'
-import { consortiumLede, contractListComingText, whatLede } from '../../lib/home-text'
+import { consortiumLede, whatLede } from '../../lib/home-text'
+import { HOME_LARGEST_AWARDS, type HomeAwards } from '../../lib/home-awards'
+import { startSearches } from '../../lib/home-links'
 import { HomeBand, ProvisionalMark, SHOW_MORE_CLASS, ShowMorePending, TextPending, type NationalState } from './home-chrome'
-import { CategoryRows, PARTY_ROWS, PartyRows, PendingRows } from './home-rows'
+import { AwardRows, CategoryRows, PARTY_ROWS, PartyRows, PendingRows } from './home-rows'
 
 /** A lede about contract money carries its provisional mark beside it. */
 function withMark(text: string | null): ReactNode {
@@ -126,6 +129,7 @@ export function HomeSellersBand({
   national,
   sellers,
   onSellers,
+  awards,
 }: {
   readonly year: number
   /** Absent while the national read is pending or failed: the band stands on the largest contracts. */
@@ -134,6 +138,8 @@ export function HomeSellersBand({
   readonly national: NationalState
   readonly sellers: ProcurementHomeSellers
   readonly onSellers: (sellers: ProcurementHomeSellers) => void
+  /** The year's largest contract awards: a read of their own, which stands whatever the national read does. */
+  readonly awards: ReadState<HomeAwards>
 }) {
   return (
     <HomeBand id="cine-vinde" labelledBy="procurement-home-sellers-title">
@@ -177,8 +183,24 @@ export function HomeSellersBand({
             ) : (
               <PendingRows plain className="mt-5" shape="party" rows={PARTY_ROWS} />
             )
+          ) : awards.isError && !awards.data ? (
+            <div className="mt-5">
+              <HubLoadError onRetry={awards.retry} />
+            </div>
+          ) : awards.data ? (
+            awards.data.unavailable ? (
+              <p className="mt-5 border-y py-4 text-sm text-muted-foreground">
+                <Trans>Lista contractelor atribuite nu e disponibilă acum.</Trans>
+              </p>
+            ) : awards.data.rows.length > 0 ? (
+              <AwardRows plain className="mt-5" awards={awards.data.rows} />
+            ) : (
+              <p className="mt-5 border-y py-4 text-sm text-muted-foreground">
+                <Trans>SEAP nu are încă contracte atribuite cu valoare în {year}.</Trans>
+              </p>
+            )
           ) : (
-            <p className="mt-5 border-y py-4 text-sm text-muted-foreground">{contractListComingText()}</p>
+            <PendingRows plain className="mt-5" shape="record" rows={HOME_LARGEST_AWARDS} />
           )}
           {sellers === 'directe' ? (
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
@@ -188,10 +210,42 @@ export function HomeSellersBand({
                 <Trans>Firmele, după valoarea vânzărilor directe din {year}, fără TVA: cumpărături mici, fără licitație.</Trans>
               )}
             </p>
-          ) : null}
+          ) : (
+            <AwardsCaption year={year} awards={awards.data} />
+          )}
         </div>
       </div>
     </HomeBand>
   )
 }
 
+
+/**
+ * Under the largest contracts: the whole list in the analytics page (its
+ * records tab opens by value), and what the rows are — the year's awards by
+ * their published value, provisional; an association's value is the whole
+ * contract's, never split among its firms.
+ */
+function AwardsCaption({ year, awards }: { readonly year: number; readonly awards: HomeAwards | undefined }) {
+  const joint = awards?.rows.some((award) => award.joint) ?? false
+  return (
+    <>
+      <Link to="/procurement/analytics" search={startSearches(year).awards} className={SHOW_MORE_CLASS}>
+        <Trans>Vezi toate în analiză</Trans>
+      </Link>
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        {awards?.newestFirst ? (
+          <Trans>Valoarea nu poate ordona lista acum: contractele atribuite în {year}, cele mai noi întâi.</Trans>
+        ) : (
+          <Trans>Contractele atribuite în {year}, după valoarea publicată.</Trans>
+        )}{' '}
+        {joint ? (
+          <>
+            <Trans>Valoarea e a întregului contract; la o asociere de firme, SEAP nu publică partea fiecăreia.</Trans>{' '}
+          </>
+        ) : null}
+        <ProvisionalMark plain />
+      </p>
+    </>
+  )
+}

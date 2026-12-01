@@ -20,10 +20,11 @@ const cuiSchema = z
 
 /**
  * One buyer's procurement page. What it describes comes from the URL: a
- * `year` from 2019 through the year in progress; without one, or out of
- * range, the last twelve months SEAP has complete (they end at its cutoff,
- * which the reads wait for). It is fixed here, in the loader, so the server
- * and the browser agree.
+ * `year` from 2019 through the year in progress — or from the contract
+ * awards' floor year when the API serves an earlier one (owner, 1 December
+ * 2026); without one, or out of range, the last twelve months SEAP has
+ * complete (they end at its cutoff, which the reads wait for). It is fixed
+ * here, in the loader, so the server and the browser agree.
  *
  * The profile and the period's largest records are read on the server (kept
  * there ten minutes per buyer and period, under a deadline — see
@@ -45,9 +46,15 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   validateSearch: parseProcurementBuyerSearch,
   loaderDeps: ({ search }) => ({ year: search.year }),
   loader: async ({ context, params, deps }): Promise<ProcurementBuyerInitialData> => {
-    const { homeYear } = await import('@/features/procurement/lib/home-model')
-    const { periodChoice } = await import('@/features/procurement/lib/profile-period')
-    const choice = periodChoice(deps.year, homeYear())
+    const { DIRECT_COMPARABLE_FROM, homeYear } = await import('@/features/procurement/lib/home-model')
+    const { periodChoice, profileFirstYear } = await import('@/features/procurement/lib/profile-period')
+    const latest = homeYear()
+    // A year before 2019 is offered only while the API serves the buyer's contract awards from then: the floor is read for it alone.
+    const first =
+      deps.year !== undefined && deps.year < DIRECT_COMPARABLE_FROM
+        ? profileFirstYear((await (await import('@/features/procurement/api/procurement-cutoff')).readCutoffOutcome(latest)).contractFloor)
+        : DIRECT_COMPARABLE_FROM
+    const choice = periodChoice(deps.year, latest, first)
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/procurement/hooks/use-procurement-buyer')
       void context.queryClient.prefetchQuery(hooks.procurementBuyerQueryOptions(params.cui, choice)).catch(() => undefined)

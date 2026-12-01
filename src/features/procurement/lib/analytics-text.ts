@@ -60,25 +60,28 @@ export function buyerFilterLabel(query: Pick<Query, 'tip' | 'filters'>, key: str
 }
 
 /**
- * The supplier the address gives, as its chip and headline name it. For
- * direct purchases never by a name (DA-009: no read serves one supplier's
- * gated name, and the registry's would bypass it): by its code when its own
- * direct purchases serve it as a company (`names.daSuppliers`), else not at all.
+ * The supplier the address gives, as its chip and headline name it: by the
+ * name the API serves on the supplier's own records (owner, 1 December 2026),
+ * never the registry's (DA-009). Contracts: its winner summary's, for a
+ * disclosed winner (`names.caSuppliers`), else its code. Direct purchases: its
+ * latest purchase's (`names.daSuppliers`), else not at all (D6).
  */
 export function supplierFilterLabel(query: Pick<Query, 'tip'>, key: string, namer: Namer): string {
-  if (query.tip !== 'directe') return keyLabel('furnizor', 'cui', key, namer)
+  const code = key
+  if (query.tip !== 'directe') {
+    const name = isNaturalPersonKey(key) ? undefined : namer.names?.caSuppliers?.get(key)
+    return name ? t`${name} (CUI ${code})` : keyLabel('furnizor', 'cui', key, namer)
+  }
   if (isNaturalPersonKey(key)) return naturalPersonsLabel()
   // D6 fails closed (root, 19 November 2026): a supplier the API withholds is not shown by the address's code either.
   const shown = namer.names?.daSuppliers.get(key)
   if (shown === undefined) return t`Furnizor`
   // Step 2: a masked person by the API's masked name and the code; one the API names by no one by the code alone.
-  const code = key
   if (shown === '') return t`CUI ${code} (nume nepublicat)`
-  if (shown !== key) {
-    const name = shown
-    return t`${name} (CUI ${code})`
-  }
-  return t`Firma cu CUI ${key}`
+  // A company the API serves without a name: never worded as private.
+  if (shown === key) return t`CUI ${code} (denumire indisponibilă în registrul firmelor)`
+  const name = shown
+  return t`${name} (CUI ${code})`
 }
 
 /** What a key stands for, as a reader names it. */

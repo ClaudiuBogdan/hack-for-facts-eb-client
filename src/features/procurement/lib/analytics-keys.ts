@@ -19,6 +19,7 @@ export const procurementAnalyticsKeys = {
   years: (scope: Scope | null, withMoney: boolean, build: string | null) => [...procurementAnalyticsKeys.all, 'years', build, scope, withMoney] as const,
   names: (orgs: readonly string[], cpv: readonly string[], daSuppliers: readonly string[] = [], disclosure: string | null = null) =>
     [...procurementAnalyticsKeys.all, 'names', orgs, cpv, daSuppliers, disclosure] as const,
+  caSupplierNames: (codes: readonly string[], disclosure: string | null) => [...procurementAnalyticsKeys.all, 'ca-supplier-names', codes, disclosure] as const,
   cpvDivisions: () => [...procurementAnalyticsKeys.all, 'cpv-divisions'] as const,
   counties: () => [...procurementAnalyticsKeys.all, 'counties'] as const,
   cpvSearch: (term: string) => [...procurementAnalyticsKeys.all, 'cpv-search', term] as const,

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { periodParam, POPULATIONS, type Period, type Query } from '../../lib/analytics-model'
 import { monthText } from '../../lib/home-format'
 import type { Answer } from '../../hooks/use-procurement-analytics'
-import { firstMenuYear, MENU_FIRST_YEAR, menuYears, monthPeriod, pad, quarterMonths, samePeriod, stepOf, type PeriodStep } from '../../lib/analytics-period-steps'
+import { firstMenuYear, MENU_FIRST_YEAR, menuStartYear, menuYears, monthPeriod, pad, quarterMonths, samePeriod, stepOf, type PeriodStep } from '../../lib/analytics-period-steps'
 import { monthsText, partialYearText } from '../../lib/analytics-text'
 
 /**
@@ -43,7 +43,9 @@ export function PeriodMenu({
   const cutoff = answer.cutoff ? answer.cutoff[POPULATIONS[query.tip].cutoff] : null
   // The data's last year, once read; the asked year's until then (no dated cell is offered before).
   const lastYear = cutoff ? Number(cutoff.slice(0, 4)) : query.period.kind === 'year' ? query.period.year : MENU_FIRST_YEAR
-  const firstYear = firstMenuYear(query.period)
+  // Contracts and frameworks start at the API's floor year when it is before 2019; direct purchases at 2019 (owner, 1 December 2026).
+  const start = menuStartYear(POPULATIONS[query.tip].cutoff === 'contract' ? answer.cutoff?.contractFloor : null)
+  const firstYear = firstMenuYear(query.period, start)
   const trigger = useRef<HTMLButtonElement>(null)
   const toFilters = useRef(false)
   const [open, setOpen] = useState(false)
@@ -129,7 +131,7 @@ export function PeriodMenu({
                 {t`Ultimele 12 luni`}
               </button>
               {cutoff
-                ? menuYears(lastYear, query.period).map((value) => {
+                ? menuYears(lastYear, query.period, start).map((value) => {
                     const period: Period = { kind: 'year', year: value }
                     const partial = value === lastYear && !cutoff.endsWith('-12')
                     return (

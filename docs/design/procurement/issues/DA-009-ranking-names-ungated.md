@@ -64,3 +64,34 @@ Every DA supplier ranking now names a company only from its bucket's `displayNam
 - A name read that a publish overtakes is refused as a retryable `SERVICE_UNAVAILABLE`, which the pages already
   treat as a failed read.
 
+
+## A supplier the address names: named as the API serves it (owner, 1 December 2026)
+
+The owner asked for the supplier's name on an analytics filter, not only „Firma cu CUI …": the API decides the
+masking, and the client shows its answer as it is. Root's conditions: only what the API serves, no name built or
+looked up on the client, and the code label when the answer is not disclosed or has no name.
+
+- **Direct purchases:** the supplier's own latest record (`procurementRecords`, DA grain, `supplierCui`), whose
+  `supplier.cui` matches the asked code. Its `supplier.name` is now kept for a company (before, only its kind). The
+  "gated by code alone" reason above is out of date (procurement-da-client, 1 December 2026): the DA grain reads
+  procurement v3, whose record supplier is named by the same names view as a bucket's `displayName` (PROC-B51G),
+  and legacy roots are refused on dev. If the API ever serves DA records from legacy again, that is an API change
+  this rule would need to follow.
+- **Contracts and framework agreements:** `procurementContractAwardWinnerSummary(winnerFiscalCode)`'s
+  `winner { displayKind fiscalCode name disclosed }`, for the asked code only: a company by its served name, a masked
+  person by its served masked name, whatever `disclosed` says; anything else keeps „Firma cu CUI …". In server
+  origin/dev 3f949af0 `ca-records.ts` `toCaWinner` (378-411) the names view decides first (a hidden or unknown winner
+  comes back withheld); `disclosed` only says whether the code is also in the direct purchases' gate, and
+  `disclosed: false` with `company` is the owner's 25 November widening for registry-named, award-only companies,
+  served with the view's name, as their winner page shows it (procurement-da-client's review, root, 1 December 2026).
+  The summary's `disclosureKey` is compared with the plan (`servedAsPlanned`) but never given to the D6 key watch,
+  which follows the direct purchases alone (`procurement-contract-award-queries.ts`); contract and DA answers key on
+  the same release column (procurement-da-api), so they agree outside a publish. A code the
+  by-winner reads refuse is not asked. It is its own read (`readCaSupplierNames`), in the browser only: the summary
+  scans the winner's awards, which PROC-004 bounds on the server, so the server render says the code and the name
+  follows. A code with no published award is refused by the API and costs that name alone. Kept only while shown,
+  as on the contract-award pages.
+- **Both:** under a known publication only, each answer's `disclosureKey` equal to the plan's, and the publication
+  read afresh after the read, as before. Labels: „<name> (CUI …)"; a company served with no name reads
+  „CUI … (denumire indisponibilă în registrul firmelor)".
+- The registry (`organizationLabels`) still never names a supplier.

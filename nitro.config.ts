@@ -34,6 +34,7 @@ export default defineNitroConfig({
     "/graphql": { cache: false },
     "/graphql/**": { cache: false },
     "/healthz": { cache: false },
+    "/readyz": { cache: false },
     "/settings/**": { cache: false },
     "/alerts/**": { cache: false },
     "/unsubscribe/**": { cache: false },

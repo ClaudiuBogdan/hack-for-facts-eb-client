@@ -96,11 +96,11 @@ export function readProcurementCutoff(latest: number, now: number = Date.now()):
   return read
 }
 
-/** The shared cutoff as a result rather than a failure: a failed read is no cutoff (and no build), said. */
-export function readCutoffOutcome(latest: number): Promise<{ readonly cutoff: Cutoff; readonly build: string | null; readonly failed: boolean }> {
+/** The shared cutoff as a result rather than a failure: a failed read is no cutoff (no build, no contract floor), said. */
+export function readCutoffOutcome(latest: number): Promise<{ readonly cutoff: Cutoff; readonly build: string | null; readonly contractFloor: string | null; readonly failed: boolean }> {
   return readProcurementCutoff(latest).then(
-    ({ build, builds: _builds, contractFloor: _floor, ...cutoff }) => ({ cutoff, build, failed: false }),
-    () => ({ cutoff: NO_CUTOFF, build: null, failed: true }),
+    ({ build, builds: _builds, contractFloor, ...cutoff }) => ({ cutoff, build, contractFloor, failed: false }),
+    () => ({ cutoff: NO_CUTOFF, build: null, contractFloor: null, failed: true }),
   )
 }
 

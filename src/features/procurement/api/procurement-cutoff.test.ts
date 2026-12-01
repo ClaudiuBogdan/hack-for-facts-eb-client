@@ -49,6 +49,8 @@ describe('readProcurementCutoff', () => {
   it('reads the contract figures’ floor with their build, and reads once more without it from an API that does not know it', async () => {
     graphqlQuery.mockResolvedValue(national(1960, 6, ['13', '1320180101'], '2018-01-01'))
     await expect(readProcurementCutoff(1960, 0)).resolves.toMatchObject({ contractFloor: '2018-01-01' })
+    // The outcome a page reads carries it too (a buyer's first year, owner 1 December 2026).
+    await expect(readCutoffOutcome(1960)).resolves.toMatchObject({ contractFloor: '2018-01-01', failed: false })
     expect(graphqlQuery.mock.calls[0]?.[0]).toContain('meta { buildId caAwardDayFrom }')
     graphqlQuery.mockReset()
     graphqlQuery
@@ -81,7 +83,7 @@ describe('readProcurementCutoff', () => {
 
   it('answers a failed read as no cutoff, said', async () => {
     graphqlQuery.mockRejectedValue(new Error('down'))
-    expect(await readCutoffOutcome(1995)).toEqual({ cutoff: { direct: null, contract: null }, build: null, failed: true })
+    expect(await readCutoffOutcome(1995)).toEqual({ cutoff: { direct: null, contract: null }, build: null, contractFloor: null, failed: true })
   })
 })
 

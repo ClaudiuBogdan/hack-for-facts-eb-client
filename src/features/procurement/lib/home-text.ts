@@ -106,15 +106,6 @@ export function consortiumLede(read: NationalRead, roads: { readonly joint: numb
   return `${lead} ${t`SEAP publică valoarea întregului contract, nu partea fiecărei firme, așa că niciun clasament al firmelor nu o poate arăta.`}`
 }
 
-/**
- * The national lists of contract awards, the year's largest and the newest month's: the legacy list they read is
- * retired, and procurement v3 serves no national list yet. The owner put it after the launch (26 and 28 November 2026),
- * so the bands say it is coming rather than show an error or an empty list.
- */
-export function contractListComingText(): string {
-  return t`Lista națională a contractelor atribuite vine în curând.`
-}
-
 /** The county that buys most per resident and the one that buys least, against the country. */
 export function countyLede(
   values: readonly { readonly code: string; readonly value: number }[],

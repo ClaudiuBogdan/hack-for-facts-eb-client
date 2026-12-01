@@ -196,7 +196,7 @@ describe('analytics', () => {
   })
 
   it('a direct-purchase company row is labelled by its bucket’s gated name alone, even when the spine names the same CUI (DA-009)', () => {
-    const spine = { names: { orgs: new Map([['14837428', 'SPINE NAME'], ['4305857', 'SPINE NAME 2']]), cpv: new Map(), daSuppliers: new Map() } } as never
+    const spine = { names: { orgs: new Map([['14837428', 'SPINE NAME'], ['4305857', 'SPINE NAME 2']]), cpv: new Map(), daSuppliers: new Map(), caSuppliers: new Map() } } as never
     const ranking = {
       dimension: 'supplier',
       rankedBy: 'count',
@@ -212,7 +212,7 @@ describe('analytics', () => {
   })
 
   it('a contract tab’s supplier rows: a firm by its bucket’s name, the reserved groups as plain unlinked rows (owner, 28 November 2026)', () => {
-    const spine = { names: { orgs: new Map([['14837428', 'SPINE NAME']]), cpv: new Map(), daSuppliers: new Map() } } as never
+    const spine = { names: { orgs: new Map([['14837428', 'SPINE NAME']]), cpv: new Map(), daSuppliers: new Map(), caSuppliers: new Map() } } as never
     const ranking = {
       dimension: 'supplier',
       rankedBy: 'count',
@@ -254,18 +254,29 @@ describe('analytics', () => {
     expect(keys.daSuppliers).toEqual(['9446547'])
     // Unknown, nothing is asked: a name read then could be kept past the publish that withholds it.
     expect(nameKeys({ tip: 'directe', filters: { furnizor: { level: 'cui', values: ['9446547'] } } } as never, [], null).daSuppliers).toEqual([])
-    // Nor is a contract award's supplier named from the registry (owner, 28 November 2026): its chip says its code.
-    expect(nameKeys({ tip: 'contracte', filters: { furnizor: { level: 'cui', values: ['9446547'] } } } as never, []).orgs).toEqual([])
+    // Nor is a contract award's supplier named from the registry (owner, 28 November 2026): only by its own winner summary,
+    // read apart in the browser (owner, 1 December 2026).
+    const contract = nameKeys({ tip: 'contracte', filters: { furnizor: { level: 'cui', values: ['9446547'] } } } as never, [], 'on:t1:d6:p1')
+    expect(contract.orgs).toEqual([])
+    expect(contract.daSuppliers).toEqual([])
     // And a contract supplier ranking asks no names either; its buckets carry the API's.
     const ranking = { dimension: 'supplier', buckets: [{ key: '14837428', kind: 'top', displayKind: 'company' }, { key: 'withheld', kind: 'top', displayKind: 'withheld' }] }
     expect(nameKeys({ tip: 'contracte', filters: {} } as never, [ranking as never]).orgs).toEqual([])
   })
 
   it('a contract supplier filter is said by its code, even when the buyer filter read the same code’s registry name (owner, 28 November 2026)', () => {
-    const namer = { names: { orgs: new Map([['30111222', 'POPESCU ION PFA']]), cpv: new Map(), daSuppliers: new Map() } } as never
+    const namer = { names: { orgs: new Map([['30111222', 'POPESCU ION PFA']]), cpv: new Map(), daSuppliers: new Map(), caSuppliers: new Map() } } as never
     expect(supplierFilterLabel({ tip: 'contracte' }, '30111222', namer)).toBe('Firma cu CUI 30111222')
     expect(supplierFilterLabel({ tip: 'acorduri' }, '30111222', namer)).toBe('Firma cu CUI 30111222')
     expect(keyLabel('furnizor', 'cui', '30111222', namer)).toBe('Firma cu CUI 30111222')
+  })
+
+  it('a contract supplier filter is named by the name its winner summary serves (owner, 1 December 2026)', () => {
+    const namer = { names: { orgs: new Map([['14837428', 'REGISTRY SRL']]), cpv: new Map(), daSuppliers: new Map(), caSuppliers: new Map([['14837428', 'SERVED SRL']]) } } as never
+    expect(supplierFilterLabel({ tip: 'contracte' }, '14837428', namer)).toBe('SERVED SRL (CUI 14837428)')
+    expect(supplierFilterLabel({ tip: 'acorduri' }, '14837428', namer)).toBe('SERVED SRL (CUI 14837428)')
+    // The direct purchases' tab reads its own: a contract name is not carried there.
+    expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer)).toBe('Furnizor')
   })
 
   it('a buyer code that is also the direct purchases\' supplier asked for is not named from the registry', () => {
@@ -286,11 +297,13 @@ describe('analytics', () => {
 })
 
 describe('a direct-purchase supplier the address names (D6 fails closed, root)', () => {
-  it('is shown by its code only when the API serves it as a company, and never by a name (DA-009)', () => {
-    const namer = (daSuppliers: Map<string, string>) => ({ names: { orgs: new Map([['14837428', 'REGISTRY SRL']]), cpv: new Map(), daSuppliers }, divisions: new Map(), counties: new Map(), localities: null }) as never
+  it('is shown only as the API serves it on its own latest purchase: a company by its served name (owner, 1 December 2026)', () => {
+    const namer = (daSuppliers: Map<string, string>) => ({ names: { orgs: new Map([['14837428', 'REGISTRY SRL']]), cpv: new Map(), daSuppliers, caSuppliers: new Map() }, divisions: new Map(), counties: new Map(), localities: null }) as never
     expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map()))).toBe('Furnizor')
     expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map()))).not.toContain('14837428')
-    expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map([['14837428', '14837428']])))).toBe('Firma cu CUI 14837428')
+    expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map([['14837428', 'SERVED SRL']])))).toBe('SERVED SRL (CUI 14837428)')
+    // A company served without a name: never worded as private.
+    expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map([['14837428', '14837428']])))).toBe('CUI 14837428 (denumire indisponibilă în registrul firmelor)')
     // Step 2: a masked person by the API's masked name and the code, one the API names by no one by the code alone.
     expect(supplierFilterLabel({ tip: 'directe' }, '30111222', namer(new Map([['30111222', 'Ion P*** PFA']])))).toBe('Ion P*** PFA (CUI 30111222)')
     expect(supplierFilterLabel({ tip: 'directe' }, '30111223', namer(new Map([['30111223', '']])))).toBe('CUI 30111223 (nume nepublicat)')
@@ -380,18 +393,17 @@ describe('legacy direct-acquisition rows (fail closed on displayKind)', () => {
 
 describe('the supplier the analytics address gives, under D6', () => {
   const namer = (daSuppliers: ReadonlyMap<string, string>) =>
-    ({ names: { orgs: new Map([['14837428', 'REGISTRY NAME SRL']]), cpv: new Map(), daSuppliers }, divisions: new Map(), counties: new Map(), localities: null }) as const
+    ({ names: { orgs: new Map([['14837428', 'REGISTRY NAME SRL']]), cpv: new Map(), daSuppliers, caSuppliers: new Map() }, divisions: new Map(), counties: new Map(), localities: null }) as const
 
-  it('for direct purchases is never named, by the registry or otherwise: a company by its code (DA-009)', () => {
+  it('is never named by the registry (DA-009)', () => {
     expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map())).toUpperCase()).not.toContain('REGISTRY')
-    expect(supplierFilterLabel({ tip: 'directe' }, '14837428', namer(new Map([['14837428', '14837428']])))).toBe('Firma cu CUI 14837428')
     // Nor, since 28 November 2026, a contract award's (owner): its code alone.
     expect(supplierFilterLabel({ tip: 'contracte' }, '14837428', namer(new Map())).toUpperCase()).not.toContain('REGISTRY')
   })
 })
 
 describe('a buyer the analytics address gives the supplier’s code, under D6', () => {
-  const namer = { names: { orgs: new Map([['14837428', 'REGISTRY NAME SRL']]), cpv: new Map(), daSuppliers: new Map() }, divisions: new Map(), counties: new Map(), localities: null } as const
+  const namer = { names: { orgs: new Map([['14837428', 'REGISTRY NAME SRL']]), cpv: new Map(), daSuppliers: new Map(), caSuppliers: new Map() }, divisions: new Map(), counties: new Map(), localities: null } as const
 
   it('is not named from the registry for direct purchases: that name would be the supplier’s', () => {
     const filters = { furnizor: { level: 'cui', values: ['14837428'] } } as never

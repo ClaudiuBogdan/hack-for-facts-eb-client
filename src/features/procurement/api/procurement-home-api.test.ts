@@ -13,7 +13,7 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   graphqlQuery: (...args: unknown[]) => graphqlQuery(...args),
 }))
 
-const { fetchGroupedContracts, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, jointShareFromTotals, jointTotalsRequests, mapProcurementHomeCategories } = await import('./procurement-home-api')
+const { AWARD_PARTIES_DEADLINE_MS, awardPartiesQuery, fetchGroupedContracts, fetchProcurementHomeAwards, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, jointShareFromTotals, jointTotalsRequests, mapProcurementHomeCategories } = await import('./procurement-home-api')
 const { procurementHomeJointResponseSchema } = await import('./graphql/procurement-home-queries')
 const { GraphQLRequestError } = await import('@/lib/graphql/graphql-client')
 const { consortiumLede } = await import('../lib/home-text')
@@ -366,5 +366,120 @@ describe('fetchProcurementHomeRecentDirect', () => {
       ['b', 1000, 'Servicii de arhitectură'],
     ])
     expect(records[1]?.winners).toEqual([{ cui: null, name: '', withheld: true }])
+  })
+})
+
+describe('fetchProcurementHomeAwards', () => {
+  const party = (cui: string | null, name: string | null, displayKind: string | null) => ({ cui, name, displayName: null, displayKind })
+  const item = (id: string, valueRon: string | null, supplier = party(null, null, null), fields: Record<string, unknown> = {}) => ({
+    id,
+    date: '2025-05-14',
+    title: 'Autostrada',
+    displayTitle: null,
+    cpvLabel: null,
+    authority: party('16054368', 'CNAIR', 'authority'),
+    supplier,
+    valueRon,
+    detailsAvailable: true,
+    ...fields,
+  })
+  const records = (items: readonly unknown[]) => ({ l: { total: '111550', items, meta: { answerability: 'served', disclosureKey: null } } })
+  const winner = (fiscalCode: string | null, name: string, displayKind = 'company') => ({ order: 1, displayKind, fiscalCode, name, disclosed: null, country: null })
+
+  beforeEach(() => graphqlQuery.mockReset())
+
+  it('reads the analytics records of the months by value, then the winners of the rows the list names none on', async () => {
+    graphqlQuery.mockResolvedValueOnce(records([item('joint', '6626404001.00'), item('solo', '2143133821.64', party('16601724', 'Porr Construct SRL', 'company'))]))
+    graphqlQuery.mockResolvedValueOnce({ a0: { record: { recordId: 'joint', winnerCount: 2, winners: [winner('1', 'A SRL'), winner('2', 'B SRL')], buyer: null } } })
+    const awards = await fetchProcurementHomeAwards({ from: '2025-01', to: '2025-12' }, 8)
+    const [, variables, options] = graphqlQuery.mock.calls[0] as [string, Record<string, unknown>, { operationName: string }]
+    expect(options.operationName).toBe('AnalyticsRecords')
+    expect(variables).toEqual({ s: { grain: 'contract', recordKind: 'contract_award', from: '2025-01', to: '2025-12' }, build: null, sort: 'value_desc', page: 1, pageSize: 8 })
+    const [query, parties] = graphqlQuery.mock.calls[1] as [string, Record<string, unknown>]
+    expect(query).toBe(awardPartiesQuery(1))
+    expect(parties).toEqual({ r0: 'joint' })
+    expect(awards.rows.map((row) => [row.id, row.joint, row.winners?.length])).toEqual([
+      ['joint', true, 2],
+      ['solo', false, 1],
+    ])
+  })
+
+  it('keeps the rows when the winners’ read fails: no winner named, no association said', async () => {
+    graphqlQuery.mockResolvedValueOnce(records([item('joint', '100')]))
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('GraphQL errors: not found', { graphQLErrors: [{ message: 'not found', extensions: { code: 'NOT_FOUND' } }] }))
+    const awards = await fetchProcurementHomeAwards({ from: '2026-10', to: '2026-10' }, 8)
+    expect(awards.rows).toHaveLength(1)
+    expect(awards.rows[0]).toMatchObject({ winners: null, joint: false })
+  })
+
+  it('asks nothing more when the list names every winner', async () => {
+    graphqlQuery.mockResolvedValueOnce(records([item('solo', '100', party('16601724', 'Porr Construct SRL', 'company'))]))
+    await fetchProcurementHomeAwards({ from: '2026-10', to: '2026-10' }, 8)
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
+  })
+
+  it('lists the newest first, without amounts, and says so, when the API refuses the value order', async () => {
+    graphqlQuery.mockRejectedValueOnce(new GraphQLRequestError('GraphQL errors: sort', { graphQLErrors: [{ message: 'sort', extensions: { code: 'INVALID_INPUT', field: 'sort' } }] }))
+    // The money withheld: the date-ordered rows carry no value.
+    graphqlQuery.mockResolvedValueOnce(records([item('solo', null, party('16601724', 'Porr Construct SRL', 'company')), item('other', null, party('1', 'A SRL', 'company'))]))
+    const awards = await fetchProcurementHomeAwards({ from: '2025-01', to: '2025-12' }, 8)
+    expect((graphqlQuery.mock.calls[1] as [string, { sort: string }])[1].sort).toBe('date_desc')
+    expect(awards.newestFirst).toBe(true)
+    expect(awards.rows.map((row) => [row.id, row.value])).toEqual([
+      ['solo', null],
+      ['other', null],
+    ])
+  })
+
+  it('says an abstaining list is unavailable, never none', async () => {
+    graphqlQuery.mockResolvedValueOnce({ l: { total: null, items: [], meta: { answerability: 'abstained', disclosureKey: null } } })
+    const awards = await fetchProcurementHomeAwards({ from: '2025-01', to: '2025-12' }, 8)
+    expect(awards).toEqual({ rows: [], newestFirst: false, unavailable: true })
+  })
+
+  it('never waits on slow winners: past their own deadline the rows stand without them', async () => {
+    vi.useFakeTimers()
+    try {
+      graphqlQuery.mockResolvedValueOnce(records([item('joint', '100')]))
+      // The winners' read answers only when its signal aborts, as a fetch would.
+      graphqlQuery.mockImplementationOnce(
+        (_query: string, _variables: unknown, options: { signal?: AbortSignal }) =>
+          new Promise((_, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason))),
+      )
+      const read = fetchProcurementHomeAwards({ from: '2026-10', to: '2026-10' }, 8)
+      await vi.advanceTimersByTimeAsync(AWARD_PARTIES_DEADLINE_MS + 10)
+      const awards = await read
+      expect(awards.rows).toHaveLength(1)
+      expect(awards.rows[0]).toMatchObject({ winners: null, joint: false })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stands on the server too: a render deadline that passes during the winners leaves the rows', async () => {
+    const controller = new AbortController()
+    graphqlQuery.mockResolvedValueOnce(records([item('joint', '100')]))
+    graphqlQuery.mockImplementationOnce(() => {
+      controller.abort(new DOMException('Deadline of 2500 ms passed', 'TimeoutError'))
+      return Promise.reject(controller.signal.reason)
+    })
+    const awards = await fetchProcurementHomeAwards({ from: '2025-01', to: '2025-12' }, 8, controller.signal)
+    expect(awards.rows).toHaveLength(1)
+  })
+
+  it('fails when the caller gives up', async () => {
+    const controller = new AbortController()
+    graphqlQuery.mockResolvedValueOnce(records([item('joint', '100')]))
+    graphqlQuery.mockImplementationOnce(() => {
+      controller.abort()
+      return Promise.reject(controller.signal.reason)
+    })
+    await expect(fetchProcurementHomeAwards({ from: '2025-01', to: '2025-12' }, 8, controller.signal)).rejects.toBeDefined()
+  })
+
+  it('asks every award in one request, within the API’s caps', () => {
+    const query = awardPartiesQuery(8)
+    expect(query.match(/procurementContractAward\(/gu)).toHaveLength(8)
+    expect(query).toContain('a7: procurementContractAward(recordId: $r7)')
   })
 })

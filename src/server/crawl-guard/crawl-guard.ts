@@ -60,8 +60,12 @@ function staticPathOf(url: string): string {
 /** Routes whose path segment after the prefix authorises something (`/unsubscribe/$token`) or names a private link (`/share/$code`). */
 const SECRET_PATHS = ['/unsubscribe/', '/share/']
 
-/** A segment that could be a token rather than a slug or an id: long and holding a digit, or just long. */
-const OPAQUE_SEGMENT = (segment: string) => (segment.length >= 20 && /\d/u.test(segment)) || segment.length >= 40
+/**
+ * A segment that could be a token rather than a slug or an id: long and holding a digit, or just long. Or one that could
+ * hold a personal code (PRJ-DMHY, owner 1 Dec 2026): a run of 11 or more digits, more than any company code (CUI, 10)
+ * has, which every valid CNP (13 digits) is. Segments are read decoded, so an encoded code (`%31%38…`) counts too.
+ */
+const OPAQUE_SEGMENT = (segment: string) => (segment.length >= 20 && /\d/u.test(segment)) || segment.length >= 40 || /\d{11}/u.test(segment)
 
 const decodedOf = (segment: string): string => {
   try {

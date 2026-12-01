@@ -36,6 +36,16 @@ const graphqlSettled = (page: Page) => expect.poll(() => inFlight.get(page)?.siz
 
 const ROUTE = '/procurement/analytics'
 
+/**
+ * The front door reads the last complete calendar year (`homeYear()`), and its recordings (tests/fixtures/ssr-api) are
+ * keyed on it: they were recorded for 2025. From January 2027 the page asks for 2026, which no recording answers, so its
+ * specs skip, saying so, until they are recorded again (SSR_API_MODE=record) and this year moved on.
+ */
+const FRONT_DOOR_RECORDED_YEAR = 2025
+/** The year the front door reads, as `homeYear()` derives it (the page's model module carries Lingui macros a spec can't load). */
+const homeYear = () => new Date().getFullYear() - 1
+const FRONT_DOOR_RERECORD = `The front door's recordings are for ${FRONT_DOOR_RECORDED_YEAR}: record them again for the page's year (SSR_API_MODE=record) and move FRONT_DOOR_RECORDED_YEAR.`
+
 /** The address's params, as the page wrote them. */
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams)
 const pathname = (page: Page) => new URL(page.url()).pathname
@@ -91,9 +101,31 @@ test.describe('Procurement analytics — addresses and controls', () => {
   })
 
   test('/procurement is still the front door', async ({ page }) => {
+    test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
     await page.goto('/procurement')
     await waitForPageReady(page)
     expect(pathname(page)).toBe('/procurement')
+  })
+
+  test('the front door lists the national contract awards: the year’s largest and the newest month’s', async ({ page }) => {
+    test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
+    // The year's largest are in the server's HTML, before any script: the award's link, and an association said as one.
+    const html = await (await page.request.get('/procurement')).text()
+    expect(html).toMatch(/href="\/procurement\/contract-awards\/elicitatie_api_pub(?::|%3A)ca(?::|%3A)100548706(?::|%3A)106357678"/u)
+    expect(html).toContain('În asociere:')
+
+    await page.goto('/procurement')
+    await waitForPageReady(page)
+    // Each award opens its own page, the whole list the analysis.
+    const sellers = page.locator('#cine-vinde')
+    await expect(sellers.locator('a[href^="/procurement/contract-awards/"]').first()).toBeVisible()
+    await expect(sellers.getByRole('link', { name: 'Vezi toate în analiză' })).toHaveAttribute('href', /\/procurement\/analytics\?.*tip=contracte/u)
+    // The newest complete month's, read in the browser once the national read gives the month.
+    const recent = page.locator('#recente')
+    await expect(recent.getByRole('heading', { name: /^Cele mai mari din /u })).toBeVisible()
+    await expect(recent.locator('a[href^="/procurement/contract-awards/"]').first()).toBeVisible()
+    await expect(page.getByText(/vine în curând/u)).toHaveCount(0)
+    await graphqlSettled(page)
   })
 
   test('a population in the bar writes its own address', async ({ page }) => {
