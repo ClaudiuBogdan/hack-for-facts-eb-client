@@ -1,4 +1,5 @@
-import { getAuthToken } from '@/lib/auth';
+import { fetchApi } from '@/lib/api/request-credentials';
+import { hasAuthSession } from '@/lib/auth';
 import { getApiBaseUrl } from '@/config/env';
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options';
 import { parseEnvelope } from './envelope';
@@ -107,18 +108,13 @@ function buildApiError(status: number, payload: unknown, rawText: string): Advan
 }
 
 export async function ownerRequest(pathname: string, init: RequestInit = {}): Promise<unknown> {
-  const token = await getAuthToken();
-  if (token === null || token.trim().length === 0) {
+  if (!(await hasAuthSession())) {
     throw new AdvancedMapAnalyticsApiError('Sign in required for advanced map analytics.', 401);
   }
 
-  const response = await fetch(getOwnerEndpoint(pathname), {
+  const response = await fetchApi(getOwnerEndpoint(pathname), {
     ...init,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
-    headers: {
-      ...(init.headers ?? {}),
-      Authorization: `Bearer ${token}`,
-    },
   });
 
   const rawText = await response.text();
@@ -132,7 +128,7 @@ export async function ownerRequest(pathname: string, init: RequestInit = {}): Pr
 }
 
 async function publicRequest(pathname: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(getPublicEndpoint(pathname), {
+  const response = await fetchApi(getPublicEndpoint(pathname), {
     method: 'GET',
     referrerPolicy: API_FETCH_REFERRER_POLICY,
     ...(signal ? { signal } : {}),

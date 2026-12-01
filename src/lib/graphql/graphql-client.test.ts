@@ -9,15 +9,11 @@ vi.mock('@/lib/logger', () => ({
   })),
 }))
 
-vi.mock('@/lib/auth', () => ({
-  getAuthToken: vi.fn(),
-}))
-
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }))
 
-import { getAuthToken } from '@/lib/auth'
+import { enableBrowserSessionProxy } from '@/lib/api/request-credentials'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import {
@@ -56,7 +52,6 @@ describe('graphqlQuery', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(getAuthToken).mockResolvedValue(null)
   })
 
   it('POSTs to the redesign /api/v1/graphql endpoint with the query + variables', async () => {
@@ -75,38 +70,20 @@ describe('graphqlQuery', () => {
     )
   })
 
-  it('attaches a bearer token when one is available', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('tok-123')
+  it('uses the same-origin cookie for reads marked auth none, without caching', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
 
-    await graphqlQuery('query { ok }')
-
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok-123')
-  })
-
-  it('attaches the token to reads marked auth none too, uncached (paging rule, 1 Dec 2026)', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('tok-123')
-    fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
-
+    enableBrowserSessionProxy()
     await graphqlQuery('query { ok }', undefined, {
       auth: 'none',
       operationName: 'publicQuery',
     })
 
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok-123')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/graphql')
+    expect(init.credentials).toBe('same-origin')
+    expect(new Headers(init.headers).has('authorization')).toBe(false)
     expect(init.cache).toBe('no-store')
-  })
-
-  it('sends an anonymous read with the default cache mode', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
-
-    await graphqlQuery('query { ok }')
-
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
-    expect(init.cache).toBeUndefined()
   })
 
   it('types the paging refusal: AUTH_REQUIRED, operation-level, never retried, not alerted', async () => {
@@ -124,17 +101,6 @@ describe('graphqlQuery', () => {
     const error = await graphqlQuery('query { ok }').catch((caught: unknown) => caught)
 
     expect(isGraphQLAuthRequired(error)).toBe(true)
-  })
-
-  it('proceeds anonymously when token retrieval throws', async () => {
-    vi.mocked(getAuthToken).mockRejectedValue(new Error('clerk down'))
-    fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
-
-    const data = await graphqlQuery<{ ok: boolean }>('query { ok }')
-
-    expect(data).toEqual({ ok: true })
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
   })
 
   it('throws GraphQLRequestError carrying graphQLErrors when errors[] is non-empty', async () => {
@@ -236,7 +202,6 @@ describe('graphqlQuery and the disclosure key (D6, API doc 10)', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
     vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(getAuthToken).mockResolvedValue(null)
     const { resetNewestKeyForTests } = await import('@/lib/disclosure-key')
     resetNewestKeyForTests()
   })
@@ -251,15 +216,11 @@ describe('graphqlQuery and the disclosure key (D6, API doc 10)', () => {
     await expect(graphqlQuery('{ r }')).rejects.toBeInstanceOf(StaleDisclosureError)
   })
 
-  it('sends no follow-up by codes read under a publication older than one seen since, checked after the token wait', async () => {
+  it('sends no follow-up by codes read under a publication older than one seen since', async () => {
     const { noteKey, StaleDisclosureError } = await import('@/lib/disclosure-key')
     noteKey('2026-11-18T03:10:00.123456Z')
-    let releaseToken: (token: string | null) => void = () => {}
-    vi.mocked(getAuthToken).mockImplementationOnce(() => new Promise((resolve) => (releaseToken = resolve)))
-    const followUp = graphqlQuery('{ names }', { cuis: ['14837428'] }, { disclosureSeen: '2026-11-18T03:10:00.123456Z' })
-    // A newer publication is seen while the request waits for its token.
     noteKey('2026-11-19T03:10:00.123456Z')
-    releaseToken(null)
+    const followUp = graphqlQuery('{ names }', { cuis: ['14837428'] }, { disclosureSeen: '2026-11-18T03:10:00.123456Z' })
     await expect(followUp).rejects.toBeInstanceOf(StaleDisclosureError)
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -274,7 +235,6 @@ describe('graphqlQuery and legacy procurement switched off', () => {
     vi.clearAllMocks()
     vi.useRealTimers()
     vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(getAuthToken).mockResolvedValue(null)
     const { resetLegacyOffForTests } = await import('./legacy-procurement')
     resetLegacyOffForTests()
   })
@@ -364,14 +324,4 @@ describe('graphqlQuery and legacy procurement switched off', () => {
     fetchMock.mockReset()
   })
 
-  it('does not send a legacy read when the switch’s answer arrives while it waits for its token', async () => {
-    let releaseToken: (token: string | null) => void = () => {}
-    vi.mocked(getAuthToken).mockImplementationOnce(() => new Promise((resolve) => (releaseToken = resolve)))
-    const waiting = graphqlQuery('{ procurementContract }', {}, { legacy: true })
-    fetchMock.mockResolvedValueOnce(offAnswer())
-    await expect(graphqlQuery('{ procurementProcedure }', {}, { auth: 'none' })).rejects.toBeInstanceOf(GraphQLRequestError)
-    releaseToken(null)
-    await expect(waiting).rejects.toBeInstanceOf(GraphQLRequestError)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
 })

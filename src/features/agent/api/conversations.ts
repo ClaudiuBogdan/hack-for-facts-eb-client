@@ -1,4 +1,5 @@
-import { getAuthToken } from '@/lib/auth'
+import { fetchApi } from '@/lib/api/request-credentials'
+import { hasAuthSession } from '@/lib/auth'
 import { getApiBaseUrl } from '@/config/env'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import type { UIMessage } from 'ai'
@@ -25,15 +26,14 @@ async function agentRequest(
   path: string,
   init?: RequestInit,
 ): Promise<Response> {
-  const token = await getAuthToken()
-  if (!token) throw new Error('Not authenticated')
+  if (!(await hasAuthSession())) throw new Error('Not authenticated')
 
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/agent${path}`, {
+  const response = await fetchApi(`${getApiBaseUrl()}/api/v1/agent${path}`, {
     ...init,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
+
       ...init?.headers,
     },
   })

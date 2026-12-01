@@ -96,7 +96,7 @@ export async function applyAuthScopeChange(queryClient: QueryClient, from: AuthS
 /**
  * Follows the browser's identity and applies `applyAuthScopeChange` on each
  * change between known identities. The first resolution (pending → known)
- * changes nothing: what was read meanwhile was read for that identity.
+ * retries sign-in refusals if Clerk restored a session after the SSR read.
  * Browser only; returns the unsubscribe.
  */
 export function installAuthScopeSync(queryClient: QueryClient): () => void {
@@ -110,6 +110,12 @@ export function installAuthScopeSync(queryClient: QueryClient): () => void {
     const scope = authScopeOf(authStore.getSnapshot().value)
     if (scope === 'pending') return
     if (known !== null && known !== scope) void applyAuthScopeChange(queryClient, known, scope)
+    if (known === null && scope.startsWith('user:')) {
+      const refused = new Set(queryClient.getQueryCache().findAll({
+        predicate: (query) => isAuthRequired(query.state.error),
+      }))
+      void queryClient.resetQueries({ predicate: (query) => refused.has(query) })
+    }
     known = scope
   })
 }

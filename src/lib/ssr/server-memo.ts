@@ -1,3 +1,4 @@
+import { hasSsrSession } from '@/lib/api/request-credentials'
 import { createLogger } from '@/lib/logger'
 
 const logger = createLogger('server-memo')
@@ -94,6 +95,8 @@ export function createServerMemo<T>(
     )
   }
   return function memo(key: string, start: () => Promise<T>, now: number = Date.now()): Promise<T> {
+    // A read with a session belongs to this render, even while it is in flight.
+    if (hasSsrSession()) return start()
     const hit = entries.get(key)
     if (hit && hit.expires > now) return hit.value
     if (hit?.kept) {

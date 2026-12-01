@@ -1,3 +1,4 @@
+import { hasSsrSession } from '@/lib/api/request-credentials'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { LegalAnalyticsAnswer, LegalAnalyticsArgs, LegalAnalyticsView } from '@/schemas/legal-analytics'
 import { fetchLegalAnalytics } from './legal-analytics-api'
@@ -53,6 +54,7 @@ function start(key: string, read: () => Promise<Answer>, now: () => number): Pro
 
 /** The kept read of `key`, refreshed, served stale or read again by its age (see the module's note). */
 export function memoAnalyticsRead(key: string, read: () => Promise<Answer>, now: () => number = Date.now): Promise<Answer> {
+  if (hasSsrSession()) return read()
   const hit = entries.get(key)
   if (hit?.keptAt == null) return hit ? hit.value : start(key, read, now)
   const age = now() - hit.keptAt

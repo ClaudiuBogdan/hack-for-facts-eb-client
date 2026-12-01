@@ -82,7 +82,22 @@ describe('applyAuthScopeChange', () => {
 })
 
 describe('installAuthScopeSync', () => {
-  it('ignores the first resolution and acts on a change between known identities', async () => {
+  it('retries a refusal after Clerk restores the browser session', async () => {
+    const client = await clientWith()
+    const read = vi.fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new ApiAuthRequiredError())
+      .mockResolvedValueOnce('page three, signed in')
+    const observer = new QueryObserver(client, { queryKey: ['resume-page'], queryFn: read })
+    const unsubscribe = observer.subscribe(() => undefined)
+    const stop = installAuthScopeSync(client)
+    await vi.waitFor(() => expect(client.getQueryState(['resume-page'])?.error).toBeInstanceOf(ApiAuthRequiredError))
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'u1' } }, { signOut: () => Promise.resolve() })
+    await vi.waitFor(() => expect(client.getQueryData(['resume-page'])).toBe('page three, signed in'))
+    expect(client.getQueryData(['open-first-page'])).toBe('page one')
+    unsubscribe()
+    stop()
+  })
+  it('keeps open answers at first resolution and acts on a change between known identities', async () => {
     const client = await clientWith()
     const stop = installAuthScopeSync(client)
     authStore.publishAnonymous()

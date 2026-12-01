@@ -84,7 +84,7 @@ describe('fetchLegalAnalyticsLive', () => {
     respond(200, ok('acts', legislationAnalyticsFixture.acts))
     await fetchLegalAnalyticsLive('acts', {})
     const actsInit = vi.mocked(fetch).mock.calls[0]?.[1]
-    expect(new Headers(actsInit?.headers).get('Authorization')).toBe('Bearer visitor-token')
+    expect(new Headers(actsInit?.headers).get('Authorization')).toBeNull()
 
     respond(200, ok('summary', stock))
     await fetchLegalAnalyticsLive('summary', { population: 'stock' })

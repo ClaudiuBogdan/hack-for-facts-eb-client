@@ -1,5 +1,5 @@
 import { createLogger } from "../logger";
-import { firstPartyToken } from "./api-auth";
+import { fetchApi } from "./request-credentials";
 import { ApiAuthRequiredError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
 import { getApiBaseUrl } from "@/config/env";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
@@ -96,7 +96,7 @@ const operationName = (document: string): string =>
 
 export interface GraphQLRequestOptions {
   /**
-   * Skip the Authorization header even when a Clerk token exists. For public
+   * Skip session authentication. For public
    * reads (the INS surface) a stale token turns an otherwise-public request
    * into a 401 before any resolver runs — sending no header is strictly safer.
    */
@@ -128,24 +128,18 @@ export async function graphqlRequest<T = unknown>(
       variableKeys: variables === undefined ? [] : Object.keys(variables),
     });
 
-    // The signed-in visitor's token, to our API only and from the browser only (`./api-auth`).
-    const token = options?.skipAuth ? null : await firstPartyToken(endpoint);
-
-    const response = await fetch(endpoint, {
+    const response = await fetchApi(endpoint, {
       method: "POST",
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers: {
         "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      // An answer read with a token is never kept by the browser's HTTP cache.
-      ...(token ? { cache: "no-store" as const } : {}),
       body: JSON.stringify({
         query,
         variables,
       }),
       ...(options?.signal ? { signal: options.signal } : {}),
-    })
+    }, !options?.skipAuth);
 
     const rawText = await response.text();
     const parsed = parseJsonSafely(rawText);

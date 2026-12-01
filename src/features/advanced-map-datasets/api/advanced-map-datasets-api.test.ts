@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const getAuthTokenMock = vi.fn();
+const hasAuthSessionMock = vi.fn();
 const getApiBaseUrlMock = vi.fn();
 
 vi.mock('@/config/env', async () => {
@@ -11,16 +11,16 @@ vi.mock('@/config/env', async () => {
 
 vi.mock('@/lib/auth', async () => {
   return {
-    getAuthToken: getAuthTokenMock,
+    hasAuthSession: hasAuthSessionMock,
   };
 });
 
 describe('advanced map datasets api', () => {
   beforeEach(() => {
     vi.resetModules();
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     getApiBaseUrlMock.mockReset();
-    getAuthTokenMock.mockResolvedValue('test-token');
+    hasAuthSessionMock.mockResolvedValue(true);
     getApiBaseUrlMock.mockReturnValue('https://example.test');
   });
 

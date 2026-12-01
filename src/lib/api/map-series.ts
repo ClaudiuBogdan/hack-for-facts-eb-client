@@ -1,6 +1,6 @@
 import { matchesFinancialMapGroups } from '@/lib/map-series/financial-groups';
 import { createLogger } from '../logger';
-import { getAuthToken } from '../auth';
+import { fetchApi } from '@/lib/api/request-credentials';
 import { getApiBaseUrl } from '@/config/env';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
 import type {
@@ -101,14 +101,10 @@ function buildRequestBody(request: GroupedSeriesDataRequest): GroupedSeriesApiRe
 export async function fetchGroupedSeriesData(
   request: GroupedSeriesDataRequest
 ): Promise<GroupedSeriesDataResponse> {
-  const token = await getAuthToken();
   const endpoint = `${getApiBaseUrl()}${GROUPED_SERIES_ENDPOINT_PATH}`;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  if (token && token.trim().length > 0) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   try {
     logger.info('Fetching grouped-series series data', {
@@ -116,7 +112,7 @@ export async function fetchGroupedSeriesData(
       seriesCount: request.series.length,
     });
 
-    const response = await fetch(endpoint, {
+    const response = await fetchApi(endpoint, {
       method: 'POST',
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers,

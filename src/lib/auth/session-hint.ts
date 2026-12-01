@@ -69,7 +69,7 @@ export function sessionHintFromCookies(cookieString: string, suffix: string | nu
 
 const suffixes = new Map<string, Promise<string | null>>()
 
-function suffixFor(publishableKey: string): Promise<string | null> {
+export function suffixFor(publishableKey: string): Promise<string | null> {
   let suffix = suffixes.get(publishableKey)
   if (!suffix) {
     suffix = clerkCookieSuffix(publishableKey).catch(() => null)

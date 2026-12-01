@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/auth', () => ({
-  getAuthToken: vi.fn().mockResolvedValue(null),
-}))
 
 vi.mock('@/config/env', () => ({
   env: { VITE_API_URL: 'http://api.test' },
@@ -10,7 +7,6 @@ vi.mock('@/config/env', () => ({
   getSiteUrl: () => 'http://localhost:3000',
 }))
 
-import { getAuthToken } from '@/lib/auth'
 import { searchEntitiesLive } from './entity-search-api.live'
 import { isSearchInputError } from './search-input-error'
 import { EntitySearchWithheldError, isSearchWithheld } from './search-withheld-error'
@@ -47,13 +43,11 @@ afterEach(() => {
 
 describe('searchEntitiesLive under the shared-search contract', () => {
   it('sends a signed-out visitor’s search anonymously (the transport asks for the token, there is none)', async () => {
-    vi.mocked(getAuthToken).mockClear()
     fetchMock.mockResolvedValue(respond(answerBody(CURRENT_PAGE)))
 
     await searchEntitiesLive({ q: 'dedeman' })
 
     // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
-    expect(getAuthToken).toHaveBeenCalled()
     const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
     expect(headers.has('Authorization')).toBe(false)
   })

@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/auth', () => ({
-  getAuthToken: vi.fn(),
+  hasAuthSession: vi.fn(),
 }))
 
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }))
 
-import { getAuthToken } from '@/lib/auth'
+import { hasAuthSession } from '@/lib/auth'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import {
   CampaignEntityPublicConfigApiError,
@@ -46,7 +46,7 @@ describe('campaign-entity-public-config api client', () => {
   })
 
   it('fetches the authenticated public config for one entity', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123')
+    vi.mocked(hasAuthSession).mockResolvedValue(true)
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify(createPublicConfigPayload()), {
         status: 200,
@@ -69,13 +69,12 @@ describe('campaign-entity-public-config api client', () => {
     expect(init.headers).toEqual(
       expect.objectContaining({
         Accept: 'application/json',
-        Authorization: 'Bearer token-123',
       }),
     )
   })
 
   it('fails with 401 before fetching when auth is missing', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue(null)
+    vi.mocked(hasAuthSession).mockResolvedValue(false)
 
     await expect(
       getCampaignEntityPublicConfig({
@@ -89,7 +88,7 @@ describe('campaign-entity-public-config api client', () => {
   })
 
   it('maps a safe 404 response to an API error', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123')
+    vi.mocked(hasAuthSession).mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ ok: false }), {
         status: 404,

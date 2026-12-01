@@ -1,4 +1,5 @@
 import { getApiBaseUrl } from '@/config/env'
+import { proxySessionCookie } from '@/server/backend-proxy'
 import {
   computeAggregates,
   flattenPnrrProjectRecords,
@@ -411,7 +412,7 @@ export type PnrrVisitorCheck = 'signed-in' | 'anonymous' | 'unavailable'
 export type PnrrVisitorVerifier = (request: Request) => Promise<PnrrVisitorCheck>
 
 /**
- * The API's session check (owner, 1 December 2026): 204 for a valid bearer,
+ * The API's session check (owner, 1 December 2026): 204 for a valid session,
  * 401 `AUTH_REQUIRED` otherwise, always `private, no-store`, no database
  * read. The handler reads only its status: 204 signed in, 401/403 anonymous,
  * anything else unavailable (503).
@@ -445,7 +446,7 @@ function visitorCheckUrl(readBase: () => string): string | null {
 }
 
 /**
- * Asks our API whether the visitor's bearer token belongs to a signed-in
+ * Asks our API whether the visitor's credentials belong to a signed-in
  * user: the token goes to the configured API origin only, with no redirect
  * followed, under a deadline, and the answer is not kept for another request.
  */
@@ -457,13 +458,18 @@ export async function verifyPnrrVisitorWithApi(
   }: { readonly apiBaseUrl?: () => string; readonly fetchImpl?: typeof fetch } = {},
 ): Promise<PnrrVisitorCheck> {
   const token = bearerTokenOf(request)
-  if (!token) return 'anonymous'
+  const cookie = request.headers.has('authorization') ? null : await proxySessionCookie(request)
+  if (!token && !cookie) return 'anonymous'
   const target = visitorCheckUrl(apiBaseUrl)
   if (!target) return 'unavailable'
   try {
     const response = await fetchImpl(target, {
       method: 'GET',
-      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+      headers: {
+        accept: 'application/json',
+        ...(token && { authorization: `Bearer ${token}` }),
+        ...(cookie && { cookie }),
+      },
       redirect: 'error',
       signal: AbortSignal.timeout(VISITOR_CHECK_TIMEOUT_MS),
     })
@@ -514,7 +520,7 @@ export async function handleGatedPnrrRawRequest(
   const served = await serve()
   const headers = new Headers(served.headers)
   headers.set('cache-control', VISITOR_CACHE_CONTROL)
-  headers.set('vary', [headers.get('vary'), 'Authorization'].filter(Boolean).join(', '))
+  headers.set('vary', [headers.get('vary'), 'Authorization', 'Cookie'].filter(Boolean).join(', '))
   return new Response(served.body, { status: served.status, headers })
 }
 
@@ -574,7 +580,7 @@ export async function handlePnrrOverviewRequest(
           : declaredRelease
             ? RELEASE_PINNED_CACHE_CONTROL
             : UNPINNED_CACHE_CONTROL,
-        vary: gated ? 'Accept-Encoding, Authorization' : 'Accept-Encoding',
+        vary: gated ? 'Accept-Encoding, Authorization, Cookie' : 'Accept-Encoding',
         [PNRR_DASHBOARD_RELEASE_HEADER]: model.releaseId,
         ...(answer.disposition
           ? { 'content-disposition': answer.disposition }

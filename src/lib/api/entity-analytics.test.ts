@@ -2,11 +2,9 @@ import { afterEach, expect, it, vi } from "vitest";
 vi.mock("@/config/env", () => ({
   getApiBaseUrl: () => "https://api.example.com",
 }));
-vi.mock("@/lib/auth", () => ({ getAuthToken: vi.fn() }));
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: vi.fn(), error: vi.fn() }),
 }));
-import { getAuthToken } from "@/lib/auth";
 import { AnalyticsFilterSchema } from "@/schemas/charts";
 import {
   fetchEntityAnalytics,
@@ -54,7 +52,6 @@ it("uses public native transport with cancellation and preserves unavailable aux
   const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1].body));
   expect(request.variables.filter.is_territorial_executive).toBe(false);
   // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
-  expect(getAuthToken).toHaveBeenCalled();
 });
 
 it("does not return a partial classification vector to a treemap", async () => {

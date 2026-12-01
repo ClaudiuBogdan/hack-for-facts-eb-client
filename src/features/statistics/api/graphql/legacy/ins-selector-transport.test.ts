@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/config/env', () => ({ getApiBaseUrl: () => 'https://api.example.com' }))
-vi.mock('@/lib/auth', () => ({ getAuthToken: vi.fn() }))
 vi.mock('@/lib/logger', () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
 
-import { getAuthToken } from '@/lib/auth'
 import { searchInsDatasets } from './ins-fetchers'
 
 // Exercise the actual transport: mocking graphqlQuery hid the obsolete route.
@@ -38,7 +36,6 @@ describe('INS series dataset selector transport', () => {
       variables: { filter: { search: 'POP107D' }, limit: 20, offset: 0 },
     })
     // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
-    expect(getAuthToken).toHaveBeenCalled()
   })
 
   it('surfaces publication errors instead of treating them as an empty catalog', async () => {

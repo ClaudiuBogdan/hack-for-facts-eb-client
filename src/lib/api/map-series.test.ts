@@ -9,16 +9,12 @@ vi.mock('@/lib/logger', () => ({
   })),
 }));
 
-vi.mock('../auth', () => ({
-  getAuthToken: vi.fn(),
-}));
 
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
 import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
-import { getAuthToken } from '../auth';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
 import { fetchGroupedSeriesData } from './map-series';
 
@@ -66,7 +62,6 @@ describe('fetchGroupedSeriesData', () => {
   });
 
   it('posts grouped-series request with auth and unwraps success envelope', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('test-token');
 
     const request = createSeriesRequest();
     const groupedData = createGroupedData(request.series[0].id);
@@ -91,7 +86,6 @@ describe('fetchGroupedSeriesData', () => {
     expect(init.headers).toEqual(
       expect.objectContaining({
         'Content-Type': 'application/json',
-        Authorization: 'Bearer test-token',
       })
     );
 
@@ -110,7 +104,6 @@ describe('fetchGroupedSeriesData', () => {
   });
 
   it('posts grouped-series request without auth when token is missing', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue(null);
 
     const request = createSeriesRequest();
     const groupedData = createGroupedData(request.series[0].id);
@@ -141,7 +134,6 @@ describe('fetchGroupedSeriesData', () => {
   });
 
   it('maps 401 and 403 responses to explicit authz messages', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('test-token');
 
     fetchMock.mockResolvedValueOnce({
       ok: false,
@@ -167,7 +159,6 @@ describe('fetchGroupedSeriesData', () => {
   });
 
   it('includes server message for non-auth HTTP failures', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('test-token');
 
     fetchMock.mockResolvedValue({
       ok: false,
@@ -184,7 +175,6 @@ describe('fetchGroupedSeriesData', () => {
   });
 
   it('fails when server returns invalid grouped-series payload shape', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('test-token');
 
     fetchMock.mockResolvedValue({
       ok: true,

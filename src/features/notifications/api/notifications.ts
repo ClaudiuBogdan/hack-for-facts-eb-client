@@ -1,4 +1,5 @@
-import { getAuthToken } from '@/lib/auth';
+import { fetchApi } from '@/lib/api/request-credentials';
+import { hasAuthSession } from '@/lib/auth';
 import { getApiBaseUrl } from '@/config/env';
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
@@ -14,24 +15,17 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-async function requireAuthToken(): Promise<string> {
-  const token = await getAuthToken();
-  if (!token) {
+async function requireSession(): Promise<void> {
+  if (!(await hasAuthSession())) {
     throw new Error(i18n._(AUTH_REQUIRED_MESSAGE));
   }
-  return token;
 }
 
 // Fetch all user notifications
 export async function getUserNotifications(): Promise<Notification[]> {
   const endpoint = `${getApiUrl()}/api/v1/notifications`;
-  const token = await getAuthToken();
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const response = await fetch(endpoint, { headers });
+  const response = await fetchApi(endpoint);
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }));
@@ -45,13 +39,8 @@ export async function getUserNotifications(): Promise<Notification[]> {
 // Fetch notifications for specific entity
 export async function getEntityNotifications(cui: string): Promise<Notification[]> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/entity/${cui}`;
-  const token = await getAuthToken();
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const response = await fetch(endpoint, { headers });
+  const response = await fetchApi(endpoint);
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }));
@@ -68,15 +57,14 @@ export async function createNotification(data: {
   notificationType: NotificationType;
   config?: Record<string, unknown>;
 }): Promise<Notification> {
-  const token = await requireAuthToken();
+  await requireSession();
   const endpoint = `${getApiUrl()}/api/v1/notifications`;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const response = await fetch(endpoint, {
+  const response = await fetchApi(endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -110,9 +98,9 @@ export async function unsubscribeViaToken(token: string): Promise<{
 }> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/unsubscribe/${token}`;
 
-  const response = await fetch(endpoint, {
+  const response = await fetchApi(endpoint, {
     method: 'GET',
-  });
+  }, false);
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }));
@@ -129,15 +117,10 @@ export async function unsubscribeViaToken(token: string): Promise<{
 // Delete notification completely
 export async function deleteNotification(id: string): Promise<void> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/${id}`;
-  const token = await requireAuthToken();
+  await requireSession();
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const response = await fetch(endpoint, {
+  const response = await fetchApi(endpoint, {
     method: 'DELETE',
-    headers,
   });
 
   if (!response.ok) {
@@ -154,14 +137,13 @@ export async function deleteNotification(id: string): Promise<void> {
 // Update notification (isActive and/or config)
 export async function updateNotification(id: string, updates: { isActive?: boolean; config?: Record<string, unknown> }): Promise<Notification> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/${id}`;
-  const token = await requireAuthToken();
+  await requireSession();
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const response = await fetch(endpoint, {
+  const response = await fetchApi(endpoint, {
     method: 'PATCH',
     headers,
     body: JSON.stringify(updates),

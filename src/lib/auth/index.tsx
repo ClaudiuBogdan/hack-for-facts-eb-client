@@ -535,3 +535,13 @@ export async function getAuthToken(): Promise<string | null> {
     return null
   }
 }
+
+/** The browser has a Clerk session. The API still verifies each request's cookie. */
+export async function hasAuthSession(): Promise<boolean> {
+  if (typeof window === 'undefined' || !authKey) return false
+  if (!authStore.isClerkLoaded()) {
+    if ((await readSessionHint(authKey)) === 'signed-out') return false
+    await waitForClerk()
+  }
+  return authStore.getSnapshot().value.isSignedIn
+}

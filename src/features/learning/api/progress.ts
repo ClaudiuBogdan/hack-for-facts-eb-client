@@ -1,4 +1,4 @@
-import { getAuthToken } from '@/lib/auth'
+import { fetchApi } from '@/lib/api/request-credentials'
 import { getApiBaseUrl } from '@/config/env'
 import { LearningProgressRemoteSnapshotSchema } from '../schemas/progress'
 import { parseLearningProgressEvents } from '../schemas/progress-events'
@@ -117,15 +117,8 @@ function sanitizeEventForPublicSync(event: LearningProgressEvent): LearningProgr
 export async function fetchLearningProgress(params: { since?: string | null } = {}): Promise<LearningProgressResponse> {
   const query = params.since ? `?since=${encodeURIComponent(params.since)}` : ''
   const endpoint = `${getApiUrl()}/api/v1/learning/progress${query}`
-  const token = await getAuthToken()
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
-
-  const response = await fetch(endpoint, {
-    headers,
-  })
+  const response = await fetchApi(endpoint)
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }))
@@ -154,15 +147,13 @@ export async function syncLearningProgressEvents(params: {
   clientUpdatedAt: string
 }): Promise<LearningProgressSyncResult> {
   const endpoint = `${getApiUrl()}/api/v1/learning/progress`
-  const token = await getAuthToken()
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetchApi(endpoint, {
       method: 'PUT',
       headers,
       body: JSON.stringify({

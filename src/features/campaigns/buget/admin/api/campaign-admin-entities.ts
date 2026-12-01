@@ -1,7 +1,8 @@
+import { fetchApi } from '@/lib/api/request-credentials';
 import { getApiBaseUrl } from "@/config/env";
 import { t } from "@lingui/core/macro";
 import { API_FETCH_REFERRER_POLICY } from "@/lib/api/fetch-options";
-import { getAuthToken } from "@/lib/auth";
+import { hasAuthSession } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 import {
   parseCampaignAdminEntitiesListResponse,
@@ -179,21 +180,16 @@ async function authorizedResponse(
   pathname: string,
   init: RequestInit,
 ): Promise<Response> {
-  const token = await getAuthToken();
-  if (token === null || token.trim().length === 0) {
+  if (!(await hasAuthSession())) {
     throw new CampaignAdminApiError(
       t`Sign in required for this campaign entities admin.`,
       401,
     );
   }
 
-  return fetch(getCampaignAdminEndpoint(campaignKey, pathname), {
+  return fetchApi(getCampaignAdminEndpoint(campaignKey, pathname), {
     ...init,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
-    headers: {
-      ...(init.headers ?? {}),
-      Authorization: `Bearer ${token}`,
-    },
   });
 }
 

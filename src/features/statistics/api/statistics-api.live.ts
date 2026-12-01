@@ -7,7 +7,7 @@ import {
   fetchStatisticsTerritoryHubData,
 } from '@/features/statistics/api/graphql/statistics-fetchers'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
-import { getAuthToken } from '@/lib/auth'
+import { fetchApi } from '@/lib/api/request-credentials'
 import { getApiBaseUrl } from '@/config/env'
 import { isGraphQLInvalidInput } from '@/lib/graphql/graphql-client'
 import { createLogger } from '@/lib/logger'
@@ -207,14 +207,12 @@ function resolveHubLatestPeriod(
 export async function submitDatasetRequestLive(
   payload: DatasetRequestPayload,
 ): Promise<DatasetRequestResult> {
-  const token = await getAuthToken()
 
-  const response = await fetch(`${getApiBaseUrl()}/api/ins/dataset-requests`, {
+  const response = await fetchApi(`${getApiBaseUrl()}/api/ins/dataset-requests`, {
     method: 'POST',
     referrerPolicy: API_FETCH_REFERRER_POLICY,
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(payload),
   })

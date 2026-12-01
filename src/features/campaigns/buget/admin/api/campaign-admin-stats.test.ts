@@ -5,7 +5,7 @@ import {
   getCampaignAdminStatsTopEntities,
 } from "./campaign-admin-stats";
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>();
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/config/env", async () => {
   return {
@@ -17,7 +17,7 @@ vi.mock("@/config/env", async () => {
 });
 
 vi.mock("@/lib/auth", () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }));
 
 function createStatsOverviewResponsePayload() {
@@ -135,12 +135,12 @@ function createStatsTopEntitiesResponsePayload() {
 
 describe("campaign-admin-stats api", () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     vi.restoreAllMocks();
   });
 
   it("loads the stats overview from the dedicated endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createStatsOverviewResponsePayload()), {
         status: 200,
@@ -157,15 +157,12 @@ describe("campaign-admin-stats api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/stats/overview",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("fails with 401 before fetching when auth is missing", async () => {
-    getAuthTokenMock.mockResolvedValue(null);
+    hasAuthSessionMock.mockResolvedValue(false);
 
     await expect(
       getCampaignAdminStatsOverview({
@@ -178,7 +175,7 @@ describe("campaign-admin-stats api", () => {
   });
 
   it("maps 403 responses into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -206,7 +203,7 @@ describe("campaign-admin-stats api", () => {
   });
 
   it("maps 404 responses into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -234,7 +231,7 @@ describe("campaign-admin-stats api", () => {
   });
 
   it("rejects invalid JSON from the overview endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("{invalid-json", {
         status: 200,
@@ -254,7 +251,7 @@ describe("campaign-admin-stats api", () => {
   });
 
   it("rejects responses that do not match the strict overview schema", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -289,7 +286,7 @@ describe("campaign-admin-stats api", () => {
   });
 
   it("loads ranked interaction analytics from the dedicated endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createStatsInteractionsByTypeResponsePayload()), {
         status: 200,
@@ -306,15 +303,12 @@ describe("campaign-admin-stats api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/stats/interactions/by-type",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("loads top entities analytics with sortBy and limit query parameters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createStatsTopEntitiesResponsePayload()), {
         status: 200,
@@ -333,15 +327,12 @@ describe("campaign-admin-stats api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/stats/entities/top?sortBy=interactionCount&limit=5",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("maps 400 top-entities validation errors into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({

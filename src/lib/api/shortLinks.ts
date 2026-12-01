@@ -1,5 +1,6 @@
+import { fetchApi } from '@/lib/api/request-credentials';
 import { createLogger } from "../logger";
-import { getAuthToken } from "../auth";
+import { hasAuthSession } from "../auth";
 import { getApiBaseUrl } from "@/config/env";
 import type { QueryClient } from "@tanstack/react-query";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
@@ -45,26 +46,24 @@ async function told<T>(operation: string, run: () => Promise<T>): Promise<T> {
 
 /**
  * Create a deterministic short link code for a given URL.
- * Requires authentication via Bearer token.
+ * Requires a signed-in session.
  */
 export async function createShortLink(originalUrl: string): Promise<string> {
   const operation = "Create short link";
 
   return told(operation, async () => {
     const endpoint = `${getApiBaseUrl()}/api/v1/short-links`;
-    const token = await getAuthToken();
-    if (!token) {
+    if (!(await hasAuthSession())) {
       throw new ShortLinkFailure(operation, "not authenticated");
     }
 
     logger.info("Creating short link");
 
-    const response = await fetch(endpoint, {
+    const response = await fetchApi(endpoint, {
       method: "POST",
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ url: originalUrl }),
     });

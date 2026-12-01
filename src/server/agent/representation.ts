@@ -75,7 +75,7 @@ export function stripMarkdownSuffix(pathname: string): string | null {
  * instead of TanStack's 500.
  */
 function looksLikePage(pathname: string): boolean {
-  return !/^\/(api|_serverFn|_build|assets)(\/|$)/u.test(pathname)
+  return !/^\/(api|backend|_serverFn|_build|assets)(\/|$)/u.test(pathname)
 }
 
 /** What the runtime hangs on its request besides the Fetch API's own fields (Nitro/srvx: the client IP, the runtime). */

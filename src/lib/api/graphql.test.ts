@@ -9,16 +9,12 @@ vi.mock('@/lib/logger', () => ({
   })),
 }));
 
-vi.mock('../auth', () => ({
-  getAuthToken: vi.fn(),
-}));
 
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
 import { graphqlRequest } from './graphql';
-import { getAuthToken } from '../auth';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
 
 describe('graphql api', () => {
@@ -30,7 +26,6 @@ describe('graphql api', () => {
   });
 
   it('uses origin referrer policy for graphql requests', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('test-token');
     fetchMock.mockResolvedValue({
       ok: true,
       status: 200,

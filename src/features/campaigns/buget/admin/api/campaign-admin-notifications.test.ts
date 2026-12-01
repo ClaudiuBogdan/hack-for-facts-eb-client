@@ -9,7 +9,7 @@ import {
   sendCampaignAdminNotificationPlan,
 } from "./campaign-admin-notifications";
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>();
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/config/env", async () => {
   return {
@@ -21,7 +21,7 @@ vi.mock("@/config/env", async () => {
 });
 
 vi.mock("@/lib/auth", () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }));
 
 function createNotificationsListPayload() {
@@ -154,12 +154,12 @@ function createTemplatePreviewPayload() {
 
 describe("campaign-admin-notifications api", () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     vi.restoreAllMocks();
   });
 
   it("lists audit rows with auth and query parameters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createNotificationsListPayload()), {
         status: 200,
@@ -186,15 +186,12 @@ describe("campaign-admin-notifications api", () => {
       ),
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("fails with 401 before fetching when auth is missing", async () => {
-    getAuthTokenMock.mockResolvedValue(null);
+    hasAuthSessionMock.mockResolvedValue(false);
 
     await expect(
       listCampaignAdminNotifications({
@@ -210,7 +207,7 @@ describe("campaign-admin-notifications api", () => {
   });
 
   it("loads runnable templates from the new runnable endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createRunnableTemplatesPayload()), {
         status: 200,
@@ -227,15 +224,12 @@ describe("campaign-admin-notifications api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/notifications/runnable-templates",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("posts dry-run payloads and parses the stored plan response", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createPlanPayload()), {
         status: 200,
@@ -264,7 +258,7 @@ describe("campaign-admin-notifications api", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
+
           "Content-Type": "application/json",
         }),
         body: JSON.stringify({
@@ -280,7 +274,7 @@ describe("campaign-admin-notifications api", () => {
   });
 
   it("loads stored plan pages with cursor and limit query parameters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createPlanPayload()), {
         status: 200,
@@ -307,7 +301,7 @@ describe("campaign-admin-notifications api", () => {
   });
 
   it("posts plan sends without a request body and parses mixed send counts", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createSendPayload()), {
         status: 200,
@@ -327,15 +321,12 @@ describe("campaign-admin-notifications api", () => {
       ),
       expect.objectContaining({
         method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("maps invalid JSON responses into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("<html>broken</html>", {
         status: 200,
@@ -354,7 +345,7 @@ describe("campaign-admin-notifications api", () => {
   });
 
   it("loads preview templates separately from runnable templates", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
@@ -408,7 +399,7 @@ describe("campaign-admin-notifications api", () => {
   });
 
   it("maps error envelopes for preview failures", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({

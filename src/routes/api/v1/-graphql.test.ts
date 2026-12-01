@@ -4,7 +4,8 @@ vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (options: Record<string, unknown>) => options,
 }))
 
-import { getGraphqlProxyTarget, Route } from './graphql'
+import { getBackendProxyTarget as getGraphqlProxyTarget } from '@/server/backend-proxy'
+import { Route } from './graphql'
 
 /**
  * Every resolver case passes its sources explicitly — the server's runtime
@@ -163,10 +164,15 @@ describe('GraphQL server proxy — the route handler with runtime-only configura
 
   it('passes the API’s Cache-Control on (PROC-VDWQ: an answer naming a DA supplier is no-store), and adds none of its own', async () => {
     runtimeOnly({ INTERNAL_API_URL: INTERNAL })
+    const anonymous = () => {
+      const input = request('https://dev-client.example.com')
+      input.headers.delete('authorization')
+      return input
+    }
     fetchMock.mockResolvedValueOnce(new Response('{"data":{}}', { status: 200, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } }))
-    expect((await handler({ request: request('https://dev-client.example.com') })).headers.get('Cache-Control')).toBe('no-store')
+    expect((await handler({ request: anonymous() })).headers.get('Cache-Control')).toBe('no-store')
     fetchMock.mockResolvedValueOnce(new Response('{"data":{}}', { status: 200, headers: { 'content-type': 'application/json' } }))
-    expect((await handler({ request: request('https://dev-client.example.com') })).headers.get('Cache-Control')).toBeNull()
+    expect((await handler({ request: anonymous() })).headers.get('Cache-Control')).toBeNull()
   })
 
   it('never passes on an answer under an older supplier-privacy publication than the process has seen (D6, API doc 10)', async () => {

@@ -14,7 +14,7 @@
  */
 import { getApiBaseUrl } from '@/config/env'
 import { assertNoAdvanceSince, checkResponseKeys } from '@/lib/disclosure-key'
-import { firstPartyToken } from '@/lib/api/api-auth'
+import { GRAPHQL_API_PATH, resolveApiRequest } from '@/lib/api/request-credentials'
 import { AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
@@ -23,7 +23,6 @@ import { isLegacyKnownOff, LEGACY_OFF_CODE, legacyOffMessage, noteLegacyAnswer }
 
 const logger = createLogger('graphql-client')
 
-const GRAPHQL_PATH = '/api/v1/graphql'
 
 export interface GraphQLErrorEntry {
   readonly message: string
@@ -168,13 +167,7 @@ export interface GraphQLQueryOptions {
    * codes may be withheld now: the request is not sent (D6).
    */
   readonly disclosureSeen?: string | null
-  /**
-   * No longer drops the token. Since the paging rule (owner, 1 December 2026)
-   * every browser read to the API carries the signed-in visitor's token, so a
-   * list the API gates past its first page answers a signed-in visitor in
-   * full; `'none'` is kept only until its call sites are cleaned up. A server
-   * render sends none either way (`getAuthToken` is null there).
-   */
+  /** Retained for existing callers. Gated reads use the current session. */
   readonly auth?: 'optional' | 'none'
   /**
    * A legacy procurement read (`./legacy-procurement`): while the API has
@@ -198,15 +191,23 @@ export async function graphqlQuery<T>(
   variables?: Record<string, unknown>,
   options: GraphQLQueryOptions = {},
 ): Promise<T> {
-  const endpoint = `${getApiBaseUrl()}${GRAPHQL_PATH}`
+  const endpoint = `${getApiBaseUrl()}${GRAPHQL_API_PATH}`
   const label = options.operationName ?? 'graphql'
 
-  // The signed-in visitor's token, to our API only and from the browser only (`@/lib/api/api-auth`).
-  const token = await firstPartyToken(endpoint)
+  const request = await resolveApiRequest(endpoint, {
+    method: 'POST',
+    referrerPolicy: API_FETCH_REFERRER_POLICY,
+    signal: options.signal,
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ query, variables }),
+  })
 
-  // D6: checked last, just before sending, after any wait for a token.
+  // D6: checked just before sending.
   if (options.disclosureSeen !== undefined) assertNoAdvanceSince(options.disclosureSeen)
-  // Legacy answered off meanwhile, during the token wait included: not sent, and failed as the API answers it.
+  // If legacy already answered off: not sent, and failed as the API answers it.
   // A read already cancelled or past its deadline goes on to fail as such (the fetch below rejects at once).
   if (options.legacy && isLegacyKnownOff() && !options.signal?.aborted) {
     const message = legacyOffMessage()
@@ -216,19 +217,7 @@ export async function graphqlQuery<T>(
   let response: Response
   let rawText: string
   try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      referrerPolicy: API_FETCH_REFERRER_POLICY,
-      signal: options.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      // An answer read with a token is never kept by the browser's HTTP cache.
-      ...(token ? { cache: 'no-store' as const } : {}),
-      body: JSON.stringify({ query, variables }),
-    })
+    response = await fetch(request.url, request.init)
     // The body read can be cut short by the same signal as the request.
     rawText = await response.text()
   } catch (cause) {

@@ -46,6 +46,7 @@ import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electi
 import { Route as AlegeriAnalizeRouteImport } from './routes/alegeri/analize'
 import { Route as AlertsAlertIdRouteRouteImport } from './routes/alerts/$alertId/route'
 import { Route as AlertsNewRouteImport } from './routes/alerts/new'
+import { Route as BackendSplatRouteImport } from './routes/backend/$'
 import { Route as BugeteLocale2026TermeniSiConditiiRouteImport } from './routes/bugete-locale-2026.termeni-si-conditii'
 import { Route as CertificatesIdRouteImport } from './routes/certificates.$id'
 import { Route as ChartsIndexRouteImport } from './routes/charts/index'
@@ -413,6 +414,11 @@ const AlertsNewRoute = AlertsNewRouteImport.update({
   path: '/alerts/new',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/alerts/new.lazy').then((d) => d.Route))
+const BackendSplatRoute = BackendSplatRouteImport.update({
+  id: '/backend/$',
+  path: '/backend/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BugeteLocale2026TermeniSiConditiiRoute =
   BugeteLocale2026TermeniSiConditiiRouteImport.update({
     id: '/termeni-si-conditii',
@@ -1635,6 +1641,7 @@ export interface FileRoutesByFullPath {
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/backend/$': typeof BackendSplatRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
@@ -1827,6 +1834,7 @@ export interface FileRoutesByTo {
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/backend/$': typeof BackendSplatRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
@@ -2027,6 +2035,7 @@ export interface FileRoutesById {
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/backend/$': typeof BackendSplatRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
@@ -2233,6 +2242,7 @@ export interface FileRouteTypes {
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
+    | '/backend/$'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
     | '/charts/new'
@@ -2425,6 +2435,7 @@ export interface FileRouteTypes {
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
+    | '/backend/$'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
     | '/charts/new'
@@ -2624,6 +2635,7 @@ export interface FileRouteTypes {
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
+    | '/backend/$'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
     | '/charts/new'
@@ -2825,6 +2837,7 @@ export interface RootRouteChildren {
   AiCompaniesParametersDotjsonRoute: typeof AiCompaniesParametersDotjsonRoute
   AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
   AlertsNewRoute: typeof AlertsNewRoute
+  BackendSplatRoute: typeof BackendSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
   ChartsNewRoute: typeof ChartsNewRoute
   CompaniesCuiRoute: typeof CompaniesCuiRoute
@@ -3163,6 +3176,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts/new'
       fullPath: '/alerts/new'
       preLoaderRoute: typeof AlertsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backend/$': {
+      id: '/backend/$'
+      path: '/backend/$'
+      fullPath: '/backend/$'
+      preLoaderRoute: typeof BackendSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bugete-locale-2026/termeni-si-conditii': {
@@ -4810,6 +4830,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiCompaniesParametersDotjsonRoute: AiCompaniesParametersDotjsonRoute,
   AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
   AlertsNewRoute: AlertsNewRoute,
+  BackendSplatRoute: BackendSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
   ChartsNewRoute: ChartsNewRoute,
   CompaniesCuiRoute: CompaniesCuiRoute,

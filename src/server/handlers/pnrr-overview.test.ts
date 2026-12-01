@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as backendProxy from '@/server/backend-proxy'
 import type { PnrrSearchState } from '@/schemas/pnrr'
 import type { PnrrLiveRelease } from '@/schemas/pnrr-live'
 import {
@@ -423,7 +424,7 @@ describe('the raw files: a full export', () => {
     const response = await handleGatedPnrrRawRequest(raw(), serve, { verifyVisitor })
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(response.headers.get('vary')).toBe('Accept-Encoding, Authorization')
+    expect(response.headers.get('vary')).toBe('Accept-Encoding, Authorization, Cookie')
     expect(await response.text()).toBe('[]')
   })
 })
@@ -435,7 +436,7 @@ describe('verifyPnrrVisitorWithApi', () => {
       headers: value === null ? {} : { authorization: value },
     })
 
-  it('asks nothing for a request without a bearer token', async () => {
+  it('asks nothing for a request without session credentials', async () => {
     const fetchImpl = vi.fn<typeof fetch>()
 
     expect(await verifyPnrrVisitorWithApi(withToken(null), { apiBaseUrl: () => API, fetchImpl })).toBe('anonymous')
@@ -449,6 +450,26 @@ describe('verifyPnrrVisitorWithApi', () => {
     expect(PNRR_VISITOR_CHECK_PATH).toBe('/api/v1/auth/session')
     expect(await verifyPnrrVisitorWithApi(withToken('Bearer tok-1'), { apiBaseUrl: () => API, fetchImpl })).toBe('signed-in')
     expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(`${API}/api/v1/auth/session`)
+  })
+
+  it('forwards only the session cookie and requires an exact 204 to sign in', async () => {
+    const input = new Request('https://app.example.test/api/pnrr/overview', {
+      headers: { cookie: '__session=test.jwt.signature; preferences=private' },
+    })
+    const cookie = vi.spyOn(backendProxy, 'proxySessionCookie').mockResolvedValue('__session=test.jwt.signature')
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+
+    try {
+      expect(await verifyPnrrVisitorWithApi(input, { apiBaseUrl: () => API, fetchImpl })).toBe('signed-in')
+      const headers = new Headers(fetchImpl.mock.calls[0]?.[1]?.headers)
+      expect(headers.get('cookie')).toBe('__session=test.jwt.signature')
+      expect(headers.get('authorization')).toBeNull()
+      expect(await verifyPnrrVisitorWithApi(input, { apiBaseUrl: () => API, fetchImpl })).toBe('unavailable')
+    } finally {
+      cookie.mockRestore()
+    }
   })
 
   it('sends the token to the configured API only, with no redirect followed', async () => {

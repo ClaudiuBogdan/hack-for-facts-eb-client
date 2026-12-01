@@ -4,7 +4,7 @@ import {
   listCampaignAdminUsers,
 } from "./campaign-admin-users";
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>();
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/config/env", async () => {
   return {
@@ -16,7 +16,7 @@ vi.mock("@/config/env", async () => {
 });
 
 vi.mock("@/lib/auth", () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }));
 
 function createUsersListResponsePayload() {
@@ -57,12 +57,12 @@ function createUsersMetaResponsePayload() {
 
 describe("campaign-admin-users api", () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     vi.restoreAllMocks();
   });
 
   it("lists users with auth and query parameters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createUsersListResponsePayload()), {
         status: 200,
@@ -90,15 +90,12 @@ describe("campaign-admin-users api", () => {
       ),
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("fails with 401 before fetching when auth is missing", async () => {
-    getAuthTokenMock.mockResolvedValue(null);
+    hasAuthSessionMock.mockResolvedValue(false);
 
     await expect(
       listCampaignAdminUsers({
@@ -116,7 +113,7 @@ describe("campaign-admin-users api", () => {
   });
 
   it("maps invalid cursors into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -150,7 +147,7 @@ describe("campaign-admin-users api", () => {
   });
 
   it("loads users metadata from the dedicated meta endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createUsersMetaResponsePayload()), {
         status: 200,
@@ -167,15 +164,12 @@ describe("campaign-admin-users api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/users/meta",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("accepts subscription-only entity users with a null latest interaction id", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
