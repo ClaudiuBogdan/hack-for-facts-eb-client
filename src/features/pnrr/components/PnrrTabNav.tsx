@@ -1,4 +1,6 @@
-import { t } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import type { KeyboardEvent } from "react";
 import type { PnrrView } from "@/schemas/pnrr";
 import { cn } from "@/lib/utils";
@@ -10,16 +12,16 @@ import {
   Building2,
 } from "lucide-react";
 
-const TABS: {
+const TABS: readonly {
   readonly id: PnrrView;
-  readonly label: string;
+  readonly label: MessageDescriptor;
   readonly icon: React.ElementType;
 }[] = [
-  { id: "overview", label: t`Overview`, icon: LayoutDashboard },
-  { id: "projects", label: t`Projects`, icon: List },
-  { id: "beneficiaries", label: t`Beneficiaries`, icon: Building2 },
-  { id: "map", label: t`Map`, icon: Map },
-  { id: "anomalies", label: t`Semnale de verificare`, icon: ShieldAlert },
+  { id: "overview", label: msg`Overview`, icon: LayoutDashboard },
+  { id: "projects", label: msg`Projects`, icon: List },
+  { id: "beneficiaries", label: msg`Beneficiaries`, icon: Building2 },
+  { id: "map", label: msg`Map`, icon: Map },
+  { id: "anomalies", label: msg`Semnale de verificare`, icon: ShieldAlert },
 ];
 
 export function PnrrTabNav({
@@ -35,6 +37,8 @@ export function PnrrTabNav({
   readonly className?: string;
   readonly idPrefix?: string;
 }) {
+  const { _ } = useLingui();
+
   const handleKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
     tabIndex: number,
@@ -68,11 +72,12 @@ export function PnrrTabNav({
         className,
       )}
       role="tablist"
-      aria-label={t`PNRR sections`}
+      aria-label={_(msg`PNRR sections`)}
     >
       {TABS.map((tab, tabIndex) => {
         const Icon = tab.icon;
         const isActive = view === tab.id;
+        const label = _(tab.label);
         return (
           <button
             key={tab.id}
@@ -80,7 +85,7 @@ export function PnrrTabNav({
             role="tab"
             aria-selected={isActive}
             aria-controls={isActive ? `pnrr-panel-${tab.id}` : undefined}
-            aria-label={tab.label}
+            aria-label={label}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, tabIndex)}
@@ -113,7 +118,7 @@ export function PnrrTabNav({
                 "hidden sm:inline",
               )}
             >
-              {tab.label}
+              {label}
             </span>
 
             {/* Active indicator */}
