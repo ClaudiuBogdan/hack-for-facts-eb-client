@@ -35,6 +35,20 @@ function heldForIdentity(query: Query): boolean {
 }
 
 const scopeListeners = new Set<(scope: AuthScope) => void>()
+const cookieRenewalListeners = new Set<(userId: string) => void>()
+
+export function notifyAuthCookieRenewed(userId: string): void {
+  for (const listener of cookieRenewalListeners) listener(userId)
+}
+
+function retryRestoredQueries(queryClient: QueryClient): void {
+  // An unauthenticated read may still be in flight when the browser obtains its cookie.
+  const held = new Set(queryClient.getQueryCache().findAll({
+    predicate: (query) => isAuthRequired(query.state.error) ||
+      (isAuthScoped(query) && query.state.fetchStatus !== 'idle'),
+  }))
+  if (held.size > 0) void queryClient.resetQueries({ predicate: (query) => held.has(query) })
+}
 
 /**
  * Called when the browser's identity changes from one known identity to
@@ -106,16 +120,21 @@ export function installAuthScopeSync(queryClient: QueryClient): () => void {
   })
   const initial = authScopeOf(authStore.getSnapshot().value)
   let known: AuthScope | null = initial === 'pending' ? null : initial
-  return authStore.subscribe(() => {
+  const unsubscribe = authStore.subscribe(() => {
     const scope = authScopeOf(authStore.getSnapshot().value)
     if (scope === 'pending') return
     if (known !== null && known !== scope) void applyAuthScopeChange(queryClient, known, scope)
     if (known === null && scope.startsWith('user:')) {
-      const refused = new Set(queryClient.getQueryCache().findAll({
-        predicate: (query) => isAuthRequired(query.state.error),
-      }))
-      void queryClient.resetQueries({ predicate: (query) => refused.has(query) })
+      retryRestoredQueries(queryClient)
     }
     known = scope
   })
+  const onCookieRenewed = (userId: string) => {
+    if (known === `user:${userId}`) retryRestoredQueries(queryClient)
+  }
+  cookieRenewalListeners.add(onCookieRenewed)
+  return () => {
+    cookieRenewalListeners.delete(onCookieRenewed)
+    unsubscribe()
+  }
 }

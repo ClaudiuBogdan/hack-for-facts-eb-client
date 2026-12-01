@@ -18,12 +18,13 @@ import React, {
   useSyncExternalStore,
   type ComponentProps,
 } from 'react'
-import type { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from '@clerk/clerk-react'
-import type { LoadedClerk } from '@clerk/shared/types'
+import type { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from '@clerk/react'
+import type { LoadedClerk } from '@clerk/react/types'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { env } from '@/config/env'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { createLogger } from '@/lib/logger'
+import { notifyAuthCookieRenewed } from './auth-scope'
 import {
   LOADING_AUTH_VALUE,
   authStore,
@@ -33,9 +34,9 @@ import {
   type AuthUser,
   type ClerkWidgetKind,
 } from './auth-store'
-import { AUTH_SESSION_CALLBACK_PATH, AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
+import { AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
 import { readSessionHint } from './session-hint'
-import { inspectClerkCookies, isFreshClerkSession } from './session-cookie'
+import { inspectClerkCookies, isFreshClerkSession, type ClerkSessionCookie } from './session-cookie'
 
 export type { AuthUser } from './auth-store'
 export { AUTH_ACCOUNT_URL, AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH } from './constants'
@@ -82,7 +83,7 @@ function useAuthContextValue(): AuthContextValue | null {
 const ClerkRuntime = lazy(() => import('./clerk-runtime'))
 
 export const AUTH_CLERK_APPEARANCE = {
-  layout: {
+  options: {
     socialButtonsVariant: 'blockButton',
   },
   elements: {
@@ -106,7 +107,7 @@ function createNoopAuthContextValue(isSSR = false): AuthContextValue {
 }
 
 function isAuthRoutePath(pathname: string): boolean {
-  return [AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH, AUTH_SESSION_CALLBACK_PATH]
+  return [AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH]
     .some(path => pathname === path || pathname.startsWith(`${path}/`))
 }
 
@@ -227,10 +228,16 @@ async function whenStreamSettled(isActive: () => boolean): Promise<void> {
 
 /** Reads the session cookie: a session loads Clerk, none shows the signed-out state. */
 async function applySessionHint(publishableKey: string): Promise<void> {
-  const { mayRestore } = await inspectClerkCookies(document.cookie, publishableKey)
+  const { session, mayRestore } = await inspectClerkCookies(document.cookie, publishableKey)
   if (mayRestore || authStore.getSnapshot().value.isSignedIn || (await readSessionHint(publishableKey)) === 'signed-in') {
     authStore.requestClerk({ forSession: true })
+    if (mayRestore && (!session || !isFreshClerkSession(session))) {
+      await refreshBrowserCookieSession(publishableKey)
+    } else {
+      reportRenewedCookie(session)
+    }
   } else {
+    browserNeedsCookie = false
     authStore.publishAnonymous()
   }
 }
@@ -249,6 +256,11 @@ function startClerkOnDemand(publishableKey: string): () => void {
   // Runs after the shell's hydration commit. Clerk starts loading at once for
   // a session (token reads wait for it); what the page shows changes only
   // once no server boundary is pending.
+  const stopWaiting = authStore.isClerkLoaded() ? undefined : authStore.subscribe(() => {
+    if (!authStore.isClerkLoaded()) return
+    stopWaiting?.()
+    checkSession()
+  })
   checkSession()
   void whenStreamSettled(isActive).then(() => {
     if (active) authStore.openGate()
@@ -260,11 +272,14 @@ function startClerkOnDemand(publishableKey: string): () => void {
   }
   document.addEventListener('visibilitychange', onReturn)
   window.addEventListener('focus', onReturn)
+  window.addEventListener('online', onReturn)
 
   return () => {
     active = false
+    stopWaiting?.()
     document.removeEventListener('visibilitychange', onReturn)
     window.removeEventListener('focus', onReturn)
+    window.removeEventListener('online', onReturn)
   }
 }
 
@@ -557,14 +572,22 @@ export function waitForClerk(): Promise<void> {
 // Safe function for non-React modules to fetch a fresh auth token
 export async function getAuthToken(): Promise<string | null> {
   if (typeof window === 'undefined' || !authKey) return null
+  const startingUserId = authStore.getSnapshot().value.user?.id
   try {
     if (!authStore.isClerkLoaded()) {
       // No session in this browser: there is no token to wait for.
       if (!(await shouldRestoreBrowserSession(authKey))) return null
       await waitForClerk()
     }
-    const token = await window.Clerk?.session?.getToken()
-    return token ?? null
+    const userId = startingUserId ?? authStore.getSnapshot().value.user?.id
+    const session = window.Clerk?.session
+    if (!session || (userId && session.user?.id !== userId)) return null
+    const sessionId = session.id
+    const token = await session.getToken()
+    const active = window.Clerk?.session
+    if (!active || active.id !== sessionId ||
+      (userId && (authStore.getSnapshot().value.user?.id !== userId || active.user?.id !== userId))) return null
+    return token
   } catch (error) {
     logger.error('Failed to get auth token', { error: error instanceof Error ? error.message : String(error) })
     return null
@@ -588,6 +611,29 @@ async function shouldRestoreBrowserSession(key: string): Promise<boolean> {
 }
 
 let browserRefresh: Promise<void> | null = null
+let browserNeedsCookie = false
+
+function reportRenewedCookie(session: ClerkSessionCookie | null): void {
+  if (!browserNeedsCookie || !session || !isFreshClerkSession(session)) return
+  browserNeedsCookie = false
+  notifyAuthCookieRenewed(session.userId)
+}
+
+function refreshBrowserCookieSession(key: string): Promise<void> {
+  browserNeedsCookie = true
+  browserRefresh ??= (async () => {
+    await waitForClerk()
+    const { session } = await inspectClerkCookies(document.cookie, key)
+    const { value, clerkLoaded } = authStore.getSnapshot()
+    if (!clerkLoaded || !value.isSignedIn || (session && value.user && session.userId !== value.user.id)) return
+    // Clerk may already have renewed the cookie while its SDK initialized.
+    if (!session || !isFreshClerkSession(session)) {
+      await window.Clerk?.session?.getToken({ skipCache: true })
+    }
+    reportRenewedCookie((await inspectClerkCookies(document.cookie, key)).session)
+  })().catch(() => undefined).finally(() => { browserRefresh = null })
+  return browserRefresh
+}
 
 /** A usable browser cookie can go straight to the API while Clerk loads. */
 export async function prepareBrowserCookieSession(): Promise<boolean> {
@@ -603,25 +649,17 @@ export async function prepareBrowserCookieSession(): Promise<boolean> {
   if (session && [currentUserId, active.value.user?.id].some(id => id && session.userId !== id)) {
     throw new ApiAuthRequiredError()
   }
-  if (session && selected.hasSessionMarker && isFreshClerkSession(session)) return true
+  if (session && isFreshClerkSession(session)) {
+    reportRenewedCookie(session)
+    return true
+  }
   if (!selected.mayRestore && !(await shouldRestoreBrowserSession(authKey))) return true
 
-  if (!browserRefresh) {
-    browserRefresh = (async () => {
-      await waitForClerk()
-      const current = await inspectClerkCookies(document.cookie, authKey)
-      const activeId = authStore.getSnapshot().value.user?.id
-      if (current.session && activeId && current.session.userId !== activeId) return
-      if (!current.session || !current.hasSessionMarker || !isFreshClerkSession(current.session)) {
-        await window.Clerk?.session?.getToken({ skipCache: true })
-      }
-    })().catch(() => undefined).finally(() => { browserRefresh = null })
-  }
-  await browserRefresh
+  await refreshBrowserCookieSession(authKey)
   const refreshed = await inspectClerkCookies(document.cookie, authKey)
   const settled = authStore.getSnapshot()
   const userId = settled.value.user?.id
   if ((currentUserId && userId && currentUserId !== userId) ||
     (refreshed.session && userId && refreshed.session.userId !== userId)) throw new ApiAuthRequiredError()
-  return !(settled.clerkLoaded && settled.value.isLoaded && !settled.value.isSignedIn)
+  return Boolean(settled.value.isSignedIn && refreshed.session && isFreshClerkSession(refreshed.session))
 }

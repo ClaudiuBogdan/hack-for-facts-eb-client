@@ -12,7 +12,6 @@ import {
   runWithRequestI18n,
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
-import { isBrowserDocument } from '@/lib/ssr/clerk-session-recovery'
 import { withSessionScope } from '@/lib/ssr/session-scope'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { uncachedWhenLocationHoldsCnp } from '@/lib/ssr/personal-code-redirect'
@@ -84,9 +83,7 @@ const fetch: RequestHandler<Register> = async (
 ) => {
   const [request, ...rest] = args
   const routed = routeAgentRequest(request)
-  const response = await runWithRequestI18n(() => withSessionScope(routed, () => withDaNameScope(() => startFetch(routed, ...rest)), {
-    allowRecovery: !readMarkdownRequest(routed) && isBrowserDocument(request),
-  }))
+  const response = await runWithRequestI18n(() => withSessionScope(routed, () => withDaNameScope(() => startFetch(routed, ...rest))))
   return uncachedWhenLocationHoldsCnp(readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response)
 }
 

@@ -17,10 +17,9 @@ export type ClerkSessionCookie = {
 export type ClerkCookieSelection = {
   readonly session: ClerkSessionCookie | null
   readonly mayRestore: boolean
-  readonly hasSessionMarker: boolean
 }
 
-export function clerkIssuerForKey(key: string): string | null {
+function clerkIssuerForKey(key: string): string | null {
   const match = /^pk_(?:test|live)_([A-Za-z0-9+/_=-]+)$/u.exec(key)
   if (!match?.[1]) return null
   try {
@@ -59,7 +58,7 @@ function readSessionCookie(token: string | null | undefined, issuer: string): Cl
 }
 
 /** Reject duplicate values for a name even if one of them looks like a valid JWT. */
-export function parseClerkCookies(header: string): Map<string, string | null> {
+function parseClerkCookies(header: string): Map<string, string | null> {
   const cookies = new Map<string, string | null>()
   for (const part of header.split(';')) {
     const separator = part.indexOf('=')
@@ -72,7 +71,7 @@ export function parseClerkCookies(header: string): Map<string, string | null> {
 }
 
 export async function inspectClerkCookies(header: string | null, key: string): Promise<ClerkCookieSelection> {
-  const anonymous: ClerkCookieSelection = { session: null, mayRestore: false, hasSessionMarker: false }
+  const anonymous: ClerkCookieSelection = { session: null, mayRestore: false }
   if (!header?.includes('__session') && !header?.includes('__client_uat')) return anonymous
   const issuer = clerkIssuerForKey(key)
   if (!issuer) return anonymous
@@ -92,13 +91,13 @@ export async function inspectClerkCookies(header: string | null, key: string): P
   const mayRestore = Boolean(scoped || plain || isSessionValue(ownState ?? undefined))
   if (ownState === null || ownToken === null || state === null ||
     (scoped && plain && (scoped.sessionId !== plain.sessionId || scoped.userId !== plain.userId))) {
-    return { session: null, mayRestore, hasSessionMarker }
+    return { session: null, mayRestore }
   }
   const session = scoped && (!plain || scoped.issuedAt >= plain.issuedAt) ? scoped : plain
   if (session && hasSessionMarker && session.issuedAt < Number(state)) {
-    return { session: null, mayRestore: true, hasSessionMarker }
+    return { session: null, mayRestore: true }
   }
-  return { session, mayRestore, hasSessionMarker }
+  return { session, mayRestore }
 }
 
 export function isFreshClerkSession(session: ClerkSessionCookie, now = Date.now() / 1000): boolean {

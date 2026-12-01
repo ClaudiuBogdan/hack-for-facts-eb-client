@@ -1,4 +1,4 @@
-import { randomBytes, webcrypto } from 'node:crypto'
+import { webcrypto } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { issuer, key } = vi.hoisted(() => ({
@@ -8,7 +8,6 @@ const { issuer, key } = vi.hoisted(() => ({
 vi.mock('@/config/env', () => ({
   env: { VITE_CLERK_PUBLISHABLE_KEY: key },
   getApiBaseUrl: () => 'http://api.example.test',
-  getSiteUrl: () => 'https://web.example.test',
 }))
 
 import { prepareApiRequest, readSsrUserId } from '@/lib/api/request-credentials'
@@ -26,8 +25,6 @@ const web = 'https://web.example.test'
 beforeEach(() => {
   vi.stubGlobal('window', undefined)
   vi.stubGlobal('crypto', webcrypto)
-  vi.stubEnv('INTERNAL_API_URL', 'http://api.example.test')
-  vi.stubEnv('AUTH_DOCUMENT_RELAY_KEY', randomBytes(32).toString('base64url'))
 })
 
 describe('Clerk cookie selection', () => {
@@ -46,8 +43,8 @@ describe('Clerk cookie selection', () => {
     const suffix = await clerkCookieSuffix(key)
     const actor = token()
     const scoped = `__session_${suffix}=${actor}`
-    expect(await inspectClerkCookies(`${scoped}; __client_uat_${suffix}=0`, key)).toEqual({ session: null, mayRestore: false, hasSessionMarker: false })
-    expect(await inspectClerkCookies(`${scoped}; ${scoped}; __client_uat_${suffix}=1`, key)).toEqual({ session: null, mayRestore: true, hasSessionMarker: true })
+    expect(await inspectClerkCookies(`${scoped}; __client_uat_${suffix}=0`, key)).toEqual({ session: null, mayRestore: false })
+    expect(await inspectClerkCookies(`${scoped}; ${scoped}; __client_uat_${suffix}=1`, key)).toEqual({ session: null, mayRestore: true })
     expect((await inspectClerkCookies(`${scoped}; __session=${token('user_other')}`, key)).session).toBeNull()
     expect((await inspectClerkCookies(`${scoped}; __client_uat_${suffix}=${now}`, key)).session).toBeNull()
     const expiring = (await inspectClerkCookies(`__session=${token('user_alice', { exp: now + 2 })}`, key)).session
@@ -97,89 +94,22 @@ describe('SSR session', () => {
     expect(await (await capture()).text()).toBe('public')
   })
 
-  it('restores an expired session through a clean Clerk callback without exposing the original path', async () => {
-    const cookie = `__session=${token('user_alice', { exp: now - 30 })}`
-    const clerkCookies = ['__session=new-token; Path=/; Secure', '__client_uat=123; Path=/; Secure']
-    const ask = vi.fn(async (endpoint: URL, init: RequestInit) => {
-      expect(endpoint.pathname).toBe('/api/v1/auth/document-session')
-      const body = JSON.parse(String(init.body)) as { origin: string; query: string }
-      const query = new URLSearchParams(body.query)
-      expect(body.origin).toBe(web)
-      expect(body.query).not.toContain('private-filter')
-      if (query.has('__clerk_handshake_nonce')) {
-        const headers = new Headers()
-        for (const entry of clerkCookies) headers.append('set-cookie', entry)
-        return new Response(null, { status: 204, headers })
-      }
-      const callback = `${web}/auth/session-callback?${query}`
-      return new Response(null, { status: 307, headers: { location: `${issuer}/v1/client/handshake?redirect_url=${encodeURIComponent(callback)}` } })
+  it.each(['text/html', 'text/markdown'])('leaves token renewal to the browser on a %s request with an expired cookie', async (accept) => {
+    const verify = vi.fn()
+    vi.stubGlobal('fetch', verify)
+    const address = `${web}/page?search=filter&tag=a%2Bb&tag=%2F12`
+    const request = new Request(address, {
+      headers: { accept, cookie: `__session=${token('user_alice', { exp: now - 30 })}` },
     })
-    vi.stubGlobal('fetch', ask)
-    const render = vi.fn(async () => new Response('rendered'))
-    const path = '/page?search=private-filter&tag=a%2Bb&tag=%2F12&page=3'
-    const first = await withSessionScope(new Request(web + path, { headers: { cookie, accept: 'text/html' } }), render)
-    expect(first.status).toBe(303)
-    expect(first.headers.get('cache-control')).toBe('private, no-store')
-    expect(first.headers.get('referrer-policy')).toBe('no-referrer')
-    expect(render).not.toHaveBeenCalled()
-    const location = new URL(first.headers.get('location') ?? '')
-    const callback = new URL(location.searchParams.get('redirect_url') ?? '')
-    expect(callback.pathname).toBe('/auth/session-callback')
-    expect(callback.searchParams.has('search')).toBe(false)
-    callback.searchParams.set('__clerk_handshake_nonce', 'fixture-nonce')
-    const flowCookie = first.headers.getSetCookie()[0]?.split(';')[0]
-    const returned = await withSessionScope(new Request(callback, {
-      headers: { cookie: `${cookie}; ${flowCookie}`, accept: 'text/html' },
-    }), render)
-    expect(returned.status).toBe(303)
-    expect(returned.headers.get('location')).toBe(path)
-    expect(returned.headers.getSetCookie()).toEqual([...clerkCookies, expect.stringContaining('Max-Age=0'), expect.stringContaining('Max-Age=60')])
-  })
-
-  it('does not redirect a callback to a scheme-relative URL after path normalization', async () => {
-    const state = '67916eb6-d7a6-42f3-b548-7124ad5b4b1f'
-    const cookie = `__Host-ta-auth-return-${state}=${encodeURIComponent('/page/..//other.example.org')}`
-    const ask = vi.fn()
-    vi.stubGlobal('fetch', ask)
-    const response = await withSessionScope(new Request(`${web}/auth/session-callback?state=${state}`, {
-      headers: { cookie, accept: 'text/html' },
-    }), async () => new Response('rendered'))
-    expect(response.headers.get('location')).toBe('/')
-    expect(ask).not.toHaveBeenCalled()
-  })
-
-  it('does not redirect a markdown read with stale cookies or render an expired user', async () => {
-    const ask = vi.fn()
-    vi.stubGlobal('fetch', ask)
-    const response = await withSessionScope(new Request(web + '/page', {
-      headers: { accept: 'text/html', cookie: `__session=${token('user_alice', { exp: now - 30 })}` },
-    }), async () => new Response(readSsrUserId() ?? 'anonymous'), { allowRecovery: false })
+    const response = await withSessionScope(request, async () => {
+      expect(request.url).toBe(address)
+      expect(new Headers(prepareApiRequest(api, {}).init.headers).has('cookie')).toBe(false)
+      return new Response(readSsrUserId() ?? 'anonymous')
+    })
     expect(await response.text()).toBe('anonymous')
+    expect(response.status).toBe(200)
+    expect(response.headers.has('location')).toBe(false)
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(ask).not.toHaveBeenCalled()
-  })
-
-  it.each([204, 401])('relays immediate %s cookie updates and avoids a recovery loop', async (status) => {
-    const updates = ['__session=updated; Path=/; Secure', '__client_uat=0; Path=/; Secure']
-    const headers = new Headers()
-    for (const update of updates) headers.append('set-cookie', update)
-    const ask = vi.fn(async () => new Response(null, { status, headers }))
-    vi.stubGlobal('fetch', ask)
-    const cookie = `__session=${token('user_alice', { exp: now - 30 })}`
-    const render = vi.fn(async () => new Response(readSsrUserId() ?? 'anonymous'))
-    const address = web + '/page?search=filter'
-    const response = await withSessionScope(new Request(address, { headers: { cookie, accept: 'text/html' } }), render)
-
-    expect(response.status).toBe(303)
-    expect(response.headers.get('location')).toBe('/page?search=filter')
-    expect(response.headers.getSetCookie()).toEqual([...updates, expect.stringContaining('Max-Age=60')])
-    expect(render).not.toHaveBeenCalled()
-
-    const cooldown = response.headers.getSetCookie()[2]?.split(';')[0]
-    const followed = await withSessionScope(new Request(address, {
-      headers: { cookie: `${cookie}; ${cooldown}`, accept: 'text/html' },
-    }), render)
-    expect(await followed.text()).toBe('anonymous')
-    expect(ask).toHaveBeenCalledTimes(1)
+    expect(verify).not.toHaveBeenCalled()
   })
 })

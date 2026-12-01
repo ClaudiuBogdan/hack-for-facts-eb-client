@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
-import { AUTH_SCOPED_META, applyAuthScopeChange, authScopeOf, installAuthScopeSync, onAuthScopeChange } from './auth-scope'
+import { AUTH_SCOPED_META, applyAuthScopeChange, authScopeOf, installAuthScopeSync, notifyAuthCookieRenewed, onAuthScopeChange } from './auth-scope'
 import { ANONYMOUS_AUTH_VALUE, LOADING_AUTH_VALUE, authStore, resetAuthStoreForTests, type AuthContextValue } from './auth-store'
 
 const user = (id: string): AuthContextValue => ({ isEnabled: true, isLoaded: true, isSignedIn: true, user: { id }, signOut: () => Promise.resolve() })
@@ -94,6 +94,47 @@ describe('installAuthScopeSync', () => {
     authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'u1' } }, { signOut: () => Promise.resolve() })
     await vi.waitFor(() => expect(client.getQueryData(['resume-page'])).toBe('page three, signed in'))
     expect(client.getQueryData(['open-first-page'])).toBe('page one')
+    unsubscribe()
+    stop()
+  })
+
+  it('cancels a gated read still in flight even when it already holds earlier results', async () => {
+    const client = await clientWith()
+    client.setQueryData(['in-flight-gated'], 'earlier results')
+    const interrupted = vi.fn()
+    const read = vi.fn<(context: { signal: AbortSignal }) => Promise<string>>(() => Promise.resolve('restored page'))
+    read.mockImplementationOnce(({ signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => {
+        interrupted()
+        reject(new ApiAuthRequiredError())
+      })
+    }))
+    const stop = installAuthScopeSync(client)
+    const observer = new QueryObserver(client, {
+      queryKey: ['in-flight-gated'], queryFn: read, meta: AUTH_SCOPED_META, refetchOnMount: 'always',
+    })
+    const unsubscribe = observer.subscribe(() => undefined)
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'u1' } }, { signOut: () => Promise.resolve() })
+    await vi.waitFor(() => expect(client.getQueryData(['in-flight-gated'])).toBe('restored page'))
+    expect(interrupted).toHaveBeenCalledTimes(1)
+    unsubscribe()
+    stop()
+  })
+
+  it('retries a refusal when a cookie is renewed after the identity was already known', async () => {
+    const client = await clientWith()
+    authStore.seedVerifiedSession('u1')
+    const stop = installAuthScopeSync(client)
+    const read = vi.fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new ApiAuthRequiredError())
+      .mockResolvedValueOnce('restored page')
+    const observer = new QueryObserver(client, { queryKey: ['after-refresh'], queryFn: read })
+    const unsubscribe = observer.subscribe(() => undefined)
+    await vi.waitFor(() => expect(client.getQueryState(['after-refresh'])?.error).toBeInstanceOf(ApiAuthRequiredError))
+    notifyAuthCookieRenewed('u2')
+    expect(read).toHaveBeenCalledTimes(1)
+    notifyAuthCookieRenewed('u1')
+    await vi.waitFor(() => expect(client.getQueryData(['after-refresh'])).toBe('restored page'))
     unsubscribe()
     stop()
   })

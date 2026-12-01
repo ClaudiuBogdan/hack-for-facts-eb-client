@@ -3,7 +3,6 @@ import { env, getApiBaseUrl } from '@/config/env'
 import { installSsrSessionReader, type VerifiedSsrSession } from '@/lib/api/request-credentials'
 import { inspectClerkCookies, isFreshClerkSession, type ClerkSessionCookie } from '@/lib/auth/session-cookie'
 import { asNoStore } from './da-name-scope'
-import { isClerkRecoveryCallback, recoverClerkDocument } from './clerk-session-recovery'
 
 const sessionScope = new AsyncLocalStorage<VerifiedSsrSession | null>()
 installSsrSessionReader(() => sessionScope.getStore() ?? null)
@@ -29,7 +28,6 @@ async function verifySession(request: Request, session: ClerkSessionCookie | nul
 export async function withSessionScope(
   request: Request,
   handle: () => Promise<Response>,
-  { allowRecovery = true }: { readonly allowRecovery?: boolean } = {},
 ): Promise<Response> {
   const publishableKey = env.VITE_CLERK_PUBLISHABLE_KEY
   if (!publishableKey || (request.method !== 'GET' && request.method !== 'HEAD')) return handle()
@@ -39,11 +37,6 @@ export async function withSessionScope(
   }
 
   const { session, mayRestore } = await inspectClerkCookies(request.headers.get('cookie'), publishableKey)
-  const callback = isClerkRecoveryCallback(path)
-  if (callback || (allowRecovery && mayRestore && (!session || !isFreshClerkSession(session)))) {
-    const recovered = await recoverClerkDocument(request, publishableKey, mayRestore)
-    if (recovered) return recovered
-  }
   const verified = await verifySession(request, session)
   const response = await sessionScope.run(verified, handle)
   if (session || mayRestore) return asNoStore(response)
