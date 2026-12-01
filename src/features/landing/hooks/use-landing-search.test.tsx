@@ -243,6 +243,25 @@ describe('landing universal search', () => {
     expect(loadDirectory).not.toHaveBeenCalled()
     expect(result.current.results).toEqual([SIBIU])
   })
+  it('a fixed scope puts no city hall first unless the caller asks for it (the procurement front door)', async () => {
+    const docTypes = ['organization', 'public_enterprise', 'company']
+    const run = async (uatsFirst?: boolean) => {
+      searchEntities.mockResolvedValueOnce(response([COMPANY, SIBIU]))
+      const queryClient = createTestQueryClient()
+      function Wrapper({ children }: { readonly children: ReactNode }) {
+        return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      }
+      const { result } = renderHook(() => useSearchResults({ debounceMs: 0, docTypes, suggestions: false, uatsFirst }), { wrapper: Wrapper })
+      await search(result, 'sibiu')
+      return result
+    }
+    const plain = await run()
+    expect(plain.current.results.map((hit) => hit.docKey)).toEqual(['14399840', '4270740'])
+    expect(loadDirectory).not.toHaveBeenCalled()
+    const first = await run(true)
+    await waitFor(() => expect(first.current.results.map((hit) => hit.docKey)).toEqual(['4270740', '14399840']))
+    expect(loadDirectory).toHaveBeenCalledTimes(1)
+  })
   it('sends a caller-fixed scope, keys the cache by it, and offers no chips over it', async () => {
     const queryClient = createTestQueryClient()
     function Wrapper({ children }: { readonly children: ReactNode }) {
