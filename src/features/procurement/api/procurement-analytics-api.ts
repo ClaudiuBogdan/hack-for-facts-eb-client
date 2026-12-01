@@ -1,4 +1,4 @@
-import { assertServedUnder, daSupplierReads, disclosureVersion } from './procurement-da-release-status'
+import { assertServedUnder, daSupplierReads, disclosureVersion, servedAsPlanned } from './procurement-da-release-status'
 import { LEGACY_RECORD_PAGES_HIDDEN } from '../lib/legacy-pages'
 import { withoutLeadingZeros } from '../lib/fiscal-code'
 import { z } from 'zod'
@@ -416,7 +416,7 @@ export async function readNames(cuis: readonly string[], codes: readonly string[
   return { orgs, cpv, daSuppliers: current ? daSuppliersNamed : new Map<string, string>() }
 }
 
-/** A contract winner's summary, read for the winner as the API serves it (D6): its name only when `disclosed`. */
+/** A contract winner's summary, read for the winner as the API serves it (D6). */
 const caSupplierSchema = z.object({
   disclosureKey: z.string().nullable().optional(),
   winner: z.object({ displayKind: z.string(), fiscalCode: z.string().nullable(), name: z.string().nullable(), disclosed: z.boolean().nullable() }).nullable().optional(),
@@ -424,9 +424,12 @@ const caSupplierSchema = z.object({
 
 /**
  * The contract suppliers the address names, by the name each one's own winner
- * summary serves (owner, 1 December 2026): a disclosed winner's, for its own
- * code, under the planned publication (D6, as `readNames`). Read in the
- * browser only, apart from the page's other names: the summary scans the
+ * summary serves (owner, 1 December 2026), for its own code, whatever its
+ * `disclosed` (the direct purchases' gate, not the name's): a company's name or
+ * a masked person's masked name. The summary's key is compared with the plan
+ * (`servedAsPlanned`) but never given to the D6 key watch, which follows the
+ * direct purchases alone (as every contract-award read), and the publication
+ * is read afresh after. Read in the browser only, apart from the page's other names: the summary scans the
  * winner's awards (PROC-004 bounds those scans on the server), and a code with
  * no published award is refused, which here costs that name alone.
  */
@@ -444,11 +447,14 @@ export async function readCaSupplierNames(codes: readonly string[], disclosure: 
   if (!raw) return named
   asked.forEach((cui, index) => {
     const summary = caSupplierSchema.safeParse(raw[`ca${index}`] ?? {})
-    if (!summary.success || !servedUnderPlan(disclosure, summary.data.disclosureKey)) return
+    if (!summary.success || !servedAsPlanned(disclosure, summary.data.disclosureKey)) return
     const winner = summary.data.winner
-    // Only a disclosed winner's own code, with the name the API serves for it; anything else keeps the code label.
-    if (!winner || winner.disclosed !== true || !winner.fiscalCode || withoutLeadingZeros(winner.fiscalCode) !== withoutLeadingZeros(cui)) return
+    // Only the asked code's own winner, with the name the API serves for it; anything else keeps the code label.
+    if (!winner || !winner.fiscalCode || withoutLeadingZeros(winner.fiscalCode) !== withoutLeadingZeros(cui)) return
     const shown = caWinnerShown(winner)
+    // The names view decides first (server ca-records.ts `toCaWinner`): a hidden or unknown winner comes back withheld.
+    // `disclosed` only says whether the code is also in the direct purchases' gate: a company outside it (seen only in
+    // awards, owner 25 November 2026) is served with the view's name, as its winner page shows it.
     if ((shown.kind === 'company' || shown.kind === 'masked') && shown.name) named.set(cui, shown.name)
   })
   if (named.size === 0) return named

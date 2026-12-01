@@ -78,8 +78,15 @@ looked up on the client, and the code label when the answer is not disclosed or 
   and legacy roots are refused on dev. If the API ever serves DA records from legacy again, that is an API change
   this rule would need to follow.
 - **Contracts and framework agreements:** `procurementContractAwardWinnerSummary(winnerFiscalCode)`'s
-  `winner { displayKind fiscalCode name disclosed }`, named only when `disclosed` is true and `fiscalCode` is the
-  asked code (a company's or a masked person's served name); anything else keeps „Firma cu CUI …". A code the
+  `winner { displayKind fiscalCode name disclosed }`, for the asked code only: a company by its served name, a masked
+  person by its served masked name, whatever `disclosed` says; anything else keeps „Firma cu CUI …". In server
+  origin/dev 3f949af0 `ca-records.ts` `toCaWinner` (378-411) the names view decides first (a hidden or unknown winner
+  comes back withheld); `disclosed` only says whether the code is also in the direct purchases' gate, and
+  `disclosed: false` with `company` is the owner's 25 November widening for registry-named, award-only companies,
+  served with the view's name, as their winner page shows it (procurement-da-client's review, root, 1 December 2026).
+  The summary's `disclosureKey` is compared with the plan (`servedAsPlanned`) but never given to the D6 key watch,
+  which follows the direct purchases alone (`procurement-contract-award-queries.ts`); contract and DA answers key on
+  the same release column (procurement-da-api), so they agree outside a publish. A code the
   by-winner reads refuse is not asked. It is its own read (`readCaSupplierNames`), in the browser only: the summary
   scans the winner's awards, which PROC-004 bounds on the server, so the server render says the code and the name
   follows. A code with no published award is refused by the API and costs that name alone. Kept only while shown,
