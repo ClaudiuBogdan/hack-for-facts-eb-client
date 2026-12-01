@@ -12,7 +12,7 @@ import { readoutNotes } from './analytics-view'
  */
 
 const EMPTY = { period: null, figures: { data: null }, concentration: { data: null }, ranking: { data: null }, series: { data: null }, years: { data: null } } as unknown as Answer
-const NAMER = { names: { orgs: new Map(), cpv: new Map(), daSuppliers: new Map() }, divisions: new Map(), counties: new Map([['SB', 'Sibiu']]), localities: null } as never
+const NAMER = { names: { orgs: new Map(), cpv: new Map(), daSuppliers: new Map(), caSuppliers: new Map() }, divisions: new Map(), counties: new Map([['SB', 'Sibiu']]), localities: null } as never
 
 describe('an address carrying a refused filter', () => {
   it('says it could not use it, and why', () => {

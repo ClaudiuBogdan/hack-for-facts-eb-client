@@ -20,6 +20,7 @@ import {
   type NameKeys,
   planRecords,
   readAnalyticsCutoff,
+  readCaSupplierNames,
   readCpvDivisions,
   readCpvMatches,
   type AnalyticsCutoff,
@@ -38,6 +39,7 @@ import {
   analyticsSearchOf,
   carriedOnSwitch,
   POPULATION_ORDER,
+  POPULATIONS,
   populationQuestion,
   queryOf,
   recordsViewOf,
@@ -233,6 +235,7 @@ function samePublication(previous: readonly unknown[] | undefined, next: readonl
 export function useNamer(query: Query, answer: Pick<Answer, 'ranking'>, extra: readonly Ranking[] = []): Namer {
   const disclosure = useCutoff().data?.disclosure ?? null
   const names = useNames(nameKeys(query, [answer.ranking.data, ...extra], disclosure))
+  const caSuppliers = useCaSupplierNames(query, disclosure)
   const counties = useCounties()
   const divisions = useCpvDivisions()
   const needLocalities =
@@ -242,12 +245,13 @@ export function useNamer(query: Query, answer: Pick<Answer, 'ranking'>, extra: r
   const localities = useLocalities(needLocalities)
   return useMemo(
     () => ({
-      names: names.data,
+      // A contract supplier's own name, also when no other name is asked (the general names read is then off).
+      names: caSuppliers.data ? { ...(names.data ?? { orgs: new Map(), cpv: new Map(), daSuppliers: new Map() }), caSuppliers: caSuppliers.data } : names.data,
       divisions: divisions.data ?? new Map<string, { readonly ro: string | null; readonly en: string | null }>(),
       counties: new Map((counties.data?.counties ?? []).map((county) => [county.countyCode, formatProcurementCountyName(county.countyName)])),
       localities,
     }),
-    [names.data, divisions.data, counties.data, localities],
+    [names.data, caSuppliers.data, divisions.data, counties.data, localities],
   )
 }
 
@@ -265,6 +269,22 @@ export function useNames(keys: NameKeys) {
     // While the next names load: the registry's and the categories' stay; no direct-purchase supplier's name outlives its read (D6).
     placeholderData: (previous: Names | undefined) => (previous ? { ...previous, daSuppliers: new Map<string, string>() } : undefined),
     ...seeded(plan),
+  })
+}
+
+/**
+ * The contract suppliers the address names, as their own winner summaries name
+ * them (`readCaSupplierNames`): in the browser only, nothing on the server
+ * render, and kept only while shown (a winner's name can be withdrawn without
+ * the publication moving, as on the contract-award pages).
+ */
+function useCaSupplierNames(query: Query, disclosure: string | null) {
+  const codes = POPULATIONS[query.tip].grain === 'direct_acquisition' ? [] : [...new Set(query.filters.furnizor?.values ?? [])].sort()
+  return useQuery({
+    queryKey: procurementAnalyticsKeys.caSupplierNames(codes, disclosure),
+    queryFn: ({ signal }) => readCaSupplierNames(codes, disclosure!, signal),
+    enabled: codes.length > 0 && disclosure !== null && typeof window !== 'undefined',
+    ...DA_QUERY_CACHE,
   })
 }
 
