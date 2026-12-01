@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { hydrateRoot } from 'react-dom/client'
@@ -339,7 +339,11 @@ vi.mock(
 
 vi.mock('@/components/entities/views/ContractsView', () => ({
   ContractsView: (props: any) => (
-    <div data-testid="contracts-view">{props.entity?.cui}</div>
+    <div data-testid="contracts-view" data-year={props.year}>
+      {props.entity?.cui}
+      <button type="button" onClick={() => props.onYearChange(2022)}>Procurement year 2022</button>
+      <button type="button" onClick={() => props.onYearChange(2015)}>Procurement year 2015</button>
+    </div>
   ),
 }))
 
@@ -1109,6 +1113,47 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(
       screen.queryByTestId('financial-summary'),
     ).not.toBeInTheDocument()
+  })
+
+  it('gives the contracts view the page year and takes a year picked there as the page year', async () => {
+    const onStateChange = vi.fn()
+    renderAnalysisPage({
+      onStateChange,
+      state: {
+        activeView: 'contracts',
+        periodType: 'QUARTER',
+        selectedYear: 2024,
+        quarter: 'Q2',
+      },
+    })
+
+    // A quarter picked on the budget views: the view shows that quarter's year.
+    const contracts = await screen.findByTestId('contracts-view')
+    expect(contracts).toHaveAttribute('data-year', '2024')
+    fireEvent.click(within(contracts).getByRole('button', { name: 'Procurement year 2022' }))
+    expect(onStateChange).toHaveBeenLastCalledWith({ periodType: 'YEAR', selectedYear: 2022 })
+    await waitFor(() => expect(screen.getByTestId('contracts-view')).toHaveAttribute('data-year', '2022'))
+    // A year the page cannot show is not taken.
+    onStateChange.mockClear()
+    fireEvent.click(within(screen.getByTestId('contracts-view')).getByRole('button', { name: 'Procurement year 2015' }))
+    expect(onStateChange).not.toHaveBeenCalled()
+  })
+
+  it('reads no budget line items on the contracts view, and reads them on the budget view', async () => {
+    renderAnalysisPage({ state: { activeView: 'contracts' } })
+    await screen.findByTestId('contracts-view')
+    expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }), expect.anything())
+    cleanup()
+    useEntityExecutionLineItemsMock.mockClear()
+
+    renderAnalysisPage({ state: { activeView: 'main-info' } })
+    await waitFor(() => expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }), expect.anything()))
+    cleanup()
+    useEntityExecutionLineItemsMock.mockClear()
+
+    // Another view that is not the budget's keeps its reads as they were.
+    renderAnalysisPage({ state: { activeView: 'profile' } })
+    await waitFor(() => expect(useEntityExecutionLineItemsMock).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true }), expect.anything()))
   })
 
   it('renders the commitments view with URL-backed grouping state', async () => {
@@ -2064,6 +2109,29 @@ describe('ChallengeEntityAnalysisPage', () => {
     view.rerender(<ChallengeEntityAnalysisPage {...props} entityCui="87654321" state={nextState} />)
     expect(screen.queryByTestId('financial-summary')).not.toBeInTheDocument()
     expect(screen.queryByTestId('analysis-header')).not.toBeInTheDocument()
+  })
+
+  it('keeps the head and the procurement view on screen while another year loads', () => {
+    const props = {
+      entityCui: entityDetails.cui,
+      pageVariant: 'entities' as const,
+      languageQuery: 'en' as const,
+      state: { ...DEFAULT_PAGE_STATE, activeView: 'contracts' as const },
+      onStateChange: vi.fn(),
+    }
+    const view = render(<ChallengeEntityAnalysisPage {...props} />)
+    return screen.findByTestId('contracts-view').then((contracts) => {
+      const header = screen.getByTestId('analysis-header')
+      expect(contracts).toHaveAttribute('data-year', '2025')
+      const pending = { isLoading: false, isFetching: true, isError: false, refetch: vi.fn() }
+      useEntityDetailsMock.mockReturnValue({ ...pending, isPlaceholderData: true, data: entityDetails })
+      view.rerender(<ChallengeEntityAnalysisPage {...props} state={{ ...props.state, selectedYear: 2024 }} />)
+
+      // The same nodes: nothing unmounted, the view already asked for the new year (it dims its own previous one).
+      expect(screen.getByTestId('analysis-header')).toBe(header)
+      expect(screen.getByTestId('contracts-view')).toBe(contracts)
+      expect(contracts).toHaveAttribute('data-year', '2024')
+    })
   })
 
   it('prefetches the exact summary after chart hover dwell or year focus', () => {

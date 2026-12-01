@@ -16,9 +16,9 @@ import type { ProcurementBuyerGrain, ProcurementBuyerSearch } from '@/schemas/pr
 import { useProcurementBuyer, useProcurementBuyerDirectCategories, useProcurementBuyerRecords } from '../../hooks/use-procurement-buyer'
 import { institutionLinkOf, supplierRowName } from '../../lib/buyer-links'
 import { hasAnyRecord, isEmptyYear, perResident, type BuyerProfile, type BuyerRecords } from '../../lib/buyer-model'
-import { changeText, concentrationOf, decemberLede, directFromText, frameworksCount, yearsLede } from '../../lib/buyer-text'
+import { awardsNote, changeText, concentrationOf, decemberLede, directFromText, frameworksCount, yearsLede } from '../../lib/buyer-text'
 import { isCaWinnerCode } from '../../lib/contract-award-model'
-import { contractsCount, directPurchasesCount, monthText, moneyText } from '../../lib/home-format'
+import { directPurchasesCount, monthText } from '../../lib/home-format'
 import type { HomeSection } from '../../lib/home-links'
 import { DIRECT_COMPARABLE_FROM } from '../../lib/home-model'
 import { buildInstitutionDocumentTitle } from '../../lib/procurement-page-titles'
@@ -67,17 +67,6 @@ export interface ProcurementBuyerInitialData {
 
 function startArrivalEffects(block: Element, delay: number) {
   countUpWithin(block, delay)
-}
-
-/**
- * The contracts' money, with how many of them it covers: the totals count a
- * value only once checked, and a sum over five of twelve must not read as the
- * twelve's — nor a sum they lack as a value SEAP lacks.
- */
-function awardsNote(profile: BuyerProfile): string {
-  const { count, valued, value } = profile.awards
-  if (value === null || value <= 0 || !valued) return t`fără valoare în totaluri`
-  return valued < (count ?? 0) ? t`${moneyText(value)} la ${contractsCount(valued)}, provizoriu` : t`${moneyText(value)}, provizoriu`
 }
 
 /**

@@ -82,6 +82,8 @@ export function SalesFigure({ view, mode, onChoice }: { readonly view: SupplierV
           partYear={view.partYear}
           through={view.cutoff.direct}
           text={yearsText(view)}
+          // The direct purchases' bar is a sum of months; the contracts' is the API's own count for the period.
+          partComputed={hasDirect}
           onChoice={onChoice}
         />
       )}

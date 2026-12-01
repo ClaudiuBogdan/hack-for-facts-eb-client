@@ -44,6 +44,25 @@ const column = (year: number, overrides: Partial<YearColumn> = {}): YearColumn =
 const wrap = (node: ReactNode) => render(<TooltipProvider>{node}</TooltipProvider>)
 
 describe('YearsChart', () => {
+  it('says the year in progress is computed by Transparenta.eu only where its caller sums it', () => {
+    const columns = [column(2025), column(2026, { part: true })]
+    const { unmount } = wrap(<YearsChart columns={columns} picked={2025} hasDirect partYear={2026} through="2026-05" text={TEXT} partComputed onChoice={vi.fn()} />)
+    expect(screen.getByText(/^2026: an în curs, până în .+, calculat de Transparenta\.eu din lunile publicate$/u)).toBeInTheDocument()
+    unmount()
+    // A bar the API counts itself (a supplier's contracts): no such words.
+    wrap(<YearsChart columns={columns} picked={2025} hasDirect={false} partYear={2026} through="2026-05" text={TEXT} onChoice={vi.fn()} />)
+    expect(screen.getByText(/^2026: an în curs, până în /u).textContent).not.toContain('Transparenta.eu')
+  })
+
+  it('keeps its table for assistive technology in a clipped box of its own, so a phone never scrolls sideways', () => {
+    // `sr-only` on a table does not narrow it (its columns hold it wide); the box around it does, wherever the chart is drawn.
+    wrap(<YearsChart columns={[column(2019), column(2020)]} picked={2020} hasDirect partYear={null} through={null} text={TEXT} onChoice={vi.fn()} />)
+    const table = screen.getByRole('table', { name: 'Achizițiile, pe ani' })
+    expect(table).not.toHaveClass('sr-only')
+    expect(table.parentElement).toHaveClass('sr-only')
+    expect(within(table).getAllByRole('row')).toHaveLength(3)
+  })
+
   it('hatches a year whose direct purchases are not published, never drawing it as none, and keeps its contracts', () => {
     const onChoice = vi.fn()
     wrap(<YearsChart columns={[column(2018), column(2019), column(2020)]} picked={2018} hasDirect partYear={null} through={null} text={TEXT} onChoice={onChoice} />)

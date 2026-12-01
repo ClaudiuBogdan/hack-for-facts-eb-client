@@ -30,9 +30,22 @@ function isReservedRow(grain: HomeGrain, row: SupplierRanking['rows'][number]): 
   return isNaturalPersonKey(row.cui) || (grain === 'contract' && caReservedSupplierBucket({ key: row.cui, displayKind: row.displayKind ?? null }) !== null)
 }
 
-export function SupplierRankRows({ profile, ranking, grain, className }: { readonly profile: BuyerProfile; readonly ranking: SupplierRanking; readonly grain: HomeGrain; readonly className?: string }) {
+export function SupplierRankRows({
+  profile,
+  ranking,
+  grain,
+  limit = SUPPLIERS_SHOWN,
+  className,
+}: {
+  readonly profile: BuyerProfile
+  readonly ranking: SupplierRanking
+  readonly grain: HomeGrain
+  /** Firms shown; the entity page's summary shows fewer. */
+  readonly limit?: number
+  readonly className?: string
+}) {
   // The limit counts firms: a reserved group is never cut by it (the contract-award lists' rule, 28 November 2026).
-  const firms = ranking.rows.filter((row) => !isReservedRow(grain, row)).slice(0, SUPPLIERS_SHOWN)
+  const firms = ranking.rows.filter((row) => !isReservedRow(grain, row)).slice(0, limit)
   const rows = ranking.rows.filter((row) => isReservedRow(grain, row) || firms.includes(row))
   const measure = (row: (typeof rows)[number]) => (ranking.rankedBy === 'value' ? row.value : row.count)
   const top = Math.max(...rows.map((row) => measure(row) ?? 0), 1)

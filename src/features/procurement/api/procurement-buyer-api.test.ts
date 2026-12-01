@@ -5,11 +5,15 @@ import type { GraphQLErrorEntry } from '@/lib/graphql/graphql-client'
 
 const graphqlQuery = vi.fn()
 // The switches as reads: legacy (release off, D6 off) unless a test says otherwise.
-const release = vi.hoisted(() => ({ on: false, d6: false }))
+const release = vi.hoisted(() => ({ on: false, d6: false, slow: false }))
 vi.mock('./procurement-da-release-status', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./procurement-da-release-status')>()),
   disclosureVersion: () => Promise.resolve('off:-:nod6:-'),
-  daSupplierReads: () => Promise.resolve({ figures: !(release.d6 && !release.on), places: !release.on && !release.d6, known: true }),
+  daSupplierReads: () => {
+    const reads = { figures: !(release.d6 && !release.on), places: !release.on && !release.d6, known: true }
+    // A test may hold the release status a moment, as the network does.
+    return release.slow ? new Promise((resolve) => setTimeout(() => resolve(reads), 5)) : Promise.resolve(reads)
+  },
 }))
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
@@ -582,6 +586,30 @@ describe('fetchProcurementBuyer', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     process.off('unhandledRejection', unhandled)
     release()
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+})
+
+describe('fetchProcurementBuyer, a reader leaving a complete year', () => {
+  afterEach(() => {
+    release.slow = false
+  })
+
+  it('leaves no rejection unhandled when the reader leaves while the release status is read', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    release.slow = true
+    const controller = new AbortController()
+    cutoffRead.mockReturnValue(new Promise<Cutoff>(() => undefined))
+    graphqlQuery.mockImplementation((_query: string, _variables: unknown, options: { readonly signal?: AbortSignal }) => new Promise((_resolve, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true })))
+    const read = fetchProcurementBuyer('4364446', 2025, controller.signal).then(
+      () => 'read',
+      () => 'left',
+    )
+    controller.abort()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await expect(read).resolves.toBe('left')
+    process.off('unhandledRejection', unhandled)
     expect(unhandled).not.toHaveBeenCalled()
   })
 })
