@@ -5,6 +5,7 @@ import { readLargestDirect } from './procurement-direct-records'
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
 import { displayCompanyName } from '@/features/private-companies/lib/company-profile-model'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import {
   buyerBreakdownSchema,
@@ -47,7 +48,9 @@ export function chunks<T>(items: readonly T[], size: number): T[][] {
  *
  * 1. Side by side: the keys (the period's clients), the figures (the period's
  *    purchases, buyers' counties, the months since 2019, the top clients since
- *    2019), the CPV levels and the company registry's record. The last twelve
+ *    2019), the CPV levels, the institutions per year since 2019 (once the
+ *    cutoff says where the year in progress ends) and the company registry's
+ *    record. The last twelve
  *    months and the year in progress first wait for SEAP's cutoff month (kept
  *    for every firm), which bounds their reads; the registry does not wait.
  * 2. On the clients: what the firm was to its largest direct-purchase clients
@@ -114,6 +117,9 @@ function analysis(operationName: string, fields: readonly BuyerField[], signal?:
   return graphqlQuery<Raw>(procurementBuyerQuery(operationName, fields, false), variables, { operationName, signal })
 }
 
+/** The institutions-per-year read's own deadline: the chart is an extra, and the profile never waits long for it. */
+const BUYER_YEARS_DEADLINE_MS = 2_500
+
 /** A read the page can do without: null on a failure, rethrown when the reader left. */
 async function settle<T>(read: () => Promise<T>, signal?: AbortSignal): Promise<T | null> {
   try {
@@ -178,6 +184,21 @@ export function supplierMonthFields(cui: string, latest: number): BuyerField[] {
   ]
 }
 
+/**
+ * The distinct institutions that bought directly from the firm, per calendar year since 2019. The year in progress stops
+ * at `partThrough` (SEAP's cutoff month): a distinct count cannot be cut after the read. Without a cutoff, complete years only.
+ */
+export function supplierBuyerYearFields(cui: string, latest: number, partThrough: string | null): BuyerField[] {
+  return [
+    {
+      alias: 'buyersByYear',
+      kind: 'series',
+      scope: { supplierCui: cui, ...DIRECT, from: `${DIRECT_COMPARABLE_FROM}-01`, to: partThrough ?? `${latest}-12` },
+      args: 'bucket: year, measure: distinctAuthorities',
+    },
+  ]
+}
+
 /** The direct purchases' CPV levels, read flat for the reader's categories (`direct…`). */
 export function supplierCategoryFields(cui: string, period: Period): BuyerField[] {
   return CPV_LEVELS.map(([level, dimension]) => ({
@@ -232,6 +253,8 @@ export interface SupplierReads {
   /** The top clients since 2019 and their years (`s0`, `s1`, …). */
   readonly span: { readonly clients: readonly string[]; readonly raw: Raw | null }
   readonly weights: { readonly clients: readonly string[]; readonly raw: Raw | null }
+  /** The institutions per year (`buyersByYear`); null when the read failed. */
+  readonly buyerYears: Raw | null
   /** The registry's record: `null` for a firm it does not hold, `undefined` when the read failed. */
   readonly registry: PrivateCompanyProfile | null | undefined
   readonly cutoff: Cutoff
@@ -301,6 +324,10 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
   }
   const partMonths = monthsOf(part).map((month) => ({ month, value: monthValues.get(month) ?? null, count: monthCounts.get(month) ?? null }))
   const directYears = truncatePartYear(directPoints, partMonths, part, partThrough)
+  const directMonths = [...new Set([...monthValues.keys(), ...monthCounts.keys()])].sort().map((month) => ({ month, value: monthValues.get(month) ?? null, count: monthCounts.get(month) ?? null }))
+  const buyersByYear = reads.buyerYears
+    ? [...pointsOf(buyerSeriesSchema.parse(reads.buyerYears.buyersByYear ?? []))].flatMap(([bucket, value]) => (value !== null ? [{ year: Number(bucket), count: value }] : [])).sort((a, b) => a.year - b.year)
+    : null
 
   const directClients = ranking(breakdown('directClients'))
   if (showsDirectPurchases({ directYears: directPoints, directClients })) markDaSupplierNamed()
@@ -338,6 +365,8 @@ export function mapSupplierProfile(cui: string, period: Period, latest: number, 
     direct: { ...figures(stats('direct')), ...clientsOf(raw.directBuyers, period) },
     directPrev: period.before ? figures(stats('directPrev')) : null,
     directYears,
+    directMonths,
+    buyersByYear,
     cutoff: partThrough ? { direct: partThrough, contract: partThrough } : reads.cutoff,
     directClients,
     weights,
@@ -374,6 +403,13 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
   const figuresRead = analysis('ProcurementSupplierFigures', [...supplierFigureFields(cui, period), ...supplierMonthFields(cui, latest), ...supplierSpanFields(cui, latest)], signal)
   const categoriesRead = analysis('ProcurementSupplierCategories', supplierCategoryFields(cui, period), signal)
 
+  // Its own request under its own short deadline, and one the page does without: late, failed or malformed, the profile
+  // goes out whole without that chart. It never rejects, so it can neither fail the profile nor hold it to the caller's deadline.
+  const buyerYearsRead = cutoffRead
+    .then((outcome) => analysis('ProcurementSupplierBuyerYears', supplierBuyerYearFields(cui, latest, throughMonth(latest + 1, outcome.cutoff)), withDeadline(signal, BUYER_YEARS_DEADLINE_MS)))
+    .then((raw) => (buyerSeriesSchema.safeParse(raw.buyersByYear ?? []).success ? raw : null))
+    .catch(() => null)
+
   const weightsRead = keysRead.then(async (keys) => {
     const clients = ranking(buyerBreakdownSchema.parse(keys.directClients)).rows.slice(0, WEIGHED_CLIENTS).map((row) => row.cui)
     const rankSuppliers = (await daSupplierReads()).figures
@@ -399,13 +435,14 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
     return { cuis, raw, fallback: fallback ?? new Map<string, string>() }
   })
 
-  const [keys, figuresRaw, categoriesRaw, names, span, weights, registry, cutoff] = await Promise.all([
+  const [keys, figuresRaw, categoriesRaw, names, span, weights, buyerYears, registry, cutoff] = await Promise.all([
     keysRead,
     figuresRead,
     categoriesRead,
     namesRead,
     spanRead,
     weightsRead,
+    buyerYearsRead,
     registryRead,
     cutoffRead,
   ])
@@ -414,11 +451,17 @@ export async function fetchProcurementSupplier(cui: string, choice: PeriodChoice
     names,
     span,
     weights,
+    buyerYears,
     registry,
     cutoff: cutoff.cutoff,
     cutoffFailed: cutoff.failed,
   })
-  const withheld = echoWithholds(figuresRaw.direct, cui) ? { withheld: true as const } : {}
+  // A withheld code (D6, PROC-DG0B) is named by nothing the profile carries, so neither the server's seed nor its HTML
+  // holds its name: not the registry's record of it nor the spine's label for it, both read side by side before the echo
+  // said so. The page shows the code alone, and no company profile for it.
+  const withheld = echoWithholds(figuresRaw.direct, cui)
+    ? { withheld: true as const, name: cui, registry: null, registryFailed: false, names: new Map([...profile.names].filter(([code]) => code !== cui)) }
+    : {}
   // The last twelve months could not be told (no cutoff): the page describes the last complete year, served once and read again.
   return choice === RECENT && period.kind !== 'recent' ? { ...profile, ...withheld, partial: true } : { ...profile, ...withheld }
 }
