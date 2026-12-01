@@ -372,8 +372,12 @@ export function ElectionsListBody<Item>({
   }
   return (
     <>
-      {/* A refused refresh keeps its rows, and the pager's place offers to sign in again instead of a retry. */}
+      {/* A refused refresh keeps its rows and offers to sign in again instead of a retry: in the pager's place when
+          there is a pager, here when there is none (one page, or a page past the end). */}
       {query.isRefetchError && !isAuthRequired(query.error) ? <ElectionsRefreshError onRetry={retry} className="mt-6" /> : null}
+      {query.isRefetchError && isAuthRequired(query.error) && !(data.items.length > 0 && data.total > ELECTIONS_PAGE_SIZE) ? (
+        <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} className="mt-6" />
+      ) : null}
       {data.items.length > 0 ? (
         <>
           <ElectionsRows busy={false} label={label}>

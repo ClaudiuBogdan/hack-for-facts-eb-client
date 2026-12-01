@@ -329,4 +329,19 @@ describe('an election’s contests past the first page', () => {
     expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('offers to sign in again on a refused refresh of a list with no pager (one page)', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValueOnce(pageOf([VICTORIA], { total: 1, page: 1 }))
+    const view = renderEvent({})
+    await screen.findByRole('link', { name: 'VICTORIA' })
+    expect(screen.queryByRole('navigation', { name: 'Paginare' })).not.toBeInTheDocument()
+
+    fetchElectionContests.mockRejectedValueOnce(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
+    await act(() => view.queryClient.invalidateQueries({ queryKey: ['elections-catalog', 'contests'] }))
+
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
 })
