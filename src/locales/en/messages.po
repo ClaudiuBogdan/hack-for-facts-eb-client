@@ -58315,11 +58315,6 @@ msgstr "Senate, % of the votes, 1992–2024"
 msgid "Sursa nu stabilește lista completă a concurenților la: {0}. Voturile sunt cele raportate."
 msgstr "The source does not establish the full list of contestants for: {0}. The votes are as reported."
 
-#. placeholder {0}: only[0]
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:113
-msgid "Surse: rezultatele oficiale, publicate în platformă pe {0}."
-msgstr "Sources: the official results, published on the platform on {0}."
-
 #: src/features/elections/analytics/components/partide-charts.tsx:125
 msgid "Aceeași familie politică, sub alt nume sau în alianță"
 msgstr "The same political family, under another name or in an alliance"
@@ -59317,3 +59312,58 @@ msgstr "The validity could not be read."
 #: src/features/elections/analytics/components/referendum-view.tsx:69
 msgid "validitatea nu e în date"
 msgstr "the validity is not in the data"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:6
+msgid "2004 · t1"
+msgstr "2004 · r1"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:6
+msgid "2004 · t2"
+msgstr "2004 · r2"
+
+#: src/routes/alegeri/analize.tsx:51
+msgid "2004, turul 1"
+msgstr "2004, round 1"
+
+#: src/routes/alegeri/analize.tsx:51
+msgid "2004, turul 2"
+msgstr "2004, round 2"
+
+#: src/routes/alegeri/analize.tsx:61
+msgid "Cât de strânse au fost cursele pentru primărie la alegerile locale {year}, județ cu județ, din rezultatele oficiale."
+msgstr "How close the mayoral races were in the {year} local elections, county by county, from the official results."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:23
+msgid "Cel mai votat nu e numit „ales\": cursa e numărătoarea, nu rezultatul validat."
+msgstr "The most voted is not called „elected\": a race is the count, not the validated result."
+
+#: src/routes/alegeri/analize.tsx:56
+msgid "Cursele pentru primărie, alegerile locale {year} — Transparenta.eu"
+msgstr "Mayoral races, the {year} local elections — Transparenta.eu"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:28
+msgid "Înainte de 2024 listele nu au o cheie de partid în date: le legăm de partid după numele de pe buletin."
+msgstr "Before 2024 the lists carry no party key in the data: we link them to their party by the name on the ballot."
+
+#. placeholder {0}: curseYearLabel(curseYear)
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:104
+msgid "locale {0}"
+msgstr "local {0}"
+
+#: src/features/elections/analytics/lib/curse-notes.ts:11
+msgid "Sursa nu clasifică încă toate cursele din {shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna (cerere către server S11)."
+msgstr "The source does not rank all the races of {shown} yet, so we show no first place, gap or number of candidates for any of them (server request S11)."
+
+#. placeholder {0}: only[1].join(', ')
+#. placeholder {1}: only[0]
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:133
+msgid "Surse: rezultatele oficiale ({0}), publicate în platformă pe {1}."
+msgstr "Sources: the official results ({0}), published on the platform on {1}."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:26
+msgid "Turul al doilea din 2004: doar localitățile cu tur al doilea, nu toate primăriile."
+msgstr "The 2004 second round: only the places with a second round, not every mayoralty."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:27
+msgid "Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea."
+msgstr "The 2004 first round: where no candidate passed the threshold, the mayor was chosen in the second round."
