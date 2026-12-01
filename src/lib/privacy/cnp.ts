@@ -5,8 +5,8 @@
  *
  * A CNP is a run of exactly 13 digits that touches no other digit and passes the checks: the first digit (sex and
  * century) 1–9, the month 01–12, the day 01–31 and the checksum (weights 279146358279, mod 11, 10 → 1). No county
- * check, as on the server. In text taken from an address, a percent escape (`%20`) is a boundary, not digits: a CNP
- * typed after a space is still found.
+ * check, as on the server. In text taken from an address, an encoded digit (`%31`) is that digit, so a CNP spelled in
+ * escapes is still one, and any other percent escape (`%20`) is a boundary: a CNP typed after a space is still found.
  *
  * Pure: no I/O, no throws.
  */
@@ -29,23 +29,33 @@ export function isValidCnp(run: string): boolean {
   return (rest === 10 ? 1 : rest) === digitAt(run, 12)
 }
 
-/** The [start, end) of each valid CNP among the digit runs of `text`, a percent escape counting as a boundary. */
+/** The digit at `index`, written plain or encoded (`%31` is 1), and how many characters it takes; null for none. */
+function digitTokenAt(text: string, index: number): { readonly digit: string; readonly width: number } | null {
+  const char = text[index]
+  if (isDigit(char)) return { digit: char as string, width: 1 }
+  if (char === '%' && text[index + 1] === '3' && isDigit(text[index + 2])) return { digit: text[index + 2] as string, width: 3 }
+  return null
+}
+
+/**
+ * The [start, end) of each valid CNP among the digit runs of `text`. A digit may be encoded (`%30`–`%39`), so a CNP
+ * spelled in escapes is still found and its whole span masked; any other percent escape (`%20`) is a boundary.
+ */
 function validCnpSpans(text: string): ReadonlyArray<readonly [number, number]> {
   const spans: Array<readonly [number, number]> = []
   let index = 0
   while (index < text.length) {
-    if (text[index] === '%' && isHex(text[index + 1]) && isHex(text[index + 2])) {
-      index += 3
+    if (digitTokenAt(text, index) === null) {
+      index += text[index] === '%' && isHex(text[index + 1]) && isHex(text[index + 2]) ? 3 : 1
       continue
     }
-    if (!isDigit(text[index])) {
-      index += 1
-      continue
+    const start = index
+    let digits = ''
+    for (let token = digitTokenAt(text, index); token !== null; token = digitTokenAt(text, index)) {
+      digits += token.digit
+      index += token.width
     }
-    let end = index
-    while (isDigit(text[end])) end += 1
-    if (end - index === CNP_LENGTH && isValidCnp(text.slice(index, end))) spans.push([index, end])
-    index = end
+    if (digits.length === CNP_LENGTH && isValidCnp(digits)) spans.push([start, index])
   }
   return spans
 }
