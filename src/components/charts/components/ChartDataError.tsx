@@ -27,6 +27,8 @@ interface ChartDataErrorProps {
   validationResult: ValidationResult;
   onDismiss?: () => void;
   showDetails?: boolean;
+  /** The series' names by id: a reader knows a series by its label, not by its id. */
+  seriesNames?: ReadonlyMap<string, string>;
 }
 
 type IssueGroup = Record<DataValidationError["type"], DataValidationError[]>;
@@ -60,13 +62,17 @@ const COLORS = {
 
 const COPY_FEEDBACK_DURATION = 2000;
 
-const TYPE_LABEL: Record<DataValidationError["type"], string> = {
-  invalid_x_value: "Invalid X value",
-  invalid_y_value: "Invalid Y value",
-  missing_data: "Missing data",
-  empty_series: "Empty series",
-  invalid_aggregated_value: "Invalid aggregated value",
-  auto_adjusted_value: "Auto-adjusted value",
+/** A type's name, read in the reader's language at render time. */
+const typeLabel = (type: DataValidationError["type"]): string => {
+  switch (type) {
+    case "invalid_x_value": return t`Invalid X value`;
+    case "invalid_y_value": return t`Invalid Y value`;
+    case "missing_data": return t`Missing data`;
+    case "empty_series": return t`Empty series`;
+    case "invalid_aggregated_value": return t`Invalid aggregated value`;
+    case "auto_adjusted_value": return t`Auto-adjusted value`;
+    case "incomplete_years": return t`Ani fără date`;
+  }
 };
 
 
@@ -118,9 +124,10 @@ interface IssuesSectionProps {
   issues: DataValidationError[];
   colorScheme: typeof COLORS.ERROR | typeof COLORS.WARNING;
   showAutoFixNote?: boolean;
+  seriesNames?: ReadonlyMap<string, string>;
 }
 
-const IssuesSection = ({ title, issues, colorScheme, showAutoFixNote }: IssuesSectionProps) => {
+const IssuesSection = ({ title, issues, colorScheme, showAutoFixNote, seriesNames }: IssuesSectionProps) => {
   const issueGroups = useMemo(() => groupByType(issues), [issues]);
   
   return (
@@ -136,7 +143,7 @@ const IssuesSection = ({ title, issues, colorScheme, showAutoFixNote }: IssuesSe
             variant="outline"
             className={`${colorScheme.badgeBorder} ${colorScheme.badgeText}`}
           >
-            {TYPE_LABEL[type as DataValidationError["type"]]} ({list.length})
+            {typeLabel(type as DataValidationError["type"])} ({list.length})
           </Badge>
         ))}
       </div>
@@ -148,12 +155,12 @@ const IssuesSection = ({ title, issues, colorScheme, showAutoFixNote }: IssuesSe
             className={`rounded-md ${colorScheme.sectionBg} border ${colorScheme.sectionBorder} p-3`}
           >
             <div className={`text-xs font-semibold mb-2 ${colorScheme.badgeText}`}>
-              {TYPE_LABEL[type as DataValidationError["type"]]}
+              {typeLabel(type as DataValidationError["type"])}
             </div>
             <ul className="text-sm space-y-1.5">
               {list.map((issue, idx) => (
                 <li key={`${type}-${idx}`} className={`${colorScheme.itemText} break-words`}>
-                  <span className="font-medium">{issue.seriesId}</span>
+                  <span className="font-medium">{seriesNames?.get(issue.seriesId) || issue.seriesId}</span>
                   {issue.pointIndex !== undefined && (
                     <span className="opacity-80"> @ {issue.pointIndex}</span>
                   )}
@@ -183,6 +190,7 @@ export function ChartDataError({
   validationResult,
   onDismiss,
   showDetails = false,
+  seriesNames,
 }: ChartDataErrorProps) {
   const [isExpanded, setIsExpanded] = useState(showDetails);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'error'>('idle');
@@ -198,6 +206,8 @@ export function ChartDataError({
   }, [validationResult.errors.length, validationResult.warnings.length]);
 
   const hasUnavailableSeries = validationResult.warnings.some(issue => issue.type === 'missing_data');
+  // Years without a value are a fact about the data, not a problem the page resolved.
+  const hasMissingYears = validationResult.warnings.some(issue => issue.type === 'incomplete_years');
 
   const copyReport = useCallback(async () => {
     try {
@@ -233,7 +243,9 @@ export function ChartDataError({
                   ? t`Invalid data detected in chart series`
                   : hasUnavailableSeries
                     ? t`Some series are unavailable. Review the details before using this chart.`
-                    : t`Some data issues were automatically resolved`}
+                    : hasMissingYears
+                      ? t`Unele serii nu au date în toți anii graficului.`
+                      : t`Some data issues were automatically resolved`}
               </CardDescription>
             </div>
           </div>
@@ -307,6 +319,7 @@ export function ChartDataError({
                 title={t`Errors`}
                 issues={validationResult.errors}
                 colorScheme={COLORS.ERROR}
+                seriesNames={seriesNames}
               />
             )}
 
@@ -315,7 +328,8 @@ export function ChartDataError({
                 title={t`Warnings`}
                 issues={validationResult.warnings}
                 colorScheme={COLORS.WARNING}
-                showAutoFixNote={!hasErrors && !hasUnavailableSeries}
+                showAutoFixNote={!hasErrors && !hasUnavailableSeries && !hasMissingYears}
+                seriesNames={seriesNames}
               />
             )}
           </div>

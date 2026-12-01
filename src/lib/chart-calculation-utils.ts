@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Series, Calculation, Operation, AnalyticsSeries, Chart, defaultYearRange } from '@/schemas/charts';
+import { chartYearBounds } from '@/schemas/chart-defaults';
 import type { DataValidationError } from '@/lib/chart-data-validation';
 import { parseMonth, parseQuarter } from '@/lib/chart-data-utils';
 
@@ -209,6 +210,13 @@ export function evaluateCalculation(
         constantValue: operand,
       });
     } else if (typeof operand === 'string') {
+      // A constant series read by a strict or native calculation is a number, like a literal one: its own years
+      // would otherwise demand an operand of the native series wherever the constant has a point.
+      const referenced = allSeries.find(s => s.id === operand);
+      if ((requireCompleteOperands || native) && referenced?.type === 'custom-series-value') {
+        operandResults.push({ points: [], isConstant: true, constantValue: referenced.value });
+        continue;
+      }
       // Direct series reference
       const data = seriesData.get(operand);
       if (data) {
@@ -503,17 +511,67 @@ function resolveCalculationXAxisUnit(
 }
 
 /**
+ * The series a chart reads: its enabled series and every series an enabled calculation reads, at any depth (a
+ * disabled operand included). A disabled series nothing reads plays no part in what the chart draws or says.
+ */
+export function chartReadSeriesIds(series: Series[]): Set<string> {
+  const read = new Set<string>();
+  for (const item of series) {
+    if (!item.enabled) continue;
+    read.add(item.id);
+    if (item.type === 'aggregated-series-calculation') getAllDependencies(item, { series }).forEach((dependency) => read.add(dependency.id));
+  }
+  return read;
+}
+
+/**
+ * The first and last year the read series hold, held to 1900–2100 like the chart's own range, or null when none
+ * holds a year.
+ */
+function dataYears(dataSeriesMap: Map<string, AnalyticsSeries>, read: ReadonlySet<string>): { start: number; end: number } | null {
+  let start = Number.POSITIVE_INFINITY;
+  let end = Number.NEGATIVE_INFINITY;
+  for (const [id, data] of dataSeriesMap) {
+    if (!read.has(id)) continue;
+    for (const point of data.data) {
+      const year = Number(String(point.x).slice(0, 4));
+      if (!/^\d{4}/.test(String(point.x)) || chartYearBounds({ start: year }).start === undefined) continue;
+      start = Math.min(start, year);
+      end = Math.max(end, year);
+    }
+  }
+  return Number.isFinite(start) ? { start, end } : null;
+}
+
+/**
+ * The years a constant is given: every year the chart can show (its year range) and every year the series it reads
+ * hold, so a calculation over a constant has an operand wherever its other operands have a value, whatever the chart
+ * shows. With neither, 2016–2026, held to a single bound: a range ending in 2012 gives 2012 alone.
+ */
+function constantYears(range?: { readonly start?: number; readonly end?: number }, data?: { start: number; end: number } | null): string[] {
+  const yearRange = chartYearBounds(range);
+  const firsts = [yearRange.start, data?.start].filter((year): year is number => year !== undefined);
+  const lasts = [yearRange.end, data?.end].filter((year): year is number => year !== undefined);
+  const start = firsts.length > 0 ? Math.min(...firsts) : Math.min(defaultYearRange.start, yearRange.end ?? defaultYearRange.start);
+  const end = lasts.length > 0 ? Math.max(...lasts) : Math.max(defaultYearRange.end, yearRange.start ?? defaultYearRange.end);
+  if (start > end) return constantYears(undefined);
+  return Array.from({ length: end - start + 1 }, (_, index) => String(start + index));
+}
+
+/**
  * Example: Calculate all series data including calculations and update the dataSeriesMap.
+ *
+ * `options.yearRange` is the chart's year range: a constant (a constant series, or a calculation of numbers alone)
+ * has one point for each of its years, so it reaches every year the chart can show.
  */
 export function calculateAllSeriesData(
   series: Series[],
-  dataSeriesMap: Map<string, AnalyticsSeries>
+  dataSeriesMap: Map<string, AnalyticsSeries>,
+  options: { readonly yearRange?: { readonly start?: number; readonly end?: number } } = {}
 ): { dataSeriesMap: Map<string, AnalyticsSeries>; warnings: DataValidationError[] } {
   // Sort series by dependency order (topological sort)
   const sortedSeries = topologicalSortSeries(series);
   const completeOperandIds = getCompleteOperandSeriesIds(series);
-
-  const defaultYears = Array.from({ length: defaultYearRange.end - defaultYearRange.start + 1 }, (_, index) => index + defaultYearRange.start);
 
   const warnings: DataValidationError[] = [];
 
@@ -527,12 +585,15 @@ export function calculateAllSeriesData(
         data: s.data.map(d => ({ x: String(d.year), y: d.value })),
       });
     }
+  }
+  const years = constantYears(options.yearRange, dataYears(dataSeriesMap, chartReadSeriesIds(series)));
+  for (const s of series) {
     if (s.type === 'custom-series-value') {
       dataSeriesMap.set(s.id, {
         seriesId: s.id,
         xAxis: { name: 'Year', type: 'INTEGER', unit: 'year' },
         yAxis: { name: 'Amount', type: 'FLOAT', unit: s.unit || '' },
-        data: defaultYears.map(year => ({ x: String(year), y: s.value })),
+        data: years.map(year => ({ x: year, y: s.value })),
       });
     }
   }
@@ -564,11 +625,13 @@ export function calculateAllSeriesData(
         dataSeriesMap.delete(s.id);
         continue;
       }
+      // A calculation of numbers alone is a constant: it spans the same years as a constant series.
+      const constant = xAxisResolution.xAxisUnit === 'year' && !completeOperandIds.has(s.id) && isConstantExpression(s.calculation) && points.length > 0;
       dataSeriesMap.set(s.id, {
         seriesId: s.id,
         xAxis: { name: 'Period', type: 'STRING', unit: xAxisResolution.xAxisUnit },
         yAxis: { name: 'Amount', type: 'FLOAT', unit: s.unit || '' },
-        data: points,
+        data: constant ? years.map(year => ({ x: year, y: points[0].y })) : points,
         ...(missingPeriods === undefined ? {} : { missingPeriods }),
       });
     }

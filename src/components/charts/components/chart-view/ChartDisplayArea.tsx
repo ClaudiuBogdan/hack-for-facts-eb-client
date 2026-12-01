@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { Chart, Series } from "@/schemas/charts";
-import { chartSources } from "../../chart-sources";
+import { chartSources, INS_TEMPO_URL } from "../../chart-sources";
 import { getChartTypeIcon } from "../../utils";
 import { ChartRenderer } from "../chart-renderer/components/ChartRenderer";
 import { AnnotationPositionChange, ChartMargins } from "../chart-renderer/components/interfaces";
@@ -204,19 +204,24 @@ const ChartFooter = ({ series }: { series: Series[] }) => {
     </a>
   );
 
+  const insSource = (
+    <a href={INS_TEMPO_URL} target="_blank" rel="noopener noreferrer">
+      <Trans>Source: </Trans><span className="font-bold">INS Tempo</span>
+    </a>
+  );
+
   return (
     <p className="flex items-center justify-between text-sm text-muted-foreground bg-muted/20 w-full p-4">
       <a href={currentUrl} target="_blank" rel="noopener noreferrer" id="chart-footer-link">
         <span className="font-bold">Transparenta.eu</span>
       </a>
-      {sources.companies ? (
-        <span className="flex flex-col items-end gap-1 text-right">
+      <span className="flex flex-col items-end gap-1 text-right">
+        {sources.companies ? (
           <span>{t`Surse: registrul ONRC, declarațiile fiscale ANAF, situațiile financiare depuse la Ministerul Finanțelor (2008–2018) și la ANAF (2019 încoace)`}</span>
-          {sources.budget ? budgetSource : null}
-        </span>
-      ) : (
-        budgetSource
-      )}
+        ) : null}
+        {sources.budget ? budgetSource : null}
+        {sources.ins ? insSource : null}
+      </span>
     </p>
   );
 };

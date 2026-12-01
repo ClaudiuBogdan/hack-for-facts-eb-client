@@ -486,4 +486,25 @@ describe('ChartDataError', () => {
       expect(copyButton).toHaveAttribute('aria-label', 'Copy error report to clipboard')
     })
   })
+
+  describe('the chart page’s reading of it', () => {
+    const missingYears = (): ValidationResult => ({
+      isValid: true,
+      errors: [],
+      warnings: [createWarning({ type: 'incomplete_years', seriesId: 's-cluj-ch', message: 'Nu are date pentru 2017–2018.' })],
+    })
+
+    it('names a series by its label, not its id', () => {
+      render(<ChartDataError validationResult={missingYears()} seriesNames={new Map([['s-cluj-ch', 'Cheltuieli']])} showDetails />)
+      expect(screen.getByText('Cheltuieli')).toBeInTheDocument()
+      expect(screen.queryByText('s-cluj-ch')).not.toBeInTheDocument()
+    })
+
+    it('says that years are missing, not that series are unavailable or that issues were resolved', () => {
+      render(<ChartDataError validationResult={missingYears()} showDetails />)
+      expect(screen.getByText('Unele serii nu au date în toți anii graficului.')).toBeInTheDocument()
+      expect(screen.queryByText('Some series are unavailable. Review the details before using this chart.')).not.toBeInTheDocument()
+      expect(screen.queryByText(/auto-resolved/)).not.toBeInTheDocument()
+    })
+  })
 })
