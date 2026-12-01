@@ -240,7 +240,10 @@ export default defineConfig(({ mode }) => {
         }],
         // Runtime crawler switches for non-production deployments: see
         // src/server/crawl-guard/crawl-guard.ts. Off unless the env sets them.
-        plugins: [path.resolve(__dirname, "src/server/crawl-guard/nitro-plugin.ts")],
+        plugins: [
+          path.resolve(__dirname, "src/server/crawl-guard/nitro-plugin.ts"),
+          path.resolve(__dirname, "src/server/http-error-log.ts"),
+        ],
         // Start handles these routes before Vite's proxy. Opt in using the
         // existing dev proxy setting; Nitro never includes devProxy in builds.
         devProxy: env.VITE_API_PROXY_TARGET ? {
