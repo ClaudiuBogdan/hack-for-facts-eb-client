@@ -109,6 +109,14 @@ function isAuthRoutePath(pathname: string): boolean {
     .some(path => pathname === path || pathname.startsWith(`${path}/`))
 }
 
+const CLERK_RETURN_PARAMS = ['__clerk_handshake', '__clerk_handshake_nonce', '__clerk_db_jwt'] as const
+
+/** ClerkJS consumes or clears these keys during startup. Their presence only requests the SDK. */
+function hasClerkReturnParam(): boolean {
+  const search = new URLSearchParams(window.location.search)
+  return CLERK_RETURN_PARAMS.some(name => search.has(name))
+}
+
 function normalizeAuthRedirectUrl(target: string | undefined): string | undefined {
   if (!target || typeof window === 'undefined') {
     return undefined
@@ -122,6 +130,12 @@ function normalizeAuthRedirectUrl(target: string | undefined): string | undefine
       return undefined
     }
 
+    // This is a new navigation target. Leave the live callback address intact for Clerk.
+    for (const name of new Set(url.searchParams.keys())) {
+      if (name.startsWith('__clerk_') || name === '__dev_session') url.searchParams.delete(name)
+    }
+    // Older Clerk widgets also decorated an existing fragment with this bracketed suffix.
+    url.hash = url.hash.replace(/__clerk_db_jwt(?:\[|%5B).*?(?:\]|%5D)/giu, '')
     return url.toString()
   } catch {
     return undefined
@@ -140,8 +154,12 @@ const AUTH_RETURN_MAX_AGE_MS = 15 * 60_000
 
 /** A same-tab handoff to load Clerk even if its cookies arrive after navigation. */
 function rememberAuthReturn(target: unknown): void {
-  if (!isAuthRoutePath(window.location.pathname)) return
+  const pathname = window.location.pathname.replace(/\/+$/u, '')
+  if (!isAuthRoutePath(pathname)) return
   const destination = normalizeAuthRedirectUrl(typeof target === 'string' ? target : undefined)
+  // OAuth returns through the mounted widget again. Its callback may omit the
+  // final destination that the first sign-in or sign-up page already recorded.
+  if (!destination && pathname !== AUTH_SIGN_IN_PATH && pathname !== AUTH_SIGN_UP_PATH) return
   try {
     window.sessionStorage.setItem(AUTH_RETURN_STORAGE_KEY, JSON.stringify({
       pathname: new URL(destination ?? '/', window.location.origin).pathname.replace(/\/+$/u, ''),
@@ -286,7 +304,7 @@ function startClerkOnDemand(publishableKey: string, pathname: string): () => voi
     }
   }
 
-  if (needsClerkOnEntry(pathname) || returning) authStore.requestClerk({ forSession: true })
+  if (needsClerkOnEntry(pathname) || returning || hasClerkReturnParam()) authStore.requestClerk({ forSession: true })
   let cancelIdle: (() => void) | undefined
   if (!authStore.getSnapshot().clerkRequested) {
     if (typeof window.requestIdleCallback === 'function') {

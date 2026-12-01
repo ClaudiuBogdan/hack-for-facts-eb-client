@@ -174,8 +174,11 @@ const CASE_PAGE_LEAK = /\/(?:justice|justitie)\/cases\/[^/?#&\s]+\/(?!:casenumbe
 const RETIRED_CASE_PAGE_LEAK = /\/justitie\/dosare\/(?!:caseid(?:$|[/?#&"'\s]))[^/?#&\s"']/u
 const CASE_KEY_LEAK = /(?<![a-z0-9_-])(?:casenumber|case_number|case-number|caseid|case_id|case-id|partykey|party_key|party-key)\s*[:=]\s*(?!\[scrubbed\])[^\s&#"',;)}\]]/u
 
+const CLERK_RETURN_KEY = /^(?:__clerk_(?:handshake|handshake_nonce|db_jwt)|__dev_session)$/iu
+const CLERK_RETURN_IN_URL = /(?:^|[?&#])(?:__clerk_(?:handshake|handshake_nonce|db_jwt)|__dev_session)=|__clerk_db_jwt\[/iu
+
 function leaksIn(text: string): boolean {
-  return CASE_PAGE_LEAK.test(text) || RETIRED_CASE_PAGE_LEAK.test(text) || CASE_KEY_LEAK.test(text)
+  return CLERK_RETURN_IN_URL.test(text) || CASE_PAGE_LEAK.test(text) || RETIRED_CASE_PAGE_LEAK.test(text) || CASE_KEY_LEAK.test(text)
 }
 
 const SAFE_PARAM_SET = new Set<string>(SAFE_JUSTICE_QUERY_PARAMS)
@@ -431,6 +434,10 @@ export function sanitizeJusticeTelemetryValue<T>(
   if (depth > 8) return (typeof value === 'string' ? sanitizeJusticeTelemetryString(value) : value !== null && typeof value === 'object' ? REDACTED_JUSTICE_VALUE : value) as T
   if (shouldRedactJusticePayloadValue(key, value)) {
     return REDACTED_JUSTICE_VALUE as T
+  }
+  if (key && CLERK_RETURN_KEY.test(key)) return REDACTED_JUSTICE_VALUE as T
+  if (Array.isArray(value) && value.length === 2 && typeof value[0] === 'string' && CLERK_RETURN_KEY.test(value[0])) {
+    return [value[0], REDACTED_JUSTICE_VALUE] as T
   }
   // A query string as pairs (`['q', 'Cluj']`): the same.
   if (isSearchTermPair(value)) {

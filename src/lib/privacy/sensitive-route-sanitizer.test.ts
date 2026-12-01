@@ -535,3 +535,17 @@ describe('sanitizeJusticeTelemetryValue', () => {
     })
   })
 })
+
+it('scrubs Clerk callback parameters from URLs, nested returns and structured query data', () => {
+  for (const key of ['__clerk_handshake', '__clerk_db_jwt', '__clerk_handshake_nonce', '__dev_session']) {
+    const url = `https://example.test/overview?${key}=opaque-test-value`
+    const properties = sanitizeJusticeEventProperties({
+      url,
+      referrer: `https://example.test/sign-in?redirect_url=${encodeURIComponent(url)}`,
+      query: { [key]: 'opaque-test-value' },
+      params: [[key, 'opaque-test-value']],
+      fragment: '#return__clerk_db_jwt[opaque-test-value]',
+    })
+    expect(JSON.stringify(properties)).not.toContain('opaque-test-value')
+  }
+})

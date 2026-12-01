@@ -487,6 +487,57 @@ describe('Clerk widgets', () => {
     if (returning) expect(window.location.href).toBe(`${window.location.origin}${target}`)
   })
 
+  it('keeps the original public return target across an OAuth callback without redirect_url', async () => {
+    const target = '/entities/123?tag=a%2Bb&tag=%2F12#results'
+    window.history.replaceState({}, '', auth.buildAuthNavigationTarget('/sign-in', target))
+    const entry = renderApp(<auth.AuthSignIn />)
+    await screen.findByTestId('clerk-sign-in')
+    entry.unmount()
+
+    window.history.replaceState({}, '', '/sign-in/sso-callback?__clerk_status=complete')
+    vi.resetModules()
+    auth = await import('./index')
+    const callback = renderApp(<auth.AuthSignIn />)
+    await screen.findByTestId('clerk-sign-in')
+    callback.unmount()
+
+    window.history.replaceState({}, '', target)
+    vi.resetModules()
+    auth = await import('./index')
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_returning' }
+    renderApp()
+    await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: true }))
+    expect(window.location.href).toBe(window.location.origin + target)
+  })
+
+  it.each([
+    ['/entities/123', '__clerk_handshake'],
+    ['/settings/notifications', '__clerk_handshake'],
+    ['/entities/123', '__clerk_handshake_nonce'],
+    ['/entities/123', '__clerk_db_jwt'],
+  ])('starts Clerk immediately on %s carrying %s before cookies exist', async (path, name) => {
+    const clean = new URL(path + '?tag=a%2Bb&tag=%2F12#results', window.location.origin)
+    const callback = new URL(clean)
+    callback.searchParams.append(name, 'synthetic')
+    window.history.replaceState({}, '', callback)
+    clerk.state = { isLoaded: true, isSignedIn: true, userId: 'user_returning' }
+    const idle = vi.fn(() => 1)
+    vi.stubGlobal('requestIdleCallback', idle)
+    const page = renderApp()
+    try {
+      await waitFor(() => expect(readAuth()).toMatchObject({ isLoaded: true, isSignedIn: true }))
+      expect(idle).not.toHaveBeenCalled()
+      // The SDK owns the live parameters. The application never copies them to a new login link.
+      expect(window.location.href).toBe(callback.href)
+      const signIn = new URL(auth.buildAuthNavigationTarget('/sign-in', callback.href), window.location.origin)
+      expect(signIn.searchParams.get('redirect_url')).toBe(clean.href)
+      expect(window.sessionStorage.length).toBe(0)
+    } finally {
+      page.unmount()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('stops displaying the widget spinner and offers a retry when Clerk fails to load', async () => {
     clerk.state = { isLoaded: false, isSignedIn: false, userId: null }
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
