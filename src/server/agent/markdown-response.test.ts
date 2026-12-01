@@ -4,8 +4,13 @@ const renderEntityMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Muni
 const hasEntityMarkdown = vi.hoisted(() => vi.fn((_loaderData: unknown) => true))
 const loadEntityMarkdownExtras = vi.hoisted(() => vi.fn(async (_input: unknown) => ({ chapters: { status: 'unavailable' } })))
 vi.mock('@/features/entities/agent/entity-markdown', () => ({ renderEntityMarkdown, hasEntityMarkdown, loadEntityMarkdownExtras }))
+vi.mock('@/features/private-companies/agent/company-markdown', () => ({
+  renderCompanyMarkdown: () => '# Company\n',
+  hasCompanyMarkdown: (loaderData: { readonly seo?: { readonly open?: boolean } }) => loaderData.seo?.open === true,
+}))
+vi.mock('@/features/private-companies/agent/company-markdown-extras', () => ({ loadCompanyMarkdownExtras: async () => undefined }))
 
-const { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } = await import('./markdown-response')
+const { CONTENT_SIGNAL, hasMarkdownRenderer, markdownAlternateLink, respondWithMarkdown } = await import('./markdown-response')
 
 function routerWith(leaf: Record<string, unknown> | null, locale = 'ro') {
   return {
@@ -63,6 +68,24 @@ describe('respondWithMarkdown', () => {
 
     expect(negotiated?.headers.get('cache-control')).toBe('private, no-store')
     expect(suffix?.headers.get('cache-control')).toBe('public, s-maxage=300')
+  })
+
+  it('hands the renderer no query that holds a valid CNP: the markdown never repeats one (owner, 1 Dec 2026)', async () => {
+    await respondWithMarkdown({
+      router: routerWith(ENTITY_LEAF),
+      request: new Request('https://transparenta.eu/entities/4267117?year=2023&ref=1800101401237'),
+      responseHeaders: new Headers(),
+      status: 200,
+      kind: 'accept',
+    })
+    const { search } = renderEntityMarkdown.mock.lastCall?.[0] as { search: string }
+
+    expect(search).toBe('')
+  })
+
+  it('names the markdown twin with the page query, unless the query holds a valid CNP', () => {
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?plati=2024'))).toBe('</companies/160796.md?plati=2024>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?ref=1800101401237'))).toBe('</companies/160796.md>; rel="alternate"; type="text/markdown"')
   })
 
   it('hands the renderer a re-encoded query, never the raw one', async () => {
@@ -184,5 +207,10 @@ describe('hasMarkdownRenderer', () => {
   it('is true only for a route with a renderer', async () => {
     expect(hasMarkdownRenderer(routerWith(ENTITY_LEAF))).toBe(true)
     expect(hasMarkdownRenderer(routerWith({ routeId: '/national-budget/' }))).toBe(false)
+  })
+
+  it('names a company profile’s markdown only while the company is open (PRIV-GC4D), so a closed one advertises no .md', () => {
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: true } } }))).toBe(true)
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: false } } }))).toBe(false)
   })
 })

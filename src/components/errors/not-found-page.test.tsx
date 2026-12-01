@@ -3,16 +3,32 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@/test/test-utils'
 import { NotFoundPage } from './not-found-page'
 
+const location = vi.hoisted(() => ({ pathname: '/bugetul-national/2019/cheltuieli' }))
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, ...props }: { readonly children: ReactNode; readonly to: string }) => (
     <a href={to} {...props}>
       {children}
     </a>
   ),
-  useLocation: () => ({ pathname: '/bugetul-national/2019/cheltuieli' }),
+  useLocation: () => location,
 }))
 
 describe('NotFoundPage', () => {
+  it('never prints a personal code: a run of more digits than any CUI is masked (PRJ-DMHY)', () => {
+    for (const pathname of ['/companies/1234567890123', '/companies/RO1234567890123']) {
+      location.pathname = pathname
+      const { container, unmount } = render(<NotFoundPage />)
+      expect(container.textContent).not.toMatch(/\d{11,}/u)
+      expect(screen.getByText(/^\/companies\//u).tagName).toBe('CODE')
+      unmount()
+    }
+    location.pathname = '/companies/1590082'
+    render(<NotFoundPage />)
+    expect(screen.getByText('/companies/1590082')).toBeInTheDocument()
+    location.pathname = '/bugetul-national/2019/cheltuieli'
+  })
+
   it('names the address that led nowhere and the page character searching for it', () => {
     render(<NotFoundPage />)
 

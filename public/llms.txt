@@ -25,7 +25,7 @@ How to use the site:
 
 ## Companies, NGOs and public enterprises
 
-- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements; a company page is `/companies/{cui}`.
+- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements. A company page is `/companies/{cui}`; it answers in markdown (`/companies/{cui}.md`, with who pays the company in SEAP) and has read-only WebMCP tools, and its parameters are in `/ai/companies-parameters.json`. A person trading under their own name (PFA, II, IF) has no markdown and is not indexed.
 - [NGOs](https://transparenta.eu/ngos): non-governmental organisations and their published financial statements; the national NGO registry at `/ngos/registry`.
 - [Public enterprises](https://transparenta.eu/public-enterprises): enterprises controlled by the state or local authorities, by controlling authority (ANAF S1001 and AMEPIP lists).
 

@@ -30,6 +30,7 @@ import {
   unvaluedNote,
 } from '../../lib/company-profile-text'
 import { BAND_GRID_CLASS, ProfileBand, ROW_LINK_CLASS } from './company-profile-band'
+import { CompanyMoneyTable } from './company-money-table'
 import { YearBars, type BarSeries } from './company-year-charts'
 
 const TITLE_ID = 'company-money-title'
@@ -82,7 +83,14 @@ export function CompanyMoneyBand({
     return (
       <ProfileBand id="bani-publici" titleId={TITLE_ID}>
         <HubSectionHead titleId={TITLE_ID} index={index ?? ''} title={title} />
-        <NoPublicMoney className="mt-5" />
+        {procurement.read.directWithheld ? (
+          // A code the API withholds (PROC-DG0B, D6): its empty answer is no "none" — said as the supplier page says it.
+          <p className="mt-5 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+            <Trans>Totalurile în lei nu sunt publicate deocamdată pentru acest furnizor.</Trans>
+          </p>
+        ) : (
+          <NoPublicMoney className="mt-5" />
+        )}
       </ProfileBand>
     )
   }
@@ -221,6 +229,7 @@ function MoneyChart({ model, className }: { readonly model: CompanyProfileModel;
         }}
         shadeEmpty={false}
       />
+      <CompanyMoneyTable money={model.money} />
       <div className="mt-4 space-y-1.5">
         {openYear !== null ? (
           <p className="text-xs text-muted-foreground">
@@ -284,6 +293,8 @@ function SeapDetail({
   }
   const { read, grains, grain, retry } = procurement
   if (!grain) {
+    // Direct purchases the API withholds (PROC-DG0B) and no contract: nothing is said, never "nothing found".
+    if (read.directWithheld) return null
     // Both parts answered, and neither has records for the company's code, though the profile counts some: said, not dropped.
     return (
       <p className="mt-14 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">

@@ -59310,6 +59310,146 @@ msgstr "The votes, seats and turnout at the published elections, by county and l
 msgid "Zile de vot publicate"
 msgstr "Published polling days"
 
+#. placeholder {0}: year.year
+#: src/features/private-companies/agent/company-markdown.ts:128
+#: src/features/private-companies/components/profile/company-money-table.tsx:36
+msgid "{0} (parțial)"
+msgstr "{0} (partial)"
+
+#. placeholder {0}: whole(direct.stats.count)
+#: src/features/private-companies/agent/company-markdown.ts:217
+msgid "{0} achiziții directe."
+msgstr "{0} direct purchases."
+
+#. placeholder {0}: whole(contracts.count)
+#. placeholder {1}: contracts.dataAsOf
+#: src/features/private-companies/agent/company-markdown.ts:206
+msgid "{0} contracte atribuite, publicate până la {1}; cele mai noi:"
+msgstr "{0} contract awards, published up to {1}; the newest:"
+
+#: src/features/private-companies/seo/private-company-seo.ts:57
+msgid "{employees} salariați în {year}."
+msgstr "{employees} employees in {year}."
+
+#: src/features/private-companies/seo/private-company-seo.ts:45
+msgid "{name}, {form} din {place}."
+msgstr "{name}, {form} in {place}."
+
+#: src/features/private-companies/seo/private-company-seo.ts:45
+msgid "{name}, {form}."
+msgstr "{name}, {form}."
+
+#: src/features/private-companies/components/profile/company-years-band.tsx:273
+msgid "{year} {publisher}: bilanțul pe {year}"
+msgstr "{year} {publisher}: the {year} statement"
+
+#: src/features/private-companies/components/profile/company-years-band.tsx:273
+msgid "{year} {publisher}: bilanțul pe {year}, de verificat"
+msgstr "{year} {publisher}: the {year} statement, needs checking"
+
+#: src/features/private-companies/agent/company-markdown.ts:213
+msgid "Achizițiile directe nu au putut fi citite acum; pagina le arată."
+msgstr "The direct purchases could not be read just now; the page shows them."
+
+#: src/features/private-companies/agent/company-markdown.ts:156
+msgid "Activități înregistrate (CAEN)"
+msgstr "Registered activities (CAEN)"
+
+#. placeholder {0}: lei(money.commitments.total)
+#: src/features/private-companies/agent/company-markdown.ts:139
+msgid "Angajamente PNRR, de {0}: obligații asumate, nu plăți; nu sunt adunate cu plățile."
+msgstr "PNRR commitments of {0}: obligations taken on, not payments; they are not added to the payments."
+
+#: src/features/private-companies/agent/company-markdown.ts:170
+msgid "Banii publici: SEAP (e-licitatie.ro), PNRR și execuția bugetară."
+msgstr "Public money: SEAP (e-licitatie.ro), PNRR and budget execution."
+
+#: src/features/private-companies/seo/private-company-seo.ts:55
+msgid "Cifra de afaceri de {turnover} în {year}."
+msgstr "Turnover of {turnover} in {year}."
+
+#: src/features/private-companies/seo/private-company-seo.ts:53
+msgid "Cifra de afaceri de {turnover} și {employees} salariați în {year}."
+msgstr "Turnover of {turnover} and {employees} employees in {year}."
+
+#: src/features/private-companies/agent/company-markdown.ts:146
+msgid "Cine plătește firma (SEAP)"
+msgstr "Who pays the company (SEAP)"
+
+#: src/features/private-companies/agent/company-markdown.ts:202
+msgid "Contractele nu au putut fi citite acum; pagina le arată."
+msgstr "The contracts could not be read just now; the page shows them."
+
+#: src/features/private-companies/agent/company-markdown.ts:76
+msgid "Datele acestei firme nu au putut fi citite acum. Încercați din nou peste câteva secunde."
+msgstr "This company's data could not be read just now. Try again in a few seconds."
+
+#: src/features/private-companies/agent/company-markdown.ts:164
+msgid "Datele fiscale publice ale ANAF."
+msgstr "ANAF's public tax data."
+
+#: src/routes/companies.$cui.lazy.tsx:27
+msgid "Firmă negăsită"
+msgstr "Company not found"
+
+#. placeholder {0}: model.recordedYear
+#: src/features/private-companies/agent/company-markdown.ts:89
+msgid "înregistrată la ONRC în {0}"
+msgstr "registered with ONRC in {0}"
+
+#: src/features/private-companies/agent/company-markdown.ts:195
+msgid "Obiect"
+msgstr "Subject"
+
+#: src/features/private-companies/agent/company-markdown.ts:148
+msgid "Plătitorii din SEAP nu au putut fi citiți acum; pagina îi arată."
+msgstr "The SEAP payers could not be read just now; the page shows them."
+
+#: src/features/private-companies/seo/private-company-seo.ts:20
+msgid "Profil firmă"
+msgstr "Company profile"
+
+#: src/features/private-companies/seo/private-company-seo.ts:65
+msgid "Profilul firmei {name} în registrul ONRC și datele fiscale publice ANAF."
+msgstr "The profile of {name} in the ONRC trade register and ANAF's public tax data."
+
+#: src/features/private-companies/seo/private-company-seo.ts:95
+msgid "Profilul firmei în registrul ONRC și datele fiscale publice ANAF."
+msgstr "The company's profile in the ONRC trade register and ANAF's public tax data."
+
+#: src/features/private-companies/agent/company-markdown.ts:106
+msgid "Publicat de"
+msgstr "Published by"
+
+#: src/features/private-companies/agent/company-markdown.ts:163
+msgid "Registrul comerțului (ONRC)."
+msgstr "The trade register (ONRC)."
+
+#: src/features/private-companies/agent/company-markdown.ts:203
+msgid "SEAP nu listează contracte atribuite acestei firme."
+msgstr "SEAP lists no contract awards for this company."
+
+#. placeholder {0}: source.first
+#. placeholder {1}: source.last
+#. placeholder {2}: PUBLISHERS[source.publisher] ?? source.publisher
+#: src/features/private-companies/agent/company-markdown.ts:167
+msgid "Situațiile financiare {0}–{1}, publicate de {2}."
+msgstr "Financial statements {0}–{1}, published by {2}."
+
+#. placeholder {0}: source.first
+#. placeholder {1}: source.last
+#: src/features/private-companies/agent/company-markdown.ts:168
+msgid "Situațiile financiare {0}–{1}."
+msgstr "Financial statements {0}–{1}."
+
+#: src/features/private-companies/agent/company-markdown.ts:112
+msgid "Sume în lei, la prețuri curente, din situațiile financiare depuse."
+msgstr "Amounts in lei, at current prices, from the filed financial statements."
+
+#: src/features/private-companies/components/profile/company-money-table.tsx:19
+msgid "Valori publicate ale înregistrărilor, în lei."
+msgstr "Published values of the records, in lei."
+
 #. placeholder {0}: format.n(registered)
 #: src/features/elections/place/components/place-page.tsx:189
 msgid "{0} alegători înscriși la localele din 2024"

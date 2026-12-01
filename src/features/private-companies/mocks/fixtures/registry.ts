@@ -1,4 +1,5 @@
 import type {
+  CompanyLegalPersonEligibility,
   CompanyRegistryCapabilities,
   CompanyRegistryEnvelope,
   CompanyRegistryEvidence,
@@ -57,7 +58,12 @@ export interface MockRegistrySpec {
   readonly statusCodes: readonly string[]
   /** The edition holds more rows than the bounded list carries. */
   readonly observationsTruncated?: boolean
+  /** The registry's legal-person eligibility (PRIV-GC4D); by default the server's rule for the mock's form. */
+  readonly legalPersonEligibility?: CompanyLegalPersonEligibility | null
 }
+
+/** The forms a person trades under in their own name: the registry excludes them (`natural_person_form`). */
+const NATURAL_PERSON_FORMS: ReadonlySet<string> = new Set(['PFA', 'II', 'IF', 'AF', 'PF'])
 
 /** One mock CUI in the mock edition: a single identifier and the consensus the profile page reads (no original rows). */
 export function mockRegistryEvidence(spec: MockRegistrySpec, registry: CompanyRegistryEnvelope = MOCK_REGISTRY_ENVELOPE): CompanyRegistryEvidence {
@@ -73,6 +79,15 @@ export function mockRegistryEvidence(spec: MockRegistrySpec, registry: CompanyRe
       countyCode: single(spec.countyCode),
       uatSirutaCode: single(spec.uatSirutaCode ?? null),
       statusCode,
+      legalPersonEligibility:
+        spec.legalPersonEligibility !== undefined
+          ? spec.legalPersonEligibility
+          : spec.legalForm === null
+            ? // No form to judge by: unsettled, which reads closed, as the server's rule leaves it.
+              'unresolved'
+            : NATURAL_PERSON_FORMS.has(spec.legalForm)
+              ? 'excluded'
+              : 'eligible',
     },
     identifiers: [
       {

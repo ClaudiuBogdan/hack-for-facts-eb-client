@@ -3,11 +3,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
 const notFoundMock = vi.fn(() => notFoundError)
+const redirectMock = vi.fn((options: Record<string, unknown>) => ({ redirect: options }))
 const fetchPrivateCompanyProfileMock = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
   notFound: notFoundMock,
+  redirect: redirectMock,
+}))
+
+// The request's origin and the 503 mark live in a request; here they are stand-ins.
+vi.mock('@/lib/ssr/page-response', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ssr/page-response')>()),
+  readRequestOrigin: async () => 'https://transparenta.eu',
+  markResponseDegraded: vi.fn(async () => undefined),
+}))
+
+// The head's snapshot reads the full profile model; these minimal profiles stand in for it.
+vi.mock('@/features/private-companies/seo/company-seo-snapshot', () => ({
+  buildCompanySeoSnapshot: (profile: { readonly legalName: string }, cui: string) => ({
+    cui,
+    name: profile.legalName,
+    legalName: profile.legalName,
+    open: true,
+    legalForm: null,
+    place: null,
+    county: null,
+    latest: null,
+  }),
 }))
 
 vi.mock('@/features/private-companies/api/private-company-api', () => ({
@@ -32,11 +55,13 @@ async function importRoute() {
     loader: (input: LoaderInput) => Promise<{
       readonly profile?: unknown
       readonly cui: string
+      readonly ssrStatus?: string
     }>
     head: (input: {
       readonly params: { readonly cui: string }
       readonly loaderData?: unknown
-    }) => { readonly meta: ReadonlyArray<Record<string, unknown>> }
+    }) => { readonly meta?: ReadonlyArray<Record<string, unknown>> }
+    headers: (input: { readonly loaderData?: unknown }) => Record<string, string>
   }
 }
 
@@ -70,6 +95,64 @@ async function asServerRender<T>(body: () => Promise<T>): Promise<T> {
     })
   }
 }
+
+type BeforeLoadInput = {
+  readonly params: { readonly cui: string }
+  readonly search: Record<string, unknown>
+  readonly location: { readonly search: Record<string, unknown>; readonly hash: string }
+}
+
+async function importBeforeLoad() {
+  const { Route } = await import('./companies.$cui')
+  return (Route as unknown as { beforeLoad: (input: BeforeLoadInput) => void }).beforeLoad
+}
+
+describe('/companies/$cui address', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    notFoundMock.mockClear()
+    redirectMock.mockClear()
+  })
+
+  it('moves an equivalent spelling to the digits with a 301, keeping the view', async () => {
+    const beforeLoad = await importBeforeLoad()
+    const search = { plati: 'contracte' }
+
+    expect(() => beforeLoad({ params: { cui: 'RO1590082' }, search, location: { search, hash: 'bani-publici' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search, hash: 'bani-publici', statusCode: 301 }),
+    )
+  })
+
+  it('answers 404 before any read for a code longer than a CUI', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    expect(() => beforeLoad({ params: { cui: '1234567890123' }, search: {}, location: { search: {}, hash: '' } })).toThrow(notFoundError)
+    expect(redirectMock).not.toHaveBeenCalled()
+    expect(fetchPrivateCompanyProfileMock).not.toHaveBeenCalled()
+  })
+
+  it('drops an unreadable view value from the address, so it says what the page renders', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    expect(() => beforeLoad({ params: { cui: '1590082' }, search: {}, location: { search: { plati: 'x', lang: 'en' }, hash: '' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search: { lang: 'en' } }))
+  })
+
+  it('drops the retired measure key (masura) from the address, keeping the rest and the band', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    const location = { search: { masura: 'profit', plati: 'contracte', lang: 'en' }, hash: 'bani-publici' }
+    expect(() => beforeLoad({ params: { cui: '1590082' }, search: { plati: 'contracte' }, location })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/companies/$cui', params: { cui: '1590082' }, search: { plati: 'contracte', lang: 'en' }, hash: 'bani-publici' }))
+  })
+
+  it('lets the canonical address through', async () => {
+    const beforeLoad = await importBeforeLoad()
+
+    expect(() => beforeLoad({ params: { cui: '1590082' }, search: {}, location: { search: {}, hash: '' } })).not.toThrow()
+  })
+})
 
 describe('/companies/$cui loader', () => {
   beforeEach(() => {
@@ -188,13 +271,38 @@ describe('/companies/$cui loader', () => {
     expect(queryClient.prefetchQuery).not.toHaveBeenCalled()
   })
 
-  it('falls back to a CUI placeholder head when the client loader returned no profile', async () => {
+  it('adds no head without the server’s profile: a client navigation’s tab is named by the page, a 404 by its frame', async () => {
     const route = await importRoute()
 
-    // Not "Company not found" — the profile is merely still in flight, and the
-    // page corrects the title once its query lands.
-    expect(
-      route.head({ params: { cui: '2816464' }, loaderData: { cui: '2816464' } }),
-    ).toEqual({ meta: [{ title: 'CUI 2816464' }] })
+    expect(route.head({ params: { cui: '2816464' }, loaderData: { cui: '2816464' } })).toEqual({})
+    expect(route.head({ params: { cui: '1234567890123' }, loaderData: undefined })).toEqual({})
+  })
+
+  it('states its own AI policy unless the server rendered an open company: no search, no AI input (owner, 1 Dec 2026)', async () => {
+    const route = await importRoute()
+    const closedSignal = { 'Content-Signal': 'search=no, ai-input=no, ai-train=no' }
+
+    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: false } } })).toEqual(closedSignal)
+    expect(route.headers({ loaderData: { cui: '2816464', seo: { open: true } } })).toEqual({})
+    // A shell past the deadline names no company yet, and the browser may show a closed one: closed too.
+    expect(route.headers({ loaderData: { cui: '2816464', ssrStatus: 'timed-out' } })).toMatchObject({ ...closedSignal, 'Retry-After': '5' })
+  })
+
+  it('serves the shell as a 503 past the SSR deadline, never as a missing company', async () => {
+    vi.doMock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')>()
+      return { ...actual, createEntityPageSsrDeadline: () => ({ deadlineMs: 5, startedAt: Date.now(), now: Date.now }) }
+    })
+    fetchPrivateCompanyProfileMock.mockReturnValue(new Promise(() => undefined))
+    const route = await importRoute()
+    const queryClient = createQueryClient()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cui: '2816464' } }))
+
+    expect(data).toMatchObject({ cui: '2816464', ssrStatus: 'timed-out' })
+    expect(data.profile).toBeUndefined()
+    expect(notFoundMock).not.toHaveBeenCalled()
+    expect(route.headers({ loaderData: data })).toMatchObject({ 'Cache-Control': 'no-store', 'Retry-After': '5' })
+    vi.doUnmock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
   })
 })

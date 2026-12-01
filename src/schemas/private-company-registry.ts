@@ -77,6 +77,14 @@ export const companyRegistryValueSchema = z.object({
 })
 export type CompanyRegistryValue = z.infer<typeof companyRegistryValueSchema>
 
+/**
+ * Whether the registry treats the CUI as a legal person the site may publish (`public-legal-person-v1`): `excluded`
+ * for a person trading under their own name (PFA, II, IF, AF, PF) or an unverified form, `unresolved` when the
+ * evidence does not settle it.
+ */
+export const COMPANY_LEGAL_PERSON_ELIGIBILITIES = ['eligible', 'excluded', 'unresolved'] as const
+export type CompanyLegalPersonEligibility = (typeof COMPANY_LEGAL_PERSON_ELIGIBILITIES)[number]
+
 /** The qualified fields the profile page reads, each with its basis (the server serves more; the page asks for these). */
 export const companyRegistryCuiProfileSchema = z.object({
   legalForm: companyRegistryValueSchema,
@@ -86,6 +94,8 @@ export const companyRegistryCuiProfileSchema = z.object({
   uatSirutaCode: companyRegistryValueSchema,
   /** The CUI's complete status consensus; never a priority pick. */
   statusCode: companyRegistryValueSchema,
+  /** Null when the API did not say (an older API, a recording from before the field): the page then stays closed. */
+  legalPersonEligibility: z.enum(COMPANY_LEGAL_PERSON_ELIGIBILITIES).nullish(),
 })
 export type CompanyRegistryCuiProfile = z.infer<typeof companyRegistryCuiProfileSchema>
 

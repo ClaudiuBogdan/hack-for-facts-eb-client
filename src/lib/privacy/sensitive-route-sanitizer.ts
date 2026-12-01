@@ -1,3 +1,4 @@
+import { holdsValidCnp, maskValidCnps } from '@/lib/privacy/cnp'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import { withoutCodesInTitle, withoutNamedCodes, withoutProcurementPartyCodes } from './procurement-party-codes'
 import { holdsSearchParam, isDecodedCampaignKey, isSearchTermKey, isSearchTermPair, SEARCH_TERM_MASK, withoutSearchTerms } from './search-terms'
@@ -381,7 +382,17 @@ export function sanitizeJusticeTelemetryString(value: string): string {
   // TEL-001: no procurement party code, nor a fiscal code named in text, in any telemetry string, whatever the justice passes make of it;
   // nor a reader's search text (any `q` parameter, docs/design/landing-search-query-param.md), masked first, while its value's
   // boundaries are still encoded (the passes after it decode whole strings).
-  return withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value))))
+  return withoutPersonalCodes(withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value)))))
+}
+
+/**
+ * No personal code in any telemetry string (PRJ-DMHY, personal-data's condition for CSEO-033): a run of more digits than
+ * any CUI (10) can only be one, such as a CNP (13) typed into an address, and is masked whatever carries it. A run that
+ * starts a percent escape (`%2525…`, an address encoded in layers) is encoding, not a code. A valid CNP (the API's
+ * rule, `@/lib/privacy/cnp`) is masked even glued to an escape (`%20<CNP>`, a space typed before it; owner, 1 Dec 2026).
+ */
+function withoutPersonalCodes(value: string): string {
+  return maskValidCnps(value.replace(/(?<![%\d])\d{11,}/gu, '_'), '_')
 }
 
 function sanitizeJusticeTelemetryStringOnly(value: string): string {
@@ -457,8 +468,10 @@ export function sanitizeJusticeTelemetryValue<T>(
       entryKey,
       depth + 1,
     )
-    if (sanitized !== entryValue) changed = true
-    next[entryKey] = sanitized
+    // A key is sent too: one that holds a valid CNP is masked like a value (owner, 1 Dec 2026).
+    const sentKey = holdsValidCnp(entryKey) ? maskValidCnps(entryKey, '_') : entryKey
+    if (sanitized !== entryValue || sentKey !== entryKey) changed = true
+    next[sentKey] = sanitized
   }
   return (changed ? next : value) as T
 }

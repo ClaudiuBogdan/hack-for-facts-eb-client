@@ -40,6 +40,14 @@ describe('useWebMcpTools', () => {
     expect(registered.every((entry) => entry.signal.aborted)).toBe(true)
   })
 
+  it('answers nothing once the page has gone: a callback the browser kept rejects instead of reading the old page', async () => {
+    const registered = installModelContext()
+    const { unmount } = render(<Page tools={[tool('get_a', 'old page')]} />)
+    const execute = registered[0]!.tool.execute
+    unmount()
+    await expect(execute({}, { signal: new AbortController().signal })).rejects.toThrow(/no longer on this page/u)
+  })
+
   it('answers with the latest definition without registering again', async () => {
     const registered = installModelContext()
     const { rerender } = render(<Page tools={[tool('get_a', 'first')]} />)

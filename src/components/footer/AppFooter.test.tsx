@@ -101,6 +101,17 @@ describe('AppFooter', () => {
     )
   })
 
+  it('carries no address holding a personal code back from the cookie settings (PRJ-DMHY, CSEO-033)', async () => {
+    state.pathname = '/companies/1234567890123'
+    state.searchStr = ''
+    const { AppFooter } = await import('./AppFooter')
+    render(<AppFooter />)
+
+    const href = screen.getByRole('link', { name: 'Setări cookie-uri' }).getAttribute('href') ?? ''
+    expect(href).toMatch(/^\/cookies\??$/u)
+    expect(href).not.toMatch(/redirect|\d{11,}/u)
+  })
+
   it('names no data source: every page names its own', async () => {
     state.pathname = '/pnrr/proiecte'
     const { AppFooter } = await import('./AppFooter')

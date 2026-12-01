@@ -1,7 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
 import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownExtras, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
+import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from '@/features/private-companies/agent/company-markdown'
+import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/company-markdown-extras'
 import type { SeoLocale } from '@/lib/page-head'
+import { holdsValidCnp } from '@/lib/privacy/cnp'
 import type { MarkdownRequest } from './representation'
 
 /**
@@ -50,6 +53,14 @@ const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
     prepare: ({ loaderData, queryClient }) => loadEntityMarkdownExtras({ loaderData: loaderData as EntityMarkdownLoaderData, queryClient }),
     render: (input) =>
       renderEntityMarkdown({ ...input, loaderData: input.loaderData as EntityMarkdownLoaderData, extras: input.extras as EntityMarkdownExtras | undefined }),
+  },
+  '/companies/$cui': {
+    // Only an open company (PRIV-GC4D): a closed one answers HTML, its `.md` a 404, and its HTML names no markdown.
+    covers: (loaderData) => hasCompanyMarkdown(loaderData as CompanyMarkdownLoaderData),
+    // Owner's Q1 (30 Nov 2026): who pays the company, read for agents only, under root's D6 conditions.
+    prepare: ({ loaderData }) => loadCompanyMarkdownExtras({ loaderData: loaderData as CompanyMarkdownLoaderData }),
+    render: (input) =>
+      renderCompanyMarkdown({ ...input, loaderData: input.loaderData as CompanyMarkdownLoaderData, extras: input.extras as CompanyMarkdownExtras | undefined }),
   },
 }
 
@@ -108,10 +119,18 @@ function readHead(matches: readonly MatchLike[]): RendererInput['head'] & { read
   return { title, description, canonical, robots }
 }
 
-/** The query, re-encoded: brackets, parentheses and angle brackets cannot reach a markdown link or a header. */
+/**
+ * The query, re-encoded: brackets, parentheses and angle brackets cannot reach a markdown link or a header. A query
+ * that holds a valid CNP is left out whole (owner, 1 Dec 2026): no agent output repeats one.
+ */
 function safeSearch(url: URL): string {
   const search = new URLSearchParams(url.searchParams).toString()
-  return search ? `?${search}` : ''
+  return search && !holdsValidCnp(search) ? `?${search}` : ''
+}
+
+/** The HTML page's `Link` to its markdown twin, with the page's query when it may be repeated (`safeSearch`). */
+export function markdownAlternateLink(url: URL): string {
+  return `<${url.pathname}.md${safeSearch(url)}>; rel="alternate"; type="text/markdown"`
 }
 
 /**

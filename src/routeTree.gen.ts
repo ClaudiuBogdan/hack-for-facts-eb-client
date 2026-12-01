@@ -39,6 +39,7 @@ import { Route as LangLearningRouteRouteImport } from './routes/$lang/learning/r
 import { Route as AchizitiiIndexRouteImport } from './routes/achizitii/index'
 import { Route as AchizitiiCautareRouteImport } from './routes/achizitii/cautare'
 import { Route as AchizitiiMetodologieRouteImport } from './routes/achizitii/metodologie'
+import { Route as AiCompaniesParametersDotjsonRouteImport } from './routes/ai/companies-parameters[.]json'
 import { Route as AiEntitiesParametersDotjsonRouteImport } from './routes/ai/entities-parameters[.]json'
 import { Route as AlegeriIndexRouteImport } from './routes/alegeri/index'
 import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electionKey'
@@ -371,6 +372,12 @@ const AchizitiiMetodologieRoute = AchizitiiMetodologieRouteImport.update({
 } as any).lazy(() =>
   import('./routes/achizitii/metodologie.lazy').then((d) => d.Route),
 )
+const AiCompaniesParametersDotjsonRoute =
+  AiCompaniesParametersDotjsonRouteImport.update({
+    id: '/ai/companies-parameters.json',
+    path: '/ai/companies-parameters.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AiEntitiesParametersDotjsonRoute =
   AiEntitiesParametersDotjsonRouteImport.update({
     id: '/ai/entities-parameters.json',
@@ -1623,6 +1630,7 @@ export interface FileRoutesByFullPath {
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
@@ -1814,6 +1822,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsLazyRoute
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
@@ -2013,6 +2022,7 @@ export interface FileRoutesById {
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
@@ -2218,6 +2228,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
@@ -2409,6 +2420,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
@@ -2607,6 +2619,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
@@ -2809,6 +2822,7 @@ export interface RootRouteChildren {
   AlertsAlertIdRouteRoute: typeof AlertsAlertIdRouteRouteWithChildren
   ChartsChartIdRouteRoute: typeof ChartsChartIdRouteRouteWithChildren
   PrimarieCuiRouteRoute: typeof PrimarieCuiRouteRouteWithChildren
+  AiCompaniesParametersDotjsonRoute: typeof AiCompaniesParametersDotjsonRoute
   AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
   AlertsNewRoute: typeof AlertsNewRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
@@ -3101,6 +3115,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/achizitii/metodologie'
       preLoaderRoute: typeof AchizitiiMetodologieRouteImport
       parentRoute: typeof AchizitiiRouteRoute
+    }
+    '/ai/companies-parameters.json': {
+      id: '/ai/companies-parameters.json'
+      path: '/ai/companies-parameters.json'
+      fullPath: '/ai/companies-parameters.json'
+      preLoaderRoute: typeof AiCompaniesParametersDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ai/entities-parameters.json': {
       id: '/ai/entities-parameters.json'
@@ -4786,6 +4807,7 @@ const rootRouteChildren: RootRouteChildren = {
   AlertsAlertIdRouteRoute: AlertsAlertIdRouteRouteWithChildren,
   ChartsChartIdRouteRoute: ChartsChartIdRouteRouteWithChildren,
   PrimarieCuiRouteRoute: PrimarieCuiRouteRouteWithChildren,
+  AiCompaniesParametersDotjsonRoute: AiCompaniesParametersDotjsonRoute,
   AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
   AlertsNewRoute: AlertsNewRoute,
   CertificatesIdRoute: CertificatesIdRoute,
@@ -4882,13 +4904,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

@@ -15,7 +15,7 @@ import {
   companyMainActivityEvidenceEntrySchema,
   companyMainActivityOutcomeSchema,
 } from '@/schemas/private-company-main-activity'
-import { REGISTRY_ENVELOPE_FIELDS, REGISTRY_EVIDENCE_FIELDS, rawRegistryEnvelopeSchema, rawRegistryEvidenceSchema } from './company-registry-graphql'
+import { REGISTRY_ENVELOPE_FIELDS, rawRegistryEnvelopeSchema, rawRegistryEvidenceSchema, registryEvidenceFields } from './company-registry-graphql'
 
 /** Money/BigInt scalars serialize as strings over the wire; coerce on parse. */
 const moneyString = z.union([z.string(), z.number()]).nullable()
@@ -71,7 +71,7 @@ const MAIN_FLAG_FIELDS = ' isMainCaen matchesAssumedMainCode'
  */
 type ProfileShape = 'current' | 'without-selection' | 'legacy'
 
-const companyProfileQuery = (shape: ProfileShape, main: boolean) => /* GraphQL */ `
+const companyProfileQuery = (shape: ProfileShape, main: boolean, eligibility = true) => /* GraphQL */ `
   query CompanyProfile($cui: CUI!) {
     company(cui: $cui) {
       cui
@@ -93,7 +93,7 @@ const companyProfileQuery = (shape: ProfileShape, main: boolean) => /* GraphQL *
         asOf
       }
       caenActivities { code rev label source${shape === 'legacy' ? '' : ' classState'}${main ? MAIN_FLAG_FIELDS : ''} }${shape === 'current' ? ACTIVITY_SELECTION_FIELDS : ''}${main ? MAIN_ACTIVITY_FIELDS : ''}
-      registry { ${REGISTRY_EVIDENCE_FIELDS} }
+      registry { ${registryEvidenceFields(eligibility)} }
       publicMoney {
         totalRon
         flowCount
@@ -184,6 +184,21 @@ export const companyStatementFilesResponseSchema = z.object({
 })
 
 export type RawCompanyStatementFiles = z.infer<typeof companyStatementFilesResponseSchema>
+
+/**
+ * The five profile documents, with or without the legal-person eligibility. The live read asks them with it, and an
+ * API from before the field (it rejects it at validation) the same chain without it (`fetchPrivateCompanyProfileLive`).
+ */
+export function companyProfileDocuments(eligibility: boolean) {
+  return {
+    current: companyProfileQuery('current', true, eligibility),
+    withoutMain: companyProfileQuery('current', false, eligibility),
+    withoutSelection: companyProfileQuery('without-selection', true, eligibility),
+    withoutSelectionOrMain: companyProfileQuery('without-selection', false, eligibility),
+    legacy: companyProfileQuery('legacy', false, eligibility),
+  } as const
+}
+export type CompanyProfileDocuments = ReturnType<typeof companyProfileDocuments>
 
 export const COMPANY_PROFILE_QUERY = companyProfileQuery('current', true)
 /** The profile without the main activity: asked only when an API from before it rejected its fields at validation. */
