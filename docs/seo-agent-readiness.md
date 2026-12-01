@@ -25,7 +25,7 @@ There are three kinds of agent, and a page serves all three:
 | D3, markdown | A page answers markdown only from its **own renderer**, written from its loader data. There is no HTML-to-markdown converter. A page without one answers markdown requests with HTML (never TanStack's 500). |
 | D5 | Entities named after a person are treated like any other; nothing beyond what the page prints goes anywhere (C13). |
 | Titles | "Name — Context — Transparenta.eu", using the page heading's casing. |
-| Held | Page caching (all pages stay `private, no-store`), generated sitemaps, indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
+| Held | Page caching (all pages stay `private, no-store`), generated sitemaps (owner, 1 Dec: being designed for every detail type; see Discovery files), indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
 
 ## The page contract, and how `/entities/$cui` meets it
 
@@ -135,6 +135,29 @@ buildRouteHead({
 - **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
+- **`public/sitemap.xml`** lists the 32 section front doors and nothing else.
+  - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
+  - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:
+    - answers 200 on the live site, with no server or browser redirect;
+    - has no `noindex` robots meta;
+    - has a canonical that is absent or itself;
+    - has an `<h1>` in the server's HTML (not an empty `ssr: false` shell).
+  - **Entries:** each is a `loc` only, with no `lastmod` (no date in a static file honestly means "this page changed"), no `changefreq` and no `priority`.
+  - **`src/server/agent/sitemap.test.ts` pins:**
+    - the list;
+    - the shape;
+    - bare paths with no digit or query;
+    - each path being a route.
+  - **`node scripts/check-sitemap-pages.mjs <site>`** checks the rule against a running site.
+  - **Left out on 1 Dec:**
+    - noindex: `/primarie`, `/primarie/harta`, `/ngos/registry`;
+    - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
+    - canonical elsewhere: `/entity-analytics`;
+    - shells that redirect in the browser: `/pnrr/*` sub-pages, `/classifications/*`, `/agent`;
+    - redirects and 404s.
+  - **Detail pages come next,** as generated child sitemaps under a sitemap index: one design for every type, one privacy review and one owner approval before anything is built.
+    - A generated list must enforce `privacy_class = public` and the sole-trader rule.
+    - Company addresses may come only from the API's eligibility filter.
 
 ## Rollout checklist for a domain
 
