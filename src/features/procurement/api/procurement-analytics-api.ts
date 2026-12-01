@@ -495,8 +495,12 @@ export interface RecordRow {
    */
   readonly detailsPending?: true
   readonly authority: { readonly cui: string | null; readonly name: string | null }
-  /** `withheld`: D6 — a direct acquisition's supplier the API does not serve as a company (release 1): no name, no code. */
-  readonly supplier: { readonly cui: string | null; readonly name: string | null; readonly withheld?: true }
+  /**
+   * `withheld`: D6 — a direct acquisition's supplier the API does not serve as a company (release 1): no name, no code.
+   * `displayKind`: a contract's supplier, how the API serves it (`company`, `person_masked`, `code_only`; null when it names
+   * none), so a list can say it as the award's page does.
+   */
+  readonly supplier: { readonly cui: string | null; readonly name: string | null; readonly withheld?: true; readonly displayKind?: string | null }
   /** The money the figures count for this record; null when it adds none (no checked value, or a consortium's other members). */
   readonly value: number | null
   readonly date: string | null
@@ -559,18 +563,21 @@ export const RECORDS_WINDOW = 10_000
 
 export { defaultRecordsSort, type RecordsSort } from '../lib/analytics-model'
 
-/** A page of the records the figures count: the same scope, the same build, the rows one by one. */
-export async function readRecords(scope: Scope, build: string | null, sort: RecordsSort, page: number, signal: AbortSignal, disclosure: string | null = null): Promise<Records> {
+/**
+ * A page of the records the figures count: the same scope, the same build, the rows one by one. `pageSize` is the
+ * page's own (25) unless a shorter list asks for fewer, as the front door's largest contracts do.
+ */
+export async function readRecords(scope: Scope, build: string | null, sort: RecordsSort, page: number, signal: AbortSignal, disclosure: string | null = null, pageSize: number = RECORDS_PAGE): Promise<Records> {
   try {
-    return await readRecordsSorted(scope, build, sort, page, signal, disclosure)
+    return await readRecordsSorted(scope, build, sort, page, signal, disclosure, pageSize)
   } catch (error) {
     // The money is withheld here: the list comes newest first instead, and says so.
     if (sort !== 'value_desc' || !isValueOrderRefused(error)) throw error
-    return { ...(await readRecordsSorted(scope, build, 'date_desc', page, signal, disclosure)), valueOrderWithheld: true }
+    return { ...(await readRecordsSorted(scope, build, 'date_desc', page, signal, disclosure, pageSize)), valueOrderWithheld: true }
   }
 }
 
-async function readRecordsSorted(scope: Scope, build: string | null, sort: RecordsSort, page: number, signal: AbortSignal, disclosure: string | null): Promise<Records> {
+async function readRecordsSorted(scope: Scope, build: string | null, sort: RecordsSort, page: number, signal: AbortSignal, disclosure: string | null, pageSize: number): Promise<Records> {
   const direct = scope.grain === 'direct_acquisition'
   // Its own deadline: a list the API cannot answer in time fails here, as a read, with the reason said.
   const deadline = withDeadline(signal, 9_000)
@@ -580,7 +587,7 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
     graphqlQuery<Record<string, unknown>>(
       // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
       `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon${details ? ' detailsAvailable' : ''} } meta { answerability disclosureKey } } }`,
-      { s: scope, build, sort, page, pageSize: RECORDS_PAGE },
+      { s: scope, build, sort, page, pageSize },
       { operationName: 'AnalyticsRecords', signal: deadline },
     )
   let raw: Record<string, unknown>
@@ -617,7 +624,7 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
       title: textOf(item.title) ?? textOf(item.displayTitle?.text) ?? textOf(item.cpvLabel) ?? null,
       authority: { cui: item.authority.cui, name: item.authority.displayName ?? item.authority.name },
       supplier: !direct
-        ? { cui: item.supplier.cui, name: item.supplier.displayName ?? item.supplier.name }
+        ? { cui: item.supplier.cui, name: item.supplier.displayName ?? item.supplier.name, displayKind: item.supplier.displayKind ?? null }
         : shown === null
           ? { cui: null, name: null, withheld: true }
           : { cui: shown.code, name: shown.kind === 'company' ? (item.supplier.displayName ?? item.supplier.name) : daSupplierLabel(shown) },

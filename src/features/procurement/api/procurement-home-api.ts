@@ -6,16 +6,19 @@
  * - the national picture (stats, rankings, counties, series, months), with
  *   party names in a second, bounded request;
  * - the category tree, for both populations;
- * - the year's largest contract awards, grouped by contract;
+ * - the year's largest contract awards, from the analytics page's records read;
  * - the newest complete month's largest contract awards, or direct purchases.
  */
 import { daSupplierReads } from './procurement-da-release-status'
+import { z } from 'zod'
+import { readRecords } from './procurement-analytics-api'
+import { CA_WINNER_FIELDS, caBuyerSchema, caWinnerSchema } from './graphql/procurement-contract-award-queries'
+import { awardsToRead, homeAwardsOf, type AwardParties, type HomeAwards } from '../lib/home-awards'
 import { isOlderThanNewest, newestKey, StaleDisclosureError } from '@/lib/disclosure-key'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import { readLargestDirect } from './procurement-direct-records'
 import { partyOf } from '../lib/home-party'
 import { daSupplierBucketName, isShownDaSupplierBucket, scrubDaSupplierBucket } from '../lib/withheld-party'
-import type { z } from 'zod'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   PROCUREMENT_PARTY_NAMES_QUERY,
@@ -411,4 +414,68 @@ export async function fetchGroupedContracts(filter: Record<string, unknown>, lim
 export async function fetchProcurementHomeRecentDirect(month: string, limit: number, signal?: AbortSignal): Promise<readonly RecentRecord[]> {
   // The analysis's records of the month, by the value its figures sum (with release 1, the counted value).
   return readLargestDirect({ from: month, to: month }, limit, 'ProcurementHomeRecentDirect', signal)
+}
+
+// ──────────────────────────────────────────────────── contract awards ──
+
+/** Contract awards, as the analytics page's „Contracte" tab scopes them: framework agreements apart. */
+const AWARD_RECORDS = { grain: 'contract', recordKind: 'contract_award' } as const
+
+const awardPartiesSchema = z.record(
+  z.string(),
+  z.object({ record: z.object({ recordId: z.string(), winnerCount: z.number(), winners: z.array(caWinnerSchema), buyer: caBuyerSchema.nullable().optional() }) }),
+)
+
+/** One request for every award asked, an alias each (the API takes up to 50 aliases and 500 fields: 8 awards ask about 100). */
+export function awardPartiesQuery(count: number): string {
+  const variables = Array.from({ length: count }, (_, index) => `$r${index}: ID!`).join(', ')
+  const fields = Array.from(
+    { length: count },
+    (_, index) => `a${index}: procurementContractAward(recordId: $r${index}) { record { recordId winnerCount winners { ${CA_WINNER_FIELDS} } buyer { fiscalCode displayKind name } } }`,
+  ).join(' ')
+  return `query ProcurementHomeAwardParties(${variables}) { ${fields} }`
+}
+
+/** A deadline's abort (`withDeadline`), not a caller giving up. */
+function isDeadline(reason: unknown): boolean {
+  return reason instanceof DOMException && reason.name === 'TimeoutError'
+}
+
+/** How long the winners may take (warm, about 0.2 s on dev): past it the list stands without them. */
+export const AWARD_PARTIES_DEADLINE_MS = 1_500
+
+/**
+ * The awards' own parties (the contract-award page's read), for the rows the
+ * list names no winner on. Best effort, under a deadline of its own: a slow
+ * or failed read, or one award it cannot answer, leaves those rows without
+ * winners, never the list without rows. Only the caller's own abort fails it.
+ */
+async function readAwardParties(ids: readonly string[], signal?: AbortSignal): Promise<ReadonlyMap<string, AwardParties>> {
+  const parties = new Map<string, AwardParties>()
+  if (ids.length === 0) return parties
+  try {
+    const variables = Object.fromEntries(ids.map((id, index) => [`r${index}`, id]))
+    const raw = awardPartiesSchema.parse(
+      await graphqlQuery<unknown>(awardPartiesQuery(ids.length), variables, { operationName: 'ProcurementHomeAwardParties', signal: withDeadline(signal, AWARD_PARTIES_DEADLINE_MS) }),
+    )
+    ids.forEach((id, index) => {
+      const record = raw[`a${index}`]?.record
+      if (record) parties.set(id, { winnerCount: record.winnerCount, winners: record.winners, buyer: record.buyer ?? null })
+    })
+  } catch (error) {
+    // The caller gave up: nothing to say. Otherwise — a failure, this read's deadline or the caller's own (the server
+    // render's) — the rows stand without the winners the list does not name.
+    if (signal?.aborted && !isDeadline(signal.reason)) throw error
+  }
+  return parties
+}
+
+/**
+ * The largest contract awards of some months, from the analytics page's
+ * records read (its value-order fallback, its details link, its deadline),
+ * with the winners the list does not name from each award's own read.
+ */
+export async function fetchProcurementHomeAwards(months: { readonly from: string; readonly to: string }, limit: number, signal?: AbortSignal): Promise<HomeAwards> {
+  const records = await readRecords({ ...AWARD_RECORDS, from: months.from, to: months.to }, null, 'value_desc', 1, signal ?? new AbortController().signal, null, limit)
+  return homeAwardsOf(records, await readAwardParties(awardsToRead(records), signal))
 }

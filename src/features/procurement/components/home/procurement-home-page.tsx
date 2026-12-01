@@ -21,10 +21,13 @@ import {
 } from '@/schemas/procurement-home'
 import type { HomeCategoriesRead } from '../../api/procurement-home-api'
 import {
+  useProcurementHomeAwards,
   useProcurementHomeCategories,
   useProcurementHomeNational,
-  useProcurementHomeRecent,
+  useProcurementHomeRecentAwards,
+  useProcurementHomeRecentDirect,
 } from '../../hooks/use-procurement-home'
+import type { HomeAwards } from '../../lib/home-awards'
 import { countText } from '../../lib/home-format'
 import type { NationalRead } from '../../lib/home-model'
 import { directPurchasesNote, frameworksNote } from '../../lib/home-text'
@@ -68,6 +71,8 @@ export interface ProcurementHomeInitialData {
   readonly year: number
   readonly national?: NationalRead
   readonly categories?: HomeCategoriesRead
+  /** The year's largest contract awards. */
+  readonly awards?: HomeAwards
 }
 
 function startArrivalEffects(block: Element, delay: number) {
@@ -83,6 +88,7 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
   const year = initial.year
   const national = useProcurementHomeNational(year, initial.national)
   const categories = useProcurementHomeCategories(year, initial.categories)
+  const awards = useProcurementHomeAwards(year, initial.awards)
   const read = national.data
   // A client-side navigation mounts on skeletons: the blocks arrive, and count up, with the read.
   useRevealOnView(rootRef, startArrivalEffects, read !== undefined)
@@ -100,7 +106,9 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
   // Each population's newest records, from its own newest complete month.
   const recentGrain = pick.recente === 'contracte' ? 'contract' : 'direct'
   const recentMonth = read?.cutoff[recentGrain] ?? null
-  const recent = useProcurementHomeRecent(recentGrain, recentMonth)
+  // Only the shown population's records are read: the other's hook has no month, so no fetch.
+  const recentDirect = useProcurementHomeRecentDirect(recentGrain === 'direct' ? recentMonth : null)
+  const recentAwards = useProcurementHomeRecentAwards(recentGrain === 'contract' ? recentMonth : null)
 
   // The map first (design.md §12.5).
   const sections: readonly HomeSection[] = [
@@ -216,6 +224,7 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
         national={nationalState}
         sellers={pick.firme}
         onSellers={(value) => choose('firme', value)}
+        awards={{ data: awards.data, isError: awards.isError, retry: retry(awards) }}
       />
       {/* The bands that read the national picture stand without it too: their heads, and their figures' shapes until they land. */}
       <HomeYearsBand read={read} national={nationalState} />
@@ -223,7 +232,11 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
       <HomeRecentBand
         month={read ? recentMonth : undefined}
         national={nationalState}
-        recent={{ data: recent.data, isError: recent.isError, retry: retry(recent) }}
+        recent={
+          recentGrain === 'contract'
+            ? { kind: 'contracte', data: recentAwards.data, isError: recentAwards.isError, retry: retry(recentAwards) }
+            : { kind: 'directe', data: recentDirect.data, isError: recentDirect.isError, retry: retry(recentDirect) }
+        }
         kind={pick.recente}
         onKind={(value) => choose('recente', value)}
       />

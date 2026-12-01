@@ -616,6 +616,14 @@ the years. Band order now: 01 Ce se cumpără · 02 Cine vinde · 03 Pe județe 
    minutes (`lib/ssr/server-memo.ts`, success only, one shared flight, its
    own deadline rather than a request's signal), as long as a shared cache may
    keep the page. A render with a failed read goes out `no-store`.
+   *1 December 2026:* both contract lists („Cele mai mari contracte",
+   „Cele mai noi · Contracte") read the national contract-award list — the
+   analytics page's `procurementRecords` read (`contract_award`, `value_desc`,
+   8 rows; 0.2–0.4 s on dev for a year or a month) — and, for the rows that
+   name no winner, each award's own `procurementContractAward` read (one
+   aliased request): a joint win reads „În asociere: …", a withheld single
+   winner as the award page says it. The year's list is read on the server
+   under a 2.5 s deadline; the month's in the browser (`lib/home-awards.ts`).
 7. **Figures say exactly what they count**: „Instituții cu achiziții directe"
    (14,660; „3.446 au atribuit contracte"), „Firme care au vândut direct
    statului" (93,119; „8.614 au câștigat contracte") — two populations, never

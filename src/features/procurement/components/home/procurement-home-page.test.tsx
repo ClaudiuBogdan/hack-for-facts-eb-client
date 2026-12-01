@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { ProcurementHomeSearch } from '@/schemas/procurement-home'
-import { categoriesRead, nationalRead } from '../../lib/home.fixture'
+import { categoriesRead, homeAwards, nationalRead } from '../../lib/home.fixture'
 import { ProcurementHomePage, type ProcurementHomeInitialData } from './procurement-home-page'
 
 /**
@@ -48,11 +48,12 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@/features/entity-search/api/entity-search-api.live', () => ({ searchEntitiesLive: vi.fn() }))
 vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: () => ({ data: undefined, isError: false, refetch: vi.fn() }) }))
-// The newest month's records are read in the browser; here they never arrive.
+// The newest month's records are read in the browser; here they never arrive unless a test says so.
 vi.mock('../../api/procurement-home-api', () => ({
   fetchProcurementHomeNational: vi.fn(() => new Promise(() => undefined)),
   fetchProcurementHomeCategories: vi.fn(() => new Promise(() => undefined)),
   fetchProcurementHomeRecentDirect: vi.fn(() => new Promise(() => undefined)),
+  fetchProcurementHomeAwards: vi.fn(() => new Promise(() => undefined)),
 }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 
@@ -60,6 +61,7 @@ const INITIAL: ProcurementHomeInitialData = {
   year: 2025,
   national: nationalRead(),
   categories: categoriesRead(),
+  awards: homeAwards(),
 }
 
 function page(search: ProcurementHomeSearch = {}, initial: ProcurementHomeInitialData = INITIAL) {
@@ -94,8 +96,11 @@ describe('ProcurementHomePage', () => {
     // Where the money goes, who gets it, and the consortia's share.
     expect(html).toContain('La drumuri, poduri și autostrăzi a mers 37%')
     expect(html).toContain('52% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme; la drumuri, 89%.')
-    // The year's largest contracts: the national contract-award list is coming (PROC-KB0Z), never an error or none.
-    expect(html).toContain('Lista națională a contractelor atribuite vine în curând.')
+    // The year's largest contracts, from the national contract-award list: an association said as one, every member named.
+    expect(html).toContain('Proiectarea și execuția Autostrăzii Brașov – Târgu Mureș – Cluj – Oradea')
+    expect(html).toContain('În asociere:')
+    expect(html).toContain('Makyol Insaat Sanayi Turizm ve Ticaret A.S. (Câștigător străin) · Ozaltin Insaat Ticaret ve Sanayi A.S. (Câștigător străin)')
+    expect(html).toMatch(/6,6\smld\.\slei/u)
     // The source once, with the month the records are complete to.
     expect(html).toContain('date până în mai 2026')
   })
@@ -116,38 +121,96 @@ describe('ProcurementHomePage', () => {
     expect(screen.getByRole('link', { name: /Regia Națională a Pădurilor Romsilva/ }).getAttribute('href')).toBe('/procurement/institutions/1590120')
   })
 
-  it('reads no national contract list: the largest and the newest contracts say it is coming, whatever the national read', async () => {
+  it('lists the year’s largest contract awards, each opening its own page, and the whole list in the analysis', () => {
+    render(page())
+    const band = document.getElementById('cine-vinde') as HTMLElement
+    const joint = within(band).getByRole('link', { name: /Autostrăzii Brașov/ })
+    expect(joint.getAttribute('href')).toBe('/procurement/contract-awards/elicitatie_api_pub:ca:100548706:106357678')
+    expect(within(joint).getByText(/În asociere:/u)).toBeInTheDocument()
+    // A single winner is named alone, never as an association.
+    const solo = within(band).getByRole('link', { name: /Porr Construct SRL/ })
+    expect(within(solo).queryByText(/În asociere/u)).toBeNull()
+    // Never a legacy contract page, never the coming line.
+    expect(band.querySelector('a[href^="/procurement/contracts/"]')).toBeNull()
+    expect(within(band).queryByText(/vine în curând/u)).toBeNull()
+    // The value is the whole contract's, provisional.
+    expect(within(band).getByText(/la o asociere de firme, SEAP nu publică partea fiecăreia/u)).toBeInTheDocument()
+    expect(within(band).getAllByRole('button', { name: /provizoriu/u }).length).toBeGreaterThan(0)
+    const all = within(band).getByRole('link', { name: 'Vezi toate în analiză' })
+    expect(all.getAttribute('href')).toBe('/procurement/analytics')
+    expect(JSON.parse(all.getAttribute('data-search') ?? '{}')).toEqual({ tip: 'contracte', perioada: 2025, dupa: 'inregistrari' })
+  })
+
+  it('says an award without its published record, and one whose winners are not known, as they are', () => {
+    const awards = homeAwards({
+      rows: [
+        { ...homeAwards().rows[0]!, id: 'a', linked: false, detailsPending: true, title: null, buyer: null, winners: null, joint: false },
+        { ...homeAwards().rows[0]!, id: 'b', winners: null, joint: false },
+      ],
+    })
+    render(page({}, { ...INITIAL, awards }))
+    const band = document.getElementById('cine-vinde') as HTMLElement
+    expect(within(band).getByText('Detaliile nu sunt disponibile acum')).toBeInTheDocument()
+    expect(within(band).getAllByRole('link', { name: /Autostrăzii Brașov/ })).toHaveLength(1)
+    expect(within(band).queryByText(/În asociere/u)).toBeNull()
+  })
+
+  it('lists the newest without amounts when the API withholds the value order, and says an abstaining list is unavailable', () => {
+    const rows = homeAwards().rows.map((award) => ({ ...award, value: null }))
+    const { unmount } = render(page({}, { ...INITIAL, awards: homeAwards({ rows, newestFirst: true }) }))
+    let band = document.getElementById('cine-vinde') as HTMLElement
+    expect(within(band).getAllByRole('link', { name: /Autostrăzii Brașov|Porr Construct/u })).toHaveLength(2)
+    expect(within(band).queryByText(/lei$/u)).toBeNull()
+    expect(within(band).getByText(/cele mai noi întâi/u)).toBeInTheDocument()
+    unmount()
+    render(page({}, { ...INITIAL, awards: homeAwards({ rows: [], unavailable: true }) }))
+    band = document.getElementById('cine-vinde') as HTMLElement
+    expect(within(band).getByText('Lista contractelor atribuite nu e disponibilă acum.')).toBeInTheDocument()
+    expect(within(band).queryByText(/nu are încă/u)).toBeNull()
+  })
+
+  it('fails the largest contracts in their own band, with a retry', async () => {
     const api = await import('../../api/procurement-home-api')
+    vi.mocked(api.fetchProcurementHomeAwards).mockRejectedValueOnce(new Error('down'))
+    render(page({}, { ...INITIAL, awards: undefined }))
+    const band = document.getElementById('cine-vinde') as HTMLElement
+    await waitFor(() => expect(within(band).getByRole('button', { name: 'Încearcă din nou' })).toBeInTheDocument())
+    // The other bands stand.
+    expect(screen.getByText('Și 88.105 acorduri-cadru')).toBeInTheDocument()
+  })
+
+  it('reads the newest complete month’s largest contract awards', async () => {
+    const api = await import('../../api/procurement-home-api')
+    vi.mocked(api.fetchProcurementHomeAwards).mockClear()
     vi.mocked(api.fetchProcurementHomeRecentDirect).mockClear()
-    const states: readonly ProcurementHomeInitialData[] = [
-      INITIAL,
-      // The national read pending (no seed, never answering) or with no month for the contracts.
-      { year: 2025, categories: categoriesRead() },
-      { ...INITIAL, national: nationalRead({ cutoff: { contract: null, direct: '2026-05' } }) },
-    ]
-    for (const initial of states) {
-      const { unmount } = render(page({ recente: 'contracte' }, initial))
-      for (const band of ['cine-vinde', 'recente']) {
-        const section = document.getElementById(band) as HTMLElement
-        // The coming line, alone: no load error, no rows, no claim of none.
-        expect(within(section).getByText('Lista națională a contractelor atribuite vine în curând.')).toBeInTheDocument()
-        expect(within(section).queryByRole('button', { name: 'Încearcă din nou' })).toBeNull()
-        expect(within(section).queryByText(/nu are încă/u)).toBeNull()
-        expect(section.querySelector('a[href^="/procurement/contracts/"]')).toBeNull()
-      }
-      unmount()
-    }
+    vi.mocked(api.fetchProcurementHomeAwards).mockResolvedValueOnce(homeAwards())
+    render(page({ recente: 'contracte' }))
+    const band = document.getElementById('recente') as HTMLElement
+    await waitFor(() => expect(within(band).getByRole('link', { name: /Porr Construct SRL/ })).toBeInTheDocument())
+    expect(vi.mocked(api.fetchProcurementHomeAwards)).toHaveBeenCalledWith({ from: '2026-05', to: '2026-05' }, 8, expect.anything())
+    expect(within(band).getByRole('heading', { name: 'Cele mai mari din mai 2026' })).toBeInTheDocument()
+    expect(within(band).getByText(/Contractele atribuite cu cea mai mare valoare publicată în mai 2026/u)).toBeInTheDocument()
+    // Only the shown population is read.
     expect(vi.mocked(api.fetchProcurementHomeRecentDirect)).not.toHaveBeenCalled()
+  })
+
+  it('reads no contracts without their month', async () => {
+    const api = await import('../../api/procurement-home-api')
+    vi.mocked(api.fetchProcurementHomeAwards).mockClear()
+    render(page({ recente: 'contracte' }, { ...INITIAL, national: nationalRead({ cutoff: { contract: null, direct: '2026-05' } }) }))
+    const band = document.getElementById('recente') as HTMLElement
+    expect(within(band).getByText('SEAP nu are încă o lună completă pentru acestea.')).toBeInTheDocument()
+    expect(vi.mocked(api.fetchProcurementHomeAwards)).not.toHaveBeenCalled()
   })
 
   it('still reads and lists the newest direct purchases', async () => {
     const api = await import('../../api/procurement-home-api')
     vi.mocked(api.fetchProcurementHomeRecentDirect).mockClear()
+    vi.mocked(api.fetchProcurementHomeAwards).mockClear()
     render(page({ recente: 'directe' }))
     await waitFor(() => expect(vi.mocked(api.fetchProcurementHomeRecentDirect)).toHaveBeenCalledWith('2026-05', 8, expect.anything()))
-    expect(within(document.getElementById('recente') as HTMLElement).queryByText('Lista națională a contractelor atribuite vine în curând.')).toBeNull()
+    expect(vi.mocked(api.fetchProcurementHomeAwards)).not.toHaveBeenCalled()
   })
-
 
   it('writes each choice to the URL, leaving the default out', () => {
     render(page())

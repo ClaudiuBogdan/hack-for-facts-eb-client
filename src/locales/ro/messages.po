@@ -11346,6 +11346,10 @@ msgstr "Câștigător străin"
 msgid "Câștigător străin · {place}"
 msgstr "Câștigător străin · {place}"
 
+#: src/features/procurement/components/home/home-rows.tsx:355
+msgid "Câștigător:"
+msgstr "Câștigător:"
+
 #: src/features/procurement/lib/contract-award-model.ts:153
 msgid "Câștigător nepublicat"
 msgstr "Câștigător nepublicat"
@@ -16065,6 +16069,11 @@ msgstr "Contractele"
 msgid "Contractele atribuite"
 msgstr "Contractele atribuite"
 
+#. placeholder {0}: monthText(month)
+#: src/features/procurement/components/home/home-context-bands.tsx:485
+msgid "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+msgstr "Contractele atribuite cu cea mai mare valoare publicată în {0}, cea mai nouă lună completă din SEAP."
+
 #: src/features/procurement/components/buyer/buyer-bands.tsx:370
 msgid "Contractele atribuite cu cea mai mare valoare, fiecare cu toate firmele câștigătoare."
 msgstr "Contractele atribuite cu cea mai mare valoare, fiecare cu toate firmele câștigătoare."
@@ -16085,6 +16094,10 @@ msgstr "Contractele atribuite în {year}, după procedură"
 #: src/features/procurement/components/home/home-money-bands.tsx:224
 msgid "Contractele atribuite în {year}, după valoare, cu toate firmele câștigătoare; valoarea e a întregului contract."
 msgstr "Contractele atribuite în {year}, după valoare, cu toate firmele câștigătoare; valoarea e a întregului contract."
+
+#: src/features/procurement/components/home/home-money-bands.tsx:236
+msgid "Contractele atribuite în {year}, după valoarea publicată."
+msgstr "Contractele atribuite în {year}, după valoarea publicată."
 
 #: src/features/procurement/lib/analytics-text.ts:157
 msgid "Contractele atribuite înainte de 2021 nu sunt încă publicate: anii aceia nu se compară cu cei de după."
@@ -28044,6 +28057,10 @@ msgstr "În asociere — neîmpărțit pe firme"
 msgid "în asociere cu încă {count}"
 msgstr "în asociere cu încă {count}"
 
+#: src/features/procurement/components/home/home-rows.tsx:355
+msgid "În asociere:"
+msgstr "În asociere:"
+
 #: src/components/identity/identity-confidence-badge.tsx:181
 #~ msgid "în așteptare"
 #~ msgstr ""
@@ -32210,6 +32227,11 @@ msgstr "Lista ANAF: {listWord}"
 #: src/features/privacy/components/cookie-settings-page.tsx:269
 msgid "Lista completă a ce se scrie în browserul tău, cu durata fiecărei chei, este în politica de cookie-uri."
 msgstr "Lista completă a ce se scrie în browserul tău, cu durata fiecărei chei, este în politica de cookie-uri."
+
+#: src/features/procurement/components/home/home-context-bands.tsx:524
+#: src/features/procurement/components/home/home-money-bands.tsx:193
+msgid "Lista contractelor atribuite nu e disponibilă acum."
+msgstr "Lista contractelor atribuite nu e disponibilă acum."
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:107
 msgid "Lista contribuabililor inactivi (ANAF)"
@@ -46688,6 +46710,10 @@ msgstr "SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept c
 msgid "SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "SEAP nu are achiziții directe sau contracte cu acest cod fiscal drept furnizor din {DIRECT_COMPARABLE_FROM} încoace."
 
+#: src/features/procurement/components/home/home-money-bands.tsx:195
+msgid "SEAP nu are încă contracte atribuite cu valoare în {year}."
+msgstr "SEAP nu are încă contracte atribuite cu valoare în {year}."
+
 #: src/features/procurement/components/home/home-context-bands.tsx:530
 msgid "SEAP nu are încă înregistrări cu valoare pentru această lună."
 msgstr "SEAP nu are încă înregistrări cu valoare pentru această lună."
@@ -54562,6 +54588,14 @@ msgstr "Valoarea maximă a acordurilor-cadru"
 #~ msgid "Valoarea minimă"
 #~ msgstr "Valoarea minimă"
 
+#: src/features/procurement/components/home/home-money-bands.tsx:234
+msgid "Valoarea nu poate ordona lista acum: contractele atribuite în {year}, cele mai noi întâi."
+msgstr "Valoarea nu poate ordona lista acum: contractele atribuite în {year}, cele mai noi întâi."
+
+#: src/features/procurement/components/home/home-context-bands.tsx:533
+msgid "Valoarea nu poate ordona lista acum: contractele lunii, cele mai noi întâi."
+msgstr "Valoarea nu poate ordona lista acum: contractele lunii, cele mai noi întâi."
+
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:477
 msgid "Valoarea numărată e fără TVA."
 msgstr "Valoarea numărată e fără TVA."
@@ -55434,6 +55468,10 @@ msgstr "Vezi și în alte domenii"
 #: src/features/legal/components/reader/legal-reader-page.tsx:750
 msgid "Vezi textul pe legislatie.just.ro"
 msgstr "Vezi textul pe legislatie.just.ro"
+
+#: src/features/procurement/components/home/home-money-bands.tsx:230
+msgid "Vezi toate în analiză"
+msgstr "Vezi toate în analiză"
 
 #: src/features/parliament/components/parliament-hub-bill-activity.tsx:120
 msgid "Vezi toate proiectele"
@@ -56484,8 +56522,8 @@ msgid "Venituri − cheltuieli"
 msgstr "Venituri − cheltuieli"
 
 #: src/features/procurement/lib/home-text.ts:115
-msgid "Lista națională a contractelor atribuite vine în curând."
-msgstr "Lista națională a contractelor atribuite vine în curând."
+#~ msgid "Lista națională a contractelor atribuite vine în curând."
+#~ msgstr "Lista națională a contractelor atribuite vine în curând."
 
 #. placeholder {0}: contracts.valued
 #: src/features/procurement/components/supplier/procurement-supplier-page.tsx:83
@@ -59372,3 +59410,7 @@ msgstr "Turul al doilea din 2004: doar localitățile cu tur al doilea, nu toate
 #: src/features/elections/analytics/lib/curse-notes.ts:27
 msgid "Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea."
 msgstr "Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea."
+
+#: src/features/procurement/components/home/home-context-bands.tsx
+msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+msgstr "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."

@@ -279,7 +279,7 @@ describe('D6 on direct purchases, whatever the release flag', () => {
   it('a contract record’s supplier is not D6’s', async () => {
     graphql.query.mockResolvedValueOnce({ l: { total: '1', items: [record(party('9446547', 'POPESCU ION', null))], meta: { answerability: 'answered' } } })
     const records = await readRecords({ grain: 'contract', from: '2025-01', to: '2025-12' }, '13', 'value_desc', 1, new AbortController().signal)
-    expect(records.rows[0]?.supplier).toEqual({ cui: '9446547', name: 'POPESCU ION' })
+    expect(records.rows[0]?.supplier).toEqual({ cui: '9446547', name: 'POPESCU ION', displayKind: null })
   })
 
   it('a supplier the address names is named by its own latest record as the API serves it, never by the registry (owner, 1 December 2026)', async () => {
