@@ -6,6 +6,7 @@ import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/co
 import { renderLandingMarkdown } from '@/features/landing/agent/landing-markdown'
 import type { SeoLocale } from '@/lib/page-head'
 import { holdsValidCnp } from '@/lib/privacy/cnp'
+import { canSharePublicHtml } from '@/server/public-html-cache'
 import type { MarkdownRequest } from './representation'
 
 /**
@@ -73,6 +74,18 @@ const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
 function rendererFor(leaf: MatchLike | undefined): MarkdownRenderer | undefined {
   const entry = leaf ? MARKDOWN_RENDERERS[leaf.routeId] : undefined
   return entry && (entry.static || leaf?.loaderData !== undefined) && entry.covers(leaf?.loaderData) ? entry : undefined
+}
+
+/**
+ * Whether the HTML answer of a page with a markdown twin names `Vary: Accept`.
+ *
+ * A render the paired Cloudflare rule may share (`CLOUDFLARE_PUBLIC_HTML=true` and `canSharePublicHtml`, the landing
+ * among them) does not. That rule bypasses any Accept that names markdown, the negotiated markdown is always
+ * `private, no-store`, and browsers keep no HTML, so no cache can hand one representation for the other. The header
+ * would only cost that page its shared HTML (`finalizePublicHtml` shares only a `Vary` of `Accept-Encoding`).
+ */
+export function htmlVariesOnAccept(request: Request, env: Readonly<Record<string, string | undefined>>): boolean {
+  return !(env.CLOUDFLARE_PUBLIC_HTML === 'true' && canSharePublicHtml(request))
 }
 
 /** The site's guide for agents, named on every page and markdown answer. */

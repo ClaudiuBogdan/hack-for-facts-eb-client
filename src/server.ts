@@ -14,7 +14,7 @@ import {
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { uncachedWhenLocationHoldsCnp } from '@/lib/ssr/personal-code-redirect'
-import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, markdownAlternateLink, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAccept, markdownAlternateLink, respondWithMarkdown } from '@/server/agent/markdown-response'
 import { canSharePublicHtml, finalizePublicHtml } from '@/server/public-html-cache'
 import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
@@ -71,7 +71,8 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   if (!ctx.responseHeaders.has('content-signal')) ctx.responseHeaders.set('content-signal', CONTENT_SIGNAL)
   ctx.responseHeaders.append('link', DESCRIBEDBY_LINK)
   if (hasMarkdownRenderer(router)) {
-    ctx.responseHeaders.append('vary', 'Accept')
+    // Not on a render Cloudflare may share (the landing): see htmlVariesOnAccept.
+    if (htmlVariesOnAccept(ctx.request, process.env)) ctx.responseHeaders.append('vary', 'Accept')
     ctx.responseHeaders.append('link', markdownAlternateLink(new URL(ctx.request.url)))
   }
 

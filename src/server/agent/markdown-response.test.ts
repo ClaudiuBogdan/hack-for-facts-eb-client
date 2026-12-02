@@ -12,7 +12,7 @@ vi.mock('@/features/private-companies/agent/company-markdown-extras', () => ({ l
 const renderLandingMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Transparenta.eu\n'))
 vi.mock('@/features/landing/agent/landing-markdown', () => ({ renderLandingMarkdown }))
 
-const { CONTENT_SIGNAL, hasMarkdownRenderer, markdownAlternateLink, respondWithMarkdown } = await import('./markdown-response')
+const { CONTENT_SIGNAL, hasMarkdownRenderer, htmlVariesOnAccept, markdownAlternateLink, respondWithMarkdown } = await import('./markdown-response')
 
 function routerWith(leaf: Record<string, unknown> | null, locale = 'ro') {
   return {
@@ -247,5 +247,21 @@ describe('markdownAlternateLink', () => {
     expect(markdownAlternateLink(new URL('https://transparenta.eu/'))).toBe('</index.md>; rel="alternate"; type="text/markdown"')
     expect(markdownAlternateLink(new URL('https://transparenta.eu/?lang=en'))).toBe('</index.md?lang=en>; rel="alternate"; type="text/markdown"')
     expect(markdownAlternateLink(new URL('https://transparenta.eu/entities/4267117'))).toBe('</entities/4267117.md>; rel="alternate"; type="text/markdown"')
+  })
+})
+
+describe('htmlVariesOnAccept', () => {
+  const page = (path: string, headers: Record<string, string> = { accept: 'text/html' }) => new Request(`https://transparenta.eu${path}`, { headers })
+  const ON = { CLOUDFLARE_PUBLIC_HTML: 'true' }
+
+  it('leaves Vary: Accept off a render the paired Cloudflare rule may share, so the landing keeps its shared HTML', () => {
+    expect(htmlVariesOnAccept(page('/'), ON)).toBe(false)
+  })
+
+  it('names Vary: Accept on every other HTML answer of a page with a markdown twin', () => {
+    expect(htmlVariesOnAccept(page('/'), {})).toBe(true)
+    expect(htmlVariesOnAccept(page('/', { accept: 'text/html', cookie: 'user-locale=en' }), ON)).toBe(true)
+    expect(htmlVariesOnAccept(page('/?lang=en'), ON)).toBe(true)
+    expect(htmlVariesOnAccept(page('/entities/4267117'), ON)).toBe(true)
   })
 })
