@@ -309,7 +309,7 @@ describe('EntityDetailsRoutePage', () => {
     )
     expect(challengeEntityAnalysisPagePropsMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        belowHeader: expect.any(Function),
+        belowHeader: undefined,
         pageVariant: 'entities',
         hasExplicitReportType: true,
         state: expect.objectContaining({
@@ -320,7 +320,8 @@ describe('EntityDetailsRoutePage', () => {
     expect(navigateMock).not.toHaveBeenCalled()
   })
 
-  it('shows the campaign banner for UAT entities', async () => {
+  // The budget campaign has ended (owner, 2 December 2026): the page shows no campaign card, a UAT's included.
+  it('shows no campaign banner, even for UAT entities', async () => {
     mockedParams = { cui: '4305857' }
     mockedSearch = { lang: 'en' }
     mockedBelowHeaderIsUat = true
@@ -330,8 +331,8 @@ describe('EntityDetailsRoutePage', () => {
     render(<EntityDetailsRoutePage />)
 
     expect(
-      screen.getByRole('link', { name: 'Open campaign' }),
-    ).toHaveAttribute('href', '/primarie/4305857/buget/provocari?lang=en')
+      screen.queryByRole('link', { name: 'Open campaign' }),
+    ).not.toBeInTheDocument()
   })
 
   it('does not show the campaign banner for non-UAT entities', async () => {

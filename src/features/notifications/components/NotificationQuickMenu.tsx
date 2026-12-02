@@ -1,3 +1,5 @@
+import { useAuthOwner } from '@/lib/auth';
+import { authStore } from '@/lib/auth/auth-store';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -52,6 +54,7 @@ export function NotificationQuickMenu({
   manageSearch,
   onClose,
 }: Props) {
+  const owner = useAuthOwner();
   const toggleMutation = useToggleNotification();
   const {
     data: allNotifications,
@@ -62,6 +65,7 @@ export function NotificationQuickMenu({
     const notifications =
       allNotifications ?? (await refetchAllNotifications()).data ?? [];
 
+    if (!owner || owner !== authStore.getOwner()) return;
     const globalPreference =
       notifications.find(
         (notification) =>
@@ -73,17 +77,17 @@ export function NotificationQuickMenu({
       await createNotification({
         entityCui: null,
         notificationType: FUNKY_NOTIFICATION_GLOBAL,
-      });
+      }, owner);
       return;
     }
 
     if (!globalPreference.isActive) {
-      await updateNotification(globalPreference.id, { isActive: true });
+      await updateNotification(globalPreference.id, { isActive: true }, owner);
     }
   };
 
   const handleToggle = async (type: NotificationType, isChecked: boolean) => {
-    if (toggleMutation.isPending) return;
+    if (!owner || owner !== authStore.getOwner() || toggleMutation.isPending) return;
 
     const notification = notifications.find(
       (item) => item.notificationType === type && item.entityCui === cui
@@ -94,6 +98,7 @@ export function NotificationQuickMenu({
         await ensureCampaignGlobalEnabled();
       }
 
+      if (owner !== authStore.getOwner()) return;
       toggleMutation.mutate({
         entityCui: cui,
         notificationType: type,
@@ -101,6 +106,7 @@ export function NotificationQuickMenu({
         notificationId: notification?.id,
       });
     } catch (error) {
+      if (owner !== authStore.getOwner()) return;
       console.error('Failed to update notification:', error);
       toast.error(t`Failed to update notification`);
     }

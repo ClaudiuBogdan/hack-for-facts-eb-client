@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Users } from 'lucide-react'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { Skeleton } from '@/components/ui/skeleton'
 import type {
   ParliamentMember,
@@ -33,6 +34,8 @@ import { MembersPagination } from './members-pagination'
 type Props = {
   readonly page: ParliamentMembersList
   readonly search: ParliamentMembersSearch
+  /** Whether the pager may read past the first page (see `usePagingGate`). */
+  readonly gate?: PagingGateState
   readonly onPageChange: (page: number) => void
   readonly onClearFilters: () => void
 }
@@ -162,6 +165,7 @@ function MemberMobileCard({ member }: { readonly member: ParliamentMember }) {
 export function MembersTable({
   page,
   search: _search,
+  gate,
   onPageChange,
   onClearFilters,
 }: Props) {
@@ -263,6 +267,7 @@ export function MembersTable({
         page={page.page}
         totalPages={page.totalPages}
         total={page.total}
+        gate={gate}
         onPageChange={onPageChange}
       />
     </div>

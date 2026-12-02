@@ -4,8 +4,12 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { useLingui } from '@lingui/react'
 import { plural, t } from '@lingui/core/macro'
 import { ArrowRight, LoaderCircle, Search, X } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { SEARCH_FIELD_CLASS, SEARCH_FIELD_KEYBOARD_CLASS, SEARCH_INPUT_CLASS } from '@/features/landing/components/search/search-field'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
 import { legalFinderSearchSchema } from '@/schemas/legal-search'
 import type { LegalActStatus, LegalFinderSearch, LegalResolveHit, LegalSearchActHit, LegalSearchResultData } from '@/schemas/legal'
@@ -645,17 +649,28 @@ function Browse({ filters }: { readonly filters: SearchFilters }) {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.endCursor,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
+    // Once, but never a refusal: the same visitor gets the same answer.
+    retry: (failures, error) => failures < 1 && !isAuthRequired(error),
+    // Its later pages are read for one visitor: dropped when the visitor signs in, out or changes.
+    meta: AUTH_SCOPED_META,
   })
+  // Past the first page the list needs a signed-in visitor (owner, 1 December 2026): the sign-in control stands where
+  // „Încarcă mai multe" was, and a refused next page keeps the rows.
+  const gate = usePagingGate({ hasMore: list.hasNextPage, error: list.error })
   // A failed refresh keeps the last pages: an empty one would then say „no act matches" (Codex review, round 1). A
   // failed next page keeps the rows and says so under them.
   if (list.isError && !list.isFetchNextPageError) {
     return (
       <section>
         <p className="text-base text-foreground">{t`Nu am putut încărca actele.`}</p>
-        <Button variant="outline" className="mt-4" disabled={list.isFetching} onClick={() => void list.refetch()}>
-          {t`Încearcă din nou`}
-        </Button>
+        {/* A refusal answers a retry the same way: the sign-in control instead. */}
+        {isAuthRequired(list.error) && (gate === 'sign-in' || gate === 'renew') ? (
+          <SignInToSeeMore state={gate} className="mt-4" />
+        ) : (
+          <Button variant="outline" className="mt-4" disabled={list.isFetching} onClick={() => void list.refetch()}>
+            {t`Încearcă din nou`}
+          </Button>
+        )}
       </section>
     )
   }
@@ -678,7 +693,9 @@ function Browse({ filters }: { readonly filters: SearchFilters }) {
           <ActRow key={act.actId} hit={{ score: 0, act, description: null, name: act.name }} words={[]} provisions={[]} />
         ))}
       </ol>
-      {list.hasNextPage ? (
+      {gate === 'sign-in' || gate === 'renew' ? (
+        <SignInToSeeMore state={gate} className="mt-6" />
+      ) : gate === 'open' && list.hasNextPage ? (
         <div className="mt-6">
           {list.isFetchNextPageError ? <p className="mb-3 text-sm text-muted-foreground">{t`Pagina următoare nu s-a încărcat.`}</p> : null}
           {/* Off while the shown pages refresh too: a next page asked then would cancel the refresh and land on old rows

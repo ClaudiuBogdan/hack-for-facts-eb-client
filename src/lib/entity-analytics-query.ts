@@ -4,6 +4,7 @@ import type { AnalyticsFilterType, Currency } from '@/schemas/charts'
 import { parseSearchParamJson } from '@/lib/router-search'
 import { generateHash } from '@/lib/utils'
 import { fetchEntityAnalytics, entityRankingFilter } from '@/lib/api/entity-analytics'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { z } from 'zod'
 
 export const defaultEntityAnalyticsFilter: AnalyticsFilterType = {
@@ -46,12 +47,18 @@ export function resolveEntityAnalyticsFilter(
   }
 }
 
+/**
+ * One page of the ranking (`/entity-analytics`, `/public-institutions`). The
+ * first page is everyone's; a later one a signed-in visitor's (owner,
+ * 1 December 2026), so its answer is dropped when the identity changes.
+ */
 export function entityAnalyticsQueryOptions(input: {
   filter: AnalyticsFilterType; sortBy?: string; sortOrder: 'asc' | 'desc'; page: number; pageSize: number;
 }) {
   const { filter, sortBy, sortOrder, page, pageSize } = input
   return queryOptions({
     queryKey: ['native-entity-analytics', generateHash(JSON.stringify(filter)), sortBy, sortOrder, page, pageSize],
+    meta: page > 1 ? AUTH_SCOPED_META : undefined,
     queryFn: ({ signal }) => fetchEntityAnalytics({
       signal,
       filter: entityRankingFilter(filter),

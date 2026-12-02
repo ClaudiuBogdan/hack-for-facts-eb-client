@@ -1,4 +1,4 @@
-import type { YearPoint } from './home-model'
+import { DIRECT_COMPARABLE_FROM, type YearPoint } from './home-model'
 
 /**
  * The shapes a buyer's page and a firm's page share: the other side's parties
@@ -29,4 +29,15 @@ export interface ProcedureCountRow {
 export function newestYearWithRecords(year: number | null, ...populations: readonly (readonly YearPoint[])[]): number | null {
   const years = populations.flat().filter((point) => point.year !== year && (point.count ?? 0) > 0).map((point) => point.year)
   return years.length > 0 ? Math.max(...years) : null
+}
+
+/**
+ * The years a distinct count is drawn over: from its first year (2019 at the earliest) through `lastYear`. The series
+ * names only the years with a record; a year between them had none, and is drawn as none.
+ */
+export function countYearsOf(points: readonly { readonly year: number; readonly count: number }[] | null, lastYear: number): readonly { readonly year: number; readonly count: number }[] {
+  const counted = new Map((points ?? []).map((point) => [point.year, point.count]))
+  if (counted.size === 0) return []
+  const first = Math.max(DIRECT_COMPARABLE_FROM, Math.min(...counted.keys()))
+  return Array.from({ length: Math.max(0, lastYear - first + 1) }, (_, index) => ({ year: first + index, count: counted.get(first + index) ?? 0 }))
 }

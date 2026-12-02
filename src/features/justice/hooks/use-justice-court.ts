@@ -1,4 +1,5 @@
 import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { fetchCourtCases, fetchCourtSheet, type CourtCasesPage } from '../api/judicial-court-api'
 import type { CourtSheet } from '../lib/court-model'
 import { justiceKeys } from '../lib/justice-keys'
@@ -21,7 +22,11 @@ export function useJusticeCourt(code: string, year: number, initialData?: CourtS
   return useQuery(justiceCourtQueryOptions(code, year, initialData))
 }
 
-/** The court's cases past the sheet's first page, a page at a time, once the reader asks for them. */
+/**
+ * The court's cases past the sheet's first page, a page at a time, once the
+ * reader asks for them: every one a later page, read for a signed-in visitor
+ * only (owner, 1 December 2026), and dropped when the visitor changes.
+ */
 export function useJusticeCourtMoreCases(code: string, firstCursor: string | null, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: [...justiceKeys.courtCases(code), firstCursor],
@@ -30,5 +35,6 @@ export function useJusticeCourtMoreCases(code: string, firstCursor: string | nul
     getNextPageParam: (page: CourtCasesPage) => (page.hasNextPage && page.endCursor !== null ? page.endCursor : undefined),
     enabled: enabled && firstCursor !== null,
     staleTime: STALE_TIME,
+    meta: AUTH_SCOPED_META,
   })
 }

@@ -1,6 +1,7 @@
 import type { NationalResultSeed } from '@/features/elections/api/elections-catalog-ssr'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
+import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
 import { getSiteUrl } from '@/config/env'
 import { buildEventDocumentTitle, eventName } from '@/features/elections/catalog/elections-catalog-text'
 import { selectBallotDay } from '@/features/elections/lib/election-days'
@@ -28,6 +29,12 @@ export interface ElectionEditionLoaderData {
  * event standing. In the browser the loader starts both reads, the second
  * once the first names the day, and returns at once. A key the API could
  * never hold is no page.
+ *
+ * The contests' first page is open to everyone; a later one needs a
+ * signed-in visitor (owner, 1 December 2026). A server render is anonymous,
+ * and a browser that does not know the visitor signed in reads as one: both
+ * read the first page whatever `pagina` says, under the first page's key, as
+ * the page itself does until the visitor is known.
  */
 export const Route = createFileRoute('/alegeri/$electionKey')({
   ssr: true,
@@ -36,6 +43,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
   loader: async ({ context, params, deps, abortController }): Promise<ElectionEditionLoaderData> => {
     const { electionKey } = params
     if (!isElectionRecordKey(electionKey)) throw notFound()
+    const listSearch = canReadLaterPagesNow() ? deps : { ...deps, pagina: undefined }
     if (!shouldBlockLoaderForSsr()) {
       const hooks = await import('@/features/elections/hooks/use-elections-catalog')
       const { queryClient } = context
@@ -43,13 +51,13 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
         .fetchQuery(hooks.electionEventQueryOptions(electionKey))
         .then((event) => {
           const day = event ? selectBallotDay(event, deps.data) : null
-          return day ? queryClient.prefetchQuery(hooks.electionContestsQueryOptions(day.occurrenceKey, deps)) : undefined
+          return day ? queryClient.prefetchQuery(hooks.electionContestsQueryOptions(day.occurrenceKey, listSearch)) : undefined
         })
         .catch(() => undefined)
       return { electionKey }
     }
     const { readElectionEventForSsr } = await import('@/features/elections/api/elections-catalog-ssr')
-    const read = await readElectionEventForSsr(electionKey, deps, abortController.signal)
+    const read = await readElectionEventForSsr(electionKey, listSearch, abortController.signal)
     if (read.event === null) throw notFound()
     return {
       electionKey,
@@ -59,7 +67,7 @@ export const Route = createFileRoute('/alegeri/$electionKey')({
         ? {
             contests: {
               occurrenceKey: read.contests.occurrenceKey,
-              seedKey: seedKeyOf(electionsCatalogKeys.contests(read.contests.occurrenceKey, deps)),
+              seedKey: seedKeyOf(electionsCatalogKeys.contests(read.contests.occurrenceKey, listSearch)),
               page: read.contests.page,
             },
           }

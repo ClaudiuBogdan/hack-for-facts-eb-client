@@ -5,7 +5,7 @@ import {
   listCampaignAdminEntities,
 } from "./campaign-admin-entities";
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>();
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/config/env", async () => {
   return {
@@ -17,7 +17,7 @@ vi.mock("@/config/env", async () => {
 });
 
 vi.mock("@/lib/auth", () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }));
 
 function createEntitiesListPayload() {
@@ -78,12 +78,12 @@ function createEntitiesMetaPayload() {
 
 describe("campaign-admin-entities api", () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     vi.restoreAllMocks();
   });
 
   it("lists entities with auth and query parameters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createEntitiesListPayload()), {
         status: 200,
@@ -117,15 +117,12 @@ describe("campaign-admin-entities api", () => {
       ),
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("downloads the entities csv with auth and export filters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("csv", {
         status: 200,
@@ -152,15 +149,12 @@ describe("campaign-admin-entities api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/entities/export?query=12345678&hasPendingReviews=true&sortBy=userCount&sortOrder=asc",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("accepts unquoted filenames for entity csv downloads", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("csv", {
         status: 200,
@@ -180,7 +174,7 @@ describe("campaign-admin-entities api", () => {
   });
 
   it("prefers RFC 5987 filenames for entity csv downloads", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("csv", {
         status: 200,
@@ -201,7 +195,7 @@ describe("campaign-admin-entities api", () => {
   });
 
   it("loads entities metadata from the dedicated meta endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createEntitiesMetaPayload()), {
         status: 200,
@@ -218,15 +212,12 @@ describe("campaign-admin-entities api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/entities/meta",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("fails with 401 before fetching when auth is missing", async () => {
-    getAuthTokenMock.mockResolvedValue(null);
+    hasAuthSessionMock.mockResolvedValue(false);
 
     await expect(
       listCampaignAdminEntities({
@@ -242,7 +233,7 @@ describe("campaign-admin-entities api", () => {
   });
 
   it("maps invalid JSON responses into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("<html>broken</html>", {
         status: 200,

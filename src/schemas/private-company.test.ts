@@ -1,19 +1,22 @@
 import { parsePrivateCompanySearch, privateCompanyLongFormStatementSchema } from './private-company'
 
 describe('parsePrivateCompanySearch', () => {
-  it('keeps the chart measure and the payment records', () => {
-    expect(parsePrivateCompanySearch({ masura: 'profit', plati: 'achizitii-directe' })).toEqual({
-      masura: 'profit',
-      plati: 'achizitii-directe',
-    })
+  it('keeps the payment records', () => {
+    expect(parsePrivateCompanySearch({ plati: 'achizitii-directe' })).toEqual({ plati: 'achizitii-directe' })
+  })
+
+  it('no longer reads the retired chart measure: the page shows one combined chart', () => {
+    expect(parsePrivateCompanySearch({ masura: 'profit', plati: 'contracte' })).toEqual({ plati: 'contracte' })
+    expect(parsePrivateCompanySearch({ masura: 'profit' })).not.toHaveProperty('masura')
   })
 
   it('drops a value it does not know instead of failing the route', () => {
-    expect(parsePrivateCompanySearch({ masura: 'ebitda', plati: 'granturi' })).toEqual({})
+    expect(parsePrivateCompanySearch({ plati: 'granturi' })).toEqual({})
+    expect(parsePrivateCompanySearch({ plati: 10 })).toEqual({})
   })
 
   it('forgets the retired litigation page', () => {
-    expect(parsePrivateCompanySearch({ masura: 'profit', litPage: '2' })).toEqual({ masura: 'profit' })
+    expect(parsePrivateCompanySearch({ plati: 'contracte', litPage: '2' })).toEqual({ plati: 'contracte' })
   })
 
   it('opens an old tab link on the page, with the tab forgotten', () => {

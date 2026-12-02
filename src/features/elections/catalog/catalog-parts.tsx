@@ -3,15 +3,19 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { ArrowLeft, FileQuestion } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_PAGE_SIZE, type ElectionCompetitor, type ElectionOccurrence } from '@/schemas/elections-catalog'
 
+import { ballotName } from '../analytics/lib/display-name'
 import { formatIsoDate } from './elections-catalog-text'
 
 export function BallotDates({ day }: { readonly day: ElectionOccurrence }) {
@@ -34,7 +38,7 @@ export function ReferendumValidity({ validity }: { readonly validity: NonNullabl
 export function CompetitorName({ competitor }: { readonly competitor: ElectionCompetitor }) {
   return (
     <>
-      {competitor.label}
+      {competitor.kind === 'independent' ? ballotName(competitor.label) : competitor.label}
       {competitor.kind === 'independent' ? (
         <span className="text-muted-foreground">
           {' · '}
@@ -260,8 +264,18 @@ function ElectionsPageBeyondEnd({ total, onFirstPage }: { readonly total: number
   )
 }
 
-/** The shared pager over the API's own page and total; only when there is more than one page. */
-function ElectionsPager({ page, total, onPageChange }: { readonly page: number; readonly total: number; readonly onPageChange: (page: number) => void }) {
+/** The shared pager over the API's own page and total; only when there is more than one page. Past the first page it asks an anonymous visitor to sign in (`gate`). */
+function ElectionsPager({
+  page,
+  total,
+  gate,
+  onPageChange,
+}: {
+  readonly page: number
+  readonly total: number
+  readonly gate?: PagingGateState
+  readonly onPageChange: (page: number) => void
+}) {
   if (total <= ELECTIONS_PAGE_SIZE) return null
   return (
     <Pagination
@@ -269,6 +283,7 @@ function ElectionsPager({ page, total, onPageChange }: { readonly page: number; 
       pageSize={ELECTIONS_PAGE_SIZE}
       totalCount={total}
       onPageChange={onPageChange}
+      gate={gate}
       // The bands are ruled, not carded: the pager closes the list on its rule.
       className="mt-4 rounded-none border-0 bg-transparent p-0 shadow-none md:p-0"
     />
@@ -291,6 +306,8 @@ export interface ElectionsListQuery<Item> {
   readonly isPlaceholderData: boolean
   readonly isError: boolean
   readonly isRefetchError: boolean
+  /** The last read's error: a refusal (`AUTH_REQUIRED`) is answered by signing in, never by a retry. */
+  readonly error?: unknown
   readonly refetch: () => unknown
 }
 
@@ -320,6 +337,7 @@ export function ElectionsListBody<Item>({
   emptyDescription,
   onPageChange,
   renderItem,
+  gate,
 }: {
   readonly query: ElectionsListQuery<Item>
   readonly page: number
@@ -330,10 +348,14 @@ export function ElectionsListBody<Item>({
   readonly emptyDescription?: string
   readonly onPageChange: (page: number) => void
   readonly renderItem: (item: Item) => ReactNode
+  /** Opt-in, for a list the API pages: whether the pager may read past the first page (see `usePagingGate`). */
+  readonly gate?: PagingGateState
 }) {
   const { data } = query
   const retry = () => void query.refetch()
   if (!data) {
+    // A later page the API refused: no retry brings it, signing in does.
+    if (query.isError && isAuthRequired(query.error)) return <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} className="mt-6" />
     return query.isError ? <ElectionsLoadError onRetry={retry}>{loadError}</ElectionsLoadError> : <ElectionsListPending label={loadingLabel} />
   }
   if (query.isPlaceholderData) {
@@ -351,13 +373,18 @@ export function ElectionsListBody<Item>({
   }
   return (
     <>
-      {query.isRefetchError ? <ElectionsRefreshError onRetry={retry} className="mt-6" /> : null}
+      {/* A refused refresh keeps its rows and offers to sign in again instead of a retry: in the pager's place when
+          there is a pager, here when there is none (one page, or a page past the end). */}
+      {query.isRefetchError && !isAuthRequired(query.error) ? <ElectionsRefreshError onRetry={retry} className="mt-6" /> : null}
+      {query.isRefetchError && isAuthRequired(query.error) && !(data.items.length > 0 && data.total > ELECTIONS_PAGE_SIZE) ? (
+        <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} className="mt-6" />
+      ) : null}
       {data.items.length > 0 ? (
         <>
           <ElectionsRows busy={false} label={label}>
             {data.items.map(renderItem)}
           </ElectionsRows>
-          <ElectionsPager page={page} total={data.total} onPageChange={onPageChange} />
+          <ElectionsPager page={page} total={data.total} gate={gate} onPageChange={onPageChange} />
         </>
       ) : data.total > 0 ? (
         <ElectionsPageBeyondEnd total={data.total} onFirstPage={() => onPageChange(1)} />

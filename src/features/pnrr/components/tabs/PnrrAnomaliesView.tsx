@@ -9,6 +9,7 @@ import type {
   AnomalyType,
   DataQualitySignalType,
 } from '@/schemas/pnrr'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
 import { PnrrAnomalyRibbon } from '../PnrrAnomalyRibbon'
 import { PnrrAnomalyInfoPanel } from '../PnrrAnomalyInfoPanel'
@@ -38,11 +39,17 @@ export function PnrrAnomaliesView({
   aggregates,
   filterState,
   isPageStatePending = false,
+  gate,
+  isPageHeld = false,
 }: {
   readonly model: PnrrWorkerAnomalyModel
   readonly aggregates: PnrrAggregates
   readonly filterState: ReturnType<typeof usePnrrFilterState>
   readonly isPageStatePending?: boolean
+  /** Past the first page (`PnrrProjectTable`). */
+  readonly gate?: PagingGateState
+  /** The model was read for page 1 although the address asks for a later page (a visitor not known to be signed in). */
+  readonly isPageHeld?: boolean
 }) {
   const currency = usePnrrCurrency()
   const infoPanelOpen = filterState.search.panel === 'anomaly-info'
@@ -79,10 +86,9 @@ export function PnrrAnomaliesView({
     1,
     Math.ceil(model.totalCount / anomalyPageSize),
   )
-  const anomalyPageNumber = Math.min(
-    Math.max(1, filterState.search.page ?? 1),
-    anomalyTotalPages,
-  )
+  const anomalyPageNumber = isPageHeld
+    ? 1
+    : Math.min(Math.max(1, filterState.search.page ?? 1), anomalyTotalPages)
   const anomalyPage = {
     rows: model.rows,
     totalCount: model.totalCount,
@@ -218,6 +224,8 @@ export function PnrrAnomaliesView({
           page={anomalyPage}
           filterState={filterState}
           isPageStatePending={isPageStatePending}
+          gate={gate}
+          isPageHeld={isPageHeld}
         />
       </section>
 

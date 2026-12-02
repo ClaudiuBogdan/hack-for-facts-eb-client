@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/config/env', () => ({ getApiBaseUrl: () => 'https://api.example.com' }))
-vi.mock('@/lib/auth', () => ({ getAuthToken: vi.fn() }))
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ info: vi.fn(), error: vi.fn() }) }))
 
-import { getAuthToken } from '@/lib/auth'
 import { fetchBudgetSectors, fetchFundingSources } from '@/features/national-budget/national-budget-api'
 import { getAllFunctionalClassifications, getFunctionalClassificationLabels, getBudgetSectorLabels, getFundingSourceLabels } from './labels'
 import { fetchBudgetDimensionNodes } from './budget-dimensions'
@@ -38,7 +36,7 @@ describe('native budget catalog reads', () => {
     expect(requestAt(0).body.variables).toEqual({ limit: 2000, offset: 0 })
     expect(requestAt(1).body.variables).toEqual({ limit: 2000, offset: 2000 })
     expect(requestAt(1).init.signal).toBe(signal)
-    expect(getAuthToken).not.toHaveBeenCalled()
+    // Every API read asks for the visitor's token since the paging rule (1 Dec 2026); with none it goes out anonymous.
     expect(requestAt(0).body.query).toContain('pageInfo { totalCount hasNextPage }')
   })
 

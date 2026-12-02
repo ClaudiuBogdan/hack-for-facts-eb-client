@@ -6,14 +6,14 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 vi.mock('../auth', () => ({
-  getAuthToken: vi.fn(),
+  hasAuthSession: vi.fn(),
 }));
 
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
-import { getAuthToken } from '../auth';
+import { hasAuthSession } from '../auth';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
 import { createShortLink, resolveShortLinkCode } from './shortLinks';
 
@@ -26,7 +26,7 @@ describe('short links api', () => {
   });
 
   it('uses origin referrer policy when creating short links', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('test-token');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     fetchMock.mockResolvedValue({
       ok: true,
       status: 200,
@@ -67,7 +67,7 @@ describe('short links api', () => {
   });
 
   it('logs and throws neither the code nor the shared URL, on any path (LOG-001)', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const json = (body: unknown, status: number, statusText: string) => new Response(JSON.stringify(body), { status, statusText });
 
     fetchMock.mockResolvedValueOnce(json({ ok: false, error: 'Secret123', message: "Short link with code 'Secret123' not found" }, 404, 'Secret123'));
@@ -97,7 +97,7 @@ describe('short links api', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('body https://transparenta.eu/alerts/new?preset=private'));
     await expect(createShortLink('https://transparenta.eu/alerts/new?preset=private')).rejects.toThrow(/^Create short link failed$/u);
 
-    vi.mocked(getAuthToken).mockResolvedValueOnce(null as never);
+    vi.mocked(hasAuthSession).mockResolvedValueOnce(false);
     await expect(createShortLink('https://transparenta.eu/alerts/new?preset=private')).rejects.toThrow(/^Create short link failed: not authenticated$/u);
 
     const logged = JSON.stringify([...log.info.mock.calls, ...log.error.mock.calls.map(([message, extra]) => [message, String((extra as { error?: unknown })?.error)])]);

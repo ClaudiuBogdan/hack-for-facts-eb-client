@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 
-/**
- * Telemetry off (owner, 29 November 2026, via root) until TEL-001's telemetryAddress ships: with every switch the
- * environment can turn on, and every consent given, neither PostHog nor Sentry starts.
- */
-
 const posthogMock = vi.hoisted(() => ({ init: vi.fn(), register: vi.fn(), capture: vi.fn(), _send_request: vi.fn() }))
 vi.mock('posthog-js', () => ({ default: posthogMock }))
 
@@ -16,7 +11,8 @@ const sentryMock = vi.hoisted(() => ({
   feedbackIntegration: vi.fn(() => ({ name: 'Feedback' })),
   getClient: vi.fn(() => undefined),
   getFeedback: vi.fn(() => undefined),
-  init: vi.fn(),
+  init: vi.fn<(options: Parameters<typeof import('@sentry/react').init>[0]) => void>(),
+  makeFetchTransport: vi.fn(() => ({ send: vi.fn(async () => ({ statusCode: 200 })), flush: vi.fn() })),
   reactErrorHandler: vi.fn(() => vi.fn()),
   setUser: vi.fn(),
 }))
@@ -36,7 +32,8 @@ vi.mock('@/config/env', () => ({
     VITE_APP_ENVIRONMENT: 'test',
   },
 }))
-vi.mock('@/lib/consent', () => ({ hasAnalyticsConsent: () => true, hasSentryConsent: () => true }))
+const consent = vi.hoisted(() => ({ sentry: false }))
+vi.mock('@/lib/consent', () => ({ hasAnalyticsConsent: () => true, hasSentryConsent: () => consent.sentry }))
 
 const { TELEMETRY_OFF } = await import('./telemetry-switch')
 const { Analytics, isAnalyticsEnabled } = await import('./analytics')
@@ -57,10 +54,44 @@ describe('telemetry off (TEL-001)', () => {
     expect(posthogMock.capture).not.toHaveBeenCalled()
   })
 
-  it('starts no Sentry, from the loader or the SDK setup', async () => {
+  it('starts no Sentry before Sentry consent, from the loader or the SDK setup', async () => {
     sentryLoader.initSentry(null)
     sentrySdk.initSentry(null)
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(sentryMock.init).not.toHaveBeenCalled()
+  })
+
+  it('starts Sentry with feedback when the visitor grants consent', () => {
+    consent.sentry = true
+    try {
+      sentrySdk.initSentry(null)
+      expect(sentryMock.init).toHaveBeenCalledOnce()
+      expect(sentryMock.feedbackIntegration).toHaveBeenCalledWith(
+        expect.objectContaining({ enableScreenshot: false, useSentryUser: false }),
+      )
+    } finally {
+      consent.sentry = false
+    }
+  })
+
+  it('refuses events at the transport after the visitor withdraws consent', async () => {
+    consent.sentry = true
+    try {
+      sentrySdk.initSentry(null)
+      const options = sentryMock.init.mock.lastCall?.[0]
+      const transport = options?.transport?.({ url: 'https://example.test/1', fetchOptions: {}, recordDroppedEvent: vi.fn() })
+      expect(transport).toBeDefined()
+      if (!transport) throw new Error('Sentry transport was not configured')
+      const id = 'a'.repeat(32)
+      const envelope: import('@sentry/core').EventEnvelope = [{ event_id: id, sent_at: new Date().toISOString() }, [[{ type: 'event' }, { event_id: id }]]]
+      await transport.send(envelope)
+      const underlying = sentryMock.makeFetchTransport.mock.results[0]?.value
+      expect(underlying?.send).toHaveBeenCalledOnce()
+      consent.sentry = false
+      await transport.send(envelope)
+      expect(underlying?.send).toHaveBeenCalledOnce()
+    } finally {
+      consent.sentry = false
+    }
   })
 })

@@ -12,6 +12,12 @@ import {
   MapPin,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
+import {
+  useHoldLaterPage,
+  usePagingGate,
+} from "@/components/auth/use-paging-gate";
+import { isAuthRequired } from "@/lib/api/auth-required";
 import {
   usePnrrLiveOrganization,
   usePnrrLiveCatalogResources,
@@ -297,6 +303,7 @@ function QueryState({
       </div>
     );
   }
+  if (error && isAuthRequired(error)) return <RefusedLaterPage error={error} />;
   if (error) {
     return (
       <div
@@ -312,6 +319,43 @@ function QueryState({
   return children;
 }
 
+/** A later page the API refused for want of a signed-in visitor (owner, 1 December 2026): the sign-in control, not a failure. */
+function RefusedLaterPage({ error }: { readonly error: Error }) {
+  const gate = usePagingGate({ hasMore: true, error });
+  return (
+    <div className="border-2 border-[var(--pnrr-border)] p-6">
+      <SignInToSeeMore state={gate === "renew" ? "renew" : "sign-in"} />
+    </div>
+  );
+}
+
+/** The control in place of a list's "Next page": the sign-in control past the first page, nothing new until the visitor is known. */
+function LivePageNext({
+  hasNextPage,
+  error,
+  onNext,
+}: {
+  readonly hasNextPage: boolean;
+  readonly error: unknown;
+  readonly onNext: () => void;
+}) {
+  const gate = usePagingGate({ hasMore: hasNextPage, error });
+  if (gate === "sign-in" || gate === "renew") {
+    return <SignInToSeeMore state={gate} />;
+  }
+  return (
+    <button
+      type="button"
+      disabled={!hasNextPage || gate === "pending"}
+      onClick={onNext}
+      className="inline-flex items-center gap-2 border-2 border-[var(--pnrr-border)] px-4 py-2 font-bold disabled:opacity-40"
+    >
+      <Trans>Next page</Trans>
+      <ArrowRight className="h-4 w-4" />
+    </button>
+  );
+}
+
 function SectionState({
   isLoading,
   error,
@@ -323,6 +367,8 @@ function SectionState({
   readonly hasUsableData?: boolean;
   readonly children: React.ReactNode;
 }) {
+  // A later page refused for want of a sign-in: the records shown stay, and the pager shows the sign-in control.
+  const failure = error && hasUsableData && isAuthRequired(error) ? null : error;
   if (isLoading) {
     return (
       <div role="status" aria-live="polite" className="border p-4 text-sm">
@@ -330,7 +376,7 @@ function SectionState({
       </div>
     );
   }
-  if (error && !hasUsableData) {
+  if (failure && !hasUsableData) {
     return (
       <div role="alert" className="border border-red-700 bg-red-50 p-4 text-sm">
         <Trans>
@@ -343,7 +389,7 @@ function SectionState({
   return (
     <>
       {children}
-      {error && (
+      {failure && (
         <div
           role="alert"
           className="mt-3 border border-red-700 bg-red-50 p-3 text-sm"
@@ -358,17 +404,26 @@ function SectionState({
   );
 }
 
+/**
+ * A source list's "Load more". Past the first page a visitor who is not
+ * signed in gets the sign-in control instead (owner, 1 December 2026), and
+ * so does one whose next page the API refused; the records shown stay.
+ */
 function SourcePager({
   shownCount,
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
+  error,
 }: {
   readonly shownCount: number;
   readonly hasNextPage: boolean;
   readonly isFetchingNextPage: boolean;
   readonly onLoadMore: () => void;
+  /** The list's last read error: a refusal shows the sign-in control. */
+  readonly error: unknown;
 }) {
+  const gate = usePagingGate({ hasMore: hasNextPage, error });
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pnrr-border)] pt-3 text-sm">
       <p className="text-[var(--pnrr-muted)]">
@@ -379,15 +434,21 @@ function SourcePager({
           <Trans> · complete</Trans>
         )}
       </p>
-      {hasNextPage && (
-        <button
-          type="button"
-          disabled={isFetchingNextPage}
-          onClick={onLoadMore}
-          className="border-2 border-[var(--pnrr-border)] px-4 py-2 font-bold disabled:cursor-wait disabled:opacity-60"
-        >
-          {isFetchingNextPage ? t`Loading…` : t`Load more`}
-        </button>
+      {gate === "sign-in" || gate === "renew" ? (
+        <SignInToSeeMore state={gate} />
+      ) : (
+        // Nothing new until the visitor is known (`pending`).
+        hasNextPage &&
+        gate === "open" && (
+          <button
+            type="button"
+            disabled={isFetchingNextPage}
+            onClick={onLoadMore}
+            className="border-2 border-[var(--pnrr-border)] px-4 py-2 font-bold disabled:cursor-wait disabled:opacity-60"
+          >
+            {isFetchingNextPage ? t`Loading…` : t`Load more`}
+          </button>
+        )
       )}
     </div>
   );
@@ -678,10 +739,12 @@ export function PnrrLiveOrganizationsPage({
     setRole(search.role ?? "");
     setHub(search.hub ?? "");
   }, [search.hub, search.q, search.role]);
+  // A later page (the cursor in the address) is read once the visitor is known to be signed in; until then, the first.
+  const holdLaterPage = useHoldLaterPage(Boolean(search.after));
   const organizations = usePnrrLiveOrganizations({
     filters: search,
     first: search.first ?? 25,
-    after: search.after,
+    after: holdLaterPage ? undefined : search.after,
   });
   const error = (status.error ?? organizations.error) as Error | null;
 
@@ -729,20 +792,16 @@ export function PnrrLiveOrganizationsPage({
                   </Trans>
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={!organizations.data.pageInfo.hasNextPage}
-                onClick={() =>
+              <LivePageNext
+                hasNextPage={organizations.data.pageInfo.hasNextPage}
+                error={organizations.error}
+                onNext={() =>
                   onSearch({
                     ...search,
                     after: organizations.data.pageInfo.endCursor ?? undefined,
                   })
                 }
-                className="inline-flex items-center gap-2 border-2 border-[var(--pnrr-border)] px-4 py-2 font-bold disabled:opacity-40"
-              >
-                <Trans>Next page</Trans>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              />
             </div>
             <form
               onSubmit={applyFilters}
@@ -832,7 +891,7 @@ export function PnrrLiveOrganizationsPage({
                 <Trans>Clear</Trans>
               </button>
             </form>
-            {search.after && (
+            {search.after && !holdLaterPage && (
               <button
                 type="button"
                 onClick={() => onSearch({ ...search, after: undefined })}
@@ -914,10 +973,12 @@ export function PnrrLiveProjectsPage({
     search.status,
     search.to,
   ]);
+  // A later page (the cursor in the address) is read once the visitor is known to be signed in; until then, the first.
+  const holdLaterPage = useHoldLaterPage(Boolean(search.after));
   const projects = usePnrrLiveProjects({
     filters: search,
     first: search.first ?? 25,
-    after: search.after,
+    after: holdLaterPage ? undefined : search.after,
   });
   const facets = usePnrrLiveProjectFacets(search);
   const error = (status.error ?? projects.error) as Error | null;
@@ -1241,8 +1302,8 @@ export function PnrrLiveProjectsPage({
                     Showing {projects.data.edges.length} projects on this page
                   </Trans>
                 </p>
-                <div className="flex gap-2">
-                  {search.after && (
+                <div className="flex flex-wrap gap-2">
+                  {search.after && !holdLaterPage && (
                     <button
                       type="button"
                       onClick={() => onSearch({ ...search, after: undefined })}
@@ -1252,20 +1313,16 @@ export function PnrrLiveProjectsPage({
                       <Trans>First page</Trans>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    disabled={!projects.data.pageInfo.hasNextPage}
-                    onClick={() =>
+                  <LivePageNext
+                    hasNextPage={projects.data.pageInfo.hasNextPage}
+                    error={projects.error}
+                    onNext={() =>
                       onSearch({
                         ...search,
                         after: projects.data.pageInfo.endCursor ?? undefined,
                       })
                     }
-                    className="inline-flex items-center gap-2 border-2 border-[var(--pnrr-border)] px-4 py-2 font-bold disabled:opacity-40"
-                  >
-                    <Trans>Next page</Trans>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                  />
                 </div>
               </div>
             )}
@@ -2250,6 +2307,7 @@ export function PnrrLiveOrganizationPage({ cui }: { readonly cui: string }) {
                     hasNextPage={projects.hasNextPage}
                     isFetchingNextPage={projects.isFetchingNextPage}
                     onLoadMore={() => void projects.fetchNextPage()}
+                    error={projects.error}
                   />
                 </SectionState>
               </div>
@@ -2836,6 +2894,7 @@ export function PnrrLiveSourcesPage() {
                     hasNextPage={revisions.hasNextPage}
                     isFetchingNextPage={revisions.isFetchingNextPage}
                     onLoadMore={() => void revisions.fetchNextPage()}
+                    error={revisions.error}
                   />
                 </SectionState>
               </div>
@@ -2883,6 +2942,7 @@ export function PnrrLiveSourcesPage() {
                     hasNextPage={calls.hasNextPage}
                     isFetchingNextPage={calls.isFetchingNextPage}
                     onLoadMore={() => void calls.fetchNextPage()}
+                    error={calls.error}
                   />
                 </SectionState>
               </div>
@@ -2947,6 +3007,7 @@ export function PnrrLiveSourcesPage() {
                     hasNextPage={applications.hasNextPage}
                     isFetchingNextPage={applications.isFetchingNextPage}
                     onLoadMore={() => void applications.fetchNextPage()}
+                    error={applications.error}
                   />
                 </SectionState>
               </div>
@@ -2993,6 +3054,7 @@ export function PnrrLiveSourcesPage() {
                     hasNextPage={catalog.hasNextPage}
                     isFetchingNextPage={catalog.isFetchingNextPage}
                     onLoadMore={() => void catalog.fetchNextPage()}
+                    error={catalog.error}
                   />
                 </SectionState>
               </div>
@@ -3048,6 +3110,7 @@ export function PnrrLiveSourcesPage() {
                     hasNextPage={documents.hasNextPage}
                     isFetchingNextPage={documents.isFetchingNextPage}
                     onLoadMore={() => void documents.fetchNextPage()}
+                    error={documents.error}
                   />
                 </SectionState>
               </div>

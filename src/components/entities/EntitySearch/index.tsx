@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { Search, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -8,11 +8,13 @@ import { EntitySearchNode } from "@/schemas/entities";
 import { useHotkeys } from "react-hotkeys-hook";
 import { t } from "@lingui/core/macro";
 import { useGuardedBlur } from "@/lib/hooks/useGuardedBlur";
+import { useKeyboardRoom } from "@/lib/hooks/use-keyboard-room";
 import type { EntitySelectionBehavior } from "@/lib/entity-navigation";
 
 interface EntitySearchInputProps {
     className?: string;
     placeholder?: string;
+    inputRef?: RefObject<HTMLInputElement | null>;
     onSelect?: (entity: EntitySearchNode) => void;
     selectionBehavior?: EntitySelectionBehavior;
     entitySearchFilter?: {
@@ -39,6 +41,7 @@ export function EntitySearchInput({
     scrollToTopOnFocus,
     renderResultTrailing,
     initialTerm,
+    inputRef: suppliedInputRef,
     initialSelection,
 }: EntitySearchInputProps) {
     const {
@@ -59,7 +62,10 @@ export function EntitySearchInput({
     } = useEntitySearch({ onSelect, selectionBehavior, entitySearchFilter, initialTerm });
 
     const { containerRef, onBlur } = useGuardedBlur<HTMLDivElement>(closeDropdown);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const localInputRef = useRef<HTMLInputElement>(null);
+    const inputRef = suppliedInputRef ?? localInputRef;
+    // On a phone the keyboard does not shrink `65vh`: the list ends at the keyboard instead (`mt-3` is the gap).
+    const { room } = useKeyboardRoom({ fieldRef: containerRef, pinToTop: scrollToTopOnFocus, gap: 12 });
 
     useHotkeys("mod+k", (e) => {
         e.preventDefault();
@@ -140,7 +146,10 @@ export function EntitySearchInput({
             </div>
 
             {showDropdown && (
-                <div className="absolute z-20 mt-3 w-full bg-white dark:bg-slate-800 border border-slate-400 dark:border-slate-700 shadow-2xl rounded-3xl max-h-[65vh] overflow-y-auto">
+                <div
+                    className="absolute z-20 mt-3 w-full bg-white dark:bg-slate-800 border border-slate-400 dark:border-slate-700 shadow-2xl rounded-3xl max-h-[65vh] overflow-y-auto"
+                    style={room !== null ? { maxHeight: room } : undefined}
+                >
                     {isLoading ? (
                         <div className="p-6 flex items-center justify-center text-slate-500 dark:text-slate-400">
                             <Loader2 className="h-7 w-7 animate-spin mr-4" />

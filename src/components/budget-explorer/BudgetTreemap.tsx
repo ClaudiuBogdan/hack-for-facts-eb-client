@@ -126,6 +126,9 @@ type Props = {
   showViewDetails?: boolean
   normalization?: Normalization
   currency?: Currency
+  /** The amounts are inflation-adjusted (applied, not requested); their unit says „real" and the API's base year. */
+  inflationAdjusted?: boolean
+  realBaseYear?: number | null
   excludedItemsSummary?: ExcludedItemsSummary
   chartFilterInput?: AnalyticsFilterType // Optional filter input for the chart link
   amountFilter?: TreemapAmountFilter
@@ -493,7 +496,10 @@ const CustomizedContent: FC<{
 
   const canShowName = width > 60 && height > 30
   const canShowTwoLines = canShowName && height > 60
-  const canShowValue = canShowName && height > (canShowTwoLines ? 80 : 50)
+  // The amount with its whole unit, or nothing where it would spill into the next tile (the tooltip has it);
+  // ~0.55em a character at the value's size.
+  const valueFits = displayValue.length * valueFontSize * 0.55 <= width - 8
+  const canShowValue = canShowName && valueFits && height > (canShowTwoLines ? 80 : 50)
   const canShowPercentage = canShowName && height > (canShowTwoLines ? 100 : 70)
   const labelWidth = Math.max(width - 8, 0)
   const labelHeight = canShowTwoLines ? nameLineHeight * 2 : nameFontSize * 1.3
@@ -828,6 +834,8 @@ export function BudgetTreemap(props: Props) {
   const unit = getNormalizationUnit({
     normalization: props.normalization ?? 'total',
     currency: props.currency,
+    inflation_adjusted: props.inflationAdjusted,
+    real_base_year: props.realBaseYear,
   })
 
   return <BudgetTreemapView key={unit} {...props} unit={unit} />

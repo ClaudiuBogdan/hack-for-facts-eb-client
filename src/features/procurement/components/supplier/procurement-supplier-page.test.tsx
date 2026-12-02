@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { fetchCompanyRegistry } from '@/features/private-companies/api/company-registry-api'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import { GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import { createQueryClient } from '@/lib/queryClient'
 import type { ProcurementSupplierSearch } from '@/schemas/procurement-supplier'
@@ -15,6 +16,7 @@ import type { CompanyRegistryCapabilities } from '@/schemas/private-company-regi
 import { MOCK_REGISTRY_CAPABILITIES, MOCK_REGISTRY_ENVELOPE, registryStateEvidence } from '@/features/private-companies/mocks/fixtures/registry'
 import { consortiumContracts, supplierAwards, supplierContracts, supplierDirect, supplierProfile } from '../../lib/supplier.fixture'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
+import { fetchProcurementSupplier } from '../../api/procurement-supplier-api'
 import { ProcurementSupplierPage, type ProcurementSupplierInitialData } from './procurement-supplier-page'
 import { recentPeriod, yearPeriod } from '../../lib/profile-period.fixture'
 
@@ -68,7 +70,22 @@ vi.mock('../../api/procurement-supplier-awards', async (importOriginal) => ({
   fetchSupplierContractAwards: (...args: unknown[]) => awards.read(...args),
   fetchSupplierContractAwardTotals: (...args: unknown[]) => awards.totals(...args),
 }))
+// The awards by procedure, read in the browser only, beside the awards.
+const procedures = vi.hoisted(() => ({ read: vi.fn() }))
+vi.mock('../../api/procurement-supplier-procedures', () => ({ fetchSupplierProcedures: (...args: unknown[]) => procedures.read(...args) }))
+// The reader as the browser knows it: signed in unless a case says otherwise (owner, 1 December 2026: later pages are a signed-in reader's).
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'reader' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 beforeEach(() => {
+  auth.value = SIGNED_IN
+  procedures.read.mockReset()
+  procedures.read.mockResolvedValue({ served: true, rows: [{ key: 'Licitatie deschisa', count: 1 }], unlisted: 0, total: 1 })
   awards.read.mockReset()
   awards.read.mockResolvedValue({ kind: 'found', awards: supplierAwards() })
   awards.totals.mockReset()
@@ -142,7 +159,21 @@ async function moveRegistry(next: CompanyRegistryCapabilities) {
 }
 
 const FIRM_SENTENCE = 'Societate cu răspundere limitată din Otopeni, Ilfov.'
-const headLine = () => screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent ?? ''
+/** What a reader sees: the text without the links' hints for assistive technology. */
+function plain(element: Element | null | undefined): string {
+  if (!element) return ''
+  const copy = element.cloneNode(true) as Element
+  copy.querySelectorAll('.sr-only').forEach((node) => node.remove())
+  return copy.textContent ?? ''
+}
+function plainOf(html: string): string {
+  const holder = document.createElement('div')
+  holder.innerHTML = html
+  return plain(holder)
+}
+const headLine = () => plain(screen.getByRole('heading', { level: 1 }).nextElementSibling)
+/** The page's links into the analysis of one kind, with the question each asks. */
+const analyticsLinks = (kind: string) => [...document.querySelectorAll<HTMLAnchorElement>(`a[data-analytics-link="${kind}"]`)].map((link) => JSON.parse(link.getAttribute('data-search') ?? '{}') as Record<string, unknown>)
 
 /** The search a navigation wrote, from the updater the page passed. */
 function lastSearch(previous: Record<string, unknown> = {}): Record<string, unknown> {
@@ -163,10 +194,12 @@ describe('ProcurementSupplierPage', () => {
     expect(html).toContain('Costalex Construct SRL')
     // The registry's facts as the edition records them — legal form and place — and no year: the date ONRC
     // recorded is no founding date, so the sentence goes straight on to the year's sales.
-    expect(html).toContain(`${FIRM_SENTENCE} În 2025 a vândut direct`)
+    const text = plainOf(html)
+    expect(text).toContain(`${FIRM_SENTENCE} În 2025 a vândut direct`)
     expect(html).not.toMatch(/înregistrată în|înființat|de \d+ ani/u)
     // The contract awards are read in the browser only: the server render says they are on their way, and asks for none.
-    expect(html).toContain('În 2025 a vândut direct de 4,8 mil. lei, fără TVA, la 5 instituții. Contractele câștigate printr-o procedură se încarcă.')
+    expect(text).toContain('În 2025 a vândut direct de 4,8 mil. lei, fără TVA, la 5 instituții. Contractele câștigate printr-o procedură se încarcă.')
+    expect(procedures.read).not.toHaveBeenCalled()
     expect(awards.read).not.toHaveBeenCalled()
     expect(html).toContain('În procedura insolvenței.')
     expect(html).toContain('Orasul Otopeni')
@@ -176,17 +209,17 @@ describe('ProcurementSupplierPage', () => {
     expect(html).toContain('Datele SEAP merg până în iunie 2026.')
   })
 
-  it('numbers the bands in the owner’s order, the firm last, and adds partners only for a firm that has them', async () => {
+  it('lists the bands in the owner’s order, the sales first and the firm last, and adds partners only for a firm that has them', async () => {
     // A browser render: the firm's band comes with its registry facts, once the page has pinned its scope.
     const { unmount } = render(page())
     await pinned()
     const bands = () => within(screen.getByRole('navigation', { name: 'Secțiunile paginii' })).getAllByRole('link').map((link) => link.getAttribute('href'))
-    expect(bands()).toEqual(['#clienti', '#ce', '#unde', '#cum', '#cele-mai-mari', '#firma'])
+    expect(bands()).toEqual(['#vanzari', '#clienti', '#cum', '#ce', '#unde', '#cele-mai-mari', '#firma'])
     unmount()
     awards.read.mockResolvedValue({ kind: 'found', awards: supplierAwards(consortiumContracts()) })
     render(page({}, { choice: 2025, profile: supplierProfile() }))
     await pinned()
-    await vi.waitFor(() => expect(bands()).toEqual(['#clienti', '#ce', '#unde', '#cum', '#cu-cine', '#cele-mai-mari', '#firma']))
+    await vi.waitFor(() => expect(bands()).toEqual(['#vanzari', '#clienti', '#cum', '#ce', '#unde', '#cu-cine', '#cele-mai-mari', '#firma']))
     expect(document.getElementById('cu-cine')?.textContent).toContain('Cel mai des, cu Dexamart: 6 contracte.')
   })
 
@@ -235,10 +268,11 @@ describe('ProcurementSupplierPage', () => {
     )
     expect(largest.textContent).not.toMatch(/\b0\s?lei/u)
     expect(within(largest).queryByRole('definition')).toBeNull()
-    // Each award opens its own page; the list of all opens the firm's contract-award list for the year.
-    expect(within(largest).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/procurement/contract-awards/ca-1', '/procurement/contract-awards/winners/9813902'])
-    // The list opens on the page's year.
-    expect(JSON.parse(within(largest).getByRole('link', { name: /Toate contractele/u }).getAttribute('data-search') ?? '{}')).toEqual({ year: 2025 })
+    // Each award opens its own page; the list of all is the analysis filtered by the firm, on the page's year.
+    expect(within(largest).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/procurement/contract-awards/ca-1', '/procurement/analytics'])
+    expect(JSON.parse(within(largest).getByRole('link', { name: /Toate contractele/u }).getAttribute('data-search') ?? '{}')).toEqual({ tip: 'contracte', perioada: 2025, furnizor: 9813902, dupa: 'inregistrari' })
+    // No link to the old contract-award list of a winner is left on the page.
+    expect(document.querySelector('a[href*="contract-awards/winners"]')).toBeNull()
     expect(awards.totals).toHaveBeenCalledWith({ cui: '9813902', from: '2025-01-01', to: '2025-12-31' }, expect.anything())
   })
 
@@ -260,14 +294,47 @@ describe('ProcurementSupplierPage', () => {
     expect(largest.textContent).not.toContain('984')
   })
 
+  describe('the awards past the first page (owner, 1 December 2026)', () => {
+    const firstPage = (pastFirstPage?: 'held' | 'refused') => ({ kind: 'found', awards: supplierAwards({ ...consortiumContracts(), count: 80, scanned: 50, complete: false }, pastFirstPage ? { pastFirstPage } : {}) })
+
+    it('reads a reader not signed in the first page only, and says the way to sign in after the awards', async () => {
+      auth.value = ANONYMOUS
+      awards.read.mockResolvedValue(firstPage('held'))
+      render(page({ mari: 'contracte' }))
+      const largest = document.getElementById('cele-mai-mari')!
+      await vi.waitFor(() => expect(within(largest).getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument())
+      expect(awards.read.mock.calls[0]?.[2]).toEqual({ laterPages: false })
+      // After the awards listed, which stay.
+      const award = within(largest).getByRole('link', { name: /Compania Națională/u })
+      expect(award.compareDocumentPosition(within(largest).getByTestId('sign-in-to-see-more')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('reads a signed-in reader past the first page, and offers no sign-in', async () => {
+      awards.read.mockResolvedValue(firstPage())
+      render(page({ mari: 'contracte' }))
+      const largest = document.getElementById('cele-mai-mari')!
+      await vi.waitFor(() => expect(within(largest).getByRole('link', { name: /Compania Națională/u })).toBeInTheDocument())
+      expect(awards.read.mock.calls[0]?.[2]).toEqual({ laterPages: true })
+      expect(within(largest).queryByTestId('sign-in-to-see-more')).toBeNull()
+    })
+
+    it('offers a signed-in reader whose later page the API refused the sign-in again, the first page standing', async () => {
+      awards.read.mockResolvedValue(firstPage('refused'))
+      render(page({ mari: 'contracte' }))
+      const largest = document.getElementById('cele-mai-mari')!
+      await vi.waitFor(() => expect(within(largest).getByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument())
+      expect(within(largest).getByRole('link', { name: /Compania Națională/u })).toBeInTheDocument()
+    })
+  })
+
   it('makes a year from the chart the page’s, the year in progress included, and writes it out', () => {
     render(page({}, { choice: 2025, profile: supplierProfile({ directYears: [...supplierProfile().directYears, { year: 2026, value: 1_000_000, count: 3 }] }) }))
-    fireEvent.click(screen.getByRole('button', { name: /^2019:/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^2019,/ }))
     expect(lastSearch()).toEqual({ year: 2019 })
     // The last twelve months are the default now: a complete year picked is written too.
-    fireEvent.click(screen.getByRole('button', { name: /^2025:/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^2025,/ }))
     expect(lastSearch({ year: 2019 })).toEqual({ year: 2025 })
-    fireEvent.click(screen.getByRole('button', { name: /^2026:/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^2026,/ }))
     expect(lastSearch()).toEqual({ year: 2026 })
   })
 
@@ -292,9 +359,9 @@ describe('ProcurementSupplierPage', () => {
     const profile = supplierProfile({ period: recentPeriod('2026-05'), direct: { count: 1_496, valued: 1_496, value: 55_700_000, clients: 100, clientsAtLeast: true } })
     render(page({}, { choice: 'recent', profile, direct: supplierDirect() }))
     expect(screen.getByRole('combobox', { name: 'Perioada' })).toHaveTextContent('Ultimele 12 luni')
-    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent).toMatch(/În ultimele 12 luni \(iunie 2025 – mai 2026\) a vândut direct de 55,7\smil\.\slei, fără TVA, la peste 100 de instituții/)
+    expect(headLine()).toMatch(/În ultimele 12 luni \(iunie 2025 – mai 2026\) a vândut direct de 55,7\smil\.\slei, fără TVA, la peste 100 de instituții/)
     // A floor is no figure.
-    expect(screen.queryByText('Instituții cliente')).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Cifre-cheie' })).queryByText('Instituții cliente')).toBeNull()
     // A client opens on the same period: the last twelve months, its default.
     const client = within(document.getElementById('clienti')!).getAllByRole('link')[0]!
     expect(JSON.parse(client.getAttribute('data-search') ?? '{}')).toEqual({})
@@ -337,7 +404,7 @@ describe('ProcurementSupplierPage', () => {
     expect(unprofiled).not.toContain('href="/companies/103029862"')
     // A registry that could not be read says nothing of the firm, not even that no profile is available.
     render(page({}, { choice: 2025, profile: supplierProfile({ registry: null, registryFailed: true, partial: true }) }))
-    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent).toMatch(/^În 2025 a vândut direct/)
+    expect(headLine()).toMatch(/^În 2025 a vândut direct/)
     expect(screen.queryByText(new RegExp(NO_COMPANY_PROFILE, 'u'))).toBeNull()
     expect(screen.getByRole('link', { name: 'Profilul firmei' }).getAttribute('href')).toBe('/companies/9813902')
   })
@@ -357,6 +424,170 @@ describe('ProcurementSupplierPage', () => {
     expect(screen.getAllByRole('link', { name: /Toate achizițiile directe/u }).length).toBeGreaterThan(0)
     await vi.waitFor(() => expect(screen.getByText('Contracte câștigate, 2025')).toBeInTheDocument())
     expect(screen.queryByRole('link', { name: 'Profilul firmei' })).toBeNull()
+  })
+
+  it('links the head’s figures and its rows into the analysis, each on its own question', async () => {
+    render(page())
+    await vi.waitFor(() => expect(headLine()).toContain('a câștigat 1 contract'))
+    expect(analyticsLinks('head-direct')).toEqual([{ perioada: 2025, furnizor: 9813902, dupa: 'inregistrari' }])
+    expect(analyticsLinks('head-buyers')).toEqual([{ perioada: 2025, furnizor: 9813902 }])
+    expect(analyticsLinks('head-contracts')).toEqual([{ tip: 'contracte', perioada: 2025, furnizor: 9813902, dupa: 'inregistrari' }])
+    // The largest client: what that institution bought from the firm.
+    expect(analyticsLinks('head-buyer')).toEqual([{ perioada: 2025, cumparator: 4364446, furnizor: 9813902, dupa: 'inregistrari' }])
+    expect(analyticsLinks('buyer-direct')[0]).toEqual({ perioada: 2025, cumparator: 4364446, furnizor: 9813902, dupa: 'inregistrari' })
+    // Every list of the firm's records, every year, per population.
+    expect(analyticsLinks('head-all-contracts')[0]).toMatchObject({ tip: 'contracte', furnizor: 9813902, dupa: 'inregistrari' })
+    expect(analyticsLinks('head-all-frameworks')[0]).toMatchObject({ tip: 'acorduri', furnizor: 9813902, dupa: 'inregistrari' })
+    // Each link says where it leads.
+    expect(document.querySelector('a[data-analytics-link="head-direct"]')?.getAttribute('title')).toBe('achizițiile directe de la firmă din perioadă, în analiză')
+  })
+
+  it('names a code the API answered as withheld by nothing, and writes no address with it', async () => {
+    // The seed still carries the registry's record of the code, and the company page's own read answers for it too.
+    registry.company.mockResolvedValue(supplierProfile().registry)
+    render(page({}, { choice: 2025, profile: supplierProfile({ withheld: true }), direct: supplierDirect() }))
+    await pinned()
+    await vi.waitFor(() => expect(headLine()).not.toContain('se încarcă'))
+    // The heading is the code; the head says no company profile is shown, and nothing of the registry's.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^9813902$/)
+    expect(headLine()).toMatch(new RegExp(`^${NO_COMPANY_PROFILE}`, 'u'))
+    expect(document.body.textContent).not.toContain('Costalex')
+    expect(screen.queryByText('Insolvență')).toBeNull()
+    expect(document.title).not.toContain('Costalex')
+    // Every link: none to the company profile, none into the analysis, none carrying the code as a supplier.
+    const links = [...document.querySelectorAll('a')]
+    expect(links.filter((link) => (link.getAttribute('href') ?? '').startsWith('/companies/'))).toHaveLength(0)
+    expect(links.filter((link) => (link.getAttribute('href') ?? '').startsWith('/procurement/analytics'))).toHaveLength(0)
+    expect(links.filter((link) => link.hasAttribute('data-analytics-link'))).toHaveLength(0)
+    expect(links.filter((link) => /furnizor|9813902/u.test(`${link.getAttribute('href') ?? ''} ${link.getAttribute('data-search') ?? ''}`))).toHaveLength(0)
+    // Its awards' procedures are never asked.
+    expect(procedures.read).not.toHaveBeenCalled()
+  })
+
+  it('names no firm from the registry before the profile says the code is not withheld', async () => {
+    // A client-side navigation: no seed, the profile on its way, the registry already answering.
+    registry.company.mockResolvedValue(supplierProfile().registry)
+    render(page({}, { choice: 2025 }))
+    await pinned()
+    await act(async () => {})
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(document.body.textContent).not.toContain('Costalex')
+    expect(screen.getByText('9813902')).toBeInTheDocument()
+  })
+
+  it('reads a partial seed again on mount, and a whole one not', async () => {
+    const read = vi.mocked(fetchProcurementSupplier)
+    read.mockClear()
+    const whole = render(page())
+    await pinned()
+    expect(read).not.toHaveBeenCalled()
+    whole.unmount()
+    render(page({}, { choice: 2025, profile: supplierProfile({ partial: true }), direct: supplierDirect() }))
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+    expect(read).toHaveBeenCalledWith('9813902', 2025, expect.anything())
+  })
+
+  it('prints one figure where two would run into each other on a narrow screen: the picked year’s, not its neighbour’s', () => {
+    const figure = (name: RegExp) => within(within(document.getElementById('vanzari')!).getByRole('button', { name })).getByText(/mil\./u)
+    // 2019 is the largest year and stands far from the picked 2025: both figures are printed.
+    const far = render(page())
+    expect(figure(/^2019,/)).not.toHaveClass('hidden')
+    expect(figure(/^2025,/)).not.toHaveClass('hidden')
+    expect(figure(/^2024,/)).toHaveClass('hidden', 'sm:block')
+    far.unmount()
+    // The largest year beside the picked one: only the picked year's figure under `sm`.
+    const directYears = [{ year: 2019, value: 1_400_000, count: 30 }, { year: 2024, value: 875_900_000, count: 12 }, { year: 2025, value: 4_835_000, count: 11 }]
+    render(page({}, { choice: 2025, profile: supplierProfile({ directYears }), direct: supplierDirect() }))
+    expect(figure(/^2024,/)).toHaveClass('hidden', 'sm:block')
+    expect(figure(/^2025,/)).not.toHaveClass('hidden')
+  })
+
+  it('counts the awards by procedure beside awards that were read, and says the awards’ state otherwise', async () => {
+    procedures.read.mockResolvedValue({ served: true, rows: [{ key: 'Licitatie deschisa', count: 3 }, { key: 'Negociere fara publicare prealabila', count: 1 }], unlisted: 0, total: 4 })
+    const read = render(page())
+    const how = () => document.getElementById('cum')!
+    await vi.waitFor(() => expect(how().textContent).toContain('Contracte, după procedură: 4 contracte numărate'))
+    expect(procedures.read).toHaveBeenCalledWith('9813902', expect.objectContaining({ year: 2025 }), expect.anything())
+    read.unmount()
+    // A code whose awards are not listed: no count beside „no contracts listed".
+    awards.read.mockResolvedValue({ kind: 'missing' })
+    render(page())
+    await vi.waitFor(() => expect(how().textContent).toContain('Pentru acest cod fiscal nu sunt listate contracte atribuite printr-o procedură.'))
+    expect(how().textContent).not.toContain('numărate')
+  })
+
+  it('shows the months and the firm’s typical year when the address asks, and writes the view to the URL', async () => {
+    render(page({ timp: 'luni' }))
+    const sales = document.getElementById('vanzari')!
+    expect(within(sales).getByRole('table', { name: /pe ani și luni/u })).toBeInTheDocument()
+    // December holds most of each complete year in the fixture.
+    expect(sales.textContent).toContain('Luna cea mai mare: decembrie')
+    fireEvent.click(within(sales).getByRole('radio', { name: 'Pe ani' }))
+    expect(lastSearch({ timp: 'luni' })).toEqual({})
+  })
+
+  it('says a mark’s figures in a tooltip: on keyboard focus, on hover and on a tap, which a tap elsewhere dismisses', async () => {
+    render(page())
+    const sales = document.getElementById('vanzari')!
+    const tip = () => screen.queryByRole('tooltip')?.textContent ?? null
+    // A year's column: both series, the year first. Its click still chooses the year, and the tooltip stays.
+    const year = within(sales).getByRole('button', { name: /^2019,/ })
+    expect(tip()).toBeNull()
+    act(() => year.focus())
+    expect(tip()).toMatch(/^2019/)
+    expect(tip()).toMatch(/8,4\smil\.\slei · 30\sde\sachiziții\sdirecte/u)
+    fireEvent.click(year)
+    expect(lastSearch()).toEqual({ year: 2019 })
+    expect(tip()).toMatch(/^2019/)
+    act(() => year.blur())
+    expect(tip()).toBeNull()
+    // A pointer over a month of the typical year, and off it.
+    const december = within(sales).getByRole('button', { name: /^decembrie: \d+% din an$/u })
+    const march = within(sales).getByRole('button', { name: /^martie: \d+% din an$/u })
+    fireEvent.pointerMove(december, { pointerType: 'mouse' })
+    expect(tip()).toMatch(/% din andecembrie$/u)
+    fireEvent.pointerLeave(december, { pointerType: 'mouse' })
+    expect(tip()).toBeNull()
+    // A finger has no hover: its tap opens the tooltip, which stays while the page moves under it (a scroll closes a
+    // hovered one), goes to the next mark tapped, and closes at a tap elsewhere.
+    const tap = (element: Element) => {
+      fireEvent.pointerDown(element, { pointerType: 'touch' })
+      fireEvent.pointerUp(element, { pointerType: 'touch' })
+      fireEvent.click(element)
+    }
+    tap(december)
+    expect(tip()).toMatch(/% din andecembrie$/u)
+    fireEvent.scroll(document)
+    expect(tip()).toMatch(/% din andecembrie$/u)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    tap(march)
+    expect(tip()).toMatch(/% din anmartie$/u)
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    tap(screen.getByRole('heading', { level: 1 }))
+    expect(tip()).toBeNull()
+    // An institution's year in the matrix: one tab stop for all its cells.
+    const clients = document.getElementById('clienti')!
+    const cells = within(within(clients).getByRole('table')).getAllByRole('button')
+    expect(cells.filter((cell) => cell.tabIndex === 0)).toHaveLength(1)
+    act(() => cells[0]!.focus())
+    expect(tip()).toContain('Orasul Otopeni, 2019')
+    fireEvent.keyDown(cells[0]!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(cells[1])
+    expect(cells[1]!.tabIndex).toBe(0)
+    expect(cells[0]!.tabIndex).toBe(-1)
+  })
+
+  it('gives the months grid one tab stop, on its largest month, and a name to every month', () => {
+    render(page({ timp: 'luni' }))
+    const grid = within(document.getElementById('vanzari')!).getByRole('table', { name: /pe ani și luni/u })
+    const months = within(grid).getAllByRole('button')
+    expect(months.filter((month) => month.tabIndex === 0).map((month) => month.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^decembrie 20\d\d: /u)])
+    expect(months.every((month) => /^[a-z]+ 20\d\d: .+/u.test(month.getAttribute('aria-label') ?? ''))).toBe(true)
   })
 })
 

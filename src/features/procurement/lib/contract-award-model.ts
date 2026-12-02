@@ -83,9 +83,15 @@ export type CaPartyShown =
 
 const clean = (value: string | null | undefined): string | null => value?.trim() || null
 
+/** A served code as the page may keep it: one with a 13-digit run could be a person's (CNP), so it is no code at all. */
+const servedCode = (value: string | null | undefined): string | null => {
+  const code = clean(value)
+  return code !== null && /\d{13}/u.test(code) ? null : code
+}
+
 /** A winner as served. A kind the client does not know is withheld: a code or a name under it is not known to be shown. */
 export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalCode' | 'name'> & { readonly country?: string | null }): CaPartyShown {
-  const code = clean(winner.fiscalCode)
+  const code = servedCode(winner.fiscalCode)
   const name = clean(winner.name)
   switch (winner.displayKind) {
     case 'company':
@@ -112,7 +118,7 @@ export function caWinnerShown(winner: Pick<RawCaWinner, 'displayKind' | 'fiscalC
  * code; a buyer of unknown kind by its code alone.
  */
 export function caBuyerShown(buyer: Pick<RawCaBuyer, 'displayKind' | 'fiscalCode' | 'name'>): CaPartyShown & { readonly authority: boolean } {
-  const code = clean(buyer.fiscalCode)
+  const code = servedCode(buyer.fiscalCode)
   const name = clean(buyer.name)
   // An authority links to its page, which takes a CUI of digits only.
   if (buyer.displayKind === 'authority') return { kind: 'company', name, code, authority: code !== null && /^\d{1,12}$/u.test(code) }
@@ -323,6 +329,7 @@ export interface CaLot {
   readonly currency: string | null
   readonly euFunded: boolean | null
   readonly cancelled: boolean
+  readonly description?: string | null
 }
 
 export interface ContractAward extends CaRecordRow {
@@ -342,6 +349,7 @@ export interface ContractAward extends CaRecordRow {
   readonly sourceUrl: string | null
   readonly lotCount: number
   readonly lots: readonly CaLot[]
+  readonly description?: string | null
 }
 
 /** A portal page only: any other address is not shown as SEAP's. */
@@ -357,6 +365,7 @@ function portalUrl(url: string | null): string | null {
 
 export function mapContractAward(raw: RawContractAward): ContractAward {
   const { record } = raw
+  const descriptions = new Map(raw.descriptions?.map(({ lotOrder, text }) => [lotOrder, clean(text)]))
   return {
     ...rowOf(record),
     dataAsOf: raw.dataAsOf,
@@ -371,8 +380,10 @@ export function mapContractAward(raw: RawContractAward): ContractAward {
     noticeNo: clean(record.noticeNo),
     sourceUrl: portalUrl(record.sourceUrl),
     lotCount: record.lotCount,
+    description: descriptions.get(null) ?? null,
     lots: raw.lots.map((lot) => ({
       order: lot.lotOrder,
+      description: descriptions.get(lot.lotOrder) ?? null,
       number: clean(lot.lotNumber),
       title: clean(lot.title),
       cpvCode: clean(lot.cpvCode),

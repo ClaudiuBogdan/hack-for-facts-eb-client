@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -10,6 +12,12 @@ type Props = {
   readonly className?: string
   /** Names the nav for screen readers; the bar serves more than one list. */
   readonly ariaLabel?: string
+  /**
+   * Whether the pager may read past the first page (owner, 1 December 2026):
+   * `sign-in`/`renew` put the sign-in control in its place, `pending` holds
+   * it on the first page.
+   */
+  readonly gate?: PagingGateState
 }
 
 type PageItem = { readonly type: 'page'; readonly page: number } | { readonly type: 'ellipsis' }
@@ -41,6 +49,9 @@ type NavProps = {
   readonly totalPages: number
   readonly onPageChange: (page: number) => void
   readonly ariaLabel?: string
+  /** Until the visitor is known, nothing moves past the first page. */
+  readonly estimated?: boolean
+  readonly held?: boolean
 }
 
 /**
@@ -56,11 +67,13 @@ export function ParliamentListPaginationNav({
   totalPages,
   onPageChange,
   ariaLabel = 'Paginare',
+  held = false,
+  estimated = false,
 }: NavProps) {
   if (totalPages <= 1) return null
 
   const safePage = Math.min(Math.max(1, page), totalPages)
-  const pageItems = buildPageItems(safePage, totalPages)
+  const pageItems = estimated ? [] : buildPageItems(safePage, totalPages)
 
   return (
     <nav className="flex flex-wrap items-center gap-1" aria-label={ariaLabel}>
@@ -107,6 +120,7 @@ export function ParliamentListPaginationNav({
                 : 'border-parliament-border bg-parliament-card',
             )}
             onClick={() => onPageChange(item.page)}
+            disabled={held && item.page > 1}
             aria-current={item.page === safePage ? 'page' : undefined}
           >
             {item.page}
@@ -120,22 +134,22 @@ export function ParliamentListPaginationNav({
         size="icon"
         className="h-9 w-9 rounded-none border-parliament-border bg-parliament-card"
         onClick={() => onPageChange(safePage + 1)}
-        disabled={safePage >= totalPages}
+        disabled={safePage >= totalPages || held}
         aria-label="Pagina următoare"
       >
         <ChevronRight className="h-4 w-4" />
       </Button>
-      <Button
+      {!estimated && <Button
         type="button"
         variant="outline"
         size="icon"
         className="h-9 w-9 rounded-none border-parliament-border bg-parliament-card"
         onClick={() => onPageChange(totalPages)}
-        disabled={safePage >= totalPages}
+        disabled={safePage >= totalPages || held}
         aria-label="Ultima pagină"
       >
         <ChevronsRight className="h-4 w-4" />
-      </Button>
+      </Button>}
     </nav>
   )
 }
@@ -151,6 +165,7 @@ export function VotesListPagination({
   onPageChange,
   className,
   ariaLabel = 'Paginare voturi',
+  gate = 'open',
 }: Props) {
   const safePage = Math.min(Math.max(1, page), totalPages)
 
@@ -171,12 +186,17 @@ export function VotesListPagination({
         ) : null}
       </p>
 
-      <ParliamentListPaginationNav
-        page={page}
-        totalPages={totalPages}
-        onPageChange={onPageChange}
-        ariaLabel={ariaLabel}
-      />
+      {gate === 'sign-in' || gate === 'renew' ? (
+        <SignInToSeeMore state={gate} />
+      ) : (
+        <ParliamentListPaginationNav
+          page={page}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+          ariaLabel={ariaLabel}
+          held={gate === 'pending'}
+        />
+      )}
     </div>
   )
 }

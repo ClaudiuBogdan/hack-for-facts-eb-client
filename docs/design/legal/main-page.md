@@ -200,9 +200,7 @@ Examples as chips: `Codul Fiscal` · `OUG 57/2019` · `Legea 98/2016` ·
 
 Submit behaviour, once the routes exist: run `legalResolve(dim:'act', q)`; a
 confident citation hit navigates straight to `/legislation/acts/$actId`, anything
-else goes to `/legislation/search?q=`. **Until then it hands off to
-`/experimental/search?types=legal_act`** — the global index already carries legal
-acts, so the box works from day one instead of being inert.
+else goes to `/legislation/search?q=`. The homepage also offers global search at `/?q=`.
 
 ### 4.1b No coverage ribbon
 

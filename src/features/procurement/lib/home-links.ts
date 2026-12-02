@@ -73,28 +73,6 @@ export function countyRecordsSearch(indicator: 'lei' | 'contracte', county: stri
   return analyticsSearch({ tip: indicator === 'lei' ? 'directe' : 'contracte', judet: county, perioada: year, dupa: 'inregistrari' })
 }
 
-/**
- * Every record of a buyer in one population, every year: from 2019, or for its contract awards from the page's first
- * year (`BuyerProfile.firstYear`, the API's floor when earlier; owner, 1 December 2026).
- */
-export function buyerAllRecordsSearch(cui: string, grain: 'direct' | 'contract', now: Date = new Date(), contractFrom: number = DIRECT_COMPARABLE_FROM): AnalyticsUrlSearch {
-  return analyticsSearch({ tip: tipOf(grain), cumparator: cui, perioada: allYears(now, grain === 'contract' ? Math.min(contractFrom, DIRECT_COMPARABLE_FROM) : DIRECT_COMPARABLE_FROM), dupa: 'inregistrari' })
-}
-
-/** A buyer's records of a page's period: its direct purchases, or its contract awards (framework agreements apart). */
-export function buyerRecordsSearch(cui: string, period: ProfilePeriod, grain: 'direct' | 'contract'): AnalyticsUrlSearch {
-  return analyticsSearch({ tip: tipOf(grain), cumparator: cui, perioada: periodOf(period), dupa: 'inregistrari' })
-}
-
-/**
- * A buyer's direct purchases of a page's period from firms in one county,
- * what its county row counts — by firm: a list cannot filter on the firm's
- * place, the analysis can.
- */
-export function buyerCountySearch(cui: string, county: string, period: ProfilePeriod): AnalyticsUrlSearch {
-  return analyticsSearch({ cumparator: cui, judet_firma: county, perioada: periodOf(period), dupa: 'firma' })
-}
-
 /** A firm's records, every year (`period` null) or a page's period: its direct purchases, or its contract awards (framework agreements apart). */
 export function supplierRecordsSearch(cui: string, period: ProfilePeriod | null, grain: 'direct' | 'contract', now: Date = new Date()): AnalyticsUrlSearch {
   return analyticsSearch({ tip: tipOf(grain), furnizor: cui, perioada: period === null ? allYears(now) : periodOf(period), dupa: 'inregistrari' })

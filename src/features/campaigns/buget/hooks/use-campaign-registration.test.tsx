@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InteractiveStateRecord, LearningProgressEvent } from '@/features/learning/types'
@@ -43,6 +44,7 @@ const syncCampaignProgressMock = vi.fn(async (params?: unknown) => {
 
 vi.mock('@/lib/auth', () => ({
   useAuth: () => authState,
+  useAuthOwner: () => useSyncExternalStore(authStore.subscribe, authStore.getOwner),
 }))
 
 vi.mock('../api/campaign-progress', () => ({
@@ -93,12 +95,18 @@ function getAuthEventsStorageKey(userId: string): string {
   return `${CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY}:${userId}`
 }
 
+function signIn(userId: string) {
+  authState = { ...authState, isLoaded: true, isSignedIn: true, user: { id: userId } }
+  authStore.publishClerk(authState, { signOut: vi.fn() })
+}
+
 function Wrapper({ children }: { readonly children: ReactNode }) {
   return <CampaignProgressProvider>{children}</CampaignProgressProvider>
 }
 
 describe('useCampaignRegistration', () => {
   beforeEach(() => {
+    resetAuthStoreForTests()
     window.localStorage.clear()
     authState = {
       isEnabled: true,
@@ -122,12 +130,7 @@ describe('useCampaignRegistration', () => {
   })
 
   it('persists accepted terms in unified campaign progress for the current signed-in user', async () => {
-    authState = {
-      isEnabled: true,
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     const { result, rerender } = renderHook(() => useCampaignRegistration('12345678'), { wrapper: Wrapper })
 
@@ -159,12 +162,7 @@ describe('useCampaignRegistration', () => {
   })
 
   it('does not create accepted terms on passive signed-in load', async () => {
-    authState = {
-      isEnabled: true,
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     const { result } = renderHook(() => useCampaignRegistration(null), { wrapper: Wrapper })
 
@@ -185,12 +183,7 @@ describe('useCampaignRegistration', () => {
   })
 
   it('guards against duplicate same-tick registration calls', async () => {
-    authState = {
-      isEnabled: true,
-      isLoaded: true,
-      isSignedIn: true,
-      user: { id: 'user-1' },
-    }
+    signIn('user-1')
 
     const { result } = renderHook(() => useCampaignRegistration('12345678'), { wrapper: Wrapper })
 

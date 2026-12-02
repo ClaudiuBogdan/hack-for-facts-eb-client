@@ -81,6 +81,13 @@ export type RouteHeadInput = {
    * names its `.md` address as an alternate (llmstxt.org's convention).
    */
   readonly markdownAlternate?: boolean
+  /**
+   * Write the Open Graph and Twitter tags (default true). False leaves the
+   * site's generic ones in place, so a link preview of the page carries
+   * nothing of it: a page that must not spread its subject's name (a person's
+   * business, `/companies/$cui` while PRIV-GC4D is open).
+   */
+  readonly social?: boolean
 }
 
 /** The markdown twin of a page's address: `/entities/1.md`, `/entities/1.md?lang=en`. */
@@ -111,21 +118,22 @@ export function buildRouteHead(input: RouteHeadInput) {
   const canonical = localizedPageUrl({ siteUrl, path, locale })
   const alternates = indexable && input.languageAlternates !== false
 
-  const meta: Array<Record<string, string>> = [
-    { title },
-    { name: 'description', content: description },
-    { name: 'robots', content: indexable ? 'index,follow' : 'noindex,follow' },
-    { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: title },
-    { property: 'og:description', content: description },
-    { property: 'og:locale', content: locale === 'en' ? 'en_US' : 'ro_RO' },
-    ...(alternates ? [{ property: 'og:locale:alternate', content: locale === 'en' ? 'ro_RO' : 'en_US' }] : []),
-    ...(indexable ? [{ property: 'og:url', content: canonical }] : []),
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:title', content: title },
-    { name: 'twitter:description', content: description },
-  ]
-  if (image) {
+  const social = input.social !== false
+  const meta: Array<Record<string, string>> = [{ title }, { name: 'description', content: description }, { name: 'robots', content: indexable ? 'index,follow' : 'noindex,follow' }]
+  if (social) {
+    meta.push(
+      { property: 'og:type', content: 'website' },
+      { property: 'og:title', content: title },
+      { property: 'og:description', content: description },
+      { property: 'og:locale', content: locale === 'en' ? 'en_US' : 'ro_RO' },
+      ...(alternates ? [{ property: 'og:locale:alternate', content: locale === 'en' ? 'ro_RO' : 'en_US' }] : []),
+      ...(indexable ? [{ property: 'og:url', content: canonical }] : []),
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: title },
+      { name: 'twitter:description', content: description },
+    )
+  }
+  if (social && image) {
     meta.push(
       { property: 'og:image', content: image.url },
       { property: 'og:image:alt', content: image.alt },
@@ -153,4 +161,19 @@ export function buildRouteHead(input: RouteHeadInput) {
   const scripts = (input.jsonLd ?? []).map((value) => ({ type: 'application/ld+json', children: serializeForInlineScript(value) }))
 
   return { meta, links, scripts }
+}
+
+/**
+ * An amount in a head's sentence, in the response's language: compact ("30,12 mld. RON", "€30.12B"), never cut.
+ * Romanian's compact thousands are "K": "mii", as the site's own `formatCurrency` writes them.
+ */
+export function formatCompactAmount(value: number, currency: string, locale: SeoLocale): string {
+  const formatted = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value)
+  return locale === 'ro' ? formatted.replace(/\sK(?=\s|$)/u, '\u00a0mii') : formatted
 }

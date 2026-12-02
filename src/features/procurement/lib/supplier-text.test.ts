@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core'
 import { describe, expect, it, vi } from 'vitest'
 import type { SupplierAwardsState, SupplierProfile } from './supplier-model'
 import type { ContractPicture } from './supplier-awards-model'
-import { clientsLede, contractsStateText, headSentence, howLede, partnersLede, steadyLede, whatLede, whereLede } from './supplier-text'
+import { clientsLede, contractsStateText, headFacts, headLead, headSentence, noRowsText, partnersLede, steadyLede, whereLede } from './supplier-text'
 import { consortiumContracts, supplierAwards, supplierContracts, supplierProfile, supplierViewOf } from './supplier.fixture'
 import { recentPeriod, yearPeriod } from './profile-period.fixture'
 
@@ -88,6 +88,19 @@ describe('clientsLede', () => {
     )
   })
 
+  it('says „all” only of a client with every leu, and never rounds a part up to 100%', () => {
+    const [top] = supplierProfile().directClients.rows
+    const direct = supplierProfile().direct
+    // The institution's purchases against the period's: „all" is decided by the two counts, never by the share.
+    const only = (share: number, count = top!.count) => clientsLede(read({ direct: { ...direct, count: top!.count + (top!.count - count) }, directClients: { rankedBy: 'value', rows: [{ ...top!, count, share }] }, weights: new Map() }))
+    expect(only(1)).toBe('Toate achizițiile directe din 2025 au venit de la Orasul Otopeni.')
+    // One purchase is another institution's: no „all", whatever the arithmetic made of the share.
+    expect(only(0.9999999995, top!.count - 1)).toBe('Orasul Otopeni a cumpărat 99,9% din valoarea vânzărilor directe ale firmei din 2025.')
+    expect(only(1, top!.count - 1)).toBe('Orasul Otopeni a cumpărat 100% din valoarea vânzărilor directe ale firmei din 2025.')
+    expect(only(0.996, top!.count - 1)).toBe('Orasul Otopeni a cumpărat 99,6% din valoarea vânzărilor directe ale firmei din 2025.')
+    expect(only(0.61, top!.count - 1)).toBe('Orasul Otopeni a cumpărat 61% din valoarea vânzărilor directe ale firmei din 2025.')
+  })
+
   it('reads a firm that sells only through contracts by its awards', () => {
     const profile = read({ direct: none, directClients: { rankedBy: 'value', rows: [] }, weights: new Map() }, consortiumContracts())
     expect(clientsLede(profile)).toBe('Compania Regională de Apă Bacău SA i-a atribuit 11 contracte în 2025, cele mai multe.')
@@ -113,22 +126,6 @@ describe('steadyLede', () => {
   it('names the institution that bought almost every year', () => {
     const view = read({})
     expect(steadyLede(view, view.clientYears)).toBe('Orasul Otopeni a cumpărat direct de la firmă în aproape fiecare an din 2019–2025.')
-  })
-})
-
-describe('whatLede', () => {
-  it('names what the firm sells most, and says when it sells more than that', () => {
-    expect(whatLede(supplierProfile().directCategories, 'direct', '2025', i18n)).toBe('Categoria cu cei mai mulți bani din 2025 e drumuri, poduri și autostrăzi (38%); firma vinde și altceva.')
-  })
-
-  it('names no money leader for contract awards counted without money', () => {
-    expect(whatLede(consortiumContracts().categories, 'contract', '2024', i18n)).toBeNull()
-  })
-
-  it('names no leader when „Altele" or the records with no CPV code hold more', () => {
-    const [roads] = supplierProfile().directCategories
-    const other = { category: { key: 'altele', label: { id: 'Altele', message: 'Altele' }, prefixes: [] }, value: 900, count: 9, share: 0.9 }
-    expect(whatLede([{ ...roads!, share: 0.1, value: 100 }, other as never], 'direct', '2025', i18n)).toBeNull()
   })
 })
 
@@ -185,26 +182,6 @@ describe('whereLede', () => {
   })
 })
 
-describe('howLede', () => {
-  it('says contract awards not read as they stand, never that the firm sold only directly', () => {
-    expect(howLede(unread({}, { status: 'off' }))).toBe('În 2025, 11 achiziții directe, adică vânzări fără licitație. Contractele câștigate printr-o procedură nu pot fi citite acum.')
-    expect(howLede(unread({ direct: none }, { status: 'off' }))).toBe('Contractele câștigate printr-o procedură nu pot fi citite acum.')
-  })
-
-  it('never says „only direct" for a period the floor cuts (Sol review, step 1)', () => {
-    const clipped = supplierViewOf({}, { status: 'ready', awards: supplierAwards(supplierContracts({ count: 0 }), { clipped: true }) })
-    expect(howLede(clipped)).toBe('În 2025, 11 achiziții directe, adică vânzări fără licitație. Contractele se numără de la 1 ianuarie 2021; cele de dinainte nu sunt încă publicate.')
-  })
-
-  it('names both routes in plain words', () => {
-    expect(howLede(read({}))).toBe('În 2025, 11 achiziții directe, adică vânzări fără licitație, și 1 contract câștigat printr-o procedură: licitație, negociere sau alta.')
-    expect(howLede(read({}, supplierContracts({ count: 0 })))).toBe(
-      'În 2025 a vândut doar prin achiziții directe: instituția alege firma fără licitație, pentru sume sub pragurile legii.',
-    )
-    expect(howLede(read({ direct: none }, consortiumContracts()))).toBe('În 2025 n-a vândut nimic prin achiziții directe; a câștigat 16 contracte printr-o procedură.')
-  })
-})
-
 describe('partnersLede', () => {
   it('counts the awards won in a consortium and names the partner seen most', () => {
     expect(partnersLede(read({ period: yearPeriod(2024) }, consortiumContracts()))).toBe(
@@ -230,6 +207,57 @@ describe('the last twelve months', () => {
   it('says them with their months in the head, and a floor of institutions as one', () => {
     const profile = read({ period: recentPeriod('2026-05'), direct: { count: 1_496, valued: 1_496, value: 55_700_000, clients: 100, clientsAtLeast: true } })
     expect(headSentence(profile)).toMatch(/^În ultimele 12 luni \(iunie 2025 – mai 2026\) a vândut direct de 55,7\smil\.\slei, fără TVA, la peste 100 de instituții/)
-    expect(howLede(profile)).toMatch(/^În ultimele 12 luni, 1\.496 de achiziții directe/)
+  })
+})
+
+describe('headFacts', () => {
+  it('names the figures the head’s sentence writes, in its words and order: the money, the institutions, the contracts', () => {
+    const view = read({})
+    const facts = headFacts(view)
+    expect(facts.map((fact) => fact.kind)).toEqual(['direct', 'buyers', 'contracts'])
+    // Each is found in the sentence as written, in that order: the page puts its link on those words.
+    const sentence = headSentence(view)
+    let from = 0
+    for (const fact of facts) {
+      const at = sentence.indexOf(fact.text, from)
+      expect(at).toBeGreaterThanOrEqual(0)
+      from = at + fact.text.length
+    }
+  })
+
+  it('has none for a firm that sold nothing, and the number of purchases when no money is published', () => {
+    expect(headFacts(read({ direct: none }, supplierContracts({ count: 0 })))).toEqual([])
+    expect(headFacts(read({ direct: { count: 3, valued: 0, value: null, clients: 2, clientsAtLeast: false } }, supplierContracts({ count: 0 })))).toEqual([{ kind: 'direct', text: '3 achiziții directe' }])
+  })
+})
+
+describe('headLead', () => {
+  it('says what the firm mostly sells and its largest direct client, each with its share of the money', () => {
+    const lead = headLead(read({}), i18n)
+    expect(lead?.text).toBe('Vinde direct mai ales drumuri, poduri și autostrăzi (38% din bani); cel mai mare client direct, Orasul Otopeni, a cumpărat 61%.')
+    expect(lead?.facts).toEqual([
+      { kind: 'category', text: 'drumuri, poduri și autostrăzi' },
+      { kind: 'buyer', text: 'Orasul Otopeni' },
+    ])
+    expect(lead?.buyer).toBe('4364446')
+  })
+
+  it('names no client known only by a code, no category under a fifth of the money, and nothing without direct purchases', () => {
+    // No name from the spine, none from an award either.
+    const unnamed = headLead(read({ names: new Map() }, supplierContracts({ clients: [], buyers: 0 })), i18n)
+    expect(unnamed?.text).toBe('Vinde direct mai ales drumuri, poduri și autostrăzi (38% din bani).')
+    expect(unnamed?.buyer).toBeNull()
+    const [roads] = supplierProfile().directCategories
+    expect(headLead(read({ directCategories: [{ ...roads!, share: 0.1 }], names: new Map() }, supplierContracts({ clients: [], buyers: 0 })), i18n)).toBeNull()
+    expect(headLead(read({ direct: none }), i18n)).toBeNull()
+  })
+})
+
+describe('noRowsText', () => {
+  it('never says no sale where rows are only unnamed, or the awards unread', () => {
+    expect(noRowsText(read({}), 'clients')).toBe('Instituțiile care au cumpărat direct în 2025 nu sunt listate.')
+    expect(noRowsText(read({ direct: none }), 'counties')).toBe('Județul instituțiilor nu este publicat pentru contractele citite.')
+    expect(noRowsText(unread({ direct: none }, { status: 'failed' }), 'clients')).toBe('Nicio achiziție directă în 2025. Contractele câștigate printr-o procedură nu pot fi citite acum.')
+    expect(noRowsText(read({ direct: none }, supplierContracts({ count: 0 })), 'clients')).toBe('Nicio vânzare în 2025.')
   })
 })

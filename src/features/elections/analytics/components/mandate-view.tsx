@@ -92,15 +92,16 @@ export function MandateSection({
             onChoose={(code) => onJudet(code === judet ? undefined : code)}
           />
           <p className="max-w-[46ch] text-sm leading-relaxed text-muted-foreground">
-            {t`Fiecare județ în culoarea partidului cu cele mai multe primării. Un județ fără date e punctat, la fel o egalitate; un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui.`}
+            {t`Fiecare județ în culoarea partidului cu cele mai multe primării. Gri înseamnă lider nedeterminat. Conturul punctat indică lipsa datelor sau o egalitate. Un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui.`}
           </p>
         </div>
       )
     case 'alegeri':
       return (
         <div className="grid gap-6 lg:grid-cols-3">
-          <Absent label="2016">{t`Localele din 2016 nu sunt încă în date.`}</Absent>
-          <Absent label="2020">{t`Localele din 2020 nu sunt încă în date.`}</Absent>
+          {['2016', '2020'].map((year) => (
+            <Absent key={year} label={year}>{t`Totalul național al primarilor pe partide nu este disponibil pentru ${year}.`}</Absent>
+          ))}
           {scoped.mayors ? (
             <div className="min-w-0">
               <p className="mb-3 text-sm font-medium text-foreground">2024</p>

@@ -34,17 +34,21 @@ import { Route as ProvocareRouteImport } from './routes/provocare'
 import { Route as PublicInstitutionsRouteImport } from './routes/public-institutions'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SitemapChar123fileChar125RouteImport } from './routes/sitemap-{$file}'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TestErrorRouteImport } from './routes/test-error'
 import { Route as LangLearningRouteRouteImport } from './routes/$lang/learning/route'
 import { Route as AchizitiiIndexRouteImport } from './routes/achizitii/index'
 import { Route as AchizitiiCautareRouteImport } from './routes/achizitii/cautare'
 import { Route as AchizitiiMetodologieRouteImport } from './routes/achizitii/metodologie'
+import { Route as AiCompaniesParametersDotjsonRouteImport } from './routes/ai/companies-parameters[.]json'
 import { Route as AiEntitiesParametersDotjsonRouteImport } from './routes/ai/entities-parameters[.]json'
 import { Route as AlegeriIndexRouteImport } from './routes/alegeri/index'
 import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electionKey'
 import { Route as AlegeriAnalizeRouteImport } from './routes/alegeri/analize'
 import { Route as AlertsAlertIdRouteRouteImport } from './routes/alerts/$alertId/route'
 import { Route as AlertsNewRouteImport } from './routes/alerts/new'
+import { Route as BackendSplatRouteImport } from './routes/backend/$'
 import { Route as BugeteLocale2026TermeniSiConditiiRouteImport } from './routes/bugete-locale-2026.termeni-si-conditii'
 import { Route as CertificatesIdRouteImport } from './routes/certificates.$id'
 import { Route as ChartsIndexRouteImport } from './routes/charts/index'
@@ -58,7 +62,6 @@ import { Route as DevelopmentIndexRouteImport } from './routes/development.index
 import { Route as DevelopmentSplatRouteImport } from './routes/development.$'
 import { Route as EntitiesIndexRouteImport } from './routes/entities/index'
 import { Route as EntitiesCuiRouteImport } from './routes/entities.$cui'
-import { Route as ExperimentalSearchRouteImport } from './routes/experimental.search'
 import { Route as InsIndexRouteImport } from './routes/ins/index'
 import { Route as IntreprinderiPubliceIndexRouteImport } from './routes/intreprinderi-publice/index'
 import { Route as IntreprinderiPubliceCuiRouteImport } from './routes/intreprinderi-publice/$cui'
@@ -337,6 +340,17 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapChar123fileChar125Route =
+  SitemapChar123fileChar125RouteImport.update({
+    id: '/sitemap-{$file}',
+    path: '/sitemap-{$file}',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsLazyRoute = TermsLazyRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -371,6 +385,12 @@ const AchizitiiMetodologieRoute = AchizitiiMetodologieRouteImport.update({
 } as any).lazy(() =>
   import('./routes/achizitii/metodologie.lazy').then((d) => d.Route),
 )
+const AiCompaniesParametersDotjsonRoute =
+  AiCompaniesParametersDotjsonRouteImport.update({
+    id: '/ai/companies-parameters.json',
+    path: '/ai/companies-parameters.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AiEntitiesParametersDotjsonRoute =
   AiEntitiesParametersDotjsonRouteImport.update({
     id: '/ai/entities-parameters.json',
@@ -406,6 +426,11 @@ const AlertsNewRoute = AlertsNewRouteImport.update({
   path: '/alerts/new',
   getParentRoute: () => rootRouteImport,
 } as any).lazy(() => import('./routes/alerts/new.lazy').then((d) => d.Route))
+const BackendSplatRoute = BackendSplatRouteImport.update({
+  id: '/backend/$',
+  path: '/backend/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BugeteLocale2026TermeniSiConditiiRoute =
   BugeteLocale2026TermeniSiConditiiRouteImport.update({
     id: '/termeni-si-conditii',
@@ -478,13 +503,6 @@ const EntitiesCuiRoute = EntitiesCuiRouteImport.update({
   path: '/$cui',
   getParentRoute: () => EntitiesRouteRoute,
 } as any).lazy(() => import('./routes/entities.$cui.lazy').then((d) => d.Route))
-const ExperimentalSearchRoute = ExperimentalSearchRouteImport.update({
-  id: '/experimental/search',
-  path: '/experimental/search',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import('./routes/experimental.search.lazy').then((d) => d.Route),
-)
 const InsIndexRoute = InsIndexRouteImport.update({
   id: '/ins/',
   path: '/ins/',
@@ -1615,6 +1633,8 @@ export interface FileRoutesByFullPath {
   '/public-institutions': typeof PublicInstitutionsRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
+  '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
@@ -1623,10 +1643,12 @@ export interface FileRoutesByFullPath {
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/backend/$': typeof BackendSplatRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
@@ -1635,7 +1657,6 @@ export interface FileRoutesByFullPath {
   '/companies/search': typeof CompaniesSearchRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
-  '/experimental/search': typeof ExperimentalSearchRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -1810,14 +1831,18 @@ export interface FileRoutesByTo {
   '/public-institutions': typeof PublicInstitutionsRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
+  '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/backend/$': typeof BackendSplatRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
@@ -1826,7 +1851,6 @@ export interface FileRoutesByTo {
   '/companies/search': typeof CompaniesSearchRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
-  '/experimental/search': typeof ExperimentalSearchRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2005,6 +2029,8 @@ export interface FileRoutesById {
   '/public-institutions': typeof PublicInstitutionsRoute
   '/sign-in': typeof SignInRouteWithChildren
   '/sign-up': typeof SignUpRouteWithChildren
+  '/sitemap-{$file}': typeof SitemapChar123fileChar125Route
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/test-error': typeof TestErrorRoute
   '/terms': typeof TermsLazyRoute
   '/$lang/learning': typeof LangLearningRouteRouteWithChildren
@@ -2013,10 +2039,12 @@ export interface FileRoutesById {
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
+  '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
+  '/backend/$': typeof BackendSplatRoute
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
@@ -2025,7 +2053,6 @@ export interface FileRoutesById {
   '/companies/search': typeof CompaniesSearchRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
-  '/experimental/search': typeof ExperimentalSearchRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2210,6 +2237,8 @@ export interface FileRouteTypes {
     | '/public-institutions'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap-{$file}'
+    | '/sitemap.xml'
     | '/test-error'
     | '/terms'
     | '/$lang/learning'
@@ -2218,10 +2247,12 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
+    | '/backend/$'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
     | '/charts/new'
@@ -2230,7 +2261,6 @@ export interface FileRouteTypes {
     | '/companies/search'
     | '/development/$'
     | '/entities/$cui'
-    | '/experimental/search'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2405,14 +2435,18 @@ export interface FileRouteTypes {
     | '/public-institutions'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap-{$file}'
+    | '/sitemap.xml'
     | '/test-error'
     | '/terms'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
+    | '/backend/$'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
     | '/charts/new'
@@ -2421,7 +2455,6 @@ export interface FileRouteTypes {
     | '/companies/search'
     | '/development/$'
     | '/entities/$cui'
-    | '/experimental/search'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2599,6 +2632,8 @@ export interface FileRouteTypes {
     | '/public-institutions'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap-{$file}'
+    | '/sitemap.xml'
     | '/test-error'
     | '/terms'
     | '/$lang/learning'
@@ -2607,10 +2642,12 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
+    | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
+    | '/backend/$'
     | '/bugete-locale-2026/termeni-si-conditii'
     | '/certificates/$id'
     | '/charts/new'
@@ -2619,7 +2656,6 @@ export interface FileRouteTypes {
     | '/companies/search'
     | '/development/$'
     | '/entities/$cui'
-    | '/experimental/search'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2803,20 +2839,23 @@ export interface RootRouteChildren {
   PublicInstitutionsRoute: typeof PublicInstitutionsRoute
   SignInRoute: typeof SignInRouteWithChildren
   SignUpRoute: typeof SignUpRouteWithChildren
+  SitemapChar123fileChar125Route: typeof SitemapChar123fileChar125Route
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TestErrorRoute: typeof TestErrorRoute
   TermsLazyRoute: typeof TermsLazyRoute
   LangLearningRouteRoute: typeof LangLearningRouteRouteWithChildren
   AlertsAlertIdRouteRoute: typeof AlertsAlertIdRouteRouteWithChildren
   ChartsChartIdRouteRoute: typeof ChartsChartIdRouteRouteWithChildren
   PrimarieCuiRouteRoute: typeof PrimarieCuiRouteRouteWithChildren
+  AiCompaniesParametersDotjsonRoute: typeof AiCompaniesParametersDotjsonRoute
   AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
   AlertsNewRoute: typeof AlertsNewRoute
+  BackendSplatRoute: typeof BackendSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
   ChartsNewRoute: typeof ChartsNewRoute
   CompaniesCuiRoute: typeof CompaniesCuiRoute
   CompaniesAnalyticsRoute: typeof CompaniesAnalyticsRoute
   CompaniesSearchRoute: typeof CompaniesSearchRoute
-  ExperimentalSearchRoute: typeof ExperimentalSearchRoute
   IntreprinderiPubliceCuiRoute: typeof IntreprinderiPubliceCuiRoute
   JustitieSplatRoute: typeof JustitieSplatRoute
   LegislationAnalyticsRoute: typeof LegislationAnalyticsRoute
@@ -3060,6 +3099,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap-{$file}': {
+      id: '/sitemap-{$file}'
+      path: '/sitemap-{$file}'
+      fullPath: '/sitemap-{$file}'
+      preLoaderRoute: typeof SitemapChar123fileChar125RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -3102,6 +3155,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AchizitiiMetodologieRouteImport
       parentRoute: typeof AchizitiiRouteRoute
     }
+    '/ai/companies-parameters.json': {
+      id: '/ai/companies-parameters.json'
+      path: '/ai/companies-parameters.json'
+      fullPath: '/ai/companies-parameters.json'
+      preLoaderRoute: typeof AiCompaniesParametersDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ai/entities-parameters.json': {
       id: '/ai/entities-parameters.json'
       path: '/ai/entities-parameters.json'
@@ -3142,6 +3202,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts/new'
       fullPath: '/alerts/new'
       preLoaderRoute: typeof AlertsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backend/$': {
+      id: '/backend/$'
+      path: '/backend/$'
+      fullPath: '/backend/$'
+      preLoaderRoute: typeof BackendSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bugete-locale-2026/termeni-si-conditii': {
@@ -3234,13 +3301,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/entities/$cui'
       preLoaderRoute: typeof EntitiesCuiRouteImport
       parentRoute: typeof EntitiesRouteRoute
-    }
-    '/experimental/search': {
-      id: '/experimental/search'
-      path: '/experimental/search'
-      fullPath: '/experimental/search'
-      preLoaderRoute: typeof ExperimentalSearchRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/ins/': {
       id: '/ins/'
@@ -4780,20 +4840,23 @@ const rootRouteChildren: RootRouteChildren = {
   PublicInstitutionsRoute: PublicInstitutionsRoute,
   SignInRoute: SignInRouteWithChildren,
   SignUpRoute: SignUpRouteWithChildren,
+  SitemapChar123fileChar125Route: SitemapChar123fileChar125Route,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TestErrorRoute: TestErrorRoute,
   TermsLazyRoute: TermsLazyRoute,
   LangLearningRouteRoute: LangLearningRouteRouteWithChildren,
   AlertsAlertIdRouteRoute: AlertsAlertIdRouteRouteWithChildren,
   ChartsChartIdRouteRoute: ChartsChartIdRouteRouteWithChildren,
   PrimarieCuiRouteRoute: PrimarieCuiRouteRouteWithChildren,
+  AiCompaniesParametersDotjsonRoute: AiCompaniesParametersDotjsonRoute,
   AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
   AlertsNewRoute: AlertsNewRoute,
+  BackendSplatRoute: BackendSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
   ChartsNewRoute: ChartsNewRoute,
   CompaniesCuiRoute: CompaniesCuiRoute,
   CompaniesAnalyticsRoute: CompaniesAnalyticsRoute,
   CompaniesSearchRoute: CompaniesSearchRoute,
-  ExperimentalSearchRoute: ExperimentalSearchRoute,
   IntreprinderiPubliceCuiRoute: IntreprinderiPubliceCuiRoute,
   JustitieSplatRoute: JustitieSplatRoute,
   LegislationAnalyticsRoute: LegislationAnalyticsRoute,

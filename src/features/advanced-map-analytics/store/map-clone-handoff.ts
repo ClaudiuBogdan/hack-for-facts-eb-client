@@ -1,3 +1,4 @@
+import { authStore } from '@/lib/auth/auth-store';
 import {
   AdvancedMapAnalyticsUrlStateSchema,
   type AdvancedMapAnalyticsUrlState,
@@ -11,6 +12,7 @@ const MAP_CLONE_HANDOFF_STORAGE_KEY = 'ama-map-clone-handoffs:v1';
 const DEFAULT_MAP_CLONE_HANDOFF_TTL_MS = 15 * 60_000;
 
 interface StoredMapCloneHandoff {
+  ownerId: string | null;
   mapState: AdvancedMapAnalyticsUrlState;
   mapDescription: string;
   createdAt: string;
@@ -80,6 +82,7 @@ function pruneExpiredMapCloneHandoffs(
     }
 
     nextRecord[token] = {
+      ownerId: entry.ownerId,
       mapState: parsedMapState.data,
       mapDescription: typeof entry.mapDescription === 'string' ? entry.mapDescription : '',
       createdAt:
@@ -115,6 +118,7 @@ export function createMapCloneHandoff(
   const token = createMapCloneHandoffToken();
 
   record[token] = {
+    ownerId: authStore.getDocumentUserId(),
     mapState: normalizedMapState,
     mapDescription: input.mapDescription ?? '',
     createdAt: new Date(nowTimestampMs).toISOString(),
@@ -127,7 +131,7 @@ export function createMapCloneHandoff(
 }
 
 export function consumeMapCloneHandoff(token: string): MapCloneHandoffPayload | null {
-  if (typeof token !== 'string' || token.trim().length === 0) {
+  if (authStore.isReplacingSession() || typeof token !== 'string' || token.trim().length === 0) {
     return null;
   }
 
@@ -135,7 +139,7 @@ export function consumeMapCloneHandoff(token: string): MapCloneHandoffPayload | 
   const record = cleanupExpiredMapCloneHandoffs(readMapCloneHandoffRecord());
   const matchedEntry = record[normalizedToken];
 
-  if (!matchedEntry) {
+  if (!matchedEntry || (matchedEntry.ownerId !== null && matchedEntry.ownerId !== authStore.getDocumentUserId())) {
     writeMapCloneHandoffRecord(record);
     return null;
   }

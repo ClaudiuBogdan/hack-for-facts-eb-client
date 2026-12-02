@@ -71,9 +71,9 @@ describe('foldLines', () => {
     expect(total(rows)).toBe(97)
   })
 
-  it('answers null for a place without such rows (missing, never zero) and drops a line with nothing', () => {
+  it('answers null for a place without such rows (missing, never zero) and keeps printed zero', () => {
     expect(foldLines([tally({ measure: 'votes', allocationPhase: 'none', competitor: { kind: 'party', actorKey: 'partidul-national-liberal', label: 'PNL' } })], 'mandates', 'final')).toBeNull()
-    expect(foldLines([party('partidul-national-liberal', '0'), party('partidul-social-democrat', '2')], 'mandates', 'final')).toEqual([{ line: 'psd', value: 2, suspect: false }])
+    expect(foldLines([party('partidul-national-liberal', '0'), party('partidul-social-democrat', '2')], 'mandates', 'final')).toEqual([{ line: 'psd', value: 2, suspect: false }, { line: 'pnl', value: 0, suspect: false }])
     expect(total(null)).toBe(0)
   })
 
@@ -86,8 +86,10 @@ describe('foldLines', () => {
 
 describe('leaderOf', () => {
   it('names the named line with the most, a tie as a tie, and nothing without figures', () => {
-    expect(leaderOf([{ line: 'other', value: 50, suspect: false }, { line: 'psd', value: 9, suspect: false }, { line: 'pnl', value: 4, suspect: false }])).toEqual({ line: 'psd', value: 9, suspect: false })
+    expect(leaderOf([{ line: 'other', value: 50, suspect: false }, { line: 'psd', value: 9, suspect: false }, { line: 'pnl', value: 4, suspect: false }])).toBe('undetermined')
+    expect(leaderOf([{ line: 'psd', value: 4, suspect: false }, { line: 'pnl', value: 4, suspect: false }, { line: 'other', value: 5, suspect: false }])).toBe('undetermined')
     expect(leaderOf([{ line: 'psd', value: 4, suspect: false }, { line: 'pnl', value: 4, suspect: false }])).toBe('tie')
+    expect(leaderOf([{ line: 'ind', value: 11, suspect: false }, { line: 'psd', value: 9, suspect: false }])).toBe('undetermined')
     expect(leaderOf(null)).toBeNull()
   })
 })

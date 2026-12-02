@@ -9,6 +9,10 @@ import {
 } from '@/features/notifications/campaign-notification-keys'
 import { CampaignNotificationPreferencesPage } from './CampaignNotificationPreferencesPage'
 
+const owner = { userId: 'user-1', generation: 1 }
+let currentOwner = owner
+vi.mock('@/lib/auth/auth-store', () => ({ authStore: { getOwner: () => currentOwner } }))
+
 const createNotificationMock = vi.fn()
 const updateNotificationMock = vi.fn()
 
@@ -120,6 +124,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@/lib/auth', () => ({
   useAuth: () => authState,
+  useAuthOwner: () => currentOwner,
   AuthSignInButton: ({ children }: { readonly children: ReactNode }) => <>{children}</>,
 }))
 
@@ -147,6 +152,7 @@ vi.mock('@/hooks/filters/useFilterLabels', () => ({
 
 describe('CampaignNotificationPreferencesPage accessibility', () => {
   beforeEach(() => {
+    currentOwner = owner
     authState = {
       isLoaded: true,
       isSignedIn: true,
@@ -310,7 +316,7 @@ describe('CampaignNotificationPreferencesPage accessibility', () => {
 
     await waitFor(() => {
       expect(updateNotificationMock).toHaveBeenCalledTimes(1)
-      expect(updateNotificationMock).toHaveBeenCalledWith('global-1', { isActive: false })
+      expect(updateNotificationMock).toHaveBeenCalledWith('global-1', { isActive: false }, owner)
       expect(createNotificationMock).not.toHaveBeenCalled()
       expect(refetchMock).toHaveBeenCalledTimes(1)
     })

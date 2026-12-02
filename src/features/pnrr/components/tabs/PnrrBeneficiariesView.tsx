@@ -7,6 +7,8 @@ import {
 } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import { formatNumber } from '@/lib/utils'
 import { usePnrrCurrency } from '../../lib/usePnrrCurrency'
 import { formatPnrrCurrency, formatPnrrPercentage } from '../../lib/formatting'
@@ -205,10 +207,20 @@ function BeneficiaryCard({
 export function PnrrBeneficiariesView({
   page,
   filterState,
+  gate = 'open',
 }: {
   readonly page: PnrrWorkerBeneficiaryPage
   readonly filterState: ReturnType<typeof usePnrrFilterState>
+  /**
+   * The paging rule (owner, 1 December 2026), from the dashboard that reads
+   * the pages: `sign-in`/`renew` puts the sign-in control where the page
+   * controls were; `pending` holds them until the visitor is known.
+   */
+  readonly gate?: PagingGateState
 }) {
+  // Until the visitor is known, nothing moves past the first page.
+  const heldByGate = gate === 'pending'
+  const signIn = gate === 'sign-in' || gate === 'renew' ? gate : null
   const [localSelectedBeneficiary, setLocalSelectedBeneficiary] =
     useState<PnrrWorkerBeneficiaryRow | null>(null)
   const currency = usePnrrCurrency()
@@ -526,6 +538,11 @@ export function PnrrBeneficiariesView({
         <div className="text-sm text-[var(--pnrr-muted)]">
           {page.page} / {page.totalPages}
         </div>
+        {signIn ? (
+          // Past the first page, for a visitor who is not signed in: the rows shown stay, the pages go.
+          <SignInToSeeMore state={signIn} className="justify-end" />
+        ) : (
+        <>
         {/* Mobile compact pagination */}
         <div className="flex items-center gap-1 sm:hidden">
           <button
@@ -539,7 +556,7 @@ export function PnrrBeneficiariesView({
             {page.page} / {page.totalPages}
           </span>
           <button
-            disabled={page.page >= page.totalPages}
+            disabled={page.page >= page.totalPages || heldByGate}
             onClick={() => goToPage(page.page + 1)}
             className="inline-flex h-8 w-8 items-center justify-center border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] text-[var(--pnrr-fg)] disabled:opacity-40 transition-colors hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
           >
@@ -576,7 +593,8 @@ export function PnrrBeneficiariesView({
                 return (
                   <button
                     key={p}
-                    className={`h-8 w-8 shrink-0 border-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)] ${
+                    disabled={heldByGate && p > 1}
+                    className={`h-8 w-8 shrink-0 border-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)] disabled:opacity-40 ${
                       isActive
                         ? 'border-[var(--pnrr-fg)] bg-[var(--pnrr-fg)] text-[var(--pnrr-bg)]'
                         : 'border-[var(--pnrr-border)] bg-[var(--pnrr-card)] text-[var(--pnrr-fg)] hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)]'
@@ -589,7 +607,7 @@ export function PnrrBeneficiariesView({
               })}
           </div>
           <button
-            disabled={page.page >= page.totalPages}
+            disabled={page.page >= page.totalPages || heldByGate}
             onClick={() => goToPage(page.page + 1)}
             className="inline-flex h-8 items-center gap-1 border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] px-3 text-xs font-bold text-[var(--pnrr-fg)] disabled:opacity-40 transition-colors hover:bg-[var(--pnrr-fg)] hover:text-[var(--pnrr-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-blue)]"
           >
@@ -597,6 +615,8 @@ export function PnrrBeneficiariesView({
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
+        </>
+        )}
       </div>
 
       <BeneficiaryDrawer

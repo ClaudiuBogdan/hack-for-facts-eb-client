@@ -26,7 +26,7 @@ test.describe('Elections analysis — the server render', () => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
 
-    await expect(page).toHaveTitle(/^Analiza alegerilor/u)
+    await expect(page).toHaveTitle('Mandate la alegerile locale 2024 — Transparenta.eu')
     const canonicals = await serverCanonicals(page, ROUTE)
     expect(canonicals).toHaveLength(1)
     expect(canonicals[0]).toMatch(/\/alegeri\/analize"$/u)
@@ -110,7 +110,7 @@ test.describe('Elections analysis — the server render', () => {
 
     await views(page).getByRole('link', { name: 'Hartă' }).click()
     await expect(page).toHaveURL(/tip=harta/u)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în toată țara')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în toată țara · Camera 2024')
     await expect(page.getByRole('navigation', { name: 'Secțiunile vederii' }).getByRole('link')).toHaveCount(6)
     await expect(page.getByText('În curând')).toHaveCount(0)
     const mayors = page.locator('#harta-primarii')
@@ -134,7 +134,7 @@ test.describe('Elections analysis — the Curse view, one county at a time', () 
     await page.goto(`${ROUTE}?tip=curse`)
     await waitForPageReady(page)
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cât de strânse au fost cursele pentru primărie, într-un județ')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cât de strânse au fost cursele pentru primărie, într-un județ · locale 2024')
     await expect(page.getByText('Alege un județ mai sus.')).toHaveCount(4)
     await page.getByRole('list', { name: 'Alege un județ' }).getByRole('button', { name: 'Cluj' }).click()
     await expect(page).toHaveURL(/judet=CJ/u)
@@ -235,14 +235,14 @@ test.describe('Elections analysis — the Hartă view', () => {
     await page.goto(`${ROUTE}?tip=harta&judet=CJ`)
     await waitForPageReady(page)
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în județul Cluj')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în județul Cluj · Camera 2024')
     // Putere: the Chamber 2024's most voted party by county, then Cluj's localities.
     await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
-    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s%$/u)
+    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
     await expect(page.locator('#harta-putere svg path[data-siruta]')).toHaveCount(81)
     // Schimbare and Prezență: change maps by county; the turnout one from the rates the API serves.
     await expect(page.locator('#harta-schimbare svg path[data-county]')).toHaveCount(42)
-    await expect(page.locator('#harta-schimbare path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD [−+-]?\d+,\d\spp$/u)
+    await expect(page.locator('#harta-schimbare path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD [−+-]?\d+,\d\spp · ponderi din voturile raportate$/u)
     await expect(page.locator('#harta-prezenta path[data-county="CJ"] title')).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
     const mayorRows = page.locator('#harta-primarii tbody tr')
     await expect(mayorRows).toHaveCount(1)
@@ -260,7 +260,7 @@ test.describe('Elections analysis — the Hartă view', () => {
     await page.goto(`${ROUTE}?tip=harta&alegere=cj2016`)
     await waitForPageReady(page)
     await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
-    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s%$/u)
+    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
 
     // A kind opens its newest election, and the address loses the candidate's place.
     await page.locator('#harta-putere').getByRole('radio', { name: 'Președinte' }).click()

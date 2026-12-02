@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { ChallengeEntityAnalysisExplainer } from './challenge-entity-analysis-explainer'
 
 describe('ChallengeEntityAnalysisExplainer', () => {
@@ -87,7 +87,27 @@ describe('ChallengeEntityAnalysisExplainer', () => {
     ).toBeInTheDocument()
   })
 
-  it('appends the inflation-adjusted suffix when enabled', () => {
+  it('warns once, with the base year, when the amounts are real, and switches to nominal', () => {
+    const onShowNominal = vi.fn()
+    render(
+      <ChallengeEntityAnalysisExplainer
+        locale="ro"
+        reportType="PRINCIPAL_AGGREGATED"
+        inflationAdjusted
+        realBaseYear={2025}
+        onShowNominal={onShowNominal}
+      />,
+    )
+
+    const warning = screen.getByTestId('real-values-warning')
+    expect(warning).toHaveTextContent('Sumele sunt în termeni reali (prețuri 2025), ajustate cu inflația.')
+    // The paragraph no longer repeats it.
+    expect(screen.queryByText(/Sumele sunt ajustate la inflație/)).not.toBeInTheDocument()
+    fireEvent.click(within(warning).getByRole('button', { name: 'Arată valorile nominale' }))
+    expect(onShowNominal).toHaveBeenCalledOnce()
+  })
+
+  it('names no year it does not know, and offers no switch a route forbids', () => {
     render(
       <ChallengeEntityAnalysisExplainer
         locale="ro"
@@ -96,23 +116,41 @@ describe('ChallengeEntityAnalysisExplainer', () => {
       />,
     )
 
-    expect(
-      screen.getByText(/Sumele sunt ajustate la inflație/),
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('real-values-warning')).toHaveTextContent('Sumele sunt în termeni reali, ajustate cu inflația.')
+    expect(screen.queryByRole('button', { name: 'Arată valorile nominale' })).not.toBeInTheDocument()
   })
 
-  it('does not show the inflation suffix when disabled', () => {
+  it('claims no real values for a year with no price index yet', () => {
+    render(
+      <ChallengeEntityAnalysisExplainer
+        locale="ro"
+        reportType="PRINCIPAL_AGGREGATED"
+        inflationAdjusted
+        realBaseYear={2025}
+        notAdjustedYear={2026}
+        onShowNominal={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByTestId('real-values-warning')).toHaveTextContent(
+      '2026 nu este ajustat la inflație: indicele pentru 2026 nu este publicat încă.',
+    )
+    expect(screen.queryByText(/termeni reali/)).not.toBeInTheDocument()
+  })
+
+  it('shows no warning for nominal amounts', () => {
     render(
       <ChallengeEntityAnalysisExplainer
         locale="ro"
         reportType="PRINCIPAL_AGGREGATED"
         inflationAdjusted={false}
+        realBaseYear={2025}
+        onShowNominal={vi.fn()}
       />,
     )
 
-    expect(
-      screen.queryByText(/Sumele sunt ajustate la inflație/),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByTestId('real-values-warning')).not.toBeInTheDocument()
+    expect(screen.queryByText(/termeni reali|ajustate la inflație/)).not.toBeInTheDocument()
   })
 
   it('expands to show secondary copy and collapses again', () => {

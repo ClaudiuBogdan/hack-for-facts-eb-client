@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { Link2, SlidersHorizontal } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { DataStatusBadge } from '@/components/data-trust'
 import { HeadlinePhrase } from '@/components/filters/filter-sheet/headline-phrase'
 import { Chip, Group, Row, SHEET_CLOSE } from '@/components/filters/filter-sheet/filter-sheet-parts'
@@ -10,6 +12,8 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
 import type {
   LegalAnalyticsArgs,
@@ -629,12 +633,17 @@ function ActsBand({
     ...LEGAL_ANALYTICS_NAMING_CACHE,
     retry: retryLegalAnalytics,
     retryOnMount: retryLegalAnalyticsOnMount,
+    // Its later pages are read for one visitor: dropped when the visitor signs in, out or changes.
+    meta: AUTH_SCOPED_META,
   })
   // A next page that failed leaves the pages already read on screen. One failure is not a failure of the list:
   // the server refuses a cursor issued by an earlier layer (400, field „cursor") once a new layer is published,
   // and then the list starts again from its first page, under the new layer.
   const nextFailed = pages.isFetchNextPageError
   const cursorRefused = nextFailed && pages.error instanceof LegalAnalyticsError && pages.error.kind === 'invalid' && pages.error.field === 'cursor'
+  // A next page refused to a visitor who is not signed in (owner, 1 December 2026): the rows stay, the sign-in
+  // control stands where „Mai multe acte" was. Never a refused cursor: the list does not start over.
+  const signInRefused = nextFailed && isAuthRequired(pages.error)
   useEffect(() => {
     if (cursorRefused) void client.resetQueries({ queryKey: PAGED_ACTS_KEY })
   }, [cursorRefused, client])
@@ -642,6 +651,7 @@ function ActsBand({
   // Only rows read since this list mounted: the view names acts (see LinksView).
   // A refetch of the first page that failed hides them; a next page that failed after verified rows keeps them.
   const verified = pages.isFetchedAfterMount && (!pages.isError || pages.isFetchNextPageError)
+  const gate = usePagingGate({ hasMore: verified && pages.hasNextPage, error: nextFailed ? pages.error : null })
   const rows = verified ? (pages.data?.pages.flatMap((p) => p.data.rows) ?? []) : []
   const hidden = first?.hidden ?? 0
   return (
@@ -727,9 +737,11 @@ function ActsBand({
         <p>
           {first ? t`${fmt(rows.length)} din ${fmt(first.total)} acte.` : null}{' '}
           {hidden ? t`${fmt(hidden)} acte ale selecției nu pot fi afișate (restricționate după calcul).` : null}{' '}
-          {nextFailed && !cursorRefused ? <span role="status">{t`Următoarele acte nu s-au încărcat. Cele de mai sus rămân; încearcă din nou.`}</span> : null}
+          {nextFailed && !cursorRefused && !signInRefused ? <span role="status">{t`Următoarele acte nu s-au încărcat. Cele de mai sus rămân; încearcă din nou.`}</span> : null}
         </p>
-        {verified && pages.hasNextPage ? (
+        {gate === 'sign-in' || gate === 'renew' ? (
+          <SignInToSeeMore state={gate} />
+        ) : gate === 'open' && verified && pages.hasNextPage ? (
           <button
             type="button"
             className="min-h-11 border px-4 text-sm hover:bg-muted"

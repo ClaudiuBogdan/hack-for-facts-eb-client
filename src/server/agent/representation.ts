@@ -56,10 +56,12 @@ export function passesRouterHtmlCheck(accept: string | null): boolean {
  * any other path a `.md` suffix is left alone, so it can never alias a JSON or
  * image route (`/ai/entities-parameters.json.md`).
  */
-const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u]
+// A company is addressed by its digits only (`/companies/1590082.md`): the analysis and search pages have no markdown.
+const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u, /^\/companies\/\d+$/u]
 
-/** `/entities/4267117.md` → `/entities/4267117`; null for any other path. Static `.md` files never reach the app. */
+/** `/entities/4267117.md` → `/entities/4267117`, `/index.md` → `/` (the landing); null for any other path. Static `.md` files never reach the app. */
 export function stripMarkdownSuffix(pathname: string): string | null {
+  if (pathname === '/index.md') return '/'
   if (!pathname.endsWith('.md')) return null
   const stripped = pathname.slice(0, -3)
   return MARKDOWN_PAGE_PATHS.some((pattern) => pattern.test(stripped)) ? stripped : null
@@ -74,7 +76,7 @@ export function stripMarkdownSuffix(pathname: string): string | null {
  * instead of TanStack's 500.
  */
 function looksLikePage(pathname: string): boolean {
-  return !/^\/(api|_serverFn|_build|assets)(\/|$)/u.test(pathname)
+  return !/^\/(api|backend|_serverFn|_build|assets)(\/|$)/u.test(pathname)
 }
 
 /** What the runtime hangs on its request besides the Fetch API's own fields (Nitro/srvx: the client IP, the runtime). */

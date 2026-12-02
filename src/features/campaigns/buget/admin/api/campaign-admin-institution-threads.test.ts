@@ -5,7 +5,7 @@ import {
   listCampaignAdminInstitutionThreads,
 } from "./campaign-admin-institution-threads";
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>();
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/config/env", async () => ({
   env: {
@@ -15,7 +15,7 @@ vi.mock("@/config/env", async () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }));
 
 function createThreadListPayload() {
@@ -115,12 +115,12 @@ function createThreadDetailPayload() {
 
 describe("campaign-admin-institution-threads api", () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     vi.restoreAllMocks();
   });
 
   it("serializes the list query and auth header correctly", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createThreadListPayload()), {
         status: 200,
@@ -152,15 +152,12 @@ describe("campaign-admin-institution-threads api", () => {
       ),
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("requests thread detail from the detail endpoint", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createThreadDetailPayload()), {
         status: 200,
@@ -178,15 +175,12 @@ describe("campaign-admin-institution-threads api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/institution-threads/thread-1",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("posts append-response with the expected JSON body", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -222,7 +216,7 @@ describe("campaign-admin-institution-threads api", () => {
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
+
           "Content-Type": "application/json",
         }),
         body: JSON.stringify(body),
@@ -231,7 +225,7 @@ describe("campaign-admin-institution-threads api", () => {
   });
 
   it("fails with 401 before fetching when auth is missing", async () => {
-    getAuthTokenMock.mockResolvedValue(null);
+    hasAuthSessionMock.mockResolvedValue(false);
 
     await expect(
       listCampaignAdminInstitutionThreads({
@@ -249,7 +243,7 @@ describe("campaign-admin-institution-threads api", () => {
   });
 
   it("maps error envelopes into CampaignAdminApiError", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({

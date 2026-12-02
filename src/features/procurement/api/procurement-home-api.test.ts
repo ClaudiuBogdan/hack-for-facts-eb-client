@@ -13,10 +13,8 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   graphqlQuery: (...args: unknown[]) => graphqlQuery(...args),
 }))
 
-const { AWARD_PARTIES_DEADLINE_MS, awardPartiesQuery, fetchGroupedContracts, fetchProcurementHomeAwards, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, jointShareFromTotals, jointTotalsRequests, mapProcurementHomeCategories } = await import('./procurement-home-api')
-const { procurementHomeJointResponseSchema } = await import('./graphql/procurement-home-queries')
+const { AWARD_PARTIES_DEADLINE_MS, awardPartiesQuery, fetchGroupedContracts, fetchProcurementHomeAwards, fetchProcurementHomeNational, fetchProcurementHomeRecentDirect, mapProcurementHomeCategories } = await import('./procurement-home-api')
 const { GraphQLRequestError } = await import('@/lib/graphql/graphql-client')
-const { consortiumLede } = await import('../lib/home-text')
 const { procurementHomeCategoriesQuery, procurementHomeCategoriesResponseSchema } = await import('./graphql/procurement-home-queries')
 
 const series = (points: Record<string, string | null>) => [{ points: Object.entries(points).map(([bucket, value]) => ({ bucket, value })) }]
@@ -26,20 +24,6 @@ const breakdown = (rankedBy: string, buckets: readonly { key: string | null; kin
     buckets: buckets.map((bucket) => ({ kind: 'top', recordCount: '0', valueSum: null, shareOfScope: null, ...bucket })),
     valueWithheldAssociationSum: withheld ?? null,
   },
-]
-/** A totals answer for one request: its awarded total, and its joint wins when there are some (PROC-006). */
-const totalsAnswer = (id: string, sumLei: string | null, jointLei?: string | null) => ({
-  id,
-  totals: sumLei === undefined ? [] : [{ valueKind: 'awarded', sumLei }],
-  disclosures: [
-    { key: 'withheld_supplier', valueKind: 'awarded', valueLei: '999' },
-    ...(jointLei === undefined ? [] : [{ key: 'joint_win', valueKind: 'awarded', valueLei: jointLei }]),
-  ],
-})
-const jointTotals = (national: [string, string?], roads0: [string, string?] = ['80', '60'], roads1: [string, string?] = ['20', '15']) => [
-  totalsAnswer('national', ...national),
-  totalsAnswer('roads0', ...roads0),
-  totalsAnswer('roads1', ...roads1),
 ]
 const stats = (recordCount: string | null, withValueCount: string | null, valueAwardedSum: string | null) => ({ blocks: [{ recordCount, withValueCount, valueAwardedSum }] })
 
@@ -60,7 +44,6 @@ function nationalResponse() {
     awardsBuyers: breakdown('count', [{ key: '1590120', recordCount: '1985', valueSum: '119300000', shareOfScope: '0.05' }]),
     directBuyers: breakdown('value', [{ key: '1590120', recordCount: '7293', valueSum: '93900000', shareOfScope: '0.005' }]),
     directSellers: breakdown('value', [{ key: '11805367', displayKind: 'company', recordCount: '44181', valueSum: '68800000', shareOfScope: '0.004' }]),
-    procedures: breakdown('count', [{ key: 'Licitatie deschisa', recordCount: '17524', valueSum: '72791764938.30', shareOfScope: '0.443' }]),
     awardsCounties: breakdown('count', [{ key: 'B', recordCount: '10729', valueSum: '60260000000' }, { key: null, kind: 'unknown', recordCount: '985' }]),
     directCounties: breakdown('value', [{ key: 'CJ', recordCount: '108940', valueSum: '783700000' }]),
   }
@@ -68,19 +51,13 @@ function nationalResponse() {
 
 interface HomeAnswers {
   readonly national?: unknown
-  /** The share's totals request: its answer, or the error the transport throws for it. */
-  readonly joint?: unknown
   readonly names?: unknown
 }
 
-/** The API, answering each of the front door's requests by its operation name (the totals request starts first). */
-function answerHome({ national = nationalResponse(), joint = { joint: jointTotals(['103594626884.40', '54297167559.00']) }, names = { authorities: [], suppliers: [] } }: HomeAnswers = {}) {
+/** The API, answering each of the front door's requests by its operation name. */
+function answerHome({ national = nationalResponse(), names = { authorities: [], suppliers: [] } }: HomeAnswers = {}) {
   graphqlQuery.mockImplementation(async (_document: string, _variables: unknown, options?: { readonly operationName: string }) => {
     if (!options) throw new Error('every request names its operation')
-    if (options.operationName === 'ProcurementHomeJoint') {
-      if (joint instanceof Error) throw joint
-      return joint
-    }
     return options.operationName === 'ProcurementHomeNational' ? national : names
   })
 }
@@ -120,24 +97,11 @@ describe('fetchProcurementHomeNational', () => {
     expect(read.buyers.direct.rows[0]).toMatchObject({ label: 'Regia Nationala a Padurilor Romsilva RA', count: 7_293, value: 93_900_000 })
     // DA-009: a company with no gated name on its bucket shows its code, said as missing from the registry.
     expect(read.directSellers?.rows[0]?.label).toBe('CUI 11805367 (denumire indisponibilă în registrul firmelor)')
-    expect(read.buyers.contract.rankedBy).toBe('count')
-    // The joint wins' money over the year's awarded money, from totals; withheld suppliers' money is never added (PROC-006).
-    expect(read.consortium).toEqual({ joint: 54_297_167_559, total: 103_594_626_884.4 })
-    expect(read.roadsConsortium).toEqual({ joint: 75, total: 100 })
-    // The totals go in a request of their own: the national year and each roads prefix, awarded ordinary and call-off contracts.
-    expect(callOf('ProcurementHomeJoint')?.[1]).toEqual({ joint: jointTotalsRequests(2025) })
-    expect(jointTotalsRequests(2025)).toEqual([
-      { id: 'national', filters: { procurementKinds: ['contract_award'], contractKinds: ['ordinary', 'call_off'], from: '2025-01-01', to: '2025-12-31' }, valueKinds: ['awarded'] },
-      { id: 'roads0', filters: { procurementKinds: ['contract_award'], contractKinds: ['ordinary', 'call_off'], from: '2025-01-01', to: '2025-12-31', cpvPrefix: '45233' }, valueKinds: ['awarded'] },
-      { id: 'roads1', filters: { procurementKinds: ['contract_award'], contractKinds: ['ordinary', 'call_off'], from: '2025-01-01', to: '2025-12-31', cpvPrefix: '45221' }, valueKinds: ['awarded'] },
-    ])
-    // No supplier breakdown, and no totals field, rides the national request.
-    expect(callOf('ProcurementHomeNational')?.[0]).not.toMatch(/scope: \$awards, dimension: supplier/)
-    expect(callOf('ProcurementHomeNational')?.[0]).not.toContain('procurementTotals')
-    expect(read.counties.contract).toEqual([{ code: 'B', value: 60_260_000_000, count: 10_729 }])
-    expect(read.cutoff).toEqual({ contract: '2026-01', direct: '2026-02' })
-    expect(read.directYears.map((point) => point.year)).toEqual([2019, 2025])
-    // The year in progress would only count through its cutoff month; the series here has none of 2026.
+    // The contract awards' buyers are asked by awarded value, and the rest of the scope is the API's own bucket.
+    expect(callOf('ProcurementHomeNational')?.[0]).toMatch(/awardsBuyers: procurementBreakdown\(scope: \$awards, dimension: authority, topN: 10, rankBy: value\)/u)
+    expect(callOf('ProcurementHomeNational')?.[0]).not.toContain('procedureType')
+    // No totals request: the share won jointly is the supplier ranking's own bucket, read in the browser.
+    expect(callOf('ProcurementHomeJoint')).toBeUndefined()
   })
 
   it('with D6 enforced and the release off, reads no direct supplier ranking or count, and says so', async () => {
@@ -152,85 +116,6 @@ describe('fetchProcurementHomeNational', () => {
     } finally {
       supplierFigures.open = true
     }
-  })
-
-  it('says the live 2025 share from totals: 64% nationally (PROC-006)', async () => {
-    // Server dev, 29 November 2026: joint_win 4,824 records, 63.59% of the awarded ordinary and call-off money.
-    answerHome({ joint: { joint: jointTotals(['183529365875.60', '116709357216.77'], ['55000000000', '48000000000'], ['5173576502.47', '4855452005.46']) } })
-    const read = await fetchProcurementHomeNational(2025)
-    expect(read.consortium).toEqual({ joint: 116_709_357_216.77, total: 183_529_365_875.6 })
-    expect(consortiumLede(read, read.roadsConsortium)).toMatch(/^64% din valoarea contractelor atribuite în 2025 a mers la asocieri de firme; la drumuri, 88%\. /)
-  })
-
-  it('keeps the national figures when the totals request fails, and says no share, never 0%', async () => {
-    // The transport throws on any field error (a busy totals read: data.joint null beside an error at ["joint"]),
-    // and a server without the field fails the request at validation: either way, only the share goes unsaid.
-    for (const failure of [
-      new GraphQLRequestError('GraphQL errors: busy', { graphQLErrors: [{ message: 'busy', path: ['joint'], extensions: { code: 'SERVICE_UNAVAILABLE', retryAfterSeconds: 5 } }] }),
-      new GraphQLRequestError('GraphQL errors: Cannot query field', { graphQLErrors: [{ message: 'Cannot query field "procurementTotals" on type "Query".', locations: [{ line: 2, column: 5 }] }] }),
-      { joint: null },
-    ]) {
-      graphqlQuery.mockReset()
-      answerHome({ joint: failure })
-      const read = await fetchProcurementHomeNational(2025)
-      expect(read).toMatchObject({ consortium: null, roadsConsortium: null })
-      expect(read.contract.count).toBe(39_539)
-    }
-  })
-
-  it('keeps nothing when a newer publication is seen while the totals run (D6)', async () => {
-    const { noteKey, resetNewestKeyForTests, StaleDisclosureError } = await import('@/lib/disclosure-key')
-    resetNewestKeyForTests()
-    noteKey('2026-11-26T11:34:06.658728Z')
-    try {
-      let release: () => void = () => undefined
-      const landed = new Promise<void>((resolve) => {
-        release = resolve
-      })
-      graphqlQuery.mockImplementation(async (_document: string, _variables: unknown, options?: { readonly operationName: string }) => {
-        if (options?.operationName === 'ProcurementHomeJoint') {
-          await landed
-          // After the national read has landed and named its publication (a macrotask: past its microtasks).
-          await new Promise((resolve) => setTimeout(resolve, 0))
-          // A newer publication, seen by another request of the process while the totals ran.
-          noteKey('2026-11-29T10:00:00.000000Z')
-          return { joint: jointTotals(['100', '40']) }
-        }
-        if (options?.operationName === 'ProcurementHomeNational') {
-          release()
-          return nationalResponse()
-        }
-        return { authorities: [], suppliers: [] }
-      })
-      await expect(fetchProcurementHomeNational(2025)).rejects.toBeInstanceOf(StaleDisclosureError)
-      // No names lookup is sent for the stale rankings.
-      expect(callOf('ProcurementPartyNames')).toBeUndefined()
-    } finally {
-      resetNewestKeyForTests()
-    }
-  })
-
-  it('gives the totals a deadline of their own: a stalled totals read leaves the share unsaid, the figures read', async () => {
-    vi.useFakeTimers()
-    try {
-      graphqlQuery.mockImplementation((_document: string, _variables: unknown, options?: { readonly operationName: string; readonly signal?: AbortSignal }) => {
-        if (options?.operationName === 'ProcurementHomeJoint') {
-          // Never answers; fails only when its signal aborts.
-          return new Promise((_resolve, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason)))
-        }
-        return Promise.resolve(options?.operationName === 'ProcurementHomeNational' ? nationalResponse() : { authorities: [], suppliers: [] })
-      })
-      const read = fetchProcurementHomeNational(2025)
-      await vi.advanceTimersByTimeAsync(2_500)
-      await expect(read).resolves.toMatchObject({ consortium: null, roadsConsortium: null, contract: { count: 39_539 } })
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it('says no roads share when a prefix has no answer', async () => {
-    answerHome({ joint: { joint: jointTotals(['100', '40']).slice(0, 2) } })
-    expect(await fetchProcurementHomeNational(2025)).toMatchObject({ consortium: { joint: 40, total: 100 }, roadsConsortium: null })
   })
 
   it('keeps an unknown count unknown', async () => {
@@ -255,24 +140,6 @@ describe('mapProcurementHomeCategories', () => {
   })
 })
 
-describe('jointShareFromTotals', () => {
-  const answers = (...entries: ReturnType<typeof totalsAnswer>[]) => procurementHomeJointResponseSchema.shape.joint.parse(entries)
-
-  it('reads joint_win over the awarded total; its absence is a zero; withheld suppliers are never added', () => {
-    expect(jointShareFromTotals(answers(totalsAnswer('national', '100', '30')), 'national')).toEqual({ joint: 30, total: 100 })
-    expect(jointShareFromTotals(answers(totalsAnswer('national', '100')), 'national')).toEqual({ joint: 0, total: 100 })
-  })
-
-  it('says nothing without the request’s answer, its awarded total, or with joint money unknown', () => {
-    expect(jointShareFromTotals(answers(totalsAnswer('roads0', '100', '30')), 'national')).toBeNull()
-    expect(jointShareFromTotals(answers(totalsAnswer('national', null, '30')), 'national')).toBeNull()
-    expect(jointShareFromTotals(answers(totalsAnswer('national', '100', null)), 'national')).toBeNull()
-    expect(jointShareFromTotals(answers({ ...totalsAnswer('national', '100', '30'), totals: [{ valueKind: 'modification_change', sumLei: '100' }] }), 'national')).toBeNull()
-    expect(jointShareFromTotals(null, 'national')).toBeNull()
-  })
-})
-
-// The buyer page's largest contracts read through it (the front door's lists are not read: PROC-KB0Z).
 describe('fetchGroupedContracts', () => {
   beforeEach(() => graphqlQuery.mockReset())
 

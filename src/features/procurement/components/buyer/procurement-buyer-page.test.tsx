@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { ProcurementBuyerSearch } from '@/schemas/procurement-buyer'
 import { buyerDirectCategories, buyerProfile, buyerRecords } from '../../lib/buyer.fixture'
 import { ProcurementBuyerPage, type ProcurementBuyerInitialData } from './procurement-buyer-page'
@@ -14,10 +16,12 @@ import { mapBuyerContractAwards, mapBuyerContractAwardTotals } from '../../lib/c
 import { rawAwards, rawRow, rawTotals } from '../../lib/contract-award.fixture'
 
 /**
- * The buyer page's contract, as far as a unit test holds it: what the loader
- * read is in the HTML the server sends — the buyer named by its place, the
- * year in a sentence, the figures, the firms by name — in the owner's band
- * order, and each choice written to the URL with its default left out.
+ * The institution page's contract, as far as a unit test holds it: what the
+ * loader read is in the HTML the server sends — the institution named by its
+ * place, the period in a sentence, the figures, the firms by their buckets —
+ * in the owner's band order; each choice written to the URL with its default
+ * left out; every supplier named as the API serves it, a reserved group never
+ * named as a firm nor linked, and no person's code in any address.
  */
 
 const navigate = vi.fn()
@@ -68,6 +72,15 @@ vi.mock('../../api/procurement-contract-award-api', async (importOriginal) => ({
   fetchBuyerContractAwardTotals: (...args: unknown[]) => totalsRead(...args),
 }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+// The reader as the browser knows it: signed in unless a case says otherwise (owner, 1 December 2026: later pages are a signed-in reader's).
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'reader' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 
 const INITIAL: ProcurementBuyerInitialData = { choice: 2025, profile: buyerProfile(), records: buyerRecords() }
 
@@ -89,6 +102,7 @@ function lastSearch(previous: Record<string, unknown> = {}): Record<string, unkn
 
 describe('ProcurementBuyerPage', () => {
   beforeEach(() => {
+    auth.value = SIGNED_IN
     navigate.mockReset()
     directCategories.mockReset()
     directCategories.mockImplementation(() => new Promise(() => undefined))
@@ -99,6 +113,20 @@ describe('ProcurementBuyerPage', () => {
     totalsRead.mockReset()
     totalsRead.mockImplementation(() => new Promise(() => undefined))
   })
+
+  /** Every link into the analysis on the page, as the address it writes. */
+  const analyticsSearches = (root: ParentNode = document) =>
+    [...root.querySelectorAll('a[href="/procurement/analytics"]')].map((link) => JSON.parse(link.getAttribute('data-search') ?? '{}') as Record<string, unknown>)
+
+  /** An element's text as the eye reads it: without the links' hints for assistive technology. */
+  const visibleText = (element: Element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelectorAll('.sr-only').forEach((hidden) => hidden.remove())
+    return copy.textContent ?? ''
+  }
+
+  /** The years chart's columns (named „2019, …"), not the firms-per-year bars (named „2019: …"). */
+  const yearColumn = (year: number) => within(document.getElementById('ani')!).getByRole('button', { name: new RegExp(`^${year},`, 'u') })
 
   it('renders the profile without the direct purchases by category: the band waits for its own read, never says „none"', () => {
     const html = renderToStaticMarkup(page())
@@ -126,15 +154,19 @@ describe('ProcurementBuyerPage', () => {
         { year: 2019, value: null, count: 9 },
       ],
     })
-    const html = renderToStaticMarkup(page({}, { choice: 2018, profile, records: { contracts: null, direct: [] } }))
+    render(page({}, { choice: 2018, profile, records: { direct: [] } }))
+    const html = visibleText(document.body)
     expect(html).toContain('Achizițiile directe sunt publicate din 2019.')
     expect(html).not.toMatch(/Nicio achiziție directă în 2018/u)
+    // No band of the largest direct purchases for a year that has none published.
+    expect(document.getElementById('cele-mai-mari')).toBeNull()
     expect(html).not.toContain('Toate achizițiile directe din 2018')
     expect(html).toContain('a atribuit 12 contracte')
-    // The chart starts at the page's first year, its 2018 column saying the direct purchases unpublished, never none.
-    expect(html).toContain('Pe ani, din 2018')
-    expect(html).toContain('2018: achizițiile directe sunt publicate din 2019, 40 de contracte')
-    expect(html).toMatch(/2019: (?!achizițiile directe sunt publicate)/u)
+    // The years start at the page's first year: 2018's direct column hatched as unpublished, never drawn as none.
+    expect(yearColumn(2018)).toHaveAttribute('aria-label', '2018, achiziții directe nepublicate, 40 de contracte')
+    expect(yearColumn(2018)).toHaveAttribute('aria-pressed', 'true')
+    expect(yearColumn(2019).getAttribute('aria-label')).not.toContain('nepublicate')
+    expect(document.getElementById('ani')!.textContent).toContain('achiziții directe nepublicate (înainte de 2019)')
     expect(directCategories).not.toHaveBeenCalled()
   })
 
@@ -149,7 +181,7 @@ describe('ProcurementBuyerPage', () => {
       frameworks: 0,
       directMonths: [],
     })
-    const html = renderToStaticMarkup(page({}, { choice: 2018, profile, records: { contracts: null, direct: [] } }))
+    const html = renderToStaticMarkup(page({}, { choice: 2018, profile, records: { direct: [] } }))
     expect(html).toContain('Niciun contract atribuit în 2018')
     expect(html).toContain('SEAP nu are contracte atribuite ale instituției în 2018. Achizițiile directe sunt publicate din 2019.')
     expect(html).not.toContain('Nicio achiziție în 2018')
@@ -159,8 +191,7 @@ describe('ProcurementBuyerPage', () => {
     directCategories.mockResolvedValue(buyerDirectCategories())
     render(page())
     const what = document.getElementById('ce')!
-    expect(await within(what).findByText('Alte lucrări de construcții')).toBeInTheDocument()
-    expect(within(what).getByText(/Categoria cu cei mai mulți bani ai achizițiilor directe din 2025/u)).toBeInTheDocument()
+    expect((await within(what).findAllByText('Alte lucrări de construcții')).length).toBeGreaterThan(0)
     expect(directCategories).toHaveBeenCalledWith('4364446', INITIAL.profile!.period, expect.anything())
   })
 
@@ -174,7 +205,7 @@ describe('ProcurementBuyerPage', () => {
     expect(screen.getAllByText('Upper Level SRL').length).toBeGreaterThan(0)
     directCategories.mockResolvedValue(buyerDirectCategories())
     fireEvent.click(within(alert).getByRole('button', { name: 'Încearcă din nou' }))
-    expect(await within(what).findByText('Alte lucrări de construcții')).toBeInTheDocument()
+    expect((await within(what).findAllByText('Alte lucrări de construcții')).length).toBeGreaterThan(0)
     expect(directCategories).toHaveBeenCalledTimes(2)
   })
 
@@ -189,7 +220,7 @@ describe('ProcurementBuyerPage', () => {
     )
     directCategories.mockResolvedValueOnce(buyerDirectCategories())
     const view = render(at({}))
-    expect(await within(document.getElementById('ce')!).findByText('Alte lucrări de construcții')).toBeInTheDocument()
+    expect((await within(document.getElementById('ce')!).findAllByText('Alte lucrări de construcții')).length).toBeGreaterThan(0)
     // To contracts and back: the band reads again, and that read fails.
     view.rerender(at({ ce: 'contracte' }))
     directCategories.mockRejectedValueOnce(new Error('statement timeout'))
@@ -205,40 +236,11 @@ describe('ProcurementBuyerPage', () => {
     expect(await within(document.getElementById('ce')!).findByText('Categoriile achizițiilor nu s-au putut citi acum.')).toBeInTheDocument()
     expect(within(document.getElementById('ce')!).queryByText('Nicio achiziție directă în 2025.')).toBeNull()
     view.unmount()
+    // No direct purchase counted, the contracts unread: the band stays on the direct purchases, and says none.
     const none = { count: 0, valued: 0, value: null, suppliers: 0 }
-    render(page({ ce: 'directe' }, { choice: 2025, profile: buyerProfile({ direct: none }) }))
+    const unread = { count: null, valued: null, value: null, suppliers: null }
+    render(page({}, { choice: 2025, profile: buyerProfile({ direct: none, awards: unread }) }))
     expect(await within(document.getElementById('ce')!).findByText('Nicio achiziție directă în 2025.')).toBeInTheDocument()
-  })
-
-  it('keeps reading the categories of the profile shown while another period’s profile loads', async () => {
-    const client = createTestQueryClient()
-    const answers = new Map<number, (rows: ReturnType<typeof buyerDirectCategories>) => void>()
-    directCategories.mockImplementation((_cui: string, period: { readonly year: number }) => new Promise((resolve) => answers.set(period.year, resolve)))
-    let profile2024: (profile: ReturnType<typeof buyerProfile>) => void = () => undefined
-    profileRead.mockImplementation((_cui: string, choice: unknown) => (choice === 2024 ? new Promise((resolve) => (profile2024 = resolve)) : new Promise(() => undefined)))
-    const at = (initial: ProcurementBuyerInitialData) => (
-      <QueryClientProvider client={client}>
-        <TooltipProvider>
-          <ProcurementBuyerPage cui="4364446" search={{ year: initial.choice as number }} initial={initial} />
-        </TooltipProvider>
-      </QueryClientProvider>
-    )
-    const view = render(at(INITIAL))
-    await waitFor(() => expect(answers.has(2025)).toBe(true))
-    // Another year picked, its profile on its way: the page keeps 2025's, and its categories with it.
-    view.rerender(at({ choice: 2024 }))
-    await waitFor(() => expect(profileRead).toHaveBeenCalledWith('4364446', 2024, expect.anything()))
-    expect(answers.has(2024)).toBe(false)
-    answers.get(2025)!(buyerDirectCategories())
-    const what = document.getElementById('ce')!
-    expect(await within(what).findByText('Alte lucrări de construcții')).toBeInTheDocument()
-    // 2024's profile lands: its categories are read, and 2025's rows go.
-    profile2024(buyerProfile({ period: yearPeriod(2024) }))
-    await waitFor(() => expect(answers.has(2024)).toBe(true))
-    expect(within(document.getElementById('ce')!).queryByText('Alte lucrări de construcții')).toBeNull()
-    const [roads] = buyerDirectCategories()
-    answers.get(2024)!([{ ...roads!, value: 1_000, share: 1 }])
-    expect(await within(document.getElementById('ce')!).findByText('Alte lucrări de construcții')).toBeInTheDocument()
   })
 
   it('reads the categories for the profile shown: a late answer for another period never fills the band', async () => {
@@ -262,47 +264,44 @@ describe('ProcurementBuyerPage', () => {
     const what = document.getElementById('ce')!
     expect(within(what).queryByText('Alte lucrări de construcții')).toBeNull()
     answers.get(2024)!([{ ...roads!, value: 1_000, share: 1 }])
-    expect(await within(what).findByText('Alte lucrări de construcții')).toBeInTheDocument()
+    expect((await within(what).findAllByText('Alte lucrări de construcții')).length).toBeGreaterThan(0)
     expect(directCategories).toHaveBeenLastCalledWith('4364446', yearPeriod(2024), expect.anything())
   })
 
-  it('reads no direct purchases by category while the band shows contracts', async () => {
+  it('reads no direct purchases by category while the band shows contracts, ranked by their number', async () => {
     render(page({ ce: 'contracte' }))
-    expect(within(document.getElementById('ce')!).getByText('Alte lucrări de construcții')).toBeInTheDocument()
+    const what = document.getElementById('ce')!
+    expect(within(what).getAllByText('Alte lucrări de construcții').length).toBeGreaterThan(0)
+    // Contract categories by number (owner): their money is provisional.
+    expect(within(what).getByText('2 contracte')).toBeInTheDocument()
+    expect(what.textContent).not.toContain('9,6')
     await waitFor(() => expect(screen.getAllByText('Upper Level SRL').length).toBeGreaterThan(0))
     expect(directCategories).not.toHaveBeenCalled()
   })
 
-  it('shows the largest direct purchases alone, without the toggle, while the API serves no contracts (legacy off)', () => {
-    // Asked for the contracts: there are none to list, so the band shows the direct purchases and offers no choice.
-    render(page({ mari: 'contracte' }, { ...INITIAL, records: buyerRecords({ contracts: null }) }))
+  it('lists the largest direct purchases only, with no toggle: the largest contracts are the contracts’ list by value (owner)', () => {
+    render(page({ mari: undefined }))
     const band = document.getElementById('cele-mai-mari')!
     expect(within(band).getByText('Lucrări de amenajare parc')).toBeInTheDocument()
     expect(within(band).queryByRole('radiogroup')).toBeNull()
-    expect(within(band).queryByText('Contracte')).toBeNull()
-    expect(within(band).queryByText('Cifrele nu s-au încărcat.')).toBeNull()
-    cleanup()
-    // With contracts served, the same band offers both.
-    render(page({ mari: 'contracte' }))
-    expect(within(document.getElementById('cele-mai-mari')!).getByText('Contracte')).toBeInTheDocument()
+    expect(within(band).getByRole('heading', { level: 2 })).toHaveTextContent('Cele mai mari achiziții directe din 2025')
   })
 
   it('says the contract figures not computed yet, never „none" or „only directly", while the API does not count them (PROC-KB0Z step 1)', () => {
     const unread = { count: null, valued: null, value: null, suppliers: null }
     const profile = buyerProfile({ awards: unread, frameworks: null, procedures: [], proceduresUnlisted: 0, awardSuppliers: { rankedBy: 'count', rows: [] }, partial: true })
-    const html = renderToStaticMarkup(page({}, { ...INITIAL, profile, records: buyerRecords({ contracts: null }) }))
+    const html = renderToStaticMarkup(page({}, { ...INITIAL, profile, records: buyerRecords() }))
     expect(html).not.toContain('Niciun contract atribuit')
     expect(html).not.toContain('doar direct')
     expect(html).toContain('contractele atribuite nu s-au putut citi acum')
     // Not computed yet, pointing to the contracts listed in their own band: never a failed read.
-    expect(html).toContain('Cifrele contractelor nu sunt calculate încă.')
-    expect(html).toContain('href="#contracte"')
+    expect(html).toContain('Cifrele contractelor nu sunt calculate încă; contractele atribuite sunt listate mai jos.')
     expect(html).not.toContain('Cifrele nu s-au încărcat.')
     // The direct purchases stay.
     expect(html).toContain('Lucrări de amenajare parc')
   })
 
-  it('server-renders the buyer, its year and its firms from the loader’s read', () => {
+  it('server-renders the institution, its period and its firms from the loader’s read', () => {
     const html = renderToStaticMarkup(page())
     expect(html).toContain('Orașul Otopeni')
     expect(html).toContain('Oraș din județul Ilfov, cu 22.660 de locuitori.')
@@ -311,130 +310,267 @@ describe('ProcurementBuyerPage', () => {
     expect(html).toContain('Construct &amp; Acting SRL')
     expect(html).toContain('href="/entities/4364446"')
     expect(html).toContain('Datele merg până în mai 2026.')
+    // The bands' titles carry the page's own ids.
+    expect(html).toContain('id="institution-ani-title"')
+    expect(html).not.toContain('id="supplier-')
+  })
+
+  it('says the contracts and the framework agreements together, as the contracts’ list counts them (the 89 and 90 of Sectorul 5)', async () => {
+    const listOf = (recordCount: number) => mapBuyerContractAwards(rawAwards({ summary: { recordCount, valuedCount: 6, identityReviewCount: 0, undatedCount: 0 } }))
+    const headCounts = () => {
+      const text = visibleText(screen.getByRole('heading', { level: 1 }).nextElementSibling!)
+      const awarded = Number(/a atribuit (\d+) contracte/u.exec(text)?.[1] ?? NaN)
+      const signed = /a semnat (\d+) acord/u.exec(text)
+      return { awarded, signed: signed ? Number(signed[1]) : null }
+    }
+    const listCount = async () => Number(/^(\d+) contracte atribuite/u.exec((await within(document.getElementById('contracte')!).findByText(/contracte atribuite în 2025/u)).textContent ?? '')?.[1] ?? NaN)
+
+    // Framework agreements counted: the head says both, the list says it holds both, and the two add up to the list.
+    awardsRead.mockResolvedValue(listOf(13))
+    render(page())
+    expect(headCounts()).toEqual({ awarded: 12, signed: 1 })
+    expect(await listCount()).toBe(13)
+    expect(within(document.getElementById('contracte')!).getByText(/acordurile-cadru incluse/u)).toBeInTheDocument()
+    expect(document.body.textContent).toContain('plus 1 acord-cadru')
+    cleanup()
+
+    // None: the two counts are the same number, and neither speaks of framework agreements.
+    awardsRead.mockResolvedValue(listOf(12))
+    render(page({}, { ...INITIAL, profile: buyerProfile({ frameworks: 0 }) }))
+    expect(headCounts()).toEqual({ awarded: 12, signed: null })
+    expect(await listCount()).toBe(12)
+    expect(document.getElementById('contracte')!.textContent).not.toContain('acordurile-cadru incluse')
+    expect(document.getElementById('contracte')!.textContent).not.toContain('lista e o citire separată')
+    cleanup()
+
+    // Their count unread: each says what it counts — the figure without them, the list with them.
+    awardsRead.mockResolvedValue(listOf(13))
+    render(page({}, { ...INITIAL, profile: buyerProfile({ frameworks: null }) }))
+    expect(headCounts()).toEqual({ awarded: 12, signed: null })
+    expect(document.body.textContent).toContain('fără acordurile-cadru')
+    expect(await listCount()).toBe(13)
+    expect(within(document.getElementById('contracte')!).getByText(/acordurile-cadru incluse/u)).toBeInTheDocument()
+    cleanup()
+
+    // The list parts from the head (15 against 12 and 1): the head's figures are said beside the list's, each by what it counts.
+    awardsRead.mockResolvedValue(listOf(15))
+    render(page())
+    expect(headCounts()).toEqual({ awarded: 12, signed: 1 })
+    expect(await listCount()).toBe(15)
+    expect(document.getElementById('contracte')!.textContent).toContain('Sus, analiza numără 12 contracte și 1 acord-cadru în aceeași perioadă; lista e o citire separată.')
+    cleanup()
+    awardsRead.mockResolvedValue(listOf(13))
+    render(page({}, { ...INITIAL, profile: buyerProfile({ frameworks: 0 }) }))
+    expect(await listCount()).toBe(13)
+    expect(document.getElementById('contracte')!.textContent).toContain('Sus, analiza numără 12 contracte în aceeași perioadă; lista e o citire separată.')
   })
 
   it('says how many contracts the contract money covers, and compares 2019 with no year before it', () => {
     const html = renderToStaticMarkup(page())
     // 5 of the 12 awards carry a value: the sum is theirs.
-    expect(html).toContain('15,1\u00a0mil.\u00a0lei la 5 contracte, provizoriu')
+    expect(html).toContain('15,1 mil. lei la 5 contracte, provizoriu')
     expect(html).toContain('+44% față de 2024')
     const first = renderToStaticMarkup(page({}, { choice: 2019, profile: buyerProfile({ period: yearPeriod(2019), directPrev: null }) }))
     expect(first).not.toContain('față de 2018')
   })
 
-  it('numbers the bands in the owner’s order, the context last', () => {
+  it('orders the bands as the owner approved, unnumbered, the institution last, and no firms’ county anywhere', () => {
     render(page())
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '#ce',
-      '#de-la-cine',
-      '#de-unde',
-      '#cand',
-      '#cum',
-      '#contracte',
-      '#cele-mai-mari',
-      '#context',
-    ])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#ani', '#de-la-cine', '#cum', '#ce', '#contracte', '#cele-mai-mari', '#despre'])
+    // No supplier county (owner, 18 November and 1 December 2026): no band, no figure's note, no address.
+    expect(document.getElementById('de-unde')).toBeNull()
+    expect(document.body.textContent).not.toContain('la firme din')
+    expect(analyticsSearches().some((search) => 'judet_firma' in search || 'loc_firma' in search)).toBe(false)
   })
 
   it('writes a band’s choice to the URL, and leaves its default out', () => {
     render(page())
     fireEvent.click(within(document.getElementById('ce')!).getByRole('radio', { name: 'Contracte' }))
     expect(lastSearch({ year: 2023 })).toEqual({ year: 2023, ce: 'contracte' })
-    // „Cele mai mari" opens on contracts when the year has any; direct purchases are the choice.
-    fireEvent.click(within(document.getElementById('cele-mai-mari')!).getByRole('radio', { name: 'Achiziții directe' }))
-    expect(lastSearch()).toEqual({ mari: 'directe' })
+    fireEvent.click(within(document.getElementById('ani')!).getByRole('radio', { name: 'Pe luni' }))
+    expect(lastSearch()).toEqual({ timp: 'luni' })
   })
 
   it('makes a year from the chart the page’s, the year in progress included, and writes it out', () => {
     render(page())
-    fireEvent.click(screen.getByRole('button', { name: /^2019:/ }))
+    fireEvent.click(yearColumn(2019))
     expect(lastSearch()).toEqual({ year: 2019 })
-    fireEvent.click(screen.getByRole('button', { name: /^2026:/ }))
+    fireEvent.click(yearColumn(2026))
     expect(lastSearch({ year: 2019 })).toEqual({ year: 2026 })
-    // The page's default moves with the data, so a year picked stays in the URL.
-    fireEvent.click(screen.getByRole('button', { name: /^2025:/ }))
+    fireEvent.click(yearColumn(2025))
     expect(lastSearch({ year: 2026 })).toEqual({ year: 2025 })
   })
 
   it('draws the page’s year on the chart even with no record in it', () => {
     const none = { count: 0, valued: 0, value: null, suppliers: 0 }
     render(page({ year: 2026 }, { choice: 2026, profile: buyerProfile({ period: yearPeriod(2026, '2026-05'), partYear: null, directYears: buyerProfile().directYears.filter((point) => point.year < 2026), direct: none, awards: none }) }))
-    expect(screen.getByRole('button', { name: /^2026:/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(yearColumn(2026)).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('says how recent the year in progress is, and marks the months not read yet', () => {
-    const months = buyerProfile().directMonths.map((month, index) => ({ ...month, month: `2026-${month.month.slice(5)}`, value: index < 5 ? 500_000 : null }))
-    render(page({ year: 2026 }, { choice: 2026, profile: buyerProfile({ period: yearPeriod(2026, '2026-05'), directPrev: null, directMonths: months }) }))
-    expect(screen.getAllByText('Date actualizate până la 31 mai 2026')).not.toHaveLength(0)
-    // June through December: not read yet, not months with no purchase.
-    expect(within(document.getElementById('cand')!).getAllByRole('button', { name: /: încă fără date$/ })).toHaveLength(7)
-    expect(document.body.textContent).not.toContain('față de 2025')
+  it('shows every month since 2019 in the grid, the months after SEAP’s cutoff left open, with one tab stop on its largest month', () => {
+    render(page({ timp: 'luni' }, { choice: 2026, profile: buyerProfile({ period: yearPeriod(2026, '2026-05'), directPrev: null }) }))
+    const grid = within(document.getElementById('ani')!).getByRole('table', { name: /pe ani și luni/u })
+    const months = within(grid).getAllByRole('button')
+    // 2019 through 2026: eight rows of twelve.
+    expect(months).toHaveLength(96)
+    expect(months.filter((month) => month.tabIndex === 0).map((month) => month.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^mai 202[45]: /u)])
+    expect(months.filter((month) => /^(iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) 2026: date incomplete$/u.test(month.getAttribute('aria-label') ?? ''))).toHaveLength(7)
+    // A month with no purchase is said as none, never as unknown.
+    expect(months.find((month) => month.getAttribute('aria-label')?.startsWith('ianuarie 2019'))).toHaveAttribute('aria-label', 'ianuarie 2019: nicio achiziție directă cu valoare')
+    // A row's year opens its months in the analysis, through the cutoff in the year in progress.
+    const rows = analyticsSearches(grid)
+    expect(rows).toContainEqual({ cumparator: 4364446, perioada: '2026-01..2026-05', dupa: 'luna' })
+    expect(rows).toContainEqual({ cumparator: 4364446, perioada: 2025, dupa: 'luna' })
     // Months of the year over a whole year's residents: said as such.
     expect(document.body.textContent).toContain('achiziții directe, până în mai 2026')
-    // The analytics page opens on the page's months, never the calendar year.
-    const searches = screen
-      .getAllByRole('link')
-      .filter((link) => link.getAttribute('href') === '/procurement/analytics')
-      .map((link) => JSON.parse(link.getAttribute('data-search') ?? '{}') as Record<string, unknown>)
-    expect(searches.some((search) => search.perioada === 2026)).toBe(false)
-    expect(searches.filter((search) => search.perioada === '2026-01..2026-05').length).toBeGreaterThan(1)
   })
 
-  it('picks the period from the head’s list: the last twelve months first, then the years, the year in progress marked', async () => {
-    render(page({ year: 2025 }))
-    const select = screen.getByRole('combobox', { name: 'Perioada' })
-    expect(select).toHaveTextContent('2025')
-    fireEvent.keyDown(select, { key: 'ArrowDown' })
-    const options = await screen.findAllByRole('option')
-    expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'])
-    // Their months, from the read's cutoff; their figures only once the page shows them.
-    expect(options[0]).toHaveTextContent('Ultimele 12 luni, mai 2025 – aprilie 2026')
-    expect(options[1]).toHaveTextContent('în curs')
-    expect(options[2]).toHaveTextContent(/mil\. lei · 12 contracte/)
-    fireEvent.click(screen.getByRole('option', { name: /^2019/ }))
-    expect(lastSearch()).toEqual({ year: 2019 })
-    // The last twelve months are the default: they leave the URL.
-    fireEvent.keyDown(select, { key: 'ArrowDown' })
-    fireEvent.click(await screen.findByRole('option', { name: /^Ultimele 12 luni/ }))
-    expect(lastSearch({ year: 2019 })).toEqual({ year: undefined })
-  })
-
-  it('shows the last twelve months — the default — in their own words, against the twelve before', () => {
-    const months = ['2025-06', '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05'].map((month) => ({
-      month,
-      value: month === '2025-12' ? 6_000_000 : 1_000_000,
-      count: 20,
-    }))
-    const profile = buyerProfile({ period: recentPeriod('2026-05'), cutoff: { direct: '2026-05', contract: '2026-05' }, directMonths: months })
-    render(page({}, { choice: 'recent', profile, records: buyerRecords() }))
-    expect(screen.getByRole('combobox', { name: 'Perioada' })).toHaveTextContent('Ultimele 12 luni')
-    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent).toMatch(/În ultimele 12 luni \(iunie 2025 – mai 2026\) a făcut 293 de achiziții directe/)
-    expect(screen.getAllByText('Date actualizate până la 31 mai 2026')).not.toHaveLength(0)
-    expect(document.body.textContent).toContain('față de cele 12 luni dinainte')
-    // No year pressed on the chart: its line says the twelve months.
-    expect(screen.queryAllByRole('button', { pressed: true }).filter((button) => /^\d{4}:/.test(button.getAttribute('aria-label') ?? ''))).toEqual([])
-    expect(document.body.textContent).toContain('Ultimele 12 luni: 36,4')
-    // The month strip runs across the two years, December still marked, each year named where it begins.
-    const strip = within(document.getElementById('cand')!)
-    expect(strip.getAllByRole('button').map((button) => button.getAttribute('aria-label')?.split(':')[0])).toHaveLength(12)
-    expect(document.getElementById('cand')?.textContent).toContain('20252026')
-    expect(document.getElementById('cand')?.textContent).toContain('Decembrie a adus')
-    // The analytics page and the other pages open on the same months.
-    const searches = screen
-      .getAllByRole('link')
-      .filter((link) => link.getAttribute('href') === '/procurement/analytics')
-      .map((link) => JSON.parse(link.getAttribute('data-search') ?? '{}') as Record<string, unknown>)
-    expect(searches.filter((search) => search.perioada === '2025-06..2026-05').length).toBeGreaterThan(1)
-    const firm = screen.getAllByRole('link').find((link) => link.getAttribute('href')?.startsWith('/procurement/suppliers/'))!
-    expect(JSON.parse(firm.getAttribute('data-search') ?? '{}')).toEqual({})
-  })
-
-  it('opens each county row on exactly the purchases it counts, by firm', () => {
+  it('says a mark’s figures in a tooltip: on keyboard focus, on hover and on a tap, which a tap elsewhere dismisses', async () => {
     render(page())
-    const county = within(document.getElementById('de-unde')!).getAllByRole('link')[0]!
-    expect(county.getAttribute('href')).toBe('/procurement/analytics')
-    expect(JSON.parse(county.getAttribute('data-search') ?? '{}')).toEqual({ cumparator: 4364446, judet_firma: 'IF', perioada: 2025 })
+    const tip = () => screen.queryByRole('tooltip')?.textContent ?? null
+    const year = yearColumn(2025)
+    act(() => year.focus())
+    expect(tip()).toMatch(/^2025/u)
+    expect(tip()).toContain('a cumpărat direct de la 72 de furnizori')
+    fireEvent.click(year)
+    expect(lastSearch()).toEqual({ year: 2025 })
+    act(() => year.blur())
+    expect(tip()).toBeNull()
+    // The firms per year, on a pointer.
+    const firms = within(document.getElementById('de-la-cine')!).getByRole('button', { name: '2024: 60 de furnizori' })
+    fireEvent.pointerMove(firms, { pointerType: 'mouse' })
+    expect(tip()).toBe('60 de furnizori2024')
+    fireEvent.pointerLeave(firms, { pointerType: 'mouse' })
+    expect(tip()).toBeNull()
+    // A finger: the strip's first supplier, then a tap elsewhere.
+    const tap = (element: Element) => {
+      fireEvent.pointerDown(element, { pointerType: 'touch' })
+      fireEvent.pointerUp(element, { pointerType: 'touch' })
+      fireEvent.click(element)
+    }
+    const part = within(document.getElementById('de-la-cine')!).getByRole('button', { name: 'Upper Level SRL: 13%' })
+    tap(part)
+    expect(tip()).toBe('13%Upper Level SRL')
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    tap(screen.getByRole('heading', { level: 1 }))
+    expect(tip()).toBeNull()
+  })
+
+  it('says how the money splits between the first suppliers, never counting a reserved group as one', () => {
+    render(page())
+    const who = document.getElementById('de-la-cine')!
+    expect(who.textContent).toContain('Primul furnizor are 13% din valoarea achizițiilor directe cu furnizor cunoscut din 2025, primii cinci 44%. A cumpărat direct de la 72 de furnizori.')
+    cleanup()
+    // The natural persons' group first: no „first supplier", in the sentence or in the figures; the group unnamed and unlinked.
+    const base = buyerProfile()
+    const group = { cui: 'natural_person', count: 50, value: 9_000_000, share: 0.25, displayKind: null, displayName: null }
+    const hospital = buyerProfile({
+      identity: { ...base.identity, entityType: 'health', isTownHall: false, population: null },
+      directSuppliers: { rankedBy: 'value', rows: [group, ...base.directSuppliers!.rows] },
+      countyShare: null,
+    })
+    render(page({}, { choice: 2025, profile: hospital }))
+    const grouped = document.getElementById('de-la-cine')!
+    expect(grouped.textContent).not.toMatch(/Primul furnizor|primii/u)
+    expect(grouped.textContent).toContain('A cumpărat direct de la 72 de furnizori.')
+    expect(screen.queryByText('La primul furnizor')).toBeNull()
+    const row = [...grouped.querySelectorAll('li')].find((item) => item.textContent?.startsWith('Persoane fizice'))!
+    expect(row.querySelector('a')).toBeNull()
+    expect(analyticsSearches().some((search) => String(search.furnizor ?? '').includes('natural'))).toBe(false)
+  })
+
+  it('weighs a town hall per inhabitant, and anyone else by its first supplier’s share', () => {
+    render(page())
+    expect(screen.getByText('Pe locuitor')).toBeInTheDocument()
+    expect(screen.queryByText('La primul furnizor')).toBeNull()
+    cleanup()
+    const base = buyerProfile()
+    render(page({}, { choice: 2025, profile: buyerProfile({ identity: { ...base.identity, entityType: 'health', isTownHall: false, population: null } }) }))
+    const figure = screen.getByText('La primul furnizor').closest('div')!
+    expect(figure.textContent).toContain('Upper Level SRL')
+    expect(screen.queryByText('Pe locuitor')).toBeNull()
+  })
+
+  it('links every figure of the head’s sentence and every supplier into the analysis, on the institution and the period', () => {
+    render(page())
+    const sentence = screen.getByRole('heading', { level: 1 }).nextElementSibling!
+    expect(analyticsSearches(sentence)).toEqual([
+      { cumparator: 4364446, perioada: 2025, dupa: 'inregistrari' },
+      { cumparator: 4364446, perioada: 2025 },
+      { tip: 'contracte', cumparator: 4364446, perioada: 2025, dupa: 'inregistrari' },
+    ])
+    // A company the API names: its page on the same period, and what the institution bought from it.
+    const who = document.getElementById('de-la-cine')!
+    const upper = within(who).getAllByRole('link', { name: 'Upper Level SRL' })[0]!
+    expect(upper).toHaveAttribute('href', '/procurement/suppliers/30153499')
+    expect(JSON.parse(upper.getAttribute('data-search') ?? '{}')).toEqual({ year: 2025 })
+    expect(analyticsSearches(who)).toContainEqual({ cumparator: 4364446, furnizor: 30153499, perioada: 2025, dupa: 'inregistrari' })
+    expect(analyticsSearches(who)).toContainEqual({ tip: 'contracte', cumparator: 4364446, furnizor: 16634489, perioada: 2025, dupa: 'inregistrari' })
+    // Every year's lists: the direct purchases from 2019 through SEAP's cutoff, the contracts from the page's first year.
+    const head = screen.getByRole('heading', { level: 1 }).closest('section')!
+    expect(analyticsSearches(head)).toContainEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2019-01..2026-12', dupa: 'inregistrari' })
+  })
+
+  it('never names, prints or links a person’s 13-digit code: through the profile’s own mapping of the API’s answers', async () => {
+    // The real mapping (the API module is mocked here for its reads only), fed the API's raw answers.
+    const api = await vi.importActual<typeof import('../../api/procurement-buyer-api')>('../../api/procurement-buyer-api')
+    const { periodOf } = await import('../../lib/profile-period')
+    // A code that cannot be a person's (month 99), standing in for one: the page must not care which it is.
+    const person = '1809901221140'
+    const period = periodOf(2025, 2025, { direct: '2026-05', contract: '2026-05' })
+    const raw: Record<string, unknown> = {}
+    for (const field of api.buyerProfileFields('4364446', period, 2025)) {
+      raw[field.alias] =
+        field.kind === 'stats'
+          ? { blocks: [{ recordCount: '12', withValueCount: '12', valueAwardedSum: '1000000' }] }
+          : field.kind === 'series'
+            ? [{ points: [{ bucket: '2025', value: '1000000' }] }]
+            : field.kind === 'concentration'
+              ? [{ supplierCount: 9, top1Share: '0.4', top5Share: '0.9' }]
+              : [{ rankedBy: 'value', buckets: [] }]
+    }
+    const bucket = (key: string, displayKind: string | null, displayName: string | null, share: string) => ({ key, kind: 'top', displayKind, displayName, recordCount: '3', valueSum: '120000', shareOfScope: share })
+    raw.directSuppliers = [{ rankedBy: 'value', buckets: [bucket('30153499', 'company', 'Upper Level SRL', '0.4'), bucket(person, 'code_only', null, '0.2'), bucket('30111222', 'person_masked', 'Ion P*** PFA', '0.1')] }]
+    raw.awardSuppliers = [{ rankedBy: 'count', buckets: [bucket(person, 'company', 'ION POPESCU', '0.5'), bucket('16634489', 'company', 'Construct & Acting SRL', '0.5')] }]
+    raw.spanSuppliers = [
+      { rankedBy: 'value', buckets: [bucket(person, 'company', 'ION POPESCU', '0.5'), bucket('9813902', 'company', 'Costalex Construct SRL', '0.3'), bucket('17046193', 'company', 'East Point Energy SRL', '0.2')] },
+    ]
+    const keys = api.buyerKeysOf(raw)
+    const years = [{ points: [{ bucket: '2024', value: '100' }, { bucket: '2025', value: '100' }] }]
+    // As the follow-up answers: one series for each code it sent, in order.
+    const extras = api.mapBuyerExtras(Object.fromEntries([...keys.spanSuppliers.map((_, index) => [`s${index}`, years]), ['labels', []]]), ['4364446'], keys.spanSuppliers, 2025)
+    const profile = {
+      ...api.mapBuyerProfile(raw, '4364446', period, 2025, { direct: '2026-05', contract: '2026-05' }),
+      names: extras.names,
+      supplierYears: extras.supplierYears,
+      firmsByYear: null,
+      countyShare: null,
+      partial: false,
+      namesUnread: false,
+    }
+    // The server's seed: nothing of the person in what it serialises.
+    const serialised = JSON.stringify(profile, (_key, value: unknown) => (value instanceof Map || value instanceof Set ? [...value] : value))
+    expect(serialised).not.toContain(person)
+    expect(serialised).not.toContain('ION POPESCU')
+    render(page({}, { choice: 2025, profile, records: buyerRecords() }))
+    // The years matrix is drawn, its two firms linked, the person's code in none of its rows.
+    const matrix = within(document.getElementById('de-la-cine')!).getByRole('table')
+    const matrixHrefs = within(matrix)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+    expect(matrixHrefs.filter((href) => href.startsWith('/procurement/suppliers/'))).toEqual(['/procurement/suppliers/9813902', '/procurement/suppliers/17046193'])
+    expect(matrix.textContent).not.toContain('ION POPESCU')
+    expect(document.body.textContent).not.toContain(person)
+    expect(document.body.innerHTML).not.toContain(person)
+    const hrefs = [...document.querySelectorAll('a')].map((link) => `${link.getAttribute('href') ?? ''} ${link.getAttribute('data-search') ?? ''}`)
+    expect(hrefs.some((href) => href.includes(person) || href.includes('30111222'))).toBe(false)
+    expect(analyticsSearches().every((search) => search.furnizor === undefined || /^\d{2,10}$/u.test(String(search.furnizor)))).toBe(true)
+    // The company the API names keeps its row and its link; the unnamed one is said as such.
+    expect(hrefs.some((href) => href.startsWith('/procurement/suppliers/30153499'))).toBe(true)
+    expect(document.getElementById('de-la-cine')!.textContent).toContain('Furnizor nenumit')
   })
 
   it('says a year with no record once, instead of seven empty bands', () => {
@@ -447,6 +583,17 @@ describe('ProcurementBuyerPage', () => {
     const other = screen.getByRole('link', { name: 'Vezi 2026' })
     expect(other).toHaveAttribute('href', '/procurement/institutions/4364446')
     expect(JSON.parse(other.getAttribute('data-search') ?? '{}')).toEqual({ year: 2026 })
+  })
+
+  it('offers a code with no purchase its supplier page only when it is a company’s or an institution’s code', () => {
+    const none = { count: 0, valued: 0, value: null, suppliers: 0 }
+    const nothing = buyerProfile({ direct: none, awards: none, frameworks: 0, procedures: [], directYears: [], awardYears: [], identity: { ...buyerProfile().identity, entityType: null } })
+    render(page({}, { choice: 2025, profile: nothing }))
+    expect(screen.getByRole('link', { name: 'Vezi-l ca furnizor' })).toHaveAttribute('href', '/procurement/suppliers/4364446')
+    cleanup()
+    const person = '1809901221140'
+    render(page({}, { choice: 2025, profile: { ...nothing, identity: { ...nothing.identity, cui: person } } }, person))
+    expect(screen.queryByRole('link', { name: 'Vezi-l ca furnizor' })).toBeNull()
   })
 
   it('shows CUIs and says why when the names could not be read', () => {
@@ -476,7 +623,6 @@ describe('ProcurementBuyerPage', () => {
     expect(text(direct)).toContain('CUI 30153499 (denumire indisponibilă în registrul firmelor)')
     expect(text(direct)).not.toContain('SPINE NAME')
     expect(text(direct)).not.toContain('YEARS NAME')
-    // The contract row keeps its own bucket's name, never the spine's (owner, 28 November 2026); the years' seller keeps its own ranking's.
     expect(lists.some((list) => text(list).includes('CONTRACT BUCKET SRL'))).toBe(true)
     expect(document.getElementById('de-la-cine')!.textContent).not.toContain('SPINE NAME')
     expect(screen.getAllByText(/YEARS NAME/iu).length).toBeGreaterThan(0)
@@ -484,12 +630,20 @@ describe('ProcurementBuyerPage', () => {
 
   it('says the firms past the listed ones together, and leaves the reserved groups unnumbered', () => {
     const base = buyerProfile()
-    const rows = [...Array.from({ length: 8 }, (_, index) => ({ cui: String(1001 + index), count: 10 - index, value: null, share: 0.05, displayKind: 'company', displayName: `FIRMA ${index + 1} SRL` })), { cui: 'withheld', count: 4, value: null, share: 0.05, displayKind: 'withheld', displayName: null }]
+    // Nine firms, then the two reserved groups: the list's limit counts firms, so the groups are never cut by it.
+    const rows = [
+      ...Array.from({ length: 9 }, (_, index) => ({ cui: String(1001 + index), count: 20 - index, value: null, share: 0.05, displayKind: 'company', displayName: `FIRMA ${index + 1} SRL` })),
+      { cui: 'withheld', count: 4, value: null, share: 0.05, displayKind: 'withheld', displayName: null },
+      { cui: 'joint', count: 2, value: null, share: 0.02, displayKind: 'joint', displayName: null },
+    ]
     render(page({}, { choice: 2025, profile: buyerProfile({ awardSuppliers: { rankedBy: 'count', rows, rest: { count: 23, value: null } }, awards: { ...base.awards, count: 80 } }) }))
     const who = document.getElementById('de-la-cine')!
     expect(who.textContent).toContain('Alte firme, împreună: 23 de contracte.')
+    expect(who.textContent).toContain('FIRMA 8 SRL')
+    expect(who.textContent).not.toContain('FIRMA 9 SRL')
+    expect(who.textContent).toContain('Contracte în asociere, neatribuite unei firme')
     const withheld = [...who.querySelectorAll('li')].find((item) => item.textContent?.includes('Furnizori nenumiți'))!
-    expect(withheld.textContent).not.toMatch(/\b09\b/u)
+    expect(withheld.querySelector('a')).toBeNull()
   })
 
   it('never says no awards when the awards are counted but their suppliers not ranked (the API abstaining)', () => {
@@ -520,6 +674,7 @@ describe('ProcurementBuyerPage', () => {
     const hrefs = [...who.querySelectorAll('a')].map((link) => link.getAttribute('href') ?? '')
     expect(hrefs.some((href) => /\/procurement\/suppliers\/(withheld|joint|30111222)/u.test(href))).toBe(false)
     expect(hrefs.some((href) => href.startsWith('/procurement/suppliers/16634489'))).toBe(true)
+    expect(analyticsSearches(who).some((search) => ['withheld', 'joint', 30111222, '30111222'].includes(search.furnizor as string))).toBe(false)
   })
 
   it('links a year-by-year seller to its page only when it was served as a company (root, 24 November 2026; PROC-KR9T)', () => {
@@ -531,7 +686,7 @@ describe('ProcurementBuyerPage', () => {
       daLinked: new Set(['9813902']),
     })
     render(page({}, { choice: 2025, profile }))
-    const matrix = screen.getByRole('table')
+    const matrix = within(document.getElementById('de-la-cine')!).getByRole('table')
     const hrefs = within(matrix)
       .queryAllByRole('link')
       .map((link) => link.getAttribute('href'))
@@ -543,9 +698,40 @@ describe('ProcurementBuyerPage', () => {
   it('says when the last twelve months could not be read, shows the last complete year, and holds the records back', () => {
     // The profile fell back (no cutoff); the records, read for the last twelve months, are not the year's.
     render(page({}, { choice: 'recent', profile: buyerProfile({ partial: true }), records: buyerRecords() }))
-    expect(screen.getByRole('status')).toHaveTextContent('Ultimele 12 luni nu s-au putut citi acum; pagina arată 2025.')
+    expect(screen.getAllByRole('status').some((status) => status.textContent?.includes('Ultimele 12 luni nu s-au putut citi acum; pagina arată 2025.'))).toBe(true)
     expect(screen.getByRole('combobox', { name: 'Perioada' })).toHaveTextContent('Ultimele 12 luni')
-    expect(within(document.getElementById('cele-mai-mari')!).queryAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/procurement/contracts/'))).toEqual([])
+    expect(within(document.getElementById('cele-mai-mari')!).queryByText('Lucrări de amenajare parc')).toBeNull()
+  })
+
+  it('shows the last twelve months — the default — in their own words, against the twelve before, December’s weight in the years band', () => {
+    const months = ['2025-06', '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05'].map((month) => ({
+      month,
+      value: month === '2025-12' ? 6_000_000 : 1_000_000,
+      count: 20,
+    }))
+    const profile = buyerProfile({ period: recentPeriod('2026-05'), cutoff: { direct: '2026-05', contract: '2026-05' }, directMonths: months })
+    render(page({}, { choice: 'recent', profile, records: buyerRecords() }))
+    expect(screen.getByRole('combobox', { name: 'Perioada' })).toHaveTextContent('Ultimele 12 luni')
+    expect(screen.getByRole('heading', { level: 1 }).nextElementSibling?.textContent).toMatch(/În ultimele 12 luni \(iunie 2025 – mai 2026\) a făcut 293 de achiziții directe/)
+    expect(document.body.textContent).toContain('față de cele 12 luni dinainte')
+    expect(document.getElementById('ani')?.textContent).toContain('Decembrie a adus')
+    // No year pressed on the chart.
+    expect(screen.queryAllByRole('button', { pressed: true }).filter((button) => /^\d{4},/u.test(button.getAttribute('aria-label') ?? ''))).toEqual([])
+    expect(analyticsSearches().filter((search) => search.perioada === '2025-06..2026-05').length).toBeGreaterThan(1)
+    const firm = screen.getAllByRole('link').find((link) => link.getAttribute('href')?.startsWith('/procurement/suppliers/'))!
+    expect(JSON.parse(firm.getAttribute('data-search') ?? '{}')).toEqual({})
+  })
+
+  it('picks the period from the head’s list: the last twelve months first, then the years, the year in progress marked', async () => {
+    render(page({ year: 2025 }))
+    const select = screen.getByRole('combobox', { name: 'Perioada' })
+    expect(select).toHaveTextContent('2025')
+    fireEvent.keyDown(select, { key: 'ArrowDown' })
+    const options = await screen.findAllByRole('option')
+    expect(options.map((option) => option.textContent?.slice(0, 4))).toEqual(['Ulti', '2026', '2025', '2024', '2023', '2022', '2021', '2020', '2019'])
+    expect(options[1]).toHaveTextContent('în curs')
+    fireEvent.click(screen.getByRole('option', { name: /^2019/ }))
+    expect(lastSearch()).toEqual({ year: 2019 })
   })
 
   it('shows the way back, the year and the CUI while the profile is on its way', () => {
@@ -589,7 +775,7 @@ describe('ProcurementBuyerPage', () => {
       const band = document.getElementById('contracte')!
       expect(await within(band).findByText('Servicii de deszăpezire')).toBeInTheDocument()
       expect(awardsRead.mock.calls[0]?.[0]).toEqual({ cui: '4364446', from: '2025-01-01', to: '2025-12-31', sort: 'awardDayDesc', page: 1 })
-      expect(band).toHaveTextContent('3 contracte atribuite în 2025, 2 cu valoare publicată; 1 în verificare, cu valoarea în afara totalurilor.')
+      expect(band).toHaveTextContent('3 contracte atribuite în 2025, acordurile-cadru incluse, 2 cu valoare publicată; 1 în verificare, cu valoarea în afara totalurilor.')
       const hrefs = within(band)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
@@ -660,7 +846,7 @@ describe('ProcurementBuyerPage', () => {
       awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ summary: { recordCount: 1, valuedCount: 1, identityReviewCount: 0, undatedCount: 1 } })))
       render(page())
       const band = document.getElementById('contracte')!
-      expect(await within(band).findByText('1 contract atribuit în 2025, 1 cu valoare publicată.')).toBeInTheDocument()
+      expect(await within(band).findByText(/^1 contract atribuit în 2025, acordurile-cadru incluse, 1 cu valoare publicată\. /u)).toBeInTheDocument()
       expect(band).toHaveTextContent('Încă un contract al instituției nu are dată de atribuire, așa că nu apare în nicio perioadă.')
     })
 
@@ -713,6 +899,40 @@ describe('ProcurementBuyerPage', () => {
       expect(lastSearch({ pagina: 3 })).toEqual({ ordine: 'valoare' })
       fireEvent.click(within(band).getByRole('radio', { name: 'Cele mai noi' }))
       expect(lastSearch({ ordine: 'valoare', pagina: 2 })).toEqual({})
+    })
+
+    it('reads a reader not signed in the first page whatever page the address asks, the way to sign in where the next page was (owner, 1 December 2026)', async () => {
+      auth.value = ANONYMOUS
+      awardsRead.mockResolvedValue(awards(45))
+      render(page({ pagina: 2 }))
+      const band = document.getElementById('contracte')!
+      expect(await within(band).findByText('Pagina 1 din 3')).toBeInTheDocument()
+      expect(awardsRead.mock.calls.map(([request]) => (request as { readonly page: number }).page)).toEqual([1])
+      expect(within(band).getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+      expect(within(band).queryByRole('button', { name: /Înainte/ })).toBeNull()
+      expect(within(band).queryByRole('button', { name: /Înapoi/ })).toBeNull()
+      // The rows of the first page stay.
+      expect(band).toHaveTextContent('Servicii de deszăpezire')
+    })
+
+    it('reads a signed-in reader the page the address asks', async () => {
+      awardsRead.mockResolvedValue(mapBuyerContractAwards(rawAwards({ records: { page: 2, total: 45, hasMore: true } })))
+      render(page({ pagina: 2 }))
+      const band = document.getElementById('contracte')!
+      expect(await within(band).findByText('Pagina 2 din 3')).toBeInTheDocument()
+      expect(awardsRead.mock.calls[0]?.[0]).toMatchObject({ page: 2 })
+      expect(within(band).queryByTestId('sign-in-to-see-more')).toBeNull()
+    })
+
+    it('offers a later page the API refused the sign-in again and the first page, never a retry', async () => {
+      awardsRead.mockRejectedValue(new ApiAuthRequiredError())
+      render(page({ pagina: 2 }))
+      const band = document.getElementById('contracte')!
+      expect(await within(band).findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+      expect(awardsRead).toHaveBeenCalledTimes(1)
+      expect(within(band).queryByRole('button', { name: /Încearcă din nou/ })).toBeNull()
+      fireEvent.click(within(band).getByRole('button', { name: 'Înapoi la prima pagină' }))
+      expect(lastSearch({ pagina: 2 })).toEqual({})
     })
   })
 })

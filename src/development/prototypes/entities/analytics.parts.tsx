@@ -707,6 +707,7 @@ async function readAllRows(page: AnalyticsPage, total: number): Promise<readonly
   const rows: EntityAnalyticsDataPoint[] = []
   for (let offset = 0; offset < total; offset += EXPORT_BATCH) {
     const batch = await fetchEntityAnalytics({
+      forExport: true,
       filter: page.rankingFilter,
       sort: { by: page.sortBy === 'county_name' ? 'county_code' : page.sortBy, order: page.sortOrder },
       limit: EXPORT_BATCH,

@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { lineLabel } from './lines'
+import { lineLabel, voteShareNote } from './lines'
 import { PARTY_BALLOTS, type PartyHistory, type PartyResults } from './parties'
 
 /**
@@ -38,7 +38,9 @@ export function partideNotes(data: PartyResults | undefined, history?: PartyHist
       t`Dungile leagă formele aceleiași familii politice de la o alegere la alta, lectura Transparenta.eu: PSD (FDSN, PDSR, Polul PDSR, PSD+PUR, PSD+PC, USL, PSD-UNPR-PC); PNL (CDR în 1996, DA, USL); PD (FSN, USD, DA, PDL, ARD, apoi PNL din 2014); CDR (CDR 2000); PLD (PDL). O alianță continuă fiecare familie din ea.`,
       t`Alianța PSD + PNL și Alianța Dreapta Unită USR - PMP - Forța Dreptei sunt linii proprii; listele Dreapta Unită cu mai puține partide sunt „Alte partide".`,
       t`SOS România și POT au linii proprii; în 2020 nu apar în date, deci nu au o schimbare de arătat.`,
-      t`Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună.`,
+      voteShareNote(),
+      t`Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere.`,
+      t`Camera și Senatul nu se adună.`,
       ...(data?.eu2024?.seats === null ? [t`Europarlamentare 2024: doar voturi; mandatele nu sunt încă în date.`] : []),
       t`La Cameră, „Alte partide" cuprinde mandatele minorităților naționale.`,
     ],

@@ -30,6 +30,9 @@ interface GroupedSubchapterAccordionProps {
     searchTerm: string;
     normalization?: Normalization;
     currency?: Currency;
+    /** The amounts are inflation-adjusted (applied); their unit names the API's CPI base year. */
+    inflationAdjusted?: boolean;
+    realBaseYear?: number | null;
     codePrefix?: 'fn' | 'ec';
     analyticsSelection?: GroupedItemAnalyticsSelection;
     analyticsPathOrder?: readonly ('fn' | 'ec')[];
@@ -43,13 +46,15 @@ const GroupedSubchapterAccordion: React.FC<GroupedSubchapterAccordionProps> = ({
     searchTerm,
     normalization,
     currency,
+    inflationAdjusted,
+    realBaseYear,
     codePrefix = 'fn',
     analyticsSelection,
     analyticsPathOrder = codePrefix === 'ec' ? ['ec', 'fn'] : ['fn', 'ec'],
     onAnalyticsRequest,
     onCopyPromptRequest,
 }) => {
-    const normalizationFormatOptions = { normalization: normalization ?? 'total', currency } as const
+    const normalizationFormatOptions = { normalization: normalization ?? 'total', currency, inflation_adjusted: inflationAdjusted, real_base_year: realBaseYear } as const
     const subchapterSelection = analyticsSelection
         ?? (
             codePrefix === 'ec'

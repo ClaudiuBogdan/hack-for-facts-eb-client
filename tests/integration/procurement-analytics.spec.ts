@@ -40,6 +40,11 @@ const ROUTE = '/procurement/analytics'
  * The front door reads the last complete calendar year (`homeYear()`), and its recordings (tests/fixtures/ssr-api) are
  * keyed on it: they were recorded for 2025. From January 2027 the page asks for 2026, which no recording answers, so its
  * specs skip, saying so, until they are recorded again (SSR_API_MODE=record) and this year moved on.
+ *
+ * The charts' two browser reads (ProcurementHomeTrends and the winners' AnalyticsRanking) were recorded on 1 December
+ * 2026, after the API had published again since the snapshot the other recordings share. A record run takes every read
+ * again, so only these two were kept, and each answer's disclosure key was set to the snapshot's (the page refuses an
+ * answer served under another publication than the release state it read).
  */
 const FRONT_DOOR_RECORDED_YEAR = 2025
 /** The year the front door reads, as `homeYear()` derives it (the page's model module carries Lingui macros a spec can't load). */
@@ -107,7 +112,7 @@ test.describe('Procurement analytics — addresses and controls', () => {
     expect(pathname(page)).toBe('/procurement')
   })
 
-  test('the front door lists the national contract awards: the year’s largest and the newest month’s', async ({ page }) => {
+  test('the front door lists the national contract awards and draws its charts: the year’s largest, who buys and wins, how and when', async ({ page }) => {
     test.skip(homeYear() !== FRONT_DOOR_RECORDED_YEAR, FRONT_DOOR_RERECORD)
     // The year's largest are in the server's HTML, before any script: the award's link, and an association said as one.
     const html = await (await page.request.get('/procurement')).text()
@@ -116,10 +121,22 @@ test.describe('Procurement analytics — addresses and controls', () => {
 
     await page.goto('/procurement')
     await waitForPageReady(page)
+    // The figures under the header, then the map, then a band per question (owner, 1 December 2026).
+    await expect(page.locator('section[id]').evaluateAll((bands) => bands.map((band) => band.id))).resolves.toEqual(['judete', 'ce', 'mari', 'cine-cumpara', 'cine-vinde', 'cum', 'in-timp', 'recente'])
     // Each award opens its own page, the whole list the analysis.
+    const largest = page.locator('#mari')
+    await expect(largest.locator('a[href^="/procurement/contract-awards/"]').first()).toBeVisible()
+    await expect(largest.getByRole('link', { name: 'Vezi toate în analiză' })).toHaveAttribute('href', /\/procurement\/analytics\?.*tip=contracte/u)
+    // The charts' reads are the browser's: the buyers by awarded value, who wins (a reserved group never a link), the value bands.
+    await expect(page.locator('#cine-cumpara a[href^="/procurement/institutions/"]').first()).toBeVisible()
+    // The contract buyers, ranked by awarded value (owner, 1 December 2026): the switch shows the national read's own rows.
+    await page.locator('#cine-cumpara').getByRole('radio', { name: 'Contracte', exact: true }).click()
+    await expect(page.locator('#cine-cumpara a[href^="/procurement/institutions/36727850"]')).toBeVisible()
     const sellers = page.locator('#cine-vinde')
-    await expect(sellers.locator('a[href^="/procurement/contract-awards/"]').first()).toBeVisible()
-    await expect(sellers.getByRole('link', { name: 'Vezi toate în analiză' })).toHaveAttribute('href', /\/procurement\/analytics\?.*tip=contracte/u)
+    await expect(sellers.getByText('Contracte în asociere, neatribuite unei firme')).toBeVisible()
+    await expect(sellers.locator('a[href*="joint"], a[href*="withheld"]')).toHaveCount(0)
+    await expect(page.locator('#cum').getByText('sub 1.000 lei')).toBeVisible()
+    await expect(page.locator('#in-timp').getByRole('button', { name: /^decembrie 2025: /u })).toBeVisible()
     // The newest complete month's, read in the browser once the national read gives the month.
     const recent = page.locator('#recente')
     await expect(recent.getByRole('heading', { name: /^Cele mai mari din /u })).toBeVisible()

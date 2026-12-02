@@ -4,8 +4,15 @@ const renderEntityMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Muni
 const hasEntityMarkdown = vi.hoisted(() => vi.fn((_loaderData: unknown) => true))
 const loadEntityMarkdownExtras = vi.hoisted(() => vi.fn(async (_input: unknown) => ({ chapters: { status: 'unavailable' } })))
 vi.mock('@/features/entities/agent/entity-markdown', () => ({ renderEntityMarkdown, hasEntityMarkdown, loadEntityMarkdownExtras }))
+vi.mock('@/features/private-companies/agent/company-markdown', () => ({
+  renderCompanyMarkdown: () => '# Company\n',
+  hasCompanyMarkdown: (loaderData: { readonly seo?: { readonly open?: boolean } }) => loaderData.seo?.open === true,
+}))
+vi.mock('@/features/private-companies/agent/company-markdown-extras', () => ({ loadCompanyMarkdownExtras: async () => undefined }))
+const renderLandingMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Transparenta.eu\n'))
+vi.mock('@/features/landing/agent/landing-markdown', () => ({ renderLandingMarkdown }))
 
-const { CONTENT_SIGNAL, hasMarkdownRenderer, respondWithMarkdown } = await import('./markdown-response')
+const { CONTENT_SIGNAL, hasMarkdownRenderer, htmlVariesOnAccept, markdownAlternateLink, respondWithMarkdown } = await import('./markdown-response')
 
 function routerWith(leaf: Record<string, unknown> | null, locale = 'ro') {
   return {
@@ -63,6 +70,24 @@ describe('respondWithMarkdown', () => {
 
     expect(negotiated?.headers.get('cache-control')).toBe('private, no-store')
     expect(suffix?.headers.get('cache-control')).toBe('public, s-maxage=300')
+  })
+
+  it('hands the renderer no query that holds a valid CNP: the markdown never repeats one (owner, 1 Dec 2026)', async () => {
+    await respondWithMarkdown({
+      router: routerWith(ENTITY_LEAF),
+      request: new Request('https://transparenta.eu/entities/4267117?year=2023&ref=5990101401234'),
+      responseHeaders: new Headers(),
+      status: 200,
+      kind: 'accept',
+    })
+    const { search } = renderEntityMarkdown.mock.lastCall?.[0] as { search: string }
+
+    expect(search).toBe('')
+  })
+
+  it('names the markdown twin with the page query, unless the query holds a valid CNP', () => {
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?plati=2024'))).toBe('</companies/160796.md?plati=2024>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?ref=5990101401234'))).toBe('</companies/160796.md>; rel="alternate"; type="text/markdown"')
   })
 
   it('hands the renderer a re-encoded query, never the raw one', async () => {
@@ -169,6 +194,30 @@ describe('respondWithMarkdown', () => {
     expect(await respond(ENTITY_LEAF, 500)).toBeNull()
   })
 
+  it('answers the landing in markdown although its route has no loader: its markdown comes from static modules', async () => {
+    const landing = {
+      routeId: '/',
+      meta: [{ title: 'Transparenta.eu – Date publice, pe înțeles' }, { name: 'description', content: 'D.' }, { name: 'robots', content: 'index,follow' }],
+      links: [{ rel: 'canonical', href: 'https://transparenta.eu' }],
+    }
+    const response = await respondWithMarkdown({
+      router: routerWith(landing),
+      request: new Request('https://transparenta.eu/'),
+      responseHeaders: new Headers({ 'cache-control': 'private, no-store' }),
+      status: 200,
+      kind: 'suffix',
+    })
+
+    expect(response?.status).toBe(200)
+    expect(response?.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+    expect(response?.headers.get('cache-control')).toBe('private, no-store')
+    expect(await response?.text()).toBe('# Transparenta.eu\n')
+    expect(renderLandingMarkdown).toHaveBeenLastCalledWith(expect.objectContaining({
+      head: { title: 'Transparenta.eu – Date publice, pe înțeles', description: 'D.', canonical: 'https://transparenta.eu', robots: 'index,follow' },
+      locale: 'ro',
+    }))
+  })
+
   it('sends no body to a HEAD request, for a page and for a 404', async () => {
     const response = await respond(ENTITY_LEAF, 200, 'accept', 'HEAD')
     const missing = await respond(null, 404, 'accept', 'HEAD')
@@ -183,6 +232,36 @@ describe('respondWithMarkdown', () => {
 describe('hasMarkdownRenderer', () => {
   it('is true only for a route with a renderer', async () => {
     expect(hasMarkdownRenderer(routerWith(ENTITY_LEAF))).toBe(true)
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/' }))).toBe(true)
     expect(hasMarkdownRenderer(routerWith({ routeId: '/national-budget/' }))).toBe(false)
+  })
+
+  it('names a company profile’s markdown only while the company is open (PRIV-GC4D), so a closed one advertises no .md', () => {
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: true } } }))).toBe(true)
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: false } } }))).toBe(false)
+  })
+})
+
+describe('markdownAlternateLink', () => {
+  it('names the landing page\'s markdown at /index.md, and any other page\'s at its path plus .md', () => {
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/'))).toBe('</index.md>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/?lang=en'))).toBe('</index.md?lang=en>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/entities/4267117'))).toBe('</entities/4267117.md>; rel="alternate"; type="text/markdown"')
+  })
+})
+
+describe('htmlVariesOnAccept', () => {
+  const page = (path: string, headers: Record<string, string> = { accept: 'text/html' }) => new Request(`https://transparenta.eu${path}`, { headers })
+  const ON = { CLOUDFLARE_PUBLIC_HTML: 'true' }
+
+  it('leaves Vary: Accept off a render the paired Cloudflare rule may share, so the landing keeps its shared HTML', () => {
+    expect(htmlVariesOnAccept(page('/'), ON)).toBe(false)
+  })
+
+  it('names Vary: Accept on every other HTML answer of a page with a markdown twin', () => {
+    expect(htmlVariesOnAccept(page('/'), {})).toBe(true)
+    expect(htmlVariesOnAccept(page('/', { accept: 'text/html', cookie: 'user-locale=en' }), ON)).toBe(true)
+    expect(htmlVariesOnAccept(page('/?lang=en'), ON)).toBe(true)
+    expect(htmlVariesOnAccept(page('/entities/4267117'), ON)).toBe(true)
   })
 })

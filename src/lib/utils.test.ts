@@ -408,9 +408,10 @@ describe('utils', () => {
     })
 
     it('should save ro locale', () => {
+      setUserLocale('en')
       setUserLocale('ro')
       expect(localStorage.setItem).toHaveBeenCalledWith('user-locale', 'ro')
-      expect(document.cookie).toContain('user-locale=ro')
+      expect(document.cookie).not.toContain('user-locale=')
     })
   })
 

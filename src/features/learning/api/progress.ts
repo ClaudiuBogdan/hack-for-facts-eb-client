@@ -1,4 +1,5 @@
-import { getAuthToken } from '@/lib/auth'
+import type { AuthOwner } from '@/lib/auth/auth-store'
+import { fetchApi } from '@/lib/api/request-credentials'
 import { getApiBaseUrl } from '@/config/env'
 import { LearningProgressRemoteSnapshotSchema } from '../schemas/progress'
 import { parseLearningProgressEvents } from '../schemas/progress-events'
@@ -114,18 +115,11 @@ function sanitizeEventForPublicSync(event: LearningProgressEvent): LearningProgr
   }
 }
 
-export async function fetchLearningProgress(params: { since?: string | null } = {}): Promise<LearningProgressResponse> {
+export async function fetchLearningProgress(params: { readonly owner: AuthOwner; readonly since?: string | null; readonly signal?: AbortSignal }): Promise<LearningProgressResponse> {
   const query = params.since ? `?since=${encodeURIComponent(params.since)}` : ''
   const endpoint = `${getApiUrl()}/api/v1/learning/progress${query}`
-  const token = await getAuthToken()
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
-
-  const response = await fetch(endpoint, {
-    headers,
-  })
+  const response = await fetchApi(endpoint, { signal: params.signal }, { required: true, owner: params.owner })
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }))
@@ -150,26 +144,25 @@ export async function fetchLearningProgress(params: { since?: string | null } = 
 }
 
 export async function syncLearningProgressEvents(params: {
+  owner: AuthOwner
   events: LearningProgressEvent[]
   clientUpdatedAt: string
 }): Promise<LearningProgressSyncResult> {
   const endpoint = `${getApiUrl()}/api/v1/learning/progress`
-  const token = await getAuthToken()
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetchApi(endpoint, {
       method: 'PUT',
       headers,
       body: JSON.stringify({
         clientUpdatedAt: params.clientUpdatedAt,
         events: params.events.map(sanitizeEventForPublicSync),
       }),
-    })
+    }, { required: true, owner: params.owner })
 
     if (!response.ok) {
       const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }))

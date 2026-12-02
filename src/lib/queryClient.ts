@@ -1,13 +1,15 @@
 import { QueryClient } from "@tanstack/react-query";
 import { GraphQLRequestError, isDeterministicGraphQLFailure } from "@/lib/graphql/graphql-client";
+import { isAuthRequired } from "@/lib/api/auth-required";
 
 /**
  * Retry a failed query once, unless the failure is one the server repeats
  * for the same request (a GraphQL document it no longer accepts, a refused
- * input): that retry would only add a call and delay the error state.
+ * input, a later page refused to a visitor who is not signed in): that retry
+ * would only add a call and delay the error state.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
-  return failureCount < 1 && !isDeterministicGraphQLFailure(error);
+  return failureCount < 1 && !isDeterministicGraphQLFailure(error) && !isAuthRequired(error);
 }
 
 /** The longest wait a server's `retryAfterSeconds` can ask of a reader before the one retry. */

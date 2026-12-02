@@ -47,6 +47,27 @@ export interface ClientWeight {
   readonly first: boolean
 }
 
+/** One month of the firm's direct purchases (`YYYY-MM`); a measure the API gave none for is null. */
+export interface MonthFigure {
+  readonly month: string
+  readonly value: number | null
+  readonly count: number | null
+}
+
+/**
+ * The period's contract awards by procedure type, as the analysis counts them (standalone contracts, framework
+ * agreements apart): read in the browser only, beside the awards.
+ */
+export interface ProcedureMix {
+  /** The API answered: an abstained breakdown's empty buckets are no answer. */
+  readonly served: boolean
+  readonly rows: readonly { readonly key: string; readonly count: number }[]
+  /** Awards past the listed procedures, or with none on record. */
+  readonly unlisted: number
+  /** The awards the analysis counts in the period: the mix's own denominator. */
+  readonly total: number
+}
+
 export interface SupplierProfile {
   readonly cui: string
   /** What the page describes: the last twelve months through SEAP's cutoff, or a calendar year. */
@@ -68,6 +89,10 @@ export interface SupplierProfile {
   /** What the change compares with — the twelve months before, the year before; null for 2019 (legacy SEAP before it) and the year in progress. */
   readonly directPrev: GrainFigures | null
   readonly directYears: readonly YearPoint[]
+  /** The direct purchases month by month since 2019, as read (the years above are their sums): the months after `cutoff.direct` are still filling. */
+  readonly directMonths: readonly MonthFigure[]
+  /** Distinct institutions with a direct purchase from the firm per calendar year, the year in progress through the cutoff; null when the read failed. */
+  readonly buyersByYear: readonly { readonly year: number; readonly count: number }[] | null
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
   readonly directClients: ClientRanking
   readonly weights: ReadonlyMap<string, ClientWeight>
@@ -77,7 +102,7 @@ export interface SupplierProfile {
   readonly directCounties: readonly CountyFigureRow[]
   readonly directCountiesRankedBy: 'value' | 'count'
   readonly names: ReadonlyMap<string, string>
-  /** Some part could not be read (the registry, names, the matrix, the weights, the cutoff): served once, never kept. */
+  /** Some part could not be read (the registry, names, the matrix, the weights, the institutions per year, the cutoff): served once, never kept. */
   readonly partial: boolean
   /**
    * The API answered for a withheld code (D6, or not shown by its names view: PROC-DG0B): its figures are empty, and the
@@ -228,4 +253,47 @@ export function steadyClients(rows: readonly PartyYears[], from: number, through
   const span = through - from + 1
   if (span < 3) return []
   return rows.filter((row) => row.years.filter((point) => point.year >= from && point.year <= through && (point.value ?? 0) > 0).length >= span - 1)
+}
+
+/** The firm's typical year: each calendar month's share of a year's direct-purchase money, averaged over complete years. */
+export interface Seasonality {
+  /** Twelve shares, January first; they sum to 1. */
+  readonly shares: readonly number[]
+  /** The complete years averaged, oldest first. */
+  readonly years: readonly number[]
+  /** The month with the largest share, 0 for January. */
+  readonly peak: number
+}
+
+/** Fewer complete years with sales than this and a „typical year" is one year's accident. */
+const SEASON_YEARS = 2
+
+/**
+ * When in the year the firm sells: for every complete year with direct-purchase money (2019 through `latest`), each
+ * month's share of that year, then the mean of those shares — so a large year does not speak for the small ones.
+ * A year is complete when SEAP's cutoff covers its December: in January, with SEAP complete through November, last
+ * year is not; with no cutoff known, neither is `latest`. Null with fewer than two such years.
+ */
+export function seasonalityOf(months: readonly MonthFigure[], latest: number, cutoff: string | null): Seasonality | null {
+  const through = cutoff ?? `${latest - 1}-12`
+  const byYear = new Map<number, number[]>()
+  for (const point of months) {
+    const year = Number(point.month.slice(0, 4))
+    const month = Number(point.month.slice(5, 7))
+    if (year < DIRECT_COMPARABLE_FROM || year > latest || `${year}-12` > through || !(month >= 1 && month <= 12) || (point.value ?? 0) <= 0) continue
+    const row = byYear.get(year) ?? Array.from({ length: 12 }, () => 0)
+    row[month - 1] = point.value ?? 0
+    byYear.set(year, row)
+  }
+  const years = [...byYear.keys()].sort((a, b) => a - b)
+  if (years.length < SEASON_YEARS) return null
+  const shares = Array.from({ length: 12 }, (_, index) => {
+    const parts = years.map((year) => {
+      const row = byYear.get(year) ?? []
+      const total = row.reduce((sum, value) => sum + value, 0)
+      return total > 0 ? (row[index] ?? 0) / total : 0
+    })
+    return parts.reduce((sum, value) => sum + value, 0) / years.length
+  })
+  return { shares, years, peak: shares.indexOf(Math.max(...shares)) }
 }

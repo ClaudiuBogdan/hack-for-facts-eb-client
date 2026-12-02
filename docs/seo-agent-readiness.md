@@ -2,9 +2,11 @@
 
 How a public page of Transparenta.eu serves search engines, link unfurlers and AI agents. The
 model was built and tested on `/entities/$cui` (the pilot, November 2026); every other domain
-follows it.
+follows it. `/companies/$cui` is the second worked example (below).
 - **Plan:** `docs/seo-agent-readiness/entities-pilot-plan.md`, with the owner's decisions D1–D5
   and the carve-outs.
+- **Company profile plan:** `docs/seo-agent-readiness/companies-profile-plan.md` (owner,
+  2026-11-30).
 - **Markdown spike:** `docs/seo-agent-readiness/markdown-spike.md`.
 
 There are three kinds of agent, and a page serves all three:
@@ -23,7 +25,7 @@ There are three kinds of agent, and a page serves all three:
 | D3, markdown | A page answers markdown only from its **own renderer**, written from its loader data. There is no HTML-to-markdown converter. A page without one answers markdown requests with HTML (never TanStack's 500). |
 | D5 | Entities named after a person are treated like any other; nothing beyond what the page prints goes anywhere (C13). |
 | Titles | "Name — Context — Transparenta.eu", using the page heading's casing. |
-| Held | Page caching (all pages stay `private, no-store`), generated sitemaps, indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
+| Held | Page caching (all pages stay `private, no-store`), generated sitemaps (owner, 1 Dec: approved for every detail type, released step by step; see Discovery files), indexing on Chronos dev, `llms-full.txt`, `/skills/SKILL.md`. |
 
 ## The page contract, and how `/entities/$cui` meets it
 
@@ -133,6 +135,66 @@ buildRouteHead({
 - **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
+- **The landing's markdown:** `/index.md`, or `/` asked with `Accept: text/markdown` (owner, 2 Dec 2026, by the question tool: "Landing .md + llms.txt").
+  - It is written by `src/features/landing/agent/landing-markdown.ts` from the modules the page renders, so the two cannot drift: the head's title and description, the hero line (`landing-copy.ts`), the national figures (`national-facts.ts`), the start-here institutions (`start-here-institutions.ts`), and every offered section (`landing-groups.ts`, gates applied).
+  - It leaves out the team band and the browser-only budget map.
+  - The landing has no loader, so its registry entry is `static`. The HTML names its twin (`<link rel="alternate" type="text/markdown" href="/index.md">` and the `Link` header). Headers are the page's: `private, no-store`.
+- **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
+- **`public/sitemap-sections.xml`** lists the 32 section front doors and nothing else.
+  - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.
+  - **Inclusion rule:** a page goes in when it is a section's front door or a distinct sub-page and its bare address:
+    - answers 200 on the live site, with no server or browser redirect;
+    - has no `noindex` robots meta;
+    - has a canonical that is absent or itself;
+    - has an `<h1>` in the server's HTML (not an empty `ssr: false` shell).
+  - **Entries:** each is a `loc` only, with no `lastmod` (no date in a static file honestly means "this page changed"), no `changefreq` and no `priority`.
+  - **`src/server/agent/sitemap.test.ts` pins:**
+    - the list;
+    - the shape;
+    - bare paths with no digit or query;
+    - each path being a route.
+  - **`node scripts/check-sitemap-pages.mjs <site>`** checks the rule against a running site.
+  - **Left out on 1 Dec:**
+    - noindex: `/primarie`, `/primarie/harta`, `/ngos/registry`;
+    - the reader's own screens: `/charts` (saved charts), `/cookies` (settings);
+    - canonical elsewhere: `/entity-analytics`;
+    - empty `ssr: false` shells: the `/pnrr/*` sub-pages (which also redirect in the browser), `/classifications/*`, `/agent`;
+    - redirects and 404s.
+- **The child sitemaps** (`/sitemap-<type>-<part>.xml`, `src/server/sitemap/child-sitemaps.ts`) list detail pages.
+  - **Decision:** the owner approved the design on 1 Dec 2026 ("Approve as reviewed"), with personal-data's conditions G1–G6. Step 1 (public bodies, with the server-built snapshot) is approved too: the owner, "Ok, go ahead".
+  - **Rollout:**
+    1. public bodies;
+    2. acts and NGOs;
+    3. contract awards;
+    4. companies, which also waits for the owner's page-caching or crawl-limit decision.
+    Each step needs a clean week of crawl logs. Each type is released only after personal-data's GO, on the server's G3 counts and G1 rendered-page samples.
+  - **The API builds each list** (`GET /api/v1/sitemap`, `GET /api/v1/sitemap/{type}?part=n`, server-companies' contract) and applies the privacy filters itself:
+    - a public body means membership in `core.public_entities`. `privacy_class = public` is no such test: it is the default for companies and sole traders;
+    - persons are decided by the name mask's own sole-trader function;
+    - no code is longer than 10 digits.
+  - **The client is the second line.**
+    - It keeps only the nine types it knows; a test pins them.
+    - It drops any key off its type's pattern, or whose address holds 11 or more digits in a row, and logs a warning with the count.
+    - It leaves out a key whose page would not render: an authority outside the static portfolio snapshot.
+    - It encodes election keys once (`:` becomes `%3A`), as the pages' own canonical does.
+  - **Detail lists only on production:**
+    - a type is listed only once `SITEMAP_DETAIL_TYPES` names it (a comma list, set on production only and widened one type at a time as personal-data gives each its GO) and the crawl guard is off;
+    - elsewhere, the index lists the sections alone and every child file answers 404;
+    - while the API has no list endpoint (404), the index lists the sections alone.
+  - **Errors and caching:**
+    - a failed or unusable API answer is a 503 with `Retry-After` and `no-store`, never a partial list;
+    - a list is cached no longer than the API keeps its own answer, at most an hour, with no stale-on-error.
+  - **Before a type is released (G1):** `node --import tsx scripts/sample-sitemap-pages.ts --sitemap <index or child file> [--origin <site>] [--types …] [--per-file 30] [--out <dir>]`.
+    - It renders an evenly spread sample of each child file's pages in Chromium and waits for hydration, as the integration tests do.
+    - It dumps each page's title, meta description, robots, canonical, JSON-LD and visible text to `<dir>/sitemap-<type>-<part>.jsonl`, with `summary.tsv`.
+    - Flags (`src/server/sitemap/sample-flags.ts`): valid CNPs (the API's rule), runs of 11 or more digits, person-form marks, "candidat…".
+    - It exits 1 on a page that is not a 200, carries noindex, or shows a valid CNP.
+    - The dump and the server's G3 counts go to personal-data for that type's GO. A local build with the type released and `INTERNAL_API_URL` set to the API holding the lists serves the child files before production lists them.
+  - **Never listed:**
+    - election contests (on hold: their rendered pages name candidates);
+    - court decisions;
+    - `/justice/cases`, `/primarie`, direct purchases, suppliers;
+    - user content.
 
 ## Rollout checklist for a domain
 
@@ -171,9 +233,94 @@ buildRouteHead({
    reads with `SSR_API_MODE=record`. The recorder redacts only the fields it knows (election
    candidates), so before committing, open every new `tests/fixtures/ssr-api/*.json.gz` and
    check it holds no person's name the page does not print. Replace any such value with a
-   synthetic one.
+   synthetic one. Traps met on the company profile:
+   - record mode rewrites every read it forwards, shared ones included: restore the existing
+     recordings it changed (`git checkout`) and keep only the new files;
+   - it keeps only answers without GraphQL errors, so a read the API answers with `NOT_FOUND`
+     (a company with no contract awards) stays unrecorded and fails the strict run. Save the
+     API's own answer by hand under the key the strict run names;
+   - procurement recordings come from one snapshot, one publication. A new recording carries
+     the day's publication (`disclosureKey`, `dataAsOf`, `buildId`), and the server keeps the
+     newest one it has seen. Every later spec in the same run then reads under it and misses
+     its recordings. That spec passes alone and fails after yours, so stamp the new recording
+     with the snapshot's publication;
+   - `mockApi.mockGraphQL` reads fixtures from `tests/fixtures/<spec-name>-flow/`, and a missing
+     file only prints a warning, so the browser's reads then go unmocked. Another spec's
+     fixtures are read in place as `../<other>-flow/<name>`;
+   - new Lingui strings render as message ids in a production build until the catalogue has
+     them, so run the extract before the spec asserts copy.
 9. **Review and acceptance:** Opus 5.5 xhigh and Codex Sol 6.2 xhigh over the diff; Codex
    re-verification on a fresh build; full suite; pre-push note to root.
+
+## The second worked example: `/companies/$cui`
+
+What the company profile adds to the model (plan: `companies-profile-plan.md`):
+
+- **A privacy switch that fails closed** (PRIV-GC4D, open with the owner; root's interim rule
+  of 2026-11-30):
+  - `isCompanyProfileOpen(profile)` (`src/features/private-companies/seo/company-profile-access.ts`)
+    is true only when the registry is published and `legalPersonEligibility` is `eligible`.
+  - Everything else is closed: a person trading under their own name (PFA, II, IF, AF, PF), an
+    unresolved or unverified form, a missing field (an older API, an old recording), a failed
+    read. It is never keyed on the legal-form text or the CUI's length.
+  - Closed means `noindex,follow`, and no canonical, `og:url`, hreflang, route og/twitter tags
+    (`buildRouteHead({ social: false })`) or JSON-LD. There is no markdown either: `covers()` is
+    false, so the `Link` header advertises no `.md`. And no WebMCP tools.
+  - The closed title carries no name: "Profil firmă — CUI <cui> — Transparenta.eu". The page
+    body is unchanged. The owner's answer flips the switch in one place.
+  - "Open" means an eligible legal person, not "public". Under the owner's PRIV-GC4D decision
+    (30 Nov 2026), sole traders stay public with their names masked by the API. Their pages
+    stay on the closed head until the owner rules on indexing them.
+  - No sitemap or agent index lists a single company; a test pins it. Any future list must
+    come from the API's eligibility filter.
+  - The field rides on the `CompanyProfile` document. An API that refuses it gets the same
+    document again without it, and that answer reads closed. So the client is released only
+    where the API serves the field, or every company page closes.
+- **Status (C1):** `canonicalCompanyCui`. `RO`, spaces and leading zeros 301 to the digits.
+  More than 10 digits (a CNP has 13) is a 404 before any read, and its head and tab title
+  repeat no code. On a cold request that 404 is the root's page, which masks any run of 11 or
+  more digits in the address it prints. A timed-out read is a 503, and only the API's `null` is
+  a 404. The shared response helpers live in `src/lib/ssr/page-response.ts`.
+- **Head (C2–C5):**
+  - The title is "Name — CUI <cui> — Transparenta.eu".
+  - The description names the form, the place, and the latest filed year's turnover and
+    employees. Too long: the place goes first, then the figures.
+  - The JSON-LD is a `WebPage` (`isBasedOn` the ONRC and Ministry of Finance datasets) plus an
+    `Organization` with `name`, `legalName`, `taxID`, the CUI as identifier, and county and
+    country only. It carries no street, founding date, url or people.
+  - The variant key is `plati`.
+- **Body (C6):** the public-money chart's data as a collapsed table (`company-money-table.tsx`),
+  with the current year marked partial.
+- **Markdown (C8):**
+  - The statements year by year, with their gaps and publisher. The net result is the
+    evaluator's. Where it is held for want of a typed loss, the admitted profit has its own
+    "Profit net" column, as the page names it.
+  - ANAF's fiscal CAEN code, named as the page names it ("Cod CAEN fiscal ANAF"): a source
+    observation, never a declared main activity.
+  - Public money by year, with PNRR commitments apart: they are obligations, never summed with
+    payments.
+  - The full CAEN list and the sources.
+  - A markdown-only extra (owner's Q1): who pays the company, read by `prepare`
+    (`company-markdown-extras.ts`). The read has its own cap of one in flight per pod and a 4 s
+    deadline. Its slot is freed when the read settles, or at 15 s, when the read is aborted,
+    whether it settles or not. There is no retry. A miss says the payers "could not be read just
+    now".
+  - Text from the data goes through `mdText` alone, which escapes `|` once. `cell(mdText(…))`
+    escapes it twice, and GFM then splits the row.
+- **Withheld codes (PROC-DG0B):** when the API withholds a code's direct purchases
+  (`CompanyDirectPart.withheld`), the page, the markdown and the tools say nothing about direct
+  purchases: no tab, no count, no "none found", no field, and no direct line, column or receipt
+  from the profile's public money. Contract awards still show.
+  - The API's public money already drops a D6-withheld code's direct money (server
+    `withSupplierDisclosure`), so nothing is hidden while the payer read is unknown.
+  - Open with root: a code withheld only because the names view does not clear it.
+- **Tools (C11):** `get_company_summary`, `get_company_financials`, `get_company_public_money`
+  and `show_company_payments`. The public-money tool answers its payers as `loading` until the
+  page has read them. A closed company has no tools.
+- **Carve-outs (owner, 2026-11-30):**
+  - CSEO-029: the internal ids in the hydration data (`registry.scopeKey`,
+    `mainActivity.activity.cacheKey`). They hold no personal data and the page relies on them.
+  - CSEO-030: the two re-reads after hydration, the D6 publication check and the registry pin.
 
 ## Checking a page by hand
 
@@ -218,3 +365,12 @@ curl -s "$B/ai/entities-parameters.json" | head -5
   - SEO-021: state variants advertise their markdown in the `Link` header only, with no HTML
     alternate.
   - SEO-033: the campaign link text doesn't name its campaign.
+- **Deferred from the company profile** (Codex tracker `companies-seo`, 2026-11-30):
+  - CSEO-014, the statement files' provenance: the files come from a read that runs only in the
+    browser, when a Ministry year opens (owner's rule of 28 Nov), so neither the HTML nor the
+    markdown names them.
+  - The markdown's statements table carries turnover, net result and employees per year. The
+    statement matrix's detail lines, which the page shows behind a click, are not in it.
+- **Company withdrawn after the server render:** when the browser later hides a company the
+  server rendered open, that document keeps the server's meta tags and JSON-LD. The tab title and
+  the tools drop it.

@@ -9,6 +9,7 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { cn } from '@/lib/utils'
+import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
 import type { EntitySearchHit } from '@/schemas/entity-search'
 import type { SearchFilter } from '@/features/landing/lib/search-filters'
 import {
@@ -319,6 +320,8 @@ export function LandingSearch({
   const clearRef = useRef<HTMLButtonElement>(null)
   const localInputRef = useRef<HTMLInputElement>(null)
   const inputRef = externalInputRef ?? localInputRef
+  // On a phone, the field back at the top once the keyboard is up: all the room above the keyboard is then the panel's.
+  const { room } = useKeyboardRoom({ fieldRef: containerRef, pinToTop: scrollToTopOnFocus })
 
   useHotkeys('mod+k', (event) => {
     event.preventDefault()
@@ -461,7 +464,7 @@ export function LandingSearch({
       // gate against explicitly.
       autoHighlight={false}
     >
-      <div ref={containerRef} className={cn('relative w-full', className)}>
+      <div ref={containerRef} className={cn('relative w-full scroll-mt-3', className)}>
         <Autocomplete.InputGroup
           aria-label={t`Căutare`}
           onPointerDown={() => { pointerFocusRef.current = true }}
@@ -711,8 +714,14 @@ export function LandingSearch({
             )}
             // Reduced motion is honoured with an inline rule because it has to
             // outrank the class above, and a `motion-reduce:` utility beside it
-            // is a coin flip on stylesheet order.
-            style={prefersReducedMotion ? { transition: 'none' } : undefined}
+            // is a coin flip on stylesheet order. On a phone with the field
+            // focused, the header and three rows at least (the measured room
+            // left a sliver of a panel on the owner's Android phone, 2 December
+            // 2026), but never past the room above the keyboard.
+            style={{
+              ...(prefersReducedMotion ? { transition: 'none' } : {}),
+              ...(room !== null ? { maxHeight: `min(${room}px, max(var(--available-height), 15rem))` } : {}),
+            }}
           >
             {/* The only divider between the query and the answers, with the
                 field standing directly on it. The left names the scope when

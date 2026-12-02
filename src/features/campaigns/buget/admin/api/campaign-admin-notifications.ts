@@ -1,7 +1,8 @@
+import { fetchApi } from '@/lib/api/request-credentials';
 import { getApiBaseUrl } from "@/config/env";
 import { t } from "@lingui/core/macro";
 import { API_FETCH_REFERRER_POLICY } from "@/lib/api/fetch-options";
-import { getAuthToken } from "@/lib/auth";
+import { hasAuthSession } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 import {
   parseCampaignAdminErrorEnvelope,
@@ -283,23 +284,18 @@ async function authorizedRequest(input: {
   readonly init: RequestInit;
   readonly requestKind: CampaignAdminNotificationsRequestKind;
 }): Promise<unknown> {
-  const token = await getAuthToken();
-  if (token === null || token.trim().length === 0) {
+  if (!(await hasAuthSession())) {
     throw new CampaignAdminApiError(
       t`Sign in required for this campaign notifications admin.`,
       401,
     );
   }
 
-  const response = await fetch(
+  const response = await fetchApi(
     getCampaignAdminEndpoint(input.campaignKey, input.pathname),
     {
       ...input.init,
       referrerPolicy: API_FETCH_REFERRER_POLICY,
-      headers: {
-        ...(input.init.headers ?? {}),
-        Authorization: `Bearer ${token}`,
-      },
     },
   );
 

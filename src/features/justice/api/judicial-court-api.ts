@@ -107,7 +107,7 @@ export async function fetchCourtCases(code: string, after: string, signal?: Abor
   const data = await graphqlQuery<unknown>(
     CASES_QUERY,
     { court: { institutionCode: { in: [code] } }, first: COURT_CASES_PAGE_SIZE, after },
-    { operationName: 'JudicialCourtCases', signal },
+    { operationName: 'JudicialCourtCases', auth: 'gated', signal },
   )
   const connection = z.object({ judicialCases: casesConnectionSchema }).parse(data).judicialCases
   return { rows: connection.edges.map((edge) => edge.node), endCursor: connection.pageInfo.endCursor, hasNextPage: connection.pageInfo.hasNextPage }

@@ -11,6 +11,7 @@ import {
   type PnrrProjectListFilters,
 } from "../api/pnrr-api";
 import { GraphQLRequestError } from "@/lib/graphql/graphql-client";
+import { AUTH_SCOPED_META } from "@/lib/auth/auth-scope";
 import type { PnrrLiveRelease } from "@/schemas/pnrr-live";
 
 const PNRR_LIVE_QUERY_KEY = ["pnrr-live"] as const;
@@ -159,6 +160,8 @@ export function usePnrrLiveProjects(input: {
     queryFn: ({ signal }) =>
       run(() => pnrrApi.projects(releaseBoundInput, signal)),
     enabled: Boolean(assertReleaseId),
+    // A later page is read for one visitor: dropped when the visitor changes.
+    ...(input.after ? { meta: AUTH_SCOPED_META } : {}),
   });
 }
 
@@ -244,6 +247,8 @@ function usePnrrLivePaginatedSource<
         ? lastPage.pageInfo.endCursor
         : undefined,
     enabled: Boolean(assertReleaseId),
+    // Its later pages are read for one visitor: dropped when the visitor changes.
+    meta: AUTH_SCOPED_META,
   });
 }
 
@@ -352,6 +357,8 @@ function usePnrrLivePaginatedOrganizationCollection<
         ? lastPage.pageInfo.endCursor
         : undefined,
     enabled: cui.length > 0 && Boolean(assertReleaseId),
+    // Its later pages are read for one visitor: dropped when the visitor changes.
+    meta: AUTH_SCOPED_META,
   });
 }
 
@@ -400,6 +407,8 @@ export function usePnrrLiveOrganizations(input: {
     queryFn: ({ signal }) =>
       run(() => pnrrApi.organizations(releaseBoundInput, signal)),
     enabled: Boolean(assertReleaseId),
+    // A later page is read for one visitor: dropped when the visitor changes.
+    ...(input.after ? { meta: AUTH_SCOPED_META } : {}),
   });
 }
 

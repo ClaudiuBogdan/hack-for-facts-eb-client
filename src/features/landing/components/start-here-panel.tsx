@@ -3,10 +3,12 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight, ArrowUpRight, Minus, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { t } from '@lingui/core/macro'
+import { i18n } from '@lingui/core'
 import { Trans } from '@lingui/react/macro'
 import logo from '@/assets/logo/logo-mark.webp'
 import { buildEntityDetailsPath } from '@/lib/entity-navigation'
 import { cn } from '@/lib/utils'
+import { START_HERE_INSTITUTIONS, describeInstitution, type StartHereInstitution } from '@/features/landing/lib/start-here-institutions'
 import { useDockDrag } from '@/features/landing/hooks/use-dock-drag'
 import { TILT_PANEL_CLASS, TILT_SCENE_CLASS, TILT_SHADOW_CLASS } from './panel-tilt'
 
@@ -81,38 +83,11 @@ const LIGHT_TARGET_CLASS =
 type WindowState = 'open' | 'minimised' | 'closed'
 
 /**
- * The panel's rows: five large town halls and a ministry, each a page a
- * first-time reader can open and find full. Named in full and described as the
- * search describes its results („Primărie · Jud. Sibiu"), so a row here and a
- * row in the dropdown read as the same kind of thing. `county: null` is
- * Bucharest, which is no county.
+ * The panel's rows: five large town halls and a ministry, each a page a first-time reader can open and find full,
+ * named in full and described as the search describes its results. The list and the description are shared with the
+ * landing's markdown (`../lib/start-here-institutions.ts`).
  */
-type Institution = {
-  readonly cui: string
-  readonly name: string
-  readonly kind: 'townHall' | 'ministry'
-  readonly county: string | null
-}
-
-const INSTITUTIONS: readonly Institution[] = [
-  { cui: '4270740', name: 'Municipiul Sibiu', kind: 'townHall', county: 'Sibiu' },
-  { cui: '4267117', name: 'Municipiul București', kind: 'townHall', county: null },
-  { cui: '4305857', name: 'Municipiul Cluj-Napoca', kind: 'townHall', county: 'Cluj' },
-  { cui: '14756536', name: 'Municipiul Timișoara', kind: 'townHall', county: 'Timiș' },
-  { cui: '4541580', name: 'Municipiul Iași', kind: 'townHall', county: 'Iași' },
-  { cui: '4266456', name: 'Ministerul Sănătății', kind: 'ministry', county: null },
-]
-
-/**
- * A row's second line: what the institution is, and where. The county is
- * called `name` because the variable's name is part of the message id:
- * `Jud. {name}` is already translated, `Jud. {county}` would be a new string.
- */
-function describe({ kind, county: name }: Institution): string {
-  const what = kind === 'townHall' ? t`Primărie` : t`Minister`
-  const where = name ? t`Jud. ${name}` : 'București'
-  return `${what} · ${where}`
-}
+const describe = (institution: StartHereInstitution): string => describeInstitution(institution, (descriptor) => i18n._(descriptor))
 
 /**
  * Real entities, as product UI. Three-tier hierarchy, tabular CUIs.
@@ -273,7 +248,7 @@ export function StartHerePanel({
         {/* No rules between the rows: the two-line rhythm separates them, and
             six hairlines would make a table of a short list. */}
         <ul>
-          {INSTITUTIONS.map((entity) => (
+          {START_HERE_INSTITUTIONS.map((entity) => (
             <li key={entity.cui}>
               <Link
                 to={buildEntityDetailsPath(entity.cui)}

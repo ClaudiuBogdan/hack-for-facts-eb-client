@@ -3,7 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { toast } from 'sonner'
-import { useAuth } from '@/lib/auth'
+import { useAuth, useAuthOwner } from '@/lib/auth'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store'
 import { logger } from '@/lib/logger'
 import { readJsonFromLocalStorage } from '@/lib/storage/read-json-from-local-storage'
 import {
@@ -321,38 +323,30 @@ function createEventId(): string {
   return `event-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-function getAuthState(params: {
-  readonly isAuthEnabled: boolean
-  readonly isSignedIn: boolean
-  readonly userId: string | null
-}): LearningAuthState {
-  const isAuthenticated = params.isAuthEnabled && params.isSignedIn && Boolean(params.userId)
-
-  if (isAuthenticated) {
-    return {
-      isAuthenticated: true,
-      userId: params.userId,
-    }
-  }
-
-  return {
-    isAuthenticated: false,
-    userId: null,
-  }
+export function LearningProgressProvider({ children }: { readonly children: React.ReactNode }) {
+  const { isLoaded } = useAuth()
+  const owner = useAuthOwner()
+  return (
+    <LearningProgressSession key={owner?.generation ?? 'guest'} owner={owner} isLoaded={isLoaded}>
+      {children}
+    </LearningProgressSession>
+  )
 }
 
-export function LearningProgressProvider({ children }: { readonly children: React.ReactNode }) {
-  const { isEnabled, isLoaded, isSignedIn, user } = useAuth()
-
-  const auth = useMemo<LearningAuthState>(() => {
-    return getAuthState({
-      isAuthEnabled: isEnabled,
-      isSignedIn,
-      userId: user?.id ?? null,
-    })
-  }, [isEnabled, isSignedIn, user?.id])
-
-  const progressQueryKey = useMemo(() => ['learning-progress', auth.userId ?? 'guest'] as const, [auth.userId])
+function LearningProgressSession({ children, isLoaded, owner }: {
+  readonly children: React.ReactNode
+  readonly isLoaded: boolean
+  readonly owner: AuthOwner | null
+}) {
+  const auth = useMemo<LearningAuthState>(() => ({
+    isAuthenticated: owner !== null,
+    userId: owner?.userId ?? null,
+  }), [owner])
+  const mountedRef = useRef(true)
+  const isCurrentSession = useCallback(
+    () => mountedRef.current && authStore.getOwner() === owner,
+    [owner],
+  )
 
   const [progress, setProgress] = useState<LearningGuestProgress>(() => getEmptyLearningGuestProgress())
   const [isReady, setIsReady] = useState(false)
@@ -371,7 +365,6 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   const syncNowRef = useRef<() => Promise<void>>(async () => {})
   const isBootstrappingRef = useRef(false)
   const queuedEventsRef = useRef<LearningProgressEvent[]>([])
-  const pendingGuestCleanupRef = useRef(false)
   const hasShownBootstrapLoadingToastRef = useRef(false)
   const hasShownBootstrapFailedToastRef = useRef(false)
 
@@ -659,12 +652,14 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   )
 
   const progressQuery = useQuery({
-    queryKey: progressQueryKey,
-    queryFn: async () => {
-      if (!auth.isAuthenticated || !auth.userId) {
+    queryKey: ['learning-progress', owner?.userId ?? null, owner?.generation ?? null],
+    meta: AUTH_SCOPED_META,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      if (!owner) {
         throw new Error('Missing authenticated user')
       }
-      return fetchLearningProgress({ since: syncStateRef.current.lastSyncedCursor })
+      return fetchLearningProgress({ owner, signal, since: syncStateRef.current.lastSyncedCursor })
     },
     enabled: auth.isAuthenticated && bootstrapPhase !== 'loading',
     staleTime: 0,
@@ -682,13 +677,13 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   }, [auth.isAuthenticated, auth.userId, progressQuery])
 
   useEffect(() => {
-    if (!auth.isAuthenticated || !progressQuery.data || bootstrapPhase === 'loading') return
+    if (!auth.isAuthenticated || !isCurrentSession() || !progressQuery.data || bootstrapPhase === 'loading') return
     const keys = getStorageKeys()
     applyRemoteProgress(progressQuery.data, keys)
     if (bootstrapPhase !== 'ready') {
       setBootstrapPhase('ready')
     }
-  }, [applyRemoteProgress, auth.isAuthenticated, bootstrapPhase, getStorageKeys, progressQuery.data])
+  }, [applyRemoteProgress, auth.isAuthenticated, bootstrapPhase, getStorageKeys, isCurrentSession, progressQuery.data])
 
   useEffect(() => {
     if (!progressQuery.error) return
@@ -746,8 +741,8 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   )
 
   const syncNow = useCallback(async () => {
-    if (isBootstrappingRef.current) return
-    if (!auth.isAuthenticated || !auth.userId) {
+    if (isBootstrappingRef.current || !isCurrentSession()) return
+    if (!owner) {
       recomputeFromStorage()
       return
     }
@@ -762,8 +757,8 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       retryTimeoutRef.current = null
     }
 
-    const syncKey = getAuthSyncKey(auth.userId)
-    const eventsKey = getAuthEventsKey(auth.userId)
+    const syncKey = getAuthSyncKey(owner.userId)
+    const eventsKey = getAuthEventsKey(owner.userId)
     const pendingEvents = eventsRef.current.filter((event) => {
       const entry = syncStateRef.current.events[event.eventId]
       if (!entry) return true
@@ -784,7 +779,6 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
 
     syncInFlightRef.current = true
     let shouldRefetchRemoteProgress = false
-    let completedAllChunks = true
 
     try {
       const pendingChunks = chunkArray(pendingEvents, MAX_SYNC_EVENTS_PER_REQUEST)
@@ -802,14 +796,15 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         persistSyncState(syncKey)
 
         const syncResult = await syncLearningProgressEvents({
+          owner,
           events: pendingChunk,
           clientUpdatedAt: attemptAt,
         })
 
+        if (!isCurrentSession()) return
+
         if (!syncResult.ok) {
           if (syncResult.error.retryable) {
-            completedAllChunks = false
-
             for (const event of pendingChunk) {
               updateSyncEntry(event.eventId, (entry) => ({
                 ...entry,
@@ -888,12 +883,6 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         persistSyncState(syncKey)
       }
 
-      if (pendingGuestCleanupRef.current && completedAllChunks && eventsRef.current.length === 0) {
-        removeFromStorage(GUEST_EVENTS_KEY)
-        removeFromStorage(GUEST_SNAPSHOT_KEY)
-        pendingGuestCleanupRef.current = false
-      }
-
       if (shouldRefetchRemoteProgress) {
         await refetchRemoteProgress()
       }
@@ -901,8 +890,8 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       syncInFlightRef.current = false
     }
   }, [
-    auth.isAuthenticated,
-    auth.userId,
+    isCurrentSession,
+    owner,
     persistSyncState,
     removeSyncEntries,
     refetchRemoteProgress,
@@ -917,7 +906,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   }, [syncNow])
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       if (syncTimeoutRef.current) window.clearTimeout(syncTimeoutRef.current)
       if (retryTimeoutRef.current) window.clearTimeout(retryTimeoutRef.current)
     }
@@ -926,13 +917,13 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   const appendEvents = useCallback(
     (
       events: readonly LearningProgressEvent[],
-      storageKeys: { eventsKey: string; snapshotKey: string; syncKey: string | null },
       options?: { readonly replacePending?: boolean },
     ) => {
-      if (events.length === 0) {
+      if (!isCurrentSession() || events.length === 0) {
         return
       }
 
+      const storageKeys = getStorageKeys()
       const baseSnapshot = options?.replacePending ? getEmptyLearningGuestProgress() : progressRef.current
       const nextSnapshot = events.reduce(
         (currentSnapshot, event) => applyLearningProgressEvent(currentSnapshot, event),
@@ -967,12 +958,21 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       }
 
       saveSnapshotForKey(storageKeys.snapshotKey, nextSnapshot)
+      progressRef.current = nextSnapshot
       setProgress(nextSnapshot)
 
-      queueSync()
+      if (isBootstrappingRef.current) {
+        queuedEventsRef.current = options?.replacePending
+          ? [...events]
+          : [...queuedEventsRef.current, ...events]
+      } else {
+        queueSync()
+      }
     },
     [
       compactGuestPendingEvents,
+      getStorageKeys,
+      isCurrentSession,
       persistSyncState,
       queueSync,
       removeSyncEntries,
@@ -983,7 +983,8 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
   )
 
   useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
+    const inactive = () => controller.signal.aborted || !isCurrentSession()
 
     if (!isLoaded) {
       const guestEvents = loadEventsForKey(GUEST_EVENTS_KEY)
@@ -999,13 +1000,13 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       setIsReady(true)
       setBootstrapPhase('loading')
       return () => {
-        cancelled = true
+        controller.abort()
       }
     }
 
     const keys = getStorageKeys()
 
-    if (!auth.isAuthenticated || !auth.userId) {
+    if (!owner) {
       eventsRef.current = loadEventsForKey(keys.eventsKey)
       const localSnapshot = loadSnapshotForKey(keys.snapshotKey)
       if (localSnapshot) {
@@ -1018,7 +1019,7 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       setIsReady(true)
       setBootstrapPhase('ready')
       return () => {
-        cancelled = true
+        controller.abort()
       }
     }
 
@@ -1039,6 +1040,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
           ? readJsonFromLocalStorage(keys.syncKey, { expectedVersion: 1 })
           : null,
       )
+      for (const entry of Object.values(localSync.events)) {
+        if (entry.status === 'syncing') entry.status = 'local'
+      }
       syncStateRef.current = localSync
 
       const mergedPendingEvents = mergeEventLogs(guestEvents, localEvents)
@@ -1051,13 +1055,18 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         localMergedSnapshot,
       )
 
-      if (cancelled) {
+      if (inactive()) {
         return
       }
 
       eventsRef.current = mergedPendingEvents
-      safeWriteToStorage(keys.eventsKey, mergedPendingEvents)
-      saveSnapshotForKey(keys.snapshotKey, localHydratedSnapshot)
+      const eventsSaved = safeWriteToStorage(keys.eventsKey, mergedPendingEvents)
+      const snapshotSaved = safeWriteToStorage(keys.snapshotKey, localHydratedSnapshot)
+      // Once adopted locally, guest progress belongs to this account even if it signs out before syncing.
+      if (eventsSaved && snapshotSaved) {
+        removeFromStorage(GUEST_EVENTS_KEY)
+        removeFromStorage(GUEST_SNAPSHOT_KEY)
+      }
       setProgress(localHydratedSnapshot)
       setIsReady(true)
       setBootstrapPhase('loading')
@@ -1067,10 +1076,11 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
 
       for (let attempt = 1; attempt <= BOOTSTRAP_MAX_ATTEMPTS; attempt += 1) {
         try {
-          remoteProgress = await fetchLearningProgress()
+          remoteProgress = await fetchLearningProgress({ owner, signal: controller.signal })
           bootstrapError = null
           break
         } catch (error) {
+          if (inactive()) return
           bootstrapError = error
 
           if (error instanceof UnsupportedLearningProgressSnapshotVersionError) {
@@ -1085,7 +1095,7 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
             await new Promise<void>((resolve) => {
               window.setTimeout(resolve, BOOTSTRAP_RETRY_DELAY_MS)
             })
-            if (cancelled) {
+            if (inactive()) {
               return
             }
             continue
@@ -1099,7 +1109,7 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         }
       }
 
-      if (cancelled) {
+      if (inactive()) {
         return
       }
 
@@ -1128,7 +1138,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       }
 
       if (queuedEventsRef.current.length > 0) {
-        finalPendingEvents = mergeEventLogs(finalPendingEvents, queuedEventsRef.current)
+        finalPendingEvents = queuedEventsRef.current[0]?.type === 'progress.reset'
+          ? queuedEventsRef.current
+          : mergeEventLogs(finalPendingEvents, queuedEventsRef.current)
         nextSnapshot = queuedEventsRef.current.reduce(
           (currentSnapshot, event) => applyLearningProgressEvent(currentSnapshot, event),
           nextSnapshot,
@@ -1142,10 +1154,6 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       setProgress(nextSnapshot)
 
       persistSyncState(keys.syncKey)
-
-      if (guestEvents.length > 0) {
-        pendingGuestCleanupRef.current = true
-      }
 
       isBootstrappingRef.current = false
       setBootstrapPhase(remoteProgress ? 'ready' : 'failed')
@@ -1164,7 +1172,7 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
     void bootstrap()
 
     return () => {
-      cancelled = true
+      controller.abort()
       isBootstrappingRef.current = false
     }
   }, [
@@ -1172,7 +1180,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
     auth.userId,
     buildSnapshotBackfillEvents,
     getStorageKeys,
+    isCurrentSession,
     isLoaded,
+    owner,
     loadEventsForKey,
     persistSyncState,
     queueSync,
@@ -1258,25 +1268,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       const occurredAt = nowIso()
       const events = buildContentProjectionEvents(input, occurredAt)
 
-      if (isBootstrappingRef.current) {
-        queuedEventsRef.current.push(...events)
-        setProgress((current) => events.reduce(
-          (currentSnapshot, event) => applyLearningProgressEvent(currentSnapshot, event),
-          current,
-        ))
-        for (const event of events) {
-          updateSyncEntry(event.eventId, (entry) => ({
-            ...entry,
-            status: 'local',
-          }))
-        }
-        return
-      }
-
-      const keys = getStorageKeys()
-      appendEvents(events, { eventsKey: keys.eventsKey, snapshotKey: keys.snapshotKey, syncKey: keys.syncKey })
+      appendEvents(events)
     },
-    [appendEvents, buildContentProjectionEvents, getStorageKeys, updateSyncEntry],
+    [appendEvents, buildContentProjectionEvents],
   )
 
   const appendInteractiveUpdateEvent = useCallback(
@@ -1293,29 +1287,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         ...(payload.content ? buildContentProjectionEvents(payload.content, payload.record.updatedAt) : []),
       ]
 
-      if (isBootstrappingRef.current) {
-        queuedEventsRef.current.push(...nextEvents)
-        setProgress((current) => nextEvents.reduce(
-          (currentSnapshot, event) => applyLearningProgressEvent(currentSnapshot, event),
-          current,
-        ))
-        for (const event of nextEvents) {
-          updateSyncEntry(event.eventId, (entry) => ({
-            ...entry,
-            status: 'local',
-          }))
-        }
-        return
-      }
-
-      const keys = getStorageKeys()
-      appendEvents(nextEvents, {
-        eventsKey: keys.eventsKey,
-        snapshotKey: keys.snapshotKey,
-        syncKey: keys.syncKey,
-      })
+      appendEvents(nextEvents)
     },
-    [appendEvents, buildContentProjectionEvents, createInteractiveUpdatedEvent, getStorageKeys, updateSyncEntry],
+    [appendEvents, buildContentProjectionEvents, createInteractiveUpdatedEvent],
   )
 
   const getInteractiveRecordForDefinition = useCallback(
@@ -1954,25 +1928,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         }),
       ]
 
-      const keys = getStorageKeys()
-      if (isBootstrappingRef.current) {
-        queuedEventsRef.current.push(...events)
-        setProgress((current) => events.reduce(
-          (currentSnapshot, event) => applyLearningProgressEvent(currentSnapshot, event),
-          current,
-        ))
-        for (const event of events) {
-          updateSyncEntry(event.eventId, (entry) => ({
-            ...entry,
-            status: 'local',
-          }))
-        }
-        return
-      }
-
-      appendEvents(events, { eventsKey: keys.eventsKey, snapshotKey: keys.snapshotKey, syncKey: keys.syncKey })
+      appendEvents(events)
     },
-    [appendEvents, createInteractiveUpdatedEvent, getStorageKeys, updateSyncEntry],
+    [appendEvents, createInteractiveUpdatedEvent],
   )
 
   const setActivePathId = useCallback(
@@ -1986,20 +1944,9 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
         }),
       })
 
-      const keys = getStorageKeys()
-      if (isBootstrappingRef.current) {
-        queuedEventsRef.current.push(event)
-        setProgress((current) => applyLearningProgressEvent(current, event))
-        updateSyncEntry(event.eventId, (entry) => ({
-          ...entry,
-          status: 'local',
-        }))
-        return
-      }
-
-      appendEvents([event], { eventsKey: keys.eventsKey, snapshotKey: keys.snapshotKey, syncKey: keys.syncKey })
+      appendEvents([event])
     },
-    [appendEvents, createInteractiveUpdatedEvent, getStorageKeys, updateSyncEntry],
+    [appendEvents, createInteractiveUpdatedEvent],
   )
 
   const resetOnboarding = useCallback(async () => {
@@ -2024,24 +1971,8 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       }),
     ]
 
-    const keys = getStorageKeys()
-    if (isBootstrappingRef.current) {
-      queuedEventsRef.current.push(...events)
-      setProgress((current) => events.reduce(
-        (currentSnapshot, event) => applyLearningProgressEvent(currentSnapshot, event),
-        current,
-      ))
-      for (const event of events) {
-        updateSyncEntry(event.eventId, (entry) => ({
-          ...entry,
-          status: 'local',
-        }))
-      }
-      return
-    }
-
-    appendEvents(events, { eventsKey: keys.eventsKey, snapshotKey: keys.snapshotKey, syncKey: keys.syncKey })
-  }, [appendEvents, createInteractiveUpdatedEvent, getStorageKeys, updateSyncEntry])
+    appendEvents(events)
+  }, [appendEvents, createInteractiveUpdatedEvent])
 
   const getContentProgress = useCallback(
     (contentId: string) => {
@@ -2058,24 +1989,11 @@ export function LearningProgressProvider({ children }: { readonly children: Reac
       type: 'progress.reset',
     }
 
-    const keys = getStorageKeys()
-    if (isBootstrappingRef.current) {
-      queuedEventsRef.current = [event]
-      removeSyncEntries(Object.keys(syncStateRef.current.events))
-      setProgress((current) => applyLearningProgressEvent(current, event))
-      updateSyncEntry(event.eventId, (entry) => ({
-        ...entry,
-        status: 'local',
-      }))
-      return
-    }
-
     appendEvents(
       [event],
-      { eventsKey: keys.eventsKey, snapshotKey: keys.snapshotKey, syncKey: keys.syncKey },
       { replacePending: true },
     )
-  }, [appendEvents, getClientId, getStorageKeys, removeSyncEntries, updateSyncEntry])
+  }, [appendEvents, getClientId])
 
   const value = useMemo<LearningProgressContextValue>(
     () => ({

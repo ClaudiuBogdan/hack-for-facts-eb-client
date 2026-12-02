@@ -259,6 +259,7 @@ function YearHeader({ column, chosen, onChoose }: { readonly column: MatrixColum
   }
   const { statement, flagged } = column
   const year = statement.year
+  const publisher = publisherShort(statement.publisher)
   const isChosen = chosen === year
   return (
     <th scope="col" className={cn('sticky top-0 z-2 border-b border-border/70 px-2 pb-2 text-right align-bottom font-normal', isChosen ? 'bg-muted' : 'bg-background')}>
@@ -268,7 +269,8 @@ function YearHeader({ column, chosen, onChoose }: { readonly column: MatrixColum
         data-statement-year={year}
         aria-expanded={isChosen}
         aria-controls={isChosen ? DETAIL_ID : undefined}
-        aria-label={flagged ? t`Bilanțul pe ${year}, de verificat` : t`Bilanțul pe ${year}`}
+        // The name starts with what the button shows („2025 ANAF"), then says what it opens (CSEO-027).
+        aria-label={flagged ? t`${year} ${publisher}: bilanțul pe ${year}, de verificat` : t`${year} ${publisher}: bilanțul pe ${year}`}
         className={cn(
           'inline-flex min-h-9 flex-col items-end justify-end gap-0.5 font-mono text-xs tabular-nums underline-offset-4 hover:underline',
           isChosen ? 'font-bold text-foreground' : 'text-muted-foreground',
@@ -277,8 +279,9 @@ function YearHeader({ column, chosen, onChoose }: { readonly column: MatrixColum
         <span className="inline-flex items-center gap-1">
           {flagged ? <TriangleAlert className="size-3 text-amber-700 dark:text-amber-300" aria-hidden="true" /> : null}
           {year}
-        </span>
-        <span className="text-[10px] font-normal tracking-wider text-muted-foreground">{publisherShort(statement.publisher)}</span>
+        </span>{' '}
+        {/* The space keeps the visible text „2025 ANAF", the start of the button's name. */}
+        <span className="text-[10px] font-normal tracking-wider text-muted-foreground">{publisher}</span>
       </button>
     </th>
   )

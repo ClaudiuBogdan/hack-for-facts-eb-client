@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { graphqlQuery, isGraphQLInvalidInput } = vi.hoisted(() => ({ graphqlQuery: vi.fn(), isGraphQLInvalidInput: vi.fn((error: unknown) => error instanceof Error && error.message === 'INVALID_INPUT') }))
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery, isGraphQLInvalidInput }))
 
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { TURSIB_AUTHORITIES, TURSIB_INDICATORS, TURSIB_PROFILE } from '../lib/test/enterprise-fixture'
 import { PUBLIC_ENTERPRISE_INDICATORS_QUERY, PUBLIC_ENTERPRISE_PROFILE_QUERY, fetchPublicEnterprise, publicEnterpriseAuthoritiesQuery } from './public-enterprise-api'
 
@@ -75,6 +76,20 @@ describe('the enterprise read', () => {
     expect(await fetchPublicEnterprise('789401')).toMatchObject({ indicators: null, partial: true })
     answer([page(TURSIB_INDICATORS.slice(0, 8), 'c1'), page(TURSIB_INDICATORS.slice(8), null, 'amepip-core-2')])
     expect(await fetchPublicEnterprise('789401')).toMatchObject({ indicators: null, partial: true })
+  })
+
+  it('keeps the cells read when a later page is refused for want of a sign-in, and marks the read partial', async () => {
+    graphqlQuery.mockImplementation(async (_query: string, _variables: unknown, options: { operationName: string }) => {
+      if (options.operationName === 'PublicEnterpriseProfile') return { publicEnterprise: { ...TURSIB_PROFILE, indicators: page(TURSIB_INDICATORS.slice(0, 8), 'c1') } }
+      if (options.operationName === 'PublicEnterpriseIndicators') throw new ApiAuthRequiredError()
+      return authoritiesAnswer
+    })
+    const read = await fetchPublicEnterprise('789401')
+    expect(read.partial).toBe(true)
+    expect(read.indicators).toEqual(TURSIB_INDICATORS.slice(0, 8))
+    expect(Object.keys(read.authorities!).sort()).toEqual(['4270740', '45699112'])
+    // Refused once: the walk stops there, never asks again.
+    expect(graphqlQuery.mock.calls.filter(([, , options]) => (options as { operationName: string }).operationName === 'PublicEnterpriseIndicators')).toHaveLength(1)
   })
 
   it('leaves the authorities unknown when their read fails, the rest standing', async () => {

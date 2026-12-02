@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
+import { useHoldLaterPage, usePagingGate } from "@/components/auth/use-paging-gate";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -9,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isAuthRequired } from "@/lib/api/auth-required";
 import type { BillSortBy, ParliamentBillsSearch } from "@/schemas/parliament";
 import { useParliamentBills } from "../hooks/use-parliament-data";
 import { countActiveBillFilters } from "../lib/bills-filter";
@@ -55,7 +58,17 @@ export function ParliamentBillsContent({ search }: Props) {
     page: search.page ?? 1,
     pageSize: search.pageSize ?? LIST_PAGE_SIZE,
   };
-  const { data, isLoading, isError, refetch } = useParliamentBills(listSearch);
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // `?page=N` stays in the address and is read once the visitor is known to be
+  // signed in. Until then the rows, the count and the pager are page 1's.
+  const holdPage = useHoldLaterPage(listSearch.page > 1);
+  const readSearch = holdPage ? { ...listSearch, page: 1 } : listSearch;
+  const { data, isLoading, isError, error, refetch } =
+    useParliamentBills(readSearch);
+  const gate = usePagingGate({
+    hasMore: data !== undefined && data.page < data.totalPages,
+    error,
+  });
 
   const activeCount = countActiveBillFilters(search);
 
@@ -172,7 +185,11 @@ export function ParliamentBillsContent({ search }: Props) {
             <Skeleton key={index} className="h-32 w-full rounded-none" />
           ))}
         </div>
-      ) : isError ? (
+      ) : isError && isAuthRequired(error) && !data ? (
+        // A later page the API refused: no retry brings it, signing in does.
+        // With rows on screen they stay, and the footer offers it.
+        <SignInToSeeMore state={gate === "renew" ? "renew" : "sign-in"} />
+      ) : isError && !isAuthRequired(error) ? (
         <ParliamentInlineLoadError
           title="Lista proiectelor de lege nu a putut fi încărcată"
           description="Serviciul de date nu a răspuns. Niciun rezultat nu este ascuns ca și cum lista ar fi goală."
@@ -205,20 +222,23 @@ export function ParliamentBillsContent({ search }: Props) {
                   </span>{" "}
                   din{" "}
                   <span className={parliamentListStrongClassName}>
-                    {formatParliamentTotal(data.total)}
+                    {formatParliamentTotal(data.total, data.totalEstimated)}
                   </span>{" "}
                   {countedNoun(data.total, "proiect", "proiecte")}
-                  {data.totalPages > 1
+                  {data.totalEstimated ? ` · pagina ${data.page}` : data.totalPages > 1
                     ? ` · pagina ${data.page} din ${data.totalPages}`
                     : ""}
                 </>
               }
+              gate={gate}
             >
               <ParliamentListPaginationNav
                 page={data.page}
                 totalPages={data.totalPages}
+                estimated={data.totalEstimated}
                 onPageChange={handlePageChange}
                 ariaLabel="Paginare proiecte de lege"
+                held={gate === "pending"}
               />
             </ParliamentListFooter>
           ) : null}

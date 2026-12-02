@@ -1,9 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { plural } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { formatNumber } from '@/lib/utils'
 import type { JudicialCompanyLitigation } from '@/schemas/judicial'
 import { useCompanyLitigationCases } from '../hooks/use-company-litigation'
@@ -67,10 +70,19 @@ export function CompanyLitigationSummary({ litigation, className }: { readonly l
   )
 }
 
-/** The company's published cases, a page at a time in the API's order (by case id, not by date). */
+/**
+ * The company's published cases, a page at a time in the API's order (by
+ * case id, not by date). The first page is open to everyone; past it (owner,
+ * 1 December 2026) a visitor who is not signed in gets the sign-in control in
+ * place of „Mai multe dosare", and the cases shown stay.
+ */
 export function CompanyLitigationCases({ cui, className }: { readonly cui: string; readonly className?: string }) {
   const query = useCompanyLitigationCases(cui, true)
   const cases = query.data?.pages.flatMap((page) => page.cases) ?? []
+  // A page refused for want of a sign-in: the control, never the retry.
+  const refusal = isAuthRequired(query.error) ? query.error : undefined
+  const gate = usePagingGate({ hasMore: query.hasNextPage, error: refusal })
+  const signIn = gate === 'sign-in' || gate === 'renew' ? gate : null
   const retry = (
     <Button variant="link" className="h-auto p-0" onClick={() => void query.refetch()}>
       <Trans>Încearcă din nou</Trans>
@@ -88,6 +100,8 @@ export function CompanyLitigationCases({ cui, className }: { readonly cui: strin
             <Skeleton key={index} className="h-10 w-full" />
           ))}
         </div>
+      ) : signIn && cases.length === 0 ? (
+        <SignInToSeeMore state={signIn} className="mt-4" />
       ) : query.isError && cases.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
           <Trans>Dosarele nu au putut fi citite.</Trans> {retry}
@@ -124,14 +138,17 @@ export function CompanyLitigationCases({ cui, className }: { readonly cui: strin
               </li>
             ))}
           </ul>
-          {query.isFetchNextPageError ? (
+          {signIn ? (
+            <SignInToSeeMore state={signIn} className="mt-4" />
+          ) : query.isFetchNextPageError ? (
             <p className="mt-4 text-sm text-muted-foreground">
               <Trans>Următoarele dosare nu au putut fi citite.</Trans>{' '}
               <Button variant="link" className="h-auto p-0" onClick={() => void query.fetchNextPage()}>
                 <Trans>Încearcă din nou</Trans>
               </Button>
             </p>
-          ) : query.hasNextPage ? (
+          ) : query.hasNextPage && gate === 'open' ? (
+            // Nothing new until the visitor is known (`pending`).
             <Button variant="outline" size="sm" className="mt-4" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
               <Trans>Mai multe dosare</Trans>
             </Button>

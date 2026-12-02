@@ -1,7 +1,7 @@
 import { supportsEntityPopulation } from '@/lib/entity-population'
 import type { QueryClient } from '@tanstack/react-query'
 import { resolveAppliedNormalization } from '@/lib/normalization'
-import { createIsomorphicFn } from '@tanstack/react-start'
+import { createDegradedHeaders, DEGRADED_RESPONSE_STATUS, DEGRADED_RETRY_AFTER_SECONDS, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
 import type { EntityDetailsData } from '@/lib/api/entities'
 import {
   entityDetailsQueryOptions,
@@ -66,51 +66,13 @@ export type EntityPageBootstrapOutcome =
 
 const DEFAULT_BLOCKING_QUERY_IDS = ['entityDetails'] as const
 
-export const readEntityPageRequestOrigin = createIsomorphicFn()
-  .client(() => {
-    if (typeof window === 'undefined') {
-      return undefined
-    }
-
-    return window.location.origin
-  })
-  .server(async (): Promise<string | undefined> => {
-    const { getRequestUrl } = await import('@tanstack/react-start/server')
-
-    return getRequestUrl().origin
-  })
-
-export const ENTITY_PAGE_DEGRADED_RESPONSE_STATUS = 503
-export const ENTITY_PAGE_DEGRADED_RETRY_AFTER_SECONDS = 5
-
-/**
- * Mark the response as served past the SSR deadline. Browsers render a 503
- * body like any other, so readers get the shell and the client recovery, while
- * crawlers and link unfurlers — which run no JavaScript and keep whatever
- * `<title>`/`og:` tags they saw — treat it as temporary instead of indexing
- * or caching the placeholder head. Nitro's route cache stores nothing at or
- * above 400, which no `Cache-Control` value could guarantee on its own.
- *
- * The status only reaches the HTML response through `src/server.ts`: the
- * stream renderer reads the router's status store, not the response's. The
- * matching `Retry-After` travels with the route's `headers`, the one channel
- * the renderer merges into the HTML response.
- */
-export const markEntityPageResponseDegraded = createIsomorphicFn()
-  .client(() => undefined)
-  .server(async (): Promise<void> => {
-    const { setResponseStatus } = await import('@tanstack/react-start/server')
-
-    setResponseStatus(ENTITY_PAGE_DEGRADED_RESPONSE_STATUS)
-  })
-
-/** Headers for a response served past the SSR deadline. */
-export function createEntityPageDegradedHeaders(): Record<string, string> {
-  return {
-    'Cache-Control': 'no-store',
-    'Retry-After': String(ENTITY_PAGE_DEGRADED_RETRY_AFTER_SECONDS),
-  }
-}
+// The request origin and the degraded (503) response are shared with the other server-rendered pages
+// (`src/lib/ssr/page-response.ts`); the entity names stay for the entity routes and their tests.
+export const readEntityPageRequestOrigin = readRequestOrigin
+export const ENTITY_PAGE_DEGRADED_RESPONSE_STATUS = DEGRADED_RESPONSE_STATUS
+export const ENTITY_PAGE_DEGRADED_RETRY_AFTER_SECONDS = DEGRADED_RETRY_AFTER_SECONDS
+export const markEntityPageResponseDegraded = markResponseDegraded
+export const createEntityPageDegradedHeaders = createDegradedHeaders
 
 export function buildEntityPageSeoSnapshotBase(params: {
   readonly executionContext: EntityPageExecutionContext

@@ -18,5 +18,5 @@ export function ParliamentHubAgendaSection() {
   if (isLoading) return <Skeleton className="h-40 w-full rounded-none" />
   if (!latest) return null
 
-  return <AgendaFeatureCard agenda={latest} label="Cea mai recentă ședință" />
+  return <AgendaFeatureCard agenda={latest} label="Ședință în prim-plan" />
 }

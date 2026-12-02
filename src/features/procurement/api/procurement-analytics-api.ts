@@ -588,7 +588,7 @@ async function readRecordsSorted(scope: Scope, build: string | null, sort: Recor
       // Every argument a variable: a read is told apart by its variables alone (the test store keys on them, TEST-001).
       `query AnalyticsRecords($s: ProcurementAnalysisScopeInput!, $build: String, $sort: ProcurementRecordsSort, $page: Int, $pageSize: Int) { l: procurementRecords(scope: $s, build: $build, sort: $sort, page: $page, pageSize: $pageSize) { total items { id date title displayTitle { text } cpvLabel authority { cui name displayName displayKind } supplier { cui name displayName displayKind } valueRon${details ? ' detailsAvailable' : ''} } meta { answerability disclosureKey } } }`,
       { s: scope, build, sort, page, pageSize },
-      { operationName: 'AnalyticsRecords', signal: deadline },
+      { operationName: 'AnalyticsRecords', auth: page > 1 ? 'gated' : 'none', signal: deadline },
     )
   let raw: Record<string, unknown>
   try {

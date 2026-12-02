@@ -77,7 +77,7 @@ export async function fetchCompanyLitigationCases(
   const data = await graphqlQuery<unknown>(
     COMPANY_LITIGATION_CASES_QUERY,
     { cui, first: COMPANY_LITIGATION_PAGE_SIZE, after },
-    { operationName: 'JudicialCompanyLitigationCases', signal },
+    { operationName: 'JudicialCompanyLitigationCases', auth: after ? 'gated' : 'none', signal },
   )
   const connection = casesResponseSchema.parse(data).judicialCompanyLitigationCases
   return judicialCaseLinkPageSchema.parse({

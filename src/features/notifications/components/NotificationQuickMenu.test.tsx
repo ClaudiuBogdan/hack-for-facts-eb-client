@@ -9,6 +9,10 @@ import {
 } from '../campaign-notification-keys'
 import { NotificationQuickMenu } from './NotificationQuickMenu'
 
+const owner = { userId: 'user-1', generation: 1 }
+let currentOwner = owner
+vi.mock('@/lib/auth/auth-store', () => ({ authStore: { getOwner: () => currentOwner } }))
+
 const createNotificationMock = vi.fn()
 const updateNotificationMock = vi.fn()
 const mutateMock = vi.fn()
@@ -37,6 +41,8 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+vi.mock('@/lib/auth', () => ({ useAuthOwner: () => currentOwner }))
+
 vi.mock('sonner', () => ({
   toast: {
     error: (...args: unknown[]) => toastErrorMock(...args),
@@ -64,6 +70,7 @@ vi.mock('../hooks/useAllNotifications', () => ({
 
 describe('NotificationQuickMenu', () => {
   beforeEach(() => {
+    currentOwner = owner
     createNotificationMock.mockReset()
     updateNotificationMock.mockReset()
     mutateMock.mockReset()
@@ -168,6 +175,22 @@ describe('NotificationQuickMenu', () => {
         notificationId: undefined,
       })
     })
+  })
+
+  it('drops the follow-up toggle when the account changes during preflight', async () => {
+    let finish!: () => void
+    createNotificationMock.mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    render(<NotificationQuickMenu cui="12345678" entityName="Primaria Test"
+      notificationTypes={[FUNKY_NOTIFICATION_ENTITY_UPDATES]} notifications={[]} />)
+    fireEvent.click(screen.getByRole('switch'))
+    expect(createNotificationMock).toHaveBeenCalledWith(
+      { entityCui: null, notificationType: FUNKY_NOTIFICATION_GLOBAL }, owner,
+    )
+    currentOwner = { userId: 'user-2', generation: 2 }
+    finish()
+    await createNotificationMock.mock.results[0].value
+    await Promise.resolve()
+    expect(mutateMock).not.toHaveBeenCalled()
   })
 
   it('renders campaign and general legal links when both notification groups are shown', () => {

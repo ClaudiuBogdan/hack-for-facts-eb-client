@@ -138,6 +138,20 @@ export function supplierProfile(overrides: Partial<SupplierProfile> = {}): Suppl
       { year: 2024, value: 4_740_000, count: 12 },
       { year: 2025, value: 4_835_000, count: 11 },
     ],
+    // The years above, month by month: a firm that sells in spring and at the year's end.
+    directMonths: [
+      { month: '2019-03', value: 2_400_000, count: 10 },
+      { month: '2019-12', value: 6_000_000, count: 20 },
+      { month: '2024-04', value: 1_740_000, count: 5 },
+      { month: '2024-12', value: 3_000_000, count: 7 },
+      { month: '2025-05', value: 1_835_000, count: 4 },
+      { month: '2025-12', value: 3_000_000, count: 7 },
+    ],
+    buyersByYear: [
+      { year: 2019, count: 9 },
+      { year: 2024, count: 6 },
+      { year: 2025, count: 5 },
+    ],
     cutoff: { direct: '2026-06', contract: '2026-05' },
     directClients: {
       rankedBy: 'value',

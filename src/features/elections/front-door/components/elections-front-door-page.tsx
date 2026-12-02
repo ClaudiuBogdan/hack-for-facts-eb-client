@@ -17,7 +17,7 @@ import { formatPercent, placeName } from '../../catalog/elections-catalog-text'
 import { electionContestsQueryOptions, useElectionResult } from '../../hooks/use-elections-catalog'
 import { useAllElectionEvents, useLocalMandates, usePartyResults, useTurnoutDays } from '../../analytics/hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
-import { leaderOf, lineLabel, total } from '../../analytics/lib/lines'
+import { isKnownLeader, leaderOf, lineLabel, rowShare, total } from '../../analytics/lib/lines'
 import type { LocalMandates } from '../../analytics/lib/mandates'
 import type { PartyResults } from '../../analytics/lib/parties'
 import { specOf } from '../../analytics/lib/turnout-days'
@@ -233,6 +233,7 @@ function Figures({ events, mandates, parties }: { readonly events?: readonly Ele
   const years = (events ?? []).map((event) => event.year)
   const chamber = parties?.c2024
   const first = chamber ? leaderOf(chamber.votes) : null
+  const share = chamber && isKnownLeader(first) ? rowShare(first, chamber.whole) : null
   const facts: HubFact[] = [
     ...(events?.length
       ? [
@@ -249,8 +250,8 @@ function Figures({ events, mandates, parties }: { readonly events?: readonly Ele
     ...(mandates?.mayors
       ? [{ key: 'primari', value: total(mandates.mayors), digits: 0, label: t`Mandate de primar, 9 iunie 2024`, note: mandates.includesAnnulledMayorContest ? t`include scrutinul anulat din Costinești` : t`repartizarea finală`, link: link('primarii') }]
       : []),
-    ...(chamber && first && first !== 'tie' && chamber.whole > 0
-      ? [{ key: 'camera', value: (100 * first.value) / chamber.whole, digits: 2, unit: '%', label: t`${lineLabel(first.line)}, cele mai multe voturi la Cameră`, note: t`parlamentare 2024`, link: link('parlament') }]
+    ...(isKnownLeader(first) && share !== null
+      ? [{ key: 'camera', value: 100 * share.value, digits: 2, unit: '%', label: t`${lineLabel(first.line)}, cele mai multe voturi la Cameră`, note: t`parlamentare 2024`, link: link('parlament') }]
       : []),
   ]
   return <HubFiguresBand facts={facts} locale={format.locale} plain arrow="down" />

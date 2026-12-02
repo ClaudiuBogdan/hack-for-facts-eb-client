@@ -38,7 +38,7 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
     case 'harta':
       return {
         putere: { label: t`Putere`, state: 'drawn', ...putereText() },
-        schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ.` },
+        schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ.` },
         primarii: { label: t`Primării`, state: 'drawn', note: '' },
         fluxuri: { label: t`Fluxuri`, state: 'drawn', note: '' },
         prezenta: { label: t`Prezență`, title: t`Cum s-a schimbat prezența între cele două tururi din 2025`, state: 'drawn', note: t`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.` },
@@ -84,9 +84,9 @@ const HEAD: Readonly<Record<ElectionsAnalyticsView, () => Pick<ViewSpec, 'label'
  */
 export function putereText(ballot: ElectionsMapBallotKey = 'c2024'): { readonly title: string; readonly note: string } {
   const shown = mapBallotLabel(ballot)
-  if (isPresidentBallot(ballot)) return { title: t`Unde e puternic un candidat`, note: t`Partea candidatului din voturile valabile ale fiecărui județ, la ${shown}.` }
-  if (ballot === 'c2024') return { title: t`Unde e puternic un partid`, note: t`Partea partidului din voturile valabile ale fiecărui județ, la Camera 2024; cu un județ ales, a fiecărei localități.` }
-  return { title: t`Unde e puternic un partid`, note: t`Partea partidului din voturile valabile ale fiecărui județ, la ${shown}.` }
+  if (isPresidentBallot(ballot)) return { title: t`Unde e puternic un candidat`, note: t`Ponderea voturilor pentru candidat în fiecare județ, la ${shown}.` }
+  if (ballot === 'c2024') return { title: t`Unde e puternic un partid`, note: t`Ponderea voturilor pentru partid la Camera 2024, pe județe și pe localitățile județului ales.` }
+  return { title: t`Unde e puternic un partid`, note: t`Ponderea voturilor pentru partid în fiecare județ, la ${shown}.` }
 }
 
 /** A view's sections; Hartă's Putere follows the election shown (`ballot`, the address's `alegere`). */

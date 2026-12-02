@@ -104,24 +104,26 @@ For first-load latency optimization rollout and validation:
 
 - See `k8s/performance-rollout.md`
 
-## ArgoCD applications
+## Legacy ArgoCD applications
 
 ArgoCD app definitions are under `argocd/applications/`:
 
 - `dev.yaml` -> `k8s/overlays/dev` on branch `dev`
 - `prod.yaml` -> `k8s/overlays/prod` on branch `main`
 
-## CI/CD image updates
+## Chronos release
 
-`/.github/workflows/ci.yml` `deploy-dev` updates the Chronos development overlay image tag and workload annotation. `deploy-prod` still reads the frozen shared-base tag; see the migration boundary below.
+Dev CI pushes the image to Griffin Harbor and commits its source SHA and registry digest in
+[`components/chronos-image/pin.yaml`](components/chronos-image/pin.yaml). Both Chronos overlays consume this pin.
+Render them with `kubectl kustomize k8s/overlays/chronos-dev` and
+`kubectl kustomize k8s/overlays/chronos-prod`.
 
+After the production Argo application is activated, release with a direct fast-forward:
+`git push origin <verified-dev-pin-commit>:refs/heads/main`. Select the pin commit written by the successful dev build. Sync that commit to dev,
+verify the running image against its digest, and run the smoke checks before promotion. Argo watches the production overlay on main. Keep the
+registry digest available for rollback. For paired releases, verify the API before promoting
+the client. Roll back the client first when it depends on the newer API.
 
-## Chronos migration deployment boundary (2026-09-05)
-
-User-approved migration work publishes server/client `dev` and updates only
-`overlays/chronos-dev`. The shared base image remains frozen so existing Phoenix
-rendered workloads do not change. Production promotion from this dev branch is
-suspended for the migration: do not merge these delivery changes to `main` or
-trigger production promotion until a separate production plan is approved.
-The client's existing production job still reads the frozen shared-base image;
-it must not be redirected to the Chronos development pin.
+The production overlay manages the existing app Deployment. Runtime configuration, secret values
+and cluster resources are provisioned separately. Confirm the legacy production Argo application
+is frozen or retired before the first main promotion.

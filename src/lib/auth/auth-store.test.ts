@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import { ANONYMOUS_AUTH_VALUE, LOADING_AUTH_VALUE, authStore, resetAuthStoreForTests } from './auth-store'
 
 const handle = { signOut: vi.fn(() => Promise.resolve()) }
@@ -64,6 +65,17 @@ describe('authStore', () => {
     expect(listener).not.toHaveBeenCalled()
   })
 
+  it('keeps the Clerk owner through profile hydration and replaces it on a new session for the same user', () => {
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: ana.id }, sessionId: 'session-one' }, handle)
+    const owner = authStore.getOwner()
+    expect(owner?.userId).toBe(ana.id)
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: ana, sessionId: 'session-one' }, handle)
+    expect(authStore.getOwner()).toBe(owner)
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: ana, sessionId: 'session-two' }, handle)
+    expect(authStore.getOwner()?.userId).toBe(ana.id)
+    expect(authStore.getOwner()?.generation).not.toBe(owner?.generation)
+  })
+
   it('lets Clerk’s state win over the cookie once it has loaded', () => {
     authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: ana }, handle)
     authStore.publishAnonymous()
@@ -83,12 +95,20 @@ describe('authStore', () => {
     expect(handle.signOut).not.toHaveBeenCalled()
   })
 
-  it('reports a failed sign-out instead of throwing', async () => {
+  it('refuses a stale sign-out after the document switched to another account', async () => {
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, handle)
+    const signOut = authStore.getSnapshot().value.signOut
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'bob' } }, handle)
+    await expect(signOut()).rejects.toBeInstanceOf(ApiAuthRequiredError)
+    expect(handle.signOut).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed sign-out and rejects so the UI can show feedback', async () => {
     const report = vi.fn()
     authStore.setSignOutErrorReporter(report)
     authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: ana }, { signOut: () => Promise.reject(new Error('offline')) })
 
-    await expect(authStore.getSnapshot().value.signOut()).resolves.toBeUndefined()
+    await expect(authStore.getSnapshot().value.signOut()).rejects.toThrow('offline')
     expect(report).toHaveBeenCalledWith(expect.objectContaining({ message: 'offline' }))
   })
 
@@ -97,7 +117,7 @@ describe('authStore', () => {
     void authStore.whenClerkLoaded(10_000).then(loaded)
     authStore.publishClerk({ isLoaded: true, isSignedIn: false, user: null }, handle)
     await Promise.resolve()
-    expect(loaded).toHaveBeenCalledTimes(1)
+    expect(loaded).toHaveBeenCalledExactlyOnceWith(true)
 
     resetAuthStoreForTests()
     vi.useFakeTimers()
@@ -106,7 +126,12 @@ describe('authStore', () => {
     await vi.advanceTimersByTimeAsync(9_999)
     expect(timedOut).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(2)
-    expect(timedOut).toHaveBeenCalledTimes(1)
+    expect(timedOut).toHaveBeenCalledExactlyOnceWith(false)
+    expect(authStore.getSnapshot().clerkUnavailable).toBe(true)
+    await expect(authStore.whenClerkLoaded()).resolves.toBe(false)
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: ana }, handle)
+    expect(authStore.getSnapshot().clerkUnavailable).toBe(false)
+    await expect(authStore.whenClerkLoaded()).resolves.toBe(true)
   })
 
   it('registers, updates and removes widgets without needless emits', () => {

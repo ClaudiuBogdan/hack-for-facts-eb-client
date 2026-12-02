@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react"
-import { readCookieValue } from "@/lib/user-preferences"
+import { readCookieValue, setPreferenceCookie } from "@/lib/user-preferences"
 
 export type Theme = "dark" | "light" | "system"
 export type ResolvedTheme = "dark" | "light"
@@ -43,16 +43,6 @@ function resolveTheme(theme: Theme): ResolvedTheme {
     return "light" // Default for SSR when system preference unknown
   }
   return theme
-}
-
-/**
- * Sets a cookie with the theme preference (accessible during SSR)
- */
-function setThemeCookie(theme: Theme) {
-  if (typeof document === "undefined") return
-  // Set cookie with 1 year expiry, accessible from all paths
-  const maxAge = 365 * 24 * 60 * 60
-  document.cookie = `${THEME_COOKIE_NAME}=${theme};path=/;max-age=${maxAge};SameSite=Lax`
 }
 
 function readThemeCookie(): Theme | null {
@@ -123,7 +113,7 @@ export function ThemeProvider({
     }
 
     if (storedTheme) {
-      setThemeCookie(storedTheme)
+      setPreferenceCookie(THEME_COOKIE_NAME, storedTheme)
     }
   }, [])
 
@@ -158,7 +148,7 @@ export function ThemeProvider({
   const setTheme = (newTheme: Theme) => {
     if (typeof window !== "undefined") {
       localStorage.setItem(THEME_STORAGE_KEY, newTheme)
-      setThemeCookie(newTheme)
+      setPreferenceCookie(THEME_COOKIE_NAME, newTheme)
     }
     setThemeState(newTheme)
   }

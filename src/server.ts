@@ -13,14 +13,16 @@ import {
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
-import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { uncachedWhenLocationHoldsCnp } from '@/lib/ssr/personal-code-redirect'
+import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAccept, markdownAlternateLink, respondWithMarkdown } from '@/server/agent/markdown-response'
+import { canSharePublicHtml, finalizePublicHtml } from '@/server/public-html-cache'
 import { readMarkdownRequest, routeAgentRequest } from '@/server/agent/representation'
 
 installRequestScopedI18n()
 installServerCatalogs()
 
 /**
- * The default TanStack Start server entry, plus four things:
+ * The default TanStack Start server entry, plus five things:
  * - each request gets its own Lingui state (`lib/i18n-request-scope.ts`), so
  *   concurrent renders keep their own language and catalogs;
  * - a status a loader set with `setResponseStatus` reaches the HTML response.
@@ -34,8 +36,10 @@ installServerCatalogs()
  *   address) answers with its route's markdown where the route has one, and any
  *   other `Accept` an agent sends gets HTML instead of the router's 500
  *   (`src/server/agent/`). Every page states the site's AI policy
- *   (`Content-Signal`) and points to `/llms.txt`; a page with markdown names it
- *   and varies on `Accept`.
+ *   (`Content-Signal`, unless the page states its own) and points to
+ *   `/llms.txt`; a page with markdown names it and varies on `Accept`;
+ * - no cache keeps a redirect to an address holding a valid CNP
+ *   (`src/lib/ssr/personal-code-redirect.ts`, owner 1 Dec 2026).
  */
 const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
   const { router } = ctx
@@ -63,13 +67,13 @@ const startFetch: RequestHandler<Register> = createStartHandler(async (ctx) => {
     if (markdown) return markdown
   }
 
-  ctx.responseHeaders.set('content-signal', CONTENT_SIGNAL)
+  // The site's policy, unless the page states its own (a closed company page: no search, no AI input; PRIV-GC4D).
+  if (!ctx.responseHeaders.has('content-signal')) ctx.responseHeaders.set('content-signal', CONTENT_SIGNAL)
   ctx.responseHeaders.append('link', DESCRIBEDBY_LINK)
   if (hasMarkdownRenderer(router)) {
-    const url = new URL(ctx.request.url)
-    const search = new URLSearchParams(url.searchParams).toString()
-    ctx.responseHeaders.append('vary', 'Accept')
-    ctx.responseHeaders.append('link', `<${url.pathname}.md${search ? `?${search}` : ''}>; rel="alternate"; type="text/markdown"`)
+    // Not on a render Cloudflare may share (the landing): see htmlVariesOnAccept.
+    if (htmlVariesOnAccept(ctx.request, process.env)) ctx.responseHeaders.append('vary', 'Accept')
+    ctx.responseHeaders.append('link', markdownAlternateLink(new URL(ctx.request.url)))
   }
 
   return defaultStreamHandler(ctx)
@@ -79,9 +83,15 @@ const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
   const [request, ...rest] = args
-  const routed = routeAgentRequest(request)
-  const response = await runWithRequestI18n(() => withDaNameScope(() => startFetch(routed, ...rest)))
-  return readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response
+  const canonical = process.env.CLOUDFLARE_PUBLIC_HTML === 'true' && canSharePublicHtml(request)
+  // Access and ingress have already run. The shareable render sees only its address and a fixed HTML representation.
+  // In particular neither an Access cookie, a Clerk session nor a future unkeyed request header can enter its HTML.
+  const routed = canonical
+    ? new Request(request.url, { headers: { accept: 'text/html' }, signal: request.signal })
+    : routeAgentRequest(request)
+  const response = await runWithRequestI18n(() => withDaNameScope(async () =>
+    finalizePublicHtml(await startFetch(routed, ...rest), canonical)))
+  return uncachedWhenLocationHoldsCnp(readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response)
 }
 
 /**

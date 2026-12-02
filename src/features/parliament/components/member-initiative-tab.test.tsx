@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import type { ParliamentMember } from '@/schemas/parliament'
@@ -20,11 +20,36 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }))
 
+// The paging gate reads the visitor (owner, 1 December 2026: an anonymous
+// visitor reads the first page only). The sign-in control's own button reads
+// the auth context, which no test mounts: it renders its child as it is.
+const auth = vi.hoisted(() => {
+  const signedIn = {
+    isEnabled: true,
+    isLoaded: true,
+    isSignedIn: true,
+    user: { id: 'user_1' },
+    signOut: async () => {},
+  }
+  return {
+    signedIn,
+    anonymous: { ...signedIn, isSignedIn: false, user: null },
+    value: signedIn as Record<string, unknown>,
+  }
+})
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => (
+    <>{children}</>
+  ),
+}))
+
 const useParliamentMemberInitiatives = vi.fn()
 
 vi.mock('../hooks/use-parliament-data', () => ({
-  useParliamentMemberInitiatives: () =>
-    useParliamentMemberInitiatives() as unknown,
+  useParliamentMemberInitiatives: (...args: unknown[]) =>
+    useParliamentMemberInitiatives(...args) as unknown,
 }))
 
 const { MemberInitiativeTab } = await import('./member-initiative-tab')
@@ -48,7 +73,8 @@ const NO_RECORDS =
   /Nu există inițiative legislative publicate pentru acest parlamentar/
 
 beforeEach(() => {
-  useParliamentMemberInitiatives.mockReturnValue(idle)
+  auth.value = auth.signedIn
+  useParliamentMemberInitiatives.mockReset().mockReturnValue(idle)
 })
 
 describe('member initiative tab — a failed read is not an empty legislative record', () => {
@@ -120,5 +146,78 @@ describe('member initiative tab — a failed read is not an empty legislative re
       screen.getByText('Propunere legislativă privind bugetul'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('member initiative tab — an anonymous visitor reads the first page only', () => {
+  const pageOf = (page: number) => ({
+    ...idle,
+    data: {
+      initiatives: [
+        {
+          initiativeId: `i-${page}`,
+          title: `Inițiativa de pe pagina ${page}`,
+          registeredAt: '2026-03-04',
+          status: 'În dezbatere',
+        },
+      ],
+      total: 25,
+      page,
+      totalPages: 3,
+    },
+  })
+
+  it('puts the sign-in control where the pager was, keeping the first page', () => {
+    auth.value = auth.anonymous
+    useParliamentMemberInitiatives.mockReturnValue(pageOf(1))
+
+    render(<MemberInitiativeTab member={member} />)
+
+    expect(screen.getByText('Inițiativa de pe pagina 1')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: 'Paginare voturi' }),
+    ).toBeNull()
+  })
+
+  it('pages on for a signed-in visitor, and falls back to the first page on sign-out', () => {
+    useParliamentMemberInitiatives.mockImplementation(
+      (_memberId: string, page: number) => pageOf(page),
+    )
+    const view = render(<MemberInitiativeTab member={member} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
+    expect(useParliamentMemberInitiatives).toHaveBeenLastCalledWith(
+      'm-1',
+      2,
+      10,
+    )
+    expect(screen.getByText('Inițiativa de pe pagina 2')).toBeInTheDocument()
+
+    auth.value = auth.anonymous
+    view.rerender(<MemberInitiativeTab member={member} />)
+    expect(useParliamentMemberInitiatives).toHaveBeenLastCalledWith(
+      'm-1',
+      1,
+      10,
+    )
+    expect(screen.getByText('Inițiativa de pe pagina 1')).toBeInTheDocument()
+  })
+
+  it('offers to sign in, not a retry, when the API refuses a page', () => {
+    useParliamentMemberInitiatives.mockReturnValue({
+      ...idle,
+      isError: true,
+      error: Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }),
+    })
+
+    render(<MemberInitiativeTab member={member} />)
+
+    expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
+    expect(
+      screen.getByRole('button', {
+        name: 'Autentifică-te din nou pentru a vedea mai mult',
+      }),
+    ).toBeInTheDocument()
   })
 })

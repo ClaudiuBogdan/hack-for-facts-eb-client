@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ParliamentSpeechesSearch } from '@/schemas/parliament'
 import { useParliamentStenogramSessions } from '../hooks/use-parliament-data'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
@@ -94,10 +96,19 @@ export function ParliamentStenogramSessionsView({ search }: Props) {
   const activeCount = countActiveStenogramSessionFilters(search)
   const canGoBack = pageIndex > 0
   const canGoForward = pageIndex + 1 < pages.length || hasNextPage
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // at the frontier of what was read, and when the API refuses the next page,
+  // the sign-in control takes the pager's place and the page stays on screen.
+  const atFrontier = pageIndex + 1 >= pages.length
+  const gate = usePagingGate({
+    hasMore: atFrontier && hasNextPage,
+    error,
+  })
 
   if (isLoading) return <SessionsSkeleton />
 
-  if (isError) {
+  // A refused next page is no failure: the page on screen stays.
+  if (isError && !(isAuthRequired(error) && sessions.length > 0)) {
     // A dead search projection is reported as ITSELF, never as "no results" —
     // an empty list would answer "there are no such sittings", which we do not
     // know and which is very likely false.
@@ -156,6 +167,7 @@ export function ParliamentStenogramSessionsView({ search }: Props) {
             {countedNoun(first.total, t`ședință`, t`ședințe`)}
           </>
         }
+        gate={gate}
       >
         {canGoBack || canGoForward ? (
           <nav
@@ -181,7 +193,12 @@ export function ParliamentStenogramSessionsView({ search }: Props) {
               type="button"
               variant="outline"
               className="rounded-none border-2 px-4"
-              disabled={!canGoForward || isFetchingNextPage}
+              // Until the visitor is known, nothing is read past the first page.
+              disabled={
+                !canGoForward ||
+                isFetchingNextPage ||
+                (atFrontier && gate !== 'open')
+              }
               onClick={() => {
                 // Already fetched? Just step. At the frontier, fetch and step
                 // once it lands, so the button never advances onto an empty page.
@@ -189,6 +206,7 @@ export function ParliamentStenogramSessionsView({ search }: Props) {
                   setPageIndex((index) => index + 1)
                   return
                 }
+                if (gate !== 'open') return
                 const requestedFor = listKey
                 void fetchNextPage().then((result) => {
                   // Only step onto a page that actually arrived, and only if the

@@ -66,7 +66,7 @@ export async function fetchLegalOutlineLive(
         first: OUTLINE_PAGE_SIZE,
         after,
       },
-      { operationName: 'legalDocumentOutline', auth: 'none', signal },
+      { operationName: 'legalDocumentOutline', auth: after ? 'gated' : 'none', signal },
     )
 
     const connection = data.legalDocumentOutline

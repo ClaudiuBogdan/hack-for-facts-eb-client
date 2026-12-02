@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { defaultEntityAnalyticsFilter, entityAnalyticsFilterSchema, resolveEntityAnalyticsFilter, entityAnalyticsQueryOptions } from './entity-analytics-query'
 
 describe('entity analytics shared request state', () => {
@@ -32,5 +33,13 @@ describe('entity analytics shared request state', () => {
     const preferences = { currency: 'USD' as const, inflationAdjusted: true }
     expect(resolveEntityAnalyticsFilter(defaultEntityAnalyticsFilter, preferences)).toMatchObject({ currency: 'USD', inflation_adjusted: true })
     expect(resolveEntityAnalyticsFilter({ ...defaultEntityAnalyticsFilter, normalization: 'percent_gdp', inflation_adjusted: true }, preferences).inflation_adjusted).toBe(false)
+  })
+})
+
+describe('the ranking past its first page (owner, 1 December 2026)', () => {
+  const input = { filter: defaultEntityAnalyticsFilter, pageSize: 25, sortOrder: 'desc' as const }
+  it('marks a later page as one identity’s, so it is dropped when the visitor signs in or out; the first page is everyone’s', () => {
+    expect(entityAnalyticsQueryOptions({ ...input, page: 1 }).meta).toBeUndefined()
+    expect(entityAnalyticsQueryOptions({ ...input, page: 2 }).meta).toEqual(AUTH_SCOPED_META)
   })
 })

@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { mapBallotLabel, type MapCounties, type PlaceLines, type PresidentMap } from './party-map'
+import { mapBallotLabel, mapLinesOf, type MapCounties, type PlaceLines, type PresidentMap } from './party-map'
+import { voteShareNote } from './lines'
 import type { CountyTurnout } from './turnout'
 
 /** What the Hartă view draws, as far as it has been read: each figure's flags feed the alerts. */
@@ -25,6 +26,8 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
   for (const map of [...figures.maps, figures.president]) {
     if (!map || seen.has(map.ballot)) continue
     seen.add(map.ballot)
+    const fallback = 'candidates' in map ? map.countyOrderFallback : mapLinesOf(map).some((line) => !map.national?.some((row) => row.line === line))
+    if (fallback) alerts.push(t`${mapBallotLabel(map.ballot)}: în selector, opțiunile fără total național urmează după cele cu total național, în ordinea dată de suma voturilor din județele disponibile.`)
     const unchecked = map.counties.filter((county) => !county.verified).length
     if (unchecked) alerts.push(t`${mapBallotLabel(map.ballot)}: cifrele din ${unchecked} județe nu sunt încă toate verificate de platformă.`)
     if (map.counties.length < 42) alerts.push(t`${mapBallotLabel(map.ballot)}: ${42 - map.counties.length} județe nu sunt în date; pe hartă sunt punctate.`)
@@ -40,11 +43,11 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
   return {
     alerts,
     facts: [
-      t`Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide.`,
+      voteShareNote(),
       t`Listele legate de partide de Transparenta.eu: „Alianța USR PLUS" (2020) la USR, „Alianța AUR" (europarlamentare 2024) la AUR.`,
       t`Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă.`,
       t`Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj") rămâne la „Alte partide", iar partidul ei apare „fără listă" în acel județ. Bucureștiul: Consiliul General.`,
-      t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat.`,
+      t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat.`,
       t`La Putere, harta localităților este disponibilă pentru Camera 2024. Bucureștiul are un singur contur, iar sectoarele apar în tabel.`,
       t`Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria.`,
       t`O primărie este păstrată când linia politică este aceeași la ambele alegeri. Alianțele fără o linie clară și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate.`,

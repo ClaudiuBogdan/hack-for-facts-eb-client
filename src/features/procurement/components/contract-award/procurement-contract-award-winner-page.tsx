@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
+import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ProcurementContractAwardWinnerSearch } from '@/schemas/procurement-contract-award-winner'
 import type { ProcurementBuyerAwardOrder } from '@/schemas/procurement-buyer'
 import { CaRecordsOffError } from '../../api/procurement-contract-award-api'
@@ -19,7 +21,7 @@ import { beforeFloorText, caAmountText, caKindText, winnersUnnamedText } from '.
 import { categoryOfCode } from '../../lib/home-categories'
 import { countText, dayText } from '../../lib/home-format'
 import { buildContractAwardWinnerDocumentTitle } from '../../lib/procurement-page-titles'
-import { Pager } from '../buyer/buyer-awards-band'
+import { PageRefused, Pager } from '../buyer/buyer-awards-band'
 import { CaPartyName } from './contract-award-party'
 
 /**
@@ -40,7 +42,9 @@ const ALL_YEARS = 'all'
 
 export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly cui: string; readonly search: ProcurementContractAwardWinnerSearch }) {
   const order = search.ordine ?? 'noi'
-  const page = search.pagina ?? 1
+  const asked = search.pagina ?? 1
+  // A later page is a signed-in reader's (owner, 1 December 2026): until the browser knows one, the first page; the address keeps the page asked.
+  const page = useHoldLaterPage(asked > 1) ? 1 : asked
   const year = search.year ?? null
   const query = useWinnerContractAwards({ code: cui, year, sort: SORT_OF[order], page })
   // A failed read shows nothing of an earlier answer.
@@ -91,7 +95,9 @@ export function ProcurementContractAwardWinnerPage({ cui, search }: { readonly c
         ) : null}
       </WinnerFrame>
       <RuledFrame className="py-10 sm:py-14">
-        {query.isError ? (
+        {isAuthRequired(query.error) ? (
+          <PageRefused error={query.error} onFirst={() => choose({ pagina: undefined })} />
+        ) : query.isError ? (
           <HubLoadError onRetry={() => void query.refetch()} />
         ) : !awards ? (
           <HubPending rows={6} />

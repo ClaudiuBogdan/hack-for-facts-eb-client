@@ -7,7 +7,7 @@ import {
   submitCampaignAdminReviews,
 } from './campaign-admin-user-interactions'
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>()
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>()
 
 vi.mock('@/config/env', async () => {
   return {
@@ -19,7 +19,7 @@ vi.mock('@/config/env', async () => {
 })
 
 vi.mock('@/lib/auth', () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }))
 
 function createListResponsePayload() {
@@ -136,12 +136,12 @@ function createMetaResponsePayload() {
 
 describe('campaign-admin-user-interactions api', () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset()
+    hasAuthSessionMock.mockReset()
     vi.restoreAllMocks()
   })
 
   it('lists queue items with auth and query parameters', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify(createListResponsePayload()), {
         status: 200,
@@ -170,15 +170,12 @@ describe('campaign-admin-user-interactions api', () => {
       ),
       expect.objectContaining({
         method: 'GET',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer token-123',
-        }),
       })
     )
   })
 
   it('downloads the queue csv with auth, export filters, and server sort', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response('csv', {
         status: 200,
@@ -205,15 +202,12 @@ describe('campaign-admin-user-interactions api', () => {
       'http://localhost:3000/api/v1/admin/campaigns/funky/user-interactions/export?reviewStatus=pending&submissionPath=request_platform&sortBy=updatedAt&sortOrder=desc',
       expect.objectContaining({
         method: 'GET',
-        headers: expect.objectContaining({
-          Authorization: 'Bearer token-123',
-        }),
       })
     )
   })
 
   it('uses RFC 5987 filenames for queue csv downloads', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response('csv', {
         status: 200,
@@ -234,7 +228,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('accepts unquoted filenames for queue csv downloads', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response('csv', {
         status: 200,
@@ -254,7 +248,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('fails with 401 before fetching when auth is missing', async () => {
-    getAuthTokenMock.mockResolvedValue(null)
+    hasAuthSessionMock.mockResolvedValue(false)
 
     await expect(
       listCampaignAdminUserInteractions({
@@ -270,7 +264,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('loads interaction metadata for the selector', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify(createMetaResponsePayload()), {
         status: 200,
@@ -298,7 +292,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('accepts expanded audit rows with quiz summaries', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -388,7 +382,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('submits explicit approval risk acknowledgement when present on approved reviews', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -424,7 +418,7 @@ describe('campaign-admin-user-interactions api', () => {
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({
-          Authorization: 'Bearer token-123',
+
           'Content-Type': 'application/json',
         }),
         body: JSON.stringify({
@@ -443,7 +437,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('maps 404 responses to an unavailable-queue error', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -474,7 +468,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('maps review conflicts into CampaignAdminApiError', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -513,7 +507,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('does not expose raw non-json error bodies to operators', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response('<html>stack trace</html>', {
         status: 500,
@@ -535,7 +529,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('fails safely when a success response is not valid json', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response('<html>not json</html>', {
         status: 200,
@@ -558,7 +552,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('fails safely when a success response does not match the expected schema', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -589,7 +583,7 @@ describe('campaign-admin-user-interactions api', () => {
   })
 
   it('fails loudly when the all-items query exceeds its safe pagination limit', async () => {
-    getAuthTokenMock.mockResolvedValue('token-123')
+    hasAuthSessionMock.mockResolvedValue(true)
     let callCount = 0
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
       callCount += 1

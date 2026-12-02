@@ -3,9 +3,8 @@ import { ballotName } from './display-name'
 import { lineLabel, lineOfCompetitor, type Line } from './lines'
 
 /**
- * The president's 2025 election for the front door (owner, 28 November 2026: the ballot names appear in the
- * president's band alone). Each round's candidates by votes, their shares of the round's valid votes (the sum of
- * the vote rows), and the second round's leader in each county. Read in the browser only: the names never reach a
+ * The president's 2025 election for the front-door band and map. Each round's candidates by votes, their qualified shares (or their shares of the
+ * reported vote rows), and the second round's leader in each county. Read in the browser only: the names never reach a
  * server seed or the page's HTML.
  */
 
@@ -18,8 +17,9 @@ export type Candidate = {
   /** The colour's line: the backing party, or the independents'. */
   readonly line: Line
   readonly votes: number
-  /** Of the round's valid votes (0–1). */
-  readonly share: number
+  /** Qualified share or share of reported votes (0–1), absent without a positive denominator. */
+  readonly share: number | null
+  readonly reportedBasis?: boolean
 }
 
 export type PresidentRound = {
@@ -44,7 +44,7 @@ export type President2025 = {
   readonly counties: readonly PresidentCounty[]
 }
 
-type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competitor'>
+type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competitor' | 'share'>
 
 /** A candidate's name on the page: an independent as on the ballot; a party's candidate (served as the party) by its short name, or the list's ballot name where it has no line. */
 export function candidateLabel(competitor: ElectionResultTally['competitor']): string {
@@ -59,7 +59,9 @@ function candidatesOf(tallies: readonly Tally[]): { readonly candidates: readonl
   const candidates = rows
     .map((tally) => {
       const line = lineOfCompetitor(tally.competitor)
-      return { label: candidateLabel(tally.competitor), line, votes: Number(tally.value), share: whole > 0 ? Number(tally.value) / whole : 0 }
+      const votes = Number(tally.value)
+      const share = tally.share ? Number(tally.share.percent) / 100 : whole > 0 ? votes / whole : null
+      return { label: candidateLabel(tally.competitor), line, votes, share, reportedBasis: !tally.share }
     })
     .sort((a, b) => b.votes - a.votes || a.label.localeCompare(b.label, 'ro'))
   return { candidates, whole }

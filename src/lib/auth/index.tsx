@@ -1,8 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 /**
  * Auth for the app, provider-agnostic. Clerk is loaded only when this browser
- * holds a session or a page shows a Clerk widget; anonymous visitors never load
- * or contact it. See docs/performance/2026-11-17-landing/clerk-on-demand.md.
+ * has a session hint, visits a private page, or needs a Clerk widget. See docs/performance/2026-11-17-landing/clerk-on-demand.md.
  */
 import React, {
   PropsWithChildren,
@@ -18,11 +17,15 @@ import React, {
   useSyncExternalStore,
   type ComponentProps,
 } from 'react'
-import type { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from '@clerk/clerk-react'
-import type { LoadedClerk } from '@clerk/shared/types'
+import type { SignIn as ClerkSignIn, SignUp as ClerkSignUp } from '@clerk/react'
+import type { LoadedClerk } from '@clerk/react/types'
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import { toast } from 'sonner'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { env } from '@/config/env'
 import { createLogger } from '@/lib/logger'
+import { ApiAuthUnavailableError } from '@/lib/api/auth-required'
 import {
   LOADING_AUTH_VALUE,
   authStore,
@@ -78,7 +81,7 @@ function useAuthContextValue(): AuthContextValue | null {
 const ClerkRuntime = lazy(() => import('./clerk-runtime'))
 
 export const AUTH_CLERK_APPEARANCE = {
-  layout: {
+  options: {
     socialButtonsVariant: 'blockButton',
   },
   elements: {
@@ -102,15 +105,16 @@ function createNoopAuthContextValue(isSSR = false): AuthContextValue {
 }
 
 function isAuthRoutePath(pathname: string): boolean {
-  return pathname === AUTH_SIGN_IN_PATH || pathname === AUTH_SIGN_UP_PATH
+  return [AUTH_SIGN_IN_PATH, AUTH_SIGN_UP_PATH]
+    .some(path => pathname === path || pathname.startsWith(`${path}/`))
 }
 
-function getCurrentAbsoluteUrl(): string | undefined {
-  if (typeof window === 'undefined') {
-    return undefined
-  }
+const CLERK_RETURN_PARAMS = ['__clerk_handshake', '__clerk_handshake_nonce', '__clerk_db_jwt'] as const
 
-  return window.location.href
+/** ClerkJS consumes or clears these keys during startup. Their presence only requests the SDK. */
+function hasClerkReturnParam(): boolean {
+  const search = new URLSearchParams(window.location.search)
+  return CLERK_RETURN_PARAMS.some(name => search.has(name))
 }
 
 function normalizeAuthRedirectUrl(target: string | undefined): string | undefined {
@@ -121,14 +125,88 @@ function normalizeAuthRedirectUrl(target: string | undefined): string | undefine
   try {
     const url = new URL(target, window.location.origin)
 
-    if (url.origin !== window.location.origin || isAuthRoutePath(url.pathname)) {
+    if (url.protocol !== window.location.protocol || url.origin !== window.location.origin ||
+      url.username || url.password || isAuthRoutePath(url.pathname)) {
       return undefined
     }
 
+    // This is a new navigation target. Leave the live callback address intact for Clerk.
+    for (const name of new Set(url.searchParams.keys())) {
+      if (name.startsWith('__clerk_') || name === '__dev_session') url.searchParams.delete(name)
+    }
+    // Older Clerk widgets also decorated an existing fragment with this bracketed suffix.
+    url.hash = url.hash.replace(/__clerk_db_jwt(?:\[|%5B).*?(?:\]|%5D)/giu, '')
     return url.toString()
   } catch {
     return undefined
   }
+}
+
+function requestedAuthRedirectUrl(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  const targets = new URLSearchParams(window.location.search).getAll('redirect_url')
+  if (targets.length === 0) return undefined
+  return targets.length === 1 ? normalizeAuthRedirectUrl(targets[0]) ?? '/' : '/'
+}
+
+const AUTH_RETURN_STORAGE_KEY = 'transparenta:auth-return'
+const AUTH_RETURN_MAX_AGE_MS = 15 * 60_000
+
+/** A same-tab handoff to load Clerk even if its cookies arrive after navigation. */
+function rememberAuthReturn(target: unknown): void {
+  const pathname = window.location.pathname.replace(/\/+$/u, '')
+  if (!isAuthRoutePath(pathname)) return
+  const destination = normalizeAuthRedirectUrl(typeof target === 'string' ? target : undefined)
+  // OAuth returns through the mounted widget again. Its callback may omit the
+  // final destination that the first sign-in or sign-up page already recorded.
+  if (!destination && pathname !== AUTH_SIGN_IN_PATH && pathname !== AUTH_SIGN_UP_PATH) return
+  try {
+    window.sessionStorage.setItem(AUTH_RETURN_STORAGE_KEY, JSON.stringify({
+      pathname: new URL(destination ?? '/', window.location.origin).pathname.replace(/\/+$/u, ''),
+      expiresAt: Date.now() + AUTH_RETURN_MAX_AGE_MS,
+    }))
+  } catch {
+    // Clerk can still establish a session when cookies are already present.
+  }
+}
+
+function isPendingAuthReturn(): boolean {
+  if (isAuthRoutePath(window.location.pathname)) return false
+  try {
+    const stored = window.sessionStorage.getItem(AUTH_RETURN_STORAGE_KEY)
+    if (!stored) return false
+    const pending = JSON.parse(stored) as { pathname?: string; expiresAt?: number } | null
+    const now = Date.now()
+    if (!pending || typeof pending.pathname !== 'string' || typeof pending.expiresAt !== 'number' ||
+      pending.expiresAt <= now || pending.expiresAt > now + AUTH_RETURN_MAX_AGE_MS) {
+      window.sessionStorage.removeItem(AUTH_RETURN_STORAGE_KEY)
+      return false
+    }
+    if (pending.pathname !== window.location.pathname.replace(/\/+$/u, '')) return false
+    if (authStore.isClerkLoaded()) window.sessionStorage.removeItem(AUTH_RETURN_STORAGE_KEY)
+    return true
+  } catch {
+    return false
+  }
+}
+
+const CLERK_REDIRECT_OVERRIDES = [
+  'sign_in_force_redirect_url', 'sign_in_fallback_redirect_url',
+  'sign_up_force_redirect_url', 'sign_up_fallback_redirect_url',
+]
+
+/** Use one validated return URL before Clerk reads its higher-priority query parameters. */
+export function normalizeAuthRedirectSearch(): void {
+  const url = new URL(window.location.href)
+  if (!isAuthRoutePath(url.pathname)) return
+  const overrides = new Set(CLERK_REDIRECT_OVERRIDES.flatMap(name => url.searchParams.getAll(name)))
+  if (overrides.size === 0) return
+  for (const name of CLERK_REDIRECT_OVERRIDES) url.searchParams.delete(name)
+  if (!url.searchParams.has('redirect_url')) {
+    const [target] = overrides
+    url.searchParams.set('redirect_url', (overrides.size === 1 && normalizeAuthRedirectUrl(target)) || '/')
+  }
+  window.history.replaceState(window.history.state, '', url)
 }
 
 export function buildAuthNavigationTarget(destinationPath: string, redirectUrl?: string): string {
@@ -162,7 +240,7 @@ function prepareAuthButtonChild(
     onClick: (event: React.MouseEvent) => {
       originalOnClick?.(event)
       if (!event.defaultPrevented && typeof window !== 'undefined') {
-        window.location.assign(buildAuthNavigationTarget(destination, redirectUrl))
+        window.location.assign(buildAuthNavigationTarget(destination, redirectUrl ?? window.location.href))
       }
     },
   })
@@ -201,44 +279,69 @@ async function whenStreamSettled(isActive: () => boolean): Promise<void> {
   }
 }
 
-/** Reads the session cookie: a session loads Clerk, none shows the signed-out state. */
-async function applySessionHint(publishableKey: string): Promise<void> {
-  const hint = await readSessionHint(publishableKey)
-  if (hint === 'signed-in') {
-    authStore.requestClerk({ forSession: true })
-  } else {
-    authStore.publishAnonymous()
-  }
+/** These pages need a definitive Clerk session even when the browser has no marker yet. */
+function needsClerkOnEntry(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean)
+  const [section, area, detail] = segments
+  return isAuthRoutePath(pathname) || section === 'settings' || section === 'alerts' ||
+    section === 'agent' || section === 'admin' || (section === 'provocare' && area === 'notificari') ||
+    (section === 'maps' && (area === 'editor' || (area === 'datasets' && detail !== 'public')))
 }
 
-function startClerkOnDemand(publishableKey: string): () => void {
+function startClerkOnDemand(publishableKey: string, pathname: string): () => void {
   let active = true
-  const isActive = () => active
+  const returning = isPendingAuthReturn()
 
-  const checkSession = () => {
-    void applySessionHint(publishableKey).catch((error: unknown) => {
-      logger.error('Failed to read the session hint', { error: error instanceof Error ? error.message : String(error) })
-      authStore.requestClerk({ forSession: true })
+  const checkSession = async () => {
+    if (!active || authStore.getSnapshot().clerkRequested) return
+    try {
+      const hint = await readSessionHint(publishableKey)
+      if (!active || authStore.getSnapshot().clerkRequested) return
+      if (hint === 'signed-in') authStore.requestClerk({ forSession: true })
+      else authStore.publishAnonymous()
+    } catch {
+      if (active) authStore.requestClerk({ forSession: true })
+    }
+  }
+
+  if (needsClerkOnEntry(pathname) || returning || hasClerkReturnParam()) authStore.requestClerk({ forSession: true })
+  let cancelIdle: (() => void) | undefined
+  if (!authStore.getSnapshot().clerkRequested) {
+    if (typeof window.requestIdleCallback === 'function') {
+      const idle = window.requestIdleCallback(() => { void checkSession() }, { timeout: 2000 })
+      cancelIdle = () => window.cancelIdleCallback(idle)
+    } else {
+      const timer = window.setTimeout(() => { void checkSession() }, 0)
+      cancelIdle = () => window.clearTimeout(timer)
+    }
+  }
+
+  // Start the failure timer only when Clerk was actually requested.
+  let watching = false
+  function watchClerk() {
+    if (watching || !authStore.getSnapshot().clerkRequested) return
+    watching = true
+    void authStore.whenClerkLoaded().then(ready => {
+      if (ready && active && returning) isPendingAuthReturn()
+    })
+  }
+  const stopWatching = authStore.subscribe(watchClerk)
+  watchClerk()
+  if (!authStore.getSnapshot().gateOpen) {
+    void whenStreamSettled(() => active).then(() => {
+      if (active) authStore.openGate()
     })
   }
 
-  // Runs after the shell's hydration commit. Clerk starts loading at once for
-  // a session (token reads wait for it); what the page shows changes only
-  // once no server boundary is pending.
-  checkSession()
-  void whenStreamSettled(isActive).then(() => {
-    if (active) authStore.openGate()
-  })
-
-  // A sign-in in another tab or window: check again when this one comes back.
   const onReturn = () => {
-    if (active && document.visibilityState === 'visible') checkSession()
+    if (document.visibilityState === 'visible') void checkSession()
   }
   document.addEventListener('visibilitychange', onReturn)
   window.addEventListener('focus', onReturn)
-
   return () => {
     active = false
+    cancelIdle?.()
+    stopWatching()
     document.removeEventListener('visibilitychange', onReturn)
     window.removeEventListener('focus', onReturn)
   }
@@ -283,18 +386,23 @@ function ClerkRuntimeSlot({ publishableKey }: { readonly publishableKey: string 
   )
 }
 
-const ON_DEMAND_SERVER_STATE: AuthContextState = { value: LOADING_AUTH_VALUE, serverValue: LOADING_AUTH_VALUE }
-
-function ClerkOnDemandProvider({ publishableKey, children }: PropsWithChildren<{ publishableKey: string }>) {
+function ClerkOnDemandProvider({ publishableKey, pathname, children }: PropsWithChildren<{
+  readonly publishableKey: string
+  readonly pathname?: string
+}>) {
   const snapshot = useAuthSnapshot()
 
-  useEffect(() => startClerkOnDemand(publishableKey), [publishableKey])
+  useEffect(() => startClerkOnDemand(publishableKey, pathname ?? window.location.pathname), [publishableKey, pathname])
+  useEffect(() => {
+    if (!snapshot.clerkUnavailable) return
+    toast.error(i18n._(msg`Something went wrong.`), {
+      action: { label: i18n._(msg`Try again`), onClick: () => window.location.reload() },
+    })
+  }, [snapshot.clerkUnavailable])
 
-  const shown = snapshot.gateOpen ? snapshot.value : LOADING_AUTH_VALUE
-  const state = useMemo<AuthContextState>(
-    () => (shown === LOADING_AUTH_VALUE ? ON_DEMAND_SERVER_STATE : { value: shown, serverValue: LOADING_AUTH_VALUE }),
-    [shown],
-  )
+  const needsIdentity = pathname !== undefined && needsClerkOnEntry(pathname) && !snapshot.clerkLoaded
+  const shown = snapshot.gateOpen && !needsIdentity ? snapshot.value : LOADING_AUTH_VALUE
+  const state = useMemo<AuthContextState>(() => ({ value: shown, serverValue: LOADING_AUTH_VALUE }), [shown])
 
   // Clerk mounts beside the page, never around it, so its arrival remounts nothing.
   return (
@@ -317,9 +425,12 @@ function NoopAuthProvider({ children }: PropsWithChildren) {
   return <AuthContext.Provider value={DISABLED_AUTH_STATE}>{children}</AuthContext.Provider>
 }
 
-export function AuthProvider({ publishableKey, children }: PropsWithChildren<{ publishableKey?: string }>) {
+export function AuthProvider({ publishableKey, pathname, children }: PropsWithChildren<{
+  readonly publishableKey?: string
+  readonly pathname?: string
+}>) {
   if (publishableKey) {
-    return <ClerkOnDemandProvider publishableKey={publishableKey}>{children}</ClerkOnDemandProvider>
+    return <ClerkOnDemandProvider publishableKey={publishableKey} pathname={pathname}>{children}</ClerkOnDemandProvider>
   }
   return <NoopAuthProvider>{children}</NoopAuthProvider>
 }
@@ -334,6 +445,22 @@ export function useAuth() {
     throw new Error('useAuth must be used within <AuthProvider>')
   }
   return ctx
+}
+
+/**
+ * The auth state, or `null` outside an `<AuthProvider>` (a test or an embed
+ * that mounts none). Unlike {@link useAuth}, it never throws: for UI that
+ * merely adapts to sign-in, such as a list's paging gate.
+ */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useAuthContextValue()
+}
+
+/** Bind private data to the account that this render belongs to. */
+export function useAuthOwner() {
+  const auth = useOptionalAuth()
+  const owner = useSyncExternalStore(authStore.subscribe, authStore.getOwner, () => null)
+  return auth?.isSignedIn && auth.user?.id === owner?.userId ? owner : null
 }
 
 export function useUser() {
@@ -399,7 +526,10 @@ type AuthSignUpButtonProps = PropsWithChildren<{
 function ClerkWidgetSlot({ kind, props }: { readonly kind: ClerkWidgetKind; readonly props: Readonly<Record<string, unknown>> }) {
   const id = useId()
   const [node, setNode] = useState<HTMLDivElement | null>(null)
-  const { clerkLoaded } = useAuthSnapshot()
+  const { clerkLoaded, clerkUnavailable } = useAuthSnapshot()
+  const returnTarget = props.forceRedirectUrl ?? props.fallbackRedirectUrl
+
+  useEffect(() => rememberAuthReturn(returnTarget), [returnTarget])
 
   useEffect(() => {
     authStore.requestClerk({ forSession: false })
@@ -413,7 +543,7 @@ function ClerkWidgetSlot({ kind, props }: { readonly kind: ClerkWidgetKind; read
 
   return (
     <>
-      {clerkLoaded ? null : (
+      {clerkLoaded || clerkUnavailable ? null : (
         <div className="flex w-full justify-center py-10">
           <LoadingSpinner />
         </div>
@@ -429,10 +559,14 @@ export function AuthSignIn({ path = AUTH_SIGN_IN_PATH, ...rest }: AuthSignInProp
     return <div className="text-sm text-muted-foreground">Authentication is disabled.</div>
   }
   const safeProps = omitLegacyRedirectProps(rest as Record<string, unknown>)
+  const target = requestedAuthRedirectUrl()
   return (
     <ClerkWidgetSlot
       kind="sign-in"
-      props={{ ...safeProps, routing: 'path', path, signUpUrl: AUTH_SIGN_UP_PATH }}
+      props={{
+        ...safeProps, routing: 'path', path, signUpUrl: AUTH_SIGN_UP_PATH,
+        ...(target && { forceRedirectUrl: target, signUpForceRedirectUrl: target }),
+      }}
     />
   )
 }
@@ -443,10 +577,14 @@ export function AuthSignUp({ path = AUTH_SIGN_UP_PATH, ...rest }: AuthSignUpProp
     return <div className="text-sm text-muted-foreground">Authentication is disabled.</div>
   }
   const safeProps = omitLegacyRedirectProps(rest as Record<string, unknown>)
+  const target = requestedAuthRedirectUrl()
   return (
     <ClerkWidgetSlot
       kind="sign-up"
-      props={{ ...safeProps, routing: 'path', path, signInUrl: AUTH_SIGN_IN_PATH }}
+      props={{
+        ...safeProps, routing: 'path', path, signInUrl: AUTH_SIGN_IN_PATH,
+        ...(target && { forceRedirectUrl: target, signInForceRedirectUrl: target }),
+      }}
     />
   )
 }
@@ -458,7 +596,7 @@ export function AuthSignInButton({ children = 'Sign in', ...rest }: AuthSignInBu
   }
   const preparedChildren = prepareAuthButtonChild(
     children,
-    rest.fallbackRedirectUrl ?? getCurrentAbsoluteUrl(),
+    rest.fallbackRedirectUrl,
     AUTH_SIGN_IN_PATH,
   )
   return <>{preparedChildren}</>
@@ -471,13 +609,21 @@ export function AuthSignUpButton({ children = 'Sign up', ...rest }: AuthSignUpBu
   }
   const preparedChildren = prepareAuthButtonChild(
     children,
-    rest.fallbackRedirectUrl ?? getCurrentAbsoluteUrl(),
+    rest.fallbackRedirectUrl,
     AUTH_SIGN_UP_PATH,
   )
   return <>{preparedChildren}</>
 }
 
 /** Signs out as Clerk's `SignOutButton` does: the child's own click first, then `signOut` back to `/`. */
+export async function signOutWithFeedback(redirectUrl: string): Promise<void> {
+  try {
+    await authStore.signOut({ redirectUrl })
+  } catch {
+    toast.error(i18n._(msg`Something went wrong.`))
+  }
+}
+
 export function AuthSignOutButton({ children = 'Sign out' }: PropsWithChildren) {
   const { isEnabled } = useAuth()
   if (!isEnabled) {
@@ -491,7 +637,7 @@ export function AuthSignOutButton({ children = 'Sign out' }: PropsWithChildren) 
   return React.cloneElement(child, {
     onClick: async (event: React.MouseEvent) => {
       await originalOnClick?.(event)
-      await authStore.getClerkHandle()?.signOut({ redirectUrl: '/' })
+      await signOutWithFeedback('/')
     },
   })
 }
@@ -502,10 +648,8 @@ export const authKey = env.VITE_CLERK_PUBLISHABLE_KEY
  * Loads Clerk if it has not been requested yet and resolves once it has
  * loaded, or after 10 s if it never does (blocked script, no network).
  */
-export function waitForClerk(): Promise<void> {
-  if (typeof window === 'undefined' || !authKey || authStore.isClerkLoaded()) {
-    return Promise.resolve()
-  }
+export function waitForClerk(): Promise<boolean> {
+  if (typeof window === 'undefined' || !authKey) return Promise.resolve(false)
   authStore.requestClerk({ forSession: true })
   return authStore.whenClerkLoaded()
 }
@@ -513,16 +657,29 @@ export function waitForClerk(): Promise<void> {
 // Safe function for non-React modules to fetch a fresh auth token
 export async function getAuthToken(): Promise<string | null> {
   if (typeof window === 'undefined' || !authKey) return null
+  const owner = authStore.getOwner()
+  if (!owner || authStore.isReplacingSession()) return null
   try {
-    if (!authStore.isClerkLoaded()) {
-      // No session in this browser: there is no token to wait for.
-      if ((await readSessionHint(authKey)) === 'signed-out') return null
-      await waitForClerk()
-    }
-    const token = await window.Clerk?.session?.getToken()
-    return token ?? null
+    const session = window.Clerk?.session
+    const ownerSessionId = authStore.getSessionId()
+    if (session?.user?.id !== owner.userId || (ownerSessionId && session.id !== ownerSessionId)) return null
+    const sessionId = session.id
+    const token = await session.getToken()
+    const active = window.Clerk?.session
+    if (!active || active.id !== sessionId ||
+      (authStore.getOwner() !== owner || active.user?.id !== owner.userId)) return null
+    return token
   } catch (error) {
     logger.error('Failed to get auth token', { error: error instanceof Error ? error.message : String(error) })
     return null
   }
+}
+
+/** Private actions can request the SDK before the page's idle session check. */
+export async function hasAuthSession(): Promise<boolean> {
+  if (typeof window === 'undefined' || !authKey) return false
+  if ((!authStore.isClerkLoaded() || !authStore.getSnapshot().value.isLoaded) && !(await waitForClerk())) {
+    throw new ApiAuthUnavailableError()
+  }
+  return authStore.getOwner() !== null && !authStore.isReplacingSession()
 }

@@ -1099,7 +1099,8 @@ function buildEntitySeoSnapshot(
     totalIncome: entity.totalIncome,
     totalExpenses: entity.totalExpenses,
     budgetBalance: entity.budgetBalance,
-    filterContext: context,
+    // A year with no price index yet has nominal figures: never stamped „ajustat cu inflația".
+    filterContext: entity.notInflationAdjustedYear == null ? context : { ...context, inflationAdjusted: false },
   }
 }
 

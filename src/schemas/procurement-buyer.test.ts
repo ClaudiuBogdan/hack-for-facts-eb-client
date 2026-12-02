@@ -16,6 +16,19 @@ describe('parseProcurementBuyerSearch', () => {
   it('drops an order or a page the page cannot use, rather than fail the route', () => {
     expect(parseProcurementBuyerSearch({ ordine: 'pret', pagina: '0' })).toEqual({})
     expect(parseProcurementBuyerSearch({ pagina: '501' })).toEqual({})
-    expect(parseProcurementBuyerSearch({ pagina: '2.5', mari: 'contracte' })).toEqual({ mari: 'contracte' })
+    expect(parseProcurementBuyerSearch({ pagina: '2.5', ce: 'contracte' })).toEqual({ ce: 'contracte' })
+  })
+
+  it('keeps the months view and leaves the years, its default, out', () => {
+    expect(parseProcurementBuyerSearch({ timp: 'luni' })).toEqual({ timp: 'luni' })
+    expect(parseProcurementBuyerSearch({ timp: 'ani' })).toEqual({})
+    expect(parseProcurementBuyerSearch({ timp: 'zile' })).toEqual({})
+  })
+
+  it('clears an old link’s „Cele mai mari" choice: the band lists direct purchases only', () => {
+    const raw = { mari: 'contracte', year: '2024' }
+    const parsed = parseProcurementBuyerSearch(raw)
+    expect(parsed).toHaveProperty('mari', undefined)
+    expect({ ...raw, ...parsed }).toEqual({ year: 2024 })
   })
 })

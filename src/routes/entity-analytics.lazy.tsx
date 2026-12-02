@@ -24,6 +24,10 @@ import { FloatingQuickNav } from '@/components/ui/FloatingQuickNav'
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency'
 import { useUserInflationAdjusted } from '@/lib/hooks/useUserInflationAdjusted'
 import { resolveEntityAnalyticsFilter, entityAnalyticsQueryOptions } from '@/lib/entity-analytics-query'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useAuthScope, useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import type { AuthScope } from '@/lib/auth/auth-scope'
 
 export const Route = createLazyFileRoute('/entity-analytics')({
   component: EntityAnalyticsPage,
@@ -49,7 +53,29 @@ function EntityAnalyticsPage() {
   const [userInflationAdjusted] = useUserInflationAdjusted(entityAnalyticsPreferences.inflationAdjusted)
   const effectiveFilter = resolveEntityAnalyticsFilter(filter, { currency: userCurrency, inflationAdjusted: userInflationAdjusted })
   const effectiveCurrency = effectiveFilter.currency!
-  const offset = (page - 1) * pageSize
+  // A later page is a signed-in visitor's (owner, 1 December 2026): until the browser knows the visitor is
+  // signed in (the server render, hydration, an anonymous visitor) the first page is read; the address keeps the page asked.
+  const readPage = useHoldLaterPage(page > 1) ? 1 : page
+  const asked = useQuery({
+    ...entityAnalyticsQueryOptions({ filter: effectiveFilter, sortBy, sortOrder, page: readPage, pageSize }),
+    enabled: view === 'table',
+  })
+  // A later page the API refused (a session it no longer accepts): the first page stands in, with the sign-in control.
+  const laterRefused = readPage > 1 && isAuthRequired(asked.error)
+  const firstPage = useQuery({
+    ...entityAnalyticsQueryOptions({ filter: effectiveFilter, sortBy, sortOrder, page: 1, pageSize }),
+    enabled: view === 'table' && laterRefused,
+  })
+  const { data, isLoading, error } = laterRefused ? firstPage : asked
+  const shownPage = laterRefused ? 1 : readPage
+  const offset = (shownPage - 1) * pageSize
+  const totalCount = data?.pageInfo?.totalCount ?? 0
+  const pageGate = usePagingGate({ hasMore: shownPage * pageSize < totalCount, error: asked.error })
+  // The whole list as a file is a signed-in visitor's. A refusal turns the button into the sign-in control,
+  // for the identity it was made for only.
+  const [exportRefusal, setExportRefusal] = useState<{ readonly scope: AuthScope; readonly error: unknown } | null>(null)
+  const authScope = useAuthScope()
+  const exportGate = usePagingGate({ hasMore: totalCount > 0, error: exportRefusal?.scope === authScope ? exportRefusal.error : null })
   const filterHash = generateHash(JSON.stringify(effectiveFilter))
   const normalizedTreemapPrimary: 'fn' | 'ec' = filter.account_category === 'vn' ? 'fn' : (treemapPrimary ?? 'fn')
 
@@ -72,11 +98,6 @@ function EntityAnalyticsPage() {
     if ((filter.uat_ids?.length ?? 0) > 0) return 'UAT'
     return 'UAT'
   }, [filter.county_codes, filter.entity_types, filter.is_uat, filter.uat_ids])
-
-  const { data, isLoading, error } = useQuery({
-    ...entityAnalyticsQueryOptions({ filter: effectiveFilter, sortBy, sortOrder, page, pageSize }),
-    enabled: view === 'table',
-  })
 
   const { data: aggregatedData, isLoading: isLoadingAggregated, error: errorAggregated } = useQuery({
     queryKey: ['native-aggregatedLineItems', filterHash],
@@ -105,6 +126,7 @@ function EntityAnalyticsPage() {
       const all: EntityAnalyticsDataPoint[] = []
       for (let fetched = 0; fetched < total; fetched += pageSizeBatch) {
         const batch = await fetchEntityAnalytics({
+          forExport: true,
           filter: entityRankingFilter(normalizeFilterForSort(effectiveFilter, sortBy)),
           sort: sortBy ? { by: mapColumnIdToSortBy(sortBy), order: (normalizeOrder(sortOrder) as 'asc' | 'desc') } : undefined,
           limit: pageSizeBatch,
@@ -156,7 +178,9 @@ function EntityAnalyticsPage() {
         filter_hash: filterHash,
       })
     } catch (error) {
-      console.error('Failed to export CSV:', error)
+      // A batch the API refused for want of a signed-in visitor: the button becomes the sign-in control.
+      if (isAuthRequired(error)) setExportRefusal({ scope: authScope, error })
+      else console.error('Failed to export CSV:', error)
     } finally {
       setExporting(false)
     }
@@ -178,7 +202,11 @@ function EntityAnalyticsPage() {
         <div className="flex justify-end">
           {/* EntityAnalyticsViewToggle removed, now handled within filter */}
         </div>
-        {error ? (
+        {error && isAuthRequired(error) ? (
+          <div className="p-6 flex items-center justify-center">
+            <SignInToSeeMore state={pageGate === 'renew' ? 'renew' : 'sign-in'} />
+          </div>
+        ) : error ? (
           <div className="p-6 flex items-center justify-center h-64">
             <div className="text-center">
               <h3 className="font-medium text-red-500"><Trans>Error loading analytics</Trans></h3>
@@ -214,7 +242,11 @@ function EntityAnalyticsPage() {
                   <DropdownMenuCheckboxItem checked={columnVisibility.total_amount !== false} onCheckedChange={(v) => setColumnVisibility((p: Record<string, boolean>) => ({ ...p, total_amount: Boolean(v) }))}><Trans>Total Amount</Trans></DropdownMenuCheckboxItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <Button variant="outline" size="sm" disabled={exporting || (data?.pageInfo?.totalCount ?? 0) === 0} onClick={handleExportCsv}>{exporting ? t`Exporting…` : t`Export CSV`}</Button>
+              {exportGate === 'sign-in' || exportGate === 'renew' ? (
+                <SignInToSeeMore state={exportGate} />
+              ) : (
+                <Button variant="outline" size="sm" disabled={exporting || totalCount === 0 || exportGate === 'pending'} onClick={handleExportCsv}>{exporting ? t`Exporting…` : t`Export CSV`}</Button>
+              )}
             </div>
             <EntityAnalyticsTable
               data={nodes}
@@ -236,15 +268,16 @@ function EntityAnalyticsPage() {
               normalization={effectiveFilter.normalization}
               currency={effectiveFilter.currency}
             />
-            {data?.pageInfo?.totalCount ? (
+            {totalCount ? (
               <Pagination
-                currentPage={page}
+                currentPage={shownPage}
                 pageSize={pageSize}
-                totalCount={data.pageInfo.totalCount || 0}
+                totalCount={totalCount}
                 onPageChange={(p: number) => setPagination(p)}
                 onPageSizeChange={(s: number) => setPagination(1, s)}
                 isLoading={isLoading}
                 pageSizeOptions={[25, 50, 100]}
+                gate={pageGate}
               />
             ) : null}
           </div>

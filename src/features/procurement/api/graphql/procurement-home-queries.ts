@@ -70,36 +70,13 @@ export const PROCUREMENT_HOME_NATIONAL_QUERY = /* GraphQL */ `
     awardsMonthCount: procurementSeries(scope: $awardsMonths, bucket: month, measure: recordCount) { ${SERIES} }
     directMonthCount: procurementSeries(scope: $directMonths, bucket: month, measure: recordCount) { ${SERIES} }
     directMonthValue: procurementSeries(scope: $directMonths, bucket: month, measure: valueAwardedSum) { ${SERIES} }
-    awardsBuyers: procurementBreakdown(scope: $awards, dimension: authority, topN: 10, rankBy: count) { ${BREAKDOWN} }
+    awardsBuyers: procurementBreakdown(scope: $awards, dimension: authority, topN: 10, rankBy: value) { ${BREAKDOWN} }
     directBuyers: procurementBreakdown(scope: $direct, dimension: authority, topN: 10, rankBy: value) { ${BREAKDOWN} }
     directSellers: procurementBreakdown(scope: $direct, dimension: supplier, topN: 10, rankBy: value) @include(if: $withDirectSuppliers) { ${BREAKDOWN} }
-    procedures: procurementBreakdown(scope: $awards, dimension: procedureType, topN: 12, rankBy: count) { ${BREAKDOWN} }
     awardsCounties: procurementBreakdown(scope: $awards, dimension: buyerCounty, topN: 50, rankBy: count) { ${BREAKDOWN} }
     directCounties: procurementBreakdown(scope: $direct, dimension: buyerCounty, topN: 50, rankBy: value) { ${BREAKDOWN} }
   }
 `
-
-/**
- * The joint-venture share's totals (PROC-006): the awarded contract money of a scope and the part of it won jointly
- * (`joint_win`, listed only when there is some). Disclosures sit inside the total and may overlap: never added up.
- * A request of its own: the transport fails a whole request on any field's error, and a server without the field fails
- * it at validation; either leaves only the share unsaid, never the national figures.
- */
-export const PROCUREMENT_HOME_JOINT_QUERY = /* GraphQL */ `
-  query ProcurementHomeJoint($joint: [ProcurementTotalRequestInput!]!) {
-    joint: procurementTotals(requests: $joint) { id totals { valueKind sumLei } disclosures { key valueKind valueLei } }
-  }
-`
-
-export const homeJointTotalsSchema = z
-  .array(
-    z.object({
-      id: z.string(),
-      totals: z.array(z.object({ valueKind: z.string(), sumLei: decimal })),
-      disclosures: z.array(z.object({ key: z.string(), valueKind: z.string(), valueLei: decimal })),
-    }),
-  )
-  .nullable()
 
 const statsResult = z.object({ blocks: z.array(homeStatsBlockSchema) })
 const series = z.array(homeSeriesBlockSchema)
@@ -122,14 +99,10 @@ export const procurementHomeNationalResponseSchema = z.object({
   awardsBuyers: breakdown,
   directBuyers: breakdown,
   directSellers: breakdown.optional(),
-  procedures: breakdown,
   awardsCounties: breakdown,
   directCounties: breakdown,
 })
 export type RawProcurementHomeNational = z.infer<typeof procurementHomeNationalResponseSchema>
-
-export const procurementHomeJointResponseSchema = z.object({ joint: homeJointTotalsSchema })
-export type RawHomeJointTotals = z.infer<typeof homeJointTotalsSchema>
 
 // ────────────────────────────────────────────────── the category tree ──
 

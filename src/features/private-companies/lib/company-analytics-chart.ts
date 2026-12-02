@@ -1,4 +1,7 @@
 import { t } from '@lingui/core/macro'
+import { i18n } from '@lingui/core'
+import { localeOf } from './company-analytics-format'
+import { scopeChips } from './company-analytics-scope-text'
 import { buildCompaniesAnalyticsChartLink, type BuildCompaniesAnalyticsChartOptions } from '@/lib/chart-links'
 import type { CompanyAnalysisRelease } from '@/schemas/company-analytics'
 import type { ResolvedQuestion } from '../api/company-analytics-plan'
@@ -13,7 +16,8 @@ import type { CompanyAnalyticsState } from './company-analytics-url'
  */
 export function companiesChartOptionsOf(state: CompanyAnalyticsState, question: ResolvedQuestion, release: CompanyAnalysisRelease, uatNames: ReadonlyMap<string, string> = new Map()): BuildCompaniesAnalyticsChartOptions {
   const place = placePhrase(state.scope, uatNames)
-  const label = `${metricLabel(question.metric)} ${place}`
+  const filters = scopeChips(state.scope, localeOf(i18n.locale), { uats: uatNames })
+  const label = [`${metricLabel(question.metric)} ${place}`, ...filters.map(chip => chip.text)].join(' · ')
   return {
     title: t`${label}, pe ani fiscali`,
     label,

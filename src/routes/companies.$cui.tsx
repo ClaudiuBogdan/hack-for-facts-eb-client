@@ -1,9 +1,14 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
-import { normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
+import { canonicalCompanyCui, normalizeCompanyCui } from '@/features/private-companies/lib/normalize-company-cui'
+import { CLOSED_COMPANY_CONTENT_SIGNAL } from '@/features/private-companies/seo/company-profile-access'
+import type { CompanySeoSnapshot } from '@/features/private-companies/seo/company-seo-snapshot'
 import { buildPrivateCompanyRouteHead } from '@/features/private-companies/seo/private-company-seo'
+import { getSiteUrl } from '@/config/env'
+import { createDegradedHeaders, markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { parsePrivateCompanySearch } from '@/schemas/private-company-profile-search'
+import { droppedSearchKeys } from '@/lib/route-contract'
+import { parsePrivateCompanySearch, privateCompanySearchSchema, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 
 export type PrivateCompanyRouteLoaderData = {
@@ -13,13 +18,40 @@ export type PrivateCompanyRouteLoaderData = {
   /** D6 (root, scope B): the publication the server read under, and when — its public money carries direct purchases. */
   readonly disclosure?: string | null
   readonly disclosureReadAt?: number
+  /** What the head says, read by the server's loader from the profile it rendered (absent on the client path). */
+  readonly seo?: CompanySeoSnapshot
+  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
+  readonly siteUrl?: string
+  /** `timed-out`: the server rendered the shell past the SSR deadline, as a 503. */
+  readonly ssrStatus?: 'timed-out'
 }
+
+/** Search keys the profile no longer reads: an old link carrying one is moved to the same address without it. */
+const RETIRED_SEARCH_KEYS = ['masura'] as const
 
 export const Route = createFileRoute('/companies/$cui')({
   validateSearch: parsePrivateCompanySearch,
   // D6: its public money carries direct purchases — no loader data kept once the page is left. The document itself
   // goes out `no-store` (the layout's headers; this route sets none), stricter than the DA CDN headers.
   ...DA_ROUTE_CACHE,
+  // One address per company: "RO1590082", " 1590082" or "01590082" move to /companies/1590082 with a 301 (the API
+  // reads them as the same company), and what cannot be a CUI (a personal code among them) is a 404 before any read.
+  beforeLoad: ({ params, search, location }) => {
+    const cui = canonicalCompanyCui(params.cui)
+    if (cui === null) throw notFound()
+    if (cui !== params.cui) {
+      throw redirect({ to: '/companies/$cui', params: { cui }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
+    // A view value the schema dropped as unreadable (`?plati=x`) leaves the address too: the browser reads the address
+    // after hydration, and must render what the server did. So does a key the page no longer reads (`masura`: the
+    // band's measure switch is gone, owner's choice), which the schema no longer knows to drop.
+    const raw = location.search as Record<string, unknown>
+    const dropped = [...droppedSearchKeys(privateCompanySearchSchema, raw, search), ...RETIRED_SEARCH_KEYS.filter((key) => raw[key] !== undefined)]
+    if (dropped.length > 0) {
+      const kept = Object.fromEntries(Object.entries(location.search as Record<string, unknown>).filter(([key]) => !dropped.includes(key)))
+      throw redirect({ to: '/companies/$cui', params: { cui }, search: kept as never, hash: location.hash, replace: true })
+    }
+  },
   // Awaited on the SSR path only, so crawlers still get a full document with
   // the company's name in the head. In the browser the same await cost a dead
   // click of ~0.3–0.6s on the previous page; `PrivateCompanyRoutePage` already
@@ -55,24 +87,61 @@ export const Route = createFileRoute('/companies/$cui')({
     // Fetched directly, not through the query client — see the note on the
     // institution loader: seeding the server cache dehydrates the server's
     // `dataUpdatedAt`, which would make every CDN hit refetch on mount.
-    const { fetchPrivateCompanyProfile } = await import('@/features/private-companies/api/private-company-api')
+    const [{ fetchPrivateCompanyProfile }, { seededUnder }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
+      import('@/features/private-companies/api/private-company-api'),
+      import('@/features/procurement/api/procurement-da-release-status'),
+      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+    ])
     // Read under the publication read first, and stamped: the page drops a seed the open tab no longer accepts (D6).
-    const { seededUnder } = await import('@/features/procurement/api/procurement-da-release-status')
-    const { profile, disclosure, disclosureReadAt } = await seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui) }))
+    // Under the SSR deadline: past it the shell goes out as a 503 and the page reads the company itself; only the
+    // API's null is a missing company.
+    const outcome = await settleWithinDeadline(
+      seededUnder(async () => ({ profile: await fetchPrivateCompanyProfile(cui) })),
+      createEntityPageSsrDeadline(),
+    )
+    if (outcome.status === 'timed-out') {
+      await markResponseDegraded()
+      return { cui, ssrStatus: 'timed-out' } satisfies PrivateCompanyRouteLoaderData
+    }
+    const { profile, disclosure, disclosureReadAt } = outcome.value
     if (!profile) {
       throw notFound()
     }
-    return { profile, cui, disclosure, disclosureReadAt } satisfies PrivateCompanyRouteLoaderData
+    const [{ buildCompanySeoSnapshot }, siteUrl] = await Promise.all([
+      import('@/features/private-companies/seo/company-seo-snapshot'),
+      Promise.resolve()
+        .then(() => readRequestOrigin())
+        .catch(() => undefined),
+    ])
+    return {
+      profile,
+      cui,
+      disclosure,
+      disclosureReadAt,
+      seo: buildCompanySeoSnapshot(profile, cui),
+      ...(siteUrl ? { siteUrl } : {}),
+    } satisfies PrivateCompanyRouteLoaderData
   },
-  head: ({ params, loaderData }) => {
+  // A shell served past the SSR deadline is temporary: no-store and Retry-After (the layout's no-store stands otherwise).
+  // Only an open company keeps the site's AI policy; any other render says no search and no AI input (owner, 1 Dec 2026).
+  headers: ({ loaderData }) => {
     const data = loaderData as PrivateCompanyRouteLoaderData | undefined
-    if (!data?.profile) {
-      // Reached on a client-side navigation, where the profile has not been
-      // fetched yet — a CUI placeholder, not "not found". The page corrects it
-      // via `useClientDocumentTitle` once the query resolves. The SSR path
-      // always has the profile, so crawlers never see this.
-      return { meta: [{ title: `CUI ${data?.cui ?? params.cui}` }] }
+    return {
+      ...(data?.ssrStatus === 'timed-out' ? createDegradedHeaders() : {}),
+      ...(data?.seo?.open === true ? {} : { 'Content-Signal': CLOSED_COMPANY_CONTENT_SIGNAL }),
     }
-    return buildPrivateCompanyRouteHead(data.profile)
+  },
+  // The server's render names the company (or, closed, does not: PRIV-GC4D). Without the server's profile — a client
+  // navigation, a 404, a shell past the deadline — the route adds no head: the page names the tab itself, and a
+  // not-found never repeats the address it was given.
+  head: ({ loaderData, match }) => {
+    const data = loaderData as PrivateCompanyRouteLoaderData | undefined
+    if (!data?.seo) return {}
+    return buildPrivateCompanyRouteHead({
+      seo: data.seo,
+      locale: match.context.locale,
+      siteUrl: data.siteUrl ?? getSiteUrl(),
+      search: match.search as PrivateCompanySearchState,
+    })
   },
 })

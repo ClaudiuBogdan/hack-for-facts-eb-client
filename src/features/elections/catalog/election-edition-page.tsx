@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { I18n } from '@lingui/core'
+import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { selectTriggerClassName } from '@/components/ui/select'
 import { HomeBand } from '@/features/procurement/components/home/home-section-nav'
 import { CaveatsMarker } from '@/features/public-enterprises/components/hub/hub-parts'
@@ -15,6 +16,7 @@ import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import {
   ELECTION_PLACE_TYPES,
+  ELECTIONS_PAGE_SIZE,
   parseElectionContestsSearch,
   type ElectionContest,
   type ElectionContestPage,
@@ -159,11 +161,18 @@ function ContestsBand({
 }) {
   const day = selectBallotDay(event, search.data)
   const occurrenceKey = day?.occurrenceKey ?? null
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // `?pagina=N` stays in the address and is read once the visitor is known to
+  // be signed in. Until then the list, its count and its pager are page 1's,
+  // as the server rendered them.
+  const holdPage = useHoldLaterPage((search.pagina ?? 1) > 1)
+  const listSearch = holdPage ? { ...search, pagina: undefined } : search
   // The server's list seeds this day's query only.
   const seed = initialContests && initialContests.occurrenceKey === occurrenceKey ? initialContests.page : undefined
-  const query = useElectionContests(occurrenceKey, search, seed)
+  const query = useElectionContests(occurrenceKey, listSearch, seed)
   const data = query.data
-  const page = search.pagina ?? 1
+  const page = listSearch.pagina ?? 1
+  const gate = usePagingGate({ hasMore: data !== undefined && page * ELECTIONS_PAGE_SIZE < data.total, error: query.error })
   const filtered = search.functie !== undefined || search.arie !== undefined || search.judet !== undefined
   const goToPage = (next: number) => {
     onSearchChange({ ...search, pagina: next > 1 ? next : undefined })
@@ -208,6 +217,7 @@ function ContestsBand({
             emptyTitle={filtered ? t`Niciun scrutin al zilei nu corespunde filtrelor.` : t`Ziua de vot nu are scrutine în date.`}
             onPageChange={goToPage}
             renderItem={(contest) => <ContestRow key={contest.contestKey} contest={contest} />}
+            gate={gate}
           />
         </>
       ) : (

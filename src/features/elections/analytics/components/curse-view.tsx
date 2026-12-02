@@ -11,14 +11,14 @@ import { useCountyMayorRaces, usePlaceKinds } from '../hooks/use-elections-analy
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { lineLabel, lineStyle, type LineCount } from '../lib/lines'
 import { curseYearLabel, unrankedText as yearUnrankedText } from '../lib/curse-notes'
-import { BIN_POINTS, candidateBins, closestRaces, isRankedYear, leadersByKind, marginBins, raceSummary, placeKindLabel as kindLabel, type Race, type RaceSide } from '../lib/races'
+import { BIN_POINTS, candidateBins, closestRaces, isRankedYear, leadersByKind, marginBins, raceSideLabel, raceSummary, placeKindLabel as kindLabel, type Race, type RaceSide } from '../lib/races'
 import { Absent, CountyPickerTiles, LegendRow, SectionPending } from './analytics-charts'
 import type { SectionLink } from './mandate-view'
 
 /**
  * The Curse view: how close the mayor races of 2024 were, one county at a time (owner, 2026-11-28: county first;
  * the whole country joins with the server cache). Each county is one read of its races; the most voted is never
- * called the winner, and an independent is „independent", without a name.
+ * called the winner. Independents are named as on the ballot.
  */
 
 const countyName = (code: string) => (code === 'B' ? 'București' : (countyNameRo(code) ?? code))
@@ -233,9 +233,9 @@ function MarginHistogram({ races }: { readonly races: readonly Race[] }) {
   )
 }
 
-/** A competitor in a row: its line's swatch and short name; a party outside the named lines by its ballot label; an independent as „independent". */
+/** A competitor in a row: its line's swatch and short name; a party outside the named lines by its ballot label; an independent by ballot name. */
 function Side({ side }: { readonly side: RaceSide }) {
-  const name = side.line === 'ind' ? t`independent` : side.line === 'other' ? (side.label ?? lineLabel('other')) : lineLabel(side.line)
+  const name = raceSideLabel(side)
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <span className={cn('size-2.5 shrink-0 rounded-[2px]', lineStyle(side.line).swatch)} aria-hidden="true" />

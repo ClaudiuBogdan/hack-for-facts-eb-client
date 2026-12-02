@@ -4,8 +4,25 @@ import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { LegalSearchResultData } from '@/schemas/legal'
 import { LegislationActFinder } from './legislation-act-finder'
+
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+let authValue: AuthContextValue = SIGNED_IN
+
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => authValue,
+  // The module's own button reads the provider these tests do not mount.
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
+
+beforeEach(() => {
+  authValue = SIGNED_IN
+})
 
 const navigateMock = vi.fn()
 // The real modules delegate to the fixture lanes (vitest pins legal to mock); wrapping the fetchers in vi.fn keeps
@@ -1056,6 +1073,31 @@ describe('LegislationActFinder — filters with no term list the acts (owner, 27
     vi.mocked(fetchLegalActsPage).mockResolvedValue(page([], null, 0))
     render(<LegislationActFinder search={{ tip: 'lege', stare: 'suspendat' }} />)
     expect(await screen.findByText('Niciun act nu corespunde filtrelor.')).toBeInTheDocument()
+  })
+
+  it('offers an anonymous visitor the sign-in control where „Încarcă mai multe" was, and reads no next page', async () => {
+    authValue = ANONYMOUS
+    const { fetchLegalActsPage } = await import('../api/legal-acts-api')
+    vi.mocked(fetchLegalActsPage).mockResolvedValue(page([listed('1', 'Legea nr. 1/2020'), listed('2', 'Legea nr. 2/2020')], 'c1', 3))
+    render(<LegislationActFinder search={{ tip: 'lege' }} />)
+    expect(await screen.findByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(actLinks()).toEqual(['/legislation/acts/1', '/legislation/acts/2'])
+    expect(screen.queryByRole('button', { name: 'Încarcă mai multe' })).toBeNull()
+    expect(vi.mocked(fetchLegalActsPage).mock.calls.every(([, options]) => options?.after === undefined)).toBe(true)
+  })
+
+  it('keeps the acts when the API refuses the next page, offers to sign in again, and does not retry', async () => {
+    const { fetchLegalActsPage } = await import('../api/legal-acts-api')
+    vi.mocked(fetchLegalActsPage).mockImplementation((_filter, options) =>
+      options?.after === 'c1' ? Promise.reject(new ApiAuthRequiredError()) : Promise.resolve(page([listed('1', 'Legea nr. 1/2020')], 'c1', 3)),
+    )
+    render(<LegislationActFinder search={{ tip: 'lege' }} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Încarcă mai multe' }))
+    expect(await screen.findByRole('button', { name: /Autentifică-te din nou/ })).toBeInTheDocument()
+    expect(actLinks()).toEqual(['/legislation/acts/1'])
+    expect(screen.queryByText('Pagina următoare nu s-a încărcat.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Încarcă mai multe' })).toBeNull()
+    expect(vi.mocked(fetchLegalActsPage).mock.calls.filter(([, options]) => options?.after === 'c1')).toHaveLength(1)
   })
 
   it('offers to see the results from the filter panel when a filter is set and no term is typed', async () => {

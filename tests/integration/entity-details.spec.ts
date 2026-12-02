@@ -155,6 +155,55 @@ test.describe('Entity Details Page', () => {
       page.getByText(/Distribuția Cheltuielilor|Spending breakdown/i).first(),
     ).toBeVisible({ timeout: 10000 })
   })
+
+  test('opens the procurement view in the page year, follows a year change, and reads no budget line items', async ({ page }) => {
+    // The view's procurement reads are the browser's own: here they fail, so the view offers a retry, and the page stands.
+    const procurementReads: string[] = []
+    const lineItemReads: string[] = []
+    // The years the procurement reads scope the institution to (`{ authorityCui, year }`): the page's year, not the default one.
+    const scopedYears = new Set<unknown>()
+    await page.route('**/graphql**', async (route) => {
+      const request = route.request()
+      const operation = request.method() === 'POST' ? /query\s+(\w+)/.exec(request.postData() ?? '')?.[1] : undefined
+      if (operation === 'GetEntityLineItems') lineItemReads.push(operation)
+      if (operation?.startsWith('Procurement')) {
+        procurementReads.push(operation)
+        const variables = (request.postDataJSON() as { variables?: Record<string, unknown> } | null)?.variables ?? {}
+        for (const scope of Object.values(variables)) {
+          if (scope && typeof scope === 'object' && (scope as { authorityCui?: unknown }).authorityCui === TEST_ENTITY_CUI) {
+            scopedYears.add((scope as { year?: unknown }).year)
+          }
+        }
+        await route.fulfill({ status: 503, body: '' })
+        return
+      }
+      await route.fallback()
+    })
+
+    await page.goto(`/entities/${TEST_ENTITY_CUI}?year=2024&view=contracts`)
+    await expect(
+      page.getByRole('heading', { name: /MUNICIPIUL CLUJ-NAPOCA/i, level: 1 }),
+    ).toBeVisible({ timeout: 15000 })
+    await waitForHydration(page)
+
+    const viewMenuButton = page.getByRole('button', {
+      name: /alege vizualizarea entității|choose entity view/i,
+    }).first()
+    await expect(viewMenuButton).toContainText(/Achiziții publice|Public procurement/i)
+    await expect(page.getByRole('button', { name: /Încearcă din nou|Try again/i })).toBeVisible({ timeout: 30000 })
+    expect(procurementReads.length).toBeGreaterThan(0)
+    expect(scopedYears.has(2024)).toBe(true)
+    expect(scopedYears.has(2025)).toBe(false)
+
+    // The head's year changes: the procurement reads follow it, and still no line item is read.
+    scopedYears.clear()
+    await page.getByRole('button', { name: /deschide filtrele de raportare|open reporting filters/i }).first().click()
+    await page.getByRole('radio', { name: '2023' }).click()
+    await expect(page).toHaveURL(/year=2023/)
+    await expect.poll(() => scopedYears.has(2023), { timeout: 30000 }).toBe(true)
+    expect(scopedYears.has(2024)).toBe(false)
+    expect(lineItemReads).toEqual([])
+  })
 })
 
 test.describe('Entity Details - redesign transport boundary', () => {

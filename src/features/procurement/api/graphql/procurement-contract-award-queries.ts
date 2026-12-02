@@ -101,6 +101,7 @@ export const PROCUREMENT_CONTRACT_AWARD_QUERY = /* GraphQL */ `
         lotCount
       }
       lots { lotOrder lotNumber title cpvCode estimatedValue currency isEuFunded cancelledStatus }
+      descriptions { lotOrder text }
     }
   }
 `
@@ -208,6 +209,7 @@ export const contractAwardResponseSchema = z.object({
       sourceUrl: z.string().nullable(),
       lotCount: z.number(),
     }),
+    descriptions: z.array(z.object({ lotOrder: z.number().nullable(), text: z.string() })).optional(),
     lots: z.array(
       z.object({
         lotOrder: z.number(),

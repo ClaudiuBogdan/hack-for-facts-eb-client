@@ -1,11 +1,14 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { shouldRetryQuery } from '@/lib/queryClient'
 import { CaReadSpentError, CaRecordsOffError, CaSnapshotMismatchError, CaTotalsOffError, isRepublished } from '../api/procurement-contract-award-api'
 import { fetchSupplierContractAwards, fetchSupplierContractAwardTotals, type SupplierAwardsRequest } from '../api/procurement-supplier-awards'
+import { fetchSupplierProcedures } from '../api/procurement-supplier-procedures'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
 import { SUPPLIER_LARGEST_RECORDS, fetchProcurementSupplier, fetchProcurementSupplierDirect } from '../api/procurement-supplier-api'
 import type { RecentRecord } from '../lib/home-model'
-import { answersChoice, type PeriodChoice } from '../lib/profile-period'
+import { answersChoice, type PeriodChoice, type ProfilePeriod } from '../lib/profile-period'
 import { procurementSupplierKeys } from '../lib/supplier-keys'
 import type { SupplierProfile } from '../lib/supplier-model'
 
@@ -65,13 +68,18 @@ const awardRetry = (failureCount: number, error: unknown) =>
  * it. Null asks nothing.
  */
 export function useProcurementSupplierAwards(request: SupplierAwardsRequest | null) {
+  // The second page is a signed-in reader's (owner, 1 December 2026): the first page alone on the server, while the
+  // browser does not know the reader, and for a reader not signed in. In the key, so a sign-in reads the rest.
+  const laterPages = !useHoldLaterPage(true)
   return useQuery({
     queryKey: request
-      ? procurementSupplierKeys.awards(request.cui, request.from, request.to, request.years.map((entry) => `${entry.year}:${entry.to ?? '-'}`).join(','))
+      ? [...procurementSupplierKeys.awards(request.cui, request.from, request.to, request.years.map((entry) => `${entry.year}:${entry.to ?? '-'}`).join(',')), laterPages ? 'all-pages' : 'first-page']
       : [...procurementSupplierKeys.all, 'awards', 'none'],
-    queryFn: ({ signal }) => fetchSupplierContractAwards(request!, signal),
+    queryFn: ({ signal }) => fetchSupplierContractAwards(request!, signal, { laterPages }),
     retry: awardRetry,
     ...DA_QUERY_CACHE,
+    // A read past the first page is the signed-in reader's: dropped when the reader changes; still a D6 read.
+    ...(laterPages ? { meta: { ...DA_QUERY_CACHE.meta, ...AUTH_SCOPED_META } } : {}),
     enabled: request !== null,
   })
 }
@@ -82,6 +90,22 @@ export function useProcurementSupplierAwardTotals(request: { readonly cui: strin
     queryKey: request ? procurementSupplierKeys.awardTotals(request.cui, request.from, request.to) : [...procurementSupplierKeys.all, 'award-totals', 'none'],
     queryFn: ({ signal }) => fetchSupplierContractAwardTotals(request!, signal),
     retry: awardRetry,
+    ...DA_QUERY_CACHE,
+    enabled: request !== null,
+  })
+}
+
+/**
+ * The period's contract awards by procedure type, read in the browser only and beside the awards (never on the server:
+ * the render carries nothing of a firm's contract awards). Keyed by the profile's own resolved period; null asks nothing
+ * (another period's profile still shown, or a code the API withholds).
+ */
+export function useProcurementSupplierProcedures(request: { readonly cui: string; readonly period: ProfilePeriod } | null) {
+  return useQuery({
+    queryKey: request
+      ? procurementSupplierKeys.procedures(request.cui, request.period.from, request.period.through ?? String(request.period.year))
+      : [...procurementSupplierKeys.all, 'procedures', 'none'],
+    queryFn: ({ signal }) => fetchSupplierProcedures(request!.cui, request!.period, signal),
     ...DA_QUERY_CACHE,
     enabled: request !== null,
   })

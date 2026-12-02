@@ -188,6 +188,7 @@ export function MapPageTable({
   return (
     // In the site footer's frame: its width, padding and rules.
     <RuledFrame className="py-4">
+      <p className="mb-3 text-sm text-muted-foreground">{t`Harta include transferurile și finanțările raportate. Profilul instituției poate exclude transferuri pentru a evita dubla numărare.`}</p>
       <div ref={topRef} className="scroll-mt-2">
         <div className="relative max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

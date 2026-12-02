@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/react";
-import { TELEMETRY_OFF } from "@/lib/telemetry-switch";
+import { limitSentryEnvelope } from "@/lib/sentry-consented-envelope";
 import { env } from "@/config/env";
 import { hasAnalyticsConsent, hasSentryConsent } from "@/lib/consent";
 import {
@@ -29,6 +29,8 @@ export { Sentry };
  */
 export let openSentryFeedback: (() => void) | null = null;
 export let openSentryBugReport: (() => void) | null = null;
+let savedFeedbackOpener: (() => void) | null = null;
+let savedBugReportOpener: (() => void) | null = null;
 
 /** Small helper */
 const isBrowser = typeof window !== "undefined";
@@ -185,14 +187,15 @@ export function cleanupSentry(): void {
  * Call before rendering React.
  */
 export function initSentry(router: unknown): void {
-  // TEL-001: telemetry off until telemetryAddress ships (owner, 29 November 2026).
-  const sentryEnabled = !TELEMETRY_OFF && Boolean(env.VITE_SENTRY_ENABLED) && Boolean(env.VITE_SENTRY_DSN);
+  const sentryEnabled = hasSentryConsent() && Boolean(env.VITE_SENTRY_ENABLED) && Boolean(env.VITE_SENTRY_DSN);
   if (!sentryEnabled || !isBrowser) return;
 
   // If already initialized, just re-enable and stop.
   const existing = Sentry.getClient();
   if (existing) {
     existing.getOptions().enabled = true;
+    openSentryFeedback = savedFeedbackOpener;
+    openSentryBugReport = savedBugReportOpener;
     return;
   }
 
@@ -233,7 +236,8 @@ export function initSentry(router: unknown): void {
     integrations.push(
       Sentry.feedbackIntegration({
         colorScheme: "system",
-        enableScreenshot: true,
+        enableScreenshot: false,
+        useSentryUser: false,
         autoInject: false,
         // Default text (you can still override per-open via attachTo)
         formTitle: "Send Feedback",
@@ -255,26 +259,25 @@ export function initSentry(router: unknown): void {
     }),
   );
 
-  function sanitizeEventForNoConsent(
-    event: SentryTelemetryEventLike
-  ): SentryTelemetryEventLike {
-    return {
-      ...event,
-      user: undefined,
-      request: undefined,
-      breadcrumbs: undefined,
-      extra: undefined,
-      contexts: undefined,
-      tags: undefined,
-      server_name: undefined,
-    };
-  }
-
   try {
     Sentry.init({
       dsn: env.VITE_SENTRY_DSN!,
       // TEL-001: every envelope scrubbed at the one point all of them pass, whatever the SDK added after the hooks.
-      transport: (options) => scrubbingTransport(Sentry.makeFetchTransport(options)),
+      transport: (options) => {
+        const transport = scrubbingTransport(Sentry.makeFetchTransport({
+          ...options,
+          fetchOptions: { ...options.fetchOptions, referrerPolicy: "no-referrer" },
+        }));
+        return {
+          ...transport,
+          send(envelope) {
+            const limited = hasSentryConsent() ? limitSentryEnvelope(envelope) : null;
+            return limited ? transport.send(limited) : Promise.resolve({});
+          },
+        };
+      },
+      sendDefaultPii: false,
+      sendClientReports: false,
       // TEL-001: every breadcrumb scrubbed as it is recorded. The SDK merges the scope's breadcrumbs into an event after
       // `preprocessEvent`, and feedback and internal errors pass no `beforeSend`: they must be clean already.
       beforeBreadcrumb: (breadcrumb) => scrubSentryBreadcrumb(breadcrumb),
@@ -350,11 +353,7 @@ export function initSentry(router: unknown): void {
         }
 
         if (!hasSentryConsent()) {
-          // Send a minimal, anonymous error payload (no breadcrumbs/contexts/user/request)
-          const sanitized = sanitizeEventForNoConsent(
-            event as unknown as SentryTelemetryEventLike
-          );
-          return sanitized as unknown as typeof event;
+          return null;
         }
 
         // Consent granted: still scrub sensitive justice route data from URLs,
@@ -406,7 +405,7 @@ export function initSentry(router: unknown): void {
     }
   };
 
-  openSentryFeedback = createOpener({
+  openSentryFeedback = savedFeedbackOpener = createOpener({
     formTitle: "Send Feedback",
     messageLabel: "What happened?",
     messagePlaceholder:
@@ -414,7 +413,7 @@ export function initSentry(router: unknown): void {
     submitButtonLabel: "Send Feedback",
   });
 
-  openSentryBugReport = createOpener({
+  openSentryBugReport = savedBugReportOpener = createOpener({
     formTitle: "Report a Bug",
     messageLabel: "What is the bug?",
     messagePlaceholder:

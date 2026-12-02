@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { MemberVotesSearch, ParliamentMember } from '@/schemas/parliament'
@@ -88,11 +90,16 @@ export function MemberVotingTab({ member, search }: Props) {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
   } = useParliamentMemberVotingHistory(member.memberId, listFilter)
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // past it, and when the API refuses the next page, the votes stay and the
+  // sign-in control takes the place of "load more".
+  const gate = usePagingGate({ hasMore: hasNextPage, error })
 
   const pages = data?.pages ?? []
   const votes = pages.flatMap((page) => page?.votes ?? [])
@@ -216,14 +223,19 @@ export function MemberVotingTab({ member, search }: Props) {
               tally={vote.tally}
             />
           ))}
-          {hasNextPage ? (
+          {gate === 'sign-in' || gate === 'renew' ? (
+            <SignInToSeeMore state={gate} className="pt-2" />
+          ) : hasNextPage ? (
             <div className="pt-2">
               <Button
                 type="button"
                 variant="outline"
                 className="rounded-none border-2 px-6"
-                disabled={isFetchingNextPage}
-                onClick={() => void fetchNextPage()}
+                // Until the visitor is known, nothing is read past the first page.
+                disabled={isFetchingNextPage || gate !== 'open'}
+                onClick={() => {
+                  if (gate === 'open') void fetchNextPage()
+                }}
               >
                 {isFetchingNextPage
                   ? 'Se încarcă…'

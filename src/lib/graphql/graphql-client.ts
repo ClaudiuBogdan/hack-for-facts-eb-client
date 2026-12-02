@@ -14,7 +14,9 @@
  */
 import { getApiBaseUrl } from '@/config/env'
 import { assertNoAdvanceSince, checkResponseKeys } from '@/lib/disclosure-key'
-import { getAuthToken } from '@/lib/auth'
+import { GRAPHQL_API_PATH, type ApiRequest } from '@/lib/api/request-credentials'
+import { withGraphQLPaging } from '@/lib/api/graphql-paging'
+import { AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
 import { errorName, isTimeoutReason } from '@/lib/ssr/deadline-signal'
@@ -22,7 +24,6 @@ import { isLegacyKnownOff, LEGACY_OFF_CODE, legacyOffMessage, noteLegacyAnswer }
 
 const logger = createLogger('graphql-client')
 
-const GRAPHQL_PATH = '/api/v1/graphql'
 
 export interface GraphQLErrorEntry {
   readonly message: string
@@ -109,12 +110,23 @@ const DETERMINISTIC_FIELD_CODES: ReadonlySet<unknown> = new Set([GRAPHQL_INVALID
  */
 export function isDeterministicGraphQLFailure(error: unknown): boolean {
   if (!(error instanceof GraphQLRequestError) || error.timedOut) return false
+  // A later page refused to a visitor who is not signed in: the same identity gets the same answer.
+  if (isGraphQLAuthRequired(error)) return true
   const status = error.status
   if (status !== undefined) return status >= 400 && status < 500 && status !== 408 && status !== 429
   const entries = error.graphQLErrors
   const deterministic = (entry: GraphQLErrorEntry) =>
     entry.path === undefined ? (entry.locations?.length ?? 0) > 0 : DETERMINISTIC_FIELD_CODES.has(entry.extensions?.code)
   return entries.length > 0 && entries.every(deterministic)
+}
+
+/**
+ * The API refused a later page, a continuation or a full export to a visitor
+ * who is not signed in (`AUTH_REQUIRED`, `@/lib/api/auth-required`), whether
+ * the error names a field or the whole operation.
+ */
+export function isGraphQLAuthRequired(error: unknown): boolean {
+  return error instanceof GraphQLRequestError && hasAuthRequiredEntry(error.graphQLErrors)
 }
 
 /** The request ran past its deadline (see `withDeadline`): a failure of the read, not an abort. */
@@ -156,12 +168,8 @@ export interface GraphQLQueryOptions {
    * codes may be withheld now: the request is not sent (D6).
    */
   readonly disclosureSeen?: string | null
-  /**
-   * Public reads can bypass Clerk initialization entirely. The default remains
-   * optional auth so existing private/mixed surfaces keep attaching a token
-   * whenever one is available.
-   */
-  readonly auth?: 'optional' | 'none'
+  /** Known gated pages resolve a bearer before sending. Other reads start immediately. */
+  readonly auth?: 'optional' | 'none' | 'gated'
   /**
    * A legacy procurement read (`./legacy-procurement`): while the API has
    * answered legacy off within the last minute, it is not sent and fails as
@@ -184,21 +192,26 @@ export async function graphqlQuery<T>(
   variables?: Record<string, unknown>,
   options: GraphQLQueryOptions = {},
 ): Promise<T> {
-  const endpoint = `${getApiBaseUrl()}${GRAPHQL_PATH}`
-  const label = options.operationName ?? 'graphql'
-
-  let token: string | null = null
-  if (options.auth !== 'none') {
-    try {
-      token = await getAuthToken()
-    } catch {
-      // Anonymous access is supported for public data; ignore token failures.
-    }
+  const endpoint = `${getApiBaseUrl()}${GRAPHQL_API_PATH}`
+  const init: RequestInit = {
+    method: 'POST',
+    referrerPolicy: API_FETCH_REFERRER_POLICY,
+    signal: options.signal,
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ query, variables }),
   }
+  const auth = options.auth === 'gated' || options.auth === 'optional' ? 'gated' : 'public'
+  return withGraphQLPaging(endpoint, init, query, auth, (request) => readGraphQLResponse<T>(request, query, options))
+}
 
-  // D6: checked last, just before sending, after any wait for a token.
+async function readGraphQLResponse<T>(request: ApiRequest, query: string, options: GraphQLQueryOptions): Promise<T> {
+  const label = options.operationName ?? 'graphql'
+  // D6: checked just before sending.
   if (options.disclosureSeen !== undefined) assertNoAdvanceSince(options.disclosureSeen)
-  // Legacy answered off meanwhile, during the token wait included: not sent, and failed as the API answers it.
+  // If legacy already answered off: not sent, and failed as the API answers it.
   // A read already cancelled or past its deadline goes on to fail as such (the fetch below rejects at once).
   if (options.legacy && isLegacyKnownOff() && !options.signal?.aborted) {
     const message = legacyOffMessage()
@@ -208,17 +221,7 @@ export async function graphqlQuery<T>(
   let response: Response
   let rawText: string
   try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      referrerPolicy: API_FETCH_REFERRER_POLICY,
-      signal: options.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ query, variables }),
-    })
+    response = await fetch(request.url, request.init)
     // The body read can be cut short by the same signal as the request.
     rawText = await response.text()
   } catch (cause) {
@@ -242,9 +245,12 @@ export async function graphqlQuery<T>(
   noteLegacyAnswer(parsed?.errors)
 
   if (!response.ok) {
-    const errors = Array.isArray(parsed?.errors) ? parsed!.errors : []
+    // A 401 carrying the paging refusal in a REST-style body reads as the same typed refusal.
+    const refusal = isAuthRequiredBody(response.status, parsed) ? [{ message: AUTH_REQUIRED_CODE, extensions: { code: AUTH_REQUIRED_CODE } }] : []
+    const errors = Array.isArray(parsed?.errors) ? parsed!.errors : refusal
     const detail = errors.length > 0 ? ` - ${formatGraphQLErrors(errors)}` : rawText ? ` - ${rawText}` : ''
-    logger.error('GraphQL HTTP error', { label, status: response.status })
+    if (hasAuthRequiredEntry(errors)) logger.info('GraphQL page needs sign-in', { label, status: response.status })
+    else logger.error('GraphQL HTTP error', { label, status: response.status })
     throw new GraphQLRequestError(
       `GraphQL request failed: ${response.status} ${response.statusText}${detail}`,
       { status: response.status, graphQLErrors: errors, query },
@@ -266,6 +272,8 @@ export async function graphqlQuery<T>(
     // A refused input is the caller's to handle (a mistyped or crawled
     // address, usually), so it leaves a breadcrumb rather than an alert.
     if (isGraphQLInvalidInput(error)) logger.info('GraphQL input refused', { label, errors: parsed.errors })
+    // A later page for a visitor who is not signed in: the list shows the sign-in control, nothing to alert on.
+    else if (isGraphQLAuthRequired(error)) logger.info('GraphQL page needs sign-in', { label })
     else logger.error('GraphQL errors', { label, errors: parsed.errors })
     throw error
   }

@@ -748,6 +748,20 @@ The owner's polish of the front door, after the analytics page was promoted.
   - One ruled-note class, one show-more class and its placeholder, and
     the national read's state type are now shared from `home-chrome.tsx`.
 
+### 12.6 The charts (1 December 2026)
+
+The owner's order: the header, the four figures, the county map, then a band per question — what is bought (a
+treemap of the reader categories), the year's largest contracts (a spike per award over dev's list), who buys (a
+segmented bar over the ranking, by awarded value), who wins (the `joint` and unnamed groups as the API serves them),
+how (each year's procedure shares; direct purchases by value band) and when (a year × month grid). The hero's right
+panel says what stands out, a figure per band. Details open in a tooltip on hover, on focus and on a tap.
+
+Every printed figure is one the API served; nothing is summed or divided on the client, and a bar's remainder has no
+figure unless the API serves the bucket. The charts add two browser requests (`procurement-home-trends-api.ts`,
+`use-procurement-home-trends.ts`); the server render asks one request fewer (no joint totals), and its buyers of
+contract awards by awarded value. The prototype, its rationale and the
+reads' measured times: `src/development/prototypes/procurement/home-redesign.RATIONALE.md`.
+
 ## 13. The buyer page, redesigned (prototyped and promoted 27 September 2026)
 
 `/procurement/institutions/$cui` — one public buyer's procurement — moves from

@@ -5,6 +5,7 @@ import { t } from '@lingui/core/macro'
 import { MIN_QUERY_CHARS } from '@/features/landing/lib/search-limits'
 import { quietImport, reloadForFreshCode } from '@/lib/chunk-recovery'
 import { cn } from '@/lib/utils'
+import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
 import type { LandingSearch } from './landing-search'
 import {
   isApplePlatform,
@@ -158,6 +159,8 @@ function PlainSearchField({
   const containerRef = useRef<HTMLDivElement>(null)
   const localInputRef = useRef<HTMLInputElement>(null)
   const inputRef = externalInputRef ?? localInputRef
+  // The first tap usually lands here: the field back at the top once the phone's keyboard is up, as the combobox does.
+  useKeyboardRoom({ fieldRef: containerRef, pinToTop: scrollToTopOnFocus })
 
   const markFocus = (keyboard: boolean) => {
     keyboardFocusRef.current = keyboard
@@ -232,7 +235,7 @@ function PlainSearchField({
   }, [inputRef, focusRef])
 
   return (
-    <div ref={containerRef} className={cn('relative w-full', className)}>
+    <div ref={containerRef} className={cn('relative w-full scroll-mt-3', className)}>
       <div
         role="group"
         aria-label={t`Căutare`}

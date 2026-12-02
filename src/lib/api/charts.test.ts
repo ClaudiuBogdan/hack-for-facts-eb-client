@@ -1,11 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('@/config/env', () => ({ getApiBaseUrl: () => 'https://api.example.com' }))
-vi.mock('@/lib/auth', () => ({ getAuthToken: vi.fn() }))
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ info: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/lib/utils', () => ({ getUserLocale: () => 'ro' }))
 
-import { getAuthToken } from '@/lib/auth'
 import { AnalyticsInputSchema } from '@/schemas/charts'
 import { prepareFilterForServer } from '@/lib/filterUtils'
 import { getChartAnalytics, getStaticChartAnalytics } from './charts'
@@ -30,14 +28,12 @@ it('sends the complete execution input to the native endpoint, preserving explic
   expect(JSON.parse(String(init.body)).variables).toEqual({ inputs: [{ ...input, filter: prepareFilterForServer(input.filter) }] })
   expect(JSON.parse(String(init.body)).variables.inputs[0].filter.is_territorial_executive).toBe(false)
   expect(JSON.parse(String(init.body)).query).toContain('missingPeriods')
-  expect(getAuthToken).not.toHaveBeenCalled()
 })
 
-it('keeps the not-yet-migrated static root on its separate transport', async () => {
-  vi.mocked(getAuthToken).mockResolvedValue(null)
+it('loads saved static series through the native public endpoint', async () => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { staticChartAnalytics: [] } })))
   vi.stubGlobal('fetch', fetchMock)
   await getStaticChartAnalytics(['population'])
-  expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/graphql', expect.anything())
+  expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/api/v1/graphql', expect.anything())
   expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).query).not.toContain('missingPeriods')
 })

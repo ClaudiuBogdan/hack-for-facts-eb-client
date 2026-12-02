@@ -9,21 +9,21 @@ vi.mock('@/lib/logger', () => ({
   })),
 }))
 
-vi.mock('@/lib/auth', () => ({
-  getAuthToken: vi.fn(),
-}))
-
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }))
 
-import { getAuthToken } from '@/lib/auth'
+import { ApiAuthUnavailableError } from '@/lib/api/auth-required'
+import { createDeferredPromise } from '@/test/helpers'
+import { configureBrowserApi } from '@/lib/api/request-credentials'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import {
   GraphQLRequestError,
   graphqlQuery,
   isAbortError,
+  isDeterministicGraphQLFailure,
+  isGraphQLAuthRequired,
   isGraphQLInvalidInput,
   isGraphQLTimeout,
 } from './graphql-client'
@@ -53,8 +53,8 @@ describe('graphqlQuery', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    configureBrowserApi()
     vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(getAuthToken).mockResolvedValue(null)
   })
 
   it('POSTs to the redesign /api/v1/graphql endpoint with the query + variables', async () => {
@@ -73,38 +73,92 @@ describe('graphqlQuery', () => {
     )
   })
 
-  it('attaches a bearer token when one is available', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('tok-123')
+  it('starts public reads without invoking the token provider or waiting for Clerk', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
 
-    await graphqlQuery('query { ok }')
-
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok-123')
-  })
-
-  it('skips auth initialization for explicitly public queries', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
-
+    const waitForClerk = vi.fn()
+    const getBearer = vi.fn()
+    configureBrowserApi({ waitForClerk, getBearer })
     await graphqlQuery('query { ok }', undefined, {
       auth: 'none',
       operationName: 'publicQuery',
     })
 
-    expect(getAuthToken).not.toHaveBeenCalled()
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/graphql')
+    expect(init.credentials).toBe('same-origin')
+    expect(new Headers(init.headers).has('authorization')).toBe(false)
+    expect(waitForClerk).not.toHaveBeenCalled()
+    expect(getBearer).not.toHaveBeenCalled()
   })
 
-  it('proceeds anonymously when token retrieval throws', async () => {
-    vi.mocked(getAuthToken).mockRejectedValue(new Error('clerk down'))
-    fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true } }))
+  it('types the paging refusal: AUTH_REQUIRED, operation-level, never retried, not alerted', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: null, errors: [{ message: 'Sign in to read further', extensions: { code: 'AUTH_REQUIRED' } }] }))
 
-    const data = await graphqlQuery<{ ok: boolean }>('query { ok }')
+    const error = await graphqlQuery('query { legalActs(offset: 100) { nodes { id } } }').catch((caught: unknown) => caught)
 
-    expect(data).toEqual({ ok: true })
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined()
+    expect(isGraphQLAuthRequired(error)).toBe(true)
+    expect(isDeterministicGraphQLFailure(error)).toBe(true)
+  })
+
+  it('types a 401 with a REST-style AUTH_REQUIRED body as the same refusal', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ code: 'AUTH_REQUIRED' }, { ok: false, status: 401, statusText: 'Unauthorized' }))
+
+    const error = await graphqlQuery('query { ok }').catch((caught: unknown) => caught)
+
+    expect(isGraphQLAuthRequired(error)).toBe(true)
+  })
+
+  it('keeps public reads available and reports a temporary auth failure on gated pages when renewal fails', async () => {
+    configureBrowserApi({ waitForClerk: async () => false, getBearer: async () => null })
+    try {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ data: { public: true } }))
+        .mockResolvedValueOnce(jsonResponse({ errors: [{ message: 'Sign in', extensions: { code: 'AUTH_REQUIRED' } }] }))
+      await expect(graphqlQuery('query { public }')).resolves.toEqual({ public: true })
+      const error = await graphqlQuery('query { gated }').catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(ApiAuthUnavailableError)
+      expect(isGraphQLAuthRequired(error)).toBe(false)
+      expect(fetchMock.mock.calls.map(([, init]) => init.credentials)).toEqual(['same-origin', 'same-origin'])
+    } finally {
+      configureBrowserApi({ getBearer: async () => 'token' })
+    }
+  })
+
+  it('retries a challenged read once with the token after identity resolves', async () => {
+    const ready = createDeferredPromise<boolean>()
+    const waitForClerk = vi.fn(() => ready.promise)
+    configureBrowserApi({ waitForClerk, getBearer: async () => 'restored' })
+    fetchMock.mockResolvedValueOnce(jsonResponse({ errors: [{ extensions: { code: 'AUTH_REQUIRED' } }] }))
+      .mockResolvedValueOnce(jsonResponse({ data: { ok: true } }))
+    const result = graphqlQuery('query { gated }')
+    await vi.waitFor(() => expect(waitForClerk).toHaveBeenCalledOnce())
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    ready.resolve(true)
+    await expect(result).resolves.toEqual({ ok: true })
+    expect(fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get('authorization'))).toEqual([null, 'Bearer restored'])
+  })
+
+  it('does not send a retry when navigation cancels a gated read waiting for its token', async () => {
+    const token = createDeferredPromise<string>()
+    const getBearer = vi.fn(() => token.promise)
+    const controller = new AbortController()
+    configureBrowserApi({ getBearer })
+    fetchMock.mockResolvedValueOnce(jsonResponse({ errors: [{ extensions: { code: 'AUTH_REQUIRED' } }] }))
+    const result = graphqlQuery('query { gated }', {}, { signal: controller.signal })
+    await vi.waitFor(() => expect(getBearer).toHaveBeenCalledOnce())
+    controller.abort()
+    token.resolve('token')
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it.each(['mutation { write }', 'query One { read } mutation Two { write }'])('never replays a mutation document', async (query) => {
+    const getBearer = vi.fn(async () => 'token')
+    configureBrowserApi({ getBearer })
+    fetchMock.mockResolvedValueOnce(jsonResponse({ errors: [{ extensions: { code: 'AUTH_REQUIRED' } }] }))
+    await expect(graphqlQuery(query)).rejects.toBeInstanceOf(GraphQLRequestError)
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(getBearer).not.toHaveBeenCalled()
   })
 
   it('throws GraphQLRequestError carrying graphQLErrors when errors[] is non-empty', async () => {
@@ -206,7 +260,6 @@ describe('graphqlQuery and the disclosure key (D6, API doc 10)', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
     vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(getAuthToken).mockResolvedValue(null)
     const { resetNewestKeyForTests } = await import('@/lib/disclosure-key')
     resetNewestKeyForTests()
   })
@@ -221,15 +274,11 @@ describe('graphqlQuery and the disclosure key (D6, API doc 10)', () => {
     await expect(graphqlQuery('{ r }')).rejects.toBeInstanceOf(StaleDisclosureError)
   })
 
-  it('sends no follow-up by codes read under a publication older than one seen since, checked after the token wait', async () => {
+  it('sends no follow-up by codes read under a publication older than one seen since', async () => {
     const { noteKey, StaleDisclosureError } = await import('@/lib/disclosure-key')
     noteKey('2026-11-18T03:10:00.123456Z')
-    let releaseToken: (token: string | null) => void = () => {}
-    vi.mocked(getAuthToken).mockImplementationOnce(() => new Promise((resolve) => (releaseToken = resolve)))
-    const followUp = graphqlQuery('{ names }', { cuis: ['14837428'] }, { disclosureSeen: '2026-11-18T03:10:00.123456Z' })
-    // A newer publication is seen while the request waits for its token.
     noteKey('2026-11-19T03:10:00.123456Z')
-    releaseToken(null)
+    const followUp = graphqlQuery('{ names }', { cuis: ['14837428'] }, { disclosureSeen: '2026-11-18T03:10:00.123456Z' })
     await expect(followUp).rejects.toBeInstanceOf(StaleDisclosureError)
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -244,7 +293,6 @@ describe('graphqlQuery and legacy procurement switched off', () => {
     vi.clearAllMocks()
     vi.useRealTimers()
     vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(getAuthToken).mockResolvedValue(null)
     const { resetLegacyOffForTests } = await import('./legacy-procurement')
     resetLegacyOffForTests()
   })
@@ -334,14 +382,4 @@ describe('graphqlQuery and legacy procurement switched off', () => {
     fetchMock.mockReset()
   })
 
-  it('does not send a legacy read when the switch’s answer arrives while it waits for its token', async () => {
-    let releaseToken: (token: string | null) => void = () => {}
-    vi.mocked(getAuthToken).mockImplementationOnce(() => new Promise((resolve) => (releaseToken = resolve)))
-    const waiting = graphqlQuery('{ procurementContract }', {}, { legacy: true })
-    fetchMock.mockResolvedValueOnce(offAnswer())
-    await expect(graphqlQuery('{ procurementProcedure }', {}, { auth: 'none' })).rejects.toBeInstanceOf(GraphQLRequestError)
-    releaseToken(null)
-    await expect(waiting).rejects.toBeInstanceOf(GraphQLRequestError)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
 })

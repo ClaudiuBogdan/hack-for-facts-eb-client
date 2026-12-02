@@ -125,9 +125,19 @@ export interface BuyerProfile {
   readonly partYear: number | null
   /** The newest month SEAP is complete enough to read, nationally, per population. */
   readonly cutoff: { readonly direct: string | null; readonly contract: string | null }
+  /** The period's twelve months of direct purchases (none for a year before 2019). */
   readonly directMonths: readonly MonthFigure[]
+  /** Every month of direct purchases since 2019 through the year in progress, whatever the period: the months grid and the typical year. */
+  readonly directMonthsAll: readonly MonthFigure[]
+  /** The distinct firms it bought from directly, per calendar year since 2019; null when that read failed, was late or was not made. */
+  readonly firmsByYear: readonly { readonly year: number; readonly count: number }[] | null
   /** Null while D6 is enforced and the release is off: the API refuses direct purchases' supplier rankings (said, never blank). */
   readonly directSuppliers: SupplierRanking | null
+  /**
+   * The API's own shares of the period's direct-purchase money (`procurementConcentration`, basis value): the first
+   * supplier bucket's and the first five's, a reserved group counted as one bucket. Null when not read (D6, the release off).
+   */
+  readonly directShares: { readonly top1: number | null; readonly top5: number | null } | null
   readonly awardSuppliers: SupplierRanking
   /** The contract awards'; the direct purchases' are a read of their own (`useProcurementBuyerDirectCategories`). */
   readonly categories: { readonly contract: readonly CategoryFigure[] }
@@ -155,7 +165,7 @@ export interface BuyerProfile {
   readonly daLinked: ReadonlySet<string>
   /** The top direct-purchase sellers since 2019, year by year; empty when that read failed. */
   readonly supplierYears: readonly SupplierYears[]
-  /** The buyer's direct purchases against its county's, over the page's period. */
+  /** The buyer's direct purchases against its county's: no longer read (the page shows none), always null; kept for the `/development` prototype. */
   readonly countyShare: { readonly county: string; readonly share: number } | null
   /**
    * A read failed — the budget platform's identity, or the follow-up — and the
@@ -168,8 +178,6 @@ export interface BuyerProfile {
 }
 
 export interface BuyerRecords {
-  /** The period's largest contract awards, a consortium on one row; null while the API serves no legacy contracts (the band shows the direct purchases alone). */
-  readonly contracts: readonly RecentRecord[] | null
   /** The period's largest direct purchases. */
   readonly direct: readonly RecentRecord[]
 }

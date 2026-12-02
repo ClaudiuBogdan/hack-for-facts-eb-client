@@ -1,6 +1,7 @@
+import { fetchApi } from '@/lib/api/request-credentials'
 import { getApiBaseUrl } from '@/config/env'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
-import { getAuthToken } from '@/lib/auth'
+import { hasAuthSession } from '@/lib/auth'
 import {
   parseCampaignEntityPublicConfigResponse,
   type CampaignEntityPublicConfig,
@@ -96,21 +97,19 @@ export async function getCampaignEntityPublicConfig(params: {
   readonly campaignKey: string
   readonly entityCui: string
 }): Promise<CampaignEntityPublicConfig> {
-  const token = await getAuthToken()
-
-  if (token === null || token.trim().length === 0) {
+  if (!(await hasAuthSession())) {
     throw new CampaignEntityPublicConfigApiError(
       'Sign in required for city hall campaign details.',
       401,
     )
   }
 
-  const response = await fetch(getCampaignEntityPublicConfigEndpoint(params), {
+  const response = await fetchApi(getCampaignEntityPublicConfigEndpoint(params), {
     method: 'GET',
     referrerPolicy: API_FETCH_REFERRER_POLICY,
     headers: {
       Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
+
     },
   })
 

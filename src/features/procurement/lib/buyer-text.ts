@@ -1,11 +1,12 @@
-import { daSupplierBucketName, isShownDaSupplierBucket } from './withheld-party'
+import { sellerName, supplierRowName } from './buyer-links'
+import { isShownSupplierBucket } from './withheld-party'
 import type { I18n } from '@lingui/core'
 import { plural, t } from '@lingui/core/macro'
 import { formatHubNumber } from '@/features/private-companies/lib/hub-format'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import { daSupplierName, hasAnyRecord, steadySellers, type BuyerIdentity, type BuyerProfile, type SupplierYears } from './buyer-model'
 import { OTHER_CATEGORY, UNKNOWN_CATEGORY, type CategoryFigure } from './home-categories'
-import { contractsCount, directPurchasesCount, firmsCount, lowerFirst, monthText, moneyText, percentText } from './home-format'
+import { contractsCount, directPurchasesCount, lowerFirst, suppliersCount, monthText, moneyText, percentText } from './home-format'
 import { DIRECT_COMPARABLE_FROM, isUnpublishedProcedure, seriesSpan, type HomeGrain } from './home-model'
 import { isPartYear } from './profile-period'
 import { periodLongText, periodText } from './profile-period-text'
@@ -33,7 +34,7 @@ function residentsCount(value: number): string {
   return plural(value, { one: '# locuitor', few: '# locuitori', other: '# de locuitori' })
 }
 
-function frameworksCount(value: number): string {
+export function frameworksCount(value: number): string {
   return plural(value, { one: '# acord-cadru', few: '# acorduri-cadru', other: '# de acorduri-cadru' })
 }
 
@@ -90,6 +91,17 @@ export function buyerKind(identity: BuyerIdentity): string {
  * „Comună din județul Sălaj, cu 3.553 de locuitori. În 2025 a făcut 145 de
  * achiziții directe, de 2,84 mil. lei fără TVA, și a atribuit 3 contracte."
  */
+/**
+ * The contracts' money, with how many of them it covers: the totals count a
+ * value only once checked, and a sum over five of twelve must not read as the
+ * twelve's — nor a sum they lack as a value SEAP lacks.
+ */
+export function awardsNote(profile: BuyerProfile): string {
+  const { count, valued, value } = profile.awards
+  if (value === null || value <= 0 || !valued) return t`fără valoare în totaluri`
+  return valued < (count ?? 0) ? t`${moneyText(value)} la ${contractsCount(valued)}, provizoriu` : t`${moneyText(value)}, provizoriu`
+}
+
 /** A year before direct purchases are published (owner, 1 December 2026): said so, never „none". */
 export function directFromText(): string {
   return t`Achizițiile directe sunt publicate din ${DIRECT_COMPARABLE_FROM}.`
@@ -133,14 +145,20 @@ export function headSentence(profile: BuyerProfile): string {
     if (!profile.directPublished) return `${who} ${t`Contractele atribuite din ${period} nu s-au putut citi acum.`}`
     return `${who} ${bought ? t`${bought}; contractele atribuite nu s-au putut citi acum.` : t`În ${period} nu are achiziții directe publicate în SEAP; contractele atribuite nu s-au putut citi acum.`}`
   }
+  // Framework agreements beside the awards are said with them: the contracts' list below counts them among its records.
+  const alsoSigned = awarded && frameworks > 0 ? frameworksCount(frameworks) : null
   const activity = bought
     ? awarded
-      ? t`${bought}, și a atribuit ${awarded}.`
+      ? alsoSigned
+        ? t`${bought}, a atribuit ${awarded} și a semnat ${alsoSigned}.`
+        : t`${bought}, și a atribuit ${awarded}.`
       : signed
         ? t`${bought}, și a semnat ${signed}.`
         : `${bought}.`
     : awarded
-      ? t`În ${year} a atribuit ${awarded}.`
+      ? alsoSigned
+        ? t`În ${year} a atribuit ${awarded} și a semnat ${alsoSigned}.`
+        : t`În ${year} a atribuit ${awarded}.`
       : signed
         ? t`În ${year} a semnat ${signed}.`
         : profile.directPublished
@@ -196,34 +214,88 @@ export function whatLede(rows: readonly CategoryFigure[], grain: HomeGrain, year
 
 // ────────────────────────────────────────────────────── who sells ──
 
-/** „Cinci firme însumează 44% din valoarea achizițiilor directe din 2025; au vândut 72 de firme în total." — awarded values, never said as received. */
-export function sellersLede(profile: BuyerProfile): string | null {
-  // No ranking read (D6 enforced, the release off): no sentence about one.
-  if (!profile.directSuppliers) return null
-  const { rows } = profile.directSuppliers
+/** A part of a share strip, as the page draws it (`ShareStrip`). */
+export interface ShareSegment {
+  readonly key: string
+  readonly label: string
+  readonly fraction: number
+  readonly figure: string
+  readonly rest?: boolean
+}
+
+export interface Concentration {
+  /** The ranking's first buckets one by one, each at its served share and named as the API serves it; the rest of the strip is left unlabelled. */
+  readonly segments: readonly ShareSegment[]
+  /** The first supplier's share, as the API serves it; null when the ranking's first bucket is a reserved group (many suppliers, none of them „the first"). */
+  readonly first: number | null
+  /** The first five buckets' share, as the API serves it; only while every one of them is one supplier. */
+  readonly leading: number | null
+}
+
+/** The ranking's buckets the strip draws one by one; the rest of the strip stays unlabelled. */
+const STRIP_SUPPLIERS = 5
+
+/**
+ * How the period's direct-purchase money splits: the ranking's first five buckets one by one, each at the share the
+ * API serves for it (`shareOfScope`) and named as the API serves it (a reserved group — „Persoane fizice" — is one part,
+ * named as the group, never linked); the rest of the strip unlabelled, with no figure the API does not serve. Only
+ * where the API ranked by money.
+ *
+ * The first supplier's share and the first five's are the API's own (`top1Share`, `top5Share`), which count a reserved
+ * group as one bucket: so each is said only while every bucket it counts is one supplier. With a group among the first
+ * five, only the first's; with the group first, neither.
+ */
+export function concentrationOf(profile: BuyerProfile): Concentration | null {
+  const ranking = profile.directSuppliers
+  if (!ranking || ranking.rankedBy !== 'value') return null
+  const rows = ranking.rows.filter((row) => row.share !== null && row.share > 0)
+  if (rows.length < 2) return null
+  const figure = (share: number) => percentText(share, share < 0.1 ? 1 : 0)
+  const bucketOf = (row: (typeof rows)[number]) => ({ key: row.cui, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })
+  const single = (count: number) => rows.length >= count && rows.slice(0, count).every((row) => isShownSupplierBucket('direct', bucketOf(row)))
+  const shares = profile.directShares
+  return {
+    segments: rows.slice(0, STRIP_SUPPLIERS).map((row) => ({ key: row.cui, label: supplierRowName('direct', bucketOf(row)), fraction: row.share ?? 0, figure: figure(row.share ?? 0) })),
+    first: single(1) ? (shares?.top1 ?? null) : null,
+    leading: single(5) ? (shares?.top5 ?? null) : null,
+  }
+}
+
+/**
+ * „Primul furnizor are 50% din valoarea achizițiilor directe din ultimele 12 luni, primii cinci 76%. A cumpărat direct
+ * de la 56 de firme." The API's shares; no firm named, no judgement; nothing about „the first" when a reserved group
+ * leads the ranking.
+ */
+export function concentrationLede(profile: BuyerProfile, concentration: Concentration | null): string | null {
+  const period = periodText(profile.period)
   const firms = profile.direct.suppliers
-  if (profile.directSuppliers.rankedBy !== 'value' || rows.length < 5 || firms === null || firms <= 5) return null
-  const top5 = rows.slice(0, 5).reduce((sum, row) => sum + (row.share ?? 0), 0)
-  const first = rows[0]
-  if (!first || first.share === null || top5 <= 0) return null
-  const lead = t`Cinci firme însumează ${percentText(top5, 0)} din valoarea achizițiilor directe din ${periodText(profile.period)}; au vândut ${firmsCount(firms)} în total.`
-  // D6: the largest is said only as the API serves it (a company, a masked name, a code).
-  const bucket = { key: first.cui, displayKind: first.displayKind, displayName: first.displayName }
-  const biggest = first.share >= 0.1 && isShownDaSupplierBucket(bucket) ? t`Cea mai mare parte, ${percentText(first.share, 0)}, e a firmei ${daSupplierBucketName(bucket)}.` : ''
-  return [lead, biggest].filter(Boolean).join(' ')
+  const bought = firms !== null && firms > 0 ? t`A cumpărat direct de la ${suppliersCount(firms)}.` : null
+  if (!concentration) return null
+  if (concentration.first === null) return bought
+  // As the strip writes the same share: a tenth of a percent below 10%.
+  const first = percentText(concentration.first, concentration.first < 0.1 ? 1 : 0)
+  const share = concentration.leading !== null ? percentText(concentration.leading, 0) : ''
+  // The server's own base (`procurementConcentration`): the money of the purchases with a known supplier, not all of it as
+  // the strip's (`shareOfScope`); said so, so the two never read as one share.
+  const lead =
+    concentration.leading === null
+      ? t`Primul furnizor are ${first} din valoarea achizițiilor directe cu furnizor cunoscut din ${period}.`
+      : t`Primul furnizor are ${first} din valoarea achizițiilor directe cu furnizor cunoscut din ${period}, primii cinci ${share}.`
+  return [lead, bought].filter(Boolean).join(' ')
 }
 
 /** Who kept selling to it: named when one or two firms did, counted when more. */
 export function steadyLede(profile: BuyerProfile, rows: readonly SupplierYears[], through: number): string | null {
   const steady = steadySellers(rows, through)
+  const named = (cui: string) => sellerName(cui, (code) => daSupplierName(profile, code))
   const [one, two] = steady
   if (!one) return null
-  if (steady.length === 1) return t`${daSupplierName(profile, one.cui)} i-a vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
+  if (steady.length === 1) return t`${named(one.cui)} i-a vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
   if (steady.length === 2 && two) {
-    return t`${daSupplierName(profile, one.cui)} și ${daSupplierName(profile, two.cui)} i-au vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
+    return t`${named(one.cui)} și ${named(two.cui)} i-au vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
   }
-  if (steady.length === rows.length) return t`Toate cele ${steady.length} firme de mai jos i-au vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
-  return t`${steady.length} dintre firmele de mai jos i-au vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
+  if (steady.length === rows.length) return t`Toți cei ${steady.length} furnizori de mai jos i-au vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
+  return t`${steady.length} dintre furnizorii de mai jos i-au vândut aproape în fiecare an din ${DIRECT_COMPARABLE_FROM} încoace.`
 }
 
 // ─────────────────────────────────────────────────── where they are ──
@@ -280,8 +352,8 @@ export function decemberLede(profile: BuyerProfile): string | null {
   if (share < 0.15) return null
   const times = formatHubNumber(share * 12, { digits: 1 })
   return profile.period.kind === 'recent'
-    ? t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale ultimelor 12 luni, de ${times} ori cât o lună obișnuită.`
-    : t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale anului, de ${times} ori cât o lună obișnuită.`
+    ? t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale ultimelor 12 luni, de ${times} ori cât o lună obișnuită; calculat de Transparenta.eu.`
+    : t`Decembrie a adus ${percentText(share, 0)} din banii achizițiilor directe ale anului, de ${times} ori cât o lună obișnuită; calculat de Transparenta.eu.`
 }
 
 // ─────────────────────────────────────────────────────────── how ──

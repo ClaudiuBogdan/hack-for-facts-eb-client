@@ -63,6 +63,21 @@ export function buyerProfile(overrides: Partial<BuyerProfile> = {}): BuyerProfil
       value: millions * 1_000_000,
       count: 20,
     })),
+    // Every month since 2019 the grid and the typical year read: 2024 and 2025 whole, 2026 through the cutoff.
+    directMonthsAll: [2024, 2025, 2026].flatMap((year) =>
+      [0.4, 0.3, 1.5, 6.6, 9.2, 2.7, 2.0, 1.5, 2.0, 1.5, 4.1, 6.1].slice(0, year === 2026 ? 5 : 12).map((millions, index) => ({
+        month: `${year}-${String(index + 1).padStart(2, '0')}`,
+        value: millions * 1_000_000,
+        count: 20,
+      })),
+    ),
+    firmsByYear: [
+      { year: 2019, count: 50 },
+      { year: 2024, count: 60 },
+      { year: 2025, count: 72 },
+      { year: 2026, count: 21 },
+    ],
+    directShares: { top1: 0.126, top5: 0.437 },
     directSuppliers: {
       rankedBy: 'value',
       rows: [
@@ -111,7 +126,7 @@ export function buyerProfile(overrides: Partial<BuyerProfile> = {}): BuyerProfil
       { cui: '9813902', total: 21_600_000, years: years({ 2019: 8e6, 2020: 3e6, 2021: 1e5, 2022: 2e5, 2023: 1e6, 2024: 3e6, 2025: 2.96e6 }) },
       { cui: '17046193', total: 11_900_000, years: years({ 2021: 1e6, 2022: 2e6, 2023: 2e6, 2024: 3e6, 2025: 3.9e6 }) },
     ],
-    countyShare: { county: 'IF', share: 0.065 },
+    countyShare: null,
     partial: false,
     namesUnread: false,
     ...overrides,
@@ -134,7 +149,6 @@ export function buyerContract(overrides: Partial<RecentRecord> = {}): RecentReco
 
 export function buyerRecords(overrides: Partial<BuyerRecords> = {}): BuyerRecords {
   return {
-    contracts: [buyerContract()],
     direct: [
       {
         id: 'd1',

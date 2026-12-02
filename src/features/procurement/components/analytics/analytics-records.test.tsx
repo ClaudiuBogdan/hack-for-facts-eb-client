@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { AnalyticsCutoff, Records, RecordsSort } from '../../api/procurement-analytics-api'
 import type { Answer } from '../../hooks/use-procurement-analytics'
 import { queryOf, recordsViewOf, type Query, type RecordsView } from '../../lib/analytics-model'
@@ -17,6 +19,7 @@ import { AnswerRecords } from './analytics-answer'
 const records = vi.hoisted(() => ({
   calls: [] as { readonly sort: RecordsSort; readonly page: number; readonly cutoff: AnalyticsCutoff | null }[],
   data: undefined as Records | undefined,
+  error: undefined as unknown,
   retry: vi.fn(),
 }))
 
@@ -24,8 +27,19 @@ vi.mock('../../hooks/use-procurement-analytics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../hooks/use-procurement-analytics')>()),
   useRecords: (_query: unknown, cutoff: AnalyticsCutoff | null, sort: RecordsSort, page: number) => {
     records.calls.push({ sort, page, cutoff })
-    return { read: { data: records.data, isError: false, isFetching: false }, retry: records.retry }
+    return { read: { data: records.data, error: records.error, isError: records.error !== undefined, isFetching: false }, retry: records.retry }
   },
+}))
+
+/** The reader as the browser knows it: signed in unless a case says otherwise (owner, 1 December 2026: later pages are a signed-in reader's). */
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'reader' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const PENDING: AuthContextValue = { isEnabled: true, isLoaded: false, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
 }))
 
 /** The list with its view held as the address would hold it: each move lands, as a navigation would. */
@@ -52,6 +66,8 @@ const row = (id: string, supplier: string, value: number | null) => ({
 })
 
 beforeEach(() => {
+  auth.value = SIGNED_IN
+  records.error = undefined
   records.calls = []
   records.data = { total: 60, abstained: false, rows: Array.from({ length: 25 }, (_, index) => row(String(index + 1), `Firma ${index + 1}`, index === 1 ? null : 100)) }
 })
@@ -207,5 +223,57 @@ describe('AnswerRecords', () => {
     expect(last()).toMatchObject({ sort: 'date_desc' })
     expect(screen.queryByRole('button', { name: /Cele mai noi/u })).toBeNull()
     expect(screen.queryByText(/100/u)).toBeNull()
+  })
+})
+
+describe('AnswerRecords past the first page (owner, 1 December 2026)', () => {
+  const signIn = () => screen.queryByTestId('sign-in-to-see-more')
+
+  it('shows a reader not signed in the first page, and the way to sign in where the next page was', () => {
+    auth.value = ANONYMOUS
+    render(<Records query={queryOf({ tip: 'directe' })} />)
+    expect(last()).toMatchObject({ page: 1 })
+    expect(within(signIn()!).getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Pagina următoare/u })).toBeNull()
+    // The rows stay.
+    expect(within(screen.getAllByRole('rowgroup')[1]!).getAllByRole('row')).toHaveLength(25)
+  })
+
+  it('reads the first page for an address that asks a later one, until the reader is known to be signed in', () => {
+    auth.value = ANONYMOUS
+    const { rerender } = render(<Records query={queryOf({ tip: 'directe' })} initial={{ sort: 'date_desc', page: 3 }} />)
+    expect(last()).toMatchObject({ sort: 'date_desc', page: 1 })
+    expect(screen.getByText(/1–25 din/u)).toBeTruthy()
+    auth.value = PENDING
+    rerender(<Records query={queryOf({ tip: 'directe' })} initial={{ sort: 'date_desc', page: 3 }} />)
+    expect(last()).toMatchObject({ page: 1 })
+    auth.value = SIGNED_IN
+    rerender(<Records query={queryOf({ tip: 'directe' })} initial={{ sort: 'date_desc', page: 3 }} />)
+    expect(last()).toMatchObject({ sort: 'date_desc', page: 3 })
+    expect(screen.getByText(/51–75 din/u)).toBeTruthy()
+  })
+
+  it('moves nothing on while the reader is not known yet, and offers no sign-in either', () => {
+    auth.value = PENDING
+    render(<Records query={queryOf({ tip: 'directe' })} />)
+    expect(screen.getByRole('button', { name: /Pagina următoare/u })).toBeDisabled()
+    expect(signIn()).toBeNull()
+  })
+
+  it('offers nothing on a list that fits its first page', () => {
+    auth.value = ANONYMOUS
+    records.data = { total: 25, abstained: false, rows: records.data!.rows }
+    render(<Records query={queryOf({ tip: 'directe' })} />)
+    expect(signIn()).toBeNull()
+  })
+
+  it('offers a refused later page the sign-in again and the first page, never a retry', () => {
+    records.data = undefined
+    records.error = new ApiAuthRequiredError()
+    render(<Records query={queryOf({ tip: 'directe' })} initial={{ sort: 'value_desc', page: 2 }} />)
+    expect(within(signIn()!).getByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Încearcă din nou/u })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Mergi la prima pagină/u }))
+    expect(last()).toMatchObject({ page: 1 })
   })
 })

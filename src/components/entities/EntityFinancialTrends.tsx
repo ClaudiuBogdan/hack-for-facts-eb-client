@@ -133,6 +133,8 @@ interface EntityFinancialTrendsProps {
   currentYear: number;
   entityName: string;
   normalizationOptions: NormalizationOptions;
+  /** The API's CPI base year, for real values' unit (`EntityDetailsData.cpiBaseYear`). */
+  realBaseYear?: number | null;
   onNormalizationChange?: (next: NormalizationOptions) => void;
   allowPerCapita?: boolean;
   onYearChange?: (year: number) => void;
@@ -157,6 +159,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   currentYear,
   entityName,
   normalizationOptions,
+  realBaseYear,
   onNormalizationChange,
   allowPerCapita = false,
   onYearChange,
@@ -175,7 +178,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   // The chart is named by the card's title: recharts gives its surface role="application", which needs a name.
   const titleId = useId();
   const normalized = normalizeNormalizationOptions(normalizationOptions)
-  const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
+  const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth, inflation_adjusted: normalized.inflation_adjusted, real_base_year: realBaseYear })
   const showPeriodGrowth = normalized.show_period_growth
 
   const trendsAvailable = incomeTrend?.data.length || expenseTrend?.data.length || balanceTrend?.data.length;
@@ -216,9 +219,8 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
     const allValues = mergedData.flatMap((d) => [d.income, d.expense, d.balance])
     const maxAbsValue = allValues.reduce<number>((max, value) => value === null ? max : Math.max(max, Math.abs(value)), 0)
     const longestLabel = formatNumber(maxAbsValue, 'compact')
-    const charCount = Math.max(longestLabel.length, unit.length)
-    // ~7px per character at fontSize 12, plus 6px padding
-    return charCount * 7 + 6
+    // ~7px per character of the value at fontSize 12, ~6px of the unit under it at fontSize 10, plus 6px padding
+    return Math.max(longestLabel.length * 7, unit.length * 6) + 6
   }, [mergedData, unit])
 
   const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string; stroke?: string; dataKey: string; }[]; label?: string }) => {
@@ -323,7 +325,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
     (
       baseAngle: number,
       baseOffset: number,
-      showUnit: boolean,
+      everyBar: boolean,
     ) => {
       return function SelectiveLabel(props: { x?: number | string; y?: number | string; index?: number; value?: number | string; [key: string]: unknown }) {
         const x = Number(props.x ?? 0)
@@ -332,11 +334,10 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
         const value = props.value
         if (value === null || value === undefined) return null
 
-        if (!showUnit && !labelIndices.has(index)) return null
+        if (!everyBar && !labelIndices.has(index)) return null
 
-        const text = showUnit
-          ? yValueFormatter(Number(value), unit, 'compact')
-          : formatNumber(Number(value), 'compact')
+        // The amount only: the axis under it carries the unit, which with real values is too long for a bar's label.
+        const text = formatNumber(Number(value), 'compact')
         const transform = baseAngle
           ? `rotate(${baseAngle}, ${x}, ${y - baseOffset})`
           : undefined
@@ -356,7 +357,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
         )
       }
     },
-    [labelIndices, unit],
+    [labelIndices],
   )
 
   if (isLoading) {
@@ -553,6 +554,8 @@ function arePropsEqual(prev: EntityFinancialTrendsProps, next: EntityFinancialTr
     prev.onCancelPrefetchPeriod === next.onCancelPrefetchPeriod &&
     prev.showChartEditorLink === next.showChartEditorLink &&
     prev.latestCompleteYear === next.latestCompleteYear &&
+    // A base year that arrives later (a recovered CPI read) changes the axis and tooltip unit.
+    (prev.realBaseYear ?? null) === (next.realBaseYear ?? null) &&
     !!prev.isLoading === !!next.isLoading
   )
 }

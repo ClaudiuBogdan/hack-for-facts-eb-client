@@ -342,8 +342,8 @@ export function apiScopeOf(scope: CompanyAnalysisScopeInput): CompanyAnalysisSco
 
 // ──────────────────────────────────────────────────────────────── reads ──
 
-const read = (operationName: string, document: string, variables: Record<string, unknown>, signal?: AbortSignal) =>
-  graphqlQuery<Record<string, unknown>>(document, variables, { operationName, signal, auth: 'none' })
+const read = (operationName: string, document: string, variables: Record<string, unknown>, signal?: AbortSignal, gated = false) =>
+  graphqlQuery<Record<string, unknown>>(document, variables, { operationName, signal, auth: gated ? 'gated' : 'none' })
 
 /** A root the API answered with null and no error: nothing to show, said as a failure rather than as an empty answer. */
 function present<T>(value: T | null | undefined, operation: string): T {
@@ -468,6 +468,7 @@ export async function readCompanyAnalysisRecords(request: RecordsRequest, signal
       ...(request.after ? { after: request.after } : {}),
     },
     signal,
+    Boolean(request.after),
   )
   return CompanyAnalysisRecordsZ.parse(present(data.companyAnalysisRecords, 'companyAnalysisRecords'))
 }

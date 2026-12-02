@@ -250,16 +250,83 @@ describe('fetchProcurementSupplier', () => {
     expect(profile.directYears).toEqual([{ year: 2019, value: 150, count: 3 }])
   })
 
+  it('keeps the months as read, for the months grid and the typical year', async () => {
+    answer({ analysis: { ProcurementSupplierFigures: { directMonthsValue: series({ '2019-02': '50', '2019-01': '100' }), directMonthsCount: series({ '2019-01': '2', '2019-03': '1' }) } } })
+    const profile = await fetchProcurementSupplier('9813902', LATEST)
+    expect(profile.directMonths).toEqual([
+      { month: '2019-01', value: 100, count: 2 },
+      { month: '2019-02', value: 50, count: null },
+      { month: '2019-03', value: null, count: 1 },
+    ])
+  })
+
+  it('reads the institutions per year since 2019 in a request of its own, the year in progress through the cutoff', async () => {
+    answer({ analysis: { ProcurementSupplierBuyerYears: { buyersByYear: series({ '2020': '7', '2019': '4' }) } } })
+    const profile = await fetchProcurementSupplier('9813902', LATEST)
+    expect(profile.buyersByYear).toEqual([
+      { year: 2019, count: 4 },
+      { year: 2020, count: 7 },
+    ])
+    expect(calls('ProcurementSupplierBuyerYears')).toHaveLength(1)
+    const [query, variables] = call('ProcurementSupplierBuyerYears') as [string, Raw]
+    expect(query).toContain('bucket: year, measure: distinctAuthorities')
+    const scope = variables.buyersByYear as { readonly from: string; readonly to: string }
+    expect(scope).toMatchObject({ supplierCui: '9813902', grain: 'direct_acquisition', from: '2019-01' })
+    // Never past the year in progress, nor before the last complete year.
+    expect(scope.to >= `${LATEST}-12` && scope.to <= `${PART}-12`).toBe(true)
+  })
+
+  it('stays whole, without the chart, when the institutions per year cannot be read or answer something else', async () => {
+    answer({ failing: ['ProcurementSupplierBuyerYears'] })
+    expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ buyersByYear: null, partial: false })
+    answer({ analysis: { ProcurementSupplierBuyerYears: { buyersByYear: 'nonsense' } } })
+    expect(await fetchProcurementSupplier('103029862', LATEST)).toMatchObject({ buyersByYear: null, partial: false })
+  })
+
+  it('gives the institutions per year their own short deadline: a read that hangs leaves a whole profile, long before the caller’s', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    answer({})
+    const answered = graphqlQuery.getMockImplementation()!
+    let aborted: unknown = null
+    graphqlQuery.mockImplementation((query: string, variables: Raw, options: { readonly operationName: string; readonly signal?: AbortSignal }) =>
+      options.operationName === 'ProcurementSupplierBuyerYears'
+        ? new Promise((_, reject) => options.signal?.addEventListener('abort', () => reject((aborted = options.signal?.reason))))
+        : answered(query, variables, options),
+    )
+    // The caller's own signal never fires: the server render's deadline is not what ends the read.
+    const caller = new AbortController()
+    const read = fetchProcurementSupplier('103029862', LATEST, caller.signal)
+    await vi.advanceTimersByTimeAsync(2_500)
+    expect(await read).toMatchObject({ buyersByYear: null, partial: false })
+    expect((aborted as { readonly name?: string } | null)?.name).toBe('TimeoutError')
+    expect(caller.signal.aborted).toBe(false)
+  })
+
   it('marks a code the API answers as withheld by its echo, and only such a code (PROC-DG0B)', async () => {
     const echoed = (canonicalScope: string | null) => ({
       ProcurementSupplierFigures: { direct: { blocks: [{ recordCount: '0', withValueCount: '0', valueAwardedSum: null, meta: { disclosureKey: 'k', canonicalScope } }] } },
     })
     answer({ analysis: echoed(`supplierCui=withheld&grain=direct_acquisition&year=${LATEST}`) })
-    expect(await fetchProcurementSupplier('37443961', LATEST)).toMatchObject({ withheld: true })
+    // The registry answered for the code side by side (the mock's HYDROSTROY AD): a withheld code is named by nothing.
+    expect(await fetchProcurementSupplier('37443961', LATEST)).toMatchObject({ withheld: true, name: '37443961', registry: null, registryFailed: false })
+    // Nor by the spine's label for it, read with the institutions' names: nothing the server seeds carries the name.
+    answer({
+      analysis: {
+        ...echoed(`supplierCui=withheld&grain=direct_acquisition&year=${LATEST}`),
+        ProcurementSupplierNames: { labels: [{ cui: '37443961', canonicalName: 'HYDROSTROY SPINE NAME', status: 'named' }] },
+      },
+    })
+    const seeded = await fetchProcurementSupplier('37443961', LATEST)
+    expect(seeded.names.has('37443961')).toBe(false)
+    const serialized = JSON.stringify(seeded, (_key, value: unknown) => (value instanceof Map ? [...value] : value))
+    expect(serialized).not.toMatch(/hydrostroy/iu)
+    expect(serialized).toContain('"withheld":true')
     // The figures' request asks for the echo on the period's stats.
     expect(call('ProcurementSupplierFigures')?.[0]).toMatch(/direct: procurementStats\(scope: \$direct\) \{ blocks \{[^}]*meta \{ disclosureKey canonicalScope \}/)
     answer({ analysis: echoed(`supplierCui=37443961&grain=direct_acquisition&year=${LATEST}`) })
-    expect(await fetchProcurementSupplier('37443961', LATEST)).not.toHaveProperty('withheld')
+    const shown = await fetchProcurementSupplier('37443961', LATEST)
+    expect(shown).not.toHaveProperty('withheld')
+    expect(shown).toMatchObject({ name: 'Hydrostroy AD', registry: expect.objectContaining({ legalName: 'HYDROSTROY AD' }) })
   })
 
   it('stays whole without the registry’s record of a foreign firm, and goes partial when the registry fails', async () => {

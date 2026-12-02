@@ -1,3 +1,4 @@
+import { holdsValidCnp, maskValidCnps } from '@/lib/privacy/cnp'
 import { ROMANIA_COUNTIES } from '@/lib/territory-counties'
 import { withoutCodesInTitle, withoutNamedCodes, withoutProcurementPartyCodes } from './procurement-party-codes'
 import { holdsSearchParam, isDecodedCampaignKey, isSearchTermKey, isSearchTermPair, SEARCH_TERM_MASK, withoutSearchTerms } from './search-terms'
@@ -173,8 +174,11 @@ const CASE_PAGE_LEAK = /\/(?:justice|justitie)\/cases\/[^/?#&\s]+\/(?!:casenumbe
 const RETIRED_CASE_PAGE_LEAK = /\/justitie\/dosare\/(?!:caseid(?:$|[/?#&"'\s]))[^/?#&\s"']/u
 const CASE_KEY_LEAK = /(?<![a-z0-9_-])(?:casenumber|case_number|case-number|caseid|case_id|case-id|partykey|party_key|party-key)\s*[:=]\s*(?!\[scrubbed\])[^\s&#"',;)}\]]/u
 
+const CLERK_RETURN_KEY = /^(?:__clerk_(?:handshake|handshake_nonce|db_jwt)|__dev_session)$/iu
+const CLERK_RETURN_IN_URL = /(?:^|[?&#])(?:__clerk_(?:handshake|handshake_nonce|db_jwt)|__dev_session)=|__clerk_db_jwt\[/iu
+
 function leaksIn(text: string): boolean {
-  return CASE_PAGE_LEAK.test(text) || RETIRED_CASE_PAGE_LEAK.test(text) || CASE_KEY_LEAK.test(text)
+  return CLERK_RETURN_IN_URL.test(text) || CASE_PAGE_LEAK.test(text) || RETIRED_CASE_PAGE_LEAK.test(text) || CASE_KEY_LEAK.test(text)
 }
 
 const SAFE_PARAM_SET = new Set<string>(SAFE_JUSTICE_QUERY_PARAMS)
@@ -381,7 +385,17 @@ export function sanitizeJusticeTelemetryString(value: string): string {
   // TEL-001: no procurement party code, nor a fiscal code named in text, in any telemetry string, whatever the justice passes make of it;
   // nor a reader's search text (any `q` parameter, docs/design/landing-search-query-param.md), masked first, while its value's
   // boundaries are still encoded (the passes after it decode whole strings).
-  return withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value))))
+  return withoutPersonalCodes(withoutNamedCodes(withoutProcurementPartyCodes(sanitizeJusticeTelemetryStringOnly(withoutSearchTerms(value)))))
+}
+
+/**
+ * No personal code in any telemetry string (PRJ-DMHY, personal-data's condition for CSEO-033): a run of more digits than
+ * any CUI (10) can only be one, such as a CNP (13) typed into an address, and is masked whatever carries it. A run that
+ * starts a percent escape (`%2525…`, an address encoded in layers) is encoding, not a code. A valid CNP (the API's
+ * rule, `@/lib/privacy/cnp`) is masked even glued to an escape (`%20<CNP>`, a space typed before it; owner, 1 Dec 2026).
+ */
+function withoutPersonalCodes(value: string): string {
+  return maskValidCnps(value.replace(/(?<![%\d])\d{11,}/gu, '_'), '_')
 }
 
 function sanitizeJusticeTelemetryStringOnly(value: string): string {
@@ -421,6 +435,10 @@ export function sanitizeJusticeTelemetryValue<T>(
   if (shouldRedactJusticePayloadValue(key, value)) {
     return REDACTED_JUSTICE_VALUE as T
   }
+  if (key && CLERK_RETURN_KEY.test(key)) return REDACTED_JUSTICE_VALUE as T
+  if (Array.isArray(value) && value.length === 2 && typeof value[0] === 'string' && CLERK_RETURN_KEY.test(value[0])) {
+    return [value[0], REDACTED_JUSTICE_VALUE] as T
+  }
   // A query string as pairs (`['q', 'Cluj']`): the same.
   if (isSearchTermPair(value)) {
     return [value[0], SEARCH_TERM_MASK] as T
@@ -457,8 +475,10 @@ export function sanitizeJusticeTelemetryValue<T>(
       entryKey,
       depth + 1,
     )
-    if (sanitized !== entryValue) changed = true
-    next[entryKey] = sanitized
+    // A key is sent too: one that holds a valid CNP is masked like a value (owner, 1 Dec 2026).
+    const sentKey = holdsValidCnp(entryKey) ? maskValidCnps(entryKey, '_') : entryKey
+    if (sanitized !== entryValue || sentKey !== entryKey) changed = true
+    next[sentKey] = sanitized
   }
   return (changed ? next : value) as T
 }

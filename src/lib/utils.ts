@@ -1,5 +1,6 @@
 import { ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { setPreferenceCookie } from '@/lib/user-preferences';
 import { i18n } from "@lingui/core";
 import { msg as t } from "@lingui/core/macro";
 import {
@@ -7,6 +8,7 @@ import {
   LOCALE_COOKIE_NAME,
   normalizeLocale,
   readBrowserLocaleCookie,
+  readBrowserStoredLocale,
   type SupportedLocale,
 } from "@/lib/i18n";
 
@@ -14,6 +16,7 @@ import {
 const normalizationMessages = {
   percentOfGdp: t`% of GDP`,
   perCapita: t`/capita`,
+  real: t`(real)`,
 };
 
 export function cn(...inputs: ClassValue[]) {
@@ -142,8 +145,6 @@ export function slugify(input: string): string {
 
 type Locale = SupportedLocale;
 
-const LOCALE_COOKIE_MAX_AGE_DAYS = 365;
-
 function getLocaleFromCookie(): Locale | null {
   return normalizeLocale(readBrowserLocaleCookie());
 }
@@ -171,30 +172,15 @@ export function getUserLocale(): Locale {
   }
 
   // Fall back to localStorage
-  const savedLocale: Locale | null =
-    typeof window !== 'undefined'
-      ? normalizeLocale(window.localStorage.getItem(LOCALE_COOKIE_NAME))
-      : null;
-  return savedLocale || DEFAULT_LOCALE;
+  return normalizeLocale(readBrowserStoredLocale()) || DEFAULT_LOCALE;
 }
 
 export function setUserLocale(locale: Locale): void {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(LOCALE_COOKIE_NAME, locale);
-    const maxAgeSeconds = LOCALE_COOKIE_MAX_AGE_DAYS * 24 * 60 * 60;
-    const cookieParts = [
-      `${LOCALE_COOKIE_NAME}=${encodeURIComponent(locale)}`,
-      "Path=/",
-      `Max-Age=${maxAgeSeconds}`,
-      "SameSite=Lax",
-    ];
-    if (window.location.protocol === "https:") {
-      cookieParts.push("Secure");
-    }
-    document.cookie = cookieParts.join("; ");
+    setPreferenceCookie(LOCALE_COOKIE_NAME, locale);
   }
 }
-
 
 type NormalizationUnitCurrency = 'RON' | 'EUR' | 'USD'
 
@@ -203,6 +189,10 @@ type NormalizationUnitInput =
       normalization?: 'total' | 'per_capita' | 'percent_gdp' | 'total_euro' | 'per_capita_euro'
       currency?: NormalizationUnitCurrency
       show_period_growth?: boolean
+      /** The values ARE inflation-adjusted: the applied setting, never the requested one. */
+      inflation_adjusted?: boolean
+      /** The API's CPI base year (`EntityDetailsData.cpiBaseYear`): „RON (real 2025)"; without it „RON (real)". */
+      real_base_year?: number | null
     }
   | undefined
 
@@ -245,7 +235,10 @@ export function getNormalizationUnit(
       : (currency ?? 'RON')
 
   const isPerCapita = normalization === 'per_capita' || normalization === 'per_capita_euro'
-  return isPerCapita ? `${effectiveCurrency}${i18n._(normalizationMessages.perCapita)}` : effectiveCurrency
+  const unit = isPerCapita ? `${effectiveCurrency}${i18n._(normalizationMessages.perCapita)}` : effectiveCurrency
+  if (typeof normalizationOrOptions === 'string' || !normalizationOrOptions?.inflation_adjusted) return unit
+  const year = normalizationOrOptions.real_base_year
+  return `${unit} ${year == null ? i18n._(normalizationMessages.real) : i18n._(t`(real ${year})`)}`
 }
 
 type ValueNotation = 'standard' | 'compact'
@@ -257,14 +250,10 @@ export function formatValueWithUnit(value: number, unit: string, notation: Value
     return `${formatNumber(value, notation)}%`
   }
 
-  if (unit === 'RON' || unit === 'EUR' || unit === 'USD') {
-    return formatCurrency(value, notation, unit)
-  }
-
-  const perCapitaSuffix = i18n._(normalizationMessages.perCapita)
-  if (unit.endsWith(perCapitaSuffix)) {
-    const currency = unit.replace(perCapitaSuffix, '') as NormalizationUnitCurrency
-    return `${formatCurrency(value, notation, currency)}${perCapitaSuffix}`
+  // A money unit starts with its currency, then any per-capita or real suffix: „RON/locuitor (real 2025)".
+  const currency = (['RON', 'EUR', 'USD'] as const).find((code) => unit === code || unit.startsWith(`${code}/`) || unit.startsWith(`${code} `))
+  if (currency) {
+    return `${formatCurrency(value, notation, currency)}${unit.slice(currency.length)}`
   }
 
   if (unit.includes('%')) {

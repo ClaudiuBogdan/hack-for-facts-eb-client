@@ -79,9 +79,9 @@ export const EXPLAINER_COPY = {
 } as const
 
 /**
- * The explainer's first paragraph, as the page shows it: what the totals cover
- * for this report type, and the inflation note when amounts are adjusted.
- * Shared with the page's markdown for agents, so both say the same thing.
+ * The explainer's first paragraph for the page's markdown for agents: what the
+ * totals cover for this report type, and the inflation note when amounts are
+ * adjusted (the page says that note in its warning line, with the base year).
  */
 export function resolveEntityExplainerParagraph({
   locale,

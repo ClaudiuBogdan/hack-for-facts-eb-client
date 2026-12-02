@@ -5,7 +5,7 @@ export const Route = createFileRoute('/alerts/$alertId')({
   validateSearch: alertUrlStateSchema,
   component: RouteComponent,
   onEnter: async ({ params, search }) => {
-    if (search.alert.id !== params.alertId) {
+    if (search.alert.id !== undefined && search.alert.id !== params.alertId) {
       search.alert.id = params.alertId;
     }
 
