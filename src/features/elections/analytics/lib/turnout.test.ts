@@ -128,7 +128,7 @@ describe('the localities, one county at the Chamber', () => {
   it('keeps every locality with its counts though no rate is served, with what they take in', () => {
     expect(places.c2024).toHaveLength(81)
     expect(places.c2020).toHaveLength(81)
-    expect(places.c2024.find((place) => place.siruta === '54975')).toEqual({ siruta: '54975', name: 'MUNICIPIUL CLUJ-NAPOCA', voted: 156743, registered: 281339, rate: null })
+    expect(places.c2024.find((place) => place.siruta === '54975')).toEqual({ siruta: '54975', name: 'Municipiul Cluj-Napoca', voted: 156743, registered: 281339, rate: null })
     expect(places.notes).toEqual(['protocol-lists'])
     expect(ratedOf(places.c2024)).toEqual([])
     expect(places.unchecked).toBe(true)

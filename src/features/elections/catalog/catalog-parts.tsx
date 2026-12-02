@@ -12,6 +12,7 @@ import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_PAGE_SIZE, type ElectionCompetitor, type ElectionOccurrence } from '@/schemas/elections-catalog'
 
+import { ballotName } from '../analytics/lib/display-name'
 import { formatIsoDate } from './elections-catalog-text'
 
 export function BallotDates({ day }: { readonly day: ElectionOccurrence }) {
@@ -34,7 +35,7 @@ export function ReferendumValidity({ validity }: { readonly validity: NonNullabl
 export function CompetitorName({ competitor }: { readonly competitor: ElectionCompetitor }) {
   return (
     <>
-      {competitor.label}
+      {competitor.kind === 'independent' ? ballotName(competitor.label) : competitor.label}
       {competitor.kind === 'independent' ? (
         <span className="text-muted-foreground">
           {' · '}

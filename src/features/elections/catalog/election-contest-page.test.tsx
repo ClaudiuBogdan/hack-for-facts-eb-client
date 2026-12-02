@@ -87,10 +87,10 @@ describe('a contest’s page', () => {
   })
 
   it('names an independent by the ballot name the API serves, and says they are independent', () => {
-    const withIndependent = result({ tallies: [votes(independent(), '6168642', '53.60'), votes('ALIANȚA PENTRU UNIREA ROMÂNILOR', '5339053', '46.40')] })
+    const withIndependent = result({ tallies: [votes({ ...independent(), label: 'ION EXEMPLU' }, '6168642', '53.60'), votes('ALIANȚA PENTRU UNIREA ROMÂNILOR', '5339053', '46.40')] })
     renderContest({ initialContest: CONTEST, initialResult: withIndependent, initialEvent: EVENT })
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
-    expect(rows[0]).toHaveTextContent('NUME DE PE BULETIN · independent')
+    expect(rows[0]).toHaveTextContent('Ion Exemplu · independent')
     expect(rows[1]).toHaveTextContent('ALIANȚA PENTRU UNIREA ROMÂNILOR')
     expect(rows[1]).not.toHaveTextContent('independent')
   })

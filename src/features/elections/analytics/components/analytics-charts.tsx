@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { squaresOf, useAnalyticsFormat } from '../lib/analytics-format'
-import { leaderOf, lineLabel, lineStyle, onSwatch, type LineCount } from '../lib/lines'
+import { isKnownLeader, leaderOf, lineLabel, lineStyle, onSwatch, type LineCount } from '../lib/lines'
 import type { SectionState } from '../lib/analytics-views'
 import { COUNTY_TILES } from '../lib/county-tiles'
 
@@ -66,7 +66,7 @@ export function Semicircle({ rows, label }: { readonly rows: readonly LineCount[
   const whole = rows.reduce((sum, row) => sum + row.value, 0)
   const point = (angle: number, radius: number) => `${100 + radius * Math.cos(angle)} ${100 - radius * Math.sin(angle)}`
   let start = Math.PI
-  const arcs = rows.map((row) => {
+  const arcs = rows.filter((row) => row.value > 0).map((row) => {
     const sweep = (Math.PI * row.value) / whole
     const end = start - sweep
     const large = sweep > Math.PI ? 1 : 0
@@ -122,14 +122,16 @@ export function CountyTiles({
       {Object.entries(COUNTY_TILES).map(([code, [column, row]]) => {
         const leader = leaderOf(counties.get(code) ?? null)
         const name = countyNameRo(code) ?? code
-        const filled = leader !== null && leader !== 'tie'
+        const filled = isKnownLeader(leader)
         const suspect = filled && leader.suspect
         const title =
           leader === null
             ? t`${name}: nu e încă în date`
-            : leader === 'tie'
-              ? t`${name}: egalitate`
-              : `${name}: ${lineLabel(leader.line)} ${format.n(leader.value)}${suspect ? `, ${t`defect cunoscut`}` : ''}`
+            : leader === 'undetermined'
+              ? t`${name}: lider nedeterminat`
+              : leader === 'tie'
+                ? t`${name}: egalitate`
+                : `${name}: ${lineLabel(leader.line)} ${format.n(leader.value)}${suspect ? `, ${t`defect cunoscut`}` : ''}`
         return (
           <li key={code} style={{ gridColumn: column + 1, gridRow: row + 1 }}>
             <button
@@ -140,7 +142,9 @@ export function CountyTiles({
               onClick={() => onChoose(code)}
               className={cn(
                 'relative grid aspect-square w-full place-items-center rounded-[2px] font-mono text-[10px] font-medium',
-                filled ? cn(lineStyle(leader.line).swatch, onSwatch(leader.line)) : 'border border-dashed text-muted-foreground',
+                filled ? cn(lineStyle(leader.line).swatch, onSwatch(leader.line)) : 'border text-muted-foreground',
+                leader === 'undetermined' && 'bg-muted',
+                (leader === null || leader === 'tie') && 'border-dashed',
                 chosen === code && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
               )}
             >

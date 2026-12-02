@@ -21,6 +21,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ),
 }))
 
+const { ShareBars } = await import('./front-door-parts')
 const { TurnoutBand } = await import('./front-door-turnout')
 const { LatestPanel } = await import('./elections-front-door-page')
 
@@ -29,6 +30,16 @@ const turnoutDay = (key: string, voted: number | null, rate: number | null = nul
 beforeEach(() => {
   hooks.turnoutDays = { isPending: false, isError: false, data: [] }
   hooks.annulled = new Set()
+})
+
+it('keeps named contenders without a percentage and labels a reported-vote share', () => {
+  render(<ShareBars pct={(share) => `${100 * share}%`} rows={[
+    { key: 'a', name: 'Ion Exemplu', line: 'ind', share: null },
+    { key: 'b', name: 'Ana Exemplu', line: 'ind', share: 0.75, reportedBasis: true },
+  ]} />)
+  const rows = screen.getAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent('Ion Exemplu—')
+  expect(rows[1]).toHaveTextContent('75% din voturile raportate')
 })
 
 describe('the front door’s turnout band', () => {

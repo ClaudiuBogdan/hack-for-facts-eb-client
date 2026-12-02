@@ -61,21 +61,65 @@ describe('partyResultsOf', () => {
     expect(seatsOf(results.eu2024, 'aur')).toBeNull()
   })
 
+  it('distinguishes printed zero seats and a complete allocation for positive vote rows', () => {
+    const read = (tallies: ElectionResultTally[]) => partyResultsOf({ ...RAW, c2024: { tallies } }).c2024
+    const complete = [votes(PSD, 10), votes(PNL, 1), votes(USR, 0), seats(PSD, 1), seats(PNL, 0)]
+    expect(seatsOf(read(complete), 'pnl')).toBe(0)
+    expect(seatsOf(read(complete), 'usr')).toBe(0)
+    const folded = [...complete, votes(list('ALIANȚA USR PLUS'), 5)]
+    expect(seatsOf(read(folded), 'usr')).toBeNull()
+    expect(seatsOf(read([...folded, seats(USR, 0)]), 'usr')).toBeNull()
+    expect(seatsOf(read([...folded, seats(USR, 0), seats(list('ALIANȚA USR PLUS'), 2)]), 'usr')).toBe(2)
+  })
+
+  it('does not borrow a valid-vote denominator from a different counted population', () => {
+    const tallies = [
+      { ...votes(PSD, 40), share: { percent: '20.00', denominator: '200' } },
+      { ...votes(USR, 10), share: null }, // This row lacks a comparable valid-vote denominator.
+      { ...votes(list('ALIANȚA USR PLUS'), 30), share: { percent: '15.00', denominator: '200' } },
+    ]
+    const ballot = partyResultsOf({ ...RAW, c2024: { tallies } }).c2024
+    expect(shareOf(ballot, 'psd')).toEqual({ value: 0.2, basis: 'published' })
+    expect(shareOf(ballot, 'usr')).toEqual({ value: 0.5, basis: 'reported' })
+  })
+
+  it('orders by votes and compares both years on reported votes if any compared line lacks a qualified share', () => {
+    const served = { percent: '20.00', denominator: '200' }
+    const results = partyResultsOf({
+      ...RAW,
+      c2020: { tallies: [votes(PSD, 40, { share: served }), votes(USR, 40, { share: served })] },
+      c2024: { tallies: [votes(PSD, 40, { share: served }), votes(USR, 10), votes(list('ALIANȚA USR PLUS'), 30)] },
+    })
+    expect(namedLinesOf(results)).toEqual(['psd', 'usr'])
+    expect(changesOf(results.c2020, results.c2024, ['psd', 'usr'], 'share')?.rows.map((row) => row.delta)).toEqual([0, 0])
+  })
+
+  it('uses the published percent for one row and a common valid denominator for grouped votes', () => {
+    const tallies = [
+      { ...votes(PSD, 2), share: { percent: '9.52', denominator: '21' } },
+      { ...votes(USR, 3), share: { percent: '14.29', denominator: '21' } },
+      { ...votes(list('ALIANȚA USR PLUS'), 4), share: { percent: '19.05', denominator: '21' } },
+    ]
+    const ballot = partyResultsOf({ ...RAW, c2024: { tallies } }).c2024
+    expect(shareOf(ballot, 'psd')?.value).toBeCloseTo(0.0952, 8)
+    expect(shareOf(ballot, 'usr')?.value).toBeCloseTo(7 / 21, 8)
+  })
+
   it('reads a share from the vote rows, and a line with no row as missing', () => {
-    expect(shareOf(results.c2020, 'psd')).toBeCloseTo(0.6)
-    expect(shareOf(results.c2020, 'usr')).toBeCloseTo(0.3)
-    expect(shareOf(results.eu2024, 'aur')).toBeCloseTo(0.214, 3)
+    expect(shareOf(results.c2020, 'psd')?.value).toBeCloseTo(0.6)
+    expect(shareOf(results.c2020, 'usr')?.value).toBeCloseTo(0.3)
+    expect(shareOf(results.eu2024, 'aur')?.value).toBeCloseTo(0.214, 3)
     expect(shareOf(results.eu2024, 'psd')).toBeNull()
     expect(shareOf(results.c2020, 'sos')).toBeNull()
     expect(shareOf(null, 'psd')).toBeNull()
   })
 
-  it('reads seats: a line that ran without winning has 0; one that did not run is missing', () => {
+  it('keeps an absent seat row unknown in a partial allocation', () => {
     expect(seatsOf(results.c2020, 'psd')).toBe(110)
-    expect(seatsOf(results.c2020, 'pmp')).toBe(0)
+    expect(seatsOf(results.c2020, 'pmp')).toBeNull()
     expect(seatsOf(results.c2020, 'sos')).toBeNull()
-    // The national minorities' seats sit in „Alte partide".
-    expect(seatsOf(results.c2020, 'other')).toBe(18)
+    // The minorities have 18 seats, but another competitor on this line has no final row.
+    expect(seatsOf(results.c2020, 'other')).toBeNull()
   })
 })
 

@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { leaderOf, lineLabel, lineStyle, type Line, type LineCount } from '../../analytics/lib/lines'
+import { leaderOf, lineLabel, lineStyle, rowShare, shareLabel, type Line } from '../../analytics/lib/lines'
 import type { CountyMandates } from '../../analytics/lib/mandates'
 import { SHADES, SHADE_SWATCHES } from '../../analytics/lib/map-shades'
 import { equalSteps, shadeOf, type PlaceLines } from '../../analytics/lib/party-map'
@@ -31,17 +31,19 @@ const countyName = (code: string) => countyNameRo(code) ?? code
 const countiesText = (count: number) => plural(count, { one: '# județ', few: '# județe', other: '# de județe' })
 const byName = <T extends { readonly code: string }>(rows: readonly T[]) => rows.slice().sort((a, b) => countyName(a.code).localeCompare(countyName(b.code), 'ro'))
 
-type Leader = { readonly code: string; readonly name: string; readonly line: Line; readonly figure: string } | { readonly code: string; readonly tie: true; readonly figure: string }
+type Leader = { readonly code: string; readonly name: string; readonly line: Line; readonly figure: string } | { readonly code: string; readonly status: 'tie' | 'undetermined'; readonly figure: string }
 
 /** Cells, a legend counting the counties each one leads, and the table, from each county's leader. */
 function leadersMap(leaders: readonly Leader[], columns: readonly string[]): FrontMap {
   const cells = new Map<string, FrontMapCell>()
   const seen = new Map<string, { line: Line; counties: number }>()
-  let ties = 0
+  const counts = { tie: 0, undetermined: 0 }
+  const statusLabel = { tie: t`egalitate`, undetermined: t`lider nedeterminat` }
+  const statusStyle = { tie: [TIE, TIE_SWATCH], undetermined: ['fill-muted', 'bg-muted'] } as const
   for (const leader of leaders) {
-    if ('tie' in leader) {
-      ties += 1
-      cells.set(leader.code, { className: TIE, label: `${countyName(leader.code)}: ${t`egalitate`}` })
+    if ('status' in leader) {
+      counts[leader.status] += 1
+      cells.set(leader.code, { className: statusStyle[leader.status][0], label: `${countyName(leader.code)}: ${statusLabel[leader.status]}` })
       continue
     }
     seen.set(leader.name, { line: leader.line, counties: (seen.get(leader.name)?.counties ?? 0) + 1 })
@@ -52,21 +54,12 @@ function leadersMap(leaders: readonly Leader[], columns: readonly string[]): Fro
     .map(([name, entry]) => ({ swatch: lineStyle(entry.line).swatch, text: `${name} · ${countiesText(entry.counties)}` }))
   return {
     cells,
-    legend: ties ? [...legend, { swatch: TIE_SWATCH, text: `${t`egalitate`} · ${countiesText(ties)}` }] : legend,
+    legend: [...legend, ...(['tie', 'undetermined'] as const).flatMap((status) =>
+      counts[status] ? [{ swatch: statusStyle[status][1], text: `${statusLabel[status]} · ${countiesText(counts[status])}` }] : [],
+    )],
     columns,
-    rows: byName(leaders).map((leader) => ({ key: leader.code, name: countyName(leader.code), cells: ['tie' in leader ? t`egalitate` : leader.name, leader.figure] })),
+    rows: byName(leaders).map((leader) => ({ key: leader.code, name: countyName(leader.code), cells: ['status' in leader ? statusLabel[leader.status] : leader.name, leader.figure] })),
   }
-}
-
-/**
- * The named line with the most, where it is sure to lead: the lists folded into „other" may hold one larger than
- * it, so a leader no larger than their sum is not established and the county is left out (drawn dashed).
- */
-function sureLeader(rows: readonly LineCount[] | null): LineCount | 'tie' | null {
-  const leader = leaderOf(rows)
-  if (leader === null || leader === 'tie') return leader
-  const folded = (rows ?? []).filter((row) => row.line === 'other').reduce((sum, row) => sum + row.value, 0)
-  return folded >= leader.value ? null : leader
 }
 
 /** A known defect behind a figure, said after it. */
@@ -75,9 +68,9 @@ const defect = (suspect: boolean) => (suspect ? ` · ${t`defect cunoscut`}` : ''
 /** Mayoralties: the line with the most mayors in each county (Bucharest counts its sector mayors). */
 export function mayorsMap(counties: readonly CountyMandates[]): FrontMap {
   const leaders = counties.flatMap((county): Leader[] => {
-    const leader = sureLeader(county.mayors)
+    const leader = leaderOf(county.mayors)
     if (leader === null) return []
-    if (leader === 'tie') return [{ code: county.code, tie: true, figure: '' }]
+    if (typeof leader === 'string') return [{ code: county.code, status: leader, figure: '' }]
     const mayors = plural(leader.value, { one: '# primar', few: '# primari', other: '# de primari' })
     return [{ code: county.code, name: lineLabel(leader.line), line: leader.line, figure: `${mayors}${defect(leader.suspect)}` }]
   })
@@ -86,15 +79,15 @@ export function mayorsMap(counties: readonly CountyMandates[]): FrontMap {
 
 /**
  * The president's runoff: who had the most votes in each county, and their share there. A candidate is named by
- * the party, an independent as „Candidat independent": the ballot names stay in the president's band (owner, 28
- * November 2026). A county the read serves one candidate for is left out: its race is not established.
+ * the party or their printed ballot name. A county the read serves one candidate for is left out: its race is not established.
  */
 export function presidentMap(counties: readonly PresidentCounty[], pct: (share: number) => string): FrontMap {
   const leaders = counties.flatMap((county): Leader[] => {
     if (county.second === null) return []
-    if (county.tied) return [{ code: county.code, tie: true, figure: pct(county.first.share) }]
-    const name = county.first.line === 'ind' ? t`Candidat independent` : lineLabel(county.first.line)
-    return [{ code: county.code, name, line: county.first.line, figure: pct(county.first.share) }]
+    const figure = county.first.share === null ? '—' : shareLabel(pct(county.first.share), county.first.reportedBasis ? 'reported' : 'published')
+    if (county.tied) return [{ code: county.code, status: 'tie', figure }]
+    const name = county.first.label
+    return [{ code: county.code, name, line: county.first.line, figure }]
   })
   return leadersMap(leaders, [t`Județ`, t`Cele mai multe voturi`, t`Pondere`])
 }
@@ -102,10 +95,12 @@ export function presidentMap(counties: readonly PresidentCounty[], pct: (share: 
 /** A party election by county: the line with the most votes in each, and its share there. */
 export function linesMap(counties: readonly PlaceLines[], pct: (share: number) => string): FrontMap {
   const leaders = counties.flatMap((county): Leader[] => {
-    const leader = sureLeader(county.votes)
+    const leader = leaderOf(county.votes)
     if (leader === null || county.whole <= 0) return []
-    if (leader === 'tie') return [{ code: county.code, tie: true, figure: '' }]
-    return [{ code: county.code, name: lineLabel(leader.line), line: leader.line, figure: `${pct(leader.value / county.whole)}${defect(leader.suspect)}` }]
+    if (typeof leader === 'string') return [{ code: county.code, status: leader, figure: '' }]
+    const share = rowShare(leader, county.whole)
+    if (share === null) return []
+    return [{ code: county.code, name: lineLabel(leader.line), line: leader.line, figure: `${shareLabel(pct(share.value), share.basis)}${defect(leader.suspect)}` }]
   })
   return leadersMap(leaders, [t`Județ`, t`Cele mai multe voturi`, t`Pondere`])
 }

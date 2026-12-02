@@ -11,6 +11,13 @@ const vote = (label: string, value: number, kind = 'independent', actorKey: stri
 })
 
 describe('president2025Of', () => {
+  it('uses the served share even when reported rows do not sum to valid votes', () => {
+    const result = president2025Of({ counties: { total: 0, hasMore: false, items: [] }, r2: null,
+      r1: { tallies: [{ ...vote('ION EXEMPLU', 4), share: { percent: '33.33', denominator: '12' } }] },
+    } as never)
+    expect(result.rounds[0]?.candidates[0]?.share).toBeCloseTo(0.3333, 8)
+  })
+
   it('ranks each round’s candidates by votes, their shares of the round’s valid votes', () => {
     const result = president2025Of({
       r1: { tallies: [vote('B', 300), vote('A', 700)] },

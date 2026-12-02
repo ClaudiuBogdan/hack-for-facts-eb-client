@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { chamberCountiesResponseSchema, chamberPlacesResponseSchema, presidentCountiesResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
+import { hartaNotes } from './harta-notes'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import {
   MAP_BALLOT_OCCURRENCE,
@@ -47,6 +48,17 @@ describe('presidentMapOf', () => {
     expect(map.candidates.map((candidate) => candidate.line)).toEqual(['ind', 'ind', 'psd'])
   })
 
+  it('uses the county’s qualified percentage, including a printed zero', () => {
+    const countyMap = presidentMapOf('p2025a', presidentCountiesResponseSchema.parse({
+      n: { tallies: [A(80), B(10)] },
+      counties: { total: 1, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies: [
+        { ...A(2), share: { percent: '9.52', denominator: '21' } }, { ...B(0), share: { percent: '0.00', denominator: '21' } },
+      ] }] },
+    }))
+    expect(presidentShare(countyMap.counties[0]!, 0)).toBeCloseTo(0.0952, 8)
+    expect(presidentShare(countyMap.counties[0]!, 1)).toBe(0)
+  })
+
   it('aligns each county’s votes to the candidates, a candidate with no row there missing, never zero', () => {
     const alba = map.counties.find((county) => county.code === 'AB')
     expect(alba?.votes).toEqual([null, 20, 30])
@@ -68,6 +80,7 @@ describe('presidentMapOf', () => {
 
   it('orders by the counties when the national result is not served', () => {
     const local = presidentMapOf('p2025a', { ...raw, n: null })
+    expect(hartaNotes({ maps: [], president: local }).alerts.join(' ')).toContain('suma voturilor din județele disponibile')
     expect(local.candidates.map((candidate) => candidate.label)).toEqual(['PSD', 'B', 'A'])
   })
 
@@ -136,6 +149,17 @@ describe('chamberCountiesOf', () => {
     expect(cluj && placeShare(cluj, 'usr')).toBeNull()
   })
 
+  it('keeps printed zero on the map and uses the national order when diaspora reverses it', () => {
+    const result = chamberCountiesOf('c2024', chamberCountiesResponseSchema.parse({
+      c_CJ: { tallies: [PSD(0), PNL(60), USR_PLUS(45)] },
+      n: { tallies: [PSD(90), PNL(80)] },
+    }))
+    expect(mapLinesOf(result)).toEqual(['psd', 'pnl', 'usr'])
+    expect(placeShare(result.counties[0]!, 'psd')).toBe(0)
+    expect(placeShare(result.counties[0]!, 'aur')).toBeNull()
+    expect(hartaNotes({ maps: [result] }).alerts.join(' ')).toContain('suma voturilor din județele disponibile')
+  })
+
   it('orders the party picker by votes across the counties, named lines only', () => {
     expect(mapLinesOf(map)).toEqual(['psd', 'pnl', 'usr'])
   })
@@ -171,6 +195,13 @@ describe('countyChangesOf', () => {
   const before = chamberCountiesOf('c2020', chamberCountiesResponseSchema.parse({ c_CJ: { tallies: [PSD(30), PNL(70)] }, c_AB: { tallies: [PSD(40), PNL(60)] } }))
   const after = chamberCountiesOf('c2024', chamberCountiesResponseSchema.parse({ c_CJ: { tallies: [PSD(20), PNL(60), row('party', 'partidul-s-o-s-romania', 'SOS', 20)] }, c_SV: { tallies: [PSD(50)] } }))
 
+  it('uses reported votes for both years of a county change if only one year has a published share', () => {
+    const mixed = chamberCountiesOf('c2024', chamberCountiesResponseSchema.parse({
+      c_CJ: { tallies: [{ ...PSD(30), share: { percent: '15.00', denominator: '200' } }, PNL(70)] },
+    }))
+    expect(countyChangesOf(before, mixed, 'psd')[0]).toMatchObject({ before: 0.3, after: 0.3, delta: 0, basis: 'reported' })
+  })
+
   it('lists every county either year serves, a change only where both years have a share', () => {
     const changes = countyChangesOf(before, after, 'psd')
     expect(changes.map((change) => change.code)).toEqual(['CJ', 'SV', 'AB'])
@@ -182,7 +213,7 @@ describe('countyChangesOf', () => {
 
   it('gives a line that ran one year only no change, never a change from zero, and keeps a county where it never ran', () => {
     const sos = countyChangesOf(before, after, 'sos')
-    expect(sos.find((change) => change.code === 'CJ')).toEqual({ code: 'CJ', served: { before: true, after: true }, before: null, after: 0.2, delta: null, suspect: false, suspectBefore: false, suspectAfter: false })
+    expect(sos.find((change) => change.code === 'CJ')).toEqual({ code: 'CJ', served: { before: true, after: true }, before: null, after: 0.2, delta: null, basis: 'reported', suspect: false, suspectBefore: false, suspectAfter: false })
     expect(sos.find((change) => change.code === 'SV')).toMatchObject({ before: null, after: null, delta: null })
   })
 
