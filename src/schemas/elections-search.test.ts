@@ -59,3 +59,14 @@ describe('parseElectionsAnalyticsSearch, the Curse year', () => {
     expect(elsewhere.an).toBeUndefined()
   })
 })
+
+it('validates the shared mayoralty pair on Hartă, including links asking for the unavailable 2020 election', () => {
+  const pair = (pereche?: string) => parseElectionsAnalyticsSearch({ tip: 'harta', pereche }).pereche
+  expect(pair()).toBe('2012-2016')
+  expect(pair('2004-2012')).toBe('2004-2012')
+  expect(pair('2016-2024')).toBe('2016-2024')
+  expect(pair('2020-2024')).toBe('2020-2024')
+  expect(pair('2016-2020')).toBe('2016-2020')
+  expect(pair('1990-2024')).toBe('2012-2016')
+  expect(parseElectionsAnalyticsSearch({ tip: 'curse', pereche: '2004-2012' }).pereche).toBeUndefined()
+})

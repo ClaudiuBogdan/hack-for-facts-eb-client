@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils'
  */
 
 export type MapCell = {
-  /** The fill class of the shape's shade. */
-  readonly className: string
+  /** Omit the shade to keep a dashed outline with a supplied reason. */
+  readonly className?: string
   /** What the shape says on hover and to a screen reader: the place's name and its figure. */
   readonly label: string
 }
@@ -71,7 +71,7 @@ export function CountyShapesMap({
             data-county={county.code}
             onClick={onChoose ? () => onChoose(county.code) : undefined}
             className={cn(cell?.className ?? MISSING, onChoose && 'cursor-pointer', 'transition-opacity hover:opacity-80')}
-            strokeWidth={cell ? undefined : 4}
+            strokeWidth={cell?.className ? undefined : 4}
           >
             <title>{cell?.label ?? t`${name}: nu e în date`}</title>
           </path>
@@ -81,7 +81,7 @@ export function CountyShapesMap({
       <path d={geometry.outline} className="pointer-events-none fill-none stroke-foreground/50" strokeWidth={4} />
       {/* A county not in the data keeps its dashes over the shared borders, which would cover them. */}
       {counties
-        .filter((county) => !cells.has(county.code))
+        .filter((county) => !cells.get(county.code)?.className)
         .map((county) => (
           <path key={`dash-${county.code}`} d={county.d} className="pointer-events-none fill-none stroke-muted-foreground [stroke-dasharray:12_8]" strokeWidth={6} />
         ))}
@@ -115,7 +115,7 @@ export function CountyPlacesShapes({
       {places.map((place) => {
         const cell = cells.get(place.siruta)
         return (
-          <path key={place.siruta} d={place.d} data-siruta={place.siruta} className={cell ? cn(cell.className, 'stroke-background') : MISSING} strokeWidth={cell ? 1.5 : 2}>
+          <path key={place.siruta} d={place.d} data-siruta={place.siruta} className={cell?.className ? cn(cell.className, 'stroke-background') : MISSING} strokeWidth={cell?.className ? 1.5 : 2}>
             <title>{cell?.label ?? t`${place.name}: nu e în date`}</title>
           </path>
         )
@@ -154,7 +154,7 @@ export function MapTable({
   readonly summary: string
   readonly caption: string
   readonly columns: readonly string[]
-  readonly rows: readonly { readonly key: string; readonly name: string; readonly cells: readonly ReactNode[] }[]
+  readonly rows: readonly { readonly key: string; readonly name: ReactNode; readonly cells: readonly ReactNode[] }[]
 }) {
   return (
     <details className="group mt-6 max-w-3xl" open={open}>

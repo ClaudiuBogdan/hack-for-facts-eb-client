@@ -39,8 +39,8 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       return {
         putere: { label: t`Putere`, state: 'drawn', ...putereText() },
         schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ.` },
-        primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
-        fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate.` },
+        primarii: { label: t`Primării`, state: 'drawn', note: '' },
+        fluxuri: { label: t`Fluxuri`, state: 'drawn', note: '' },
         prezenta: { label: t`Prezență`, title: t`Cum s-a schimbat prezența între cele două tururi din 2025`, state: 'drawn', note: t`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.` },
         diferente: { label: t`Diferențe`, title: t`Diferența dintre primii doi la primărie, în localitățile unui județ`, state: 'drawn', note: t`Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat.` },
       }

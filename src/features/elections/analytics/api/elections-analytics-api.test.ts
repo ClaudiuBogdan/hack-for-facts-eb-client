@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { countyMayorRacesResponseSchema } from '@/schemas/elections-results'
 import { LOCAL_2024 } from '../lib/mandates'
@@ -13,7 +17,7 @@ const CLUJ = countyMayorRacesResponseSchema.parse(fixture.CJ)
 const items = CLUJ.electionContests.items
 const pageOf = (slice: typeof items, hasMore: boolean, total = items.length) => ({ electionContests: { total, hasMore, items: slice } })
 
-beforeEach(() => graphqlQuery.mockReset())
+beforeEach(() => { graphqlQuery.mockReset() })
 
 describe('fetchCountyMayorRaces', () => {
   it('reads a county’s pages one after another, in order, and folds them as one list', async () => {
@@ -147,5 +151,56 @@ describe('the referendums’ reads', () => {
     graphqlQuery.mockResolvedValueOnce({ counties: { total: 42, hasMore: false, items: [] } })
     await expect(fetchReferendumCounties('r2018')).rejects.toThrow(/not whole \(0 of 42\)/u)
     expect(graphqlQuery.mock.calls[0]?.[1]).toEqual({ occurrenceKey: 'ro:referendum:2018:2018-10-06', office: 'referendum:q1', contestKey: 'ro:referendum:2018:2018-10-06:referendum:q1:national' })
+  })
+})
+
+describe('fetchMayoralties', () => {
+  const emptyTable = (date: string, county: string | null) => ({
+    occurrenceKey: date, requestedCountyCode: county, office: 'mayor', publicationId: '1', unmatched: { count: 0, placeKeys: [] },
+    siruta: [], name: [], countyCode: [], leader: [], tied: [], awarded: [], competitors: [], qualityDefaults: [], qualityExceptions: [],
+  })
+  it('awaits each edition and reads every date once, with at most four UAT aliases per operation', async () => {
+    const { fetchMayoralties } = await import('./elections-analytics-api')
+    const operations: string[][] = []
+    let active = 0
+    graphqlQuery.mockImplementation(async (query: string, vars: Record<string, string>) => {
+      expect(++active).toBe(1)
+      const aliases = [...query.matchAll(/(\w+): electionUatTable\(occurrenceKey: \$(day\d+)/gu)]
+      expect(aliases.length).toBeGreaterThan(0)
+      expect(aliases.length).toBeLessThanOrEqual(4)
+      expect(vars.county).toBe('CJ')
+      operations.push(aliases.map((match) => vars[match[2]]))
+      await Promise.resolve()
+      active--
+      return Object.fromEntries(aliases.map((match) => [match[1], emptyTable(vars[match[2]], vars.county)]))
+    })
+    await fetchMayoralties('2004-2012', 'CJ')
+    expect(operations.flat()).toEqual(['2004-06-06', '2004-06-13', '2004-06-20', '2004-06-27', '2012-06-10', '2012-06-24'].map((date) => `ro:local:${date.slice(0, 4)}:${date}`))
+  })
+
+  it.each([undefined, 'CJ'])('replays the supported pairs for scope %s through their requested aliases', async (county) => {
+    const { fetchMayoralties } = await import('./elections-analytics-api')
+    graphqlQuery.mockImplementation((_query: string, variables: Record<string, string | null>, { operationName }: { operationName: string }) => {
+      const stable = JSON.stringify(variables, Object.keys(variables).sort())
+      const hash = createHash('sha256').update(stable).digest('hex').slice(0, 12)
+      const file = join(process.cwd(), 'tests/fixtures/ssr-api', `${operationName}-${hash}.json.gz`)
+      const fixture = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'))
+      expect(fixture).toMatchObject({ operation: operationName, variables })
+      return fixture.response.data
+    })
+    for (const [pair, status] of [['2004-2012', 'changed'], ['2012-2016', 'kept'], ['2016-2024', 'changed']] as const) {
+      const comparison = await fetchMayoralties(pair, county)
+      expect(comparison?.counties.get('CJ')?.[status]).toBe(1)
+      expect(comparison?.places).toHaveLength(county ? 1 : 2)
+    }
+  })
+
+  it('rejects a partial operation and never queries a pair that requires 2020', async () => {
+    const { fetchMayoralties } = await import('./elections-analytics-api')
+    expect(await fetchMayoralties('2016-2020', undefined)).toBeNull()
+    expect(graphqlQuery).not.toHaveBeenCalled()
+    graphqlQuery.mockResolvedValue({})
+    await expect(fetchMayoralties('2016-2024', undefined)).rejects.toThrow()
+    expect(graphqlQuery).toHaveBeenCalledTimes(1)
   })
 })

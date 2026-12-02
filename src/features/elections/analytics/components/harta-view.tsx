@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
-import type { ElectionsMapBallotKey, ElectionsMapParty } from '@/schemas/elections-search'
+import type { ElectionsMapBallotKey, ElectionsMapParty, MayoraltyPair } from '@/schemas/elections-search'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useChamberPlaces, useCountyMayorRaces, useCountyTurnout, useMapCounties, useMapGeometry, usePresidentMap } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
@@ -27,6 +27,7 @@ import {
 } from '../lib/party-map'
 import type { Race } from '../lib/races'
 import { CountyPickerTiles } from './analytics-charts'
+import { MayoraltySection } from './mayoralty-section'
 import { HartaBallotPicker } from './harta-ballot-picker'
 import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
 import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
@@ -44,6 +45,7 @@ import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell 
  */
 
 export type MapChoice = {
+  readonly pereche?: MayoraltyPair
   readonly alegere: ElectionsMapBallotKey | undefined
   readonly partid: ElectionsMapParty | undefined
   /** A presidential round's candidate, by national place (1 = most voted). */
@@ -545,6 +547,9 @@ export function HartaSection({
   switch (section) {
     case 'putere':
       return <Putere choice={choice} judet={judet} onChoice={onChoice} onJudet={onJudet} />
+    case 'primarii':
+    case 'fluxuri':
+      return <MayoraltySection section={section} pair={choice.pereche} county={judet} onPair={(pereche) => onChoice({ ...choice, pereche })} onCounty={onJudet} />
     case 'schimbare':
       return <Schimbare choice={choice} onChoice={onChoice} />
     case 'prezenta':
