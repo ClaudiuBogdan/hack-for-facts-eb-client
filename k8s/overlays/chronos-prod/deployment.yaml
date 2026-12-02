@@ -52,6 +52,17 @@ spec:
                   fieldPath: metadata.annotations['image-sha']
             - name: NODE_ENV
               value: production
+            - name: VITE_SENTRY_ENABLED
+              value: "true"
+            - name: VITE_SENTRY_FEEDBACK_ENABLED
+              value: "true"
+            - name: VITE_SENTRY_TRACES_SAMPLE_RATE
+              value: "0"
+            - name: VITE_SENTRY_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: transparenta-client-sentry
+                  key: VITE_SENTRY_DSN
             - name: TRANSPARENTA_LOG_SERVICE
               value: hack-for-facts-eb-client
             - name: TRANSPARENTA_POD_NAME

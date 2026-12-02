@@ -60,6 +60,12 @@ environment says: `isAnalyticsEnabled` and PostHog's init, Sentry's loader and i
 when it is turned back on. Branch `fix/proc-001-hide-legacy-pages-20261129`. Closure is unchanged: `telemetryAddress`
 built and reviewed, then the switch set to false.
 
+## Consented Sentry feedback and errors (2 December 2026)
+
+The Sentry transport accepts only user-written feedback and browser errors after explicit Sentry consent. It checks consent again immediately before sending. Feedback carries the text and optional contact fields the user enters. Error events carry the error class and application asset stack with source-map IDs. The transport excludes page addresses, raw error messages, diagnostic context and screenshots, and suppresses the HTTP referrer.
+
+PostHog stays off pending the route-template fix. Production Sentry uses `VITE_SENTRY_ENABLED`, `VITE_SENTRY_FEEDBACK_ENABLED` and the approved production browser DSN in `VITE_SENTRY_DSN`. Set `VITE_SENTRY_TRACES_SAMPLE_RATE=0` for this rollout. After enabling, verify one synthetic feedback report and error in Sentry, then withdraw consent and verify both sends stop.
+
 ## Summary
 
 A direct-purchase supplier the API withholds (D6) may be a person. Its fiscal code reached the two third-party

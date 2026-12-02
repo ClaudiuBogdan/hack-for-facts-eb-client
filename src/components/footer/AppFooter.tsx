@@ -1,5 +1,4 @@
 import { useRef, type ReactElement } from 'react'
-import { TELEMETRY_OFF } from '@/lib/telemetry-switch'
 import { Link, useLocation } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -9,7 +8,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import logo from '@/assets/logo/logo-mark.webp'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useSentryConsent } from '@/hooks/useSentryConsent'
-import { openSentryFeedback } from '@/lib/sentry'
+import { isSentryFeedbackEnabled, openSentryFeedback } from '@/lib/sentry'
 import { FOOTER_SCENE_CLEAR_PX, FooterScene, FooterSceneStyles, useFooterScene } from './footer-scene'
 import { FooterUnderground } from './footer-underground'
 import { SUPPORT_EMAIL } from './support-menu'
@@ -79,8 +78,7 @@ const LINK_CLASS =
 export function AppFooter(): ReactElement {
   const { i18n } = useLingui()
   const location = useLocation()
-  // TEL-001: with telemetry off there is no feedback form to open.
-  const showSentryFeedback = useSentryConsent() && !TELEMETRY_OFF
+  const showSentryFeedback = useSentryConsent() && isSentryFeedbackEnabled
   const footerRef = useRef<HTMLElement>(null)
   useFooterScene(footerRef)
 

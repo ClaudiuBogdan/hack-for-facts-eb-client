@@ -3,5 +3,6 @@ kind: Kustomization
 namespace: transparenta-eu-prod
 resources:
 - deployment.yaml
+- sentry-browser-dsn.sealed.json
 components:
 - ../../components/chronos-image

@@ -1,0 +1,23 @@
+{
+  "kind": "SealedSecret",
+  "apiVersion": "bitnami.com/v1alpha1",
+  "metadata": {
+    "name": "transparenta-client-sentry",
+    "namespace": "transparenta-eu-prod",
+    "annotations": {
+      "argocd.argoproj.io/sync-wave": "-8"
+    }
+  },
+  "spec": {
+    "template": {
+      "metadata": {
+        "name": "transparenta-client-sentry",
+        "namespace": "transparenta-eu-prod"
+      },
+      "type": "Opaque"
+    },
+    "encryptedData": {
+      "VITE_SENTRY_DSN": "AgAZKa7BHmqbIU1smPqtkv6S5u6/1ICXgWMZA7HPQq4tkvWsXukONIzg3xH06qntKDlm10oPfmPGtsgDLfF0pM6LeL4Q1+psoq21VkNP9DJ4323FG5PHw38pq4xJQWUqDYi0NsYZm1Oij+N9mE6mpeWRzqzjqD1BI5L7/ayaxR7luiIKofQYVxKfVOzXp3TT5eCNroJrR6G4T+YVT2CI05lT4j9gvDm0BC30m1/HP3C2QZGyuDharY5LnbOYOgCunqwz0jcv5dIIJ6G1y3QAQXACBt6btc1M7y3+E2RgO0Qx9n6fQ72qL+G3du0RoZEFb0pIRjmWuf2G5aObC+wYHd2/SyYBsdNHJFbfdOk47sR8dARaYlKEr9fkYHlot8VdiSWNHG3ZmPzvJxMv1InfLHeDE8k4y7QWHnn4iBsFPivW47my8tVf7upng1+H4rFjV+txea2n1PyARurRv/KRf4ZcDiz2brazYJwMwTdDuG5OKoybt4dk5Pzau0gmRdwzbRAKT8EcZJgghUR/BmtRN0slsHMwzzCqRuHivDmSR/xQzo1swwnQQeormz70Hc8jvVrFsjgzfm1V0KuNZhEQl+tX/T7LWW9D+EaJx+7RBNnC9plr8bIiEcxaWqjYVSZ2F9BQj/5WZsvcFxiVlMo66yxAHcyJekfEEBCluelHp+xSE6TCvFm0b5f+LLokwhhWLO2GPPKiKGYpKaJBiSvEdDJueNs2Nca8zRMugvylcZMcjYFSoBn04DkF2lhllS2DJxHUc9ponkOQGb/TcOoI2MsKOkShKTcaQ3ns41JJUYvhIJkfGQ3gjyEpFWaab5TNrg=="
+    }
+  }
+}
