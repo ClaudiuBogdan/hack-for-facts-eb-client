@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clientName, contractClients, hasAnyRecord, isEmptyYear, knownClientName, scanIsWhole, steadyClients, supplierView } from './supplier-model'
+import { clientName, contractClients, hasAnyRecord, isEmptyYear, knownClientName, scanIsWhole, seasonalityOf, steadyClients, supplierView } from './supplier-model'
 import { consortiumContracts, supplierAwards, supplierContracts, supplierProfile, supplierViewOf } from './supplier.fixture'
 
 const none = { count: 0, valued: 0, value: null, clients: 0, clientsAtLeast: false }
@@ -109,5 +109,35 @@ describe('the profile helpers', () => {
     expect(steadyClients(rows, 2019, 2025).map((row) => row.cui)).toEqual(['4364446'])
     // Two years say nothing about steadiness.
     expect(steadyClients(rows, 2024, 2025)).toEqual([])
+  })
+})
+
+describe('seasonalityOf', () => {
+  const month = (key: string, value: number | null) => ({ month: key, value, count: value ? 1 : 0 })
+
+  it('averages each month’s share of its own year over the complete years, so a large year does not speak for the small ones', () => {
+    // 2024: all in December. 2025, ten times smaller: half in March, half in December.
+    const season = seasonalityOf([month('2024-12', 1_000_000), month('2025-03', 50_000), month('2025-12', 50_000)], 2025, '2026-10')
+    expect(season?.years).toEqual([2024, 2025])
+    expect(season?.shares[11]).toBeCloseTo(0.75)
+    expect(season?.shares[2]).toBeCloseTo(0.25)
+    expect(season?.shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1)
+    expect(season?.peak).toBe(11)
+  })
+
+  it('leaves out the year in progress and months with no published money, and says nothing from one year alone', () => {
+    const months = [month('2024-12', 100), month('2025-06', 100), month('2025-07', null), month('2026-01', 9_000_000)]
+    expect(seasonalityOf(months, 2025, '2026-01')?.years).toEqual([2024, 2025])
+    expect(seasonalityOf(months, 2025, '2026-01')?.shares[0]).toBe(0)
+    expect(seasonalityOf([month('2025-06', 100), month('2026-01', 100)], 2025, '2026-01')).toBeNull()
+  })
+
+  it('counts a year only when the data’s cutoff covers its December', () => {
+    const months = [month('2023-05', 100), month('2024-05', 100), month('2025-05', 100), month('2025-11', 100)]
+    // January 2026, SEAP complete through November 2025: last year is still filling.
+    expect(seasonalityOf(months, 2025, '2025-11')?.years).toEqual([2023, 2024])
+    expect(seasonalityOf(months, 2025, '2025-12')?.years).toEqual([2023, 2024, 2025])
+    // No cutoff known: the last calendar year is not taken on trust.
+    expect(seasonalityOf(months, 2025, null)?.years).toEqual([2023, 2024])
   })
 })

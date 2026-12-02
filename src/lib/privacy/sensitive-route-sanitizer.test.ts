@@ -253,6 +253,29 @@ describe('the output guard', () => {
       expect(recovered(event(cookies(path)))).not.toContain('9999999')
   })
 
+  it('sends no personal code: no run of more digits than any CUI (10) leaves in telemetry (PRJ-DMHY, CSEO-033)', () => {
+    for (const text of [
+      '/companies/1234567890123',
+      '/companies/RO1234567890123',
+      'https://transparenta.eu/companies/1234567890123?lang=en',
+      cookies('/companies/1234567890123'),
+      '/some/page/1234567890123',
+      'Error: no profile for 1234567890123',
+    ]) {
+      expect(sanitizeJusticeTelemetryString(text)).not.toMatch(/\d{11,}/u)
+    }
+    // A CUI's ten digits or fewer are no personal code: the text around them is kept.
+    expect(sanitizeJusticeTelemetryString('Error: no profile for 1590082')).toBe('Error: no profile for 1590082')
+  })
+
+  it('sends no valid CNP glued to a percent escape or held in a key (owner, 1 Dec 2026, after the Astra review)', () => {
+    const cnp = '5990101401234'
+    for (const text of ['/companies/%20' + cnp, 'ion%20' + cnp, 'https://transparenta.eu/companies/%2F' + cnp + '?lang=en']) {
+      expect(sanitizeJusticeTelemetryString(text)).not.toContain(cnp)
+    }
+    expect(JSON.stringify(sanitizeJusticeTelemetryValue({ [cnp]: 'seen', [`page:${cnp}`]: 1 }))).not.toContain(cnp)
+  })
+
   it('keeps what hides nothing exactly as it was', () => {
     // A company's code is masked, its address read in the clear (TEL-001: no party code in telemetry); nothing else of it changes.
     const safe = cookies('/companies/123?tab=litigii#results')
@@ -511,4 +534,18 @@ describe('sanitizeJusticeTelemetryValue', () => {
       label: 'safe aggregate text',
     })
   })
+})
+
+it('scrubs Clerk callback parameters from URLs, nested returns and structured query data', () => {
+  for (const key of ['__clerk_handshake', '__clerk_db_jwt', '__clerk_handshake_nonce', '__dev_session']) {
+    const url = `https://example.test/overview?${key}=opaque-test-value`
+    const properties = sanitizeJusticeEventProperties({
+      url,
+      referrer: `https://example.test/sign-in?redirect_url=${encodeURIComponent(url)}`,
+      query: { [key]: 'opaque-test-value' },
+      params: [[key, 'opaque-test-value']],
+      fragment: '#return__clerk_db_jwt[opaque-test-value]',
+    })
+    expect(JSON.stringify(properties)).not.toContain('opaque-test-value')
+  }
 })

@@ -63,6 +63,7 @@ export const Route = createFileRoute("/ins/")({
     !loaderData?.hub || loaderData.hub.failures.length > 0
       ? createNoStoreHeaders()
       : createPublicPageCacheHeaders({
+          canonicalHtml: true,
           sharedMaxAgeSeconds: 600,
           staleWhileRevalidateSeconds: 3600,
           vary: ["Accept-Encoding", "Cookie"],

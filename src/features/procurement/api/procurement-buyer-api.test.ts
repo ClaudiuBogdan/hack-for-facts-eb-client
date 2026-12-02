@@ -5,11 +5,15 @@ import type { GraphQLErrorEntry } from '@/lib/graphql/graphql-client'
 
 const graphqlQuery = vi.fn()
 // The switches as reads: legacy (release off, D6 off) unless a test says otherwise.
-const release = vi.hoisted(() => ({ on: false, d6: false }))
+const release = vi.hoisted(() => ({ on: false, d6: false, slow: false }))
 vi.mock('./procurement-da-release-status', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./procurement-da-release-status')>()),
   disclosureVersion: () => Promise.resolve('off:-:nod6:-'),
-  daSupplierReads: () => Promise.resolve({ figures: !(release.d6 && !release.on), places: !release.on && !release.d6, known: true }),
+  daSupplierReads: () => {
+    const reads = { figures: !(release.d6 && !release.on), places: !release.on && !release.d6, known: true }
+    // A test may hold the release status a moment, as the network does.
+    return release.slow ? new Promise((resolve) => setTimeout(() => resolve(reads), 5)) : Promise.resolve(reads)
+  },
 }))
 vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/graphql/graphql-client')>()),
@@ -63,7 +67,7 @@ function otopeni(): Record<string, unknown> {
     directPrev: { blocks: [{ recordCount: '207', withValueCount: '207', valueAwardedSum: '25300000.00' }] },
     awards: { blocks: [{ recordCount: '12', withValueCount: '5', valueAwardedSum: '15067226.00' }] },
     frameworks: { blocks: [{ recordCount: '1', withValueCount: '0', valueAwardedSum: null }] },
-    directSellers: [{ supplierCount: 72 }],
+    directSellers: [{ supplierCount: 72, top1Share: '0.1260', top5Share: '0.4370' }],
     directYearsValue: series({ '2019': '28400000', '2025': '36404736.58', '2026': '2600000' }),
     directYearsCount: series({ '2019': '270', '2025': '293', '2026': '46' }),
     directPartValue: series({ '2026-01': '1000000', '2026-02': '1000000', '2026-03': '600000' }),
@@ -155,6 +159,9 @@ describe('fetchProcurementBuyer', () => {
       expect(profile.directSuppliers).toBeNull()
       expect(profile.direct.suppliers).toBeNull()
       expect(profile.supplierPlaces).toBe(false)
+      // The firms per year are a supplier figure too: not asked.
+      expect(callOf('ProcurementBuyerFirmYears')).toBeUndefined()
+      expect(profile.firmsByYear).toBeNull()
     } finally {
       release.d6 = false
     }
@@ -185,7 +192,9 @@ describe('fetchProcurementBuyer', () => {
     // one: the API refuses it while legacy procurement is off, and that must not take the figures with it.
     expect(Object.keys(frameworks?.[1] ?? {})).toEqual(['frameworks'])
     expect(frameworks?.[1]).toMatchObject({ frameworks: { recordKind: 'framework_agreement', frameworkRole: 'framework_ceiling' } })
-    expect(frameworks?.[2]).toMatchObject({ legacy: true })
+    // Not a legacy read: the transport would hold it back for a minute after any legacy-off answer (the legacy contracts
+    // list gives one on every render), and the count would go from every render but the first.
+    expect(frameworks?.[2]).not.toHaveProperty('legacy')
     expect(figures?.[1]).not.toHaveProperty('frameworks')
     expect(figures?.[1]).not.toHaveProperty('modifications')
     expect(figures?.[1]).not.toHaveProperty('directDivisions')
@@ -215,6 +224,8 @@ describe('fetchProcurementBuyer', () => {
       const profile = await fetchProcurementBuyer('4364446', 2025)
       expect(profile.frameworks).toBeNull()
       expect(profile.direct).toEqual({ count: 293, valued: 293, value: 36_404_736.58, suppliers: 72 })
+    // The API's own shares of the money: the first supplier bucket's and the first five's.
+    expect(profile.directShares).toEqual({ top1: 0.126, top5: 0.437 })
       expect(profile.partial).toBe(true)
     })
 
@@ -242,7 +253,8 @@ describe('fetchProcurementBuyer', () => {
   it('names its firms and reads their years and the county once the keys land', async () => {
     answer(otopeni(), () => Promise.resolve(extras()))
     const profile = await fetchProcurementBuyer('4364446', 2025)
-    expect(graphqlQuery).toHaveBeenCalledTimes(6)
+    // The profile's three, the frameworks, the identity, the follow-up and the firms per year.
+    expect(graphqlQuery).toHaveBeenCalledTimes(7)
 
     expect(profile.identity).toMatchObject({ name: 'Orașul Otopeni', isTownHall: true, hasBudget: true, population: { year: 2025, value: 22_660 } })
     expect(profile.identity.address).toBe('Orasul Otopeni, Str. 23 August, nr. 10, 75100')
@@ -261,12 +273,12 @@ describe('fetchProcurementBuyer', () => {
     expect(profile.daNames.has('30153499')).toBe(false)
     expect(profile.names.has('30153499')).toBe(false)
     expect(profile.supplierYears[0]).toMatchObject({ cui: '9813902', total: 10_960_000 })
-    expect(profile.countyShare?.share).toBeCloseTo(36_404_736.58 / 560_000_000, 6)
+    expect(profile.countyShare).toBeNull()
 
     const extrasVariables = callOf('ProcurementBuyerExtras')?.[1] ?? {}
     // No supplier is looked up in the spine, on either grain: the buyer's own code only.
     expect(extrasVariables.cuis).toEqual(['4364446'])
-    expect(extrasVariables.county).toEqual({ buyerCounty: 'IF', year: 2025, grain: 'direct_acquisition' })
+    expect(extrasVariables).not.toHaveProperty('county')
   })
 
   it('names a contract supplier by its own bucket and keeps the reserved groups, asking the spine for none (owner, 28 November 2026)', async () => {
@@ -314,7 +326,6 @@ describe('fetchProcurementBuyer', () => {
     expect(callOf('ProcurementBuyerIdentity')).toBeUndefined()
     expect(profile.identity).toMatchObject({ name: '123456789012', entityType: null, isTownHall: false, hasBudget: false })
     expect(profile.county).toBe('B')
-    expect(callOf('ProcurementBuyerExtras')?.[1].county).toEqual({ buyerCounty: 'B', year: 2025, grain: 'direct_acquisition' })
   })
 
   it('reads no year before 2019, which does not compare', async () => {
@@ -346,6 +357,8 @@ describe('fetchProcurementBuyer', () => {
     const asked = graphqlQuery.mock.calls.flatMap(([, variables]) => Object.keys((variables ?? {}) as Record<string, unknown>))
     for (const alias of ['direct', 'directPrev', 'directSellers', 'directMonthsValue', 'directMonthsCount', 'directSuppliers', 'directCounties']) expect(asked).not.toContain(alias)
     expect(asked).toContain('directYearsCount')
+    // The months since 2019 are the grid's, whatever the period: none of them before 2019.
+    expect(figures.directSpanValue).toMatchObject({ from: '2019-01', to: '2026-12' })
     expect(figures.awards).toEqual({ authorityCui: '4364446', year: 2018, grain: 'contract', recordKind: 'contract_award' })
     // The contract awards' years from as early as an address may name; the page keeps the floor's on.
     expect(figures.awardYearsCount).toMatchObject({ from: '2007-01' })
@@ -355,12 +368,100 @@ describe('fetchProcurementBuyer', () => {
     expect(callOf('ProcurementBuyerExtras')?.[1]).not.toHaveProperty('county')
   })
 
-  it('reads the follow-up once more when the county share it asked for is missing (Sol review, round 2)', async () => {
-    answer(otopeni(), () => Promise.resolve({ ...extras(), county: undefined }), () => Promise.resolve(extras()))
+  it('keeps no 13-digit code anywhere in the profile it serialises, nor sends one on, whatever kind the API served it under', async () => {
+    // A code that cannot be a person's (month 99), standing in for one.
+    const person = '1809901221140'
+    const raw = otopeni()
+    const bucket = (displayKind: string, displayName: string | null) => ({ key: person, kind: 'top', displayKind, displayName, recordCount: '3', valueSum: '120000', shareOfScope: '0.003' })
+    answer(
+      {
+        ...raw,
+        directSuppliers: [{ rankedBy: 'value', buckets: [...(raw.directSuppliers as { buckets: unknown[] }[])[0]!.buckets, bucket('code_only', null)] }],
+        awardSuppliers: [{ rankedBy: 'count', buckets: [bucket('company', 'ION POPESCU')] }],
+        spanSuppliers: [{ rankedBy: 'value', buckets: [{ ...top('9813902', '40', '21600000'), displayName: 'Costalex Construct SRL' }, bucket('company', 'ION POPESCU')] }],
+      },
+      () => Promise.resolve(extras()),
+    )
     const profile = await fetchProcurementBuyer('4364446', 2025)
-    expect(graphqlQuery.mock.calls.filter((call) => (call[2] as { readonly operationName: string }).operationName === 'ProcurementBuyerExtras')).toHaveLength(2)
+    // As the server's seed carries it: Maps and Sets included.
+    const serialised = JSON.stringify(profile, (_key, value: unknown) => (value instanceof Map || value instanceof Set ? [...value] : value))
+    expect(serialised).not.toContain(person)
+    expect(serialised).not.toContain('ION POPESCU')
+    // Kept as unnamed suppliers, the rankings' shares whole.
+    expect(profile.directSuppliers?.rows[profile.directSuppliers.rows.length - 1]).toMatchObject({ displayKind: null, displayName: null, count: 3 })
+    expect(profile.awardSuppliers.rows[0]).toMatchObject({ displayKind: null, displayName: null })
+    // Never sent on: no years read for it.
+    expect(JSON.stringify(callOf('ProcurementBuyerExtras')?.[1])).not.toContain(person)
+  })
+
+  it('reads every month since 2019 for the grid, whatever the period, and keeps the period’s twelve apart', async () => {
+    answer({ ...otopeni(), directSpanValue: series({ '2019-03': '100', '2025-12': '4000000', '2026-02': '50' }), directSpanCount: series({ '2019-03': '1', '2026-01': '3' }) }, () => Promise.resolve(extras()))
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    const figures = callOf('ProcurementBuyerFigures')?.[1] ?? {}
+    expect(figures.directSpanValue).toEqual({ authorityCui: '4364446', grain: 'direct_acquisition', from: '2019-01', to: '2026-12' })
+    expect(figures.directSpanCount).toEqual(figures.directSpanValue)
+    expect(profile.directMonthsAll).toEqual([
+      { month: '2019-03', value: 100, count: 1 },
+      { month: '2025-12', value: 4_000_000, count: null },
+      { month: '2026-01', value: null, count: 3 },
+      { month: '2026-02', value: 50, count: null },
+    ])
+    // The period's own months stay its twelve.
+    expect(profile.directMonths.map((month) => month.month)[0]).toBe('2025-01')
+  })
+
+  it('reads the firms per year in a request of its own, through SEAP’s cutoff, never marking the profile partial', async () => {
+    answer({ ...otopeni(), firmsByYear: series({ '2020': '61', '2019': '50', '2026': null }) }, () => Promise.resolve(extras()))
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    const call = callOf('ProcurementBuyerFirmYears')
+    expect(Object.keys(call?.[1] ?? {})).toEqual(['firmsByYear'])
+    // A distinct count cannot be cut after the read: the year in progress stops at the cutoff month.
+    expect(call?.[1].firmsByYear).toEqual({ authorityCui: '4364446', grain: 'direct_acquisition', from: '2019-01', to: '2026-02' })
+    expect(call?.[0]).toContain('firmsByYear: procurementSeries(scope: $firmsByYear, bucket: year, measure: distinctSuppliers)')
+    expect(profile.firmsByYear).toEqual([
+      { year: 2019, count: 50 },
+      { year: 2020, count: 61 },
+    ])
     expect(profile.partial).toBe(false)
-    expect(profile.countyShare).not.toBeNull()
+  })
+
+  it.each([
+    ['failed', () => Promise.reject(new Error('down'))],
+    ['malformed', () => Promise.resolve({ firmsByYear: 'nonsense' })],
+  ])('leaves the firms per year out when their read %s, the profile whole', async (_case, firms) => {
+    answer(otopeni(), () => Promise.resolve(extras()))
+    const answered = graphqlQuery.getMockImplementation()!
+    graphqlQuery.mockImplementation((query: string, variables: unknown, options: { readonly operationName: string }) =>
+      options.operationName === 'ProcurementBuyerFirmYears' ? firms() : answered(query, variables, options),
+    )
+    expect(await fetchProcurementBuyer('4364446', 2025)).toMatchObject({ firmsByYear: null, partial: false })
+  })
+
+  it('gives the firms per year their own short deadline: a read that hangs leaves a whole profile, long before the caller’s', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date('2026-09-27T10:00:00Z'))
+    answer(otopeni(), () => Promise.resolve(extras()))
+    const answered = graphqlQuery.getMockImplementation()!
+    let aborted: unknown = null
+    graphqlQuery.mockImplementation((query: string, variables: unknown, options: { readonly operationName: string; readonly signal?: AbortSignal }) =>
+      options.operationName === 'ProcurementBuyerFirmYears'
+        ? new Promise((_, reject) => options.signal?.addEventListener('abort', () => reject((aborted = options.signal?.reason))))
+        : answered(query, variables, options),
+    )
+    const caller = new AbortController()
+    const read = fetchProcurementBuyer('4364446', 2025, caller.signal)
+    await vi.advanceTimersByTimeAsync(2_500)
+    expect(await read).toMatchObject({ firmsByYear: null, partial: false })
+    expect((aborted as { readonly name?: string } | null)?.name).toBe('TimeoutError')
+    expect(caller.signal.aborted).toBe(false)
+  })
+
+  it('reads no share of the county: the page shows none, and the follow-up stands without it', async () => {
+    answer(otopeni(), () => Promise.resolve({ ...extras(), county: undefined }))
+    const profile = await fetchProcurementBuyer('4364446', 2025)
+    expect(graphqlQuery.mock.calls.filter((call) => (call[2] as { readonly operationName: string }).operationName === 'ProcurementBuyerExtras')).toHaveLength(1)
+    expect(callOf('ProcurementBuyerExtras')?.[1]).not.toHaveProperty('county')
+    expect(profile).toMatchObject({ partial: false, countyShare: null, supplierYears: [{ cui: '9813902' }] })
   })
 
   it('starts the years at 2019 when the API serves no earlier floor, and keeps direct purchases from 2019 on', async () => {
@@ -393,7 +494,6 @@ describe('fetchProcurementBuyer', () => {
     const figures = callOf('ProcurementBuyerFigures')?.[1] ?? {}
     expect(figures.direct).toEqual({ authorityCui: '4364446', from: '2026-01', to: '2026-05', grain: 'direct_acquisition' })
     expect(figures).not.toHaveProperty('directPrev')
-    expect(callOf('ProcurementBuyerExtras')?.[1].county).toEqual({ buyerCounty: 'IF', from: '2026-01', to: '2026-05', grain: 'direct_acquisition' })
     // The population of a year in progress is the last complete year's.
     expect(callOf('ProcurementBuyerIdentity')?.[1]).toEqual({ entityCui: '4364446', populationYear: 2025 })
     expect(profile).toMatchObject({ period: { kind: 'year', year: 2026, through: '2026-05' }, directPrev: null, partial: false })
@@ -436,8 +536,7 @@ describe('fetchProcurementBuyer', () => {
     expect(figures.directPrev).toEqual({ authorityCui: '4364446', from: '2024-06', to: '2025-05', grain: 'direct_acquisition' })
     // Distinct firms over the whole window: two calendar years' counts would not add up.
     expect(figures.directSellers).toEqual({ authorityCui: '4364446', from: '2025-06', to: '2026-05', grain: 'direct_acquisition' })
-    expect(callOf('ProcurementBuyerFigures')?.[0]).toContain('directSellers: procurementConcentration(scope: $directSellers, basis: count) { supplierCount meta { disclosureKey } }')
-    expect(callOf('ProcurementBuyerExtras')?.[1].county).toEqual({ buyerCounty: 'IF', from: '2025-06', to: '2026-05', grain: 'direct_acquisition' })
+    expect(callOf('ProcurementBuyerFigures')?.[0]).toContain('directSellers: procurementConcentration(scope: $directSellers, basis: value) { supplierCount top1Share top5Share meta { disclosureKey } }')
     expect(profile).toMatchObject({ period: { kind: 'recent', year: 2026, from: '2025-06', through: '2026-05' }, partial: false })
     expect(profile.directPrev).not.toBeNull()
     expect(profile.directMonths.map((month) => month.month)).toEqual(['2025-06', '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05'])
@@ -459,7 +558,7 @@ describe('fetchProcurementBuyer', () => {
   it('reads the follow-up once more, then shows CUIs rather than failing the page', async () => {
     answer(otopeni(), () => Promise.reject(new Error('down')), () => Promise.reject(new Error('down')))
     const profile = await fetchProcurementBuyer('4364446', 2025)
-    expect(graphqlQuery).toHaveBeenCalledTimes(7)
+    expect(graphqlQuery).toHaveBeenCalledTimes(8)
     expect(profile).toMatchObject({ partial: true, namesUnread: true, supplierYears: [], countyShare: null })
     expect(profile.names.size).toBe(0)
   })
@@ -487,6 +586,30 @@ describe('fetchProcurementBuyer', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     process.off('unhandledRejection', unhandled)
     release()
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+})
+
+describe('fetchProcurementBuyer, a reader leaving a complete year', () => {
+  afterEach(() => {
+    release.slow = false
+  })
+
+  it('leaves no rejection unhandled when the reader leaves while the release status is read', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    release.slow = true
+    const controller = new AbortController()
+    cutoffRead.mockReturnValue(new Promise<Cutoff>(() => undefined))
+    graphqlQuery.mockImplementation((_query: string, _variables: unknown, options: { readonly signal?: AbortSignal }) => new Promise((_resolve, reject) => options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true })))
+    const read = fetchProcurementBuyer('4364446', 2025, controller.signal).then(
+      () => 'read',
+      () => 'left',
+    )
+    controller.abort()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await expect(read).resolves.toBe('left')
+    process.off('unhandledRejection', unhandled)
     expect(unhandled).not.toHaveBeenCalled()
   })
 })
@@ -566,11 +689,9 @@ describe('fetchProcurementBuyerRecords', () => {
   })
 
   it('reads the year in progress through the cutoff’s last day, and fails without the cutoff rather than run past it', async () => {
-    graphqlQuery.mockResolvedValue({ procurementContracts: { items: [] }, l: { meta: { disclosureKey: 'off' }, items: [] } })
+    graphqlQuery.mockResolvedValue({ l: { meta: { disclosureKey: 'off' }, items: [] } })
     cutoffRead.mockResolvedValue({ direct: '2026-06', contract: '2026-05' })
     await fetchProcurementBuyerRecords('4364446', 2026, 8)
-    const filters = graphqlQuery.mock.calls.map(([, variables]) => (variables as { filter: Record<string, unknown> }).filter)
-    expect(filters).toContainEqual(expect.objectContaining({ contractDate: { gte: '2026-01-01', lte: '2026-05-31' } }))
     const scopes = graphqlQuery.mock.calls.map(([, variables]) => (variables as { s?: Record<string, unknown> }).s).filter(Boolean)
     expect(scopes).toContainEqual({ authorityCui: '4364446', from: '2026-01', to: '2026-05', grain: 'direct_acquisition' })
     cutoffRead.mockRejectedValue(new Error('down'))
@@ -581,11 +702,11 @@ describe('fetchProcurementBuyerRecords', () => {
     cutoffRead.mockResolvedValue({ direct: '2026-06', contract: '2026-05' })
     graphqlQuery.mockClear()
     await fetchProcurementBuyerRecords('4364446', 'recent', 8)
-    const recent = graphqlQuery.mock.calls.map(([, variables]) => (variables as { filter: Record<string, unknown> }).filter)
-    expect(recent).toContainEqual(expect.objectContaining({ contractDate: { gte: '2025-06-01', lte: '2026-05-31' } }))
+    const recent = graphqlQuery.mock.calls.map(([, variables]) => (variables as { s?: Record<string, unknown> }).s).filter(Boolean)
+    expect(recent).toContainEqual({ authorityCui: '4364446', from: '2025-06', to: '2026-05', grain: 'direct_acquisition' })
   })
 
-  it('reads the year’s largest awards and direct purchases for the buyer, dating a purchase by its finalization', async () => {
+  it('reads the year’s largest direct purchases for the buyer, dating a purchase by its finalization, and no contracts', async () => {
     const party = (cui: string, name: string) => ({ cui, name, displayName: null })
     graphqlQuery.mockImplementation((query: string) =>
       Promise.resolve(
@@ -608,12 +729,33 @@ describe('fetchProcurementBuyerRecords', () => {
       ),
     )
     const records = await fetchProcurementBuyerRecords('4364446', 2025, 8)
-    const filters = graphqlQuery.mock.calls.map(([, variables]) => (variables as { filter: Record<string, unknown> }).filter)
-    expect(filters).toContainEqual(expect.objectContaining({ authorityCui: { eq: '4364446' }, contractDate: { gte: '2025-01-01', lte: '2025-12-31' }, recordKind: { in: ['contract_award'] } }))
+    // The largest contracts are the contract awards' list by value: no legacy contracts read, which nothing showed.
+    expect(graphqlQuery.mock.calls.some(([query]) => String(query).includes('procurementContracts'))).toBe(false)
     expect(graphqlQuery.mock.calls.map(([, variables]) => (variables as { s?: unknown }).s)).toContainEqual({ authorityCui: '4364446', year: 2025, grain: 'direct_acquisition' })
-    expect(records.contracts?.[0]).toMatchObject({ id: 'c1', value: 9_610_000, winners: [{ cui: '16634489', name: 'Construct & Acting SRL' }] })
+    expect(records).not.toHaveProperty('contracts')
     expect(records.direct[0]).toMatchObject({ id: 'd1', date: '2025-06-02', title: 'Lucrari de amenajare parc', value: 899_000 })
   })
+  it('keeps no 13-digit supplier code in the records it lists, whatever kind the API served it under', async () => {
+    const person = '1809901221140'
+    graphqlQuery.mockImplementation((query: string) =>
+      Promise.resolve(
+        query.includes('procurementContracts')
+          ? { procurementContracts: { items: [] } }
+          : {
+              l: {
+                meta: { disclosureKey: 'off' },
+                items: [
+                  { id: 'd1', date: '2025-06-02', title: 'X', cpvLabel: null, authority: { cui: '4364446', name: 'ORASUL OTOPENI', displayName: null }, supplier: { cui: person, name: null, displayName: null, displayKind: 'code_only' }, valueRon: '899000' },
+                ],
+              },
+            },
+      ),
+    )
+    const records = await fetchProcurementBuyerRecords('4364446', 2025, 8)
+    expect(JSON.stringify(records)).not.toContain(person)
+    expect(records.direct[0]?.winners).toEqual([{ cui: null, name: '', withheld: true }])
+  })
+
   it('reads no direct purchase for a year before 2019, which has contract awards only', async () => {
     graphqlQuery.mockResolvedValue({ procurementContracts: { items: [] } })
     const records = await fetchProcurementBuyerRecords('4364446', 2018, 8)
@@ -621,18 +763,11 @@ describe('fetchProcurementBuyerRecords', () => {
     expect(graphqlQuery.mock.calls.map(([, variables]) => (variables as { s?: unknown }).s).filter(Boolean)).toEqual([])
   })
 
-  it('lists no contracts while the API has legacy procurement off, and keeps the direct purchases', async () => {
-    const off = { message: 'legacy procurement data is not served by this API; use the direct-acquisition release', path: ['procurementContracts'], extensions: { code: 'SERVICE_UNAVAILABLE' } }
+  it('lists the direct purchases whatever the legacy contracts would answer: none is asked', async () => {
     const direct = { l: { meta: { disclosureKey: 'off' }, items: [{ id: 'd1', date: '2025-06-02', title: 'X', cpvLabel: null, authority: { cui: '4364446', name: 'ORASUL OTOPENI', displayName: null }, supplier: { cui: '30153499', name: 'UPPER LEVEL SRL', displayName: null, displayKind: 'company' }, valueRon: '899000' }] } }
-    graphqlQuery.mockImplementation((query: string) =>
-      query.includes('procurementContracts') ? Promise.reject(new GraphQLRequestError('GraphQL errors', { graphQLErrors: [off] })) : Promise.resolve(direct),
-    )
+    // A legacy contracts read that hangs or fails would have held back, or thrown away, the direct purchases.
+    graphqlQuery.mockImplementation((query: string) => (query.includes('procurementContracts') ? new Promise(() => undefined) : Promise.resolve(direct)))
     const records = await fetchProcurementBuyerRecords('4364446', 2025, 8)
-    expect(records.contracts).toBeNull()
     expect(records.direct.map((record) => record.id)).toEqual(['d1'])
-
-    // Any other failure of the contracts still fails the records, as before.
-    graphqlQuery.mockImplementation((query: string) => (query.includes('procurementContracts') ? Promise.reject(new GraphQLRequestError('GraphQL errors', { graphQLErrors: [{ ...off, message: 'down' }] })) : Promise.resolve(direct)))
-    await expect(fetchProcurementBuyerRecords('4364446', 2025, 8)).rejects.toThrow()
   })
 })

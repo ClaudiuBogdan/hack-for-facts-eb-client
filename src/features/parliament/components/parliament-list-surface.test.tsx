@@ -114,6 +114,58 @@ describe('ParliamentListToolbar and ParliamentListFooter', () => {
     ).toBeInTheDocument()
   })
 
+  it('puts the sign-in control where the way to more rows was, past the first page', () => {
+    render(
+      <ParliamentListFooter summary="10 din 20.000 de voturi" gate="sign-in">
+        <button type="button">Încarcă voturi mai vechi</button>
+      </ParliamentListFooter>,
+    )
+    expect(screen.getByText('10 din 20.000 de voturi')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Autentifică-te pentru a vedea mai mult',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Încarcă voturi mai vechi' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('offers to sign in again when the API refused a session it no longer accepts', () => {
+    render(
+      <ParliamentListFooter summary="10 voturi" gate="renew">
+        {null}
+      </ParliamentListFooter>,
+    )
+    expect(
+      screen.getByRole('button', {
+        name: 'Autentifică-te din nou pentru a vedea mai mult',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps its own controls while the visitor is not known yet, and when open', () => {
+    const { rerender } = render(
+      <ParliamentListFooter summary="10 voturi" gate="pending">
+        <button type="button">Încarcă voturi mai vechi</button>
+      </ParliamentListFooter>,
+    )
+    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Încarcă voturi mai vechi' }),
+    ).toBeInTheDocument()
+    rerender(
+      <ParliamentListFooter summary="10 voturi" gate="open">
+        <button type="button">Încarcă voturi mai vechi</button>
+      </ParliamentListFooter>,
+    )
+    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Încarcă voturi mai vechi' }),
+    ).toBeInTheDocument()
+  })
+
   it('stands on its own when a list has no pagination', () => {
     render(<ParliamentListFooter summary="49 de comisii" />)
     expect(screen.getByText('49 de comisii')).toBeInTheDocument()

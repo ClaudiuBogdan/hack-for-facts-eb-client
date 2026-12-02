@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '@/config/env'
-import { getAuthToken } from '@/lib/auth'
+import type { AuthOwner } from '@/lib/auth/auth-store'
+import { fetchApi } from '@/lib/api/request-credentials'
 import { parseLearningProgressEvents } from '@/features/learning/schemas/progress-events'
 import { parseLearningProgressRemoteSnapshot } from '@/features/learning/schemas/progress'
 import type { InteractiveStateRecord, LearningProgressEvent } from '@/features/learning/types'
@@ -25,17 +26,14 @@ type ApiResponse<T> = {
 }
 
 export async function fetchCampaignProgress(params: {
+  readonly owner: AuthOwner
+  readonly signal?: AbortSignal
   since?: string | null
 }): Promise<CampaignProgressResponse> {
   const query = params.since ? `?since=${encodeURIComponent(params.since)}` : ''
   const endpoint = `${getApiBaseUrl()}/api/v1/learning/progress${query}`
-  const token = await getAuthToken()
 
-  const response = await fetch(endpoint, {
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  })
+  const response = await fetchApi(endpoint, { signal: params.signal }, { required: true, owner: params.owner })
 
   if (!response.ok) {
     const errorPayload: ApiResponse<never> = await response
@@ -70,23 +68,22 @@ export async function fetchCampaignProgress(params: {
 }
 
 export async function syncCampaignProgress(params: {
+  readonly owner: AuthOwner
   events: readonly LearningProgressEvent[]
   clientUpdatedAt: string
 }): Promise<void> {
   const endpoint = `${getApiBaseUrl()}/api/v1/learning/progress`
-  const token = await getAuthToken()
 
-  const response = await fetch(endpoint, {
+  const response = await fetchApi(endpoint, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({
       clientUpdatedAt: params.clientUpdatedAt,
       events: params.events,
     }),
-  })
+  }, { required: true, owner: params.owner })
 
   if (!response.ok) {
     const errorPayload: ApiResponse<never> = await response

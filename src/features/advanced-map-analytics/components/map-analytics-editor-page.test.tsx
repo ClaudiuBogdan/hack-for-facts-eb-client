@@ -283,7 +283,7 @@ describe('MapAnalyticsEditorPage', () => {
       '/maps/editor/map1?mapName=Provided%20map%20state&activeView=table'
     );
 
-    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } });
     useMapQueryMock.mockReturnValue({
       isLoading: false,
       error: null,
@@ -304,7 +304,7 @@ describe('MapAnalyticsEditorPage', () => {
     await waitFor(() => {
       expect(setMapState).toHaveBeenCalledWith(lastSnapshotConfig);
     });
-    expect(getLatestLocalMapSnapshotMock).toHaveBeenCalledWith('map1');
+    expect(getLatestLocalMapSnapshotMock).toHaveBeenCalledWith(JSON.stringify(['alice', 'map1']));
   });
 
   it('sets baseline from server snapshot when URL state differs only in ignored fields', async () => {

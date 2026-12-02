@@ -3,9 +3,6 @@ import { queryOf, searchOf } from './analytics-model'
 import { explorerSearchOf, parseProcurementHomeSearch } from '@/schemas/procurement-home'
 import {
   allYears,
-  buyerAllRecordsSearch,
-  buyerCountySearch,
-  buyerRecordsSearch,
   countyRecordsSearch,
   procurementHrefOf,
   sectionIndex,
@@ -64,24 +61,18 @@ describe('the front door’s address', () => {
 
 describe('the analytics answers a profile page opens', () => {
   it('opens a complete year by its year, and the year in progress over its months only', () => {
-    expect(buyerRecordsSearch('4364446', yearPeriod(2025, null), 'direct')).toEqual({ cumparator: 4364446, perioada: 2025, dupa: 'inregistrari' })
+    expect(supplierRecordsSearch('9813902', yearPeriod(2025, null), 'direct')).toEqual({ furnizor: 9813902, perioada: 2025, dupa: 'inregistrari' })
     expect(supplierRecordsSearch('9813902', yearPeriod(2026, '2026-05'), 'contract')).toEqual({ tip: 'contracte', furnizor: 9813902, perioada: '2026-01..2026-05', dupa: 'inregistrari' })
     expect(supplierCountySearch('9813902', 'B', yearPeriod(2024, null), 'direct')).toEqual({ furnizor: 9813902, judet: 'B', perioada: 2024, dupa: 'inregistrari' })
     // The last twelve months by their months, across the two years.
-    expect(buyerRecordsSearch('4364446', recentPeriod('2026-05'), 'contract')).toMatchObject({ perioada: '2025-06..2026-05' })
-  })
-
-  it('answers a county row by firm (a buyer’s own default), not by its records: a list cannot filter on the firm’s place', () => {
-    expect(buyerCountySearch('4364446', 'IF', yearPeriod(2026, '2026-05'))).toEqual({ cumparator: 4364446, judet_firma: 'IF', perioada: '2026-01..2026-05' })
+    expect(supplierRecordsSearch('9813902', recentPeriod('2026-05'), 'contract')).toMatchObject({ perioada: '2025-06..2026-05' })
   })
 
   it('opens every year of a party from 2019', () => {
     const now = new Date('2026-09-29T12:00:00Z')
     expect(allYears(now)).toBe('2019-01..2026-12')
-    expect(buyerAllRecordsSearch('4364446', 'contract', now)).toEqual({ tip: 'contracte', cumparator: 4364446, perioada: '2019-01..2026-12', dupa: 'inregistrari' })
-    // A buyer's contract awards from its first year when the API's floor is earlier (owner, 1 December 2026); direct purchases from 2019.
-    expect(buyerAllRecordsSearch('4364446', 'contract', now, 2018)).toMatchObject({ perioada: '2018-01..2026-12' })
-    expect(buyerAllRecordsSearch('4364446', 'direct', now, 2018)).toMatchObject({ perioada: '2019-01..2026-12' })
+    // From an earlier first year when the API's floor is earlier (owner, 1 December 2026).
+    expect(allYears(now, 2018)).toBe('2018-01..2026-12')
     expect(supplierRecordsSearch('9813902', null, 'direct', now)).toMatchObject({ perioada: '2019-01..2026-12' })
   })
 })

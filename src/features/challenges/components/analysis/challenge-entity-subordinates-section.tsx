@@ -29,6 +29,8 @@ type ChallengeEntitySubordinatesSectionProps = {
   readonly isError: boolean
   readonly onRetry: () => void
   readonly normalizationOptions: NormalizationOptions
+  /** The API's CPI base year, for real amounts' unit (`EntityDetailsData.cpiBaseYear`). */
+  readonly realBaseYear?: number | null
   readonly showAllSearch?: Record<string, unknown>
   readonly description?: string
   readonly emptyStateKind?: 'children' | 'spending'
@@ -119,6 +121,7 @@ function ChallengeEntitySubordinateRow({
   index,
   item,
   normalizationOptions,
+  realBaseYear,
   totalSpendingLabel,
   showTotalSpending,
   showRank,
@@ -126,6 +129,7 @@ function ChallengeEntitySubordinateRow({
   readonly index: number
   readonly item: ChallengeEntitySubordinateCardItem
   readonly normalizationOptions: NormalizationOptions
+  readonly realBaseYear?: number | null
   readonly totalSpendingLabel: string
   readonly showTotalSpending: boolean
   readonly showRank: boolean
@@ -169,7 +173,8 @@ function ChallengeEntitySubordinateRow({
           <span className="text-sm font-bold tabular-nums text-foreground">
             {item.totalSpending === null ? 'N/A' : formatNormalizedValue(
               item.totalSpending,
-              normalizationOptions,
+              // An amount of money, never the chart's growth in % (`show_period_growth`).
+              { ...normalizationOptions, show_period_growth: false, real_base_year: realBaseYear },
               'compact',
             )}
           </span>
@@ -187,6 +192,7 @@ export function ChallengeEntitySubordinatesSection({
   isError,
   onRetry,
   normalizationOptions,
+  realBaseYear,
   showAllSearch,
   description,
   emptyStateKind = 'spending',
@@ -276,6 +282,7 @@ export function ChallengeEntitySubordinatesSection({
                   index={index}
                   item={item}
                   normalizationOptions={normalizationOptions}
+                  realBaseYear={realBaseYear}
                   totalSpendingLabel={copy.totalSpending}
                   showTotalSpending={!isParentMainCreditorVariant}
                   showRank={!isParentMainCreditorVariant}

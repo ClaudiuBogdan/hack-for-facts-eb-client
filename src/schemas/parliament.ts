@@ -1354,6 +1354,7 @@ export type ParliamentBillSummary = z.infer<typeof ParliamentBillSummarySchema>;
 
 export const ParliamentBillListSchema = z.object({
   bills: z.array(ParliamentBillSummarySchema),
+  totalEstimated: z.boolean().optional(),
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),

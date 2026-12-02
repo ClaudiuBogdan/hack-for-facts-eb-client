@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 
 import { privateCompanyProfileQueryOptions } from '@/features/private-companies/hooks/use-private-company-profile'
 import { procurementBuyerQueryOptions, useProcurementBuyer } from '@/features/procurement/hooks/use-procurement-buyer'
@@ -29,8 +30,11 @@ export function publicEnterpriseQueryOptions(cui: string, initialData?: PublicEn
   return queryOptions({
     queryKey: publicEnterpriseKeys.profile(cui),
     queryFn: ({ signal }) => fetchPublicEnterprise(cui, { signal }),
-    // A partial read (indicators or authorities unread) is stale at once: the next mount reads it again.
+    // A partial read (indicators or authorities unread, or the indicators cut at a page refused to a visitor not signed in) is stale
+    // at once: the next mount reads it again.
     staleTime: (query) => (query.state.data?.partial ? 0 : STALE_TIME),
+    // Its indicators past the first 100 are read for one visitor: read again when the visitor signs in, out or changes.
+    meta: AUTH_SCOPED_META,
     ...(initialData && initialData.cui === cui ? { initialData } : {}),
   })
 }

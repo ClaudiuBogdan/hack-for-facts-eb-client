@@ -170,12 +170,10 @@ Predictable names from the shared foundation:
 `copy-button`, `filter-tag`, `active-filters-bar`, `LoadingSpinner`. Filter
 sidebar reuses `src/components/filters/base-filter/*` (`FilterContainer`,
 `FilterListContainer`, `FilterRadioContainer`, `FilterRangeContainer`,
-`SelectedOptionsDisplay`). Search input/results/facets/skeleton reuse the
-`src/features/entity-search/components/*` pattern. Detail tab shell reuses the
+`SelectedOptionsDisplay`). The landing search interface is under `src/features/landing/components/search/`. The detail tab shell reuses the
 parliament `bill-route-layout` + `bill-detail-nav` pattern.
 
-- **Fact:** the global `searchEntities` GraphQL query + `/experimental/search`
-  page already support `docTypes` including `legal_act` and `mo_act`, with
+- **Fact:** the global `searchEntities` GraphQL query used by the landing page supports `docTypes` including `legal_act` and `mo_act`, with
   facets, `county`, `year`, and typed hits (`src/schemas/entity-search.ts`).
   Legal search reuses this contract.
 - **Fact:** today `legal_act`/`mo_act` hits route to an **external** URL

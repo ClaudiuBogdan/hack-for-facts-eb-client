@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { fetchCompanyLitigation, fetchCompanyLitigationCases } from '../api/company-litigation-api'
 
 export const judicialQueryKeys = {
@@ -18,7 +19,12 @@ export function useCompanyLitigation(cui: string) {
   })
 }
 
-/** The company's published cases, a cursor page at a time (the API counts no total). */
+/**
+ * The company's published cases, a cursor page at a time (the API counts no
+ * total). The first page is open to everyone; the later ones are read for a
+ * signed-in visitor only (owner, 1 December 2026), and dropped when the
+ * visitor changes.
+ */
 export function useCompanyLitigationCases(cui: string, enabled: boolean) {
   return useInfiniteQuery({
     queryKey: judicialQueryKeys.companyLitigationCases(cui),
@@ -27,5 +33,6 @@ export function useCompanyLitigationCases(cui: string, enabled: boolean) {
     getNextPageParam: (page) => (page.hasNextPage && page.endCursor !== null ? page.endCursor : undefined),
     enabled: enabled && cui.length > 0,
     staleTime: FIVE_MINUTES,
+    meta: AUTH_SCOPED_META,
   })
 }

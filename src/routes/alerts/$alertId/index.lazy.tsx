@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createLazyFileRoute, useParams, useNavigate, useBlocker } from '@tanstack/react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { createLazyFileRoute, useParams, useNavigate, useBlocker, useLocation } from '@tanstack/react-router';
 import { AlertEditorView } from '@/components/alerts/components/AlertEditorView';
-import { useAlertStore, areAlertsEqual } from '@/components/alerts/hooks/useAlertStore';
-import { useAlertDetail, useSaveAlertMutation, useDeleteAlertMutation, mapNotificationToAlert } from '@/features/alerts/hooks/useAlertsApi';
+import { areAlertsEqual } from '@/components/alerts/hooks/useAlertStore';
+import { useAlertDetail, useSaveAlertMutation, useDeleteAlertMutation } from '@/features/alerts/hooks/useAlertsApi';
+import { useAlertEditorDraft } from '@/features/alerts/hooks/use-alert-editor-draft';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Alert as UiAlert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { AlertPreviewModal } from '@/features/notifications/components/alerts/AlertPreviewModal';
-import { useAuth, AuthSignInButton } from '@/lib/auth';
+import { useAuth, useAuthOwner, AuthSignInButton } from '@/lib/auth';
+import type { AuthOwner } from '@/lib/auth/auth-store';
 import { getSiteUrl } from '@/config/env';
 //
 
@@ -35,49 +37,52 @@ export const Route = createLazyFileRoute('/alerts/$alertId/')({
 });
 
 function AlertEditorPage() {
-  const params = useParams({ from: '/alerts/$alertId/' });
+  const { alertId } = useParams({ from: '/alerts/$alertId/' });
+  const owner = useAuthOwner();
+  const entry = useLocation({ select: (location) => location.state.__TSR_key });
+  return <AlertEditor key={`${owner?.generation}:${alertId}:${entry}`} alertId={alertId} owner={owner} entry={entry} />;
+}
+
+function AlertEditor({ alertId, owner, entry }: { readonly alertId: string; readonly owner: AuthOwner | null; readonly entry?: string }) {
   // Use the exact route path for navigate context (with trailing slash)
   const navigate = useNavigate({ from: '/alerts/$alertId/' });
   const { isSignedIn, isLoaded } = useAuth();
-  const { alert, setAlert, view, mode, updateAlert } = useAlertStore();
+  const { alert: urlAlert, view, mode } = Route.useSearch();
   const saveMutation = useSaveAlertMutation();
   const deleteMutation = useDeleteAlertMutation();
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  const isCreateMode = mode === 'create' || params.alertId === 'new';
-  const detailQuery = useAlertDetail(params.alertId, { enabled: !isCreateMode && isSignedIn });
+  const isCreateMode = mode === 'create' || alertId === 'new';
+  const hasLegacyDraft = useLocation({ select: (location) => new URLSearchParams(location.searchStr).has('alert') });
+  useEffect(() => {
+    // Older versions automatically put the saved configuration in an edit URL.
+    if (!isCreateMode && hasLegacyDraft) {
+      void navigate({ search: (previous) => {
+        const { alert: _privateAlert, ...rest } = previous;
+        return rest;
+      }, replace: true, resetScroll: false });
+    }
+  }, [hasLegacyDraft, isCreateMode, navigate]);
+
+  const detailQuery = useAlertDetail(alertId, { enabled: !isCreateMode && isSignedIn });
   const serverAlert = detailQuery.data;
 
-  const initialDraftRef = useRef(alert);
+  const source = isCreateMode ? urlAlert : serverAlert;
+  const { alert, updateAlert, clearDraft } = useAlertEditorDraft(source, owner, entry);
 
   useEffect(() => {
-    if (alert.id) {
+    if (alert?.id) {
       Analytics.capture(Analytics.EVENTS.AlertOpened, { alert_id: alert.id });
     }
-  }, [alert.id]);
+  }, [alert?.id]);
 
   useEffect(() => {
-    if (alert.id) {
+    if (alert?.id) {
       Analytics.capture(Analytics.EVENTS.AlertViewChanged, { alert_id: alert.id, view });
     }
-  }, [alert.id, view]);
+  }, [alert?.id, view]);
 
-  useEffect(() => {
-    if (!serverAlert) return;
-    // Only sync from server when we switch to a different alert ID
-    if (alert.id !== serverAlert.id) {
-      setAlert(serverAlert, { mode: 'edit' });
-    }
-  }, [alert.id, serverAlert, setAlert]);
-
-  useEffect(() => {
-    if (serverAlert) {
-      initialDraftRef.current = serverAlert;
-    }
-  }, [serverAlert]);
-
-  const baselineAlert = serverAlert ?? initialDraftRef.current;
-  const isDirty = useMemo(() => !areAlertsEqual(alert, baselineAlert), [alert, baselineAlert]);
+  const isDirty = useMemo(() => !areAlertsEqual(alert, source), [alert, source]);
 
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => isDirty && next.pathname !== current.pathname,
@@ -88,11 +93,11 @@ function AlertEditorPage() {
   const showUnsavedDialog = blocker.status === 'blocked' && isDirty;
 
   const handleSave = () => {
+    if (!alert) return;
     const wasCreate = isCreateMode;
     saveMutation.mutate(alert, {
-      onSuccess: (savedNotification) => {
-        const savedAlert = mapNotificationToAlert(savedNotification);
-        setAlert(savedAlert, { mode: 'edit' });
+      onSuccess: () => {
+        clearDraft();
         if (wasCreate) {
           navigate({ to: '/settings/notifications', replace: false });
         }
@@ -101,6 +106,7 @@ function AlertEditorPage() {
   };
 
   const handleShare = async () => {
+    if (!alert) return;
     try {
       const sharedAlert = serializeAlertForShare(alert);
       const params = new URLSearchParams();
@@ -129,7 +135,7 @@ function AlertEditorPage() {
   })();
 
   // Loading states (auth or data)
-  if (!isLoaded || (detailQuery.isLoading && !serverAlert && !isCreateMode)) {
+  if (!isLoaded || (isSignedIn && !owner) || (detailQuery.isLoading && !serverAlert && !isCreateMode)) {
     const loadingText = !isLoaded ? t`Loading...` : t`Loading alert…`;
     return (
       <div className="container max-w-4xl mx-auto py-8 px-4 flex flex-col items-center justify-center min-h-[400px]">
@@ -205,6 +211,8 @@ function AlertEditorPage() {
     );
   }
 
+  if (!alert) return <LoadingSpinner />;
+
   return (
     <div className="container mx-auto max-w-4xl px-4">
       <UnsavedChangesDialog
@@ -256,7 +264,7 @@ function AlertEditorPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => serverAlert && setAlert(serverAlert)}
+                  onClick={clearDraft}
                   disabled={saveMutation.isPending}
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -354,5 +362,3 @@ function buildEditAlertHead() {
 export function head() {
   return buildEditAlertHead()
 }
-
-// mapNotificationToAlert is imported from useAlertsApi to avoid duplication

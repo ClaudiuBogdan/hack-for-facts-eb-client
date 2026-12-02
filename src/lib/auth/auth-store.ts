@@ -1,3 +1,5 @@
+import { ApiAuthRequiredError, ApiAuthUnavailableError } from '@/lib/api/auth-required'
+
 /**
  * Auth state shared by the page and the lazily loaded Clerk runtime.
  *
@@ -43,6 +45,7 @@ export type AuthSnapshot = {
   readonly gateOpen: boolean
   readonly clerkRequested: boolean
   readonly clerkLoaded: boolean
+  readonly clerkUnavailable: boolean
   readonly widgets: readonly ClerkWidget[]
 }
 
@@ -74,6 +77,7 @@ const INITIAL_SNAPSHOT: AuthSnapshot = Object.freeze({
   gateOpen: false,
   clerkRequested: false,
   clerkLoaded: false,
+  clerkUnavailable: false,
   widgets: Object.freeze([]) as readonly ClerkWidget[],
 })
 
@@ -81,10 +85,20 @@ export const CLERK_LOAD_TIMEOUT_MS = 10_000
 
 let snapshot: AuthSnapshot = INITIAL_SNAPSHOT
 let clerkHandle: ClerkHandle | null = null
-let loadedWaiters: Array<() => void> = []
+export type AuthOwner = { readonly userId: string; readonly generation: number }
+let owner: AuthOwner | null = null
+let documentOwner: AuthOwner | null = null
+let documentSessionEnd: AbortController | null = null
+let generation = 0
+let sessionId: string | null = null
+let loadedWaiters: Array<(ready: boolean) => void> = []
 const listeners = new Set<() => void>()
 
 function emit(next: AuthSnapshot) {
+  const userId = next.value.isLoaded && next.value.isSignedIn ? next.value.user?.id : undefined
+  if (owner?.userId !== userId) owner = userId ? { userId, generation: ++generation } : null
+  documentOwner ??= owner
+  if (documentOwner && documentOwner !== owner) documentSessionEnd?.abort()
   snapshot = next
   for (const listener of listeners) listener()
 }
@@ -101,17 +115,42 @@ function sameProps(a: Readonly<Record<string, unknown>>, b: Readonly<Record<stri
 }
 
 /** Signs out through whichever Clerk instance has loaded; stable, so the value only changes with the state. */
-async function signOutThroughClerk(): Promise<void> {
+async function signOutThroughClerk(options?: { readonly redirectUrl?: string }): Promise<void> {
   try {
-    await clerkHandle?.signOut()
+    if (!owner || authStore.isReplacingSession()) throw new ApiAuthRequiredError()
+    if (!clerkHandle) throw new ApiAuthUnavailableError()
+    await clerkHandle.signOut(options)
   } catch (error) {
     signOutErrorReporter(error)
+    throw error
   }
 }
 
 let signOutErrorReporter: (error: unknown) => void = () => undefined
 
 export const authStore = {
+  signOut: signOutThroughClerk,
+
+  /** Private work created by this document belongs to its first signed-in session. */
+  isReplacingSession(): boolean {
+    return documentOwner !== null && documentOwner !== owner
+  },
+
+  getDocumentUserId(): string | null {
+    return documentOwner?.userId ?? null
+  },
+
+  /** Cancels network and response-body reads when the initiating session leaves. */
+  getDocumentSessionSignal(): AbortSignal {
+    documentSessionEnd ??= new AbortController()
+    if (authStore.isReplacingSession()) documentSessionEnd.abort()
+    return documentSessionEnd.signal
+  },
+
+  getOwner(userId?: string): AuthOwner | null {
+    return userId && owner?.userId !== userId ? null : owner
+  },
+
   subscribe(listener: () => void): () => void {
     listeners.add(listener)
     return () => {
@@ -135,7 +174,7 @@ export const authStore = {
 
   /** No session in this browser: the signed-out state, without Clerk. Clerk's own state, once loaded, wins. */
   publishAnonymous(): void {
-    if (snapshot.clerkLoaded || snapshot.value === ANONYMOUS_AUTH_VALUE) return
+    if (snapshot.clerkLoaded || snapshot.value.isSignedIn || snapshot.value === ANONYMOUS_AUTH_VALUE) return
     emit({ ...snapshot, value: ANONYMOUS_AUTH_VALUE })
   },
 
@@ -145,7 +184,7 @@ export const authStore = {
    * anonymous visitor stays signed out while its form loads).
    */
   requestClerk({ forSession }: { readonly forSession: boolean }): void {
-    const value = forSession && !snapshot.clerkLoaded ? LOADING_AUTH_VALUE : snapshot.value
+    const value = forSession && !snapshot.clerkLoaded && !snapshot.value.isSignedIn ? LOADING_AUTH_VALUE : snapshot.value
     if (snapshot.clerkRequested && value === snapshot.value) return
     emit({ ...snapshot, clerkRequested: true, value })
   },
@@ -157,30 +196,37 @@ export const authStore = {
    * Publishing the same state again changes nothing.
    */
   publishClerk(
-    state: { readonly isLoaded: boolean; readonly isSignedIn: boolean; readonly user: AuthUser | null },
+    state: { readonly isLoaded: boolean; readonly isSignedIn: boolean; readonly user: AuthUser | null; readonly sessionId?: string | null },
     handle: ClerkHandle,
   ): void {
     if (!state.isLoaded && !snapshot.clerkLoaded) return
     clerkHandle = handle
+    const user = state.isLoaded && state.isSignedIn ? state.user : null
+    const isLoaded = state.isLoaded && (!state.isSignedIn || user !== null)
+    const changedSession = !!(user && sessionId && state.sessionId && sessionId !== state.sessionId)
+    if (changedSession) owner = null
+    if (state.isLoaded) sessionId = user ? state.sessionId ?? null : null
     const current = snapshot.value
     const unchanged = snapshot.clerkLoaded
+      && !snapshot.clerkUnavailable && !changedSession
       && current.signOut === signOutThroughClerk
-      && current.isLoaded === state.isLoaded
-      && current.isSignedIn === (state.isLoaded && state.isSignedIn)
-      && sameUser(current.user, state.isLoaded ? state.user : null)
+      && current.isLoaded === isLoaded
+      && current.isSignedIn === (user !== null)
+      && sameUser(current.user, user)
     if (!unchanged) {
       const value: AuthContextValue = {
         isEnabled: true,
-        isLoaded: state.isLoaded,
-        isSignedIn: state.isLoaded && state.isSignedIn,
-        user: state.isLoaded ? state.user : null,
+        isLoaded,
+        isSignedIn: user !== null,
+        user,
         signOut: signOutThroughClerk,
       }
-      emit({ ...snapshot, clerkLoaded: true, value })
+      emit({ ...snapshot, clerkLoaded: true, clerkUnavailable: false, value })
     }
+    if (!isLoaded) return
     const waiters = loadedWaiters
     loadedWaiters = []
-    for (const resolve of waiters) resolve()
+    for (const resolve of waiters) resolve(true)
   },
 
   /** Where a failed sign-out is reported (the runtime passes its logger). */
@@ -193,21 +239,23 @@ export const authStore = {
   },
 
   /** Resolves when Clerk has loaded, or after `timeoutMs` if it never does. */
-  whenClerkLoaded(timeoutMs = CLERK_LOAD_TIMEOUT_MS): Promise<void> {
-    if (snapshot.clerkLoaded) return Promise.resolve()
+  whenClerkLoaded(timeoutMs = CLERK_LOAD_TIMEOUT_MS): Promise<boolean> {
+    if (snapshot.clerkLoaded && snapshot.value.isLoaded) return Promise.resolve(true)
+    if (snapshot.clerkUnavailable) return Promise.resolve(false)
     return new Promise((resolve) => {
-      const timer = setTimeout(done, timeoutMs)
-      function done() {
+      const timer = setTimeout(() => done(false), timeoutMs)
+      function done(ready: boolean) {
         clearTimeout(timer)
         loadedWaiters = loadedWaiters.filter((waiter) => waiter !== done)
-        resolve()
+        if (!ready && !snapshot.clerkUnavailable) emit({ ...snapshot, clerkUnavailable: true })
+        resolve(ready)
       }
       loadedWaiters.push(done)
     })
   },
 
-  getClerkHandle(): ClerkHandle | null {
-    return clerkHandle
+  getSessionId(): string | null {
+    return sessionId
   },
 
   setWidget(widget: ClerkWidget): void {
@@ -232,6 +280,11 @@ export const authStore = {
 export function resetAuthStoreForTests(): void {
   snapshot = INITIAL_SNAPSHOT
   clerkHandle = null
+  owner = null
+  documentOwner = null
+  documentSessionEnd = null
+  sessionId = null
+  generation = 0
   signOutErrorReporter = () => undefined
   loadedWaiters = []
   listeners.clear()

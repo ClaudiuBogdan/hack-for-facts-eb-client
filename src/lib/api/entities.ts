@@ -1,7 +1,7 @@
 import type { AnnualPopulation } from './annual-population';
-import { graphqlRequest } from "./graphql";
 import { createLogger } from "../logger";
-import { EntitySearchResult, EntitySearchNode } from "@/schemas/entities";
+import { graphqlQuery } from "@/lib/graphql/graphql-client";
+import type { EntitySearchNode } from "@/schemas/entities";
 import type { AnalyticsSeries } from "@/schemas/charts";
 import { GqlReportType, ReportPeriodInput } from "@/schemas/reporting";
 import type { NormalizationOptions } from "@/lib/normalization";
@@ -54,6 +54,18 @@ export interface EntityDetailsData {
    * A later year is partial (`isPartialYear`). Absent: the calendar decides.
    */
   latestCompleteYear?: number | null;
+  /**
+   * The year whose prices the API's real (inflation-adjusted) values are in: its latest CPI year, for every
+   * entity alike (`fetchCpiBaseYear`). `null`: the API did not say, so no label names a year.
+   */
+  cpiBaseYear?: number | null;
+  /**
+   * Real values were asked for, but the API has none for the selected year (no price index yet): the totals are
+   * that year's nominal amounts, and labelled so. The real trends leave the year out. `null` otherwise.
+   */
+  notInflationAdjustedYear?: number | null;
+  /** The trend's years past the CPI base year: real trends leave them out (no tick, no row). */
+  yearsWithoutPriceIndex?: readonly number[];
   cui: string;
   name: string;
   address?: string | null;
@@ -145,6 +157,7 @@ export type EntityShareSnapshotData = Pick<
   | "totalIncome"
   | "totalExpenses"
   | "budgetBalance"
+  | "notInflationAdjustedYear"
 >;
 
 export interface EntityRoutingSummary {
@@ -333,22 +346,17 @@ export async function getEntityExecutionLineItems(
 }
 
 const ENTITY_SEARCH_QUERY = `
-  query EntitySearch($filter: EntityFilter, $limit: Int) {
-    entities(filter: $filter, limit: $limit) {
-      nodes {
-        name
-        cui
-        entity_type
-        is_uat
-        uat {
-          county_name
+  query EntitySearch($filter: ReferencePublicEntityFilter!, $limit: Int!) {
+    referencePublicEntities(filter: $filter, first: $limit) {
+      edges {
+        node {
           name
+          cui
+          entity_type: entityType
+          is_uat: isUat
+          uat: territory { county_name: countyName name }
         }
       }
-      # If your API returns pagination info for search, you can include it here
-      # pageInfo {
-      #   totalCount
-      # }
     }
   }
 `;
@@ -361,12 +369,7 @@ export type SearchEntitiesOptions = {
 /**
  * Searches for entities based on a search term.
  *
- * This is the budget-entity list (`entities(filter: { search })` on the legacy
- * GraphQL endpoint), not the shared `searchEntities` palette search: it has no
- * company part, so it is never tied to the company registry's state. A blank
- * term is no search and answers `[]` without a request; a response without its
- * list is a failed read and throws, so a selector shows its error and retry
- * instead of "nothing found".
+ * Reads public institutions from the native reference directory.
  *
  * @param searchTerm The term to search for.
  * @param limit The maximum number of results to return (default: 10).
@@ -394,37 +397,20 @@ export async function searchEntities(
   });
 
   try {
+    const term = searchTerm.trim();
     const filter = {
-      search: searchTerm,
-      ...(options.isUat ? { is_uat: true } : {}),
+      ...(/^\d+$/.test(term) ? { cui: { eq: term } } : { name: { contains: term } }),
+      ...(options.isUat ? { isUat: { eq: true } } : {}),
+      ...(options.excludeCounty ? { exclude: { category: { in: ["uat_county", "admin_county_council"] } } } : {}),
     };
-
-    const variables = {
-      filter,
-      limit,
-    };
-
-    // The actual response structure from graphqlRequest will be { data: { entities: EntitySearchResult } }
-    // or just { entities: EntitySearchResult } if graphqlRequest unwraps the 'data' object.
-    // Adjust based on how graphqlRequest is implemented.
-    // The current type { entities: EntitySearchResult } assumes graphqlRequest returns the direct GQL response data.
-    const response = await graphqlRequest<{ entities: EntitySearchResult }>(
-      ENTITY_SEARCH_QUERY,
-      variables,
-    );
-
-    const nodes = response?.entities?.nodes;
-    // A response without its list is unread, not empty.
-    if (!Array.isArray(nodes)) {
+    const response = await graphqlQuery<{
+      referencePublicEntities: { edges: Array<{ node: EntitySearchNode }> };
+    }>(ENTITY_SEARCH_QUERY, { filter, limit }, { auth: "none" });
+    const edges = response?.referencePublicEntities?.edges;
+    if (!Array.isArray(edges)) {
       throw new Error("Entity search returned no result list");
     }
-    if (!options.excludeCounty) {
-      return nodes;
-    }
-
-    return nodes.filter(
-      (entity) => entity.entity_type !== "admin_county_council",
-    );
+    return edges.map(({ node }) => node);
   } catch (error) {
     // `logger.error` ships a full Sentry EVENT, not just a breadcrumb, so the
     // raw term was landing on a real retained issue.

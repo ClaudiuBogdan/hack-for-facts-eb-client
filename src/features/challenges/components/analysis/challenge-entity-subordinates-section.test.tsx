@@ -56,6 +56,17 @@ describe('ChallengeEntitySubordinatesSection', () => {
     expect(screen.getByRole('link',{name:/Biblioteca Judeteana/})).toHaveTextContent('0')
   })
 
+  it('formats spending as money with its real unit, never as the chart\'s growth %', () => {
+    render(<ChallengeEntitySubordinatesSection locale="en"
+      items={[sampleItems[0]!]}
+      totalResultsCount={1} isLoading={false} isError={false} onRetry={vi.fn()}
+      normalizationOptions={{ ...normalizationOptions, inflation_adjusted: true, show_period_growth: true }}
+      realBaseYear={2025} />)
+    const row = screen.getByRole('link', { name: /Scoala Nr 1/ })
+    expect(row).toHaveTextContent(/RON.*\(real 2025\)/)
+    expect(row).not.toHaveTextContent('%')
+  })
+
   it('renders the title and description in Romanian', () => {
     render(
       <ChallengeEntitySubordinatesSection

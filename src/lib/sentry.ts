@@ -1,5 +1,4 @@
 import type * as SentryNamespace from "@sentry/react";
-import { TELEMETRY_OFF } from "@/lib/telemetry-switch";
 import { env } from "@/config/env";
 import { quietImport } from "@/lib/quiet-chunk-load";
 import { hasSentryConsent } from "@/lib/consent";
@@ -35,6 +34,10 @@ type SentryTaskKind = "lifecycle" | "report";
  */
 export let openSentryFeedback: (() => void) | null = null;
 export let openSentryBugReport: (() => void) | null = null;
+
+export const isSentryFeedbackEnabled = Boolean(
+  env.VITE_SENTRY_ENABLED && env.VITE_SENTRY_DSN && env.VITE_SENTRY_FEEDBACK_ENABLED !== false,
+);
 
 const isBrowser = typeof window !== "undefined";
 /** Reports kept while the SDK loads; past this, newer ones are dropped. */
@@ -135,8 +138,7 @@ function syncFeedbackOpeners(sdk: SentrySdk): void {
  */
 export function initSentry(router: unknown): void {
   if (!isBrowser) return;
-  // TEL-001: telemetry off until telemetryAddress ships (owner, 29 November 2026).
-  if (TELEMETRY_OFF) return;
+  if (!hasSentryConsent()) return;
   if (!env.VITE_SENTRY_ENABLED || !env.VITE_SENTRY_DSN) return;
   loadSdk();
   // The setup enables Feedback under these same conditions (`sentry-sdk.ts`);

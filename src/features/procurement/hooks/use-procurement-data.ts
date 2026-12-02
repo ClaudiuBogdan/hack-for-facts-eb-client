@@ -1,13 +1,11 @@
 import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { DA_QUERY_CACHE } from '../lib/disclosure-cache'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import {
-  fetchProcurementAuthoritySlice,
   fetchProcurementSearch,
   fetchProcurementSupplierRecords,
-  type ProcurementAuthoritySliceScope,
 } from '../api/procurement-api'
 import { fetchCompanyProcurement } from '../api/procurement-company-read'
-import type { AuthorityProcurementSlice } from '@/schemas/procurement'
 import type { ProcurementSearchState } from '@/schemas/procurement-search'
 
 const PROCUREMENT_QUERY_KEY = ['procurement'] as const
@@ -46,35 +44,6 @@ export function useProcurementSupplierSlice(cui: string) {
   })
 }
 
-export function procurementAuthoritySliceQueryOptions(
-  cui: string,
-  scope?: ProcurementAuthoritySliceScope,
-) {
-  return queryOptions({
-    queryKey: [
-      ...PROCUREMENT_QUERY_KEY,
-      'authority-slice',
-      cui,
-      scope ?? null,
-    ] as const,
-    queryFn: ({ signal }) => fetchProcurementAuthoritySlice(cui, scope, signal),
-    // D6: the slice ranks direct purchases' suppliers; kept only while shown, as the supplier's.
-    ...DA_QUERY_CACHE,
-  })
-}
-
-export function useProcurementAuthoritySlice(
-  cui: string,
-  initialData?: AuthorityProcurementSlice,
-  scope?: ProcurementAuthoritySliceScope,
-) {
-  return useQuery({
-    ...procurementAuthoritySliceQueryOptions(cui, scope),
-    initialData,
-    enabled: Boolean(cui),
-  })
-}
-
 /** Cursor-paged supplier flow records ("load more" list on company pages). */
 export function useProcurementSupplierRecords(cui: string) {
   return useInfiniteQuery({
@@ -83,6 +52,8 @@ export function useProcurementSupplierRecords(cui: string) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) =>
       last?.hasNextPage && last.endCursor ? last.endCursor : undefined,
+    // Its continuations are a signed-in reader's (owner, 1 December 2026): no caller pages it today; one that does gates `fetchNextPage`.
+    meta: AUTH_SCOPED_META,
     enabled: Boolean(cui),
   })
 }

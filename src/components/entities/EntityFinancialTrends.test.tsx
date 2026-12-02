@@ -102,9 +102,10 @@ vi.mock('@/lib/normalization', () => ({
   }),
 }))
 
-vi.mock('@/lib/utils', () => ({
+// The real unit label (the one builder every money value uses), the rest simplified.
+vi.mock('@/lib/utils', async (importOriginal) => ({
   formatNumber: (value: number | null | undefined) => String(value ?? ''),
-  getNormalizationUnit: () => 'RON',
+  getNormalizationUnit: (await importOriginal<typeof import('@/lib/utils')>()).getNormalizationUnit,
   cn: (...classes: (string | undefined)[]) => classes.filter(Boolean).join(' '),
 }))
 
@@ -150,7 +151,11 @@ vi.mock('recharts', async () => {
         </svg>
       )
     },
-    YAxis: () => <div data-testid="y-axis" />,
+    YAxis: ({ tick }: any) => (
+      <svg data-testid="y-axis">
+        {React.isValidElement(tick) ? React.cloneElement(tick as React.ReactElement<any>, { payload: { value: 5 }, x: 0, y: 0 }) : null}
+      </svg>
+    ),
     CartesianGrid: () => <div data-testid="cartesian-grid" />,
     Tooltip: function Tooltip({ content }: any) {
       const data = React.useContext(ChartData)
@@ -787,5 +792,41 @@ describe('a year not yet over', () => {
     expect(dashes('bar-income')).toEqual(['', '', ''])
     expect(screen.getByTestId('tooltip')).toHaveTextContent(/^Year: 2026/)
     expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
+  })
+})
+
+describe('the evolution axis unit', () => {
+  const props = {
+    incomeTrend: createMockTrendSeries('income'),
+    expenseTrend: createMockTrendSeries('expense'),
+    balanceTrend: createMockTrendSeries('balance'),
+    currentYear: 2024,
+    entityName: 'Test Entity',
+  }
+
+  it('names real values and the API base year, on the axis and in the tooltip', () => {
+    render(<EntityFinancialTrends {...props} normalizationOptions={createDefaultNormalizationOptions({ inflation_adjusted: true })} realBaseYear={2025} />)
+    expect(screen.getByTestId('y-axis')).toHaveTextContent('RON (real 2025)')
+    expect(screen.getByTestId('tooltip')).toHaveTextContent('1 RON (real 2025)')
+  })
+
+  it('says plain RON for nominal values', () => {
+    render(<EntityFinancialTrends {...props} normalizationOptions={createDefaultNormalizationOptions()} realBaseYear={2025} />)
+    expect(screen.getByTestId('y-axis')).toHaveTextContent(/RON$/)
+    expect(screen.getByTestId('y-axis')).not.toHaveTextContent('real')
+  })
+
+  it('updates the unit when the base year arrives later with the same points (the memo sees it)', () => {
+    const options = createDefaultNormalizationOptions({ inflation_adjusted: true })
+    const { rerender } = render(<EntityFinancialTrends {...props} normalizationOptions={options} realBaseYear={null} />)
+    expect(screen.getByTestId('y-axis')).toHaveTextContent(/RON \(real\)$/)
+    rerender(<EntityFinancialTrends {...props} normalizationOptions={options} realBaseYear={2025} />)
+    expect(screen.getByTestId('y-axis')).toHaveTextContent('RON (real 2025)')
+    expect(screen.getByTestId('tooltip')).toHaveTextContent('RON (real 2025)')
+  })
+
+  it('keeps per capita and EUR in the real unit', () => {
+    render(<EntityFinancialTrends {...props} normalizationOptions={createDefaultNormalizationOptions({ inflation_adjusted: true, normalization: 'per_capita', currency: 'EUR' })} realBaseYear={2025} />)
+    expect(screen.getByTestId('y-axis')).toHaveTextContent('EUR/capita (real 2025)')
   })
 })

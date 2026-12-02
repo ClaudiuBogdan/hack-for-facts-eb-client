@@ -72,8 +72,7 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
   // cached for everyone. The document follows the locale and theme cookies.
   headers: ({ loaderData }) =>
     // D6: a render whose publication is unknown is kept nowhere.
-    // Records without their contracts (legacy procurement off at the API) are a degraded render too.
-    !loaderData?.profile || loaderData.profile.partial || !loaderData.records || loaderData.records.contracts === null || !loaderData.disclosure
+    !loaderData?.profile || loaderData.profile.partial || !loaderData.records || !loaderData.disclosure
       ? // The layout's cache headers merge key by key: a CDN directive of its own would outlive this one.
         { ...createNoStoreHeaders(), 'CDN-Cache-Control': 'no-store' }
       : createPublicPageCacheHeaders({
@@ -102,8 +101,8 @@ export const Route = createFileRoute('/procurement/institutions/$cui')({
     // search result. A client-side navigation corrects it once the read lands.
     const title = buildInstitutionDocumentTitle(translator, { cui: params.cui, authorityName: name })
     const description = name
-      ? translator._(msg`Achizițiile publice ale instituției ${name}: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP.`)
-      : translator._(msg`Achizițiile publice ale unei instituții: ce cumpără, de la ce firme și din ce județe, când și cum, din SEAP.`)
+      ? translator._(msg`Achizițiile publice ale instituției ${name}: ce cumpără, de la ce firme, când și cum, din SEAP.`)
+      : translator._(msg`Achizițiile publice ale unei instituții: ce cumpără, de la ce firme, când și cum, din SEAP.`)
     return {
       meta: [
         { title },

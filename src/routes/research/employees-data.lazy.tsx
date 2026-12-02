@@ -4,9 +4,12 @@ import { EmployeesDataTable } from '@/components/tables/EmployeesDataTable'
 import { useCsvData } from '@/hooks/useCsvData'
 import { SortingState } from '@tanstack/react-table'
 import { getSiteUrl } from '@/config/env'
-import { useHeatmapData } from '@/hooks/useHeatmapData'
-import type { AnalyticsFilterType } from '@/schemas/charts'
-import type { HeatmapUATDataPoint } from '@/schemas/heatmap'
+import { useQuery } from '@tanstack/react-query'
+import { useAdvancedMapDatasetUatDirectoryQuery } from '@/features/advanced-map-datasets/hooks/use-advanced-map-dataset-uat-directory'
+import { fetchGroupedSeriesData } from '@/lib/api/map-series'
+import { parseGroupedSeriesWideCsv } from '@/lib/map-series/csv'
+import { mapDecimalToRenderNumber } from '@/lib/map-series/decimal'
+import { SeriesConfigurationSchema } from '@/schemas/charts'
 import { Input } from '@/components/ui/input'
 import Fuse from 'fuse.js'
 import { useDebouncedValue } from '@/lib/hooks'
@@ -17,6 +20,25 @@ export const Route = createLazyFileRoute('/research/employees-data')({
   component: EmployeesDataPage,
 })
 
+async function fetchStaffingExpenditure() {
+  const series = (normalization: 'total' | 'per_capita') => SeriesConfigurationSchema.parse({
+    id: normalization,
+    type: 'line-items-aggregated-yearly',
+    label: normalization,
+    createdAt: '2025-09-02T00:00:00.000Z',
+    updatedAt: '2025-09-02T00:00:00.000Z',
+    filter: withDefaultExcludes({
+      report_period: { type: 'YEAR', selection: { dates: ['2024'] } },
+      account_category: 'ch',
+      report_type: 'Executie bugetara agregata la nivel de ordonator principal',
+      normalization,
+      currency: 'RON',
+    }),
+  })
+  const response = await fetchGroupedSeriesData({ granularity: 'UAT', series: [series('total'), series('per_capita')] })
+  return parseGroupedSeriesWideCsv(response.payload.data, ['total', 'per_capita']).valuesBySeriesId
+}
+
 function EmployeesDataPage() {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'employeesPer1000Capita', desc: true }])
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 })
@@ -24,39 +46,28 @@ function EmployeesDataPage() {
   const debouncedQuery = useDebouncedValue(query, 500)
 
   const { data, isLoading, error } = useCsvData()
-  // Heatmap data for financial metrics and UAT code (cui-like id)
-  const heatmapFilter: AnalyticsFilterType = useMemo(
-    () => withDefaultExcludes({ years: [2024], account_category: 'ch' } as AnalyticsFilterType),
-    []
-  )
-  const { data: heatmapRaw } = useHeatmapData(heatmapFilter, 'UAT')
+  const { data: directory } = useAdvancedMapDatasetUatDirectoryQuery()
+  const { data: spending } = useQuery({ queryKey: ['research', 'staffing-expenditure', 2024], queryFn: fetchStaffingExpenditure })
 
   const tableData = useMemo(() => {
-    const heatmap = (heatmapRaw as HeatmapUATDataPoint[] | undefined) ?? []
-    const bySiruta = new Map<number, HeatmapUATDataPoint>()
-    for (const h of heatmap) {
-      const sirutaNum = Number(h.siruta_code)
-      if (!Number.isNaN(sirutaNum)) bySiruta.set(sirutaNum, h)
-    }
     const enriched = (data ?? []).map((row) => {
-      const hm = bySiruta.get(row.sirutaCode)
-      const baseName = hm?.uat_name ?? row.uatName
-      const countyName = hm?.county_name ? `- Jud. ${hm.county_name}` : ''
-      const uatNameAccurate = `${baseName} ${countyName}`.trim()
+      const code = String(row.sirutaCode)
+      const location = directory?.bySirutaCode.get(code)
+      const baseName = location?.name ?? row.uatName
       return {
         ...row,
-        __entityCui: hm?.uat_code,
-        __uatCode: hm?.uat_code,
-        __uatNameAccurate: uatNameAccurate,
-        __countyName: hm?.county_name,
-        __spendingTotal2024: hm?.total_amount ?? 0,
-        __spendingPerCapita2024: hm?.per_capita_amount ?? 0,
+        __entityCui: location?.cui,
+        __uatCode: location?.cui,
+        __uatNameAccurate: location?.countyName ? `${baseName} - Jud. ${location.countyName}` : baseName,
+        __countyName: location?.countyName,
+        __spendingTotal2024: mapDecimalToRenderNumber(spending?.get('total')?.get(code)),
+        __spendingPerCapita2024: mapDecimalToRenderNumber(spending?.get('per_capita')?.get(code)),
       }
     })
     if (!debouncedQuery) return enriched
     const fuse = new Fuse(enriched, { keys: ['__uatNameAccurate'], threshold: 0.3, ignoreLocation: false, includeScore: false, shouldSort: true })
     return fuse.search(debouncedQuery).map(r => r.item)
-  }, [data, heatmapRaw, debouncedQuery])
+  }, [data, directory, spending, debouncedQuery])
 
   // Ensure we keep `view=table` in the URL for future extensibility
   useEffect(() => {

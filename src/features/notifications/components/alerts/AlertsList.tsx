@@ -90,7 +90,7 @@ export function AlertsList() {
               navigate({
                 to: '/alerts/$alertId',
                 params: { alertId: alert.id },
-                search: { alert, view: 'overview', mode: 'edit' },
+                search: { view: 'overview', mode: 'edit' },
                 replace: false,
               });
             }

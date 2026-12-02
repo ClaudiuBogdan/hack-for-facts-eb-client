@@ -30,6 +30,9 @@ interface GroupedChapterAccordionProps {
   searchTerm: string;
   normalization?: Normalization;
   currency?: Currency;
+  /** The amounts are inflation-adjusted (applied); their unit names the API's CPI base year. */
+  inflationAdjusted?: boolean;
+  realBaseYear?: number | null;
   codePrefixForSubchapters?: 'fn' | 'ec';
   analyticsSelection?: GroupedItemAnalyticsSelection;
   analyticsPathOrder?: readonly ('fn' | 'ec')[];
@@ -43,13 +46,15 @@ const GroupedChapterAccordion: React.FC<GroupedChapterAccordionProps> = ({
   searchTerm,
   normalization,
   currency,
+  inflationAdjusted,
+  realBaseYear,
   codePrefixForSubchapters = 'fn',
   analyticsSelection,
   analyticsPathOrder = codePrefixForSubchapters === 'ec' ? ['ec', 'fn'] : ['fn', 'ec'],
   onAnalyticsRequest,
   onCopyPromptRequest,
 }) => {
-  const normalizationFormatOptions = { normalization: normalization ?? 'total', currency } as const
+  const normalizationFormatOptions = { normalization: normalization ?? 'total', currency, inflation_adjusted: inflationAdjusted, real_base_year: realBaseYear } as const
   const chapterClassificationType =
     codePrefixForSubchapters === 'ec' ? 'economic' : 'functional'
   const chapterSelection = analyticsSelection
@@ -118,6 +123,8 @@ const GroupedChapterAccordion: React.FC<GroupedChapterAccordionProps> = ({
                   searchTerm={searchTerm}
                   normalization={normalization}
                   currency={currency}
+                  inflationAdjusted={inflationAdjusted}
+                  realBaseYear={realBaseYear}
                   codePrefix={codePrefixForSubchapters}
                   analyticsSelection={
                     codePrefixForSubchapters === 'ec'
@@ -142,6 +149,8 @@ const GroupedChapterAccordion: React.FC<GroupedChapterAccordionProps> = ({
                   searchTerm={searchTerm}
                   normalization={normalization}
                   currency={currency}
+                  inflationAdjusted={inflationAdjusted}
+                  realBaseYear={realBaseYear}
                   analyticsSelection={chapterSelection}
                   analyticsPathOrder={analyticsPathOrder}
                   onAnalyticsRequest={onAnalyticsRequest}

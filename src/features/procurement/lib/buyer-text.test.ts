@@ -9,7 +9,8 @@ import {
   decemberLede,
   headSentence,
   procedureLede,
-  sellersLede,
+  concentrationLede,
+  concentrationOf,
   steadyLede,
   whatLede,
   whereLede,
@@ -29,9 +30,16 @@ const none = { count: 0, valued: 0, value: null, suppliers: 0 } as const
 
 describe('the head', () => {
   it('says what the buyer is, where, and what it bought in the year', () => {
-    expect(headSentence(buyerProfile())).toBe(
+    expect(headSentence(buyerProfile({ frameworks: 0 }))).toBe(
       'Oraș din județul Ilfov, cu 22.660 de locuitori. În 2025 a făcut 293 de achiziții directe, de 36,4\u00a0mil.\u00a0lei fără TVA, și a atribuit 12 contracte.',
     )
+  })
+
+  it('says the framework agreements beside the awards: the contracts’ list counts both (the 89 and 90 of Sectorul 5)', () => {
+    expect(headSentence(buyerProfile())).toBe(
+      'Oraș din județul Ilfov, cu 22.660 de locuitori. În 2025 a făcut 293 de achiziții directe, de 36,4\u00a0mil.\u00a0lei fără TVA, a atribuit 12 contracte și a semnat 1 acord-cadru.',
+    )
+    expect(headSentence(buyerProfile({ direct: none, frameworks: 4 }))).toContain('În 2025 a atribuit 12 contracte și a semnat 4 acorduri-cadru.')
   })
 
   it('names a hospital, a buyer the budget platform does not know, and a year with nothing', () => {
@@ -105,17 +113,61 @@ describe('what it buys', () => {
 })
 
 describe('who sells', () => {
-  it('sums the top five firms and names the largest when it holds a tenth', () => {
-    expect(sellersLede(buyerProfile())).toBe(
-      'Cinci firme însumează 44% din valoarea achizițiilor directe din 2025; au vândut 72 de firme în total. Cea mai mare parte, 13%, e a firmei Upper Level SRL.',
+  const rows = (...kinds: readonly ('company' | 'group')[]) =>
+    kinds.map((kind, index) =>
+      kind === 'group'
+        ? { cui: 'natural_person', count: 40, value: 1_000_000, share: 0.1, displayKind: null, displayName: null }
+        : { cui: String(30_000_000 + index), count: 5, value: 1_000_000, share: index === 0 ? 0.5 : 0.06, displayKind: 'company', displayName: `Firma ${index + 1} SRL` },
     )
+  // The API's own shares (`top1Share`, `top5Share`), deliberately not the sum of the rows': the page says what is served.
+  const SERVED = { top1: 0.5, top5: 0.7574 }
+  const ranked = (...kinds: readonly ('company' | 'group')[]) => buyerProfile({ directSuppliers: { rankedBy: 'value', rows: rows(...kinds) }, directShares: SERVED })
+
+  it('says the first supplier’s share and the first five’s as the API serves them, when no reserved group stands among them', () => {
+    const profile = ranked('company', 'company', 'company', 'company', 'company', 'group')
+    const concentration = concentrationOf(profile)
+    expect(concentration).toMatchObject({ first: 0.5, leading: 0.7574 })
+    expect(concentrationLede(profile, concentration)).toBe('Primul furnizor are 50% din valoarea achizițiilor directe cu furnizor cunoscut din 2025, primii cinci 76%. A cumpărat direct de la 72 de furnizori.')
+    // The strip: the five at their served shares, and no „rest" figure the API does not serve.
+    expect(concentration?.segments.map((segment) => segment.label)).toEqual(['Firma 1 SRL', 'Firma 2 SRL', 'Firma 3 SRL', 'Firma 4 SRL', 'Firma 5 SRL'])
+    expect(concentration?.segments.map((segment) => segment.fraction)).toEqual([0.5, 0.06, 0.06, 0.06, 0.06])
   })
 
-  it('says nothing about value shares when the server ranked by count', () => {
+  it('says only the first supplier’s share when the reserved group stands among the first five: the API counts it as one bucket', () => {
+    for (const profile of [ranked('company', 'company', 'company', 'group', 'company'), ranked('company', 'group', 'company', 'company', 'company')]) {
+      expect(concentrationOf(profile)).toMatchObject({ first: 0.5, leading: null })
+      expect(concentrationLede(profile, concentrationOf(profile))).toBe('Primul furnizor are 50% din valoarea achizițiilor directe cu furnizor cunoscut din 2025. A cumpărat direct de la 72 de furnizori.')
+    }
+    // The group is one part of the strip, named as the group: never a firm's name, never a link.
+    expect(concentrationOf(ranked('company', 'company', 'company', 'group', 'company'))?.segments[3]).toMatchObject({ key: 'natural_person', label: 'Persoane fizice' })
+  })
+
+  it('says nothing of the shares the API did not serve', () => {
+    const profile = buyerProfile({ directSuppliers: { rankedBy: 'value', rows: rows('company', 'company') }, directShares: null })
+    expect(concentrationOf(profile)).toMatchObject({ first: null, leading: null })
+    expect(concentrationLede(profile, concentrationOf(profile))).toBe('A cumpărat direct de la 72 de furnizori.')
+  })
+
+  it('writes a small first share as the strip does, to a tenth of a percent', () => {
+    const base = buyerProfile()
+    const profile = buyerProfile({ directSuppliers: { rankedBy: 'value', rows: base.directSuppliers!.rows.map((row, index) => ({ ...row, share: index === 0 ? 0.098 : 0.05 })) }, directShares: { top1: 0.098, top5: 0.3 } })
+    expect(concentrationLede(profile, concentrationOf(profile))).toMatch(/^Primul furnizor are 9,8% /u)
+  })
+
+  it('says no „first supplier" when the reserved group leads the ranking: a group is many suppliers', () => {
+    const profile = ranked('group', 'company', 'company', 'company', 'company')
+    const concentration = concentrationOf(profile)
+    expect(concentration).toMatchObject({ first: null, leading: null })
+    expect(concentrationLede(profile, concentration)).toBe('A cumpărat direct de la 72 de furnizori.')
+    expect(concentrationLede(profile, concentration)).not.toMatch(/Primul|primii/u)
+  })
+
+  it('says nothing about shares when the server ranked by count, or served no ranking', () => {
     const profile = buyerProfile()
-    expect(sellersLede(buyerProfile({ directSuppliers: { ...profile.directSuppliers!, rankedBy: 'count' } }))).toBeNull()
+    expect(concentrationOf(buyerProfile({ directSuppliers: { ...profile.directSuppliers!, rankedBy: 'count' } }))).toBeNull()
     // No ranking read at all (D6 enforced, the release off): no sentence about one.
-    expect(sellersLede(buyerProfile({ directSuppliers: null }))).toBeNull()
+    expect(concentrationOf(buyerProfile({ directSuppliers: null }))).toBeNull()
+    expect(concentrationLede(profile, null)).toBeNull()
   })
 
   it('names one steady seller, and counts them when they are many', () => {
@@ -139,7 +191,7 @@ describe('where, when and how', () => {
     expect(yearsLede(doubled)).toBe(
       'Între 2019 și 2025, achizițiile directe au crescut de la 18,0\u00a0mil.\u00a0lei la 36,4\u00a0mil.\u00a0lei pe an, în lei ai fiecărui an.',
     )
-    expect(decemberLede(buyerProfile())).toBe('Decembrie a adus 16% din banii achizițiilor directe ale anului, de 1,9 ori cât o lună obișnuită.')
+    expect(decemberLede(buyerProfile())).toBe('Decembrie a adus 16% din banii achizițiilor directe ale anului, de 1,9 ori cât o lună obișnuită; calculat de Transparenta.eu.')
     const flat = buyerProfile({ directMonths: buyerProfile().directMonths.map((month) => ({ ...month, value: 1_000_000 })) })
     expect(decemberLede(flat)).toBeNull()
   })
@@ -200,7 +252,7 @@ describe('where, when and how', () => {
   })
 
   it('gives the county share from 1%', () => {
-    expect(countyShareLede(buyerProfile())).toBe(
+    expect(countyShareLede(buyerProfile({ countyShare: { county: 'IF', share: 0.065 } }))).toBe(
       'Instituția a făcut 6,5% din achizițiile directe ale tuturor cumpărătorilor publici din județul Ilfov în 2025, după valoare.',
     )
     expect(countyShareLede(buyerProfile({ countyShare: { county: 'IF', share: 0.004 } }))).toBeNull()

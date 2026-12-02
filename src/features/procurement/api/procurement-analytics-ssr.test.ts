@@ -6,6 +6,12 @@ import { readProcurementAnalyticsForSsr } from './procurement-analytics-ssr'
 import { resetDaReleaseForTests } from './procurement-da-release-status'
 // The disclosure publication direct purchases are kept under (D6), alongside the build.
 const release = vi.hoisted(() => ({ disclosure: 'v1' as string | null, queue: [] as (string | null)[] }))
+// A server render with a sign-in configured: anonymous, so page one only.
+vi.mock('@/components/auth/use-paging-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/components/auth/use-paging-gate')>()),
+  canReadLaterPagesNow: () => false,
+}))
+
 vi.mock('./procurement-da-release-status', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./procurement-da-release-status')>()),
   daSupplierReads: () => Promise.resolve({ figures: true, places: true, known: true }), disclosureVersion: () => Promise.resolve(release.queue.length > 0 ? release.queue.shift()! : release.disclosure) }))
@@ -112,14 +118,14 @@ describe('readProcurementAnalyticsForSsr', () => {
     expect(analysis().length).toBeGreaterThan(before)
   })
 
-  it('reads the records’ page and order the address holds, each page kept apart', async () => {
+  it('reads the records’ order the address holds on their first page, whatever page it asks: a server render is anonymous (owner, 1 December 2026)', async () => {
     const read = await readProcurementAnalyticsForSsr({ tip: 'contracte', judet: 'IS', dupa: 'inregistrari', ordine: 'data', pagina: 3 })
     const records = read.seed.find((entry) => entry.key[2] === 'records')?.key
-    expect(records?.slice(-2)).toEqual(['date_desc', 3])
-    // Another page of the same question is another read, not the kept one.
-    const next = await readProcurementAnalyticsForSsr({ tip: 'contracte', judet: 'IS', dupa: 'inregistrari', ordine: 'data', pagina: 4 })
-    expect(next.seed.find((entry) => entry.key[2] === 'records')?.key.slice(-2)).toEqual(['date_desc', 4])
-    expect(analysis().filter((call) => call.op === 'AnalyticsRecords')).toHaveLength(2)
+    // Seeded under the first page's key, the one the browser reads until it knows the reader signed in.
+    expect(records?.slice(-2)).toEqual(['date_desc', 1])
+    expect(api.calls.filter((call) => call.op === 'AnalyticsRecords')).toHaveLength(1)
+    const first = await readProcurementAnalyticsForSsr({ tip: 'contracte', judet: 'IS', dupa: 'inregistrari', ordine: 'data' })
+    expect(first.seed.find((entry) => entry.key[2] === 'records')?.key).toEqual(records)
   })
 
   it('asks for at most the pod’s bound of contract supplier rankings at once; past it the render does not ask and is not kept (PROC-005)', async () => {

@@ -23,6 +23,26 @@ import type {
   PnrrWorkerProjectPage,
 } from "../workers/pnrr-worker-types";
 import type { PnrrLiveRelease } from "@/schemas/pnrr-live";
+import { ApiAuthRequiredError } from "@/lib/api/auth-required";
+import type { AuthContextValue } from "@/lib/auth/auth-store";
+
+// The visitor, for the paging rule (owner, 1 December 2026): no provider
+// (null) reads on as before.
+const auth = vi.hoisted(() => ({ value: null as AuthContextValue | null }));
+vi.mock("@/lib/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth")>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children: ReactNode }) => (
+    <>{children}</>
+  ),
+}));
+const visitor = (isLoaded: boolean, isSignedIn: boolean): AuthContextValue => ({
+  isEnabled: true,
+  isLoaded,
+  isSignedIn,
+  user: isSignedIn ? { id: "u1" } : null,
+  signOut: async () => {},
+});
 
 vi.mock("../hooks/usePnrrData", () => ({
   usePnrrServerOverview: vi.fn(),
@@ -127,11 +147,20 @@ vi.mock("./tabs/PnrrProjectsView", () => ({
   PnrrProjectsView: ({
     page,
     isPageStatePending,
+    gate,
+    isPageHeld,
   }: {
     readonly page: PnrrWorkerProjectPage;
     readonly isPageStatePending?: boolean;
+    readonly gate?: string;
+    readonly isPageHeld?: boolean;
   }) => (
-    <div data-testid="pnrr-projects" data-pending={String(isPageStatePending)}>
+    <div
+      data-testid="pnrr-projects"
+      data-pending={String(isPageStatePending)}
+      data-gate={gate}
+      data-held={String(isPageHeld)}
+    >
       {page.totalCount}
     </div>
   ),
@@ -332,6 +361,7 @@ describe("PnrrDashboard", () => {
     }
     mockStatus();
     vi.mocked(usePnrrFilterState).mockReturnValue(makeFilterState());
+    auth.value = null;
   });
 
   it("renders the server overview and pins the page to the active release", () => {
@@ -598,4 +628,81 @@ describe("PnrrDashboard", () => {
       expect(screen.getByText("Could not load PNRR data")).toBeInTheDocument();
     },
   );
+
+  describe("past the first page (owner, 1 December 2026)", () => {
+    const projectsOnPage = (page: number) =>
+      makeFilterState({
+        search: { ...makeFilterState().search, view: "projects", page },
+      });
+    const threePages = () =>
+      queryResult({
+        data: {
+          rows: [],
+          totalCount: 60,
+          page: 1,
+          pageSize: 25,
+          totalPages: 3,
+          sortBy: "value",
+          sortOrder: "desc",
+        },
+      });
+    const readPage = () =>
+      (
+        vi.mocked(usePnrrProjectPage).mock.lastCall as unknown as readonly [
+          { readonly page?: number },
+        ]
+      )[0].page;
+
+    it("reads page 1 for an anonymous visitor whose address asks for page 3, and gates the pager", () => {
+      auth.value = visitor(true, false);
+      vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
+      vi.mocked(usePnrrProjectPage).mockReturnValue(threePages());
+
+      render(<PnrrDashboard />);
+
+      expect(readPage()).toBe(1);
+      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-gate", "sign-in");
+      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-held", "true");
+    });
+
+    it("reads page 1, the pager held, until the visitor is known", () => {
+      auth.value = visitor(false, false);
+      vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
+      vi.mocked(usePnrrProjectPage).mockReturnValue(threePages());
+
+      render(<PnrrDashboard />);
+
+      expect(readPage()).toBe(1);
+      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-gate", "pending");
+    });
+
+    it("reads the page asked for once the visitor is signed in", () => {
+      auth.value = visitor(true, true);
+      vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
+      vi.mocked(usePnrrProjectPage).mockReturnValue(threePages());
+
+      render(<PnrrDashboard />);
+
+      expect(readPage()).toBe(3);
+      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-gate", "open");
+      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-held", "false");
+    });
+
+    it("shows the sign-in control, not a failure to retry, for a later page the server refused", () => {
+      auth.value = visitor(true, true);
+      vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
+      vi.mocked(usePnrrProjectPage).mockReturnValue(
+        queryResult({ error: new ApiAuthRequiredError() }),
+      );
+
+      render(<PnrrDashboard />);
+
+      expect(screen.queryByText("Could not load PNRR data")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", {
+          name: "Autentifică-te din nou pentru a vedea mai mult",
+        }),
+      ).toBeInTheDocument();
+    });
+  });
 });

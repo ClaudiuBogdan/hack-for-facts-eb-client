@@ -122,7 +122,7 @@ export const pnrrLiveApi = {
         after: input.after,
         assertReleaseId: input.assertReleaseId,
       },
-      { operationName: "PnrrProjects", signal },
+      { operationName: "PnrrProjects", auth: input.after ? "gated" : "none", signal },
     );
     return mapPnrrProjects(pnrrProjectsResponseSchema.parse(raw).pnrrProjects);
   },
@@ -200,7 +200,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_ORGANIZATION_PAYMENTS_QUERY,
       organizationPageVariables(cui, input),
-      { operationName: "PnrrOrganizationPayments", signal },
+      { operationName: "PnrrOrganizationPayments", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrOrganizationPaymentsResponseSchema.parse(raw).pnrrPayments;
   },
@@ -213,7 +213,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_ORGANIZATION_COMMITMENTS_QUERY,
       organizationPageVariables(cui, input),
-      { operationName: "PnrrOrganizationCommitments", signal },
+      { operationName: "PnrrOrganizationCommitments", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrOrganizationCommitmentsResponseSchema.parse(raw).pnrrCommitments;
   },
@@ -226,7 +226,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_ORGANIZATION_PROJECTS_QUERY,
       organizationPageVariables(cui, input),
-      { operationName: "PnrrOrganizationProjects", signal },
+      { operationName: "PnrrOrganizationProjects", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrOrganizationProjectsResponseSchema.parse(raw).pnrrProjects;
   },
@@ -239,7 +239,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_ORGANIZATION_PROCUREMENT_QUERY,
       organizationPageVariables(cui, input),
-      { operationName: "PnrrOrganizationProcurement", signal },
+      { operationName: "PnrrOrganizationProcurement", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrOrganizationProcurementResponseSchema.parse(raw)
       .pnrrAcquisitions;
@@ -267,7 +267,7 @@ export const pnrrLiveApi = {
         after: input.after,
         assertReleaseId: input.assertReleaseId,
       },
-      { operationName: "PnrrOrganizations", signal },
+      { operationName: "PnrrOrganizations", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrOrganizationsResponseSchema.parse(raw).pnrrEntities;
   },
@@ -310,7 +310,7 @@ export const pnrrLiveApi = {
       PNRR_FUNDING_CALLS_QUERY,
       sourcePageVariables(input),
       {
-        operationName: "PnrrFundingCalls",
+        operationName: "PnrrFundingCalls", auth: input.after ? "gated" : "none",
         signal,
       },
     );
@@ -321,7 +321,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_FUNDING_APPLICATIONS_QUERY,
       sourcePageVariables(input),
-      { operationName: "PnrrFundingApplications", signal },
+      { operationName: "PnrrFundingApplications", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrFundingApplicationsResponseSchema.parse(raw)
       .pnrrFundingApplicationListings;
@@ -331,7 +331,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_PROGRAM_REVISIONS_QUERY,
       sourcePageVariables(input),
-      { operationName: "PnrrProgramRevisions", signal },
+      { operationName: "PnrrProgramRevisions", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrProgramRevisionsResponseSchema.parse(raw).pnrrProgramRevisions;
   },
@@ -340,7 +340,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_CATALOG_RESOURCES_QUERY,
       sourcePageVariables(input),
-      { operationName: "PnrrCatalogResources", signal },
+      { operationName: "PnrrCatalogResources", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrCatalogResourcesResponseSchema.parse(raw).pnrrCatalogResources;
   },
@@ -349,7 +349,7 @@ export const pnrrLiveApi = {
     const raw = await graphqlQuery<unknown>(
       PNRR_DOCUMENT_REFERENCES_QUERY,
       sourcePageVariables(input),
-      { operationName: "PnrrDocumentReferences", signal },
+      { operationName: "PnrrDocumentReferences", auth: input.after ? "gated" : "none", signal },
     );
     return pnrrDocumentReferencesResponseSchema.parse(raw)
       .pnrrDocumentReferences;

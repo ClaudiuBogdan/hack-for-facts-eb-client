@@ -53,8 +53,7 @@ export function useCsvData() {
     queryKey: ['employees-csv'],
     queryFn: async () => {
       // Vite will inline and gzip raw string assets; this import keeps it bundled
-      const mod = await import(/* @vite-ignore */ `@/assets/data/25-09-02-uat-nr-angajati.csv?raw`)
-      const csvRaw: string = mod.default ?? mod
+      const { default: csvRaw } = await import('@/assets/data/25-09-02-uat-nr-angajati.csv?raw')
       const rows = parseCsvRaw(csvRaw)
       return coerceAndValidate(rows)
     },

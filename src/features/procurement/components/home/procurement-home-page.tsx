@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Building2, FileText, Gavel, History, MapPin, ShoppingCart } from 'lucide-react'
-import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
+import { Building2, CalendarDays, FileText, Gavel, History, Landmark, MapPin, ShoppingCart } from 'lucide-react'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
@@ -16,7 +15,6 @@ import { cn } from '@/lib/utils'
 import {
   PROCUREMENT_HOME_DEFAULTS,
   parseProcurementHomeSearch,
-  type ProcurementHomeBuyers,
   type ProcurementHomeSearch,
 } from '@/schemas/procurement-home'
 import type { HomeCategoriesRead } from '../../api/procurement-home-api'
@@ -30,21 +28,20 @@ import {
 import type { HomeAwards } from '../../lib/home-awards'
 import { countText } from '../../lib/home-format'
 import type { NationalRead } from '../../lib/home-model'
+import type { SellersRead, TrendsRead, ValueBand } from '../../lib/home-trends'
+import { useProcurementHomeDirectConcentration, useProcurementHomeSellers, useProcurementHomeTrends } from '../../hooks/use-procurement-home-trends'
 import { directPurchasesNote, frameworksNote } from '../../lib/home-text'
 import type { HomeSection } from '../../lib/home-links'
 import {
   Bone,
   HomeSectionNav,
   HomeSourceLine,
-  SHOW_MORE_CLASS,
-  ShowMorePending,
   TextPending,
   type NationalState,
 } from './home-chrome'
 import { ProcurementHomeSearchField } from './procurement-home-search-field'
-import { HomeCountiesBand, HomeHowBand, HomeRecentBand, HomeStartBand, HomeYearsBand } from './home-context-bands'
-import { HomeSellersBand, HomeWhatBand } from './home-money-bands'
-import { PartyRows, PendingRows } from './home-rows'
+import { HomeBuyersBand, HomeHowBand, HomeLargestBand, HomeMonthsBand, HomeSellersBand, HomeStandouts, HomeWhatBand, type ReadState } from './home-chart-bands'
+import { HomeCountiesBand, HomeRecentBand, HomeStartBand } from './home-context-bands'
 
 /**
  * `/procurement` — the front door, in the `/ins` and `/companies` hubs'
@@ -60,8 +57,9 @@ import { PartyRows, PendingRows } from './home-rows'
  * band renders, fails and retries on its own read.
  *
  * Contract money is provisional in the served build (framework ceilings
- * counted as awards): it is marked where it leads a band, and rankings of
- * contracts by party go by number.
+ * counted as awards): it is marked where it leads a band. The buyers' and
+ * the winners' bands rank the contracts by awarded value, with that mark
+ * (the redesign, 1 December 2026).
  */
 
 export interface ProcurementHomeInitialData {
@@ -89,6 +87,9 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
   const national = useProcurementHomeNational(year, initial.national)
   const categories = useProcurementHomeCategories(year, initial.categories)
   const awards = useProcurementHomeAwards(year, initial.awards)
+  // The charts' reads, in the browser only, two requests: nothing of theirs is asked on the server render (PROC-004).
+  const trends = useProcurementHomeTrends(year)
+  const sellers = useProcurementHomeSellers(year)
   const read = national.data
   // A client-side navigation mounts on skeletons: the blocks arrive, and count up, with the read.
   useRevealOnView(rootRef, startArrivalEffects, read !== undefined)
@@ -110,17 +111,28 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
   const recentDirect = useProcurementHomeRecentDirect(recentGrain === 'direct' ? recentMonth : null)
   const recentAwards = useProcurementHomeRecentAwards(recentGrain === 'contract' ? recentMonth : null)
 
-  // The map first (design.md §12.5).
+  // The figures under the header, then the map, then a band per question (owner, 1 December 2026).
   const sections: readonly HomeSection[] = [
     { id: 'judete', label: t`Pe județe`, icon: MapPin },
     { id: 'ce', label: t`Ce se cumpără`, icon: ShoppingCart },
+    { id: 'mari', label: t`Contracte mari`, icon: FileText },
+    { id: 'cine-cumpara', label: t`Cine cumpără`, icon: Landmark },
     { id: 'cine-vinde', label: t`Cine vinde`, icon: Building2 },
-    { id: 'in-timp', label: t`În timp`, icon: History },
-    { id: 'cum', label: t`Cum se cumpără`, icon: Gavel },
-    { id: 'recente', label: t`Cele mai noi`, icon: FileText },
+    { id: 'cum', label: t`Cum`, icon: Gavel },
+    { id: 'in-timp', label: t`În timp`, icon: CalendarDays },
+    { id: 'recente', label: t`Cele mai noi`, icon: History },
   ]
   const retry = (query: { readonly refetch: () => unknown }) => () => void query.refetch()
   const nationalState: NationalState = { isError: national.isError, retry: retry(national) }
+  const nationalRead: ReadState<NationalRead> = { data: read, isError: national.isError, retry: retry(national) }
+  const categoriesState: ReadState<HomeCategoriesRead> = { data: categories.data, isError: categories.isError, retry: retry(categories) }
+  const awardsState: ReadState<HomeAwards> = { data: awards.data, isError: awards.isError, retry: retry(awards) }
+  const trendsState: ReadState<TrendsRead> = { data: trends.data, isError: trends.isError, retry: retry(trends) }
+  const sellersState: ReadState<SellersRead> = { data: sellers.data, isError: sellers.isError, retry: retry(sellers) }
+  // The value bands ride in the trends request.
+  const bandsState: ReadState<readonly ValueBand[]> = { data: trends.data?.bands, isError: trends.isError, retry: retry(trends) }
+  // The direct purchases' concentration is read only while their view of „Cine vinde" is open.
+  const concentration = useProcurementHomeDirectConcentration(year, pick.firme === 'directe')
   // The source is complete to the earlier of the two feeds' newest full months.
   const sourceMonth = read
     ? ([read.cutoff.contract, read.cutoff.direct].filter((month): month is string => Boolean(month)).sort()[0] ?? null)
@@ -172,13 +184,7 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
               </nav>
             </div>
             <div className="min-w-0 lg:col-span-5">
-              <HeroBuyers
-                read={read}
-                year={year}
-                national={nationalState}
-                buyers={pick.cumparatori}
-                onBuyers={(value) => choose('cumparatori', value)}
-              />
+              <HomeStandouts year={year} categories={categoriesState} largest={awardsState} national={nationalRead} sellers={sellersState} bands={bandsState} />
             </div>
             <HomeSourceLine month={sourceMonth} className="min-w-0 lg:absolute lg:inset-x-8 lg:bottom-6" />
           </div>
@@ -211,24 +217,13 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
         indicator={pick.indicator}
         onIndicator={(value) => choose('indicator', value)}
       />
-      {/* The categories are a read of their own: they stand whatever the national read does. */}
-      <HomeWhatBand
-        year={year}
-        categories={{ data: categories.data, isError: categories.isError, retry: retry(categories) }}
-        money={pick.bani}
-        onMoney={(value) => choose('bani', value)}
-      />
-      <HomeSellersBand
-        year={year}
-        read={read}
-        national={nationalState}
-        sellers={pick.firme}
-        onSellers={(value) => choose('firme', value)}
-        awards={{ data: awards.data, isError: awards.isError, retry: retry(awards) }}
-      />
-      {/* The bands that read the national picture stand without it too: their heads, and their figures' shapes until they land. */}
-      <HomeYearsBand read={read} national={nationalState} />
-      <HomeHowBand read={read} year={year} national={nationalState} />
+      {/* Each band stands on its own read: the categories and the largest awards (the server's), the charts' (the browser's). */}
+      <HomeWhatBand year={year} categories={categoriesState} money={pick.bani} onMoney={(value) => choose('bani', value)} />
+      <HomeLargestBand year={year} largest={awardsState} />
+      <HomeBuyersBand year={year} national={nationalRead} buyers={pick.cumparatori} onBuyers={(value) => choose('cumparatori', value)} />
+      <HomeSellersBand year={year} national={nationalRead} sellers={sellersState} concentration={concentration.data} view={pick.firme} onView={(value) => choose('firme', value)} />
+      <HomeHowBand year={year} trends={trendsState} bands={bandsState} />
+      <HomeMonthsBand year={year} trends={trendsState} national={nationalRead} />
       <HomeRecentBand
         month={read ? recentMonth : undefined}
         national={nationalState}
@@ -242,86 +237,6 @@ export function ProcurementHomePage({ search, initial }: { readonly search: Proc
       />
       <HomeStartBand year={year} />
     </div>
-  )
-}
-
-// ──────────────────────────────────────────────────────────── the hero ──
-
-/** The buyers the hero names, and how many its button opens. */
-const HERO_BUYERS = 5
-const HERO_BUYERS_OPEN = 10
-
-function HeroBuyers({
-  read,
-  year,
-  national,
-  buyers,
-  onBuyers,
-}: {
-  readonly read: NationalRead | undefined
-  readonly year: number
-  readonly national: NationalState
-  readonly buyers: ProcurementHomeBuyers
-  readonly onBuyers: (buyers: ProcurementHomeBuyers) => void
-}) {
-  const grain = buyers === 'contracte' ? 'contract' : 'direct'
-  const [open, setOpen] = useState(false)
-  const panelRef = useRef<HTMLElement>(null)
-  const ranked = read?.buyers[grain].rows.length ?? 0
-  // Opened from the keyboard (`detail` 0), focus goes to the first buyer it
-  // added, as the county ranking's does; a pointer's focus stays put.
-  const toggle = (keyboard: boolean) => {
-    setOpen(!open)
-    if (!open && keyboard) requestAnimationFrame(() => panelRef.current?.querySelectorAll<HTMLElement>('ol a')[HERO_BUYERS]?.focus())
-  }
-  // The contract ranking's basis is known before the read; the direct one's is what the server ranked by.
-  const caption =
-    grain === 'contract' ? (
-      <Trans>După numărul de contracte atribuite.</Trans>
-    ) : !read ? null : read.buyers.direct.rankedBy === 'value' ? (
-      <Trans>După valoarea achizițiilor directe, fără TVA.</Trans>
-    ) : (
-      <Trans>După numărul de achiziții directe.</Trans>
-    )
-  return (
-    <section ref={panelRef} className="border bg-background p-5 shadow-sm sm:p-6" aria-labelledby="procurement-home-buyers-title">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <h2 id="procurement-home-buyers-title" className="text-sm font-semibold text-foreground">
-          <Trans>Cine cumpără cel mai mult, {year}</Trans>
-        </h2>
-        <IndicatorToggle
-          label={t`Clasamentul după`}
-          options={[
-            { key: 'directe', label: t`Directe` },
-            { key: 'contracte', label: t`Contracte` },
-          ]}
-          value={buyers}
-          onChange={onBuyers}
-        />
-      </div>
-      {national.isError && !read ? (
-        <div className="mt-4">
-          <HubLoadError onRetry={national.retry} />
-        </div>
-      ) : read ? (
-        <>
-          {/* Five, so the hero ends near the fold; the next five a click away. */}
-          <PartyRows plain key={grain} className="mt-4" ranking={read.buyers[grain]} grain={grain} kind="authority" year={year} limit={open ? HERO_BUYERS_OPEN : HERO_BUYERS} dense />
-          {ranked > HERO_BUYERS ? (
-            <button type="button" onClick={(event) => toggle(event.detail === 0)} className={SHOW_MORE_CLASS} aria-expanded={open}>
-              {open ? <Trans>Arată mai puține</Trans> : <Trans>Arată mai multe</Trans>}
-            </button>
-          ) : null}
-          <p className="mt-3 text-xs text-muted-foreground">{caption}</p>
-        </>
-      ) : (
-        <>
-          <PendingRows plain className="mt-4" shape="party" rows={HERO_BUYERS} dense />
-          <ShowMorePending className="w-32" />
-          <p className="mt-3 text-xs text-muted-foreground">{caption ?? <TextPending lines={1} />}</p>
-        </>
-      )}
-    </section>
   )
 }
 

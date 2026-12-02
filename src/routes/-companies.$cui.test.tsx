@@ -9,6 +9,7 @@ import { createQueryClient } from '@/lib/queryClient'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { privateCompanyProfileQueryKey } from '@/features/private-companies/hooks/use-private-company-profile'
 import { companyProfile } from '@/features/private-companies/lib/company-profile.fixture'
+import { displayCompanyName } from '@/features/private-companies/lib/company-name-display'
 
 /**
  * The company page as the route renders it, through the app's own query
@@ -26,6 +27,8 @@ import { companyProfile } from '@/features/private-companies/lib/company-profile
  */
 
 const CUI = companyProfile().cui ?? ''
+/** The tab's title for a shown company (an eligible legal person: its name, in the heading's casing). */
+const titled = (legalName: string) => `${displayCompanyName(legalName)} — CUI ${CUI} — Transparenta.eu`
 
 const route = vi.hoisted(() => ({ loaderData: { cui: '' } as { cui: string; profile?: unknown; disclosure?: string | null; disclosureReadAt?: number } }))
 
@@ -255,7 +258,7 @@ describe('/companies/$cui — the server’s own answer for the document', () =>
     const first = deferred<unknown>()
     const { container, rerender, unmount } = await hydrated(first.promise)
     expect(container.querySelector('h1')?.textContent).toBe('Document SRL')
-    expect(document.title).toBe(`DOCUMENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('DOCUMENT SRL'))
     await act(async () => first.reject(new Error('registry read failed')))
     await waitFor(() => expect(container.querySelector('h1')?.textContent).toBe('Profilul firmei nu s-a încărcat'))
     expect(container.textContent).not.toContain('Document SRL')
@@ -281,7 +284,7 @@ describe('/companies/$cui — a comparison read that finds no directory company 
 
     const { rerender } = render(app(client, Page))
     expect(await screen.findByRole('heading', { level: 1, name: 'Prezent SRL' })).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
     await waitFor(() => expect(api.calls).toContain('diff'))
 
     // The company turned non-public, or left the directory, after the profile was read.
@@ -327,7 +330,7 @@ describe('/companies/$cui — a comparison read that finds no directory company 
 
     const { rerender } = render(app(client, Page))
     expect(await screen.findByRole('heading', { level: 1, name: 'Prezent SRL' })).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
     api.profile.mockImplementationOnce(nextRead)
     await act(async () => {
       await client.refetchQueries({ queryKey: privateCompanyProfileQueryKey(CUI), exact: true })
@@ -350,7 +353,7 @@ describe('/companies/$cui — a comparison read that finds no directory company 
 
     const { rerender } = render(app(client, Page))
     expect(await screen.findByRole('heading', { level: 1, name: 'Prezent SRL' })).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
     // The comparison read finds no directory company; the company's re-read then fails.
     await waitFor(() => expect(api.calls).toContain('diff'))
     await act(async () => answered.resolve({ company: null }))
@@ -461,7 +464,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     render(observed(client, Page))
     expect(await screen.findByRole('heading', { level: 1, name: 'Prezent SRL' })).toBeInTheDocument()
     expect(await screen.findByText(DIFF_TEXT)).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
 
     // 1. A revalidation of the comparison is refused: access could not be rechecked.
     await revalidateDiff(client)
@@ -483,7 +486,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     await act(async () => fresh.resolve(diffBody('S1')))
     expect(await screen.findByRole('heading', { level: 1, name: 'Prezent SRL' })).toBeInTheDocument()
     expect(screen.getByText(DIFF_TEXT)).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
 
     // 2. The server moves to S2: the next revalidation is refused as moved.
     await revalidateDiff(client)
@@ -508,7 +511,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Arată datele actuale' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Actual SRL' })).toBeInTheDocument()
     expect(shownSince(movedAt, OLD)).toBe(0)
-    expect(document.title).toBe(`ACTUAL SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('ACTUAL SRL'))
   })
 
   it('says a comparison the registry keeps refusing as a state with a retry — one registry re-read, no loop — and the retry asks the registry first', async () => {
@@ -631,7 +634,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     await act(async () => first.resolve(capabilities('S1')))
     await waitFor(() => expect(reads('diff')).toBe(1))
     expect(heading()).toBe('Prezent SRL')
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
     const lostAt = commits.length
     const titledAt = titles.length
     await act(async () => missing.resolve({ company: null }))
@@ -653,7 +656,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     expect(fresh).toEqual(cached)
     await act(async () => reread.resolve(fresh))
     await waitFor(() => expect(heading()).toBe('Prezent SRL'))
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
 
     // 2. Its comparison, asked again, finds no directory company again under that pin: a state with a retry, no loop.
     await waitFor(() => expect(reads('diff')).toBe(2))
@@ -679,7 +682,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     await waitFor(() => expect(heading()).toBe('Prezent SRL'))
     await waitFor(() => expect(reads('diff')).toBe(3))
     expect(await screen.findByText(DIFF_TEXT)).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
     expect(reads('registry')).toBe(2)
     await act(async () => root?.unmount())
   })
@@ -701,7 +704,7 @@ describe('/companies/$cui — refusal episodes of the comparison read', () => {
     await settle()
     // The comparison is missing; the company is not in doubt: shown and named, the registry not re-read.
     expect(screen.getByRole('heading', { level: 1, name: 'Prezent SRL' })).toBeInTheDocument()
-    expect(document.title).toBe(`PREZENT SRL (CUI ${CUI})`)
+    expect(document.title).toBe(titled('PREZENT SRL'))
     expect(reads('registry')).toBe(1)
     expect(reads('diff')).toBe(4)
   })

@@ -12,6 +12,8 @@ import {
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
+import type { PagingGateState } from "@/components/auth/use-paging-gate";
 
 export type PaginationProps = {
   readonly currentPage: number;
@@ -24,6 +26,15 @@ export type PaginationProps = {
   readonly className?: string;
   readonly maxVisiblePages?: number;
   readonly showPageJump?: boolean;
+  /**
+   * Opt-in, for a list the API pages (owner, 1 December 2026): `sign-in` or
+   * `renew` puts the shared sign-in control where the page controls were;
+   * `pending` holds them until the visitor is known. A table that pages rows
+   * it already holds leaves it unset.
+   */
+  readonly gate?: PagingGateState;
+  /** Where the reader returns after signing in (default: this page as it is). */
+  readonly gateReturnTo?: string;
 };
 
 /**
@@ -40,6 +51,8 @@ export function Pagination({
   isLoading = false,
   className,
   maxVisiblePages = 5,
+  gate = "open",
+  gateReturnTo,
 }: PaginationProps) {
   const totalPages = Math.max(1, Math.ceil((totalCount || 0) / Math.max(1, pageSize)));
   const safeCurrent = Math.min(Math.max(1, currentPage || 1), totalPages);
@@ -49,8 +62,10 @@ export function Pagination({
 
   const pageItems = useMemo(() => buildPageItems(safeCurrent, totalPages, Math.max(3, maxVisiblePages)), [safeCurrent, totalPages, maxVisiblePages]);
 
+  // Until the visitor is known, nothing moves past the first page.
+  const held = gate === "pending";
   const canPrev = safeCurrent > 1 && !isLoading;
-  const canNext = safeCurrent < totalPages && !isLoading;
+  const canNext = safeCurrent < totalPages && !isLoading && !held;
 
   return (
     <div className={cn("flex flex-col items-center justify-between gap-4 rounded-lg border border-border bg-card p-3 shadow-sm md:flex-row md:gap-6 md:p-4", className)}>
@@ -82,7 +97,10 @@ export function Pagination({
         ) : null}
       </div>
 
-      {/* Right: pagination controls */}
+      {/* Right: pagination controls, or the sign-in control past the first page */}
+      {gate === "sign-in" || gate === "renew" ? (
+        <SignInToSeeMore state={gate} returnTo={gateReturnTo} className="w-full justify-center md:w-auto md:justify-end" />
+      ) : (
       <nav className="flex w-full flex-wrap items-center justify-center gap-2 md:w-auto md:justify-end" aria-label={t`Paginare`}>
         <Button
           variant="outline"
@@ -127,7 +145,7 @@ export function Pagination({
                 onClick={() => onPageChange(item.page)}
                 aria-label={t`Pagina ${item.page}`}
                 aria-current={isActive ? "page" : undefined}
-                disabled={isLoading}
+                disabled={isLoading || (held && item.page > 1)}
               >
                 {item.page}
               </Button>
@@ -183,11 +201,12 @@ export function Pagination({
               }}
               className="h-9 w-16 text-center"
               aria-label={t`Mergi la pagina`}
-              disabled={isLoading}
+              disabled={isLoading || held}
             />
           </div>
         ) : null}
       </nav>
+      )}
     </div>
   );
 }

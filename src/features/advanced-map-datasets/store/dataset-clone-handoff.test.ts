@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store';
 import {
   createEmptyAdvancedMapDatasetDraft,
   type AdvancedMapDatasetReferenceRow,
@@ -28,6 +29,7 @@ describe('dataset-clone-handoff', () => {
   });
 
   afterEach(() => {
+    resetAuthStoreForTests();
     vi.unstubAllGlobals();
     window.localStorage.clear();
     vi.useRealTimers();
@@ -62,6 +64,18 @@ describe('dataset-clone-handoff', () => {
 
     vi.setSystemTime(new Date('2026-04-09T10:00:01.000Z'));
     expect(consumeDatasetCloneHandoff(handoff.token)).toBeNull();
+  });
+
+  it('only lets the owner restore a private copy link across documents', () => {
+    const draft = createEmptyAdvancedMapDatasetDraft('resource-1', referenceRows);
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, { signOut: async () => {} });
+    const handoff = createDatasetCloneHandoff(draft);
+    resetAuthStoreForTests();
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'bob' } }, { signOut: async () => {} });
+    expect(consumeDatasetCloneHandoff(handoff.token)).toBeNull();
+    resetAuthStoreForTests();
+    authStore.publishClerk({ isLoaded: true, isSignedIn: true, user: { id: 'alice' } }, { signOut: async () => {} });
+    expect(consumeDatasetCloneHandoff(handoff.token)).toMatchObject({ resourceKey: 'resource-1' });
   });
 
   it('prefers the fresh in-memory record when localStorage writes fail over stale persisted data', () => {

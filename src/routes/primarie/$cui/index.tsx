@@ -77,10 +77,12 @@ function createEntityPageBootstrapPayload(
 }
 
 function resolveBlockingQueryIds(
-  { queryPlan }: {
+  { queryPlan, view }: {
   readonly queryPlan: EntityPageBootstrapPayload['queryPlan']
+  readonly view: string | undefined
 }): readonly EntityPageBlockingQueryId[] {
-  const blockingQueryIds: EntityPageBlockingQueryId[] = [
+  // The procurement view shows no budget line: the page reads them when a view that shows them opens.
+  const blockingQueryIds: EntityPageBlockingQueryId[] = view === 'contracts' ? [] : [
     'entityExecutionLineItems',
   ]
 
@@ -211,6 +213,7 @@ export const Route = createFileRoute('/primarie/$cui/')({
       requestSiteUrl,
       blockingQueryIds: resolveBlockingQueryIds({
         queryPlan: initialEntityPageBootstrap.queryPlan,
+        view: normalizedSearch.view,
       }),
     })
     // `null` is the API's "no such entity"; a failed read throws instead (the error page).

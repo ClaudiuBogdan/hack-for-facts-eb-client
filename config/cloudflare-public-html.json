@@ -1,0 +1,11 @@
+{
+  "paths": ["/", "/primarie", "/provocare", "/ins", "/parlament"],
+  "preferences": {
+    "user-locale": "ro",
+    "ui-theme": "light",
+    "user-currency": "RON",
+    "user-inflation-adjusted": "false",
+    "page-notices-dismissed": ""
+  },
+  "bypassHeaders": ["authorization", "range", "x-tsr-serverfn", "x-tss_shell", "x-transparenta-representation"]
+}

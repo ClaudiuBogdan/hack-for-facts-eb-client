@@ -6,7 +6,8 @@ import { t } from '@lingui/core/macro'
 import { ArrowLeft, Bell, BellOff, Building2 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { useAuth, AuthSignInButton } from '@/lib/auth'
+import { useAuth, useAuthOwner, AuthSignInButton } from '@/lib/auth'
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store'
 import { useCampaignNotifications } from '@/features/notifications/hooks/useCampaignNotifications'
 import { useToggleNotification } from '@/features/notifications/hooks/useToggleNotification'
 import { createNotification, updateNotification } from '@/features/notifications/api/notifications'
@@ -125,24 +126,27 @@ function getErrorMessage(error: unknown): string {
 
 export function CampaignNotificationPreferencesPage() {
   const { isSignedIn, isLoaded } = useAuth()
+  const owner = useAuthOwner()
   const { from, lang } = useSearch({ strict: false }) as CampaignNotificationsSearch
   const localeSearch = getCampaignLocaleSearch(lang)
 
-  if (!isLoaded) {
+  if (!isLoaded || (isSignedIn && !owner)) {
     return <LoadingState from={from} localeSearch={localeSearch} />
   }
 
-  if (!isSignedIn) {
+  if (!isSignedIn || !owner) {
     return <SignInRequired />
   }
 
-  return <NotificationPreferencesContent from={from} localeSearch={localeSearch} />
+  return <NotificationPreferencesContent key={owner.generation} owner={owner} from={from} localeSearch={localeSearch} />
 }
 
 function NotificationPreferencesContent({
+  owner,
   from,
   localeSearch,
 }: {
+  readonly owner: AuthOwner
   readonly from?: string
   readonly localeSearch?: CampaignLocaleSearch
 }) {
@@ -168,21 +172,21 @@ function NotificationPreferencesContent({
           return globalPreference
         }
 
-        return updateNotification(globalPreference.id, { isActive })
+        return updateNotification(globalPreference.id, { isActive }, owner)
       }
 
       const created = await createNotification({
         entityCui: null,
         notificationType: FUNKY_NOTIFICATION_GLOBAL,
-      })
+      }, owner)
 
       if (!isActive) {
-        return updateNotification(created.id, { isActive: false })
+        return updateNotification(created.id, { isActive: false }, owner)
       }
 
       return created
     },
-    [globalPreference]
+    [globalPreference, owner]
   )
 
   const entityCuis = useMemo(() => {
@@ -203,15 +207,16 @@ function NotificationPreferencesContent({
       setIsBatchUpdating(true)
       try {
         await ensureGlobalPreference(activate)
-        await refetch()
+        if (owner === authStore.getOwner()) await refetch()
       } catch (error) {
+        if (owner !== authStore.getOwner()) return
         console.error('Failed to update campaign notifications:', error)
         toast.error(t`Failed to update notification`)
       } finally {
         setIsBatchUpdating(false)
       }
     },
-    [ensureGlobalPreference, refetch]
+    [ensureGlobalPreference, refetch, owner]
   )
 
   const handleGlobalToggle = useCallback(async () => {
@@ -227,6 +232,7 @@ function NotificationPreferencesContent({
           await ensureGlobalPreference(true)
         }
 
+        if (owner !== authStore.getOwner()) return
         await toggleMutation.mutateAsync({
           entityCui: notification.entityCui,
           notificationType: FUNKY_NOTIFICATION_ENTITY_UPDATES,
@@ -237,7 +243,7 @@ function NotificationPreferencesContent({
         // useToggleNotification already surfaces its own toast
       }
     },
-    [ensureGlobalPreference, toggleMutation]
+    [ensureGlobalPreference, toggleMutation, owner]
   )
 
   const getEntityName = useCallback(

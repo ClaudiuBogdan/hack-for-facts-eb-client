@@ -235,6 +235,82 @@ const ENTITY_BUDGET_QUERY = /* GraphQL */ `
   }
 `;
 
+/**
+ * The CPI base year of the API's real values: the latest CPI year, the same for
+ * every entity and period. The API states it only in an analytics unit
+ * („RON (real 2025)", `resultAxis` on the server, the unit the map legend
+ * shows), so this reads the smallest such series: the page's own entity and
+ * year. An answer without a year means the API has no CPI base.
+ */
+const CPI_BASE_YEAR_QUERY = /* GraphQL */ `
+  query GetBudgetCpiBaseYear($inputs: [AnalyticsInput!]!) {
+    executionAnalytics(inputs: $inputs) {
+      yAxis { unit }
+    }
+  }
+`;
+
+const CpiBaseYearResponseSchema = z.object({
+  executionAnalytics: z.array(z.object({ yAxis: z.object({ unit: z.string() }) })),
+});
+
+/** The year in an API unit such as „RON/capita (real 2025)"; null without one. */
+export function parseCpiBaseYear(unit: string | undefined): number | null {
+  const year = unit?.match(/\(real (\d{4})\)/)?.[1];
+  return year === undefined ? null : Number(year);
+}
+
+export async function fetchCpiBaseYear(
+  params: { readonly cui: string; readonly year: number; readonly reportType: GqlReportType },
+  signal?: AbortSignal,
+): Promise<number | null> {
+  const raw = await graphqlQuery<unknown>(
+    CPI_BASE_YEAR_QUERY,
+    {
+      inputs: [{
+        seriesId: "cpi-base-year",
+        filter: {
+          account_category: "ch",
+          report_type: params.reportType,
+          report_period: {
+            type: "YEAR",
+            selection: { interval: { start: String(params.year), end: String(params.year) } },
+          },
+          entity_cuis: [params.cui],
+          normalization: "total",
+          currency: "RON",
+          inflation_adjusted: true,
+        },
+      }],
+    },
+    { operationName: "budget-cpi-base-year", auth: "none", signal },
+  );
+  return parseCpiBaseYear(CpiBaseYearResponseSchema.parse(raw).executionAnalytics[0]?.yAxis.unit);
+}
+
+/** How long a read with real values waits for the CPI base year before labelling without it („RON (real)"). */
+export const CPI_BASE_YEAR_DEADLINE_MS = 1000;
+
+/** The CPI base year, or null when the read fails or outlasts the deadline: it never holds the budget's figures. */
+async function cpiBaseYearWithin(read: Promise<number | null>): Promise<number | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), CPI_BASE_YEAR_DEADLINE_MS); });
+  try {
+    return await Promise.race([read.catch(() => null), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The years of a period past the CPI base year: the API has no price index for them, so no real amounts. */
+function yearsPastCpiBase(period: ReportPeriodInput, cpiBaseYear: number | null): number[] {
+  if (cpiBaseYear === null) return [];
+  const { yearFrom, yearTo } = periodYearBounds(period);
+  const years: number[] = [];
+  for (let year = Math.max(yearFrom, cpiBaseYear + 1); year <= yearTo; year += 1) years.push(year);
+  return years;
+}
+
 type BudgetSeriesPoint = z.infer<typeof BudgetSeriesPointSchema>;
 type BudgetSummaryPoint = z.infer<typeof BudgetSummaryPointSchema>;
 
@@ -447,11 +523,13 @@ function toGrowthPoints(
   return growth;
 }
 
-function seriesUnit(normalization: BudgetNormalization, options: NormalizationOptions): string {
+/** The series' unit as the API writes one (`resultAxis`: „RON/capita (real 2025)"); the page shows `getNormalizationUnit`'s. */
+function seriesUnit(normalization: BudgetNormalization, options: NormalizationOptions, cpiBaseYear: number | null): string {
   const applied = resolveAppliedNormalization(options);
   if (normalization === "PERCENT_GDP") return "%";
   const capita = applied.normalization === "per_capita" ? "/capita" : "";
-  return `${applied.currency}${capita}${applied.inflationAdjusted ? " (real)" : ""}`;
+  const real = cpiBaseYear === null ? " (real)" : ` (real ${String(cpiBaseYear)})`;
+  return `${applied.currency}${capita}${applied.inflationAdjusted ? real : ""}`;
 }
 
 function toAnalyticsSeries(params: {
@@ -461,22 +539,26 @@ function toAnalyticsSeries(params: {
   readonly normalization: BudgetNormalization;
   readonly showPeriodGrowth: boolean;
   readonly options: NormalizationOptions;
+  readonly cpiBaseYear: number | null;
+  /** Years a real series leaves out entirely (no tick, no row): no price index for them yet. */
+  readonly omittedYears: readonly number[];
 }): AnalyticsSeries {
+  const kept = (label: string) => !params.omittedYears.includes(Number(label.slice(0, 4)));
   const selected = filterSeriesPeriod(params.points, params.period);
-  const points = params.showPeriodGrowth
+  const points = (params.showPeriodGrowth
     ? toGrowthPoints(selected, params.period)
-    : selected;
+    : selected).filter((point) => kept(point.periodLabel));
   return {
     seriesId: params.id,
     xAxis: { name: "Period", type: "STRING", unit: params.period.type },
     yAxis: {
       name: params.showPeriodGrowth ? "Growth" : "Amount",
       type: "FLOAT",
-      unit: params.showPeriodGrowth ? "%" : seriesUnit(params.normalization, params.options),
+      unit: params.showPeriodGrowth ? "%" : seriesUnit(params.normalization, params.options, params.cpiBaseYear),
     },
     data: points.map((point) => ({ x: point.periodLabel, y: point.amount })),
     missingPeriods: getPeriodLabels(params.period).filter(
-      (label) => !points.some((point) => point.periodLabel === label),
+      (label) => kept(label) && !points.some((point) => point.periodLabel === label),
     ),
   };
 }
@@ -552,6 +634,9 @@ export async function fetchRedesignEntityDetails(
     is_territorial_executive: metadata.reference?.isTerritorialExecutive,
     annualPopulation,
     latestCompleteYear: metadata.budget?.latestCompleteYear ?? null,
+    cpiBaseYear: null,
+    notInflationAdjustedYear: null,
+    yearsWithoutPriceIndex: [],
     uat: mappedTerritory === null ? null : {
       ...mappedTerritory,
       population: annualPopulation?.population ?? null,
@@ -583,56 +668,83 @@ export async function fetchRedesignEntityDetails(
     resolveBudgetNormalization(params);
   base.normalizationCaveats = normalizationCaveats;
   const applied = resolveAppliedNormalization(params);
-  const normalized = normalization !== "TOTAL" || applied.currency !== "RON" || applied.inflationAdjusted;
-  const budgetVariables = {
-    cui: params.cui,
-    reportType,
-    frequency: params.reportPeriod.type,
-    summaryYearFrom,
-    summaryYearTo,
-    normalization,
-    normalized,
-    currency: applied.currency,
-    inflationAdjusted: applied.inflationAdjusted,
-    ...(normalized && params.mainCreditorCui !== undefined
-      ? { mainCreditorCui: params.mainCreditorCui }
-      : {}),
+  /** The income, expense and balance points, real or nominal (the same read the nominal page makes). */
+  const readBudgetPoints = async (inflationAdjusted: boolean) => {
+    const normalized = normalization !== "TOTAL" || applied.currency !== "RON" || inflationAdjusted;
+    const budgetVariables = {
+      cui: params.cui,
+      reportType,
+      frequency: params.reportPeriod.type,
+      summaryYearFrom,
+      summaryYearTo,
+      normalization,
+      normalized,
+      currency: applied.currency,
+      inflationAdjusted,
+      ...(normalized && params.mainCreditorCui !== undefined
+        ? { mainCreditorCui: params.mainCreditorCui }
+        : {}),
+    };
+    const budget = await readSource(
+      ["entityBudgetSeries", budgetVariables],
+      async (signal) => {
+        const raw = await graphqlQuery<unknown>(ENTITY_BUDGET_QUERY, budgetVariables, {
+          operationName: "entity-budget",
+          auth: "none",
+          signal,
+        });
+        return normalized
+          ? { kind: "normalized" as const, ...EntityBudgetSeriesResponseSchema.parse(raw) }
+          : { kind: "nominal" as const, ...EntityBudgetSummaryResponseSchema.parse(raw) };
+      },
+    );
+    const choosePoints = (
+      metric: "totalIncome" | "totalExpense" | "budgetBalance",
+    ): BudgetSeriesPoint[] =>
+      budget.kind === "nominal"
+        ? summaryMetricPoints({
+            points: budget.summary,
+            frequency: params.reportPeriod.type,
+            metric,
+            ...(params.mainCreditorCui !== undefined
+              ? { mainCreditorCui: params.mainCreditorCui }
+              : {}),
+          })
+        : groupSeriesPoints(budget[metric]);
+    return {
+      income: choosePoints("totalIncome"),
+      expense: choosePoints("totalExpense"),
+      balance: choosePoints("budgetBalance"),
+    };
   };
-  const budget = await readSource(
-    ["entityBudgetSeries", budgetVariables],
-    async (signal) => {
-      const raw = await graphqlQuery<unknown>(ENTITY_BUDGET_QUERY, budgetVariables, {
-        operationName: "entity-budget",
-        auth: "none",
-        signal,
-      });
-      return normalized
-        ? { kind: "normalized" as const, ...EntityBudgetSeriesResponseSchema.parse(raw) }
-        : { kind: "nominal" as const, ...EntityBudgetSummaryResponseSchema.parse(raw) };
-    },
-  );
-  const choosePoints = (
-    metric: "totalIncome" | "totalExpense" | "budgetBalance",
-  ): BudgetSeriesPoint[] =>
-    budget.kind === "nominal"
-      ? summaryMetricPoints({
-          points: budget.summary,
-          frequency: params.reportPeriod.type,
-          metric,
-          ...(params.mainCreditorCui !== undefined
-            ? { mainCreditorCui: params.mainCreditorCui }
-            : {}),
-        })
-      : groupSeriesPoints(budget[metric]);
-  const income = choosePoints("totalIncome");
-  const expense = choosePoints("totalExpense");
-  const balance = choosePoints("budgetBalance");
+  const budgetRead = readBudgetPoints(applied.inflationAdjusted);
+  // Real values only: the CPI base year their unit names, read beside the budget. One answer serves every
+  // entity; a failed or slow read (`CPI_BASE_YEAR_DEADLINE_MS`) only drops the year from the label.
+  const cpiBaseYearRead = applied.inflationAdjusted
+    ? cpiBaseYearWithin(readSource(
+        ["budgetCpiBaseYear"],
+        (signal) => fetchCpiBaseYear({ cui: params.cui, year: currentBounds.yearTo, reportType: legacyReportType }, signal),
+      ))
+    : Promise.resolve(null);
+  const { income, expense, balance } = await budgetRead;
+  const cpiBaseYear = await cpiBaseYearRead;
+  base.cpiBaseYear = cpiBaseYear;
+  // Past the CPI base year the API has no price index (and refuses to guess): the selected year shows its
+  // nominal amounts, labelled as such (`notInflationAdjustedYear`); the real trends leave those years out.
+  const omittedYears = yearsPastCpiBase(trendPeriod, cpiBaseYear);
+  base.yearsWithoutPriceIndex = omittedYears;
+  const selectedPastBase = yearsPastCpiBase(params.reportPeriod, cpiBaseYear).includes(currentBounds.yearTo);
+  const shown = selectedPastBase ? await readBudgetPoints(false) : { income, expense, balance };
+  if (selectedPastBase) base.notInflationAdjustedYear = currentBounds.yearTo;
+  const totals = {
+    totalIncome: latestAmount(shown.income, params.reportPeriod),
+    totalExpenses: latestAmount(shown.expense, params.reportPeriod),
+    budgetBalance: latestAmount(shown.balance, params.reportPeriod),
+  };
 
   return {
     ...base,
-    totalIncome: latestAmount(income, params.reportPeriod),
-    totalExpenses: latestAmount(expense, params.reportPeriod),
-    budgetBalance: latestAmount(balance, params.reportPeriod),
+    ...totals,
     incomeTrend: toAnalyticsSeries({
       id: "income",
       points: income,
@@ -640,6 +752,8 @@ export async function fetchRedesignEntityDetails(
       normalization,
       showPeriodGrowth: params.show_period_growth === true,
       options: params,
+      cpiBaseYear,
+      omittedYears,
     }),
     expenseTrend: toAnalyticsSeries({
       id: "expense",
@@ -648,6 +762,8 @@ export async function fetchRedesignEntityDetails(
       normalization,
       showPeriodGrowth: params.show_period_growth === true,
       options: params,
+      cpiBaseYear,
+      omittedYears,
     }),
     balanceTrend: toAnalyticsSeries({
       id: "balance",
@@ -656,6 +772,8 @@ export async function fetchRedesignEntityDetails(
       normalization,
       showPeriodGrowth: params.show_period_growth === true,
       options: params,
+      cpiBaseYear,
+      omittedYears,
     }),
   };
 }
@@ -1199,7 +1317,8 @@ export async function fetchRedesignEntityExecutionLineItems(
         : {}),
     }),
   ]);
-  // Unsupported normalization is an empty requested dataset, not a page error.
+  // Unsupported normalization (or a year with no real amounts) is an empty requested dataset, not a page error.
+  // The page asks for a year with no price index yet in nominal terms (`EntityDetailsData.notInflationAdjustedYear`).
   if (expenses === null || income === null)
     return { nodes: [], fundingSources: [] };
   const rawItems = [...expenses, ...income];

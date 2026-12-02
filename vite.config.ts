@@ -240,8 +240,10 @@ export default defineConfig(({ mode }) => {
         }],
         // Runtime crawler switches for non-production deployments: see
         // src/server/crawl-guard/crawl-guard.ts. Off unless the env sets them.
+        // The TDM reservation header is on in every environment: src/server/tdm-reservation.
         plugins: [
           path.resolve(__dirname, "src/server/crawl-guard/nitro-plugin.ts"),
+          path.resolve(__dirname, "src/server/tdm-reservation/nitro-plugin.ts"),
           path.resolve(__dirname, "src/server/http-error-log.ts"),
         ],
         // Start handles these routes before Vite's proxy. Opt in using the

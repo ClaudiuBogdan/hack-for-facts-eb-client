@@ -1,15 +1,3 @@
-import { z } from 'zod'
-import { lazySchema, type LazyOutput } from '@/lib/route-contract'
-
-/**
- * Seam types for the global entity-search page (`/experimental/search`).
- *
- * These mirror the redesign server's `searchEntities` GraphQL query and are the
- * contract the page components consume. The raw GraphQL response shapes +
- * response Zod schema live in `features/entity-search/api/graphql`; this module
- * is the UI-facing surface plus the URL search-param schema.
- */
-
 /**
  * The doc_type values the server allows in `docTypes`, including INS catalog matrices.
  * KEEP IN SYNC with SEARCH_ENTITY_DOC_TYPES on the server and PALETTE_DOC_TYPES
@@ -168,56 +156,4 @@ export interface EntitySearchInput {
   readonly isActive?: boolean
   readonly limit?: number
   readonly offset?: number
-}
-
-/**
- * URL state for the `/experimental/search` route. TanStack Router JSON-parses
- * search params, so a numeric-looking `q` (`?q=2816464`) can arrive as a number
- * — coerce to string. `types` is a repeatable param; a single value arrives as
- * a string, so accept both and normalize to an array. `.catch(undefined)` keeps
- * a malformed param from throwing in `validateSearch`.
- */
-/**
- * A free-text URL param: coerce numeric-looking values to string (so
- * `?q=2816464` works) but treat `null`/booleans as absent — otherwise
- * `z.coerce.string()` would turn `?q=null` into the literal text `"null"` and
- * search for it.
- */
-const optionalSearchString = () =>
-  z
-    .preprocess(
-      (value) => (value === null || typeof value === 'boolean' ? undefined : value),
-      z.coerce.string().optional(),
-    )
-    .catch(undefined)
-
-export const entitySearchParamsSchema = lazySchema(() =>
-  z.object({
-    q: optionalSearchString(),
-    types: z
-      .union([z.array(z.string()), z.string()])
-      .transform((value) => (Array.isArray(value) ? value : [value]))
-      .optional()
-      .catch(undefined),
-    tags: z.union([z.array(z.string()).max(100), z.string()])
-      .transform(value => Array.isArray(value) ? value : [value]).optional(),
-    excludeTags: z.union([z.array(z.string()).max(100), z.string()])
-      .transform(value => Array.isArray(value) ? value : [value]).optional(),
-    isUat: z.union([z.boolean(), z.enum(['true', 'false'])])
-      .transform(value => value === true || value === 'true').optional(),
-    county: optionalSearchString(),
-    active: z
-      .union([z.boolean(), z.enum(['true', 'false'])])
-      .transform((value) => value === true || value === 'true')
-      .optional()
-      .catch(undefined),
-  }),
-)
-
-export type EntitySearchParams = LazyOutput<typeof entitySearchParamsSchema>
-
-export function parseEntitySearchParams(
-  search: Record<string, unknown>,
-): EntitySearchParams {
-  return entitySearchParamsSchema.parse(search)
 }

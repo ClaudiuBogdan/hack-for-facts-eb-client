@@ -52,6 +52,31 @@ vi.mock('@tanstack/react-router', () => ({
   },
 }))
 
+// The paging gate reads the visitor (owner, 1 December 2026: an anonymous
+// visitor reads the first page only). The sign-in control's own button reads
+// the auth context, which no test mounts: it renders its child as it is.
+const auth = vi.hoisted(() => {
+  const signedIn = {
+    isEnabled: true,
+    isLoaded: true,
+    isSignedIn: true,
+    user: { id: 'user_1' },
+    signOut: async () => {},
+  }
+  return {
+    signedIn,
+    anonymous: { ...signedIn, isSignedIn: false, user: null },
+    value: signedIn as Record<string, unknown>,
+  }
+})
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => (
+    <>{children}</>
+  ),
+}))
+
 const useParliamentStenogramSessions = vi.fn()
 const useParliamentSpeeches = vi.fn()
 const useParliamentSpeechActivity = vi.fn()
@@ -125,6 +150,7 @@ beforeEach(() => {
   // per-test, because the vitest config sets `unstubGlobals`.
   stubResizeObserver()
   stubScrollIntoView()
+  auth.value = auth.signedIn
   navigate.mockClear()
   useParliamentStenogramSessions.mockReturnValue(sessionsPage())
   useParliamentSpeeches.mockReturnValue({
@@ -433,5 +459,78 @@ describe('honest states on the sittings list', () => {
     expect(
       screen.getByLabelText('Se încarcă lista de ședințe'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('an anonymous visitor reads the first page only', () => {
+  const refusal = () =>
+    new GraphQLRequestError('refused', {
+      graphQLErrors: [
+        { message: 'sign in', extensions: { code: 'AUTH_REQUIRED' } },
+      ],
+    })
+
+  it('puts the sign-in control where the sittings pager was, keeping the page', () => {
+    auth.value = auth.anonymous
+    useParliamentStenogramSessions.mockReturnValue({
+      ...sessionsPage(2, { hasNextPage: true, endCursor: 'c1' }),
+      hasNextPage: true,
+    })
+    renderPage()
+
+    expect(screen.getByText('Ședința 0')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Pagina următoare/ }),
+    ).toBeNull()
+  })
+
+  it('keeps the sittings when the API refuses the next page, never the failure notice', () => {
+    auth.value = auth.anonymous
+    useParliamentStenogramSessions.mockReturnValue({
+      ...sessionsPage(2, { hasNextPage: true, endCursor: 'c1' }),
+      hasNextPage: true,
+      isError: true,
+      error: refusal(),
+    })
+    renderPage()
+
+    expect(screen.getByText('Ședința 0')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Reîncearcă/ })).toBeNull()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+  })
+
+  it('puts the sign-in control where "load more" was on the interventions view', () => {
+    auth.value = auth.anonymous
+    useParliamentSpeeches.mockReturnValue({
+      ...idle,
+      data: {
+        pages: [
+          {
+            speeches: [
+              {
+                speechKey: 'sp-1',
+                spokenAt: '2026-05-13',
+                chamber: 'camera_deputatilor',
+                summary: 'Rezumatul intervenției.',
+                isCanonical: false,
+              },
+            ],
+            total: 40,
+            totalEstimated: false,
+          },
+        ],
+      },
+      hasNextPage: true,
+      isError: true,
+      error: refusal(),
+    })
+    renderPage({ view: 'interventii' })
+
+    expect(screen.getByText('Rezumatul intervenției.')).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Încarcă mai multe intervenții' }),
+    ).toBeNull()
   })
 })

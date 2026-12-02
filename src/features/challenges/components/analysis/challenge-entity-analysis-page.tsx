@@ -4,7 +4,7 @@ import type { EntityInsSelectionInput } from '@/lib/ins/entity-source-search'
 import { supportsEntityPopulation } from '@/lib/entity-population'
 import { isPartialYear } from '@/components/entities/partial-year'
 import { t } from '@lingui/core/macro'
-import { AlertTriangle, Minus, Plus, RefreshCw, Users } from 'lucide-react'
+import { AlertTriangle, Minus, Plus, RefreshCw, ShoppingBasket, Tag, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { BudgetTreemap } from '@/components/budget-explorer/BudgetTreemap'
@@ -45,6 +45,7 @@ import { useDebouncedCallback } from '@/lib/hooks/useDebouncedCallback'
 import {
   entityDetailsQueryOptions,
   entityExecutionLineItemsQueryOptions,
+  useCpiBaseYear,
   useEntityDetails,
   useEntityExecutionLineItems,
   useEntityRelationships,
@@ -95,6 +96,8 @@ import {
   type ChallengeEntityMainCreditorOption,
 } from './challenge-entity-report-controls'
 import { ChallengeEntityGroupedLineItems } from './challenge-entity-grouped-line-items'
+import { unadjustedYearMessage } from './challenge-entity-unadjusted-year'
+import { WarningLine } from './challenge-entity-warning-line'
 import {
   type ChallengeEntityMarkdownExportPageContext,
 } from './challenge-entity-markdown-export'
@@ -1406,7 +1409,9 @@ export function ChallengeEntityAnalysisPage({
     readonly creditor: string | undefined
   } | undefined>(undefined)
   const confirmedBudget = budgetEntityDetailsQuery.data
-  const canRetainOverview = pageVariant === 'entities' && activeView === 'main-info'
+  // The views that keep the last confirmed overview on screen while another period loads: the budget's, and the
+  // procurement view, whose year bars change the page's year (owner, 1 December 2026).
+  const canRetainOverview = pageVariant === 'entities' && (activeView === 'main-info' || activeView === 'contracts')
   useEffect(() => {
     if (canRetainOverview && confirmedBudget?.cui === entityCui) {
       previousOverviewRef.current = {
@@ -1438,6 +1443,20 @@ export function ChallengeEntityAnalysisPage({
   const overviewBudget = entityDetailsQuery.data ?? displayedOverview?.data
   const overviewPeriod = displayedOverview?.period ?? reportPeriod
   const overviewNormalization = displayedOverview?.normalization ?? displayNormalizationOptions
+  // The API's CPI base year: real values' unit names it, and real values are offered only for a year it covers.
+  // Real values carry it in their details; for nominal ones the browser reads it, never holding the render.
+  const offeredCpiBaseYear = useCpiBaseYear({
+    cui: entityCui,
+    year: selectedYear,
+    reportType: 'PRINCIPAL_AGGREGATED',
+    enabled: !appliedInflationAdjusted && forcedSettings?.inflationAdjusted === undefined && Boolean(entityCui),
+  })
+  const cpiBaseYear = overviewBudget?.cpiBaseYear ?? (appliedInflationAdjusted ? null : offeredCpiBaseYear)
+  // The selected year has no price index yet: the cards show its nominal amounts, labelled so.
+  const notAdjustedYear = overviewBudget?.notInflationAdjustedYear ?? null
+  const summaryNormalization = notAdjustedYear === null ? overviewNormalization : { ...overviewNormalization, inflation_adjusted: false }
+  // The years the real chart leaves out: past the API's CPI base year (the details say which, from that one year).
+  const unadjustedTrendYears = overviewNormalization.inflation_adjusted ? overviewBudget?.yearsWithoutPriceIndex ?? [] : []
   const overviewPeriodLabel = usePeriodLabel(overviewPeriod) || periodLabel
   const overviewAnchor = overviewPeriod.selection.interval?.start
   const overviewYear = overviewAnchor ? Number(overviewAnchor.slice(0, 4)) : selectedYear
@@ -1545,9 +1564,14 @@ export function ChallengeEntityAnalysisPage({
       })),
     [parentMainCreditorEntities],
   )
+  // The procurement view shows no budget line: its items are read when a view that shows them opens.
+  // One decision for the page: the details say whether the selected year has a price index
+  // (`notInflationAdjustedYear`); with real values asked for, the line items wait for it and follow it.
+  const lineItemsNominalYear = confirmedBudget?.notInflationAdjustedYear ?? null
   const shouldEnableEntityLineItemsQuery =
-    !isIndependentNativeView && (!shouldUseEntityDefaultReportType ||
-    entityDetailsReportType === selectedReportType)
+    !isIndependentNativeView && activeView !== 'contracts' && (!shouldUseEntityDefaultReportType ||
+    entityDetailsReportType === selectedReportType) &&
+    (!queryNormalizationOptions.inflation_adjusted || confirmedBudget !== undefined)
   const entityLineItemsQueryParams = useMemo(
     () => ({
       cui: entityCui,
@@ -1556,8 +1580,10 @@ export function ChallengeEntityAnalysisPage({
       mainCreditorCui: inferredMainCreditorCui,
       enabled: shouldEnableEntityLineItemsQuery,
       ...queryNormalizationOptions,
+      inflation_adjusted: Boolean(queryNormalizationOptions.inflation_adjusted) && lineItemsNominalYear === null,
     }),
     [
+      lineItemsNominalYear,
       entityCui,
       inferredMainCreditorCui,
       queryNormalizationOptions,
@@ -1604,6 +1630,13 @@ export function ChallengeEntityAnalysisPage({
   }
   const isLineItemsUnavailable =
     entityLineItemsQuery.isError || entityLineItemsQuery.data === undefined || Boolean(retainedOverview)
+  // The line items' amounts are nominal when their year has no price index yet (`notInflationAdjustedYear`).
+  const lineItemsNormalizationOptions = useMemo<NormalizationOptions>(
+    () => lineItemsNominalYear === null
+      ? displayNormalizationOptions
+      : { ...displayNormalizationOptions, inflation_adjusted: false },
+    [displayNormalizationOptions, lineItemsNominalYear],
+  )
   useEffect(() => {
     if (
       !shouldUseEntityDefaultReportType ||
@@ -1682,7 +1715,8 @@ export function ChallengeEntityAnalysisPage({
       reportPeriod,
       normalizationOptions: {
         currency,
-        inflation_adjusted: inflationAdjusted,
+        // A year with no price index yet is read nominal, as the rest of the page shows it.
+        inflation_adjusted: inflationAdjusted && notAdjustedYear === null,
       },
       enabled:
         !isIndependentNativeView && !showParentMainCreditorSection &&
@@ -1777,6 +1811,8 @@ export function ChallengeEntityAnalysisPage({
     data: treemapData,
     normalization: displayNormalizationOptions.normalization,
     currency: displayNormalizationOptions.currency,
+    inflationAdjusted: lineItemsNormalizationOptions.inflation_adjusted,
+    realBaseYear: cpiBaseYear,
   })
   const isIncomeTreemap = treemapAccountCategory === 'vn'
   const showsIncomeEconomicMessage = isIncomeTreemap && activePrimary === 'ec'
@@ -2015,7 +2051,7 @@ export function ChallengeEntityAnalysisPage({
     [onStateChange, selectedYear],
   )
   const canPrefetchPeriod =
-    canRetainOverview && isHydrated && Boolean(overviewEntity) &&
+    activeView === 'main-info' && canRetainOverview && isHydrated && Boolean(overviewEntity) &&
     (!shouldUseEntityDefaultReportType || entityDetailsReportType !== undefined)
   const prefetchPeriod = useDebouncedCallback((target: ReturnType<typeof entityDetailsQueryOptions>) => {
     // Keep speculative summary reads from competing with an active read.
@@ -2329,6 +2365,16 @@ export function ChallengeEntityAnalysisPage({
     [onStateChange],
   )
 
+  // The procurement view follows the page's year; a year picked there is the page's year, as a year (owner, 1 December 2026).
+  const handleProcurementYearChange = useCallback(
+    (year: number) => {
+      if (!CHALLENGE_AVAILABLE_YEARS.includes(year)) return
+      if (periodType === 'YEAR' && year === selectedYear) return
+      handleReportControlsChange({ periodType: 'YEAR', selectedYear: year })
+    },
+    [handleReportControlsChange, periodType, selectedYear],
+  )
+
   const handleTreemapAccountCategoryToggle = () => {
     const nextAccountCategory = treemapAccountCategory === 'ch' ? 'vn' : 'ch'
 
@@ -2441,6 +2487,27 @@ export function ChallengeEntityAnalysisPage({
       normalization: normalizationMode === 'total' ? 'per_capita' : 'total',
     })
   }
+
+  // Real values are offered only for a year the API's CPI covers (none for 2026 yet), and never against a route's
+  // forced setting; the way back to nominal stays open. Sets `inflation_adjusted`, as the sidebar's toggle does.
+  const canChangeInflation = forcedSettings?.inflationAdjusted === undefined
+  const realValuesYear = cpiBaseYear !== null && selectedYear <= cpiBaseYear ? cpiBaseYear : null
+  const leftOutYears = unadjustedTrendYears.join(', ')
+  const inflationCta = !canChangeInflation
+    ? null
+    : appliedInflationAdjusted
+      ? {
+          Icon: Tag,
+          // Says what the switch adds: the year real values leave out.
+          label: unadjustedTrendYears.length > 0
+            ? t`Arată valori nominale, cu ${leftOutYears}`
+            : t`Arată valori nominale`,
+        }
+      : realValuesYear !== null
+        ? { Icon: ShoppingBasket, label: t`Arată valori reale (${realValuesYear})` }
+        : null
+  const showNominalValues = () => setSettings({ inflationAdjusted: false })
+  const handleInflationToggle = () => setSettings({ inflationAdjusted: !appliedInflationAdjusted })
 
   const handleNormalizationOptionsChange = useCallback(
     (next: NormalizationOptions) => {
@@ -2751,7 +2818,8 @@ export function ChallengeEntityAnalysisPage({
       reportType: selectedReportType,
       normalization: normalizationMode,
       currency: appliedCurrency,
-      inflationAdjusted: appliedInflationAdjusted,
+      // A year with no price index yet exports its nominal amounts, and says so.
+      inflationAdjusted: Boolean(lineItemsNormalizationOptions.inflation_adjusted) && notAdjustedYear === null,
       treemapAccountCategory,
       budgetTotal:
         treemapAccountCategory === 'vn'
@@ -2850,7 +2918,7 @@ export function ChallengeEntityAnalysisPage({
       case 'contracts':
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
-            <DeferredContractsView entity={entity} />
+            <DeferredContractsView entity={entity} year={selectedYear} onYearChange={handleProcurementYearChange} />
           </Suspense>
         )
 
@@ -2945,6 +3013,9 @@ export function ChallengeEntityAnalysisPage({
               locale={locale}
               reportType={selectedReportType}
               inflationAdjusted={appliedInflationAdjusted}
+              realBaseYear={cpiBaseYear}
+              notAdjustedYear={notAdjustedYear}
+              onShowNominal={canChangeInflation ? showNominalValues : undefined}
               copyVariant={isUatEntity ? 'city-hall' : 'entity'}
             />
 
@@ -2953,7 +3024,8 @@ export function ChallengeEntityAnalysisPage({
               totalExpenses={overviewBudget?.totalExpenses}
               budgetBalance={overviewBudget?.budgetBalance}
               periodLabel={overviewPeriodLabel}
-              normalizationOptions={overviewNormalization}
+              normalizationOptions={summaryNormalization}
+              realBaseYear={cpiBaseYear}
               trends={summaryTrends}
               trendLabel={summaryTrendLabel}
               // The shown overview's period, not the requested one: a retained overview can be another year (QA SEO-036).
@@ -2981,6 +3053,7 @@ export function ChallengeEntityAnalysisPage({
               currentYear={overviewYear}
               entityName={entity.name}
               normalizationOptions={overviewNormalization}
+              realBaseYear={cpiBaseYear}
               onYearChange={overviewPeriod.type === periodType ? handleYearChange : undefined}
               onSelectPeriod={handleChartPeriodChange}
               periodType={overviewPeriod.type}
@@ -2998,8 +3071,12 @@ export function ChallengeEntityAnalysisPage({
               expenseTrend={overviewBudget?.expenseTrend ?? null}
               balanceTrend={overviewBudget?.balanceTrend ?? null}
               normalizationOptions={overviewNormalization}
+              realBaseYear={cpiBaseYear}
               latestCompleteYear={overviewBudget?.latestCompleteYear}
             />
+            {unadjustedTrendYears.map((year) => (
+              <WarningLine key={year} testId="chart-unadjusted-year-note" text={unadjustedYearMessage(year)} />
+            ))}
 
             <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
               {canChangeReportType ? (
@@ -3023,6 +3100,19 @@ export function ChallengeEntityAnalysisPage({
                 >
                   <Users className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   {normalizationCtaLabel}
+                </Button>
+              ) : null}
+              {inflationCta ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
+                  onClick={handleInflationToggle}
+                  data-testid="entity-inflation-toggle"
+                >
+                  <inflationCta.Icon className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  {inflationCta.label}
                 </Button>
               ) : null}
             </div>
@@ -3144,6 +3234,8 @@ export function ChallengeEntityAnalysisPage({
                         path={breadcrumbs}
                         normalization={displayNormalizationOptions.normalization}
                         currency={displayNormalizationOptions.currency}
+                        inflationAdjusted={lineItemsNormalizationOptions.inflation_adjusted}
+                        realBaseYear={cpiBaseYear}
                         excludedItemsSummary={excludedItemsSummary}
                         amountFilter={amountFilter}
                         onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
@@ -3277,7 +3369,8 @@ export function ChallengeEntityAnalysisPage({
                     groupBy={treemapPrimary}
                     depth={treemapDepth}
                     currentYear={selectedYear}
-                    normalizationOptions={displayNormalizationOptions}
+                    normalizationOptions={lineItemsNormalizationOptions}
+                    realBaseYear={cpiBaseYear}
                     presetSearchTerm={groupedLineItemsPresetSearchTerm}
                     onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
                     exportContext={markdownExportContext}
@@ -3343,7 +3436,9 @@ export function ChallengeEntityAnalysisPage({
               isLoading={isSubordinatesSectionLoading}
               isError={isSubordinatesSectionError}
               onRetry={handleSubordinatesRetry}
-              normalizationOptions={displayNormalizationOptions}
+              // As their query: nominal in a year with no price index yet.
+              normalizationOptions={notAdjustedYear === null ? displayNormalizationOptions : { ...displayNormalizationOptions, inflation_adjusted: false }}
+              realBaseYear={cpiBaseYear}
               showAllSearch={
                 isRedesignOnlyApi || showParentMainCreditorSection
                   ? undefined
@@ -3420,7 +3515,7 @@ export function ChallengeEntityAnalysisPage({
         activeView={activeView}
         availableViews={availableViews}
         onViewChange={handleViewChange}
-        showInflationBadge={appliedInflationAdjusted}
+        showInflationBadge={appliedInflationAdjusted && notAdjustedYear === null}
         languageQuery={languageQuery}
         // The newest report of the kind the view's reports list shows: commitments on that view, execution elsewhere.
         reportType={activeView === 'commitments' ? (toCommitmentReportType(selectedReportType) ?? selectedReportType) : selectedReportType}

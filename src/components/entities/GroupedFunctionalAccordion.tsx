@@ -30,6 +30,9 @@ interface GroupedFunctionalAccordionProps {
   searchTerm: string;
   normalization?: Normalization;
   currency?: Currency;
+  /** The amounts are inflation-adjusted (applied); their unit names the API's CPI base year. */
+  inflationAdjusted?: boolean;
+  realBaseYear?: number | null;
   analyticsSelection?: GroupedItemAnalyticsSelection;
   analyticsPathOrder?: readonly ('fn' | 'ec')[];
   onAnalyticsRequest?: (request: GroupedItemAnalyticsRequest) => void;
@@ -42,12 +45,14 @@ const GroupedFunctionalAccordion: React.FC<GroupedFunctionalAccordionProps> = ({
   searchTerm,
   normalization,
   currency,
+  inflationAdjusted,
+  realBaseYear,
   analyticsSelection,
   analyticsPathOrder = ['fn', 'ec'],
   onAnalyticsRequest,
   onCopyPromptRequest,
 }) => {
-  const normalizationFormatOptions = { normalization: normalization ?? 'total', currency } as const
+  const normalizationFormatOptions = { normalization: normalization ?? 'total', currency, inflation_adjusted: inflationAdjusted, real_base_year: realBaseYear } as const
   const functionalSelection = {
     ...analyticsSelection,
     functionalCode: func.code,

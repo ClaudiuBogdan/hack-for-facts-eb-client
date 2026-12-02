@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { SignInToSeeMore } from "@/components/auth/sign-in-to-see-more";
+import { useHoldLaterPage, usePagingGate } from "@/components/auth/use-paging-gate";
+import { isAuthRequired } from "@/lib/api/auth-required";
 import type { ParliamentGroupsSearch } from "@/schemas/parliament";
 import { useParliamentMembers } from "../hooks/use-parliament-data";
 import { ChamberCompositionSection } from "./chamber-composition-section";
@@ -17,7 +20,17 @@ type Props = {
 /** Groups tab — members directory and hemicycle composition charts */
 export function ParliamentGroupsContent({ search }: Props) {
   const navigate = useNavigate({ from: "/parlament/" });
-  const { data, isLoading, isError, refetch } = useParliamentMembers(search);
+  // An anonymous visitor reads the first page only (owner, 1 December 2026):
+  // `?page=N` stays in the address and is read once the visitor is known to be
+  // signed in. Until then the list, its pager and its count are page 1's.
+  const holdPage = useHoldLaterPage((search.page ?? 1) > 1);
+  const readSearch = holdPage ? { ...search, page: 1 } : search;
+  const { data, isLoading, isError, error, refetch } =
+    useParliamentMembers(readSearch);
+  const gate = usePagingGate({
+    hasMore: data !== undefined && data.page < data.totalPages,
+    error,
+  });
   const filtersAnchorRef = useRef<HTMLDivElement>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [findRepOpen, setFindRepOpen] = useState(false);
@@ -111,7 +124,11 @@ export function ParliamentGroupsContent({ search }: Props) {
             <MembersTableSkeleton
               rowCount={search.pageSize ?? DEFAULT_MEMBERS_PAGE_SIZE}
             />
-          ) : isError ? (
+          ) : isError && isAuthRequired(error) && !data ? (
+            // A later page the API refused: no retry brings it, signing in does.
+            // With rows on screen they stay, and the pager offers it.
+            <SignInToSeeMore state={gate === "renew" ? "renew" : "sign-in"} />
+          ) : isError && !isAuthRequired(error) ? (
             <ParliamentInlineLoadError
               title="Lista parlamentarilor nu a putut fi încărcată"
               description="Serviciul de date nu a răspuns. Reîncearcă înainte de a concluziona că nu există membri pentru filtrele alese."
@@ -121,6 +138,7 @@ export function ParliamentGroupsContent({ search }: Props) {
             <MembersTable
               page={data}
               search={search}
+              gate={gate}
               onPageChange={handlePageChange}
               onClearFilters={handleClearFilters}
             />

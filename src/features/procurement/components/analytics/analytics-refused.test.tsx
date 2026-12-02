@@ -23,6 +23,13 @@ describe('an address carrying a refused filter', () => {
     expect(notes.unread).toContain('Pentru contracte nu se pot alege încă locul instituției, procedura, cuvintele din titlu și valoarea')
   })
 
+  it.each(['directe', 'contracte', 'acorduri'] as const)('omits rejected party values for %s', (tip) => {
+    const search = { tip, furnizor: '1234567890123' }
+    const warning = readoutNotes(queryOf(search), EMPTY, search).unread
+    expect(warning).toContain('furnizor')
+    expect(warning).not.toContain(search.furnizor)
+  })
+
   it('says why a firm’s place was dropped, on any tab', () => {
     const search = { judet_firma: 'CJ' } as never
     expect(readoutNotes(queryOf(search), EMPTY, search).unread).toContain('Locul firmei nu se poate alege: sursele servite nu îl dau.')

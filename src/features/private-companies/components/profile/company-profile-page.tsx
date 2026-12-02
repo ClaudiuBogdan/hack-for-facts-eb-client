@@ -16,6 +16,10 @@ import { useProfileRegistryScope } from '../../hooks/use-profile-registry-scope'
 import { effectiveGrain, paymentGrainsOf, toCompanyProcurementRead } from '../../lib/company-procurement-read'
 import { buildCompanyProfileModel, withAnafWithdrawnSeen } from '../../lib/company-profile-model'
 import { registrationDiffSaysSomething, registrationDiffText } from '../../lib/company-registry-text'
+import { displayCompanyName } from '../../lib/company-name-display'
+import { isCompanyProfileOpen } from '../../seo/company-profile-access'
+import { buildCompanyWebMcpTools, type CompanyToolsProcurement } from '../../agent/company-webmcp-tools'
+import { useWebMcpTools } from '@/lib/webmcp/use-webmcp-tools'
 import { buildPrivateCompanyDocumentTitle, buildPrivateCompanyNeutralTitle } from '../../seo/private-company-seo'
 import { CompanyRegistryScopeProvider } from '../registry/company-registry-scope-provider'
 import { CompanyActivitiesBand } from './company-activities-band'
@@ -91,7 +95,23 @@ function CompanyProfileBody({ profile: answer, cui, search }: CompanyProfilePage
   const shown = verdict.status === 'show' ? verdict.profile : null
   // The route's head names the company on the server path only; the tab is named while the company is shown, and
   // says the CUI alone otherwise — a name the page no longer shows (withdrawn, moved, unreadable) leaves the tab too.
-  useClientDocumentTitle(shown ? buildPrivateCompanyDocumentTitle(shown) : buildPrivateCompanyNeutralTitle(cui))
+  useClientDocumentTitle(
+    shown ? buildPrivateCompanyDocumentTitle({ cui, name: displayCompanyName(shown.legalName), open: isCompanyProfileOpen(shown) }, i18n) : buildPrivateCompanyNeutralTitle(cui),
+  )
+  // Read-only tools for agents in the browser (WebMCP), from what the page shows now; none for a closed company (PRIV-GC4D).
+  const toolsProcurement: CompanyToolsProcurement = slice.data ? { status: 'ready', read: toCompanyProcurementRead(slice.data) } : slice.isError ? { status: 'failed' } : { status: 'pending' }
+  useWebMcpTools(
+    buildCompanyWebMcpTools({
+      cui,
+      locale: i18n.locale === 'en' ? 'en' : 'ro',
+      siteUrl: typeof window === 'undefined' ? '' : window.location.origin,
+      shown,
+      procurement: toolsProcurement,
+      search,
+      // The tool's own navigation: the payments view, at its band (client-companies' `choose` below serves the toggle).
+      choose: (patch) => void navigate({ search: (previous) => ({ ...previous, ...patch }), hash: MONEY_SECTION, replace: true, resetScroll: false }),
+    }),
+  )
   // The SEAP detail mounts once its read settles; re-scanning then gives it the same arrival as the rest.
   useRevealOnView(rootRef, startArrivalEffects, !slice.isPending)
   // The count-up driver is module state: an unmount mid-flight would leave it ticking.

@@ -11,9 +11,6 @@ spec:
       maxSurge: 0
       maxUnavailable: 1
   template:
-    metadata:
-      annotations:
-        image-sha: 0e0ce7f383d24f4a57b0e33eec1c701497fe041c
     spec:
       serviceAccountName: hack-for-facts-eb-client
       imagePullSecrets:

@@ -104,6 +104,8 @@ describe('fetchSupplierContractAwards', () => {
     if (read.kind !== 'found') throw new Error('not found')
     expect(read.awards.picture).toMatchObject({ count: 140, scanned: 100, complete: false })
     expect(calls('ProcurementSupplierAwardsMore').map(([, variables]) => (variables as Raw).page)).toEqual([2])
+    expect(calls('ProcurementSupplierAwards')[0]?.[2].auth).toBeUndefined()
+    expect(calls('ProcurementSupplierAwardsMore')[0]?.[2].auth).toBe('gated')
   })
 
   it('drops a second page read on another snapshot rather than mix two', async () => {
@@ -113,6 +115,35 @@ describe('fetchSupplierContractAwards', () => {
     const read = await fetchSupplierContractAwards(request())
     if (read.kind !== 'found') throw new Error('not found')
     expect(read.awards.picture.scanned).toBe(50)
+  })
+
+  it('reads no second page for a reader not signed in: the first page stands with its summary, said held back (owner, 1 December 2026)', async () => {
+    graphqlQuery.mockImplementation(async (_query: string, variables: Raw, options: { operationName: string }) =>
+      options.operationName === 'ProcurementSupplierAwardsMore' ? { records: { ...page(ids(50, 's'), 140, true), page: 2 } } : first(variables, page(ids(50), 140, true)),
+    )
+    const read = await fetchSupplierContractAwards(request(), undefined, { laterPages: false })
+    if (read.kind !== 'found') throw new Error('not found')
+    expect(read.awards.picture).toMatchObject({ count: 140, scanned: 50, complete: false })
+    expect(read.awards.pastFirstPage).toBe('held')
+    expect(calls('ProcurementSupplierAwardsMore')).toHaveLength(0)
+    // A first page that holds every award: nothing is held back.
+    graphqlQuery.mockImplementation(async (_query: string, variables: Raw) => first(variables, page(ids(3), 3, false)))
+    const whole = await fetchSupplierContractAwards(request(), undefined, { laterPages: false })
+    if (whole.kind !== 'found') throw new Error('not found')
+    expect(whole.awards.pastFirstPage).toBeUndefined()
+    expect(whole.awards.picture.complete).toBe(true)
+  })
+
+  it('keeps the first page when the API refuses the second to the reader, and says it refused', async () => {
+    graphqlQuery.mockImplementation(async (_query: string, variables: Raw, options: { operationName: string }) => {
+      if (options.operationName === 'ProcurementSupplierAwardsMore') throw new GraphQLRequestError('x', { graphQLErrors: [{ message: 'Sign in to read further.', extensions: { code: 'AUTH_REQUIRED' } }] })
+      return first(variables, page(ids(50), 140, true))
+    })
+    const read = await fetchSupplierContractAwards(request())
+    if (read.kind !== 'found') throw new Error('not found')
+    expect(read.awards.picture).toMatchObject({ count: 140, scanned: 50, complete: false })
+    expect(read.awards.pastFirstPage).toBe('refused')
+    expect(calls('ProcurementSupplierAwardsMore')).toHaveLength(1)
   })
 
   it('reads once more when its fields disagree on the snapshot, and fails on a second disagreement', async () => {

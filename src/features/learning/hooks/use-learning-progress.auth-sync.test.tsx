@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
+import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@/test/test-utils'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
@@ -52,6 +53,7 @@ const {
 
 vi.mock('@/lib/auth', () => ({
   useAuth: () => authState,
+  useAuthOwner: () => useSyncExternalStore(authStore.subscribe, authStore.getOwner),
 }))
 
 vi.mock('@/lib/logger', () => ({
@@ -257,8 +259,17 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
+function signIn(userId: string) {
+  authState.isEnabled = true
+  authState.isLoaded = true
+  authState.isSignedIn = true
+  authState.user = { id: userId }
+  authStore.publishClerk(authState, { signOut: vi.fn() })
+}
+
 describe('use-learning-progress auth sync behavior', () => {
   beforeEach(() => {
+    resetAuthStoreForTests()
     window.localStorage.clear()
     window.history.replaceState({}, '', '/ro/learning/path-a/module-a/lesson-1')
     authState.isEnabled = true
@@ -286,10 +297,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('chunks 101 pending auth events into sequential sync requests', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const events = Array.from({ length: 101 }, (_, index) => {
       const iso = new Date(Date.UTC(2026, 2, 31, 10, 0, index)).toISOString()
@@ -343,11 +351,82 @@ describe('use-learning-progress auth sync behavior', () => {
     expect(readStoredEvents(getAuthEventsKey('user-1'))).toEqual([])
   })
 
+  it('stops a delayed batch when the account changes and keeps the original queue recoverable', async () => {
+    signIn('user-1')
+    const originalOwner = authStore.getOwner()
+    const events = Array.from({ length: 101 }, (_, index): LearningProgressEvent => ({
+      type: 'progress.reset',
+      eventId: `event-${index}`,
+      clientId: 'test-client',
+      occurredAt: '2026-03-31T10:00:00.000Z',
+    }))
+    window.localStorage.setItem(GUEST_EVENTS_KEY, JSON.stringify(events))
+    const firstChunk = deferred<{ ok: true; data: { newEventsCount: number; failedEvents: [] } }>()
+    syncLearningProgressEventsMock.mockReturnValueOnce(firstChunk.promise)
+
+    const { wrapper } = createWrapper()
+    const { result } = renderHook(() => useLearningProgress(), { wrapper })
+    await waitFor(() => expect(result.current.bootstrapPhase).toBe('ready'))
+    const sync = result.current.sync()
+    expect(syncLearningProgressEventsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ owner: originalOwner, events: events.slice(0, 100) }),
+    )
+
+    act(() => signIn('user-2'))
+    await waitFor(() => expect(result.current.auth.userId).toBe('user-2'))
+    await act(async () => {
+      firstChunk.resolve({ ok: true, data: { newEventsCount: 100, failedEvents: [] } })
+      await sync
+    })
+    expect(syncLearningProgressEventsMock).toHaveBeenCalledTimes(1)
+    expect(readStoredEvents(getAuthEventsKey('user-2'))).toEqual([])
+    expect(readStoredEvents(getAuthEventsKey('user-1'))).toEqual(events)
+
+    act(() => signIn('user-1'))
+    await waitFor(() => expect(result.current.bootstrapPhase).toBe('ready'))
+    await act(() => result.current.sync())
+    expect(readStoredEvents(getAuthEventsKey('user-1'))).toEqual([])
+    expect(syncLearningProgressEventsMock.mock.calls.slice(1).map(([call]) => call.owner)).toEqual([
+      authStore.getOwner(), authStore.getOwner(),
+    ])
+  })
+
+  it('never renders the previous account snapshot or applies its delayed bootstrap response', async () => {
+    signIn('user-1')
+    const oldOwner = authStore.getOwner()
+    const pending = deferred<ReturnType<typeof createRemoteResponse>>()
+    fetchLearningProgressMock.mockReturnValueOnce(pending.promise)
+    const snapshot = buildProgress({ activePathId: 'private-path' })
+    window.localStorage.setItem(getAuthSnapshotKey('user-1'), JSON.stringify(snapshot))
+    const observed: (string | null)[] = []
+    const { wrapper } = createWrapper()
+    const { result } = renderHook(() => {
+      const current = useLearningProgress()
+      if (current.auth.userId === 'user-2') observed.push(current.progress.activePathId)
+      return current
+    }, { wrapper })
+    await waitFor(() => expect(result.current.progress.activePathId).toBe('private-path'))
+    expect(fetchLearningProgressMock.mock.calls[0]?.[0].owner).toBe(oldOwner)
+    await act(() => result.current.setActivePathId('updated-private-path'))
+    expect(window.localStorage.getItem(getAuthSnapshotKey('user-1'))).toContain('updated-private-path')
+
+    act(() => signIn('user-2'))
+    await waitFor(() => expect(result.current.bootstrapPhase).toBe('ready'))
+    await act(async () => {
+      pending.resolve(createRemoteResponse({
+        snapshot: { version: 1, recordsByKey: snapshot.interactiveState.recordsByKey, lastUpdated: snapshot.lastUpdated },
+      }))
+      await pending.promise
+    })
+    expect(window.localStorage.getItem(getAuthSnapshotKey('user-1'))).toContain('updated-private-path')
+    expect(observed.length).toBeGreaterThan(0)
+    expect(observed.every((value) => value === null)).toBe(true)
+    expect(window.localStorage.getItem(getAuthSnapshotKey('user-2'))).not.toContain('private-path')
+    expect(fetchLearningProgressMock.mock.calls.slice(1).every(([call]) => call.owner === authStore.getOwner())).toBe(true)
+  })
+
   it('quarantines failed ids from a partial-success chunk and removes applied ids immediately', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const events = ['one', 'two', 'three'].map((suffix, index) => {
       const iso = `2026-03-31T10:0${index}:00.000Z`
@@ -413,10 +492,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('keeps retryable failures queued and retries them after the backoff delay', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const event = createInteractiveUpdatedEvent({
       eventId: 'event-retry',
@@ -479,10 +555,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('reloads sync state from storage updates before deciding what to resend', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const event = createInteractiveUpdatedEvent({
       eventId: 'event-cross-tab',
@@ -543,10 +616,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('hydrates local authenticated state before the remote bootstrap fetch resolves', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const localSnapshot = buildProgress({
       content: {
@@ -586,10 +656,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('restores quiz answers from the remote snapshot after local storage is cleared', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const answeredAt = '2026-03-31T10:00:00.000Z'
     const quizRecord = createInteractiveRecord({
@@ -654,10 +721,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('backfills local snapshot records when a previous failed sync removed the pending event', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const answeredAt = '2026-03-31T10:00:00.000Z'
     const quizRecord = createInteractiveRecord({
@@ -737,10 +801,7 @@ describe('use-learning-progress auth sync behavior', () => {
   })
 
   it('treats unsupported snapshot versions as bootstrap failures without wiping local state', async () => {
-    authState.isEnabled = true
-    authState.isLoaded = true
-    authState.isSignedIn = true
-    authState.user = { id: 'user-1' }
+    signIn('user-1')
 
     const localSnapshot = buildProgress({
       activePathId: 'budget-basics',

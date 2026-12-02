@@ -118,7 +118,8 @@ export function buildEntityWebMcpTools(context: EntityWebMcpContext): readonly W
           month: pick('month', base.month ?? null),
           normalization: pick('normalization', base.normalization),
           currency: pick('currency', base.currency),
-          inflationAdjusted: pick('inflation_adjusted', base.inflationAdjusted),
+          // A year with no price index yet shows its nominal figures (`notInflationAdjustedYear`).
+          inflationAdjusted: pick('inflation_adjusted', base.inflationAdjusted) && details?.notInflationAdjustedYear == null,
         }
       : null
     // Figures only from the details the page holds for the view now shown; while that read loads, none (never the previous view's).

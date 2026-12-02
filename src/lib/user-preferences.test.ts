@@ -3,6 +3,8 @@ import { normalizeLocale, readBrowserLocaleCookie } from './i18n'
 import {
   readClientCurrencyPreference,
   readCookieValue,
+  removeDefaultPreferenceCookies,
+  setPreferenceCookie,
   readClientInflationAdjustedPreference,
   USER_CURRENCY_STORAGE_KEY,
   USER_INFLATION_ADJUSTED_STORAGE_KEY,
@@ -80,5 +82,46 @@ describe('browser cookie readers (ERR-003)', () => {
     document.cookie = 'user-locale=%E0'
     expect(readBrowserLocaleCookie()).toBe('%E0')
     expect(normalizeLocale(readBrowserLocaleCookie())).toBeNull()
+  })
+})
+
+describe('preference cookies for returning visitors', () => {
+  afterEach(() => {
+    for (const key of ['user-locale', 'ui-theme', 'user-currency', 'user-inflation-adjusted', 'page-notices-dismissed']) {
+      document.cookie = `${key}=; Max-Age=0; Path=/`
+      window.localStorage.removeItem(key)
+    }
+  })
+
+  it.each([
+    ['user-locale', 'ro', 'en'],
+    ['ui-theme', 'light', 'dark'],
+    ['user-currency', 'RON', 'EUR'],
+    ['user-inflation-adjusted', 'false', 'true'],
+    ['page-notices-dismissed', '', 'ins'],
+  ])('persists a nondefault %s and clears it when the default is chosen', (key, fallback, preference) => {
+    setPreferenceCookie(key, fallback)
+    expect(readCookieValue(key)).toBeNull()
+    setPreferenceCookie(key, preference)
+    removeDefaultPreferenceCookies()
+    expect(readCookieValue(key)).toBe(preference)
+    setPreferenceCookie(key, fallback)
+    expect(readCookieValue(key)).toBeNull()
+  })
+
+  it('migrates old defaults while preserving locale and theme precedence and nondefault choices', () => {
+    document.cookie = 'user-locale=ro; Path=/'
+    document.cookie = 'ui-theme=light; Path=/'
+    document.cookie = 'user-inflation-adjusted=false; Path=/'
+    document.cookie = 'user-currency=USD; Path=/'
+    window.localStorage.setItem('user-locale', 'en')
+    window.localStorage.setItem('ui-theme', 'dark')
+    removeDefaultPreferenceCookies()
+    expect(readCookieValue('user-locale')).toBeNull()
+    expect(readCookieValue('ui-theme')).toBeNull()
+    expect(readCookieValue('user-inflation-adjusted')).toBeNull()
+    expect(readCookieValue('user-currency')).toBe('USD')
+    expect(window.localStorage.getItem('user-locale')).toBe('ro')
+    expect(window.localStorage.getItem('ui-theme')).toBe('light')
   })
 })

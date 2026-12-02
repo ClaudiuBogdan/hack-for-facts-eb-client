@@ -171,6 +171,26 @@ export function buildPnrrDashboardPartSearch(
   return sortObjectKeys(partSearch) as Partial<PnrrSearchState>
 }
 
+/**
+ * Whether a part's request reads past the first page of a list (projects,
+ * anomalies, beneficiaries) or the full CSV export (owner, 1 December 2026:
+ * the first page is open to everyone; later pages and the full export need a
+ * signed-in visitor). Takes the part's built search
+ * (`buildPnrrDashboardPartSearch`), so the client and the handler judge the
+ * same normalised values the answer is built from.
+ */
+export function isPnrrGatedPartRequest(
+  part: PnrrOverviewPart,
+  partSearch: Partial<PnrrSearchState>,
+): boolean {
+  if (part === 'csv') return true
+  if (part === 'projects' || part === 'anomalies') {
+    return (partSearch.page ?? 1) > 1
+  }
+  if (part === 'beneficiaries') return (partSearch.beneficiaryPage ?? 1) > 1
+  return false
+}
+
 export function buildPnrrDashboardPartKey(
   part: PnrrOverviewPart,
   search: Partial<PnrrSearchState> = {},

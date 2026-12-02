@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import type { ParliamentMember } from '@/schemas/parliament'
 import { formatMemberName } from '../lib/formatting'
 import { useParliamentMemberInitiatives } from '../hooks/use-parliament-data'
@@ -34,11 +37,15 @@ function formatActivityDate(isoDate: string): string {
  */
 export function MemberInitiativeTab({ member }: Props) {
   const [page, setPage] = useState(1)
-  const { data, isLoading, isError, refetch } = useParliamentMemberInitiatives(
-    member.memberId,
-    page,
-    PAGE_SIZE,
-  )
+  // An anonymous visitor reads the first page only (owner, 1 December 2026),
+  // and a visitor who signs out on page 3 falls back to it.
+  const holdPage = useHoldLaterPage(page > 1)
+  const { data, isLoading, isError, error, refetch } =
+    useParliamentMemberInitiatives(member.memberId, holdPage ? 1 : page, PAGE_SIZE)
+  const gate = usePagingGate({
+    hasMore: data != null && data.page < data.totalPages,
+    error,
+  })
   const memberName = formatMemberName(member.firstName, member.lastName)
 
   if (isLoading && !data) {
@@ -46,8 +53,19 @@ export function MemberInitiativeTab({ member }: Props) {
   }
 
   // A failed read is not an empty legislative record. Guarded on `!data` so a
-  // failed background refetch keeps the page already on screen.
+  // failed background refetch keeps the page already on screen. A later page
+  // the API refused is no failure: no retry brings it, signing in does.
   if (isError && !data) {
+    if (isAuthRequired(error)) {
+      return (
+        <MemberProfileSectionHeader
+          title={t`Inițiative legislative`}
+          intro={t`Propunerile și proiectele de lege inițiate de ${memberName}, cele mai recente primele.`}
+        >
+          <SignInToSeeMore state={gate === 'renew' ? 'renew' : 'sign-in'} />
+        </MemberProfileSectionHeader>
+      )
+    }
     return (
       <MemberProfileSectionHeader
         title={t`Inițiative legislative`}
@@ -82,6 +100,7 @@ export function MemberInitiativeTab({ member }: Props) {
           totalPages={data.totalPages}
           total={data.total}
           onPageChange={setPage}
+          gate={gate}
         />
       ) : null}
 

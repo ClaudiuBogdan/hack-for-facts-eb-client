@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell, ChevronsUpDown, Keyboard, LogIn, LogOut, Settings, UserRound } from "lucide-react";
+import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,7 +38,7 @@ export function NavUser(_props: NavUserProps) {
 
   const signedIn = isLoaded && isSignedIn && user != null;
   const fullName = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
-  const displayName = !user ? t`Invitat` : fullName || t`Utilizator`;
+  const displayName = !isLoaded ? t`Cont` : user ? fullName || t`Utilizator` : t`Invitat`;
   const initials = user
     ? `${(user.firstName?.[0] ?? "U").toUpperCase()}${(user.lastName?.[0] ?? "").toUpperCase()}`.slice(0, 2)
     : null;
@@ -58,6 +59,7 @@ export function NavUser(_props: NavUserProps) {
       await signOut();
     } catch (error) {
       logger.error("Logout Failed", { error: String(error) });
+      toast.error(t`Something went wrong.`);
     }
   };
 
@@ -149,13 +151,13 @@ export function NavUser(_props: NavUserProps) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <ThemeSwitcher />
-            <DropdownMenuSeparator />
+            {isLoaded && <DropdownMenuSeparator />}
             {signedIn ? (
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span><Trans>Deconectare</Trans></span>
               </DropdownMenuItem>
-            ) : (
+            ) : isLoaded && (
               <AuthSignInButton>
                 <DropdownMenuItem>
                   <LogIn className="mr-2 h-4 w-4" />

@@ -49,8 +49,10 @@ type ChallengeGroupedLineItemsProps = {
   readonly currentYear: number
   readonly normalizationOptions: Pick<
     NormalizationOptions,
-    'normalization' | 'currency'
+    'normalization' | 'currency' | 'inflation_adjusted'
   >
+  /** The API's CPI base year, for real amounts' unit (`EntityDetailsData.cpiBaseYear`). */
+  readonly realBaseYear?: number | null
   readonly presetSearchTerm?: string
   readonly onAnalyticsRequest?: (request: GroupedItemAnalyticsRequest) => void
   readonly onCopyPromptRequest?: (request: GroupedItemCopyPromptRequest) => void
@@ -77,8 +79,10 @@ type GroupedLeafDisplayProps = {
   readonly showTotalValueHeader: boolean
   readonly normalizationOptions: Pick<
     NormalizationOptions,
-    'normalization' | 'currency'
+    'normalization' | 'currency' | 'inflation_adjusted'
   >
+  /** The API's CPI base year, for real amounts' unit (`EntityDetailsData.cpiBaseYear`). */
+  readonly realBaseYear?: number | null
   readonly onAnalyticsRequest?: (request: GroupedItemAnalyticsRequest) => void
   readonly onCopyPromptRequest?: (request: GroupedItemCopyPromptRequest) => void
 } & (
@@ -485,6 +489,7 @@ function GroupedLeafDisplay({
   searchTerm,
   showTotalValueHeader,
   normalizationOptions,
+  realBaseYear,
   onAnalyticsRequest,
   onCopyPromptRequest,
   ...displayProps
@@ -492,6 +497,8 @@ function GroupedLeafDisplay({
   const normalizationFormatOptions = {
     normalization: normalizationOptions.normalization,
     currency: normalizationOptions.currency,
+    inflation_adjusted: normalizationOptions.inflation_adjusted,
+    real_base_year: realBaseYear,
   } as const
   const totalValueFiltered = displayProps.items.reduce(
     (sum, item) => sum + item.totalAmount,
@@ -549,6 +556,8 @@ function GroupedLeafDisplay({
               searchTerm={searchTerm}
               normalization={normalizationOptions.normalization}
               currency={normalizationOptions.currency}
+              inflationAdjusted={normalizationOptions.inflation_adjusted}
+              realBaseYear={realBaseYear}
               onAnalyticsRequest={onAnalyticsRequest}
               onCopyPromptRequest={onCopyPromptRequest}
             />
@@ -561,6 +570,8 @@ function GroupedLeafDisplay({
               searchTerm={searchTerm}
               normalization={normalizationOptions.normalization}
               currency={normalizationOptions.currency}
+              inflationAdjusted={normalizationOptions.inflation_adjusted}
+              realBaseYear={realBaseYear}
               codePrefix={displayProps.codePrefix}
               analyticsPathOrder={
                 displayProps.codePrefix === 'ec'
@@ -584,6 +595,7 @@ export function ChallengeEntityGroupedLineItems({
   depth,
   currentYear,
   normalizationOptions,
+  realBaseYear,
   presetSearchTerm,
   onAnalyticsRequest,
   onCopyPromptRequest,
@@ -906,6 +918,8 @@ export function ChallengeEntityGroupedLineItems({
           showTotalValueHeader={currentSearchActive}
           normalization={normalizationOptions.normalization}
           currency={normalizationOptions.currency}
+          inflationAdjusted={normalizationOptions.inflation_adjusted}
+          realBaseYear={realBaseYear}
           subchapterCodePrefix={groupBy}
           onAnalyticsRequest={onAnalyticsRequest}
           onCopyPromptRequest={handleCopyItemPrompt}
@@ -920,6 +934,7 @@ export function ChallengeEntityGroupedLineItems({
           searchTerm={currentSearchFilterTerm}
           showTotalValueHeader={currentSearchActive}
           normalizationOptions={normalizationOptions}
+          realBaseYear={realBaseYear}
           onAnalyticsRequest={onAnalyticsRequest}
           onCopyPromptRequest={handleCopyItemPrompt}
         />
@@ -934,6 +949,7 @@ export function ChallengeEntityGroupedLineItems({
           searchTerm={currentSearchFilterTerm}
           showTotalValueHeader={currentSearchActive}
           normalizationOptions={normalizationOptions}
+          realBaseYear={realBaseYear}
           onAnalyticsRequest={onAnalyticsRequest}
           onCopyPromptRequest={handleCopyItemPrompt}
         />

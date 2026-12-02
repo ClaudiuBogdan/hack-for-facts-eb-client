@@ -523,7 +523,7 @@ export async function fetchParliamentVotesLive(
     // they must be re-sent unchanged on every page — a cursor minted under one
     // ordering is refused under another rather than paging the wrong way.
     { filter, ...toVoteSortArgs(search.ordine), first: pageSize, ...(after ? { after } : {}) },
-    { operationName: 'parliamentVotes', signal: serverReadSignal() },
+    { operationName: 'parliamentVotes', auth: after ? 'gated' : 'none', signal: serverReadSignal() },
   )
   const parsed = parliamentVotesResponseSchema.parse(data)
   const votes = parsed.parliamentVotes.edges.map((e) => mapVoteListItem(e.node))
@@ -594,7 +594,7 @@ export async function fetchParliamentVoteDetailLive(
     const moreData = await graphqlQuery<unknown>(
       PARLIAMENT_VOTE_BALLOTS_QUERY,
       { voteKey: voteId, first: BALLOTS_PAGE_SIZE, after: pageInfo.endCursor },
-      { auth: 'none', operationName: 'parliamentVoteBallots' },
+      { auth: 'gated', operationName: 'parliamentVoteBallots' },
     )
     const moreParsed = parliamentVoteBallotsResponseSchema.parse(moreData)
     if (!moreParsed.parliamentVote) break
@@ -629,7 +629,7 @@ export async function fetchParliamentMemberVotingHistoryLive(
       ...(after !== undefined && { after }),
       ...(filter ? { filter } : {}),
     },
-    { operationName: 'parliamentMemberVotes' },
+    { operationName: 'parliamentMemberVotes', auth: after ? 'gated' : 'none' },
   )
   const parsed = parliamentMemberVotesResponseSchema.parse(data)
   if (!parsed.parliamentMember) return null
@@ -723,7 +723,7 @@ export async function fetchParliamentMemberSpeechesLive(
       ...(filter ? { filter } : {}),
       ...(q ? { q } : {}),
     },
-    { operationName: 'parliamentMemberSpeeches' },
+    { operationName: 'parliamentMemberSpeeches', auth: after ? 'gated' : 'none' },
   )
   const parsed = parliamentMemberSpeechesResponseSchema.parse(data)
   if (!parsed.parliamentMember) return null
@@ -776,7 +776,7 @@ export async function fetchParliamentMemberInitiativesLive(
   const data = await graphqlQuery<unknown>(
     PARLIAMENT_MEMBER_INITIATIVES_QUERY,
     { mandateKey: memberId, page: safePage, pageSize },
-    { operationName: 'parliamentMemberInitiatives' },
+    { operationName: 'parliamentMemberInitiatives', auth: safePage > 1 ? 'gated' : 'none' },
   )
   const parsed = parliamentMemberInitiativesResponseSchema.parse(data)
   if (!parsed.parliamentMember) return null
@@ -797,20 +797,18 @@ export async function fetchParliamentBillsLive(
   const data = await graphqlQuery<unknown>(
     PARLIAMENT_BILLS_QUERY,
     { filter, sort, page, pageSize },
-    { operationName: 'parliamentBills', signal: serverReadSignal() },
+    { operationName: 'parliamentBills', auth: page > 1 ? 'gated' : 'none', signal: serverReadSignal() },
   )
   const parsed = parliamentBillsResponseSchema.parse(data)
-  const { total, bills } = parsed.parliamentBills
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-
-  // billType + billLocation are now SERVER-backed (buildBillsFilter maps them to
-  // the billType/status tokens), so filtering spans the full result set and the
-  // server `total` is exact — pagination is honest, no client-side over-page
-  // facet or page-collapse.
+  const { total, bills, totalEstimated } = parsed.parliamentBills
+  // With a capped count the next full page can be discovered one page at a time.
+  const countedPages = Math.max(1, Math.ceil(total / pageSize))
+  const totalPages = totalEstimated ? Math.max(countedPages, page + Number(bills.length === pageSize)) : countedPages
   return {
     bills: bills.map((b) => mapBillSummary(b)),
     total,
-    page: Math.min(page, totalPages),
+    totalEstimated,
+    page: totalEstimated ? page : Math.min(page, totalPages),
     pageSize,
     totalPages,
   }

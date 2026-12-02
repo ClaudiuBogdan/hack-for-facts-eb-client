@@ -33,10 +33,24 @@ const api = vi.hoisted(() => ({
   refuseRelease: (() => false) as (call: Call) => boolean,
   /** Which reads the API refuses for their cursor. */
   refuseCursor: (() => false) as (call: Call) => boolean,
+  /** Which reads the API refuses for want of a signed-in visitor (AUTH_REQUIRED). */
+  refuseAnonymous: (() => false) as (call: Call) => boolean,
   /** Which reads the API answers SERVICE_UNAVAILABLE (no v2 release published yet). */
   unavailable: (() => false) as (call: Call) => boolean,
   /** The figures' aggregates, when a test names them (else the fixture's). */
   metrics: null as readonly CompanyAnalysisMetricAggregate[] | null,
+}))
+
+const SIGNED_IN = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
+const ANONYMOUS = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const PENDING = { isEnabled: true, isLoaded: false, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  // The module's own button reads the provider these tests do not mount.
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -61,6 +75,8 @@ vi.mock('@/lib/graphql/graphql-client', async (importOriginal) => {
         return Promise.reject(new actual.GraphQLRequestError('unavailable', { graphQLErrors: [{ message: 'the active companies analytics release cannot be served: schema companies-analytics-ch-v1', extensions: { code: 'SERVICE_UNAVAILABLE' } }] }))
       if (api.refuseRelease(call)) return Promise.reject(refusal('release'))
       if (api.refuseCursor(call)) return Promise.reject(refusal('after'))
+      if (api.refuseAnonymous(call))
+        return Promise.reject(new actual.GraphQLRequestError('sign in', { graphQLErrors: [{ message: 'sign in', extensions: { code: 'AUTH_REQUIRED' } }] }))
       const release = releaseRef(String(variables.release ?? api.active), { publishedAt: null })
       switch (call.op) {
         case 'CompanyAnalysisRelease':
@@ -122,8 +138,10 @@ beforeEach(() => {
   api.active = '7'
   api.refuseRelease = () => false
   api.refuseCursor = () => false
+  api.refuseAnonymous = () => false
   api.unavailable = () => false
   api.metrics = null
+  auth.value = SIGNED_IN
 })
 
 describe('CompanyAnalyticsPage', () => {
@@ -143,6 +161,12 @@ describe('CompanyAnalyticsPage', () => {
     // A company without a statement says so once, in the measure's column.
     expect(screen.getAllByText('fără bilanț')).toHaveLength(1)
     await waitFor(() => expect(api.calls.filter((call) => call.op !== 'CompanyAnalysisRelease').every((call) => call.variables.release === '7')).toBe(true))
+  })
+
+  it('offers no CSV export, for any visitor (owner, 1 December 2026)', async () => {
+    renderPage()
+    expect(await screen.findByText('Firma 1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'CSV' })).not.toBeInTheDocument()
   })
 
   it('says what „cu bilanț” counts: a statement in the standard history, never proof that a company did not file (D5)', async () => {
@@ -420,5 +444,66 @@ describe('CompanyAnalyticsPage', () => {
     expect(api.calls.some((call) => call.op === 'CompanyAnalysisStats' && call.variables.release === '8')).toBe(true)
     // Nothing of release 7 is kept once the page has left it.
     await waitFor(() => expect(client.getQueryCache().findAll().filter((query) => releaseOfKey(query.queryKey) === '7')).toEqual([]))
+  })
+})
+
+/** The companies' reads past the list's first page (a cursor). */
+const laterPageReads = () => api.calls.filter((call) => call.op === 'CompanyAnalysisRecords' && call.variables.after != null)
+
+describe('the companies past the first page (owner, 1 December 2026)', () => {
+  it('shows an anonymous visitor the first page, and the sign-in control where the next page was', async () => {
+    auth.value = ANONYMOUS
+    renderPage()
+    await screen.findByText('Firma 1')
+    expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pagina următoare' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pagina anterioară' })).toBeDisabled()
+    expect(laterPageReads()).toEqual([])
+  })
+
+  it('holds the next page while the visitor is not known yet, and offers nothing new', async () => {
+    auth.value = PENDING
+    renderPage()
+    await screen.findByText('Firma 1')
+    expect(screen.getByRole('button', { name: 'Pagina următoare' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Autentifică-te/u })).not.toBeInTheDocument()
+  })
+
+  it('reads the next page for a signed-in visitor, the same as before', async () => {
+    renderPage()
+    await screen.findByText('Firma 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
+    await waitFor(() => expect(laterPageReads().map((call) => call.variables.after)).toEqual(['c3']))
+    expect(screen.queryByRole('button', { name: /Autentifică-te/u })).not.toBeInTheDocument()
+  })
+
+  it('goes back to the first page when the visitor signs out mid-list, and reads the later one again once signed in', async () => {
+    const { rerender } = renderPage()
+    await screen.findByText('Firma 1')
+    fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
+    await waitFor(() => expect(laterPageReads()).toHaveLength(1))
+    await screen.findByText(/^26–28 din 30/u)
+    auth.value = ANONYMOUS
+    rerender()
+    expect(await screen.findByText(/^1–3 din 30/u)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(laterPageReads()).toHaveLength(1)
+    auth.value = SIGNED_IN
+    rerender()
+    expect(await screen.findByText(/^26–28 din 30/u)).toBeInTheDocument()
+  })
+
+  it('keeps the first page on screen when the API refuses a later one to a session it no longer accepts: a renewal, never the list’s error', async () => {
+    renderPage()
+    await screen.findByText('Firma 1')
+    api.refuseAnonymous = (call) => call.op === 'CompanyAnalysisRecords' && call.variables.after === 'c3'
+    fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.getByText('Firma 1')).toBeInTheDocument()
+    expect(screen.getByText(/^1–3 din 30/u)).toBeInTheDocument()
+    expect(screen.queryByText(/Lista nu s-a putut citi/u)).not.toBeInTheDocument()
+    expect(screen.getByText(FIGURES)).toBeInTheDocument()
+    // Refused once, never retried.
+    expect(laterPageReads()).toHaveLength(1)
   })
 })

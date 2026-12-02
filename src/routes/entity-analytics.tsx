@@ -5,6 +5,8 @@ import { translatorFor } from '@/lib/i18n'
 import { buildPageHead } from '@/lib/page-head'
 import { readUserCurrencyPreference, readUserInflationAdjustedPreference } from '@/lib/user-preferences'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+// Small, and its auth modules are the app shell's already: no chunk of its own on the loader's path.
+import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
 
 export type { EntityAnalyticsUrlState } from '@/lib/entity-analytics-query'
 
@@ -24,6 +26,9 @@ export const Route = createFileRoute('/entity-analytics')({
     if (parsed.view === 'table') {
       const rows = queryClient.prefetchQuery(entityAnalyticsQueryOptions({
         ...parsed,
+        // A later page is a signed-in visitor's (owner, 1 December 2026): the server, and a browser that does
+        // not know the visitor signed in, read the first page, as the page does; the address keeps the page asked.
+        page: canReadLaterPagesNow() ? parsed.page : 1,
         filter: resolveEntityAnalyticsFilter(parsed.filter, entityAnalyticsPreferences),
       }))
       // The server sends the table's rows in the HTML, not a skeleton that

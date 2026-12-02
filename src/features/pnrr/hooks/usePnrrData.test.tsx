@@ -9,7 +9,9 @@ import {
 import { PNRR_DASHBOARD_RELEASE_HEADER } from '../lib/pnrr-overview-request'
 import { PnrrDashboardReleaseContext } from '../lib/pnrr-release-context'
 import { pnrrLiveQueryKeys } from './use-pnrr-live-data'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import {
+  exportPnrrCsv,
   PnrrDashboardReleaseMismatchError,
   usePnrrProjectDetail,
   usePnrrProjectPage,
@@ -181,3 +183,51 @@ describe('the dashboard reads', () => {
     expect(url?.searchParams.get('release')).toBe(FIXTURE_RELEASE_ID)
   })
 })
+
+describe('past the first page (owner, 1 December 2026)', () => {
+  const refusal = () =>
+    new Response(JSON.stringify({ code: 'AUTH_REQUIRED' }), {
+      status: 401,
+      headers: { 'content-type': 'application/json' },
+    })
+
+  it('reads a refused later page as the sign-in refusal, never retried, and keeps it for one visitor', async () => {
+    fetchMock.mockResolvedValue(refusal())
+    const { wrapper, queryClient } = setup(FIXTURE_RELEASE_ID)
+    const { result } = renderHook(
+      () => usePnrrProjectPage({ page: 2 }, { enabled: true }),
+      { wrapper },
+    )
+
+    await waitFor(() =>
+      expect(result.current.error).toBeInstanceOf(ApiAuthRequiredError),
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(requestedUrls()[0]?.searchParams.get('page')).toBe('2')
+    const [later] = queryClient.getQueryCache().findAll({ queryKey: ['pnrr-dashboard'] })
+    expect(later?.meta).toEqual({ authScoped: true })
+  })
+
+  it('leaves a first page for everyone', async () => {
+    fetchMock.mockResolvedValue(answer(page('a'), FIXTURE_RELEASE_ID))
+    const { wrapper, queryClient } = setup(FIXTURE_RELEASE_ID)
+    const { result } = renderHook(
+      () => usePnrrProjectPage({ page: 1 }, { enabled: true }),
+      { wrapper },
+    )
+
+    await waitFor(() => expect(result.current.data?.rows).toHaveLength(1))
+    const [first] = queryClient.getQueryCache().findAll({ queryKey: ['pnrr-dashboard'] })
+    expect(first?.meta).toBeUndefined()
+  })
+
+  it('raises a refused CSV export as the sign-in refusal', async () => {
+    fetchMock.mockResolvedValue(refusal())
+    const { queryClient } = setup(FIXTURE_RELEASE_ID)
+
+    await expect(
+      exportPnrrCsv({ queryClient, search: {}, releaseId: FIXTURE_RELEASE_ID }),
+    ).rejects.toBeInstanceOf(ApiAuthRequiredError)
+  })
+})
+

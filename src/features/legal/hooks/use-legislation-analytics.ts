@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import type { LegalAnalyticsArgs, LegalAnalyticsView } from '@/schemas/legal-analytics'
 import { fetchLegalAnalytics, LegalAnalyticsError } from '../api/legal-analytics-api'
 
@@ -22,8 +23,9 @@ export function retryLegalAnalytics(failures: number, error: unknown): boolean {
   return failures < 2
 }
 
-/** A 400, 429 or 503: the server's answer, not a failure to read. */
+/** A 400, 429 or 503, or a later page refused to a visitor who is not signed in: the server's answer, not a failure to read. */
 function isRefusal(error: unknown): boolean {
+  if (isAuthRequired(error)) return true
   return error instanceof LegalAnalyticsError && (error.kind !== 'failed' || error.status === 429)
 }
 

@@ -71,6 +71,8 @@ export async function fetchEntityAnalytics(params: {
   limit?: number;
   offset?: number;
   signal?: AbortSignal;
+  /** Full-file exports require a bearer even for their first batch. */
+  readonly forExport?: boolean;
 }): Promise<EntityAnalyticsConnection> {
   const data = await graphqlQuery<{
     entityAnalytics: EntityAnalyticsConnection;
@@ -82,7 +84,7 @@ export async function fetchEntityAnalytics(params: {
       limit: params.limit,
       offset: params.offset,
     },
-    { signal: params.signal, auth: "none" },
+    { signal: params.signal, auth: params.forExport || (params.offset ?? 0) > 0 ? "gated" : "none" },
   );
   return data.entityAnalytics;
 }
@@ -104,7 +106,11 @@ export async function fetchAggregatedLineItems(params: {
     },
     { signal: params.signal, auth: "none" },
   );
-  return data.aggregatedLineItems;
+  const page = data.aggregatedLineItems;
+  if (page.nodes.some((node) => !Number.isFinite(node.amount))) {
+    throw new Error("The classification result contains an unavailable amount.");
+  }
+  return page;
 }
 
 /** Treemap consumers require a complete vector, never a silently truncated page. */

@@ -2,6 +2,7 @@ import { BrowserClient, defaultStackParser, Scope } from '@sentry/browser'
 import { serializeEnvelope, type Envelope, type Transport } from '@sentry/core'
 import { describe, expect, it } from 'vitest'
 import { scrubbingTransport, scrubEnvelope } from './sentry'
+import { limitSentryEnvelope } from './sentry-consented-envelope'
 
 /**
  * TEL-001: every envelope the real SDK sends is scrubbed at the transport,
@@ -12,7 +13,7 @@ import { scrubbingTransport, scrubEnvelope } from './sentry'
 
 const CODE = '14837428'
 
-function clientSending() {
+function clientSending(sentryTransport = scrubbingTransport<Transport>) {
   const sent: string[] = []
   const memory: Transport = {
     send: (envelope: Envelope) => {
@@ -24,7 +25,7 @@ function clientSending() {
   }
   const client = new BrowserClient({
     dsn: 'https://public@example.com/1',
-    transport: () => scrubbingTransport(memory),
+    transport: () => sentryTransport(memory),
     integrations: [],
     stackParser: defaultStackParser,
     sendClientReports: false,
@@ -66,6 +67,30 @@ describe('the scrubbing transport, through the real Sentry client (TEL-001)', ()
     client.captureEvent({ type: 'feedback', contexts: { feedback: { message: 'hi', url: `https://transparenta.eu/procurement/suppliers/${CODE}` } } }, {}, rawScope())
     await client.flush(1000)
     expect(sent.length).toBeGreaterThan(0)
+    expect(sent.join('\n')).not.toContain(CODE)
+  })
+})
+
+describe('consented production payloads through the real Sentry client', () => {
+  it('delivers both event types without SDK-attached addresses or personal context', async () => {
+    const { client, sent } = clientSending((memory) => ({
+      ...memory,
+      send(envelope) {
+        const limited = limitSentryEnvelope(envelope)
+        return limited ? memory.send(limited) : Promise.resolve({})
+      },
+    }))
+    client.captureException(new TypeError(`Failed at /companies/${CODE}`), {}, rawScope())
+    client.captureEvent({
+      type: 'feedback', contexts: { feedback: {
+        message: 'Synthetic feedback',
+        url: `https://transparenta.eu/procurement/suppliers/${CODE}`,
+      } },
+    }, {}, rawScope())
+    await client.flush(1000)
+    expect(sent).toHaveLength(2)
+    expect(sent.join('\n')).toContain('Synthetic feedback')
+    expect(sent.join('\n')).toContain('Browser error')
     expect(sent.join('\n')).not.toContain(CODE)
   })
 })

@@ -6,7 +6,7 @@ How to use the site:
 
 - Pages are in Romanian. Add `?lang=en` for the English version of a page.
 - A page's state (year, period, unit, filters, view) lives in its URL query, so a link reproduces exactly what it shows. A URL with view parameters is a variant of the page and is not indexed; the bare URL is.
-- Entity pages answer in markdown: send `Accept: text/markdown`, or add `.md` to the path (`/entities/4267117.md`, `/entities/4267117.md?year=2023&lang=en`). The markdown has the page's figures as tables, its sources and its links. Other pages answer in HTML.
+- The landing page and entity pages answer in markdown: send `Accept: text/markdown`, or use the `.md` address (`/index.md` for the landing; `/entities/4267117.md`, `/entities/4267117.md?year=2023&lang=en`). An entity's markdown has the page's figures as tables, its sources and its links; the landing's lists the national figures and every section. Other pages answer in HTML.
 - Some figures are partial or provisional. A year whose twelve months are not all loaded yet covers only the months reported so far, and pages mark it partial.
 - Usage policy: search yes, AI answers yes, training no (`Content-Signal` in robots.txt and in every response).
 
@@ -25,7 +25,7 @@ How to use the site:
 
 ## Companies, NGOs and public enterprises
 
-- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements; a company page is `/companies/{cui}`.
+- [Companies](https://transparenta.eu/companies): Romanian companies by size, sector and county, from ONRC and the Ministry of Finance's financial statements. A company page is `/companies/{cui}`; it answers in markdown (`/companies/{cui}.md`, with who pays the company in SEAP) and has read-only WebMCP tools, and its parameters are in `/ai/companies-parameters.json`. A person trading under their own name (PFA, II, IF) has no markdown and is not indexed.
 - [NGOs](https://transparenta.eu/ngos): non-governmental organisations and their published financial statements; the national NGO registry at `/ngos/registry`.
 - [Public enterprises](https://transparenta.eu/public-enterprises): enterprises controlled by the state or local authorities, by controlling authority (ANAF S1001 and AMEPIP lists).
 
@@ -45,4 +45,4 @@ How to use the site:
 
 - [URL and API guide](https://transparenta.eu/api-guide.md): URL patterns and parameters for the budget pages.
 - [Parameter index](https://transparenta.eu/ai/index.json): parameter files for the budget pages (`/ai/*-parameters.json`).
-- [Sitemap](https://transparenta.eu/sitemap.xml): the site's main pages.
+- [Sitemap](https://transparenta.eu/sitemap.xml): a sitemap index. It lists the section pages (`/sitemap-sections.xml`) and, as each kind of detail page is released, generated lists of those pages (`/sitemap-<type>-<part>.xml`).

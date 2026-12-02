@@ -44,6 +44,32 @@ vi.mock('@tanstack/react-router', () => ({
   }),
 }))
 
+// The paging gate reads the visitor (owner, 1 December 2026: an anonymous
+// visitor reads the first page only). The sign-in control's own button reads
+// the auth context, which no test mounts: it renders its child as it is.
+const auth = vi.hoisted(() => {
+  const signedIn = {
+    isEnabled: true,
+    isLoaded: true,
+    isSignedIn: true,
+    user: { id: 'user_1' },
+    signOut: async () => {},
+  }
+  return {
+    signedIn,
+    anonymous: { ...signedIn, isSignedIn: false, user: null },
+    pending: { ...signedIn, isLoaded: false, isSignedIn: false, user: null },
+    value: signedIn as Record<string, unknown>,
+  }
+})
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: React.ReactNode }) => (
+    <>{children}</>
+  ),
+}))
+
 const votesBrowseMock = vi.fn()
 const voteActivityMock = vi.fn()
 vi.mock('../hooks/use-parliament-data', () => ({
@@ -85,6 +111,7 @@ function renderList(search: ParliamentVotesSearch = {}) {
 }
 
 beforeEach(() => {
+  auth.value = auth.signedIn
   vi.useFakeTimers()
   vi.setSystemTime(TODAY)
   votesBrowseMock.mockReturnValue({
@@ -195,5 +222,84 @@ describe('VotesListLayout — the activity heatmap under the list', () => {
         }),
       }),
     )
+  })
+})
+
+describe('VotesListLayout — an anonymous visitor reads the first page only', () => {
+  const firstPage = (overrides: Record<string, unknown> = {}) => ({
+    data: {
+      pages: [{ votes: [vote()], total: 20000, totalEstimated: true }],
+    },
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+    fetchNextPage: vi.fn(),
+    hasNextPage: true,
+    isFetchingNextPage: false,
+    ...overrides,
+  })
+
+  it('puts the sign-in control where "load more" was, keeping the votes', () => {
+    auth.value = auth.anonymous
+    votesBrowseMock.mockReturnValue(firstPage())
+    renderList()
+
+    expect(screen.getByText(/completarea art\.279/)).toBeInTheDocument()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Încarcă voturi mai vechi' }),
+    ).toBeNull()
+  })
+
+  it('keeps the votes when the API refuses the next page, never the load error', () => {
+    auth.value = auth.anonymous
+    votesBrowseMock.mockReturnValue(
+      firstPage({
+        isError: true,
+        error: Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }),
+      }),
+    )
+    renderList()
+
+    expect(screen.getByText(/completarea art\.279/)).toBeInTheDocument()
+    expect(
+      screen.queryByText('Lista voturilor nu a putut fi încărcată'),
+    ).toBeNull()
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+  })
+
+  it('still reports any other failure as one', () => {
+    votesBrowseMock.mockReturnValue(
+      firstPage({ isError: true, error: new Error('upstream down') }),
+    )
+    renderList()
+
+    expect(
+      screen.getByText('Lista voturilor nu a putut fi încărcată'),
+    ).toBeInTheDocument()
+  })
+
+  it('holds "load more" until the visitor is known', () => {
+    auth.value = auth.pending
+    const fetchNextPage = vi.fn()
+    votesBrowseMock.mockReturnValue(firstPage({ fetchNextPage }))
+    renderList()
+
+    const more = screen.getByRole('button', { name: 'Încarcă voturi mai vechi' })
+    expect(more).toBeDisabled()
+    fireEvent.click(more)
+    expect(fetchNextPage).not.toHaveBeenCalled()
+  })
+
+  it('lets a signed-in visitor load older votes', () => {
+    const fetchNextPage = vi.fn()
+    votesBrowseMock.mockReturnValue(firstPage({ fetchNextPage }))
+    renderList()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Încarcă voturi mai vechi' }),
+    )
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 })

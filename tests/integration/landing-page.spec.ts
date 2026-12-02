@@ -22,6 +22,17 @@ const HERO_HEADING = /pe înțeles|made clear/i
 const SEARCH_NAME = /primării, firme, legi|town halls, firms, laws/i
 const LAW = /lege, justiție și alegeri|law, justice and elections/i
 
+test('retires the experimental search URL and serves search on the landing page', async ({ page, mockApi }) => {
+  const old = await page.request.get('/experimental/search?q=Ion+Roat%C4%83&redirectUrl=h', { maxRedirects: 0 })
+  expect(old.status()).toBe(404)
+  expect(old.headers().location).toBeUndefined()
+
+  await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
+  const landing = await page.goto('/?q=Ion+Roat%C4%83')
+  expect(landing?.status()).toBe(200)
+  await expect(page.getByRole('combobox', { name: SEARCH_NAME })).toHaveValue('Ion Roată')
+})
+
 test.describe('Landing Page', () => {
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
@@ -153,5 +164,69 @@ test.describe('Landing Page', () => {
   test('header logo links to home', async ({ page }) => {
     const logo = page.getByRole('link', { name: /Transparenta\.eu/i }).first()
     await expect(logo).toHaveAttribute('href', '/')
+  })
+})
+
+/**
+ * A phone's keyboard, as Chrome on Android raises it: the visual viewport shrinks and the layout viewport does not
+ * (no window resize, `vh` unchanged), the browser's own scroll that keeps the focused field above the keyboard
+ * cancels a smooth scroll in progress, then the visual viewport's `resize` is dispatched. An opaque block stands for
+ * the keyboard, so whatever it covers is not reachable by `elementFromPoint` either.
+ */
+function emulatePhoneKeyboard() {
+  let keyboard = 0
+  const viewport = window.visualViewport
+  if (!viewport) return
+  const height = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height')?.get
+  Object.defineProperty(viewport, 'height', { configurable: true, get: () => (height?.call(viewport) ?? 0) - keyboard })
+  ;(window as unknown as { openKeyboard: (px: number) => void }).openKeyboard = (px) => {
+    keyboard = px
+    const block = document.createElement('div')
+    block.style.cssText = `position:fixed;inset:auto 0 0 0;height:${px}px;background:#333;z-index:2147483647`
+    document.documentElement.append(block)
+    window.scrollTo({ top: window.scrollY, behavior: 'instant' })
+    const field = document.activeElement?.closest('[role="group"]')?.getBoundingClientRect()
+    if (field && field.bottom > viewport.height) window.scrollBy({ top: field.bottom - viewport.height + 40, behavior: 'instant' })
+    viewport.dispatchEvent(new Event('resize'))
+  }
+}
+
+// The owner's phone (2 December 2026): ~315 px of page left above the keyboard and its suggestion strip.
+const KEYBOARD_HEIGHT = 529
+
+test.describe('Landing search on a phone with the keyboard open', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test.beforeEach(async ({ page, mockApi }) => {
+    await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
+    await page.addInitScript(emulatePhoneKeyboard)
+    await page.goto('/')
+    await waitForHydration(page)
+  })
+
+  test('keeps the field at the top and three results readable and tappable above the keyboard', async ({ page }) => {
+    const input = page.getByRole('combobox', { name: SEARCH_NAME })
+    await input.tap()
+    await page.evaluate((px) => (window as unknown as { openKeyboard: (px: number) => void }).openKeyboard(px), KEYBOARD_HEIGHT)
+    await input.pressSequentially('dedeman', { delay: 30 })
+    await expect(page.getByRole('option')).toHaveCount(4)
+
+    await expect.poll(() => page.evaluate(() => {
+      const viewport = window.visualViewport
+      const field = document.querySelector('input[role="combobox"]')?.closest('[role="group"]')?.getBoundingClientRect()
+      const panel = document.querySelector('[data-search-header]')?.parentElement
+      if (!viewport || !field || !panel) return 'no field or panel'
+      // The field at the top of what is visible, the panel under it: all the room above the keyboard is the panel's.
+      if (field.top < viewport.offsetTop || field.top > viewport.offsetTop + 24) return `field not at the top: ${Math.round(field.top)}`
+      if (panel.getAttribute('data-side') !== 'bottom') return `panel ${panel.getAttribute('data-side') ?? 'unplaced'} of the field`
+      const bottom = Math.min(viewport.offsetTop + viewport.height, panel.getBoundingClientRect().bottom)
+      const covered = [...panel.querySelectorAll('[role="option"]')].slice(0, 3).flatMap((option) => {
+        const box = option.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        const enabled = option.getAttribute('aria-disabled') !== 'true' && !option.hasAttribute('data-disabled')
+        return enabled && box.bottom <= bottom && hit !== null && option.contains(hit) ? [] : [option.textContent?.slice(0, 20)]
+      })
+      return covered.length === 0 ? 'readable' : `covered, clipped or disabled: ${covered.join(', ')}`
+    })).toBe('readable')
   })
 })

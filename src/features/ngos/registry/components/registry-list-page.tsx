@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
+import { useHoldLaterPage } from '@/components/auth/use-paging-gate'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { NGO_REGISTRY_SUMMARY } from '@/features/ngos/hub/registry-summary'
 import type { RegistrySearch } from '../api'
 import { figuresOf } from '../counts'
 import { groupAxes, notesOf, queryOf, questionOf, selectionKey, TABLE_PAGE, type RegistryQuery } from '../model'
 import { viewOf } from '../view'
-import { useRegistryRead, type RegistrySeed } from '../use-registry-read'
+import { FIRST_READ_TABLE_PAGES, useRegistryRead, type RegistrySeed } from '../use-registry-read'
 import { AnswerPanel, AnswerTabs, GroupTable, Pending, RecordsTable, RegistryFigures, SourceLine, YearsBars, type AnswerAxis } from './registry-answer'
 import { CountyViewToggle, RegistryCountyMap, type CountyView } from './registry-county-map'
 import { RegistryFilters } from './registry-filters'
@@ -82,10 +83,14 @@ export function NgoRegistryListPage({
   const [countyView, setCountyView] = useAddressed<CountyView>(addressed.countyView, '', (next) => onView({ view: next === 'map' ? 'map' : undefined }))
   // The table's page belongs to one selection: a new one starts on page 1 (its address carries none).
   const [asked, setPage] = useAddressed(addressed.page, key, (next) => onView({ page: next > 1 ? next : undefined }))
-  const state = useRegistryRead(query, asked, seed)
+  // A table page past the first request's rows is read once the visitor is known to be signed in; until then (the server's render,
+  // hydration) and for anyone else, page 1. The address keeps the page asked for: it is never written back from here.
+  const held = useHoldLaterPage(asked > FIRST_READ_TABLE_PAGES)
+  const wanted = held ? 1 : asked
+  const state = useRegistryRead(query, wanted, seed)
   const { read, summary, tally } = state
   // A page past the selection's last (a stale link) shows the last.
-  const page = tally && tally.total > 0 ? Math.min(asked, Math.ceil(tally.total / TABLE_PAGE)) : asked
+  const page = tally && tally.total > 0 ? Math.min(wanted, Math.ceil(tally.total / TABLE_PAGE)) : wanted
   const figures = figuresOf({ query, summary: summary ?? null, tally, read, stopped: state.error })
   const notes = notesOf({
     query,
@@ -112,7 +117,7 @@ export function NgoRegistryListPage({
           <AnswerTabs query={query} read={read} tally={tally} error={state.error} axis={shownAxis} onAxis={setAxis} />
           <AnswerPanel axis={shownAxis}>
             {shownAxis === 'inregistrari' ? (
-              <RecordsTable query={query} counties={counties} state={state} page={page} onPage={setPage} onChange={onSearch} className="mt-3" />
+              <RecordsTable query={query} counties={counties} state={state} page={page} held={held} onPage={setPage} onChange={onSearch} className="mt-3" />
             ) : tally === null ? (
               <Pending rows={8} className="mt-3" />
             ) : shownAxis === 'an' ? (

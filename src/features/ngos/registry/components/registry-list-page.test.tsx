@@ -9,9 +9,25 @@ import { row, snapshot } from '../test/fixtures'
 import { NgoRegistryListPage } from './registry-list-page'
 import { TABLE_PAGE_CAP } from '../model'
 import { viewOf } from '../view'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 
 const api = vi.hoisted(() => ({ fetchRegistryRecords: vi.fn() }))
 vi.mock('../api', () => api)
+// The visitor, for the paging rule (owner, 1 December 2026): no provider (null) reads on as before.
+const auth = vi.hoisted(() => ({ value: null as AuthContextValue | null }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children: ReactNode }) => <>{children}</>,
+}))
+const visitor = (isLoaded: boolean, isSignedIn: boolean): AuthContextValue => ({
+  isEnabled: true,
+  isLoaded,
+  isSignedIn,
+  user: isSignedIn ? { id: 'u1' } : null,
+  signOut: async () => {},
+})
 vi.mock('@/features/statistics/lib/format', () => ({ activeNumberLocale: () => 'ro-RO' }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -69,6 +85,7 @@ describe('NgoRegistryListPage', () => {
     api.fetchRegistryRecords.mockReset()
     api.fetchRegistryRecords.mockResolvedValue({ edges: [], pageInfo: { hasNextPage: false, endCursor: null }, snapshot })
     Element.prototype.scrollIntoView = vi.fn()
+    auth.value = null
   })
 
   it('asks the question as its headline and answers it from the server’s read at once: figures, statuses, records', () => {
@@ -256,4 +273,69 @@ describe('NgoRegistryListPage', () => {
     await waitFor(() => expect(screen.getAllByRole('link', { name: /ASOCIATIA/ })).toHaveLength(25))
     expect(api.fetchRegistryRecords).toHaveBeenCalledWith({ name: { contains: 'asociatia' } }, expect.objectContaining({ first: 100, after: null }))
   })
+
+  describe('past the first request, for a visitor who is not signed in (owner, 1 December 2026)', () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
+
+    it('reads one request for a name, counts at least what it read, and offers the sign-in control where the rows end', async () => {
+      auth.value = visitor(true, false)
+      api.fetchRegistryRecords.mockResolvedValue(firstPage)
+      renderPage({ q: 'asociatia' }, null)
+      await waitFor(() => expect(screen.getAllByRole('link', { name: /ASOCIATIA/ })).toHaveLength(25))
+      await settle()
+      // No count walk and no read for the next table page: the first request only.
+      expect(api.fetchRegistryRecords).toHaveBeenCalledTimes(1)
+      expect(within(screen.getByRole('region', { name: 'Cifre-cheie' })).getByText('30+')).toBeInTheDocument()
+      expect(screen.getByText('1–25 din cel puțin 30')).toBeInTheDocument()
+      // Page 2 is held in the rows read; past it, the control stands in for the next arrow.
+      expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Pagina următoare' }))
+      expect(screen.getByText('26–30 din cel puțin 30')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Pagina următoare' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+      await settle()
+      expect(api.fetchRegistryRecords).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows page 1 for a table page past the first request the address asks for, and keeps the address', async () => {
+      auth.value = visitor(true, false)
+      renderPage({ county: 'CLUJ', status: 'Radiat', page: '7' }, CLUJ_RADIATE)
+      expect(screen.getByText(/^1–25 din/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+      // The counts answer the selection: its figure is exact, not a floor.
+      expect(within(screen.getByRole('region', { name: 'Cifre-cheie' })).getByText('354')).toBeInTheDocument()
+      await settle()
+      expect(api.fetchRegistryRecords).not.toHaveBeenCalled()
+      expect(onView).not.toHaveBeenCalled()
+    })
+
+    it('holds page 1 and reads nothing further until the visitor is known (the server render, hydration)', async () => {
+      auth.value = visitor(false, false)
+      renderPage({ county: 'CLUJ', status: 'Radiat', page: '5' }, CLUJ_RADIATE)
+      expect(screen.getByText(/^1–25 din/)).toBeInTheDocument()
+      expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+      await settle()
+      expect(api.fetchRegistryRecords).not.toHaveBeenCalled()
+    })
+
+    it('reads the page the address asks for once the visitor is known to be signed in', async () => {
+      auth.value = visitor(true, true)
+      api.fetchRegistryRecords.mockReturnValue(new Promise(() => {}))
+      renderPage({ county: 'CLUJ', status: 'Radiat', page: '5' }, CLUJ_RADIATE)
+      expect(screen.getByText('Se citește pagina 5…')).toBeInTheDocument()
+      await waitFor(() => expect(api.fetchRegistryRecords).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ after: '29' })))
+    })
+
+    it('turns a refused next request into the renewal, never the failure and its retry, the rows kept', async () => {
+      auth.value = visitor(true, true)
+      api.fetchRegistryRecords.mockRejectedValue(new ApiAuthRequiredError())
+      renderPage({ county: 'CLUJ', status: 'Radiat', page: '2' }, CLUJ_RADIATE)
+      expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+      expect(screen.getByText(/^26–30 din/)).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).toBeNull()
+      await settle()
+      expect(api.fetchRegistryRecords).toHaveBeenCalledTimes(1)
+    })
+  })
 })
+

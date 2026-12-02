@@ -314,13 +314,25 @@ export function companyProcurement(
     readonly directAcquisition?: ProcurementGrainAnalytics
     readonly newest?: readonly CompanyDirectRow[]
     readonly direct?: 'failed'
+    /** The API answered the firm's direct purchases as withheld (PROC-DG0B): served, empty, flagged. */
+    readonly withheld?: true
     /** A winner answer (`rawWinnerAwards`), `missing`, or `failed`. */
     readonly contracts?: RawWinnerContractAwards | 'missing' | 'failed'
   } = {},
 ): CompanyProcurement {
   const contracts = fields.contracts ?? 'missing'
   return {
-    direct: fields.direct === 'failed' ? { status: 'failed' } : { status: 'ready', value: { analytics: fields.directAcquisition ?? grainAnalytics('direct_acquisition'), newest: [...(fields.newest ?? [])] } },
+    direct:
+      fields.direct === 'failed'
+        ? { status: 'failed' }
+        : {
+            status: 'ready',
+            value: {
+              analytics: fields.directAcquisition ?? grainAnalytics('direct_acquisition'),
+              newest: [...(fields.newest ?? [])],
+              ...(fields.withheld ? { withheld: true as const } : {}),
+            },
+          },
     contracts:
       contracts === 'failed'
         ? { status: 'failed' }

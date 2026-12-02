@@ -1,3 +1,4 @@
+import { useOptionalUser } from '@/lib/auth';
 import { useSyncExternalStore } from 'react';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -158,7 +159,8 @@ export function useMapEditorDraftStore<T>(
   mapId: string,
   selector: (state: MapEditorDraftStoreState) => T
 ): T {
-  const draftStore = getOrCreateMapEditorDraftStore(mapId);
+  const user = useOptionalUser();
+  const draftStore = getOrCreateMapEditorDraftStore(JSON.stringify([user?.id ?? null, mapId]));
   return useSyncExternalStore(
     draftStore.subscribe,
     () => selector(draftStore.getState()),

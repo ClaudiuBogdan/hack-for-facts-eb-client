@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
 import type { ElectionContestPage, ElectionContestsSearch, ElectionEvent } from '@/schemas/elections-catalog'
@@ -10,6 +11,22 @@ vi.mock('@tanstack/react-router', async () => {
   return { Link: MockElectionsLink }
 })
 vi.mock('@/hooks/use-warm-route-code', () => ({ useWarmRouteCode: () => undefined }))
+// The paging gate reads the visitor (owner, 1 December 2026: an anonymous visitor reads the first page only). The sign-in
+// control's own button reads the auth context, which no test mounts: it renders its child as it is.
+const auth = vi.hoisted(() => {
+  const signedIn = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user_1' }, signOut: async () => {} }
+  return {
+    signedIn,
+    anonymous: { ...signedIn, isSignedIn: false, user: null },
+    pending: { ...signedIn, isLoaded: false, isSignedIn: false, user: null },
+    value: signedIn as Record<string, unknown>,
+  }
+})
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 vi.mock('../api/elections-catalog-api', () => ({
   fetchElectionEvents: vi.fn(),
   fetchElectionEvent,
@@ -45,6 +62,7 @@ function renderEvent(
 const factOf = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling
 
 beforeEach(() => {
+  auth.value = auth.signedIn
   fetchElectionEvent.mockReset()
   fetchElectionContests.mockReset()
   fetchElectionResult.mockReset()
@@ -250,5 +268,80 @@ describe('an election’s page', () => {
     expect(alert).toHaveTextContent('Datele nu s-au putut actualiza. Se afișează ultimul răspuns primit.')
     expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
     expect(fetchElectionEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('an election’s contests past the first page', () => {
+  const pagesRead = () => fetchElectionContests.mock.calls.map(([, search]) => (search as ElectionContestsSearch).pagina ?? 1)
+
+  it('shows an anonymous visitor the first page whatever the address asks, with the sign-in control in the pager’s place', async () => {
+    auth.value = auth.anonymous
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA], { total: 45, hasMore: true }))
+    renderEvent({ pagina: 3 })
+
+    await screen.findByRole('link', { name: 'VICTORIA' })
+    expect(pagesRead()).toEqual([1])
+    expect(screen.getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Paginare' })).not.toBeInTheDocument()
+  })
+
+  it('stands on the server’s first page while the visitor is not known, holding the pager on it', () => {
+    auth.value = auth.pending
+    renderEvent({ pagina: 3 }, { initialEvent: EVENT, initialContests: { occurrenceKey: FIRST_DAY, page: pageOf([VICTORIA], { total: 45, hasMore: true }) } })
+
+    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
+    expect(fetchElectionContests).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pagina următoare' })).toBeDisabled()
+    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
+  })
+
+  it('reads the page the address asks for once the visitor is signed in', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValue(pageOf([VICTORIA], { total: 45, page: 3 }))
+    renderEvent({ pagina: 3 })
+
+    await screen.findByRole('link', { name: 'VICTORIA' })
+    expect(pagesRead()).toEqual([3])
+    expect(screen.getByRole('navigation', { name: 'Paginare' })).toBeInTheDocument()
+    expect(screen.queryByTestId('sign-in-to-see-more')).not.toBeInTheDocument()
+  })
+
+  it('offers to sign in again, not a retry, when the API refuses the page', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockRejectedValue(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
+    renderEvent({ pagina: 3 })
+
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Încearcă din nou' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a page whose refresh the API refuses, offering to sign in again instead of a retry', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValueOnce(pageOf([VICTORIA], { total: 45, page: 3 }))
+    const view = renderEvent({ pagina: 3 })
+    await screen.findByRole('link', { name: 'VICTORIA' })
+
+    fetchElectionContests.mockRejectedValueOnce(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
+    await act(() => view.queryClient.invalidateQueries({ queryKey: ['elections-catalog', 'contests'] }))
+
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('offers to sign in again on a refused refresh of a list with no pager (one page)', async () => {
+    fetchElectionEvent.mockResolvedValue(EVENT)
+    fetchElectionContests.mockResolvedValueOnce(pageOf([VICTORIA], { total: 1, page: 1 }))
+    const view = renderEvent({})
+    await screen.findByRole('link', { name: 'VICTORIA' })
+    expect(screen.queryByRole('navigation', { name: 'Paginare' })).not.toBeInTheDocument()
+
+    fetchElectionContests.mockRejectedValueOnce(Object.assign(new Error('refused'), { code: 'AUTH_REQUIRED' }))
+    await act(() => view.queryClient.invalidateQueries({ queryKey: ['elections-catalog', 'contests'] }))
+
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'VICTORIA' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

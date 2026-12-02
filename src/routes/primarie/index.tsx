@@ -12,6 +12,7 @@ export const Route = createFileRoute('/primarie/')({
   validateSearch: CampaignRouteSearchSchema,
   headers: () =>
     createPublicPageCacheHeaders({
+      canonicalHtml: true,
       browserMaxAgeSeconds: 0,
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,

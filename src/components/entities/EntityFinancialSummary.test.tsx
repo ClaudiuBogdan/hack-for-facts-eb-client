@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@/test/test-utils'
 import { EntityFinancialSummary } from './EntityFinancialSummary'
-import { formatCurrency } from '@/lib/utils'
+import { formatCurrency, formatNumber } from '@/lib/utils'
+import type { NormalizationOptions } from '@/lib/normalization'
 
 const normalizationOptions = {
   normalization: 'total' as const,
@@ -114,7 +115,7 @@ describe('EntityFinancialSummary', () => {
 
   it('renders the compact desktop variant with short titles, year only, and compact values', () => {
     const totalIncome = 2656460197.71
-    const compactIncomeValue = formatCurrency(totalIncome, 'compact', 'RON')
+    const compactIncomeValue = formatNumber(totalIncome, 'compact')
     const standardIncomeValue = formatCurrency(totalIncome, 'standard', 'RON')
 
     render(
@@ -134,11 +135,13 @@ describe('EntityFinancialSummary', () => {
     expect(screen.getAllByText('2025')).toHaveLength(3)
     expect(screen.queryByText(/\(2025 YTD\)/)).not.toBeInTheDocument()
     expect(screen.queryByText(/^Total /)).not.toBeInTheDocument()
+    // The amount large, its unit under it, in every language.
     expect(
       screen.getByText((content) =>
         content.replace(/\s+/g, ' ') === compactIncomeValue.replace(/\s+/g, ' '),
       ),
     ).toBeInTheDocument()
+    expect(screen.getAllByText('RON')).toHaveLength(3)
     expect(
       screen.queryByText((content) =>
         content.replace(/\s+/g, ' ') === standardIncomeValue.replace(/\s+/g, ' '),
@@ -226,5 +229,53 @@ describe('EntityFinancialSummary', () => {
     expect(screen.getAllByText('N/A').length).toBeGreaterThanOrEqual(3)
     expect(screen.queryByText(/N\/A\/capita/)).not.toBeInTheDocument()
     expect(screen.queryByText(/\/capita/)).not.toBeInTheDocument()
+  })
+
+  describe('the unit of every card', () => {
+    const renderCards = (options: NormalizationOptions, realBaseYear?: number | null, density?: 'compact-desktop') =>
+      render(
+        <EntityFinancialSummary
+          totalIncome={8510000}
+          totalExpenses={9680000}
+          budgetBalance={-1170000}
+          periodLabel="2025"
+          normalizationOptions={{ ...normalizationOptions, ...options }}
+          realBaseYear={realBaseYear}
+          density={density}
+        />,
+      )
+
+    it('names real values with the API base year, under the compact amount', () => {
+      renderCards({ inflation_adjusted: true }, 2025, 'compact-desktop')
+      expect(screen.getAllByText('RON (real 2025)')).toHaveLength(3)
+    })
+
+    it('says plain RON for nominal values, even with a base year known', () => {
+      renderCards({ inflation_adjusted: false }, 2025, 'compact-desktop')
+      expect(screen.getAllByText('RON')).toHaveLength(3)
+      expect(screen.queryByText(/real/)).not.toBeInTheDocument()
+    })
+
+    it('carries per capita and EUR into the full-size cards', () => {
+      renderCards({ inflation_adjusted: true, normalization: 'per_capita', currency: 'EUR' }, 2025)
+      // English formats EUR with its sign („€8.51M"); the suffix follows the amount in both lines of each card.
+      expect(screen.getAllByText(/(€|EUR).*\/capita \(real 2025\)$/)).toHaveLength(6)
+    })
+
+    it('leaves a missing value alone', () => {
+      render(
+        <EntityFinancialSummary
+          totalIncome={null}
+          totalExpenses={null}
+          budgetBalance={null}
+          periodLabel="2026"
+          normalizationOptions={{ ...normalizationOptions, inflation_adjusted: true }}
+          realBaseYear={2025}
+          density="compact-desktop"
+        />,
+      )
+      expect(screen.getAllByText('N/A')).toHaveLength(3)
+      expect(screen.queryByText(/real/)).not.toBeInTheDocument()
+    })
   })
 })

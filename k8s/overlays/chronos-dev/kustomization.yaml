@@ -21,8 +21,5 @@ patches:
 - path: remove-platform-owned-resources.yaml
 - path: workload-patch.yaml
 
-# Chronos image pin is independent of the shared Phoenix base.
-images:
-- name: harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client
-  newName: harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client
-  newTag: 0e0ce7f383d24f4a57b0e33eec1c701497fe041c
+components:
+- ../../components/chronos-image

@@ -6,7 +6,8 @@ import type {
   InteractiveStateRecord,
   LearningProgressEvent,
 } from '@/features/learning/types'
-import { useAuth } from '@/lib/auth'
+import { useAuth, useAuthOwner } from '@/lib/auth'
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store'
 import { readJsonFromLocalStorage } from '@/lib/storage/read-json-from-local-storage'
 import {
   CAMPAIGN_PROGRESS_CLIENT_ID_STORAGE_KEY,
@@ -108,13 +109,15 @@ function parseSyncState(raw: unknown): CampaignProgressSyncState {
   }
 }
 
-function writeJsonToStorage(key: string, value: unknown): void {
-  if (typeof window === 'undefined') return
+function writeJsonToStorage(key: string, value: unknown): boolean {
+  if (typeof window === 'undefined') return false
 
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch (error) {
     console.warn('Failed to persist campaign progress to localStorage.', error)
+    return false
   }
 }
 
@@ -262,7 +265,25 @@ function applyEventsToSnapshot(
 }
 
 export function CampaignProgressProvider({ children }: { readonly children: React.ReactNode }) {
-  const { isLoaded, isSignedIn, user } = useAuth()
+  const { isLoaded } = useAuth()
+  const owner = useAuthOwner()
+  return (
+    <CampaignProgressSession key={owner?.generation ?? 'guest'} owner={owner} isLoaded={isLoaded}>
+      {children}
+    </CampaignProgressSession>
+  )
+}
+
+function CampaignProgressSession({ children, isLoaded, owner }: {
+  readonly children: React.ReactNode
+  readonly isLoaded: boolean
+  readonly owner: AuthOwner | null
+}) {
+  const mountedRef = useRef(true)
+  const isCurrentSession = useCallback(
+    () => mountedRef.current && authStore.getOwner() === owner,
+    [owner],
+  )
 
   const [progress, setProgress] = useState<CampaignProgressSnapshot>(() => getEmptyCampaignProgressSnapshot())
   const [isReady, setIsReady] = useState(false)
@@ -284,11 +305,11 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
   const queuedEventsRef = useRef<LearningProgressEvent[]>([])
 
   const getStorageKeys = useCallback(() => {
-    if (isSignedIn && user?.id) {
+    if (owner) {
       return {
-        snapshotKey: getAuthSnapshotKey(user.id),
-        eventsKey: getAuthEventsKey(user.id),
-        syncKey: getAuthSyncKey(user.id),
+        snapshotKey: getAuthSnapshotKey(owner.userId),
+        eventsKey: getAuthEventsKey(owner.userId),
+        syncKey: getAuthSyncKey(owner.userId),
       }
     }
 
@@ -297,7 +318,7 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       eventsKey: CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY,
       syncKey: null,
     }
-  }, [isSignedIn, user?.id])
+  }, [owner])
 
   const getClientId = useCallback((): string => {
     if (clientIdRef.current) {
@@ -352,12 +373,12 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
     }
   }, [getClientId])
 
-  const persistSnapshot = useCallback((snapshotKey: string, snapshot: CampaignProgressSnapshot): void => {
-    writeJsonToStorage(snapshotKey, snapshot)
+  const persistSnapshot = useCallback((snapshotKey: string, snapshot: CampaignProgressSnapshot): boolean => {
+    return writeJsonToStorage(snapshotKey, snapshot)
   }, [])
 
-  const persistEvents = useCallback((eventsKey: string, events: readonly LearningProgressEvent[]): void => {
-    writeJsonToStorage(eventsKey, events)
+  const persistEvents = useCallback((eventsKey: string, events: readonly LearningProgressEvent[]): boolean => {
+    return writeJsonToStorage(eventsKey, events)
   }, [])
 
   const persistSyncState = useCallback((syncKey: string | null): void => {
@@ -379,7 +400,7 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
   }, [getStorageKeys])
 
   const queueSync = useCallback(() => {
-    if (!isSignedIn || !user?.id) {
+    if (!owner) {
       return
     }
 
@@ -390,17 +411,15 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
     syncTimeoutRef.current = window.setTimeout(() => {
       void syncNowRef.current()
     }, SYNC_DEBOUNCE_MS)
-  }, [isSignedIn, user?.id])
+  }, [owner])
 
   const appendEvents = useCallback((events: readonly LearningProgressEvent[]) => {
-    if (events.length === 0) {
+    if (!isCurrentSession() || events.length === 0) {
       return
     }
 
     if (isBootstrappingRef.current) {
       queuedEventsRef.current = mergeEventLogs(queuedEventsRef.current, events)
-      setProgress((current) => applyEventsToSnapshot(current, events))
-      return
     }
 
     const keys = getStorageKeys()
@@ -413,11 +432,12 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
     setProgress(nextSnapshot)
     setLocalSelectedEntityCui(nextSnapshot.selectedEntityCui)
 
-    queueSync()
-  }, [getStorageKeys, persistEvents, persistSnapshot, queueSync])
+    progressRef.current = nextSnapshot
+    if (!isBootstrappingRef.current) queueSync()
+  }, [getStorageKeys, isCurrentSession, persistEvents, persistSnapshot, queueSync])
 
   const refreshRemoteProgress = useCallback(async () => {
-    if (!isSignedIn || !user?.id) {
+    if (!owner) {
       return
     }
 
@@ -425,7 +445,8 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
     const since = syncStateRef.current.lastSyncedCursor
 
     try {
-      const remote = await fetchCampaignProgress(since ? { since } : {})
+      const remote = await fetchCampaignProgress({ owner, since })
+      if (!isCurrentSession()) return
       setRemoteSelectedEntityCui(remote.snapshot.selectedEntityCui)
       const nextSnapshot = since
         ? applyEventsToSnapshot(progressRef.current, remote.events)
@@ -447,12 +468,12 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       }
       persistSyncState(keys.syncKey)
     } catch (error) {
-      console.warn('Failed to pull remote campaign progress:', error)
+      if (isCurrentSession()) console.warn('Failed to pull remote campaign progress:', error)
     }
-  }, [getStorageKeys, isSignedIn, persistSnapshot, persistSyncState, user?.id])
+  }, [getStorageKeys, isCurrentSession, owner, persistSnapshot, persistSyncState])
 
   const syncNow = useCallback(async () => {
-    if (!isSignedIn || !user?.id) {
+    if (!owner || !isCurrentSession()) {
       return
     }
 
@@ -474,12 +495,15 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       if (pendingEvents.length > 0) {
         const clientUpdatedAt = pendingEvents[pendingEvents.length - 1]?.occurredAt ?? progressRef.current.lastUpdated
         await syncCampaignProgress({
+          owner,
           events: pendingEvents,
           clientUpdatedAt,
         })
 
-        eventsRef.current = []
-        persistEvents(keys.eventsKey, [])
+        if (!isCurrentSession()) return
+        const submitted = new Set(pendingEvents.map((event) => event.eventId))
+        eventsRef.current = eventsRef.current.filter((event) => !submitted.has(event.eventId))
+        persistEvents(keys.eventsKey, eventsRef.current)
         syncStateRef.current = {
           ...syncStateRef.current,
           lastSuccessfulSyncAt: nowIso(),
@@ -489,12 +513,12 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
 
       await refreshRemoteProgress()
     } catch (error) {
-      console.warn('Failed to sync campaign progress:', error)
+      if (isCurrentSession()) console.warn('Failed to sync campaign progress:', error)
     } finally {
       syncInFlightRef.current = false
-      setIsSyncing(false)
+      if (isCurrentSession()) setIsSyncing(false)
     }
-  }, [getStorageKeys, isSignedIn, persistEvents, persistSyncState, refreshRemoteProgress, user?.id])
+  }, [getStorageKeys, isCurrentSession, owner, persistEvents, persistSyncState, refreshRemoteProgress])
 
   const sync = useCallback(async () => {
     await syncNow()
@@ -505,7 +529,9 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
   }, [syncNow])
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       if (syncTimeoutRef.current) {
         window.clearTimeout(syncTimeoutRef.current)
       }
@@ -517,7 +543,7 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       return
     }
 
-    if (!isSignedIn || !user?.id) {
+    if (!owner) {
       return
     }
 
@@ -542,73 +568,53 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       window.removeEventListener('online', syncFromRemote)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [isSignedIn, user?.id])
+  }, [owner])
 
   useEffect(() => {
-    let isActive = true
-
-    const loadLocalProgress = () => {
-      const keys = getStorageKeys()
-      const storedSnapshot = loadSnapshotForKey(keys.snapshotKey) ?? getEmptyCampaignProgressSnapshot()
-      const storedEvents = loadEventsForKey(keys.eventsKey)
-      const nextSnapshot = storedEvents.length > 0
-        ? applyEventsToSnapshot(storedSnapshot, storedEvents)
-        : storedSnapshot
-
-      eventsRef.current = storedEvents
-      if (isActive) {
-        setProgress(nextSnapshot)
-        setLocalSelectedEntityCui(nextSnapshot.selectedEntityCui)
-        setIsReady(true)
-      }
-      return nextSnapshot
-    }
-
-    if (!isLoaded) {
-      loadLocalProgress()
-      if (isActive) {
-        setRemoteSelectedEntityCui(null)
-        setIsInitialResolutionReady(true)
-      }
-      return
-    }
-
-    if (!isSignedIn || !user?.id) {
-      loadLocalProgress()
-      if (isActive) {
-        setRemoteSelectedEntityCui(null)
-        setIsInitialResolutionReady(true)
-      }
-      return
-    }
-
-    const cachedSnapshot = loadSnapshotForKey(getAuthSnapshotKey(user.id))
-      ?? loadSnapshotForKey(CAMPAIGN_PROGRESS_STORAGE_KEY)
-      ?? getEmptyCampaignProgressSnapshot()
-    const cachedEvents = mergeEventLogs(
-      loadEventsForKey(getAuthEventsKey(user.id)),
-      loadEventsForKey(CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY),
-    )
-    const initialSnapshot = cachedEvents.length > 0
-      ? applyEventsToSnapshot(cachedSnapshot, cachedEvents)
-      : cachedSnapshot
-    eventsRef.current = cachedEvents
-    if (isActive) {
-      setProgress(initialSnapshot)
-      setLocalSelectedEntityCui(initialSnapshot.selectedEntityCui)
+    if (!isCurrentSession()) return
+    if (!isLoaded || !owner) {
+      recomputeFromStorage()
+      setRemoteSelectedEntityCui(null)
       setIsReady(true)
-      setIsInitialResolutionReady(false)
+      setIsInitialResolutionReady(true)
+      return
+    }
+
+    const controller = new AbortController()
+    const keys = getStorageKeys()
+    const guestSnapshot = loadSnapshotForKey(CAMPAIGN_PROGRESS_STORAGE_KEY)
+    const guestEvents = loadEventsForKey(CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY)
+    const authSnapshot = loadSnapshotForKey(keys.snapshotKey)
+    const authEvents = loadEventsForKey(keys.eventsKey)
+    const localRecords = mergeCampaignProgressRecords(
+      buildCampaignProgressRecords(guestSnapshot ?? getEmptyCampaignProgressSnapshot()),
+      buildCampaignProgressRecords(authSnapshot ?? getEmptyCampaignProgressSnapshot()),
+    )
+    const cachedEvents = mergeEventLogs(guestEvents, authEvents)
+    const initialSnapshot = projectCampaignProgressFromRecords(
+      applyCampaignProgressEventsToRecords(localRecords, cachedEvents),
+      authSnapshot?.lastUpdated ?? guestSnapshot?.lastUpdated,
+    )
+    eventsRef.current = cachedEvents
+    progressRef.current = initialSnapshot
+    setProgress(initialSnapshot)
+    setLocalSelectedEntityCui(initialSnapshot.selectedEntityCui)
+    setIsReady(true)
+    setIsInitialResolutionReady(false)
+
+    if (hasProgressData(guestSnapshot) || guestEvents.length > 0) {
+      const eventsSaved = persistEvents(keys.eventsKey, cachedEvents)
+      const snapshotSaved = persistSnapshot(keys.snapshotKey, initialSnapshot)
+      if (eventsSaved && snapshotSaved) {
+        removeFromStorage(CAMPAIGN_PROGRESS_STORAGE_KEY)
+        removeFromStorage(CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY)
+      }
     }
 
     const bootstrap = async () => {
       isBootstrappingRef.current = true
-
-      const guestSnapshot = loadSnapshotForKey(CAMPAIGN_PROGRESS_STORAGE_KEY)
-      const guestEvents = loadEventsForKey(CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY)
-      const authSnapshot = loadSnapshotForKey(getAuthSnapshotKey(user.id))
-      const authEvents = loadEventsForKey(getAuthEventsKey(user.id))
       syncStateRef.current = parseSyncState(
-        readJsonFromLocalStorage(getAuthSyncKey(user.id), { expectedVersion: 1 }),
+        readJsonFromLocalStorage(getAuthSyncKey(owner.userId), { expectedVersion: 1 }),
       )
 
       let remoteRecords: Readonly<Record<string, InteractiveStateRecord>> = {}
@@ -616,31 +622,21 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       let remoteCursor: string | null = syncStateRef.current.lastSyncedCursor
 
       try {
-        const remote = await fetchCampaignProgress({})
+        const remote = await fetchCampaignProgress({ owner, signal: controller.signal })
+        if (controller.signal.aborted || !isCurrentSession()) return
         remoteRecords = remote.recordsByKey
         remoteSnapshot = remote.snapshot
         remoteCursor = remote.cursor
-        if (isActive) {
-          setRemoteSelectedEntityCui(remote.snapshot.selectedEntityCui)
-        }
+        setRemoteSelectedEntityCui(remote.snapshot.selectedEntityCui)
       } catch (error) {
+        if (controller.signal.aborted || !isCurrentSession()) return
         console.warn('Failed to fetch remote campaign progress:', error)
-        if (isActive) {
-          setRemoteSelectedEntityCui(null)
-        }
+        setRemoteSelectedEntityCui(null)
       }
 
-      const pendingEvents = mergeEventLogs(
-        guestEvents,
-        authEvents,
-        queuedEventsRef.current,
-      )
+      const pendingEvents = mergeEventLogs(cachedEvents, queuedEventsRef.current)
       queuedEventsRef.current = []
 
-      const localRecords = mergeCampaignProgressRecords(
-        buildCampaignProgressRecords(guestSnapshot ?? getEmptyCampaignProgressSnapshot()),
-        buildCampaignProgressRecords(authSnapshot ?? getEmptyCampaignProgressSnapshot()),
-      )
       const mergedRecords = mergeCampaignProgressRecords(localRecords, remoteRecords)
       const nextRecords = applyCampaignProgressEventsToRecords(mergedRecords, pendingEvents)
       const pendingRecordKeys = new Set(
@@ -654,29 +650,16 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
       const nextSnapshot = projectCampaignProgressFromRecords(nextRecords, remoteSnapshot.lastUpdated)
 
       eventsRef.current = nextEvents
-      persistEvents(getAuthEventsKey(user.id), nextEvents)
-      persistSnapshot(getAuthSnapshotKey(user.id), nextSnapshot)
-      if (isActive) {
-        setProgress(nextSnapshot)
-        setLocalSelectedEntityCui(nextSnapshot.selectedEntityCui)
-        setIsReady(true)
-      }
+      persistEvents(keys.eventsKey, nextEvents)
+      persistSnapshot(keys.snapshotKey, nextSnapshot)
+      setProgress(nextSnapshot)
+      setLocalSelectedEntityCui(nextSnapshot.selectedEntityCui)
 
       syncStateRef.current = {
         ...syncStateRef.current,
         lastSyncedCursor: remoteCursor,
       }
-      persistSyncState(getAuthSyncKey(user.id))
-
-      if (hasProgressData(guestSnapshot) || guestEvents.length > 0) {
-        removeFromStorage(CAMPAIGN_PROGRESS_STORAGE_KEY)
-        removeFromStorage(CAMPAIGN_PROGRESS_EVENTS_STORAGE_KEY)
-      }
-
-      isBootstrappingRef.current = false
-      if (isActive) {
-        setIsInitialResolutionReady(true)
-      }
+      persistSyncState(keys.syncKey)
 
       if (nextEvents.length > 0) {
         queueSync()
@@ -684,26 +667,25 @@ export function CampaignProgressProvider({ children }: { readonly children: Reac
     }
 
     void bootstrap().finally(() => {
+      if (controller.signal.aborted || !isCurrentSession()) return
       isBootstrappingRef.current = false
-      if (isActive) {
-        setIsReady(true)
-        setIsInitialResolutionReady(true)
-      }
+      setIsInitialResolutionReady(true)
     })
 
     return () => {
-      isActive = false
+      controller.abort()
     }
   }, [
     createInteractiveUpdatedEvent,
     getStorageKeys,
     isLoaded,
-    isSignedIn,
+    isCurrentSession,
+    owner,
     persistEvents,
     persistSnapshot,
     persistSyncState,
     queueSync,
-    user?.id,
+    recomputeFromStorage,
   ])
 
   useEffect(() => {

@@ -5,6 +5,8 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { cn } from '@/lib/utils'
 import { moneyFigure, moneyText } from '../../lib/home-format'
 import type { PartyYears } from '../../lib/profile-model'
+import { MarkTip, TipLines } from './mark-tip'
+import { useGridStops } from './use-grid-stops'
 
 const SHADES = ['bg-primary/15', 'bg-primary/30', 'bg-primary/50', 'bg-primary/75', 'bg-primary'] as const
 
@@ -22,6 +24,10 @@ function shadeOf(value: number, max: number): string {
  * as text for assistive technology, so the cells are not tab stops — the
  * party's name is, and opens its page. The total waits for a screen wide
  * enough for it.
+ *
+ * With `tips`, a cell says its money in a tooltip instead of the line above
+ * the table: on hover, on a tap and on keyboard focus (one tab stop for the
+ * cells, the arrow keys between them).
  */
 export function PartyYearsMatrix({
   rows,
@@ -30,6 +36,7 @@ export function PartyYearsMatrix({
   nameOf,
   linked,
   caption,
+  tips = false,
   className,
 }: {
   readonly rows: readonly PartyYears[]
@@ -42,10 +49,17 @@ export function PartyYearsMatrix({
   readonly linked?: (cui: string) => boolean
   /** What the cells count, said above the table until a cell is pointed at. */
   readonly caption: string
+  /** A tooltip on each cell, in place of the line above the table. */
+  readonly tips?: boolean
   readonly className?: string
 }) {
   const [active, setActive] = useState<{ readonly cui: string; readonly year: number } | null>(null)
   const captionId = useId()
+  // One tab stop for the cells, kept by institution and year.
+  const keyOf = (cui: string, cellYear: number) => `${cui}:${cellYear}`
+  const keys = new Set(rows.flatMap((row) => row.years.map((point) => keyOf(row.cui, point.year))))
+  const firstRow = rows[0]
+  const stops = useGridStops(firstRow?.years[0] ? keyOf(firstRow.cui, firstRow.years[0].year) : '', (key) => keys.has(key))
   if (rows.length === 0) return null
   const max = Math.max(1, ...rows.flatMap((row) => row.years.map((point) => point.value ?? 0)))
   const years = rows[0]?.years.map((point) => point.year) ?? []
@@ -103,26 +117,43 @@ export function PartyYearsMatrix({
                   </Link>
                 )}
               </th>
-              {row.years.map((point) => (
-                <td
-                  key={point.year}
-                  className="p-0.5"
-                  onPointerEnter={() => setActive({ cui: row.cui, year: point.year })}
-                  onPointerDown={() => setActive({ cui: row.cui, year: point.year })}
-                >
+              {row.years.map((point) => {
+                const text = point.value ? moneyText(point.value) : t`nicio achiziție directă`
+                const mark = (
                   <span
                     aria-hidden="true"
                     className={cn(
                       'flex h-7 w-full items-center justify-center',
                       point.value ? shadeOf(point.value, max) : 'bg-transparent',
                       point.year === year && 'ring-1 ring-foreground/40',
+                      tips &&
+                        'group-hover:ring-2 group-hover:ring-foreground group-focus-visible:ring-2 group-focus-visible:ring-foreground group-data-[state$=open]:ring-2 group-data-[state$=open]:ring-foreground',
                     )}
                   >
                     {point.value ? null : <span className="size-1 rounded-full bg-muted-foreground/40" />}
                   </span>
-                  <span className="sr-only">{point.value ? moneyText(point.value) : t`nicio achiziție directă`}</span>
-                </td>
-              ))}
+                )
+                return tips ? (
+                  <td key={point.year} className="p-0">
+                    <MarkTip tip={<TipLines value={text} label={`${nameOf(row.cui)}, ${point.year}`} />}>
+                      {/* The button is the whole cell, its padding included: no dead strip between two years. */}
+                      <button type="button" aria-label={`${point.year}: ${text}`} {...stops(keyOf(row.cui, point.year))} className="group block w-full p-0.5 outline-none">
+                        {mark}
+                      </button>
+                    </MarkTip>
+                  </td>
+                ) : (
+                  <td
+                    key={point.year}
+                    className="p-0.5"
+                    onPointerEnter={() => setActive({ cui: row.cui, year: point.year })}
+                    onPointerDown={() => setActive({ cui: row.cui, year: point.year })}
+                  >
+                    {mark}
+                    <span className="sr-only">{text}</span>
+                  </td>
+                )
+              })}
               <td className="hidden py-1.5 pl-3 text-right tabular-nums text-foreground sm:table-cell">{moneyFigure(row.total)}</td>
             </tr>
           ))}

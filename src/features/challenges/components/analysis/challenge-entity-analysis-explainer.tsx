@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Info } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -7,13 +8,27 @@ import {
   CHALLENGE_ENTITY_EXPLAINER_CARD_CLASS_NAME,
   CHALLENGE_ENTITY_EXPLAINER_CONTENT_CLASS_NAME,
 } from './challenge-entity-analysis-frames'
+import { unadjustedYearMessage } from './challenge-entity-unadjusted-year'
+import { WarningLine } from './challenge-entity-warning-line'
+
+type ExplainerProps = ChallengeEntityAnalysisExplainerProps & {
+  /** The API's CPI base year: the warning on real values names its prices. */
+  readonly realBaseYear?: number | null
+  /** Switches the page to nominal values; absent, the warning offers no switch (a route that forces the setting). */
+  readonly onShowNominal?: () => void
+  /** The selected year has no price index yet: its amounts are nominal, and the warning says so instead. */
+  readonly notAdjustedYear?: number | null
+}
 
 export function ChallengeEntityAnalysisExplainer({
   locale,
   reportType,
   inflationAdjusted,
   copyVariant = 'city-hall',
-}: ChallengeEntityAnalysisExplainerProps) {
+  realBaseYear = null,
+  onShowNominal,
+  notAdjustedYear = null,
+}: ExplainerProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const copy = EXPLAINER_COPY[locale]
   const subjectCopy =
@@ -38,10 +53,26 @@ export function ChallengeEntityAnalysisExplainer({
           <div className="min-w-0 flex-1 space-y-3">
             <p className="text-[13px] leading-6 text-foreground sm:text-sm sm:leading-7 md:text-[1.05rem]">
               {primaryParagraph}
-              {inflationAdjusted
-                ? ` ${copy.inflationAdjusted}`
-                : null}
             </p>
+
+            {/* Real values are a choice the reader may not know they made (a link, a stored preference): said once, with the way back. */}
+            {inflationAdjusted ? (
+              <WarningLine
+                testId="real-values-warning"
+                text={
+                  notAdjustedYear !== null
+                    ? unadjustedYearMessage(notAdjustedYear)
+                    : realBaseYear === null
+                      ? t`Sumele sunt în termeni reali, ajustate cu inflația.`
+                      : t`Sumele sunt în termeni reali (prețuri ${realBaseYear}), ajustate cu inflația.`
+                }
+                action={onShowNominal ? (
+                  <Button type="button" variant="link" className="h-auto p-0 text-sm font-semibold" onClick={onShowNominal}>
+                    {t`Arată valorile nominale`}
+                  </Button>
+                ) : null}
+              />
+            ) : null}
 
             {isExpanded ? (
               <div className="space-y-3">

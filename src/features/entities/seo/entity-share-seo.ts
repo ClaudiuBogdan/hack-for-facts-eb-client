@@ -9,7 +9,7 @@ import type { EntityPageRouteId } from "@/features/entities/page-core/types";
 import { formatEntityDisplayName } from "@/features/entities/lib/entity-display-name";
 import { isPartialYear } from "@/components/entities/partial-year";
 import { translatorFor } from "@/lib/i18n";
-import { buildRouteHead, DESCRIPTION_MAX_LENGTH, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
+import { buildRouteHead, DESCRIPTION_MAX_LENGTH, formatCompactAmount, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
 
 export type ShareLocale = "ro" | "en";
 
@@ -106,17 +106,6 @@ function nameWithPlace(name: string, countyName: string | null | undefined, loca
   return `${name} (${county})`;
 }
 
-function formatCompactAmount(value: number, currency: Currency, locale: SeoLocale): string {
-  const formatted = new Intl.NumberFormat(locale === "en" ? "en-GB" : "ro-RO", {
-    style: "currency",
-    currency,
-    notation: "compact",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(value);
-  // ro-RO's compact thousands are "K": "mii", as the site's own `formatCurrency` writes them.
-  return locale === "ro" ? formatted.replace(/\sK(?=\s|$)/u, "\u00a0mii") : formatted;
-}
 
 /**
  * The schema.org type the entity really is. Public authorities and the

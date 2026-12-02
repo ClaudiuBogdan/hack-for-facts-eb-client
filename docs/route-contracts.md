@@ -164,7 +164,7 @@ and `lib/` (11.1) are not route families: they are looked at last.
     builders (the module keeps cheap module-level `Set`s, so it is not on the lint list).
   - **Company directory and hub search:** lazy in place; `/companies` and the directory redirect read
     explicit key lists, which a test keeps equal to the schemas' shapes.
-  - **Entity search** (`/experimental/search`): lazy in place.
+  - The experimental entity-search URL schema was subsequently removed with the page. The landing route reads `q` with `readAddressQuery`.
   - **Campaign content and route search:** the content schemas and the campaign routes' search schema are
     lazy; nested schemas are taken with `.schema()` inside builders.
   - Parity: for each family, old and new `parse`, `safeParse` and `~standard.validate` over a battery of

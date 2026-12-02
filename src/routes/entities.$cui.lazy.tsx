@@ -13,7 +13,6 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
-import { CampaignAccessShareCard } from '@/features/campaigns/buget/components/CampaignAccessShareCard'
 import { ChallengesContentFrame } from '@/features/challenges/components/layout/challenges-content-frame'
 import {
   Dialog,
@@ -611,11 +610,6 @@ export function EntityDetailsRoutePage() {
           onCommitmentsViewStateChange={handleCommitmentsViewStateChange}
           onAnalyticsTargetChange={handleAnalyticsTargetChange}
           onEntityCuiChange={handleMapEntitySelection}
-          belowHeader={({ isUatEntity }) =>
-            isUatEntity ? (
-              <CampaignAccessShareCard entityCui={cui} locale={dialogLanguage} />
-            ) : null
-          }
         />
       </ChallengesContentFrame>
 

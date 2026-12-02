@@ -151,11 +151,11 @@ export function readoutNotes(query: Query, answer: Answer, search: AnalyticsSear
   if (now?.answerability === 'degraded') warnings.push(degradedNote(now.undated, now.undatedMoney))
   if (now?.answerability === 'abstained') warnings.push(t`Sursa nu răspunde pentru această selecție: cifrele lipsesc, nu sunt zero.`)
   return {
-    // D6 (root): a direct-purchase question names a refused party filter, never echoes its code.
+    // Rejected party identifiers can contain personal data in any population.
     unread:
       unread.length > 0
         ? [
-            t`Din adresă n-am putut folosi: ${unread.map((item) => (query.tip === 'directe' && (item.param === 'furnizor' || item.param === 'cumparator') ? item.param : `${item.param}=${item.value}`)).join(', ')}. Răspunsul de mai jos nu ține seama de ele.`,
+            t`Din adresă n-am putut folosi: ${unread.map((item) => (item.param === 'furnizor' || item.param === 'cumparator' ? item.param : `${item.param}=${item.value}`)).join(', ')}. Răspunsul de mai jos nu ține seama de ele.`,
             // A key the API refuses for this population now says why (PROC-002, PROC-003).
             refusedReasonOf(query.tip, unread),
           ]

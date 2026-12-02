@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hack-for-facts-eb-client
+spec:
+  template:
+    metadata:
+      annotations:
+        image-sha: 711acdcdcb32b2576528eacbf5f6872dccca0de6
+    spec:
+      containers:
+        - name: hack-for-facts-eb-client
+          image: harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client:711acdcdcb32b2576528eacbf5f6872dccca0de6@sha256:596fd3a276fed94b36d5c6455e743eecd48d989314a6902189d862446046e241

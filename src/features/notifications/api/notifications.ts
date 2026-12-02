@@ -1,4 +1,6 @@
-import { getAuthToken } from '@/lib/auth';
+import { fetchApi } from '@/lib/api/request-credentials';
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store';
+import { ApiAuthRequiredError, ApiAuthUnavailableError } from '@/lib/api/auth-required';
 import { getApiBaseUrl } from '@/config/env';
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
@@ -14,24 +16,25 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-async function requireAuthToken(): Promise<string> {
-  const token = await getAuthToken();
-  if (!token) {
-    throw new Error(i18n._(AUTH_REQUIRED_MESSAGE));
+async function notificationRequest(
+  endpoint: string,
+  owner: AuthOwner | null,
+  init: RequestInit = {},
+): Promise<Response> {
+  if (typeof window !== 'undefined' && !owner) {
+    if (!authStore.getSnapshot().value.isLoaded) throw new ApiAuthUnavailableError();
+    throw new ApiAuthRequiredError(i18n._(AUTH_REQUIRED_MESSAGE));
   }
-  return token;
+  const response = await fetchApi(endpoint, init, { required: true, ...(owner && { owner }) });
+  if (response.status === 401) throw new ApiAuthRequiredError(i18n._(AUTH_REQUIRED_MESSAGE));
+  return response;
 }
 
 // Fetch all user notifications
-export async function getUserNotifications(): Promise<Notification[]> {
+export async function getUserNotifications(owner = authStore.getOwner(), signal?: AbortSignal): Promise<Notification[]> {
   const endpoint = `${getApiUrl()}/api/v1/notifications`;
-  const token = await getAuthToken();
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const response = await fetch(endpoint, { headers });
+  const response = await notificationRequest(endpoint, owner, { signal });
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }));
@@ -43,15 +46,10 @@ export async function getUserNotifications(): Promise<Notification[]> {
 }
 
 // Fetch notifications for specific entity
-export async function getEntityNotifications(cui: string): Promise<Notification[]> {
+export async function getEntityNotifications(cui: string, owner = authStore.getOwner(), signal?: AbortSignal): Promise<Notification[]> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/entity/${cui}`;
-  const token = await getAuthToken();
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const response = await fetch(endpoint, { headers });
+  const response = await notificationRequest(endpoint, owner, { signal });
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }));
@@ -67,16 +65,14 @@ export async function createNotification(data: {
   entityCui: string | null;
   notificationType: NotificationType;
   config?: Record<string, unknown>;
-}): Promise<Notification> {
-  const token = await requireAuthToken();
+}, owner = authStore.getOwner()): Promise<Notification> {
   const endpoint = `${getApiUrl()}/api/v1/notifications`;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const response = await fetch(endpoint, {
+  const response = await notificationRequest(endpoint, owner, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -100,8 +96,8 @@ export async function createNotification(data: {
 }
 
 // Deactivate a notification (isActive: false)
-export async function unsubscribeNotification(id: string): Promise<Notification> {
-  return updateNotification(id, { isActive: false });
+export async function unsubscribeNotification(id: string, owner = authStore.getOwner()): Promise<Notification> {
+  return updateNotification(id, { isActive: false }, owner);
 }
 
 // Unsubscribe via token (public, no auth) - used from email links
@@ -110,9 +106,9 @@ export async function unsubscribeViaToken(token: string): Promise<{
 }> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/unsubscribe/${token}`;
 
-  const response = await fetch(endpoint, {
+  const response = await fetchApi(endpoint, {
     method: 'GET',
-  });
+  }, false);
 
   if (!response.ok) {
     const error: ApiResponse<never> = await response.json().catch(() => ({ ok: false, error: response.statusText }));
@@ -127,17 +123,11 @@ export async function unsubscribeViaToken(token: string): Promise<{
 }
 
 // Delete notification completely
-export async function deleteNotification(id: string): Promise<void> {
+export async function deleteNotification(id: string, owner = authStore.getOwner()): Promise<void> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/${id}`;
-  const token = await requireAuthToken();
 
-  const headers: Record<string, string> = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const response = await fetch(endpoint, {
+  const response = await notificationRequest(endpoint, owner, {
     method: 'DELETE',
-    headers,
   });
 
   if (!response.ok) {
@@ -152,16 +142,14 @@ export async function deleteNotification(id: string): Promise<void> {
 }
 
 // Update notification (isActive and/or config)
-export async function updateNotification(id: string, updates: { isActive?: boolean; config?: Record<string, unknown> }): Promise<Notification> {
+export async function updateNotification(id: string, updates: { isActive?: boolean; config?: Record<string, unknown> }, owner = authStore.getOwner()): Promise<Notification> {
   const endpoint = `${getApiUrl()}/api/v1/notifications/${id}`;
-  const token = await requireAuthToken();
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const response = await fetch(endpoint, {
+  const response = await notificationRequest(endpoint, owner, {
     method: 'PATCH',
     headers,
     body: JSON.stringify(updates),

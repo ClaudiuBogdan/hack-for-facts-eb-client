@@ -3,6 +3,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import { createTestQueryClient } from '@/test/test-utils'
 import type { ProcurementContractAwardWinnerSearch } from '@/schemas/procurement-contract-award-winner'
 import { mapWinnerContractAwards } from '../../lib/contract-award-model'
@@ -30,6 +32,15 @@ vi.mock('../../api/procurement-contract-award-api', async (importOriginal) => ({
   fetchWinnerContractAwards: (...args: unknown[]) => read(...args),
 }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
+// The reader as the browser knows it: signed in unless a case says otherwise (owner, 1 December 2026: later pages are a signed-in reader's).
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'reader' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const auth = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => auth.value,
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 
 const { CaRecordsOffError } = await import('../../api/procurement-contract-award-api')
 
@@ -54,6 +65,7 @@ function lastSearch(previous: Record<string, unknown>): Record<string, unknown> 
 /** A winner code's contract awards (KB0Z): the list an off-gate registry-named company links to. */
 describe('ProcurementContractAwardWinnerPage', () => {
   beforeEach(() => {
+    auth.value = SIGNED_IN
     navigate.mockClear()
     read.mockReset()
     read.mockImplementation(() => new Promise(() => undefined))
@@ -145,5 +157,36 @@ describe('ProcurementContractAwardWinnerPage', () => {
     await waitFor(() => expect(document.body).toHaveTextContent('Niciun contract atribuit câștigat în 2023.'))
     fireEvent.click(screen.getByRole('radio', { name: 'Cele mai mari' }))
     expect(lastSearch({ year: 2023, pagina: 2 })).toEqual({ year: 2023, ordine: 'valoare', pagina: undefined })
+  })
+
+  it('reads a reader not signed in the first page whatever page the address asks, the way to sign in where the next page was (owner, 1 December 2026)', async () => {
+    auth.value = ANONYMOUS
+    read.mockResolvedValue(found(rawWinnerAwards({ records: { total: 45, hasMore: true } })))
+    render(page({ pagina: 3 }))
+    expect(await screen.findByText('Pagina 1 din 3')).toBeInTheDocument()
+    expect(read.mock.calls.map(([request]) => (request as { readonly page: number }).page)).toEqual([1])
+    expect(screen.getByRole('button', { name: 'Autentifică-te pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Înainte/ })).toBeNull()
+    expect(document.body).toHaveTextContent('Servicii de deszăpezire')
+  })
+
+  it('reads a signed-in reader the page the address asks, and pages on', async () => {
+    read.mockResolvedValue(found(rawWinnerAwards({ records: { page: 2, total: 45, hasMore: true } })))
+    render(page({ pagina: 2 }))
+    expect(await screen.findByText('Pagina 2 din 3')).toBeInTheDocument()
+    expect(read.mock.calls[0]?.[0]).toMatchObject({ page: 2 })
+    expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Înainte/ }))
+    expect(lastSearch({ pagina: 2 })).toEqual({ pagina: 3 })
+  })
+
+  it('offers a later page the API refused the sign-in again and the first page, never a retry', async () => {
+    read.mockRejectedValue(new ApiAuthRequiredError())
+    render(page({ pagina: 2 }))
+    expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /Încearcă din nou/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Înapoi la prima pagină' }))
+    expect(lastSearch({ pagina: 2 })).toEqual({ pagina: undefined })
   })
 })

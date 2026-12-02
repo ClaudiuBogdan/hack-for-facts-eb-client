@@ -1,14 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { getUserNotifications } from '../api/notifications';
-import { useAuth } from '@/lib/auth';
+import { useAuthOwner } from '@/lib/auth';
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope';
+import { notificationKeys } from './notification-keys';
 
 export function useAllNotifications() {
-  const { isSignedIn } = useAuth();
+  const owner = useAuthOwner();
 
   return useQuery({
-    queryKey: ['notifications', 'all'],
-    queryFn: getUserNotifications,
-    enabled: isSignedIn,
+    queryKey: notificationKeys(owner).all,
+    queryFn: ({ signal }) => getUserNotifications(owner, signal),
+    enabled: owner !== null,
+    meta: AUTH_SCOPED_META,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

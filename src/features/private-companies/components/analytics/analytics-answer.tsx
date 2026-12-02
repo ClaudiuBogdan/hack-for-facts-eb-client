@@ -11,7 +11,7 @@ import type { CompanyAnalysisCohortMode } from '@/schemas/company-analytics'
 import { useCompanyAnalysisSeries } from '../../hooks/use-company-analytics'
 import type { CompanyAnalyticsPageData } from '../../hooks/use-company-analytics-page'
 import { answerTabs, currentTab, withTab, type AnswerTab } from '../../lib/company-analytics-answer'
-import { seriesCsv } from '../../lib/company-analytics-export'
+import { COMPANY_ANALYTICS_CSV_EXPORT, seriesCsv } from '../../lib/company-analytics-export'
 import { compactValue, compactValueText, countText, exactMeanText, exactValueText, meanValue } from '../../lib/company-analytics-format'
 import { sentenceOf } from '../../lib/company-analytics-sentence'
 import { cohortLabel, gapReasonLabel, metricLabel } from '../../lib/company-analytics-text'
@@ -282,10 +282,12 @@ function YearsTable({ page }: { readonly page: CompanyAnalyticsPageData }) {
         {data ? (
           <span className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <ChartButton state={state} question={question} release={live} uatNames={uats.names} label={t`Adaugă seria într-un grafic`} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-foreground hover:underline sm:min-h-0" />
-            <button type="button" onClick={() => downloadMapDataCsv(seriesCsv(data), `firme-serie-${data.metric.toLowerCase()}.csv`)} className="inline-flex min-h-11 items-center gap-1 hover:text-foreground sm:min-h-0">
-              <Download className="size-3.5" aria-hidden="true" />
-              {t`CSV`}
-            </button>
+            {COMPANY_ANALYTICS_CSV_EXPORT ? (
+              <button type="button" onClick={() => downloadMapDataCsv(seriesCsv(data), `firme-serie-${data.metric.toLowerCase()}.csv`)} className="inline-flex min-h-11 items-center gap-1 hover:text-foreground sm:min-h-0">
+                <Download className="size-3.5" aria-hidden="true" />
+                {t`CSV`}
+              </button>
+            ) : null}
           </span>
         ) : null}
       </div>

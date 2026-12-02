@@ -1,9 +1,23 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
+import { ApiAuthRequiredError } from '@/lib/api/auth-required'
+import type { AuthContextValue } from '@/lib/auth/auth-store'
 import type { LegalChangesFilter, LegalRecentChange } from '@/schemas/legal'
 import type { LegalChangesSearch } from '@/schemas/legal-search'
 import { bucharestToday } from '../../lib/legal-coverage'
+
+const SIGNED_IN: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user-1' }, signOut: async () => {} }
+const ANONYMOUS: AuthContextValue = { isEnabled: true, isLoaded: true, isSignedIn: false, user: null, signOut: async () => {} }
+const PENDING: AuthContextValue = { isEnabled: true, isLoaded: false, isSignedIn: false, user: null, signOut: async () => {} }
+let authValue: AuthContextValue = SIGNED_IN
+
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useOptionalAuth: () => authValue,
+  // The module's own button reads the provider these tests do not mount.
+  AuthSignInButton: ({ children }: { readonly children?: ReactNode }) => <>{children}</>,
+}))
 
 const dayAfter = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 const TODAY = bucharestToday()
@@ -79,6 +93,7 @@ beforeEach(() => {
   countMock.mockReset()
   navigateMock.mockReset()
   countMock.mockResolvedValue(52179)
+  authValue = SIGNED_IN
 })
 
 describe('LegislationChangesPage', () => {
@@ -302,4 +317,64 @@ describe('LegislationChangesPage', () => {
     expect(await screen.findByLabelText('De la')).toHaveAttribute('max', TODAY)
   })
 
+  describe('past the first page (owner, 1 December 2026: later pages need a signed-in visitor)', () => {
+    const later = change({
+      eventId: '12',
+      effectiveDate: dayAfter(TODAY, 90),
+      actId: '500',
+      displayCitation: 'Legea nr. 500/2000',
+      sourceAct: { actId: '8', displayCitation: 'Legea nr. 8/2026', description: null },
+    })
+    /** Two pages of each list; the second answers as `second` says. */
+    const twoPages = (second: () => Promise<{ items: LegalRecentChange[]; endCursor: string | null }>) =>
+      pageMock.mockImplementation(async (f, o) => {
+        if (o?.after !== undefined) return second()
+        return isUpcoming(f) ? { items: [...UPCOMING], endCursor: 'u2' } : { items: IN_FORCE, endCursor: 'p2' }
+      })
+    const region = (name: RegExp) => screen.getByRole('region', { name })
+    const laterReads = () => pageMock.mock.calls.filter(([, o]) => o?.after !== undefined)
+
+    it('offers an anonymous visitor the sign-in control under each list, and reads no later page', async () => {
+      authValue = ANONYMOUS
+      twoPages(async () => ({ items: [later], endCursor: null }))
+      view()
+      await screen.findByRole('link', { name: 'Legea nr. 33/2026' })
+      expect(await within(region(/Intrate în vigoare/)).findByTestId('sign-in-to-see-more')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Încarcă mai multe' })).toBeNull()
+      // the upcoming changes: the first page, said as „at least", with the control
+      const upcoming = await screen.findByRole('region', { name: /Urmează să intre în vigoare/ })
+      expect(within(upcoming).getByRole('heading', { level: 2 })).toHaveTextContent('1+')
+      expect(within(upcoming).getByTestId('sign-in-to-see-more')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: 'Legea nr. 8/2026' })).toBeNull()
+      expect(laterReads()).toEqual([])
+    })
+
+    it('reads only the first page of the upcoming changes while the visitor is not known, and offers nothing yet', async () => {
+      authValue = PENDING
+      twoPages(async () => ({ items: [later], endCursor: null }))
+      view()
+      const upcoming = await screen.findByRole('region', { name: /Urmează să intre în vigoare/ })
+      expect(within(upcoming).getByRole('heading', { level: 2 })).toHaveTextContent('1+')
+      await screen.findByRole('link', { name: 'Legea nr. 33/2026' })
+      expect(screen.queryByTestId('sign-in-to-see-more')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Încarcă mai multe' })).toBeNull()
+      expect(laterReads()).toEqual([])
+    })
+
+    it('keeps the rows and offers to sign in again when the API refuses the next page, without retrying', async () => {
+      twoPages(() => Promise.reject(new ApiAuthRequiredError()))
+      view()
+      // the upcoming walk met the refusal on its second page: its first page stays, with the control
+      const upcoming = await screen.findByRole('region', { name: /Urmează să intre în vigoare/ })
+      expect(within(upcoming).getByRole('link', { name: 'Legea nr. 2/2026' })).toBeInTheDocument()
+      expect(within(upcoming).getByRole('button', { name: /Autentifică-te din nou/ })).toBeInTheDocument()
+      expect(screen.queryByText('Nu am putut încărca schimbările care urmează.')).toBeNull()
+      // the list: the next page asked for, refused
+      fireEvent.click(await screen.findByRole('button', { name: 'Încarcă mai multe' }))
+      expect(await within(region(/Intrate în vigoare/)).findByRole('button', { name: /Autentifică-te din nou/ })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Legea nr. 33/2026' })).toBeInTheDocument()
+      expect(screen.queryByText('Pagina următoare nu s-a încărcat.')).toBeNull()
+      expect(laterReads().filter(([, o]) => o?.after === 'p2')).toHaveLength(1)
+    })
+  })
 })

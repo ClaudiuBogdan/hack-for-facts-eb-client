@@ -6,7 +6,7 @@ import {
   updateCampaignAdminEntityConfig,
 } from "./campaign-admin-entity-config";
 
-const getAuthTokenMock = vi.fn<() => Promise<string | null>>();
+const hasAuthSessionMock = vi.fn<() => Promise<boolean>>();
 
 vi.mock("@/config/env", async () => ({
   env: {
@@ -16,7 +16,7 @@ vi.mock("@/config/env", async () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  getAuthToken: () => getAuthTokenMock(),
+  hasAuthSession: () => hasAuthSessionMock(),
 }));
 
 function createEntityConfigPayload() {
@@ -69,12 +69,12 @@ function createEntityConfigListPayload() {
 
 describe("campaign-admin-entity-config api", () => {
   beforeEach(() => {
-    getAuthTokenMock.mockReset();
+    hasAuthSessionMock.mockReset();
     vi.restoreAllMocks();
   });
 
   it("lists entity config rows with auth and query parameters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createEntityConfigListPayload()), {
         status: 200,
@@ -105,15 +105,12 @@ describe("campaign-admin-entity-config api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/entity-config?entityCui=12345678&budgetPublicationDate=2026-03-20&hasBudgetPublicationDate=true&officialBudgetUrl=buget.pdf&hasOfficialBudgetUrl=true&hasPublicDebate=true&updatedAtFrom=2026-04-10T00%3A00%3A00.000Z&updatedAtTo=2026-04-12T23%3A59%3A59.999Z&sortBy=updatedAt&sortOrder=desc&cursor=cursor-0&limit=250",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("loads a single entity config by entity CUI", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createEntityConfigPayload()), {
         status: 200,
@@ -131,15 +128,12 @@ describe("campaign-admin-entity-config api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/entities/12345678/config",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("updates an entity config with the expected request body", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify(createEntityConfigPayload()), {
         status: 200,
@@ -168,7 +162,7 @@ describe("campaign-admin-entity-config api", () => {
       expect.objectContaining({
         method: "PUT",
         headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
+
           "Content-Type": "application/json",
         }),
         body: JSON.stringify(body),
@@ -177,7 +171,7 @@ describe("campaign-admin-entity-config api", () => {
   });
 
   it("downloads the entity config csv with export filters", async () => {
-    getAuthTokenMock.mockResolvedValue("token-123");
+    hasAuthSessionMock.mockResolvedValue(true);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("csv", {
         status: 200,
@@ -211,15 +205,12 @@ describe("campaign-admin-entity-config api", () => {
       "http://localhost:3000/api/v1/admin/campaigns/funky/entity-config/export?query=Oras+Test&entityCui=12345678&budgetPublicationDate=2026-03-20&hasBudgetPublicationDate=false&officialBudgetUrl=buget.pdf&hasOfficialBudgetUrl=true&hasPublicDebate=false&updatedAtFrom=2026-04-10T00%3A00%3A00.000Z&updatedAtTo=2026-04-12T23%3A59%3A59.999Z&sortBy=usersCount&sortOrder=desc",
       expect.objectContaining({
         method: "GET",
-        headers: expect.objectContaining({
-          Authorization: "Bearer token-123",
-        }),
       }),
     );
   });
 
   it("fails with 401 before fetching when auth is missing", async () => {
-    getAuthTokenMock.mockResolvedValue(null);
+    hasAuthSessionMock.mockResolvedValue(false);
 
     await expect(
       getCampaignAdminEntityConfig({

@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteNotification } from '../api/notifications';
+import { useAuthOwner } from '@/lib/auth';
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store';
+import { notificationKeys } from '../hooks/notification-keys';
 import { NotificationCard } from './NotificationCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,6 +25,7 @@ interface Props {
 
 export function NotificationList({ notifications, isLoading, onAddNotification }: Props) {
   const queryClient = useQueryClient();
+  const owner = useAuthOwner();
   const navigate = useNavigate();
 
   // Extract unique entity CUIs from notifications (excluding series alerts)
@@ -39,12 +43,14 @@ export function NotificationList({ notifications, isLoading, onAddNotification }
   const entityLabel = useEntityLabel(entityCuis);
 
   const removeMutation = useMutation({
-    mutationFn: (id: string) => deleteNotification(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    mutationFn: ({ id, owner: requestedOwner }: { id: string; owner: AuthOwner | null }) => deleteNotification(id, requestedOwner),
+    onSuccess: (_data, { owner: requestedOwner }) => {
+      if (authStore.getOwner() !== requestedOwner) return;
+      void queryClient.invalidateQueries({ queryKey: notificationKeys(requestedOwner).scope });
       toast.success('Notification deleted successfully');
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, { owner: requestedOwner }) => {
+      if (authStore.getOwner() !== requestedOwner) return;
       toast.error(getErrorMessage(error));
     },
   });
@@ -132,7 +138,7 @@ export function NotificationList({ notifications, isLoading, onAddNotification }
           <NotificationCard
             key={entityCui}
             notifications={entityNotifications}
-            onRemove={(id) => removeMutation.mutate(id)}
+            onRemove={(id) => removeMutation.mutate({ id, owner })}
           />
         ))}
       </div>

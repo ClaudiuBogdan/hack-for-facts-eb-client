@@ -14,6 +14,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useFirstVisit } from '@/features/landing/lib/first-visit'
 import { visibleGroups } from '@/features/landing/lib/landing-groups'
+import { HERO_SUBTITLE } from '@/features/landing/lib/landing-copy'
 import { searchTermFromAddress } from '@/features/landing/lib/address-search-term'
 import type { FieldCell } from '@/features/landing/lib/pixel-art'
 import { SmearFilters, countUpWithin, stopCounting } from './count-up'
@@ -286,9 +287,8 @@ export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell
                 </Trans>
               </h1>
               <p className="mt-5 max-w-[46ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
-                <Trans>
-                  Din surse oficiale, pentru decizii informate.
-                </Trans>
+                {/* Shared with the landing's markdown (`landing-copy.ts`). */}
+                {i18n._(HERO_SUBTITLE)}
               </p>
               <div className="mt-6 sm:mt-7">
                 <HeroSearch inputRef={searchInputRef} />

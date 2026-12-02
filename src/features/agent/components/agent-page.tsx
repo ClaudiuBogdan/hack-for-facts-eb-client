@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Link } from '@tanstack/react-router'
 import { MessageSquarePlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/lib/auth'
+import { AuthSignInButton, useAuth, useAuthOwner } from '@/lib/auth'
+import { authStore, type AuthOwner } from '@/lib/auth/auth-store'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
 import {
   deleteAgentConversation,
@@ -29,21 +30,47 @@ const newConversationId = () =>
  */
 export function AgentPage() {
   const { isLoaded, isSignedIn } = useAuth()
+  const owner = useAuthOwner()
+  if (!isLoaded) return null
+
+  if (!isSignedIn) {
+    return (
+      <div className="mx-auto mt-24 max-w-md text-center">
+        <h1 className="text-2xl font-semibold">
+          <Trans>Transparenta Agent</Trans>
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          <Trans>Sign in to chat with the agent about Romanian public data.</Trans>
+        </p>
+        <AuthSignInButton>
+          <Button type="button" className="mt-6">
+            <Trans>Sign in</Trans>
+          </Button>
+        </AuthSignInButton>
+      </div>
+    )
+  }
+
+  return owner ? <AgentWorkspace key={owner.generation} owner={owner} /> : null
+}
+
+function AgentWorkspace({ owner }: { readonly owner: AuthOwner }) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
   const [activeId, setActiveId] = useState<string>(() => newConversationId())
   const [openedExisting, setOpenedExisting] = useState(false)
 
   const conversations = useQuery({
-    queryKey: ['agent', 'conversations'],
-    queryFn: listAgentConversations,
-    enabled: isSignedIn,
+    queryKey: ['agent', owner.userId, owner.generation, 'conversations'],
+    queryFn: ({ signal }) => listAgentConversations(owner, signal),
+    meta: AUTH_SCOPED_META,
   })
 
   const activeConversation = useQuery({
-    queryKey: ['agent', 'conversation', activeId],
-    queryFn: () => getAgentConversation(activeId),
-    enabled: isSignedIn && openedExisting,
+    queryKey: ['agent', owner.userId, owner.generation, 'conversation', activeId],
+    queryFn: ({ signal }) => getAgentConversation(activeId, owner, signal),
+    enabled: openedExisting,
+    meta: AUTH_SCOPED_META,
   })
 
   const initialMessages = useMemo(
@@ -56,8 +83,9 @@ export function AgentPage() {
   // and refresh the sidebar (new threads appear, titles update).
   const handleExchangeFinish = useCallback(
     (conversationId: string, messages: UIMessage[]) => {
+      if (authStore.getOwner() !== owner) return
       queryClient.setQueryData<AgentConversationDetail>(
-        ['agent', 'conversation', conversationId],
+        ['agent', owner.userId, owner.generation, 'conversation', conversationId],
         previous => ({
           id: conversationId,
           title: previous?.title ?? null,
@@ -66,30 +94,10 @@ export function AgentPage() {
           messages,
         })
       )
-      void queryClient.invalidateQueries({ queryKey: ['agent', 'conversations'] })
+      void queryClient.invalidateQueries({ queryKey: ['agent', owner.userId, owner.generation, 'conversations'] })
     },
-    [queryClient]
+    [queryClient, owner]
   )
-
-  if (!isLoaded) return null
-
-  if (!isSignedIn) {
-    return (
-      <div className="mx-auto mt-24 max-w-md text-center">
-        <h1 className="text-2xl font-semibold">
-          <Trans>Transparenta Agent</Trans>
-        </h1>
-        <p className="mt-2 text-muted-foreground">
-          <Trans>Sign in to chat with the agent about Romanian public data.</Trans>
-        </p>
-        <Button asChild className="mt-6">
-          <Link to="/sign-in">
-            <Trans>Sign in</Trans>
-          </Link>
-        </Button>
-      </div>
-    )
-  }
 
   const startNewConversation = () => {
     setOpenedExisting(false)
@@ -103,13 +111,15 @@ export function AgentPage() {
 
   const removeConversation = async (id: string) => {
     try {
-      await deleteAgentConversation(id)
+      await deleteAgentConversation(id, owner)
     } catch {
+      if (authStore.getOwner() !== owner) return
       toast.error(t`Could not delete the conversation. Please try again.`)
       return
     }
-    queryClient.removeQueries({ queryKey: ['agent', 'conversation', id] })
-    await queryClient.invalidateQueries({ queryKey: ['agent', 'conversations'] })
+    if (authStore.getOwner() !== owner) return
+    queryClient.removeQueries({ queryKey: ['agent', owner.userId, owner.generation, 'conversation', id] })
+    await queryClient.invalidateQueries({ queryKey: ['agent', owner.userId, owner.generation, 'conversations'] })
     if (id === activeId) startNewConversation()
   }
 
@@ -157,6 +167,7 @@ export function AgentPage() {
         {chatReady ? (
           <AgentChat
             key={activeId}
+            owner={owner}
             conversationId={activeId}
             initialMessages={initialMessages}
             onExchangeFinish={messages => handleExchangeFinish(activeId, messages)}

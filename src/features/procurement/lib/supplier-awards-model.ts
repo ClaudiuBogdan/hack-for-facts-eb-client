@@ -105,6 +105,11 @@ export interface SupplierAwards {
   readonly years: readonly YearPoint[]
   /** The read's snapshot. */
   readonly dataAsOf: string
+  /**
+   * A later page of awards not read: held back for a reader not signed in, or refused by the API (owner, 1 December
+   * 2026). The picture is then the first page's. Absent when nothing was held back.
+   */
+  readonly pastFirstPage?: 'held' | 'refused'
 }
 
 /** The largest awards the page lists. */
@@ -164,6 +169,8 @@ export interface SupplierAwardsInput {
   readonly depthLimited: boolean
   /** The asked start of the period (`YYYY-MM-DD`). */
   readonly askedFrom: string
+  /** A later page not read: held back for a reader not signed in, or refused. */
+  readonly pastFirstPage?: 'held' | 'refused'
 }
 
 export function mapSupplierAwards(input: SupplierAwardsInput): SupplierAwards {
@@ -220,6 +227,7 @@ export function mapSupplierAwards(input: SupplierAwardsInput): SupplierAwards {
     clipped: input.askedFrom < summary.window.floor && !beforeFloorOf(summary.window),
     depthLimited: input.depthLimited,
     dataAsOf: summary.dataAsOf,
+    ...(input.pastFirstPage ? { pastFirstPage: input.pastFirstPage } : {}),
     years,
     picture: {
       count: summary.recordCount,

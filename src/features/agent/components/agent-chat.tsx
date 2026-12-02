@@ -6,12 +6,14 @@ import { Send, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import type { AuthOwner } from '@/lib/auth/auth-store'
 import { createAgentTransport } from '../api/agent-transport'
 import { MessageParts } from './message-parts'
 
 import type { UIMessage } from 'ai'
 
 interface AgentChatProps {
+  readonly owner: AuthOwner
   /** Conversation id — also the server-side thread id. */
   conversationId: string
   /** Stored messages when reopening an existing thread. */
@@ -24,10 +26,10 @@ interface AgentChatProps {
  * One chat thread against the agent (server: POST /api/v1/agent/chat).
  * Remount with a different `key`/`conversationId` to switch threads.
  */
-export function AgentChat({ conversationId, initialMessages, onExchangeFinish }: AgentChatProps) {
+export function AgentChat({ owner, conversationId, initialMessages, onExchangeFinish }: AgentChatProps) {
   const { t } = useLingui()
   const [input, setInput] = useState('')
-  const transport = useMemo(() => createAgentTransport(), [])
+  const transport = useMemo(() => createAgentTransport(owner), [owner])
 
   const { messages, sendMessage, status, error, regenerate, stop, clearError } = useChat({
     id: conversationId,

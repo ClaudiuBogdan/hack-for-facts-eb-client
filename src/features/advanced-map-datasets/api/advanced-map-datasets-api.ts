@@ -1,6 +1,7 @@
+import { fetchApi } from '@/lib/api/request-credentials';
 import { getApiBaseUrl } from '@/config/env';
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options';
-import { getAuthToken } from '@/lib/auth';
+import { hasAuthSession } from '@/lib/auth';
 import {
   normalizeAdvancedMapDatasetConnection,
   normalizeAdvancedMapDatasetDetail,
@@ -135,18 +136,13 @@ function buildApiError(status: number, payload: unknown, rawText: string): Advan
 }
 
 async function ownerRequest(pathname: string, init: RequestInit = {}): Promise<unknown> {
-  const token = await getAuthToken();
-  if (token === null || token.trim().length === 0) {
+  if (!(await hasAuthSession())) {
     throw new AdvancedMapDatasetsApiError('Sign in required for advanced map datasets.', 401);
   }
 
-  const response = await fetch(getOwnerEndpoint(pathname), {
+  const response = await fetchApi(getOwnerEndpoint(pathname), {
     ...init,
     referrerPolicy: API_FETCH_REFERRER_POLICY,
-    headers: {
-      ...(init.headers ?? {}),
-      Authorization: `Bearer ${token}`,
-    },
   });
 
   const rawText = await response.text();
@@ -160,7 +156,7 @@ async function ownerRequest(pathname: string, init: RequestInit = {}): Promise<u
 }
 
 async function publicRequest(pathname: string): Promise<unknown> {
-  const response = await fetch(getPublicEndpoint(pathname), {
+  const response = await fetchApi(getPublicEndpoint(pathname), {
     method: 'GET',
     referrerPolicy: API_FETCH_REFERRER_POLICY,
   });

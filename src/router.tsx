@@ -1,6 +1,7 @@
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
+import { installAuthScopeSync } from "@/lib/auth/auth-scope";
 import { createQueryClient } from "@/lib/queryClient";
 import { quietRoutePreloads } from "@/lib/route-code-warmup";
 import { normalizeHrefSearch } from "@/lib/router-search";
@@ -87,7 +88,11 @@ export function getRouter() {
     return { ...parsed, publicHref: normalizedPublicHref };
   };
 
-  if (typeof window !== "undefined") quietRoutePreloads(router);
+  if (typeof window !== "undefined") {
+    quietRoutePreloads(router);
+    // Sign-in, sign-out or another user: no gated page read for one identity is shown to another.
+    installAuthScopeSync(queryClient);
+  }
 
   setupRouterSsrQueryIntegration({ router, queryClient });
 

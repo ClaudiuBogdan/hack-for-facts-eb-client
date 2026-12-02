@@ -13,6 +13,13 @@ import type { ResolvedQuestion } from '../api/company-analytics-plan'
  * v2 file is the file it always was.
  */
 
+/**
+ * No CSV export from the companies analytics for now, for any visitor
+ * (owner, 1 December 2026: "remove it only for private companies"). The
+ * builders below stay, tested, for when it returns.
+ */
+export const COMPANY_ANALYTICS_CSV_EXPORT: boolean = false
+
 const SOURCE_HEADER = ['source_edition_id', 'source_publication_epoch', 'source_published_at'] as const
 
 function sourceCells(release: CompanyAnalysisReleaseRef) {

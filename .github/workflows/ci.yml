@@ -8,7 +8,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   NODE_OPTIONS: --max-http-header-size=64384
@@ -274,36 +274,23 @@ jobs:
             -t "$IMAGE_REPOSITORY:$GITHUB_SHA" \
             .
 
-      - name: Push Docker Image
-        run: docker push "$IMAGE_REPOSITORY:$GITHUB_SHA"
-
-      - name: Setup Kustomize
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Publish image and record its digest
+        shell: bash
         run: |
-          KUSTOMIZE_VERSION="5.8.1"
-          INSTALL_DIR="${RUNNER_TEMP}/bin"
-          mkdir -p "${INSTALL_DIR}"
-          gh release download "kustomize/v${KUSTOMIZE_VERSION}" \
-            --repo kubernetes-sigs/kustomize \
-            --pattern "kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
-            --dir "${INSTALL_DIR}"
-          tar -xzf "${INSTALL_DIR}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" -C "${INSTALL_DIR}" kustomize
-          chmod +x "${INSTALL_DIR}/kustomize"
-          echo "${INSTALL_DIR}" >> "$GITHUB_PATH"
-          "${INSTALL_DIR}/kustomize" version
-
-      - name: Update Image Tag and SHA in Kustomization
-        run: |
-          cd ./k8s/overlays/chronos-dev
-          kustomize edit set image "harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client=$IMAGE_REPOSITORY:$GITHUB_SHA"
-          sed -i "s| image-sha: .*| image-sha: ${{ github.sha }}|" workload-patch.yaml
-          rendered="$(kustomize build .)"
-          workload="$(yq -o=json 'select(.kind == "Deployment" and .metadata.name == "hack-for-facts-eb-client")' <<< "$rendered")"
-          jq -e --arg image "$IMAGE_REPOSITORY:$GITHUB_SHA" --arg revision "$GITHUB_SHA" '
-            .spec.template.metadata.annotations["image-sha"] == $revision and
-            any(.spec.template.spec.containers[]; .name == "hack-for-facts-eb-client" and .image == $image)
-          ' <<< "$workload" >/dev/null
+          set -euo pipefail
+          docker push "$IMAGE_REPOSITORY:$GITHUB_SHA" | tee "$RUNNER_TEMP/image-push.log"
+          digest=$(awk -v tag="$GITHUB_SHA:" '$1 == tag && $2 == "digest:" {print $3}' "$RUNNER_TEMP/image-push.log")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Invalid promoted digest" >&2; exit 1; }
+          export RELEASE_IMAGE="$IMAGE_REPOSITORY:$GITHUB_SHA@$digest"
+          yq -i '.spec.template.metadata.annotations."image-sha" = strenv(GITHUB_SHA) |
+                 .spec.template.spec.containers[0].image = strenv(RELEASE_IMAGE)' k8s/components/chronos-image/pin.yaml
+          for environment in chronos-dev chronos-prod; do
+            kubectl kustomize "k8s/overlays/$environment" |
+              yq -o=json 'select(.kind == "Deployment" and .metadata.name == "hack-for-facts-eb-client")' |
+              jq -se --arg sha "$GITHUB_SHA" --arg image "$RELEASE_IMAGE" '
+                length == 1 and (.[0] | .spec.template.metadata.annotations["image-sha"] == $sha and
+                any(.spec.template.spec.containers[]; .name == "hack-for-facts-eb-client" and .image == $image))'
+          done
 
       - name: Commit and Push Changes
         env:
@@ -311,7 +298,7 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add k8s/overlays/chronos-dev/kustomization.yaml k8s/overlays/chronos-dev/workload-patch.yaml
+          git add k8s/components/chronos-image/pin.yaml
           git diff --staged --quiet || git commit -m "ci(image): Pin Chronos dev ${GITHUB_SHA:0:12}"
           git push origin dev
 
@@ -319,6 +306,8 @@ jobs:
     name: Deploy Prod
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v6
@@ -328,40 +317,15 @@ jobs:
       - name: Resolve Promoted Client Image
         id: promoted-image
         run: |
-          entry="$(yq -er '.images[] | select(.name == "harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client") | [.newName, .newTag, (.digest | tag), .digest] | @tsv' k8s/base/kustomization.yaml)"
-          if [[ "$entry" == *$'\n'* ]]; then
-            echo "Found multiple promoted client image entries." >&2
-            exit 1
-          fi
-          IFS=$'\t' read -r repository tag digest_type digest <<< "$entry"
-          if [[ "$repository" != harbor.devostack.com/hack-for-facts/hack-for-facts-eb-client && "$repository" != harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client ]]; then
-            echo "Could not resolve a supported promoted client image repository." >&2
-            exit 1
-          fi
-          if [[ ! "$tag" =~ ^[a-f0-9]{40}$ ]]; then
-            echo "Could not resolve a fixed promoted client image tag." >&2
-            exit 1
-          fi
-          echo "registry=${repository%%/*}" >> "$GITHUB_OUTPUT"
-          image="$repository:$tag"
-          if [[ "$digest_type" != "!!null" ]]; then
-            if [[ "$digest_type" != "!!str" || ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
-              echo "Invalid promoted client image digest." >&2
-              exit 1
-            fi
-            image="$repository@$digest"
-          fi
+          pin=k8s/components/chronos-image/pin.yaml
+          image=$(yq -er '.spec.template.spec.containers[0].image' "$pin")
+          tag=$(yq -er '.spec.template.metadata.annotations."image-sha"' "$pin")
+          [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid promoted tag" >&2; exit 1; }
+          prefix="harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client:$tag@sha256:"
+          [[ "$image" == "$prefix"* && "${image#"$prefix"}" =~ ^[0-9a-f]{64}$ ]] || { echo "Invalid promoted image" >&2; exit 1; }
+          echo "registry=harbor.musclecode.io" >> "$GITHUB_OUTPUT"
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Get Phoenix credentials from Bitwarden
-        if: steps.promoted-image.outputs.registry == 'harbor.devostack.com'
-        uses: bitwarden/sm-action@v1
-        with:
-          access_token: ${{ secrets.BW_ACCESS_TOKEN }}
-          secrets: |
-            c9992fd1-98c0-4e2c-a4e5-b2d600dd3367 > DOCKER_USERNAME
-            ca2abaf7-e7f5-40d5-a06a-b2d600dd4ba9 > DOCKER_PASSWORD
 
       - name: Get Griffin credentials from Bitwarden
         if: steps.promoted-image.outputs.registry == 'harbor.musclecode.io'

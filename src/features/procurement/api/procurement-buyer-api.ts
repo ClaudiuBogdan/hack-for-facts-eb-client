@@ -20,7 +20,8 @@ import {
   type RawBuyerStats,
 } from './graphql/procurement-buyer-queries'
 import { readCutoffOutcome, readProcurementCutoff, untilAborted } from './procurement-cutoff'
-import { ACCEPTED_VALUE_STATES, fetchGroupedContracts } from './procurement-home-api'
+import { PARTY_YEARS_DEADLINE_MS, partyYearFields, partyYearsOf } from './procurement-party-years'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
 import {
   buyerName,
   tidyAddress,
@@ -35,7 +36,7 @@ import {
 } from '../lib/buyer-model'
 import { FRAMEWORKS_SCOPE } from '../lib/analytics-model'
 import { levelCpvLeaves, readerCategories, type CategoryFigure, type CpvBucket } from '../lib/home-categories'
-import { DIRECT_COMPARABLE_FROM, homeYear, truncatePartYear, type YearPoint } from '../lib/home-model'
+import { DIRECT_COMPARABLE_FROM, homeYear, truncatePartYear, type HomeParty, type RecentRecord, type YearPoint } from '../lib/home-model'
 import { PROCUREMENT_CONTRACT_AWARD_ADDRESS_MIN_YEAR } from '@/schemas/procurement-contract-award-winner'
 import {
   RECENT,
@@ -52,6 +53,7 @@ import {
   type ProfilePeriod,
 } from '../lib/profile-period'
 import { daSupplierBucketName, isLinkedDaSupplierBucket, isShownDaSupplierBucket, scrubDaSupplierBucket, scrubSupplierBucket } from '../lib/withheld-party'
+import { isPersonCode } from '../lib/buyer-links'
 
 /**
  * One buyer's page, read as:
@@ -67,8 +69,8 @@ import { daSupplierBucketName, isLinkedDaSupplierBucket, isShownDaSupplierBucket
  *    the cutoff, which bounds its reads (through its month, compared with
  *    nothing); a complete year starts at once.
  * 2. The follow-up, started as soon as the keys and the identity land:
- *    supplier names (and the buyer's own label), each top seller's years, the
- *    county's direct purchases. It is read once more on a failure and then
+ *    supplier names (and the buyer's own label), each top seller's years. It is
+ *    read once more on a failure and then
  *    left out (`partial`, `namesUnread`): the page shows CUIs rather than
  *    nothing.
  * 3. The year's largest records, beside the rest.
@@ -140,6 +142,28 @@ function monthFigures(values: RawBuyerSeries | undefined, counts: RawBuyerSeries
   return months.map((month) => ({ month, value: valueOf.get(month) ?? null, count: countOf.get(month) ?? null }))
 }
 
+/** Every month either series names, oldest first. */
+function spanMonths(values: RawBuyerSeries | undefined, counts: RawBuyerSeries | undefined): MonthFigure[] {
+  const valueOf = pointsOf(values)
+  const countOf = pointsOf(counts)
+  return [...new Set([...valueOf.keys(), ...countOf.keys()])].sort().map((month) => ({ month, value: valueOf.get(month) ?? null, count: countOf.get(month) ?? null }))
+}
+
+/**
+ * A supplier bucket keyed by a 13-digit code (a person's), whatever kind it was served under: kept as an unnamed
+ * supplier with a neutral key, its code and name dropped before the profile is kept, serialised (the server's seed) or
+ * rendered (root's condition). Any other bucket goes on to the grain's own scrub.
+ */
+function withoutPersonCode<B extends { readonly key: string | null; readonly displayKind?: string | null; readonly displayName?: string | null }>(scrub: (bucket: B, index: number) => B) {
+  return (bucket: B, index: number): B => (isPersonCode(bucket.key) ? { ...bucket, key: `unnamed-${index}`, displayKind: null, displayName: null } : scrub(bucket, index))
+}
+
+/** A record's supplier with a person's code: withheld, as a supplier the API does not name. */
+function recordWithoutPersonCode(record: RecentRecord): RecentRecord {
+  const party = (winner: HomeParty): HomeParty => (isPersonCode(winner.cui) ? { cui: null, name: '', withheld: true } : winner)
+  return { ...record, winners: record.winners.map(party) }
+}
+
 function topBuckets(raw: RawBuyerBreakdown | undefined) {
   return (raw?.[0]?.buckets ?? []).flatMap((bucket) => (bucket.kind === 'top' && bucket.key ? [{ ...bucket, key: bucket.key }] : []))
 }
@@ -204,6 +228,9 @@ export function buyerProfileFields(cui: string, period: Period, latest: number, 
     { alias: 'directPartValue', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
     { alias: 'directPartCount', kind: 'series', scope: { ...own, year: part, ...DIRECT }, args: 'bucket: month, measure: recordCount' },
     { alias: 'awardPartCount', kind: 'series', scope: { ...own, year: part, ...AWARDS }, args: 'bucket: month, measure: recordCount' },
+    // Every month since 2019 through the year in progress, whatever the period: the months grid and the typical year.
+    { alias: 'directSpanValue', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: month, measure: valueAwardedSum' },
+    { alias: 'directSpanCount', kind: 'series', scope: { ...own, ...DIRECT, ...span }, args: 'bucket: month, measure: recordCount' },
     ...(direct
       ? [
           { alias: 'directMonthsValue', kind: 'series' as const, scope: { ...inPeriod, ...DIRECT }, args: 'bucket: month, measure: valueAwardedSum' },
@@ -295,7 +322,7 @@ export function mapBuyerProfile(
   latest: number,
   cutoff: Cutoff,
   firstYear: number = DIRECT_COMPARABLE_FROM,
-): Omit<BuyerProfile, 'names' | 'supplierYears' | 'countyShare' | 'partial' | 'namesUnread'> {
+): Omit<BuyerProfile, 'names' | 'supplierYears' | 'countyShare' | 'partial' | 'namesUnread' | 'firmsByYear'> {
   const part = latest + 1
   const stats = (alias: string) => buyerStatsSchema.parse(raw[alias])
   // A read not made (the switch state left it out) is no figure: an empty answer, said by the field that needs it.
@@ -361,21 +388,24 @@ export function mapBuyerProfile(
     partYear: directYears.some((point) => point.year === part) || awardYears.some((point) => point.year === part) ? part : null,
     cutoff: partThrough ? { direct: partThrough, contract: partThrough } : cutoff,
     directMonths: raw.directMonthsValue === undefined ? [] : monthFigures(series('directMonthsValue'), series('directMonthsCount'), period.months),
+    directMonthsAll: spanMonths(raw.directSpanValue === undefined ? undefined : series('directSpanValue'), raw.directSpanCount === undefined ? undefined : series('directSpanCount')),
+    directShares: raw.directSellers === undefined ? null : { top1: sellers('directSellers')[0]?.top1Share ?? null, top5: sellers('directSellers')[0]?.top5Share ?? null },
     // D6: an unclassified supplier's CUI never enters the profile the page keeps and serialises.
     directSuppliers:
       raw.directSuppliers === undefined
         ? null
-        : supplierRanking(breakdown('directSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubDaSupplierBucket) ?? null }))),
+        : supplierRanking(breakdown('directSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(withoutPersonCode(scrubDaSupplierBucket)) ?? null }))),
     // Contract awards (owner, 28 November 2026): as the API serves each bucket — a firm's, or a reserved group — kept as the
     // direct purchases' are; never named through the registry.
     awardSuppliers: {
-      ...supplierRanking(breakdown('awardSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(scrubSupplierBucket('contract')) ?? null }))),
+      ...supplierRanking(breakdown('awardSuppliers').map((block) => ({ ...block, buckets: block.buckets?.map(withoutPersonCode(scrubSupplierBucket('contract'))) ?? null }))),
       rest: restOf(breakdown('awardSuppliers')),
     },
     // DA-009: the years' sellers are said as their own buckets of that ranking were served; the period's ranking
     // rows carry theirs. One ranking never names another's row: each is read on its own.
-    daNames: new Map(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isShownDaSupplierBucket(bucket) ? [[bucket.key, daSupplierBucketName(bucket)] as const] : []))),
-    daLinked: new Set(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isLinkedDaSupplierBucket(bucket) ? [bucket.key] : []))),
+    // No 13-digit code among them: a person's code has no years read, no name kept and no link (root's condition).
+    daNames: new Map(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isShownDaSupplierBucket(bucket) && !isPersonCode(bucket.key) ? [[bucket.key, daSupplierBucketName(bucket)] as const] : []))),
+    daLinked: new Set(topBuckets(breakdown('spanSuppliers')).flatMap((bucket) => (isLinkedDaSupplierBucket(bucket) && !isPersonCode(bucket.key) ? [bucket.key] : []))),
     categories: { contract: categoriesOf(raw, 'awards') },
     supplierCounties: counties,
     supplierPlaces: raw.directCounties !== undefined,
@@ -392,34 +422,27 @@ export function mapBuyerProfile(
 interface BuyerExtras {
   readonly names: ReadonlyMap<string, string>
   readonly supplierYears: readonly SupplierYears[]
-  /** The county's direct purchases in the year; the share needs the buyer's own, from the figures request. */
-  readonly countyValue: number | null
 }
 
-export function buyerExtrasFields(cui: string, period: Period, latest: number, spanSuppliers: readonly string[], county: string | null): BuyerField[] {
-  const fields: BuyerField[] = spanSuppliers.map((supplier, index) => ({
+/** Each top seller's years. No share of the county is read: the page shows none (owner: the first supplier's share instead). */
+export function buyerExtrasFields(cui: string, latest: number, spanSuppliers: readonly string[]): BuyerField[] {
+  return spanSuppliers.map((supplier, index) => ({
     alias: `s${index}`,
     kind: 'series',
     scope: { authorityCui: cui, supplierCui: supplier, ...DIRECT, from: `${DIRECT_COMPARABLE_FROM}-01`, to: `${latest}-12` },
     args: 'bucket: year, measure: valueAwardedSum',
   }))
-  // The county over the same period as the buyer: its share compares like with like (none for a year with no direct purchase published).
-  if (county && directPublishedIn(period)) fields.push({ alias: 'county', kind: 'stats', scope: { buyerCounty: county, ...period.scope, ...DIRECT } })
-  return fields
 }
 
-/** What the follow-up needs from the keys and the identity: the top sellers' CUIs, the buyer's county. No supplier is named through the registry. */
-export function buyerKeysOf(raw: RawBuyerProfile): { readonly spanSuppliers: readonly string[]; readonly county: string | null } {
+/** What the follow-up needs from the keys: the top sellers' CUIs. No supplier is named through the registry. */
+export function buyerKeysOf(raw: RawBuyerProfile): { readonly spanSuppliers: readonly string[] } {
   // A read the switch state left out (D6 enforced, the release off) is absent, not malformed; one asked for parses strictly.
   const breakdown = (alias: string) => (raw[alias] === undefined ? [] : buyerBreakdownSchema.parse(raw[alias]))
   // D6: only a direct-purchase supplier the API shows has years of its own to read. DA-009, and for contract awards
   // too (owner, 28 November 2026): no supplier is looked up by name — each bucket carries the API's own.
-  const spanSuppliers = topBuckets(breakdown('spanSuppliers')).filter(isShownDaSupplierBucket).map((bucket) => bucket.key)
-  const territory = buyerEntitySchema.parse(raw.entity ?? null)?.territory ?? null
-  return {
-    spanSuppliers,
-    county: territory?.countyCode ?? topBuckets(breakdown('buyerCounty'))[0]?.key ?? null,
-  }
+  // A 13-digit code is never sent on, nor its years read: a person's (root's condition).
+  const spanSuppliers = topBuckets(breakdown('spanSuppliers')).filter((bucket) => isShownDaSupplierBucket(bucket) && !isPersonCode(bucket.key)).map((bucket) => bucket.key)
+  return { spanSuppliers }
 }
 
 /** Names positionally (the spine answers each CUI in order, `unavailable` without one); only a `named` label is used. */
@@ -428,7 +451,6 @@ export function mapBuyerExtras(
   cuis: readonly string[],
   spanSuppliers: readonly string[],
   latest: number,
-  county: string | null,
 ): BuyerExtras {
   const names = new Map<string, string>()
   buyerLabelsSchema.parse(raw.labels ?? []).forEach((label, index) => {
@@ -443,14 +465,17 @@ export function mapBuyerExtras(
     })
     return { cui: supplier, years, total: years.reduce((sum, point) => sum + (point.value ?? 0), 0) }
   })
-  return {
-    names,
-    supplierYears,
-    countyValue: county ? (buyerStatsSchema.parse(raw.county).blocks[0]?.valueAwardedSum ?? null) : null,
-  }
+  return { names, supplierYears }
 }
 
 // ─────────────────────────────────────────────────────────── the reads ──
+
+const FIRM_YEARS_ALIAS = 'firmsByYear'
+
+/** The distinct firms the buyer bought from directly, per calendar year since 2019 (`partyYearFields`). */
+export function buyerFirmYearFields(cui: string, latest: number, partThrough: string | null): BuyerField[] {
+  return partyYearFields({ alias: FIRM_YEARS_ALIAS, scope: { authorityCui: cui }, measure: 'distinctSuppliers', latest, partThrough })
+}
 
 const PROFILE_REQUESTS: readonly { readonly group: BuyerFieldGroup; readonly operationName: string }[] = [
   { group: 'keys', operationName: 'ProcurementBuyerKeys' },
@@ -485,7 +510,10 @@ async function readFrameworks(fields: readonly BuyerField[], signal?: AbortSigna
   const operationName = 'ProcurementBuyerFrameworks'
   const variables: Record<string, unknown> = Object.fromEntries(own.map((field) => [field.alias, field.scope]))
   try {
-    return await graphqlQuery<RawBuyerProfile>(procurementBuyerQuery(operationName, own, false), variables, { operationName, signal, legacy: true })
+    // Not marked `legacy`: the API answers it with legacy procurement off (dev, 1 December 2026), and a legacy read is not
+    // sent for a minute after any legacy-off answer in the process — the buyer's own legacy contracts list gives one on
+    // every render — so the count was served to the first render and dropped from every render after it.
+    return await graphqlQuery<RawBuyerProfile>(procurementBuyerQuery(operationName, own, false), variables, { operationName, signal })
   } catch (error) {
     if (!signal?.aborted && isFrameworksRefused(error)) return {}
     throw error
@@ -526,6 +554,9 @@ async function readBuyerIdentity(cui: string, year: number, signal?: AbortSignal
 export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, signal?: AbortSignal): Promise<BuyerProfile> {
   const latest = homeYear()
   const cutoffRead = untilAborted(readCutoffOutcome(latest), signal)
+  // Handled at once too: a complete year awaits it only with the rest, so a reader who leaves while the release status is read
+  // would leave its rejection unhandled.
+  cutoffRead.catch(() => undefined)
   // The budget platform's record needs no period — the population is the last complete year's for any period reaching past it —
   // so it starts at once.
   const identityRead = readBuyerIdentity(cui, choice === RECENT ? latest : Math.min(choice, latest), signal)
@@ -543,6 +574,20 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     return graphqlQuery<RawBuyerProfile>(procurementBuyerQuery(operationName, own, false), variables, { operationName, signal })
   }) as [Promise<RawBuyerProfile>, Promise<RawBuyerProfile>, Promise<RawBuyerProfile>]
   const frameworksRead = readFrameworks(fields, signal)
+  // The firms per year: a supplier figure (not read while the API refuses them), in a request of its own under its own
+  // short deadline. It never rejects, so it can neither fail the profile nor hold it, and it never marks it partial.
+  const firmsRead: Promise<RawBuyerProfile | null> = reads.figures
+    ? cutoffRead
+        .then((outcome) => {
+          const own = buyerFirmYearFields(cui, latest, throughMonth(latest + 1, outcome.cutoff))
+          const variables: Record<string, unknown> = Object.fromEntries(own.map((field) => [field.alias, field.scope]))
+          return graphqlQuery<RawBuyerProfile>(procurementBuyerQuery('ProcurementBuyerFirmYears', own, false), variables, {
+            operationName: 'ProcurementBuyerFirmYears',
+            signal: withDeadline(signal, PARTY_YEARS_DEADLINE_MS),
+          })
+        })
+        .catch(() => null)
+    : Promise.resolve(null)
 
   // D6: the follow-up sends the keys' codes (the suppliers ranked); none is sent once a newer publication has been seen
   // since they were read — taken when the keys arrive, not after the identity, which can come later.
@@ -552,14 +597,12 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     // The buyer's own label rides along: it names the page when the budget platform has no record of the buyer.
     // The registry names the buyer itself only (its identity's fallback): no supplier, on either grain.
     const keys = { ...found, cuis: [cui] }
-    const extraFields = buyerExtrasFields(cui, period, latest, keys.spanSuppliers, keys.county)
+    const extraFields = buyerExtrasFields(cui, latest, keys.spanSuppliers)
     const readExtras = async () => {
       const variables: Record<string, unknown> = Object.fromEntries(extraFields.map((field) => [field.alias, field.scope]))
       variables.cuis = keys.cuis
       const raw = await graphqlQuery<RawBuyerProfile>(procurementBuyerExtrasQuery(extraFields), variables, { operationName: 'ProcurementBuyerExtras', signal, disclosureSeen: seenWithKeys })
-      // The county share is asked, and so read, only for a period with direct purchases published (`buyerExtrasFields`):
-      // one asked and missing still fails the follow-up, which is read once more.
-      return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest, directPublishedIn(period) ? keys.county : null)
+      return mapBuyerExtras(raw, keys.cuis, keys.spanSuppliers, latest)
     }
     try {
       return await readExtras().catch((error: unknown) => {
@@ -573,7 +616,17 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
     }
   })
 
-  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff] = await Promise.all([keysRead, figuresRead, frameworksRead, categoriesRead, identityRead, extrasRead, cutoffRead])
+  const [keysRaw, figuresRaw, frameworksRaw, categoriesRaw, identity, extras, cutoff, firmsRaw] = await Promise.all([
+    keysRead,
+    figuresRead,
+    frameworksRead,
+    categoriesRead,
+    identityRead,
+    extrasRead,
+    cutoffRead,
+    firmsRead,
+  ])
+  const firmsByYear = partyYearsOf(firmsRaw, FIRM_YEARS_ALIAS)
   const mapped = mapBuyerProfile({ ...keysRaw, ...figuresRaw, ...frameworksRaw, ...categoriesRaw, ...identity.raw }, cui, period, latest, cutoff.cutoff, profileFirstYear(cutoff.contractFloor))
   // The contract counts unread — the framework read refused, or the contract analysis abstaining (legacy procurement off at the
   // API): the page says them unavailable, and the profile is served once and read again, never kept that way.
@@ -581,20 +634,17 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
   // Places asked for, or not: the band follows the reads made, never an answer's stray field.
   // The reads made, never an answer's stray field: places and supplier figures follow what was asked.
   const placed = reads.places ? mapped : { ...mapped, supplierCounties: [], supplierPlaces: false }
-  const profile = reads.figures ? placed : { ...placed, directSuppliers: null, direct: { ...placed.direct, suppliers: null } }
-  if (!extras) return { ...profile, names: new Map(), supplierYears: [], countyShare: null, partial: true, namesUnread: true }
+  const profile = reads.figures ? placed : { ...placed, directSuppliers: null, directShares: null, direct: { ...placed.direct, suppliers: null } }
+  if (!extras) return { ...profile, firmsByYear, names: new Map(), supplierYears: [], countyShare: null, partial: true, namesUnread: true }
   // No budget record: the identity spine's label names the buyer, and only then its CUI.
   const label = profile.identity.name === cui ? extras.names.get(cui) : undefined
-  const { countyValue } = extras
   return {
     ...profile,
+    firmsByYear,
     identity: label ? { ...profile.identity, name: label } : profile.identity,
     names: extras.names,
     supplierYears: extras.supplierYears,
-    countyShare:
-      profile.county && countyValue !== null && countyValue > 0 && profile.direct.value !== null
-        ? { county: profile.county, share: profile.direct.value / countyValue }
-        : null,
+    countyShare: null,
     // The chart's year in progress and the data's date hang on the cutoff, whichever period the page shows.
     // The switch state unread too: what it gates is said unavailable, and the profile is never kept that way.
     partial: identity.failed || cutoff.failed || fellBack || !reads.known || contractsUnread,
@@ -603,32 +653,21 @@ export async function fetchProcurementBuyer(cui: string, choice: PeriodChoice, s
 }
 
 /**
- * The period's largest contract awards (a consortium on one row) and largest
- * direct purchases, within the profile's period. A period that ends at the
- * cutoff needs it: without it the read fails (and is read again) rather than
- * keep a list that runs past it — it never falls back to a year, so a list is
- * always the period asked for.
+ * The period's largest direct purchases, within the profile's period. A
+ * period that ends at the cutoff needs it: without it the read fails (and is
+ * read again) rather than keep a list that runs past it — it never falls back
+ * to a year, so a list is always the period asked for. The largest contracts
+ * are the contract awards' list ordered by value (its own band), so no
+ * contracts are read here.
  */
 export async function fetchProcurementBuyerRecords(cui: string, choice: PeriodChoice, limit: number, signal?: AbortSignal): Promise<BuyerRecords> {
   const latest = homeYear()
   const period = periodOf(choice, latest, needsCutoff(choice, latest) ? await untilAborted(readProcurementCutoff(latest), signal) : null)
-  const { range } = period
-  const [contracts, direct] = await Promise.all([
-    fetchGroupedContracts(
-      { authorityCui: { eq: cui }, contractDate: range, recordKind: { in: ['contract_award'] }, valueState: { in: ACCEPTED_VALUE_STATES } },
-      limit,
-      'ProcurementBuyerContracts',
-      signal,
-    ).catch((error: unknown) => {
-      // Legacy procurement switched off at the API: no contracts to list, and the direct purchases beside them stay.
-      if (!signal?.aborted && error instanceof GraphQLRequestError && isLegacyOffAnswer(error.graphQLErrors)) return null
-      throw error
-    }),
-    // The analysis's own records of the period, by the value its figures sum (with release 1, the counted value);
-    // none read for a year with contract awards only.
-    directPublishedIn(period) ? readLargestDirect({ authorityCui: cui, ...period.scope }, limit, 'ProcurementBuyerDirect', signal) : Promise.resolve([]),
-  ])
-  return { contracts, direct }
+  // The analysis's own records of the period, by the value its figures sum (with release 1, the counted value);
+  // none read for a year with contract awards only.
+  const direct = directPublishedIn(period) ? await readLargestDirect({ authorityCui: cui, ...period.scope }, limit, 'ProcurementBuyerDirect', signal) : []
+  // No 13-digit supplier code in the records the page keeps and serialises (root's condition).
+  return { direct: direct.map(recordWithoutPersonCode) }
 }
 
 /**

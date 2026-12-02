@@ -48,6 +48,13 @@ describe('buildRouteHead', () => {
     expect(head.meta.some((entry) => entry.property === 'og:url' || entry.property === 'og:locale:alternate')).toBe(false)
   })
 
+  it('can leave out every social tag, so a link preview keeps the site defaults', () => {
+    const head = buildRouteHead({ ...BASE, locale: 'ro', indexable: false, social: false, image: { url: 'https://transparenta.eu/x.png', alt: 'x' } })
+
+    expect(head.meta.some((entry) => entry.property?.startsWith('og:') || entry.name?.startsWith('twitter:'))).toBe(false)
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+  })
+
   it('can leave out language alternates for a page that exists in one language', () => {
     const head = buildRouteHead({ ...BASE, locale: 'ro', indexable: true, languageAlternates: false })
 

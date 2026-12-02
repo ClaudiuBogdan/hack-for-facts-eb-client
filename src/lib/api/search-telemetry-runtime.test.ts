@@ -64,7 +64,7 @@ describe('the raw search term never reaches the logger at runtime', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        new Response(JSON.stringify({ data: { entities: { nodes: [] } } }), {
+        new Response(JSON.stringify({ data: { referencePublicEntities: { edges: [] } } }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -96,7 +96,7 @@ describe('the raw search term never reaches the logger at runtime', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        new Response(JSON.stringify({ data: { entities: null } }), {
+        new Response(JSON.stringify({ data: { referencePublicEntities: null } }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -113,7 +113,7 @@ describe('the raw search term never reaches the logger at runtime', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
-        new Response(JSON.stringify({ data: { entities: { nodes: [] } } }), {
+        new Response(JSON.stringify({ data: { referencePublicEntities: { edges: [] } } }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),

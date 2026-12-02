@@ -58,6 +58,22 @@ describe('contract-award parties', () => {
     expect(caPartyLabel(caWinnerShown({ displayKind: 'unidentified', fiscalCode: null, name: null }))).toBe('Câștigător fără CUI românesc valid')
   })
 
+  it('never keeps a 13-digit code, whatever kind serves it: it is no code at all', () => {
+    // A code that cannot be a person's (month 99), standing in for one.
+    const person = '1809901221140'
+    expect(caWinnerShown({ displayKind: 'person_masked', fiscalCode: person, name: 'Ion P*** PFA' })).toEqual({ kind: 'masked', name: 'Ion P*** PFA', code: null })
+    expect(caWinnerShown({ displayKind: 'person_masked', fiscalCode: person, name: null })).toEqual({ kind: 'withheld' })
+    expect(caWinnerShown({ displayKind: 'code_only', fiscalCode: person, name: null })).toEqual({ kind: 'withheld' })
+    expect(caWinnerShown({ displayKind: 'company', fiscalCode: person, name: null })).toEqual({ kind: 'unidentified' })
+    expect(caWinnerShown({ displayKind: 'company', fiscalCode: ` RO${person} `, name: 'FIRMA SRL' })).toEqual({ kind: 'company', name: 'FIRMA SRL', code: null })
+    expect(caBuyerShown({ displayKind: 'authority', fiscalCode: person, name: 'PRIMĂRIA' })).toEqual({ kind: 'company', name: 'PRIMĂRIA', code: null, authority: false })
+    expect(caBuyerShown({ displayKind: 'person_masked', fiscalCode: person, name: 'Maria I***' })).toEqual({ kind: 'masked', name: 'Maria I***', code: null, authority: false })
+    expect(caBuyerShown({ displayKind: 'unknown', fiscalCode: person, name: null })).toEqual({ kind: 'withheld', authority: false })
+    for (const shown of [caWinnerShown({ displayKind: 'person_masked', fiscalCode: person, name: 'Ion P*** PFA' }), caBuyerShown({ displayKind: 'authority', fiscalCode: person, name: null })]) {
+      expect(caPartyLabel(shown)).not.toContain(person)
+    }
+  })
+
   it('links a buyer only as an authority, and says a person or an unknown buyer by what the API gives', () => {
     expect(caBuyerShown({ displayKind: 'authority', fiscalCode: '4364446', name: 'ORAȘUL OTOPENI' })).toMatchObject({ kind: 'company', authority: true })
     expect(caPartyLabel(caBuyerShown({ displayKind: 'authority', fiscalCode: '4364446', name: null }), 'buyer')).toBe('CUI 4364446')

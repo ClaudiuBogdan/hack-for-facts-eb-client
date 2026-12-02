@@ -154,7 +154,7 @@ describe('NavUser', () => {
   })
 
   describe('loading state', () => {
-    it('renders the guest slot while auth is loading', () => {
+    it('shows a neutral account slot while auth is loading', () => {
       mockAuthState.mockReturnValue({
         user: null,
         isSignedIn: false,
@@ -164,8 +164,9 @@ describe('NavUser', () => {
 
       render(<NavUser />)
 
-      expect(screen.getAllByText('Invitat').length).toBeGreaterThan(0)
-      expect(screen.getByTestId('icon-login')).toBeInTheDocument()
+      expect(screen.getByText('Cont')).toBeInTheDocument()
+      expect(screen.queryByText('Invitat')).toBeNull()
+      expect(screen.queryByTestId('icon-login')).toBeNull()
     })
   })
 

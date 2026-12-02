@@ -100,6 +100,11 @@ export function firmsCount(value: number): string {
   return plural(value, { one: '# firmă', few: '# firme', other: '# de firme' })
 }
 
+/** Suppliers as the API counts them: firms, and the natural persons' group as one. */
+export function suppliersCount(value: number): string {
+  return plural(value, { one: '# furnizor', few: '# furnizori', other: '# de furnizori' })
+}
+
 export function institutionsCount(value: number): string {
   return plural(value, { one: '# instituție', few: '# instituții', other: '# de instituții' })
 }

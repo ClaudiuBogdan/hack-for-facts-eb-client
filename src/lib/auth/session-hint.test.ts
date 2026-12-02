@@ -64,6 +64,14 @@ describe('sessionHintFromCookies', () => {
     expect(sessionHintFromCookies('__client_uat=0; __client_uat_xAsktmsC=1794919910', 'xAsktmsC')).toBe('signed-in')
   })
 
+  it('can discover a legacy session without decoding its cookie or overriding an explicit sign-out', () => {
+    const plain = '__client_uat=1794919910; __session=opaque'
+    expect(sessionHintFromCookies(plain, 'xAsktmsC')).toBe('signed-in')
+    expect(sessionHintFromCookies(plain + '; __client_uat_xAsktmsC=0', 'xAsktmsC')).toBe('signed-out')
+    expect(sessionHintFromCookies('__session_xAsktmsC=opaque', 'xAsktmsC')).toBe('signed-in')
+    expect(sessionHintFromCookies('__session_sibling=opaque', 'xAsktmsC')).toBe('signed-out')
+  })
+
   it('without a suffix, counts any instance’s session, so it can only err towards loading Clerk', () => {
     expect(sessionHintFromCookies('__client_uat=0; __client_uat_xAsktmsC=1794919910', null)).toBe('signed-in')
     expect(sessionHintFromCookies('__client_uat=1794919910', null)).toBe('signed-in')

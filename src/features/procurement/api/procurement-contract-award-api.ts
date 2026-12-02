@@ -1,3 +1,4 @@
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { graphqlQuery, GraphQLRequestError } from '@/lib/graphql/graphql-client'
 import {
   contractAwardResponseSchema,
@@ -98,7 +99,8 @@ async function secondRead<T>(read: () => Promise<T>, signal: AbortSignal | undef
   try {
     return await read()
   } catch (error) {
-    if (signal?.aborted) throw error
+    // A later page refused to a reader not signed in (owner, 1 December 2026) stays itself: the list offers the sign-in.
+    if (signal?.aborted || isAuthRequired(error)) throw error
     const off = offOr(error, signal)
     throw off instanceof CaRecordsOffError ? off : new CaReadSpentError(error)
   }
@@ -120,7 +122,7 @@ export interface BuyerContractAwardsRequest {
  */
 export async function fetchBuyerContractAwards(request: BuyerContractAwardsRequest, signal?: AbortSignal): Promise<BuyerContractAwards> {
   const variables = { buyerFiscalCode: request.cui, from: request.from, to: request.to, sort: request.sort, page: request.page, pageSize: CA_PAGE_SIZE }
-  const read = () => graphqlQuery<unknown>(PROCUREMENT_CONTRACT_AWARDS_QUERY, variables, { operationName: 'ProcurementContractAwards', signal }).then((data) => contractAwardsResponseSchema.parse(data))
+  const read = () => graphqlQuery<unknown>(PROCUREMENT_CONTRACT_AWARDS_QUERY, variables, { operationName: 'ProcurementContractAwards', auth: request.page > 1 ? 'gated' : 'none', signal }).then((data) => contractAwardsResponseSchema.parse(data))
   return mapBuyerContractAwards(await readPair(read, signal))
 }
 
@@ -187,7 +189,7 @@ export async function fetchWinnerContractAwards(request: WinnerContractAwardsReq
   const window = request.year === null ? {} : { from: `${request.year}-01-01`, to: `${request.year}-12-31` }
   const variables = { winnerFiscalCode: request.code, ...window, sort: request.sort, page: request.page, pageSize: CA_PAGE_SIZE }
   const read = () =>
-    graphqlQuery<unknown>(PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY, variables, { operationName: 'ProcurementWinnerContractAwards', signal }).then((data) => winnerContractAwardsResponseSchema.parse(data))
+    graphqlQuery<unknown>(PROCUREMENT_WINNER_CONTRACT_AWARDS_QUERY, variables, { operationName: 'ProcurementWinnerContractAwards', auth: request.page > 1 ? 'gated' : 'none', signal }).then((data) => winnerContractAwardsResponseSchema.parse(data))
   try {
     return { kind: 'found', awards: mapWinnerContractAwards(await readPair(read, signal)) }
   } catch (error) {

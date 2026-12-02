@@ -1,5 +1,7 @@
 import { createLogger } from "../logger";
-import { getAuthToken } from "../auth";
+import { withGraphQLPaging } from "./graphql-paging";
+import type { ApiRequest } from "./request-credentials";
+import { ApiAuthRequiredError, ApiAuthUnavailableError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
 import { getApiBaseUrl } from "@/config/env";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
 
@@ -80,13 +82,22 @@ const buildHttpErrorMessage = (response: Response, payload: unknown, rawText: st
   return `GraphQL request failed: ${response.status} ${response.statusText}`;
 };
 
+/** The `errors` entries of a parsed GraphQL body (an object or a bare error array), else none. */
+const errorEntriesOf = (payload: unknown): readonly unknown[] => {
+  if (Array.isArray(payload)) return payload;
+  if (payload && typeof payload === "object" && Array.isArray((payload as GraphQLResponse<unknown>).errors)) {
+    return (payload as GraphQLResponse<unknown>).errors as unknown[];
+  }
+  return [];
+};
+
 /** `query MyThing(...)` / `mutation MyThing(...)` → `MyThing`. */
 const operationName = (document: string): string =>
   /\b(?:query|mutation|subscription)\s+(\w+)/u.exec(document)?.[1] ?? "anonymous";
 
 export interface GraphQLRequestOptions {
   /**
-   * Skip the Authorization header even when a Clerk token exists. For public
+   * Skip session authentication. For public
    * reads (the INS surface) a stale token turns an otherwise-public request
    * into a 401 before any resolver runs — sending no header is strictly safer.
    */
@@ -104,6 +115,16 @@ export async function graphqlRequest<T = unknown>(
   options?: GraphQLRequestOptions
 ): Promise<T> {
   const endpoint = `${getApiBaseUrl()}/graphql`;
+  return withGraphQLPaging(endpoint, {
+    method: "POST",
+    referrerPolicy: API_FETCH_REFERRER_POLICY,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables }),
+    signal: options?.signal,
+  }, query, options?.skipAuth ? "skip" : "public", (request) => readGraphQLResponse<T>(request, query, variables));
+}
+
+async function readGraphQLResponse<T>(request: ApiRequest, query: string, variables?: Record<string, unknown>): Promise<T> {
 
   try {
     // Operation name and variable KEYS only — never the values.
@@ -118,25 +139,14 @@ export async function graphqlRequest<T = unknown>(
       variableKeys: variables === undefined ? [] : Object.keys(variables),
     });
 
-    // Get a fresh token for the request; Clerk manages token lifecycle
-    const token = options?.skipAuth ? null : await getAuthToken();
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      referrerPolicy: API_FETCH_REFERRER_POLICY,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({
-        query,
-        variables,
-      }),
-      ...(options?.signal ? { signal: options.signal } : {}),
-    })
-
+    const response = await fetch(request.url, request.init);
     const rawText = await response.text();
     const parsed = parseJsonSafely(rawText);
+
+    // A later page refused to a visitor who is not signed in (owner, 1 December 2026): typed, never retried.
+    if (isAuthRequiredBody(response.status, parsed) || hasAuthRequiredEntry(errorEntriesOf(parsed))) {
+      throw new ApiAuthRequiredError();
+    }
 
     if (!response.ok) {
       throw new Error(buildHttpErrorMessage(response, parsed, rawText));
@@ -168,6 +178,8 @@ export async function graphqlRequest<T = unknown>(
 
     return result.data;
   } catch (error) {
+    // The sign-in refusal is a state the list shows, not a failure to alert on.
+    if (error instanceof ApiAuthRequiredError || error instanceof ApiAuthUnavailableError) throw error;
     logger.error("GraphQL request failed", { error });
     if (error instanceof Error) {
       throw error;

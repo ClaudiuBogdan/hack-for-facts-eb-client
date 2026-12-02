@@ -1,5 +1,4 @@
 import { useRef, type ReactElement } from 'react'
-import { TELEMETRY_OFF } from '@/lib/telemetry-switch'
 import { Link, useLocation } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -9,7 +8,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import logo from '@/assets/logo/logo-mark.webp'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useSentryConsent } from '@/hooks/useSentryConsent'
-import { openSentryFeedback } from '@/lib/sentry'
+import { isSentryFeedbackEnabled, openSentryFeedback } from '@/lib/sentry'
 import { FOOTER_SCENE_CLEAR_PX, FooterScene, FooterSceneStyles, useFooterScene } from './footer-scene'
 import { FooterUnderground } from './footer-underground'
 import { SUPPORT_EMAIL } from './support-menu'
@@ -79,12 +78,14 @@ const LINK_CLASS =
 export function AppFooter(): ReactElement {
   const { i18n } = useLingui()
   const location = useLocation()
-  // TEL-001: with telemetry off there is no feedback form to open.
-  const showSentryFeedback = useSentryConsent() && !TELEMETRY_OFF
+  const showSentryFeedback = useSentryConsent() && isSentryFeedbackEnabled
   const footerRef = useRef<HTMLElement>(null)
   useFooterScene(footerRef)
 
-  const redirect = `${location.pathname}${location.searchStr ?? ''}`
+  // Where the cookie settings send the reader back to: not an address holding more digits than any CUI (10), which can
+  // only be a personal code typed into the URL (PRJ-DMHY, CSEO-033); such an address is a 404 anyway.
+  const here = `${location.pathname}${location.searchStr ?? ''}`
+  const redirect = /\d{11,}/u.test(here) ? undefined : here
 
   return (
     /* `relative` so the scene has something to be absolute against. Three
@@ -170,7 +171,7 @@ export function AppFooter(): ReactElement {
                     ) : null}
                     {column.key === 'legal' ? (
                       <li>
-                        <Link to="/cookies" search={{ redirect }} className={LINK_CLASS}>
+                        <Link to="/cookies" search={redirect ? { redirect } : {}} className={LINK_CLASS}>
                           <Trans>Setări cookie-uri</Trans>
                         </Link>
                       </li>

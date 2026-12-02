@@ -31,7 +31,6 @@ import {
   searchEntities,
   type ExecutionLineItem,
 } from "./entities";
-import { graphqlRequest } from "./graphql";
 import { graphqlQuery } from "@/lib/graphql/graphql-client";
 
 // Helper to create mock line items
@@ -779,95 +778,38 @@ describe("entities api", () => {
   });
 
   describe("searchEntities", () => {
-    it("should return search results", async () => {
-      const mockResponse = {
-        entities: {
-          nodes: [{ cui: "123", name: "Test" }],
-        },
-      };
-      vi.mocked(graphqlRequest).mockResolvedValue(mockResponse);
-
-      const result = await searchEntities("test");
-
-      expect(graphqlRequest).toHaveBeenCalledWith(
-        expect.stringContaining("query EntitySearch"),
-        expect.objectContaining({
-          filter: expect.objectContaining({ search: "test" }),
-        }),
+    it("reads a named municipality through the native public directory", async () => {
+      const node = { cui: "4611538", name: "COMUNA CORBEANCA", is_uat: true };
+      vi.mocked(graphqlQuery).mockResolvedValue({ referencePublicEntities: { edges: [{ node }] } });
+      expect(await searchEntities("Corbeanca", 8, { isUat: true, excludeCounty: true })).toEqual([node]);
+      expect(graphqlQuery).toHaveBeenCalledWith(
+        expect.stringContaining("referencePublicEntities"),
+        { filter: { name: { contains: "Corbeanca" }, isUat: { eq: true }, exclude: { category: { in: ["uat_county", "admin_county_council"] } } }, limit: 8 },
+        { auth: "none" },
       );
-      expect(result).toEqual(mockResponse.entities.nodes);
     });
 
-    it("applies UAT search filters for campaign selector", async () => {
-      const mockResponse = {
-        entities: {
-          nodes: [
-            {
-              cui: "111",
-              name: "Judet Sibiu",
-              entity_type: "admin_county_council",
-            },
-            {
-              cui: "123",
-              name: "Primaria Sibiu",
-              entity_type: "admin_municipality",
-            },
-          ],
-        },
-      };
-      vi.mocked(graphqlRequest).mockResolvedValue(mockResponse);
-
-      const result = await searchEntities("test", 8, {
-        isUat: true,
-        excludeCounty: true,
+    it("uses an exact CUI filter and excludes county councils when requested", async () => {
+      vi.mocked(graphqlQuery).mockResolvedValue({
+        referencePublicEntities: { edges: [] },
       });
-
-      expect(graphqlRequest).toHaveBeenCalledWith(
-        expect.stringContaining("query EntitySearch"),
-        expect.objectContaining({
-          limit: 8,
-          filter: expect.objectContaining({
-            search: "test",
-            is_uat: true,
-          }),
-        }),
-      );
-      expect(result).toEqual([
-        {
-          cui: "123",
-          name: "Primaria Sibiu",
-          entity_type: "admin_municipality",
-        },
-      ]);
+      expect(await searchEntities("123", 8, { excludeCounty: true })).toEqual([]);
+      expect(graphqlQuery).toHaveBeenCalledWith(expect.any(String), { filter: { cui: { eq: "123" }, exclude: { category: { in: ["uat_county", "admin_county_council"] } } }, limit: 8 }, { auth: "none" });
     });
 
-    it("should return empty array for empty search", async () => {
-      const result = await searchEntities("  ");
-      expect(result).toEqual([]);
-      expect(graphqlRequest).not.toHaveBeenCalled();
+    it("skips a blank search", async () => {
+      await expect(searchEntities(" ")).resolves.toEqual([]);
+      expect(graphqlQuery).not.toHaveBeenCalled();
     });
 
-    it("should handle API errors gracefully", async () => {
-      vi.mocked(graphqlRequest).mockRejectedValue(new Error("API Error"));
+    it("propagates failed or incomplete reads", async () => {
+      vi.mocked(graphqlQuery).mockRejectedValueOnce(new Error("API Error")).mockResolvedValueOnce({});
       await expect(searchEntities("test")).rejects.toThrow("API Error");
+      await expect(searchEntities("test")).rejects.toThrow("Entity search returned no result list");
     });
 
-    it.each([
-      ["no entities", { entities: null }],
-      ["no node list", { entities: { nodes: null } }],
-      ["no data at all", null],
-    ])(
-      "treats a response with %s as a failed read, never as an empty list",
-      async (_name, response) => {
-        vi.mocked(graphqlRequest).mockResolvedValue(response);
-        await expect(searchEntities("test")).rejects.toThrow(
-          "Entity search returned no result list",
-        );
-      },
-    );
-
-    it("keeps a real empty list empty", async () => {
-      vi.mocked(graphqlRequest).mockResolvedValue({ entities: { nodes: [] } });
+    it("accepts an empty native result", async () => {
+      vi.mocked(graphqlQuery).mockResolvedValue({ referencePublicEntities: { edges: [] } });
       await expect(searchEntities("test")).resolves.toEqual([]);
     });
   });

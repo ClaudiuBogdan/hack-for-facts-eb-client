@@ -63,7 +63,7 @@ export async function fetchLegalActsPageLive(
       first: options.first ?? 20,
       after: options.after ?? null,
     },
-    { operationName: 'legalActsDirectory', auth: 'none', signal: options.signal },
+    { operationName: 'legalActsDirectory', auth: options.after ? 'gated' : 'none', signal: options.signal },
   )
 
   const connection = rec(data.legalActs)

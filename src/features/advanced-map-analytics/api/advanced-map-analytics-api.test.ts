@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/auth', () => ({
-  getAuthToken: vi.fn(),
+  hasAuthSession: vi.fn(),
 }));
 
 vi.mock('@/config/env', () => ({
   getApiBaseUrl: vi.fn(() => 'https://api.example.com'),
 }));
 
-import { getAuthToken } from '@/lib/auth';
+import { hasAuthSession } from '@/lib/auth';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options';
 import {
@@ -73,7 +73,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('creates map with auth and normalized payload', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Shared map' });
 
     fetchMock.mockResolvedValue({
@@ -99,7 +99,7 @@ describe('advanced-map-analytics api client', () => {
     expect(init.referrerPolicy).toBe(API_FETCH_REFERRER_POLICY);
     expect(init.headers).toEqual(
       expect.objectContaining({
-        Authorization: 'Bearer token-123',
+
         'Content-Type': 'application/json',
       })
     );
@@ -116,7 +116,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('saves snapshot with separate snapshot description and mapPatch description', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Snapshot map' });
 
     fetchMock.mockResolvedValue({
@@ -170,7 +170,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('throws explicit 401 error when token is missing', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue(null);
+    vi.mocked(hasAuthSession).mockResolvedValue(false);
 
     await expect(listAdvancedMapAnalyticsMaps()).rejects.toThrow(
       'Sign in required for advanced map analytics.'
@@ -180,7 +180,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('deletes map with auth and delete method', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
 
     fetchMock.mockResolvedValue({
       ok: true,
@@ -197,13 +197,12 @@ describe('advanced-map-analytics api client', () => {
     expect(init.referrerPolicy).toBe(API_FETCH_REFERRER_POLICY);
     expect(init.headers).toEqual(
       expect.objectContaining({
-        Authorization: 'Bearer token-123',
       })
     );
   });
 
   it('maps 403 response to explicit allowlist error', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
 
     fetchMock.mockResolvedValue({
       ok: false,
@@ -218,7 +217,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('keeps server pagination and forwards page query params for snapshots list', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Page snapshot map' });
 
     fetchMock.mockResolvedValue({
@@ -262,7 +261,6 @@ describe('advanced-map-analytics api client', () => {
     expect(init.method).toBe('GET');
     expect(init.headers).toEqual(
       expect.objectContaining({
-        Authorization: 'Bearer token-123',
       })
     );
   });
@@ -308,7 +306,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('parses bundled grouped-series data from owner map detail endpoint', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Owner map' });
     const groupedSeriesData = createMockGroupedSeriesData('owner_series');
 
@@ -334,7 +332,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('throws when owner map detail response misses grouped-series bundled data', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Owner map' });
 
     fetchMock.mockResolvedValue({
@@ -403,7 +401,7 @@ describe('advanced-map-analytics api client', () => {
   });
 
   it('throws when bundled grouped-series data shape is invalid', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue('token-123');
+    vi.mocked(hasAuthSession).mockResolvedValue(true);
     const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Owner map' });
 
     fetchMock.mockResolvedValue({

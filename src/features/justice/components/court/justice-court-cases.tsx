@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Trans } from '@lingui/react/macro'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { isAuthRequired } from '@/lib/api/auth-required'
 import { caseRowOf, type CourtCaseRow, type CourtSheet } from '../../lib/court-model'
 import { formatJudicialDate } from '../../lib/judicial-format'
 import { caseCategoryLabel, caseStageLabel } from '../../lib/judicial-labels'
@@ -14,7 +17,10 @@ const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.
 /**
  * The court's cases, the newest modification on the portal first, a page at
  * a time: the API counts no total, so the list says none. Each opens its case.
- * What a case is about stays on its own page.
+ * What a case is about stays on its own page. The sheet's first page is open
+ * to everyone; past it (owner, 1 December 2026) a visitor who is not signed
+ * in gets the sign-in control in place of „Mai multe dosare", and the cases
+ * shown stay.
  */
 export function JusticeCourtCases({ sheet }: { readonly sheet: CourtSheet }) {
   const [more, setMore] = useState(false)
@@ -22,6 +28,9 @@ export function JusticeCourtCases({ sheet }: { readonly sheet: CourtSheet }) {
   const extra = query.data?.pages.flatMap((page) => page.rows.map(caseRowOf)) ?? []
   const rows: readonly CourtCaseRow[] = [...sheet.cases.rows, ...extra]
   const hasMore = more ? (query.hasNextPage ?? false) : sheet.cases.hasNextPage
+  // A next page refused for want of a sign-in: the control, never the retry.
+  const refusal = isAuthRequired(query.error) ? query.error : undefined
+  const gate = usePagingGate({ hasMore, error: refusal })
   if (rows.length === 0) {
     return (
       <p className="mt-4 text-sm text-muted-foreground">
@@ -61,14 +70,17 @@ export function JusticeCourtCases({ sheet }: { readonly sheet: CourtSheet }) {
         ))}
       </ul>
       {more && query.isFetching && !query.isFetchingNextPage ? <Skeleton className="mt-2 h-10 w-full" /> : null}
-      {query.isError ? (
+      {gate === 'sign-in' || gate === 'renew' ? (
+        <SignInToSeeMore state={gate} className="mt-4" />
+      ) : query.isError ? (
         <p className="mt-4 text-sm text-muted-foreground" role="alert">
           <Trans>Următoarele dosare nu au putut fi citite.</Trans>{' '}
           <Button variant="link" className="h-auto p-0" onClick={() => void (extra.length === 0 ? query.refetch() : query.fetchNextPage())}>
             <Trans>Încearcă din nou</Trans>
           </Button>
         </p>
-      ) : hasMore ? (
+      ) : hasMore && gate === 'open' ? (
+        // Nothing new until the visitor is known (`pending`: the server's render, hydration).
         <Button
           variant="outline"
           size="sm"

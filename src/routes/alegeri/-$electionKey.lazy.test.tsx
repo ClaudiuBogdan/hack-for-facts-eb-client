@@ -21,6 +21,12 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => state.navigate,
 }))
 vi.mock('@/features/elections/catalog/election-edition-page', () => ({ ElectionEditionPage: (props: Record<string, unknown>) => state.page(props) }))
+// The page-1 hold reads the visitor (owner, 1 December 2026: an anonymous visitor reads the first page only).
+const auth = vi.hoisted(() => {
+  const signedIn = { isEnabled: true, isLoaded: true, isSignedIn: true, user: { id: 'user_1' }, signOut: async () => {} }
+  return { signedIn, anonymous: { ...signedIn, isSignedIn: false, user: null }, value: signedIn as Record<string, unknown> }
+})
+vi.mock('@/lib/auth', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/auth')>()), useOptionalAuth: () => auth.value }))
 
 const { Route } = await import('./$electionKey.lazy')
 const RoutePage = (Route as unknown as { readonly options: { readonly component: ComponentType } }).options.component
@@ -36,6 +42,7 @@ const loaderDataFor = (electionKey: string, search: Record<string, unknown>) => 
 })
 
 beforeEach(() => {
+  auth.value = auth.signedIn
   state.page.mockClear()
   state.navigate.mockReset()
 })
@@ -68,6 +75,25 @@ describe('the /alegeri/$electionKey route page', () => {
     state.loaderData = loaderDataFor('ro:local:2024', {})
     render(<RoutePage />)
     expect(propsOfLastRender()).not.toHaveProperty('initialEvent')
+    expect(propsOfLastRender()).not.toHaveProperty('initialContests')
+  })
+
+  it('seeds a later page’s address with the server’s first page while the visitor reads it (anonymous, or not yet known)', () => {
+    auth.value = auth.anonymous
+    state.params = { electionKey: 'ro:local:2024' }
+    state.search = { functie: 'mayor', pagina: 3 }
+    // The server read the first page: a server render is anonymous.
+    state.loaderData = loaderDataFor('ro:local:2024', { functie: 'mayor' })
+    render(<RoutePage />)
+    expect(propsOfLastRender()).toMatchObject({ search: { functie: 'mayor', pagina: 3 }, initialContests: { occurrenceKey: DAY, page: PAGE } })
+  })
+
+  it('never seeds a signed-in visitor’s later page with the server’s first page', () => {
+    state.params = { electionKey: 'ro:local:2024' }
+    state.search = { functie: 'mayor', pagina: 3 }
+    state.loaderData = loaderDataFor('ro:local:2024', { functie: 'mayor' })
+    render(<RoutePage />)
+    expect(propsOfLastRender()).toHaveProperty('initialEvent', EVENT)
     expect(propsOfLastRender()).not.toHaveProperty('initialContests')
   })
 

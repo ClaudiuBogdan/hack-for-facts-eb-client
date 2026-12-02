@@ -1,13 +1,15 @@
 import { DisclosureWatch, PublicationScope } from "@/features/procurement/hooks/use-disclosure-watch";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useRouter, useRouterState } from "@tanstack/react-router";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
+import { removeDefaultPreferenceCookies } from "@/lib/user-preferences";
 import { getUserLocale } from "@/lib/utils";
 import { hasAnalyticsConsent, onConsentChange } from "@/lib/consent";
 import { useSentryConsent } from "@/hooks/useSentryConsent";
 import { AuthProvider, authKey } from "@/lib/auth";
+import { authStore } from "@/lib/auth/auth-store";
 import { cleanupSentry, initSentry } from "@/lib/sentry";
 import { ThemeProvider, type ResolvedTheme } from "@/components/theme/theme-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -54,6 +56,7 @@ export function AppShell({
   useWarmRouteCodeOnIntent();
 
   useEffect(() => {
+    removeDefaultPreferenceCookies();
     const userLocale = getUserLocale();
     Analytics.capture(Analytics.EVENTS.DefaultLanguage, { locale: userLocale });
     try {
@@ -99,7 +102,7 @@ export function AppShell({
   }, []);
 
   return (
-    <AuthProvider publishableKey={authKey}>
+    <AuthProvider publishableKey={authKey} pathname={location.pathname}>
       <ErrorProvider>
         <QueryClientProvider client={queryClient}>
           <I18nProvider i18n={i18n}>
@@ -132,7 +135,7 @@ export function AppShell({
                             {pageNotice && <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />}
                             {/* D6: a retired publication's answers leave every view that shows them. */}
                             <PublicationScope>
-                              <Outlet />
+                              <SessionOutlet />
                             </PublicationScope>
                             <Toaster />
                           </div>
@@ -157,4 +160,10 @@ export function AppShell({
 function AnalyticsPageviewBridge() {
   Analytics.pageviewHook();
   return null;
+}
+
+/** Unmount account-owned route state while the new session's document loads. */
+function SessionOutlet() {
+  const replacing = useSyncExternalStore(authStore.subscribe, authStore.isReplacingSession, () => false);
+  return replacing ? null : <Outlet />;
 }

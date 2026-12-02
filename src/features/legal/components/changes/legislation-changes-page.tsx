@@ -4,8 +4,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { SlidersHorizontal } from 'lucide-react'
+import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
+import { usePagingGate } from '@/components/auth/use-paging-gate'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
-import type { LegalChangesFilter, LegalEventKind } from '@/schemas/legal'
+import type { LegalChangesFilter, LegalChangesPage, LegalEventKind, LegalRecentChange } from '@/schemas/legal'
 import type { LegalChangesSearch } from '@/schemas/legal-search'
 import { fetchRecentChangesCount, fetchRecentChangesPage } from '../../api/legal-changes-api'
 import { useLegislationFreshness } from '../../hooks/use-legislation'
@@ -85,31 +89,49 @@ export function LegislationChangesPage({ search }: { readonly search: LegalChang
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.endCursor ?? undefined,
     staleTime: 5 * 60 * 1000,
-    retry: 1,
+    // Once, but never a refusal: the same visitor gets the same answer.
+    retry: (failures, error) => failures < 1 && !isAuthRequired(error),
     enabled: !emptyPeriod,
+    // Its later pages are read for one visitor: dropped when the visitor signs in, out or changes.
+    meta: AUTH_SCOPED_META,
   })
   const filteredCount = useCount(listFilter, filtered && !emptyPeriod)
+  // Later pages need a signed-in visitor (owner, 1 December 2026): until the browser knows one, the upcoming changes
+  // are read from their first page only. In the key, so a visitor found signed in reads them all.
+  const upcomingWalks = usePagingGate({ hasMore: true }) === 'open'
   const upcoming = useQuery({
-    queryKey: ['legal', 'changes-upcoming-all', kinds, tomorrow],
+    queryKey: ['legal', 'changes-upcoming-all', kinds, tomorrow, upcomingWalks],
     queryFn: async ({ signal }) => {
-      const items = []
+      const items: LegalRecentChange[] = []
       let after: string | undefined
-      for (let page = 0; page < UPCOMING_PAGES; page++) {
-        const read = await fetchRecentChangesPage({ kinds, since: tomorrow }, { first: 50, ...(after !== undefined && { after }), signal })
+      for (let page = 0; page < (upcomingWalks ? UPCOMING_PAGES : 1); page++) {
+        let read: LegalChangesPage
+        try {
+          read = await fetchRecentChangesPage({ kinds, since: tomorrow }, { first: 50, ...(after !== undefined && { after }), signal })
+        } catch (error) {
+          // A later page refused: the pages read stay, and the sign-in control says why the rest is missing.
+          if (page > 0 && isAuthRequired(error)) return { items, more: true, refusal: error }
+          throw error
+        }
         items.push(...read.items)
-        if (read.endCursor === null) return { items, more: false }
+        if (read.endCursor === null) return { items, more: false, refusal: null }
         after = read.endCursor
       }
-      // Stopped at the cap with pages left: the count says „at least".
-      return { items, more: true }
+      // Stopped with pages left (at the cap, or after the first page): the count says „at least".
+      return { items, more: true, refusal: null }
     },
     staleTime: 5 * 60 * 1000,
     enabled: state.tab === 'schimbari',
+    meta: AUTH_SCOPED_META,
   })
+  const upcomingGate = usePagingGate({ hasMore: upcoming.data?.more === true, error: upcoming.data?.refusal })
 
   // Rows show while the list is good, or when only its next page failed (the earlier pages stay); a failed reload of
   // the first page shows its error alone, never the previous answer under it.
   const listUsable = list.isSuccess || list.isFetchNextPageError
+  // Past the first page the list needs a signed-in visitor: the sign-in control stands where „Încarcă mai multe" was.
+  const listGate = usePagingGate({ hasMore: list.hasNextPage && listUsable && !emptyPeriod, error: list.error })
+  const listRefused = isAuthRequired(list.error)
   const rows = emptyPeriod || !listUsable ? [] : (list.data?.pages.flatMap((page) => page.items) ?? [])
   const upcomingRows = state.tab === 'schimbari' ? (upcoming.data?.items ?? []) : []
   const upcomingBlocks = groupChanges(upcomingRows)
@@ -186,6 +208,8 @@ export function LegislationChangesPage({ search }: { readonly search: LegalChang
             </span>
           </h2>
           <ChangeBlocks blocks={upcomingBlocks} today={today} locale={i18n.locale} />
+          {/* Read from the first page only: the rest needs a signed-in visitor. */}
+          {upcomingGate === 'sign-in' || upcomingGate === 'renew' ? <SignInToSeeMore state={upcomingGate} /> : null}
         </section>
       ) : null}
 
@@ -201,9 +225,14 @@ export function LegislationChangesPage({ search }: { readonly search: LegalChang
         {list.isError && !list.isFetchNextPageError ? (
           <div className="rounded-lg border p-4 text-sm">
             <p id="changes-list-error">{t`Nu am putut încărca schimbările.`}</p>
-            <button type="button" aria-describedby="changes-list-error" onClick={() => void list.refetch()} className="mt-2 underline underline-offset-2">
-              {t`Încearcă din nou`}
-            </button>
+            {/* A refusal answers a retry the same way: the sign-in control instead. */}
+            {listRefused && (listGate === 'sign-in' || listGate === 'renew') ? (
+              <SignInToSeeMore state={listGate} className="mt-2" />
+            ) : (
+              <button type="button" aria-describedby="changes-list-error" onClick={() => void list.refetch()} className="mt-2 underline underline-offset-2">
+                {t`Încearcă din nou`}
+              </button>
+            )}
           </div>
         ) : null}
         {(list.isSuccess || emptyPeriod) && rows.length === 0 ? <p className="text-sm text-muted-foreground">{t`Nicio schimbare nu corespunde filtrelor.`}</p> : null}
@@ -216,8 +245,10 @@ export function LegislationChangesPage({ search }: { readonly search: LegalChang
           )
         ) : null}
 
-        {list.isFetchNextPageError ? <p className="text-sm text-muted-foreground">{t`Pagina următoare nu s-a încărcat.`}</p> : null}
-        {list.hasNextPage && listUsable && !emptyPeriod ? (
+        {list.isFetchNextPageError && !listRefused ? <p className="text-sm text-muted-foreground">{t`Pagina următoare nu s-a încărcat.`}</p> : null}
+        {listUsable && (listGate === 'sign-in' || listGate === 'renew') ? (
+          <SignInToSeeMore state={listGate} />
+        ) : listGate === 'open' && list.hasNextPage && listUsable && !emptyPeriod ? (
           <div>
             <button
               type="button"

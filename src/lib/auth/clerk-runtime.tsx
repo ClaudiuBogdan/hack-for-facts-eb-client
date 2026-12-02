@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/clerk-react'
+import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, useUser } from '@clerk/react'
 import { roRO } from '@clerk/localizations'
 import type { SupportedLocale } from '@/lib/i18n'
 import { createLogger } from '@/lib/logger'
@@ -26,22 +26,24 @@ authStore.setSignOutErrorReporter((error) => {
 })
 
 function ClerkStateBridge() {
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, userId, sessionId } = useAuth()
   const { user } = useUser()
   const clerk = useClerk()
 
-  const mappedUser = useMemo<AuthUser | null>(() => (user
-    ? {
-      id: user.id,
+  const mappedUser = useMemo<AuthUser | null>(() => {
+    if (!isSignedIn || !userId) return null
+    if (user?.id !== userId) return { id: userId }
+    return {
+      id: userId,
       firstName: user.firstName ?? null,
       lastName: user.lastName ?? null,
       email: user.primaryEmailAddress?.emailAddress ?? null,
     }
-    : null), [user])
+  }, [isSignedIn, user, userId])
 
   useEffect(() => {
-    authStore.publishClerk({ isLoaded, isSignedIn: Boolean(isSignedIn), user: mappedUser }, clerk)
-  }, [isLoaded, isSignedIn, mappedUser, clerk])
+    authStore.publishClerk({ isLoaded, isSignedIn: Boolean(isSignedIn), user: mappedUser, sessionId }, clerk)
+  }, [isLoaded, isSignedIn, mappedUser, clerk, sessionId])
 
   return null
 }
@@ -64,6 +66,7 @@ export default function ClerkRuntime({ publishableKey }: { readonly publishableK
       localization={resolveClerkLocalization(getUserLocale())}
       signInUrl={AUTH_SIGN_IN_PATH}
       signUpUrl={AUTH_SIGN_UP_PATH}
+      allowedRedirectOrigins={typeof window === 'undefined' ? undefined : [window.location.origin]}
     >
       <ClerkStateBridge />
       {widgets.map((widget) => <ClerkWidgetPortal key={widget.id} widget={widget} />)}
