@@ -58904,10 +58904,6 @@ msgstr "no list"
 msgid "fără schimbare (0,0 pp)"
 msgstr "no change (0.0 pp)"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:42
-msgid "Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate."
-msgstr "Flows between parties wait for the same data: the elected mayor in each locality."
-
 #: src/features/elections/analytics/components/harta-view.tsx:432
 msgid "gri: un singur candidat sau diferența nu e în date"
 msgstr "grey: a single candidate or the gap is not in the data"
@@ -58919,10 +58915,6 @@ msgstr "Lists linked to parties by Transparenta.eu: \"Alianța USR PLUS\" (2020)
 #: src/features/elections/analytics/components/harta-view.tsx:199
 msgid "Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ."
 msgstr "A county's localities show only for the Chamber 2024: for the other elections the API does not give them by county."
-
-#: src/features/elections/analytics/lib/harta-notes.ts:44
-msgid "Localitățile unui județ: doar la Camera 2024; la celelalte alegeri, API-ul nu le dă pe județ. Bucureștiul are un singur contur, deci sectoarele lui sunt doar în tabel."
-msgstr "A county's localities: only for the Chamber 2024; for the other elections the API does not give them by county. Bucharest has a single outline, so its sectors are in the table only."
 
 #: src/features/elections/analytics/components/harta-view.tsx:287
 msgid "Niciun partid în date."
@@ -58974,10 +58966,6 @@ msgstr "County turnout at the 2025 presidential election is not all verified by 
 #: src/features/elections/analytics/lib/harta-notes.ts:46
 msgid "Prezența: ratele date de API pe județe, nicio rată calculată din cifre."
 msgstr "Turnout: the county rates the API gives; no rate computed from the counts."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:41
-msgid "Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
-msgstr "Mayoralties kept or changed wait for the API to name the elected mayor in each locality; the 2016 and 2020 local elections are already in the data."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:44
 msgid "Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat."
@@ -60983,3 +60971,120 @@ msgstr "{year} is not adjusted for inflation: the {year} price index is not publ
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2495
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Show nominal values, with {leftOutYears}"
+
+#. placeholder {0}: status.label()
+#: src/features/elections/analytics/components/mayoralty-section.tsx:68
+msgid "{0} · scrutin anulat"
+msgstr "{0} · ballot annulled"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:27
+msgid "Alegerile comparate"
+msgstr "Elections compared"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:37
+msgid "Alte"
+msgstr "Other"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:48
+msgid "De la → la"
+msgstr "From → to"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:94
+msgid "fără primării comparabile"
+msgstr "no comparable mayoralties"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:48
+msgid "Fluxuri între alegeri"
+msgstr "Flows between elections"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:51
+msgid "La Putere, harta localităților este disponibilă pentru Camera 2024. Bucureștiul are un singur contur, iar sectoarele apar în tabel."
+msgstr "In Strength, the map of localities is available for the 2024 Chamber. Bucharest has a single outline, and its sectors appear in the table."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:77
+msgid "Linia câștigătoare în {year}"
+msgstr "Winning line in {year}"
+
+#. placeholder {0}: n(annulled)
+#: src/features/elections/analytics/components/mayoralty-section.tsx:151
+msgid "Localități cu scrutin anulat în această comparație: {0}."
+msgstr "Localities with an annulled ballot in this comparison: {0}."
+
+#. placeholder {0}: n(data.unmatched)
+#: src/features/elections/analytics/components/mayoralty-section.tsx:150
+msgid "Localități istorice fără corespondent în registrul actual, incluse la „Lipsă”: {0}."
+msgstr "Historical localities with no match in today's register, counted under “Missing”: {0}."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:54
+msgid "Localitățile istorice fără județ sunt numărate numai în totalul național."
+msgstr "Historical localities without a county are counted only in the national total."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:17
+msgid "Necomparabil"
+msgstr "Not comparable"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:133
+msgid "Nu am putut citi rezultatele pentru primării."
+msgstr "We couldn't read the mayoralty results."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:48
+msgid "Numărul de primării pentru fiecare trecere"
+msgstr "Number of mayoralties for each change"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "O primărie este păstrată când linia politică este aceeași la ambele alegeri. Alianțele fără o linie clară și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "A mayoralty is kept when the political line is the same at both elections. Alliances without a clear line and changes between two independents are not comparable. The share is computed from the kept and changed mayoralties."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:15
+msgid "Păstrată"
+msgstr "Kept"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:140
+msgid "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "For 2024 we use “first by votes — elected under the single-round rule (derived from votes)”."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:52
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
+msgstr "For mayoralties and flows we use the last declared mandate for each locality in 2004, 2012 and 2016. For 2024 we use “first by votes — elected under the single-round rule (derived from votes)”, on the date of the deciding ballot, only if the result is final and untied. An annulled ballot awards no mayoralty."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:107
+msgid "Pondere păstrată"
+msgstr "Share kept"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:98
+msgid "Ponderea primăriilor păstrate dintre cele comparabile"
+msgstr "Share of comparable mayoralties that were kept"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:139
+msgid "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
+msgstr "The 2020 mayors are not in the data yet. The comparison goes from 2016 to 2024."
+
+#. placeholder {0}: countyName(county)
+#. placeholder {1}: yearLabel(pair)
+#: src/features/elections/analytics/components/mayoralty-section.tsx:71
+msgid "Primăriile din {0}, {1}"
+msgstr "Mayoralties in {0}, {1}"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:106
+msgid "Punctat: fără primării comparabile sau fără date."
+msgstr "Dotted: no comparable mayoralties or no data."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:16
+msgid "Schimbată"
+msgstr "Changed"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:76
+msgid "Sectoarele Bucureștiului apar în tabel."
+msgstr "Bucharest's sectors appear in the table."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:77
+msgid "Situație"
+msgstr "Status"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:47
+msgid "Sunt numărate primăriile. Cele șase linii politice care apar cel mai des la cele două capete ale comparației sunt numite separat. Restul intră la „Alte”."
+msgstr "Mayoralties are counted. The six political lines that appear most often at the two ends of the comparison are named separately. The rest go under “Other”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:77
+msgid "Toate localitățile"
+msgstr "All localities"
