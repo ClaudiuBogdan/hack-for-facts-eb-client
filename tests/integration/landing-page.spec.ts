@@ -240,7 +240,7 @@ test.describe('Dock search on a phone with the keyboard open', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test.beforeEach(async ({ page, mockApi }) => {
-    await mockApi.mockGraphQL('SearchEntities', '../experimental-search-flow/results')
+    await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
     await page.addInitScript(emulatePhoneKeyboard)
     await page.goto('/')
     await waitForHydration(page)
