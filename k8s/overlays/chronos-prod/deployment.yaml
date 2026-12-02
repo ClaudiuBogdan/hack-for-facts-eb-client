@@ -1,0 +1,168 @@
+apiVersion: apps/v1
+kind: Deployment
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 4
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: hack-for-facts-eb-client
+      app.kubernetes.io/environment: production
+      app.kubernetes.io/name: hack-for-facts-eb-client
+      app.kubernetes.io/part-of: transparenta-eu
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        image-sha: from-chronos-image-component
+      labels:
+        app: hack-for-facts-eb-client
+        app.kubernetes.io/environment: production
+        app.kubernetes.io/name: hack-for-facts-eb-client
+        app.kubernetes.io/part-of: transparenta-eu
+        transparenta.eu/log-export: enabled
+        transparenta.eu/private-precutover: enabled
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - chronos
+                      - zeus-chronos-01
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - .output/server/index.mjs
+          command:
+            - node
+            - /etc/transparenta-log-export/app-log-export.mjs
+          env:
+            - name: APP_VERSION
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.annotations['image-sha']
+            - name: NODE_ENV
+              value: production
+            - name: TRANSPARENTA_LOG_SERVICE
+              value: hack-for-facts-eb-client
+            - name: TRANSPARENTA_POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: TRANSPARENTA_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: TRANSPARENTA_API_ACCESS_LOG
+              value: production
+          envFrom:
+            - configMapRef:
+                name: hack-for-facts-eb-client-private-config
+          image: hack-for-facts-eb-client
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /healthz
+              port: 3000
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 5
+          name: hack-for-facts-eb-client
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 2
+            httpGet:
+              path: /readyz
+              port: 3000
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 6
+          resources:
+            limits:
+              cpu: "4"
+              memory: 4Gi
+            requests:
+              cpu: 100m
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /healthz
+              port: 3000
+              scheme: HTTP
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/transparenta-log-export
+              name: transparenta-log-export
+              readOnly: true
+      imagePullSecrets:
+        - name: transparenta-eu-prod-registry-pull
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: hack-for-facts-eb-client
+      terminationGracePeriodSeconds: 60
+      tolerations:
+        - effect: NoSchedule
+          key: dedicated
+          operator: Equal
+          value: compute
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/environment: production
+              app.kubernetes.io/name: hack-for-facts-eb-client
+          maxSkew: 1
+          minDomains: 2
+          nodeAffinityPolicy: Honor
+          nodeTaintsPolicy: Honor
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+      volumes:
+        - emptyDir:
+            sizeLimit: 256Mi
+          name: tmp
+        - configMap:
+            defaultMode: 420
+            name: transparenta-app-log-export-v5
+          name: transparenta-log-export
+metadata:
+  name: hack-for-facts-eb-client
+  labels:
+    app.kubernetes.io/environment: production
+    app.kubernetes.io/name: hack-for-facts-eb-client
+    app.kubernetes.io/part-of: transparenta-eu
