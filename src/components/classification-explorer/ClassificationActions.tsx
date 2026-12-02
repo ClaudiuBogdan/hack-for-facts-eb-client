@@ -12,7 +12,6 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { toast } from 'sonner'
 import type { ClassificationType } from '@/types/classification-explorer'
 import { AnalyticsFilterType, createDefaultExecutionYearReportPeriod } from '@/schemas/charts'
-import { withDefaultExcludes } from '@/lib/filterUtils'
 
 type ClassificationActionsProps = {
   readonly type: ClassificationType
@@ -36,12 +35,13 @@ export function ClassificationActions({ type, code }: ClassificationActionsProps
 
   // Build the filter with the prefix
   const filterKey = type === 'functional' ? 'functional_prefixes' : 'economic_prefixes'
-  const filter: AnalyticsFilterType = withDefaultExcludes({
+  // Transfers included by default (BUD-1WE7); the chart's filter offers to exclude them.
+  const filter: AnalyticsFilterType = {
     [filterKey]: [prefixCode],
     report_period: createDefaultExecutionYearReportPeriod(),
     account_category: 'ch' as const,
     report_type: 'Executie bugetara agregata la nivel de ordonator principal' as const,
-  })
+  }
 
   return (
     <div className="flex items-center gap-1">

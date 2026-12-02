@@ -37530,8 +37530,8 @@ msgid "Nominal lei, or the reported average number of employees. The unit comes 
 msgstr "Nominal lei, or the reported average number of employees. The unit comes from the source and cannot be relabelled."
 
 #: src/components/commitments/IntervalTable.tsx:80
-msgid "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
-msgstr "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgid "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgstr "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:95
 msgid "Non-direct spending"
@@ -60942,3 +60942,15 @@ msgstr "{year} is not adjusted for inflation: the {year} price index is not publ
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2495
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Show nominal values, with {leftOutYears}"
+
+#: src/components/filters/TransferExclusionToggle.tsx:16
+msgid "Transfers"
+msgstr "Transfers"
+
+#: src/components/filters/TransferExclusionToggle.tsx:30
+msgid "Include transfers"
+msgstr "Include transfers"
+
+#: src/components/filters/TransferExclusionToggle.tsx:33
+msgid "Exclude transfers"
+msgstr "Exclude transfers"

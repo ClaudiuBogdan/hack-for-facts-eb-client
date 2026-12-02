@@ -171,10 +171,9 @@ export function normalizeCommitmentsFilter(
     show_period_growth: filter.show_period_growth,
   })
 
+  // Commitment totals include transfers (BUD-1WE7, 2 Dec 2026); keep only the
+  // exclusions the user chose.
   const exclude = { ...(filter.exclude ?? {}) }
-  if (!exclude.economic_prefixes?.length) {
-    exclude.economic_prefixes = [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES]
-  }
 
   return {
     ...filter,
@@ -221,6 +220,8 @@ export function prepareCommitmentsFilterForServer(
     'currency',
     'inflation_adjusted',
     'show_period_growth',
+    // The user's explicit "exclude transfers" choice (transfers are included by default).
+    'exclude_transfers',
   ])
 
   const serverFilter: Partial<CommitmentsFilterInput> = {}

@@ -71,10 +71,11 @@ import { getEconomicPrefixLabel, getFunctionalPrefixLabel } from "@/lib/chart-fi
 import { RadioGroupButtons } from "@/components/ui/radio-group-buttons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { TransferExclusionToggle } from "@/components/filters/TransferExclusionToggle";
+import { isTransferExclusionOn, withTransferExclusion } from "@/lib/transfer-exclusion";
 import { useUserCurrency } from "@/lib/hooks/useUserCurrency";
 import { useUserInflationAdjusted } from "@/lib/hooks/useUserInflationAdjusted";
 import { isMetricAvailableForPeriod } from "@/schemas/commitments";
-import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from "@/lib/analytics-defaults";
 import { getCommitmentsMetricOptions } from "@/lib/commitments-metrics";
 
 type FilterSeries = SeriesConfiguration | CommitmentsSeriesConfiguration;
@@ -148,13 +149,7 @@ function buildSeriesFilterInitializationPatch(
       patch.report_type = "PRINCIPAL_AGGREGATED" as CommitmentsReportType;
     }
 
-    const currentExclude = filter.exclude ?? {};
-    if (!currentExclude.economic_prefixes?.length) {
-      patch.exclude = {
-        ...currentExclude,
-        economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-      };
-    }
+    // Commitment series include transfers by default (BUD-1WE7, 2 Dec 2026).
   }
 
   return Object.keys(patch).length > 0 ? (patch as Partial<FilterSeries["filter"]>) : null;
@@ -570,9 +565,6 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
           currency: userCurrency,
           inflation_adjusted: userInflationAdjusted,
           report_type: "PRINCIPAL_AGGREGATED",
-          exclude: {
-            economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-          },
         } as CommitmentsSeriesConfiguration["filter"];
         draft.metric = "CREDITE_ANGAJAMENT";
         return;
@@ -706,6 +698,20 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
         </div>
       </CardHeader>
       <CardContent className="flex flex-col p-0 overflow-y-auto">
+        <div className="px-6 py-4 border-b">
+          <TransferExclusionToggle
+            excluded={isTransferExclusionOn(filter, isCommitmentsSeries ? "commitments" : "execution")}
+            onChange={(excluded) =>
+              applyChanges((draft) => {
+                draft.filter = withTransferExclusion(
+                  draft.filter as Parameters<typeof withTransferExclusion>[0],
+                  draft.type === "commitments-analytics" ? "commitments" : "execution",
+                  excluded,
+                ) as typeof draft.filter;
+              })
+            }
+          />
+        </div>
         {!isCommitmentsSeries && (
           <FilterRadioContainer
             title={t`Revenues/Expenses`}

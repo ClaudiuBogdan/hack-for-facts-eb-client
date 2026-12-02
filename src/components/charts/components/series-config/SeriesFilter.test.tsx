@@ -276,6 +276,43 @@ describe('SeriesFilter', () => {
     })
   })
 
+  describe('transfer exclusion option (BUD-1WE7)', () => {
+    const applyTo = (adapter: SeriesFilterAdapter, series: any) => {
+      const calls = (adapter.applyChanges as ReturnType<typeof vi.fn>).mock.calls
+      const mutator = calls[calls.length - 1]![0]
+      const draft = structuredClone(series)
+      mutator(draft)
+      return draft
+    }
+
+    it('shows transfers included by default and sends the explicit exclusion when switched on', () => {
+      const series = createMockSeries()
+      const adapter = createMockAdapter(series)
+      render(<SeriesFilter adapter={adapter} />)
+
+      const include = screen.getByRole('radio', { name: 'Include transfers' })
+      expect(include).toHaveAttribute('data-state', 'on')
+      fireEvent.click(screen.getByRole('radio', { name: 'Exclude transfers' }))
+
+      expect(applyTo(adapter, series).filter.exclude).toEqual({ economic_prefixes: ['51.01', '51.02'] })
+    })
+
+    it('sends exclude_transfers for a commitments series', () => {
+      const series = {
+        ...createMockSeries(),
+        type: 'commitments-analytics',
+        metric: 'CREDITE_ANGAJAMENT',
+        filter: { report_type: 'PRINCIPAL_AGGREGATED', normalization: 'total', currency: 'RON' },
+      }
+      const adapter = createMockAdapter(series)
+      render(<SeriesFilter adapter={adapter} />)
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Exclude transfers' }))
+
+      expect(applyTo(adapter, series).filter.exclude_transfers).toBe(true)
+    })
+  })
+
   describe('filter sections', () => {
     it('renders revenues/expenses filter section', () => {
       const adapter = createMockAdapter()

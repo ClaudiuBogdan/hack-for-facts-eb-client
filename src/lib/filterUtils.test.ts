@@ -402,16 +402,20 @@ describe('normalizeCommitmentsFilter', () => {
     expect(result.currency).toBe('EUR')
   })
 
-  it('defaults transfer exclusions via economic prefixes', () => {
-    const filter: CommitmentsFilterType = {}
-
-    const result = normalizeCommitmentsFilter(filter)
-
-    expect(result.exclude?.economic_prefixes).toEqual(['51.01', '51.02'])
+  it('includes transfers by default and keeps the exclusions a user chose (BUD-1WE7)', () => {
+    expect(normalizeCommitmentsFilter({}).exclude?.economic_prefixes).toBeUndefined()
+    expect(normalizeCommitmentsFilter({}).exclude_transfers).toBeUndefined()
+    const chosen: CommitmentsFilterType = { exclude: { economic_prefixes: ['51.01'] }, exclude_transfers: true }
+    expect(normalizeCommitmentsFilter(chosen)).toMatchObject(chosen)
   })
 })
 
 describe('prepareCommitmentsFilterForServer', () => {
+  it('sends the explicit exclude_transfers choice and nothing by default (BUD-1WE7)', () => {
+    expect(prepareCommitmentsFilterForServer({ exclude_transfers: true })).toMatchObject({ exclude_transfers: true })
+    expect(prepareCommitmentsFilterForServer({})).not.toHaveProperty('exclude_transfers')
+  })
+
   it('keeps only allowed commitments keys and include exclude object', () => {
     const filter: CommitmentsFilterType = {
       entity_cuis: ['123'],
