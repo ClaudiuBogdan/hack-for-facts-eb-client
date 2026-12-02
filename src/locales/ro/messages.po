@@ -12210,6 +12210,10 @@ msgstr ""
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 
+#: src/features/landing/components/search/global-search-dialog.tsx:49
+msgid "Caută o primărie, o firmă, un ONG, o lege sau un set de date și deschide-i pagina."
+msgstr "Caută o primărie, o firmă, un ONG, o lege sau un set de date și deschide-i pagina."
+
 #: src/features/landing/components/landing-page.tsx:117
 #: src/features/landing/components/search/deferred-landing-search.tsx:148
 #: src/features/landing/components/search/landing-search.tsx:283

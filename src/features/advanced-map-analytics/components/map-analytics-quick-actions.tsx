@@ -3,8 +3,9 @@ import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Link2, Pencil, Search } from 'lucide-react';
 import { useHotkeys } from 'react-hotkeys-hook';
+import { usePageSearchShortcut } from '@/features/landing/hooks/use-search-shortcut';
 import { toast } from 'sonner';
-import { FloatingEntitySearch } from '@/components/entities/FloatingEntitySearch';
+import { GlobalSearchDialog } from '@/features/landing/components/search/global-search-dialog';
 import { Button } from '@/components/ui/button';
 import { getSiteUrl } from '@/config/env';
 import { ensureShortRedirectUrl } from '@/lib/api/shortLinks';
@@ -148,14 +149,8 @@ export function MapAnalyticsQuickActions({
     }
   }, [getConfigExportFileName, mapDescription, mapState, onBeforeExportConfig]);
 
-  useHotkeys(
-    'mod+k',
-    (event) => {
-      event.preventDefault();
-      setIsEntitySearchOpen(true);
-    },
-    { enableOnFormTags: ['INPUT', 'TEXTAREA', 'SELECT'] }
-  );
+  // The page's ⌘K, not the dock's: one press opens one search.
+  usePageSearchShortcut(() => setIsEntitySearchOpen(true));
   useHotkeys(
     'mod+s',
     (event) => {
@@ -232,10 +227,7 @@ export function MapAnalyticsQuickActions({
           )}
         </Button>
       </div>
-      <FloatingEntitySearch
-        externalOpen={isEntitySearchOpen}
-        onOpenChange={setIsEntitySearchOpen}
-      />
+      <GlobalSearchDialog open={isEntitySearchOpen} onOpenChange={setIsEntitySearchOpen} />
     </>
   );
 }
