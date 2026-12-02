@@ -9,7 +9,7 @@ vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: Reco
 vi.mock('@/features/elections/analytics/api/elections-analytics-ssr', () => ({ readLocalMandatesForSsr: readMandatesForSsr }))
 vi.mock('@/features/elections/analytics/hooks/use-elections-analytics', () => ({ localMandatesQueryOptions: mandatesOptions }))
 vi.mock('@/config/env', () => ({ getSiteUrl: () => 'https://transparenta.eu' }))
-vi.mock('@/lib/i18n', () => ({ translatorFor: () => ({ _: (descriptor: unknown) => String(descriptor) }) }))
+vi.mock('@/lib/i18n', () => ({ translatorFor: (locale: string) => ({ locale, _: (descriptor: unknown) => String(descriptor) }) }))
 
 const { Route } = await import('./analize')
 
@@ -110,6 +110,20 @@ describe('/alegeri/analize', () => {
     const asked = route.head({ match: { context: { locale: 'ro' }, search: { tip: 'mandate', dupa: undefined, judet: 'CJ' } } })
     expect(asked.links).toEqual([])
     expect(asked.meta).toContainEqual({ name: 'robots', content: 'noindex, follow' })
+  })
+
+  it.each([
+    [{ tip: 'harta', alegere: 'p2024a' }, /Hartă.*2024.*anulat/u],
+    [{ tip: 'partide' }, /Partide/u],
+    [{ tip: 'prezenta' }, /Prezență/u],
+    [{ tip: 'referendum', referendum: 'r2007b' }, /Referendum.*25 noiembrie 2007/u],
+    [{ tip: 'curse', an: 2024 }, /Cursele.*2024/u],
+  ] as const)('describes the selected view and ballot %o', (search, expected) => {
+    const { meta } = route.head({ match: { context: { locale: 'ro' }, search } })
+    expect(meta.find((item) => item.title)?.title).toMatch(expected)
+    const description = meta.find((item) => item.name === 'description')?.content
+    expect(description?.length).toBeLessThanOrEqual(160)
+    expect(description).not.toContain('Cine a obținut primăriile')
   })
 
   it('names the referendums view in its own title, not the local elections’, and keeps it out of the index', () => {

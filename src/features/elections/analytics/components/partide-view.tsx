@@ -4,8 +4,8 @@ import { partyScope } from '../lib/partide-notes'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { usePartyHistory, usePartyResults } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
-import { leaderOf, lineLabel } from '../lib/lines'
-import { changesOf, namedLinesOf, partyLinesOf, seatedLinesOf, seriesLinesOf, seriesOf, shareOf, type Series } from '../lib/parties'
+import { isKnownLeader, leaderOf, lineLabel } from '../lib/lines'
+import { changesOf, partyComparisonBasis, namedLinesOf, partyLinesOf, seatedLinesOf, seriesLinesOf, seriesOf, shareOf, type Series } from '../lib/parties'
 import type { SectionLink } from './mandate-view'
 import type { FamilyOffice } from '../lib/party-families'
 import { GainBars, PartyCard, SeriesChart, ShareColumns } from './partide-charts'
@@ -32,20 +32,20 @@ export function PartideFigures({ sectionLink }: { readonly sectionLink: SectionL
   const seatedBefore = seatedLinesOf(data.c2020)
   const gain = changesOf(data.c2020, data.c2024, namedLinesOf(data), 'share')?.rows[0]
   const european = leaderOf(data.eu2024?.votes ?? null)
-  const shareOfLeader = (leader: typeof first, ballot: typeof data.c2024) => (leader && leader !== 'tie' ? shareOf(ballot, leader.line) : null)
-  const firstShare = shareOfLeader(first, data.c2024)
-  const firstBeforeShare = shareOfLeader(firstBefore, data.c2020)
-  const europeanShare = shareOfLeader(european, data.eu2024)
+  const chamberBasis = partyComparisonBasis([data.c2020, data.c2024], [first, firstBefore].filter(isKnownLeader).map((leader) => leader.line))
+  const firstShare = isKnownLeader(first) ? shareOf(data.c2024, first.line, chamberBasis) : null
+  const firstBeforeShare = isKnownLeader(firstBefore) ? shareOf(data.c2020, firstBefore.line, chamberBasis) : null
+  const europeanShare = isKnownLeader(european) ? shareOf(data.eu2024, european.line) : null
   const facts: HubFact[] = [
-    ...(first && first !== 'tie' && firstShare !== null
+    ...(isKnownLeader(first) && firstShare !== null
       ? [
           {
             key: 'primul',
-            value: 100 * firstShare,
+            value: 100 * firstShare.value,
             digits: 1,
             unit: '%',
             label: t`Cel mai votat la Cameră, 2024: ${lineLabel(first.line)}`,
-            note: firstBefore && firstBefore !== 'tie' && firstBeforeShare !== null ? t`2020: ${lineLabel(firstBefore.line)}, ${format.pct(firstBeforeShare)}` : '',
+            note: isKnownLeader(firstBefore) && firstBeforeShare !== null ? t`2020: ${lineLabel(firstBefore.line)}, ${format.pct(firstBeforeShare.value)}` : '',
             link: sectionLink('timp'),
           },
         ]
@@ -65,8 +65,8 @@ export function PartideFigures({ sectionLink }: { readonly sectionLink: SectionL
     ...(gain && gain.delta > 0
       ? [{ key: 'castig', value: 100 * gain.delta, digits: 1, unit: 'pp', label: t`Cel mai mare câștig la Cameră: ${lineLabel(gain.line)}`, note: t`2020 → 2024`, link: sectionLink('castiguri') }]
       : []),
-    ...(european && european !== 'tie' && europeanShare !== null
-      ? [{ key: 'europene', value: 100 * europeanShare, digits: 1, unit: '%', label: t`Cea mai votată listă la europarlamentare, 2024: ${lineLabel(european.line)}`, note: t`ponderea voturilor`, link: sectionLink('ponderi') }]
+    ...(isKnownLeader(european) && europeanShare !== null
+      ? [{ key: 'europene', value: 100 * europeanShare.value, digits: 1, unit: '%', label: t`Cea mai votată listă la europarlamentare, 2024: ${lineLabel(european.line)}`, note: t`ponderea voturilor`, link: sectionLink('ponderi') }]
       : []),
   ]
   if (facts.length === 0) return null

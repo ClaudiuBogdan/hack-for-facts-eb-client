@@ -121,13 +121,44 @@ export function lineOfCompetitor(competitor: ElectionResultTally['competitor']):
   return 'other'
 }
 
-export type LineCount = { readonly line: Line; readonly value: number; readonly suspect: boolean }
+export type LineCount = { readonly line: Line; readonly value: number; readonly suspect: boolean; readonly share?: number; readonly denominator?: string }
 
-/** Lines by size, then the independents, then „Alte partide"; a line with nothing dropped. */
+/** Lines by size, then the independents, then „Alte partide"; printed zeros kept. */
 export function ordered(rows: readonly LineCount[]): readonly LineCount[] {
   const rank = (line: Line) => (line === 'other' ? 2 : line === 'ind' ? 1 : 0)
-  return rows.filter((row) => row.value > 0).sort((a, b) => rank(a.line) - rank(b.line) || b.value - a.value)
+  return [...rows].sort((a, b) => rank(a.line) - rank(b.line) || b.value - a.value)
 }
+
+/** One vote row uses the published percentage. Grouped rows can use a denominator only if it qualifies for every member. */
+export function publishedShare(rows: readonly Pick<ElectionResultTally, 'share' | 'value'>[]): number | undefined {
+  const first = rows[0]?.share
+  if (!first) return undefined
+  if (rows.length === 1) return Number(first.percent) / 100
+  if (!rows.every((row) => row.share?.denominator === first.denominator) || Number(first.denominator) <= 0) return undefined
+  return rows.reduce((sum, row) => sum + Number(row.value), 0) / Number(first.denominator)
+}
+
+export type ShareBasis = 'published' | 'reported'
+
+/** Within one election the denominators must agree. Different elections have different electorates. */
+export function comparisonBasis(scopes: readonly (readonly LineCount[])[]): ShareBasis {
+  for (const rows of scopes) {
+    if (rows.some((row) => row.share === undefined || row.denominator !== rows[0]?.denominator)) return 'reported'
+  }
+  return 'published'
+}
+
+export function voteShare(votes: number | null | undefined, published: number | null | undefined, reportedVotes: number, basis?: ShareBasis) {
+  if (votes == null) return null
+  if (published != null && basis !== 'reported') return { value: published, basis: 'published' as const }
+  return reportedVotes > 0 ? { value: votes / reportedVotes, basis: 'reported' as const } : null
+}
+
+export function rowShare(row: LineCount | undefined, reportedVotes: number, basis?: ShareBasis) {
+  return voteShare(row?.value, row?.share, reportedVotes, basis)
+}
+
+export const shareLabel = (value: string, basis: ShareBasis) => basis === 'reported' ? t`${value} din voturile raportate` : value
 
 /**
  * One measure and one allocation phase folded into lines: the counts summed,
@@ -137,24 +168,34 @@ export function ordered(rows: readonly LineCount[]): readonly LineCount[] {
 export function foldLines(tallies: readonly ElectionResultTally[], measure: string, phase: ElectionAllocationPhase): readonly LineCount[] | null {
   const rows = tallies.filter((tally) => tally.measure === measure && tally.allocationPhase === phase)
   if (rows.length === 0) return null
-  const lines = new Map<Line, { value: number; suspect: boolean }>()
+  const lines = new Map<Line, ElectionResultTally[]>()
   for (const tally of rows) {
     const line = lineOfCompetitor(tally.competitor)
-    const was = lines.get(line) ?? { value: 0, suspect: false }
-    lines.set(line, { value: was.value + Number(tally.value), suspect: was.suspect || tally.status === 'SUSPECT' })
+    const group = lines.get(line)
+    if (group) group.push(tally)
+    else lines.set(line, [tally])
   }
-  return ordered([...lines].map(([line, { value, suspect }]) => ({ line, value, suspect })))
+  return ordered([...lines].map(([line, group]) => {
+    const share = measure === 'votes' ? publishedShare(group) : undefined
+    return { line, value: group.reduce((sum, row) => sum + Number(row.value), 0), suspect: group.some((row) => row.status === 'SUSPECT'), ...(share === undefined ? {} : { share, denominator: group[0]?.share?.denominator }) }
+  }))
 }
 
 export const total = (rows: readonly LineCount[] | null): number => (rows ?? []).reduce((sum, row) => sum + row.value, 0)
 
 /** The line with the most, among named lines: `null` without figures, `'tie'` when two share the most. */
-export function leaderOf(rows: readonly LineCount[] | null): LineCount | 'tie' | null {
-  const named = (rows ?? []).filter((row) => row.line !== 'other')
+export function leaderOf(rows: readonly LineCount[] | null): LineCount | 'tie' | 'undetermined' | null {
+  const named = (rows ?? []).filter((row) => row.line !== 'other' && row.line !== 'ind')
   const top = named.reduce<LineCount | null>((best, row) => (best === null || row.value > best.value ? row : best), null)
-  if (!top) return null
-  return named.filter((row) => row.value === top.value).length > 1 ? 'tie' : top
+  // Each folded line bounds the largest individual competitor it could hide.
+  const bound = Math.max(0, ...(rows ?? []).filter((row) => row.line === 'other' || row.line === 'ind').map((row) => row.value))
+  if (bound > (top?.value ?? 0)) return 'undetermined'
+  if (!top || top.value === 0) return null
+  if (named.filter((row) => row.value === top.value).length > 1) return 'tie'
+  return bound === top.value ? 'undetermined' : top
 }
+
+export const isKnownLeader = (leader: ReturnType<typeof leaderOf>): leader is LineCount => leader !== null && typeof leader === 'object'
 
 export interface LineStyle {
   readonly label: string
@@ -162,6 +203,8 @@ export interface LineStyle {
   readonly swatch: string
   readonly stroke: string
 }
+
+export const voteShareNote = () => t`Ponderile folosesc procentele publicate sau totalul voturilor valabile pentru același electorat. Dacă această bază lipsește, ponderea se raportează la suma voturilor raportate.`
 
 /** The parties' short names, as they are known: not translated. */
 const SHORT_NAMES: Readonly<Record<Exclude<Line, 'ind' | 'other'>, string>> = {

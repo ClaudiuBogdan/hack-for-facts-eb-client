@@ -4,7 +4,7 @@ import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useAnnulledDays, useCountyTurnout, usePlaceKinds, usePlaceTurnout, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { dayLabel } from '../lib/turnout'
-import { CountyPickerTiles, SectionPending } from './analytics-charts'
+import { CountyPickerTiles } from './analytics-charts'
 import type { SectionLink } from './mandate-view'
 import { AbroadBars, CountyTurnoutMaps, DayBars, KindRates, PlaceTurnoutSection } from './prezenta-charts'
 
@@ -80,7 +80,7 @@ export function PrezentaSection({ section, judet, onJudet }: { readonly section:
       if (places.status === 'error') return <ElectionsLoadError onRetry={() => void places.refetch()}>{t`Nu am putut citi localitățile.`}</ElectionsLoadError>
       if (section === 'localitati') return <PlaceTurnoutSection places={places.data} />
       if (kinds.status === 'pending') return pending
-      if (kinds.status === 'error') return <SectionPending state="waits">{t`Felul localităților nu s-a putut încărca.`}</SectionPending>
+      if (kinds.status === 'error') return <ElectionsLoadError onRetry={() => void kinds.refetch()}>{t`Felul localităților nu s-a putut încărca.`}</ElectionsLoadError>
       return <KindRates c2020={places.data.c2020} c2024={places.data.c2024} kinds={kinds.data} sectors={judet === 'B'} />
     }
     default:

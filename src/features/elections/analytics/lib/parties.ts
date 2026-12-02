@@ -1,5 +1,5 @@
 import type { ElectionResultTally, PartyHistoryKey, PartyHistoryResponse, PartyResultsResponse } from '@/schemas/elections-results'
-import { foldLines, lineOfCompetitor, total, type Line, type LineCount } from './lines'
+import { comparisonBasis, foldLines, lineOfCompetitor, rowShare, total, type Line, type LineCount, type ShareBasis } from './lines'
 import { hasFinalMandateIssue, missingCounties } from './mandates'
 
 /**
@@ -17,10 +17,13 @@ export const PARTY_BALLOTS = ['c2020', 's2020', 'c2024', 's2024', 'eu2024', 'lc2
 export type PartyBallot = (typeof PARTY_BALLOTS)[number]
 
 export type Ballot = {
-  /** Votes by line, ordered; their sum is the election's vote rows, which add up to its valid votes. */
+  /** Ordered vote rows and their reported sum, the fallback when the read lacks a comparable valid-vote denominator. */
   readonly votes: readonly LineCount[]
   readonly whole: number
-  /** Final mandates by line; `null` when the election serves none: absent, never zero. */
+  /** Every positive-vote competitor has a final seat row in this scope. */
+  readonly allocationComplete?: boolean
+  readonly incompleteSeatLines?: readonly Line[]
+  /** Final mandates by line; `null` when the election serves none. */
   readonly seats: readonly LineCount[] | null
   /** Counties the national figures leave out (`MISSING_SCOPE:county:XX`). */
   readonly missingVotes: readonly string[]
@@ -40,11 +43,23 @@ function ballotOf(tallies: readonly ElectionResultTally[] | undefined): Ballot |
   if (!tallies) return null
   const votes = foldLines(tallies, 'votes', 'none')
   if (!votes) return null
+  // Compare competitors before grouping, since several lists can be drawn on the same line.
+  const keyOf = ({ kind, actorKey, label }: ElectionResultTally['competitor']) => JSON.stringify([kind, actorKey ?? label])
+  const finalRows = tallies.filter((row) => row.measure === 'mandates' && row.allocationPhase === 'final')
+  const allocated = new Set(finalRows.map((row) => keyOf(row.competitor)))
+  const incompleteSeatLines = new Set<Line>()
+  for (const row of tallies) {
+    if (row.measure === 'votes' && row.allocationPhase === 'none' && Number(row.value) > 0 && !allocated.has(keyOf(row.competitor))) {
+      incompleteSeatLines.add(lineOfCompetitor(row.competitor))
+    }
+  }
   const differs = new Set<Line>()
   for (const tally of tallies) if (tally.measure === 'votes' && tally.issues.includes('OFFICIAL_TOTAL_DIFFERS')) differs.add(lineOfCompetitor(tally.competitor))
   return {
     votes,
     whole: total(votes),
+    allocationComplete: finalRows.length > 0 && incompleteSeatLines.size === 0,
+    incompleteSeatLines: [...incompleteSeatLines],
     seats: foldLines(tallies, 'mandates', 'final'),
     missingVotes: missingCounties([tallies.filter((tally) => tally.measure === 'votes')]),
     missingSeats: missingCounties([tallies.filter((tally) => tally.measure === 'mandates' && tally.allocationPhase === 'final')]),
@@ -68,16 +83,22 @@ export function partyResultsOf(raw: PartyResultsResponse): PartyResults {
 
 const rowOf = (ballot: Ballot | null, line: Line) => ballot?.votes.find((row) => row.line === line)
 
-/** A line's share of the votes; `null` when the election has no row for it. */
-export function shareOf(ballot: Ballot | null, line: Line): number | null {
-  const row = rowOf(ballot, line)
-  return row && ballot && ballot.whole > 0 ? row.value / ballot.whole : null
+export function partyComparisonBasis(ballots: readonly (Ballot | null)[], lines?: readonly Line[]): ShareBasis {
+  return comparisonBasis(ballots.map((ballot) => {
+    const rows = ballot?.votes ?? []
+    return lines ? rows.filter((row) => lines.includes(row.line)) : rows
+  }))
 }
 
-/** A line's final mandates: 0 when it ran without winning one; `null` when it did not run or no seats are served. */
+/** A line's share of the votes; `null` when the election has no row for it. */
+export function shareOf(ballot: Ballot | null, line: Line, basis?: ShareBasis) {
+  return ballot ? rowShare(rowOf(ballot, line), ballot.whole, basis) : null
+}
+
+/** A folded total is known only when every positive-vote member has a final row. */
 export function seatsOf(ballot: Ballot | null, line: Line): number | null {
-  if (!ballot?.seats || !rowOf(ballot, line)) return null
-  return ballot.seats.find((row) => row.line === line)?.value ?? 0
+  if (!ballot?.seats || ballot.incompleteSeatLines?.includes(line)) return null
+  return ballot.seats.find((row) => row.line === line)?.value ?? (ballot.allocationComplete && rowOf(ballot, line) ? 0 : null)
 }
 
 /** Whether a line has a SUSPECT member among an election's votes or seats. */
@@ -93,7 +114,7 @@ const isNamed = (line: Line) => line !== 'ind' && line !== 'other'
 export function namedLinesOf(results: PartyResults): readonly Line[] {
   const lines = new Set<Line>()
   for (const ballot of [results.c2024, results.c2020]) for (const row of ballot?.votes ?? []) if (isNamed(row.line)) lines.add(row.line)
-  const rank = (line: Line) => [shareOf(results.c2024, line) ?? -1, shareOf(results.c2020, line) ?? -1] as const
+  const rank = (line: Line) => [rowOf(results.c2024, line)?.value ?? -1, rowOf(results.c2020, line)?.value ?? -1] as const
   return [...lines].sort((a, b) => {
     const [a24, a20] = rank(a)
     const [b24, b20] = rank(b)
@@ -103,7 +124,9 @@ export function namedLinesOf(results: PartyResults): readonly Line[] {
 
 /** The named lines at the floor or above: the ones the charts and cards draw. */
 export function partyLinesOf(results: PartyResults): readonly Line[] {
-  return namedLinesOf(results).filter((line) => Math.max(shareOf(results.c2020, line) ?? 0, shareOf(results.c2024, line) ?? 0) >= PARTY_FLOOR)
+  const lines = namedLinesOf(results)
+  const basis = partyComparisonBasis([results.c2020, results.c2024], lines)
+  return lines.filter((line) => Math.max(shareOf(results.c2020, line, basis)?.value ?? 0, shareOf(results.c2024, line, basis)?.value ?? 0) >= PARTY_FLOOR)
 }
 
 /** How many named lines won seats in an election; `null` when it serves no seats. The national minorities are not counted. */
@@ -125,7 +148,8 @@ export type Changes = {
  */
 export function changesOf(from: Ballot | null, to: Ballot | null, lines: readonly Line[], measure: 'share' | 'seats'): Changes | null {
   if (!from || !to || (measure === 'seats' && (!from.seats || !to.seats))) return null
-  const value = measure === 'share' ? shareOf : seatsOf
+  const basis = measure === 'share' ? partyComparisonBasis([from, to], lines) : undefined
+  const value = (ballot: Ballot, line: Line) => measure === 'share' ? (shareOf(ballot, line, basis)?.value ?? null) : seatsOf(ballot, line)
   const rows: { line: Line; delta: number; suspect: boolean }[] = []
   const before: Line[] = []
   const after: Line[] = []
@@ -133,8 +157,8 @@ export function changesOf(from: Ballot | null, to: Ballot | null, lines: readonl
     const a = value(from, line)
     const b = value(to, line)
     if (a !== null && b !== null) rows.push({ line, delta: b - a, suspect: suspectOf(from, line) || suspectOf(to, line) })
-    else if (a !== null) before.push(line)
-    else if (b !== null) after.push(line)
+    else if (a !== null && !rowOf(to, line)) before.push(line)
+    else if (b !== null && !rowOf(from, line)) after.push(line)
   }
   return { rows: rows.sort((x, y) => y.delta - x.delta), before, after }
 }
@@ -167,6 +191,11 @@ export function seriesOf(history: PartyHistory, current: PartyResults): { readon
 /** The named lines a series draws: at the floor or above in at least one of its elections, the most voted first. */
 export function seriesLinesOf(series: Series): readonly Line[] {
   const best = new Map<Line, number>()
-  for (const { ballot } of series) for (const row of ballot?.votes ?? []) if (isNamed(row.line)) best.set(row.line, Math.max(best.get(row.line) ?? 0, shareOf(ballot, row.line) ?? 0))
-  return [...best].filter(([, share]) => share >= PARTY_FLOOR).sort((a, b) => b[1] - a[1]).map(([line]) => line)
+  const basis = partyComparisonBasis(series.map(({ ballot }) => ballot))
+  for (const { ballot } of series) {
+    for (const row of ballot?.votes ?? []) {
+      if (isNamed(row.line) && (shareOf(ballot, row.line, basis)?.value ?? 0) >= PARTY_FLOOR) best.set(row.line, Math.max(best.get(row.line) ?? 0, row.value))
+    }
+  }
+  return [...best].sort((a, b) => b[1] - a[1]).map(([line]) => line)
 }

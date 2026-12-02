@@ -27,7 +27,7 @@ export function curseNotes(year: ElectionsCurseYear = 2024): { readonly alerts: 
       ...(year === '2004a' ? [t`Turul întâi din 2004: unde niciun candidat n-a trecut pragul, primarul s-a ales în turul al doilea.`] : []),
       ...(year !== 2024 ? [t`Înainte de 2024 listele nu au o cheie de partid în date: le legăm de partid după numele de pe buletin.`] : []),
       t`Diferența: punctele dintre primii doi, din aceleași voturi valabile, cum le calculează API-ul.`,
-      t`Un independent apare ca „independent", fără nume; un partid din afara liniilor numite, cu numele de pe buletin.`,
+      t`Independenții și partidele din afara liniilor numite apar cu numele de pe buletin.`,
       t`Felul localității: din nomenclatorul INS de azi, nu din sursa electorală.`,
     ],
   }

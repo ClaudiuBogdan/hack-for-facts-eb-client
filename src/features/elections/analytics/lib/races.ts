@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro'
 import type { CountyMayorRacesResponse } from '@/schemas/elections-results'
 import type { ElectionsCurseYear } from '@/schemas/elections-search'
 import { ballotName, placeName } from './display-name'
-import { lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
+import { lineLabel, lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
 
 /**
  * A county's mayor races, local elections 2024 (the general ballot day): the
@@ -12,8 +12,7 @@ import { lineOfCompetitor, ordered, type Line, type LineCount } from './lines'
  * the winner: a race is the count, not the validated result.
  *
  * A competitor is named by its party line; one outside the named lines keeps
- * its ballot label (a party or a local alliance), and an independent is
- * „independent", its name dropped here.
+ * its ballot label, as does a named independent.
  */
 
 /** Each Curse year's ballot day (owner, 1 December 2026): 2004's two rounds apart, the general day of the others. */
@@ -58,10 +57,11 @@ type RawSide = NonNullable<CountyMayorRacesResponse['electionContests']['items']
 
 function sideOf(side: RawSide): RaceSide {
   const line = lineOfCompetitor(side.competitor)
-  // A named line speaks for itself; an independent's label is a person's name and is never kept.
-  const label = line === 'other' && side.competitor.kind !== 'independent' && side.competitor.kind !== 'independents_bucket' ? ballotName(side.competitor.label) : null
+  const label = line === 'other' || side.competitor.kind === 'independent' ? ballotName(side.competitor.label) : null
   return { line, label, votes: Number(side.votes) }
 }
+
+export const raceSideLabel = (side: RaceSide): string => side.label ?? lineLabel(side.line)
 
 /** The pages of one county's races, folded. Pages are read in order; their items are concatenated. */
 export function countyRacesOf(pages: readonly CountyMayorRacesResponse[]): CountyRaces {

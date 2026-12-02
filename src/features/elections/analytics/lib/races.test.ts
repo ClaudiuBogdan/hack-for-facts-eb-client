@@ -26,9 +26,9 @@ describe('countyRacesOf', () => {
     expect(cluj).toMatchObject({ withoutRace: 0, annulled: 0 })
   })
 
-  it('keeps an independent as „independent" only, and a party outside the named lines by its ballot label', () => {
+  it('preserves the fixture’s name-free ballot labels', () => {
     const sides = cluj.races.flatMap((item) => [item.leader, item.runnerUp ?? item.leader])
-    expect(sides.filter((side) => side.line === 'ind').every((side) => side.label === null)).toBe(true)
+    expect(sides.filter((side) => side.line === 'ind').every((side) => side.label === 'Independent')).toBe(true)
     expect(JSON.stringify(cluj)).not.toContain('INDEPENDENT')
     expect(sides.filter((side) => side.line === 'other').every((side) => typeof side.label === 'string' && side.label.length > 0)).toBe(true)
   })
@@ -65,16 +65,16 @@ describe('countyRacesOf', () => {
     expect(result.races[0]?.leader).toMatchObject({ line: 'other', label: 'Partidul Civic Maghiar - Magyar Polgári Párt' })
   })
 
-  it('keeps nothing of a named independent: neither the name nor the key', () => {
+  it('keeps only the independent’s printed name in reader casing, and no name for a bucket', () => {
     const page = countyMayorRacesResponseSchema.parse(fixture.CJ)
     const first = page.electionContests.items.find((item) => item.race?.runnerUp)
     if (!first?.race?.runnerUp) throw new Error('fixture has no contested race')
     const named = { kind: 'independent' as const, actorKey: 'ion-popescu-synthetic', label: 'ION POPESCU SYNTHETIC' }
     const item = { ...first, race: { ...first.race, leader: { ...first.race.leader, competitor: named }, runnerUp: { ...first.race.runnerUp, competitor: { ...named, kind: 'independents_bucket' as const } } } }
     const result = countyRacesOf([{ electionContests: { ...page.electionContests, items: [item] } }])
-    expect(result.races[0]?.leader).toMatchObject({ line: 'ind', label: null })
+    expect(result.races[0]?.leader).toMatchObject({ line: 'ind', label: 'Ion Popescu Synthetic' })
     expect(result.races[0]?.runnerUp).toMatchObject({ line: 'ind', label: null })
-    expect(JSON.stringify(result)).not.toMatch(/popescu/iu)
+    expect(JSON.stringify(result)).not.toMatch(/ion-popescu-synthetic/u)
   })
 })
 
