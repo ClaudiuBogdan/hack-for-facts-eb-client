@@ -205,7 +205,8 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
     tip,
     dupa,
     judet,
-    pereche: map ? oneOf(MAYORALTY_PAIRS, raw.pereche) ?? oneOf(UNAVAILABLE_PAIRS, raw.pereche) ?? DEFAULT_MAYORALTY_PAIR : undefined,
+    // No default here: a default written into the search would redirect every bare Hartă link (the page applies it).
+    pereche: map ? (oneOf(MAYORALTY_PAIRS, raw.pereche) ?? oneOf(UNAVAILABLE_PAIRS, raw.pereche)) : undefined,
     alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined,
     partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
     candidat: map ? placeOf(raw.candidat) : undefined,
