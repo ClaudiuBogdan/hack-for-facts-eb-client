@@ -323,8 +323,7 @@ Keep the old Romanian paths as redirects to the new English ones for any shared/
 
 ## 11. Reuse map (don't rebuild)
 
-- **Search:** `src/features/entity-search/*` (`useEntitySearch`, `searchEntities`, `docTypes`),
-  `src/routes/experimental.search.tsx`.
+- **Search:** `src/features/entity-search/api/` supplies the shared query. The landing page at `/?q=` uses `src/features/landing/hooks/use-landing-search.ts`.
 - **Supplier slice:** `src/features/procurement/components/procurement-supplier-slice.tsx`
   (`ProcurementSupplierSlice`), already mounted on `/companies/$cui` via
   `src/features/private-companies/components/private-company-achizitii-tab.tsx`.

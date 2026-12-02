@@ -11,6 +11,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { t } from '@lingui/core/macro';
 import { useNavigate } from '@tanstack/react-router';
+import { searchTermFromAddress } from '@/features/landing/lib/address-search-term';
 import type { EntitySearchNode } from '@/schemas/entities';
 
 type Input = typeof EntitySearchInput;
@@ -99,6 +100,7 @@ function DeferredEntitySearchInput(props: ComponentProps<Input>) {
             <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-slate-400 sm:left-7 sm:h-8 sm:w-8" />
                 <TextInput
+                    ref={props.inputRef}
                     type="text"
                     value={term}
                     onChange={(event) => {
@@ -155,6 +157,7 @@ export function FloatingEntitySearch({ className, externalOpen, showButton, onOp
     const [hasMounted, setHasMounted] = useState(false);
     const isMobile = useIsMobile();
     const navigate = useNavigate();
+    const fieldRef = useRef<HTMLInputElement>(null);
     usePrefetchEntitySearchInput();
 
     useEffect(() => {
@@ -221,20 +224,17 @@ export function FloatingEntitySearch({ className, externalOpen, showButton, onOp
                         {t`Search and select an entity to navigate to its page.`}
                     </DialogDescription>
                     <DeferredEntitySearchInput
+                        inputRef={fieldRef}
                         onSelect={handleSelect}
                         autoFocus={hasMounted && !isMobile}
                         scrollToTopOnFocus={true}
                     />
-                    {/* This dialog SELECTS a public institution by CUI — it searches
-                        organizations only. The global palette covers all ten identity
-                        types (companies, NGOs, MPs, bills, committees, legislation,
-                        Monitorul Oficial), so offer it rather than leaving it
-                        unreachable from the shell. */}
                     <button
                         type="button"
                         onClick={() => {
+                            const q = searchTermFromAddress(fieldRef.current?.value);
                             setIsOpen(false);
-                            void navigate({ to: '/experimental/search' } as never);
+                            void navigate({ to: '/', search: q === undefined ? {} : { q } });
                         }}
                         className="mt-2 w-full rounded-md bg-white/95 px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-200 transition-colors hover:bg-white dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-900"
                     >
