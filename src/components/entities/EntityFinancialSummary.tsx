@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn, formatCurrency, formatNumber } from '@/lib/utils';
+import { cn, formatCurrency, formatNumber, getNormalizationUnit } from '@/lib/utils';
 import { ArrowDownRight, ArrowUpRight, Minus, TrendingDown, TrendingUp, Scale } from 'lucide-react';
 import { EntityFinancialSummarySkeleton } from './EntityFinancialSummarySkeleton';
 import {
@@ -21,7 +21,8 @@ interface EntityFinancialSummaryCardProps {
   color: string;
   format: 'currency' | 'percent';
   currency: 'RON' | 'EUR' | 'USD';
-  isPerCapita?: boolean;
+  /** The value's unit from `getNormalizationUnit`: „RON", „RON/locuitor (real 2025)"… */
+  unit: string;
   trend?: EntityFinancialSummaryTrend;
   trendLabel?: string;
   density?: EntityFinancialSummaryDensity;
@@ -123,15 +124,17 @@ function TrendBadge({
   );
 }
 
+/** The amount with its whole unit: „8,51 mil. RON/locuitor (real 2025)". The unit starts with the currency. */
 const formatDisplayValue = (
   value: number | null | undefined,
   notation: 'compact' | 'standard',
   format: 'currency' | 'percent',
-  currency: 'RON' | 'EUR' | 'USD'
+  currency: 'RON' | 'EUR' | 'USD',
+  unit: string,
 ): string => {
   if (value === null || value === undefined) return 'N/A';
   if (format === 'percent') return `${formatNumber(value, notation)}%`;
-  return formatCurrency(value, notation, currency);
+  return `${formatCurrency(value, notation, currency)}${unit.slice(currency.length)}`;
 };
 
 const iconColorMap: Record<string, string> = {
@@ -147,37 +150,19 @@ function toCompactDesktopTitle(title: string): string {
     .trim()
 }
 
-function splitCompactCurrencyValue(
-  displayValue: string,
-  currency: 'RON' | 'EUR' | 'USD',
-): { amountLabel: string; currencyLabel: string } | null {
-  const compactCurrencyMatch = displayValue.match(
-    new RegExp(`^(.*?)(?:\\s+)(${currency})$`),
-  )
-
-  if (!compactCurrencyMatch) {
-    return null
-  }
-
-  return {
-    amountLabel: compactCurrencyMatch[1]!,
-    currencyLabel: compactCurrencyMatch[2]!,
-  }
-}
-
-export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProps> = ({ title, value, icon: Icon, color, periodLabel, currency, format, isPerCapita = false, trend, trendLabel, density = 'default', metricKind, isRefreshing, partial = false }) => {
+export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProps> = ({ title, value, icon: Icon, color, periodLabel, currency, format, unit, trend, trendLabel, density = 'default', metricKind, isRefreshing, partial = false }) => {
   const showPendingAmount = isRefreshing && value == null;
-  const displayValueCompact = showPendingAmount ? '—' : formatDisplayValue(value, 'compact', format, currency);
-  const displayValueStandard = showPendingAmount ? '—' : formatDisplayValue(value, 'standard', format, currency);
+  const displayValueCompact = showPendingAmount ? '—' : formatDisplayValue(value, 'compact', format, currency, unit);
+  const displayValueStandard = showPendingAmount ? '—' : formatDisplayValue(value, 'standard', format, currency, unit);
   const iconColor = iconColorMap[color] ?? 'text-slate-500 dark:text-slate-400';
   const isCompactDesktop = density === 'compact-desktop';
-  const shouldShowPerCapitaSuffix = isPerCapita && Number.isFinite(value);
   const compactDesktopTitle = toCompactDesktopTitle(title);
   const yearLabel = periodLabel.replace(/^(\d{4}) YTD$/, '$1');
   const compactPeriodLabel = partial ? partialPeriodLabel(yearLabel) : yearLabel;
+  // The compact card sets the amount large and its unit under it, in every language (an amount alone is no figure).
   const compactCurrencyValueParts =
-    isCompactDesktop && format === 'currency'
-      ? splitCompactCurrencyValue(displayValueCompact, currency)
+    isCompactDesktop && format === 'currency' && !showPendingAmount && value != null
+      ? { amountLabel: formatNumber(value, 'compact'), unitLabel: unit }
       : null
   const frameClassNames = getEntityFinancialSummaryClassNames(density)
 
@@ -224,10 +209,11 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
             >
               <span className="min-w-0">{compactCurrencyValueParts.amountLabel}</span>
               <span className={cn(
-                'mt-1 whitespace-nowrap text-sm font-semibold text-muted-foreground',
+                // A long unit („RON/locuitor (real 2025)") wraps at its spaces on a phone's third of a row.
+                'mt-1 text-sm font-semibold text-muted-foreground',
                 isCompactDesktop && 'mt-0.5 text-[10px] sm:mt-1 sm:text-sm',
               )}>
-                {compactCurrencyValueParts.currencyLabel}{shouldShowPerCapitaSuffix ? '/capita' : ''}
+                {compactCurrencyValueParts.unitLabel}
               </span>
             </p>
           ) : (
@@ -245,7 +231,7 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
         {isCompactDesktop ? null : (
           <p className="mt-2 flex items-center gap-1">
             <span className="text-sm text-muted-foreground">
-              {displayValueStandard}{shouldShowPerCapitaSuffix ? '/capita' : ''}
+              {displayValueStandard}
             </span>
           </p>
         )}
@@ -278,6 +264,8 @@ interface EntityFinancialSummaryProps {
   isLoading?: boolean;
   readonly isRefreshing?: boolean;
   normalizationOptions: NormalizationOptions;
+  /** The API's CPI base year, for real values' unit (`EntityDetailsData.cpiBaseYear`). */
+  readonly realBaseYear?: number | null;
   trends?: {
     readonly income?: EntityFinancialSummaryTrend;
     readonly expenses?: EntityFinancialSummaryTrend;
@@ -290,7 +278,7 @@ interface EntityFinancialSummaryProps {
 }
 
 export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
-  { totalIncome, totalExpenses, budgetBalance, periodLabel, isLoading, isRefreshing, normalizationOptions, trends, trendLabel, density = 'default', partial = false }
+  { totalIncome, totalExpenses, budgetBalance, periodLabel, isLoading, isRefreshing, normalizationOptions, realBaseYear, trends, trendLabel, density = 'default', partial = false }
 ) => {
   if (isLoading) {
     return <EntityFinancialSummarySkeleton density={density} />;
@@ -298,13 +286,18 @@ export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
 
   const normalized = normalizeNormalizationOptions(normalizationOptions)
   const format: 'currency' | 'percent' = normalized.normalization === 'percent_gdp' ? 'percent' : 'currency'
-  const isPerCapita = normalized.normalization === 'per_capita'
+  const unit = getNormalizationUnit({
+    normalization: normalized.normalization,
+    currency: normalized.currency,
+    inflation_adjusted: normalized.inflation_adjusted,
+    real_base_year: realBaseYear,
+  })
 
   return (
     <section className={getEntityFinancialSummaryClassNames(density).section} aria-busy={isRefreshing || undefined}>
-      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} />
-      <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} partial={partial} />
-      <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} isPerCapita={isPerCapita} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} partial={partial} />
+      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} />
+      <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} partial={partial} />
+      <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} partial={partial} />
     </section>
   );
 }; 

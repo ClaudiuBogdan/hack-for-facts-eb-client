@@ -19,12 +19,17 @@ type UseTreemapAmountFilterProps = Readonly<{
   data: readonly TreemapValueNode[]
   normalization?: Normalization
   currency?: Currency
+  /** As `BudgetTreemap`'s: the applied adjustment and the API's CPI base year. */
+  inflationAdjusted?: boolean
+  realBaseYear?: number | null
 }>
 
 export function useTreemapAmountFilter({
   data,
   normalization,
   currency,
+  inflationAdjusted,
+  realBaseYear,
 }: UseTreemapAmountFilterProps) {
   const deferredData = useDeferredValue(data)
 
@@ -54,8 +59,8 @@ export function useTreemapAmountFilter({
   )
 
   const unit = useMemo(
-    () => getNormalizationUnit({ normalization: normalization ?? 'total', currency }),
-    [currency, normalization],
+    () => getNormalizationUnit({ normalization: normalization ?? 'total', currency, inflation_adjusted: inflationAdjusted, real_base_year: realBaseYear }),
+    [currency, inflationAdjusted, normalization, realBaseYear],
   )
 
   return {

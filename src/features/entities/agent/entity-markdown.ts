@@ -101,19 +101,22 @@ export async function loadEntityMarkdownExtras({
   queryClient,
 }: {
   readonly loaderData: EntityMarkdownLoaderData
-  readonly queryClient: Pick<QueryClient, 'fetchQuery' | 'cancelQueries'>
+  readonly queryClient: Pick<QueryClient, 'fetchQuery' | 'cancelQueries' | 'getQueryData'>
 }): Promise<EntityMarkdownExtras> {
   const { exactQueryInputs, loaderPayload } = loaderData.entityPageBootstrap
   const snapshot = loaderPayload.entitySeoSnapshot
   if (!snapshot.name || !hasEntityMarkdown(loaderData)) return {}
-  const lineItemsInputs = exactQueryInputs.entityExecutionLineItems
   const details = exactQueryInputs.entityDetails
-  const lineItemsOptions = lineItemsInputs ? entityExecutionLineItemsQueryOptions(lineItemsInputs) : null
+  // As the page: a year with no price index yet (the details say so) is read nominal.
+  const nominalYear = queryClient.getQueryData<EntityDetailsData | null>(entityDetailsQueryOptions(details).queryKey)?.notInflationAdjustedYear ?? null
+  const inflationAdjusted = Boolean(details.inflation_adjusted) && nominalYear === null
+  const lineItemsInputs = exactQueryInputs.entityExecutionLineItems
+  const lineItemsOptions = lineItemsInputs ? entityExecutionLineItemsQueryOptions({ ...lineItemsInputs, inflation_adjusted: Boolean(lineItemsInputs.inflation_adjusted) && nominalYear === null }) : null
   // The page ranks the entity's own subordinates (by its CUI), never a creditor's.
   const rankingOptions = challengeEntitySubordinateRankingQueryOptions({
     entityCui: snapshot.cui,
     reportPeriod: details.reportPeriod,
-    normalizationOptions: { currency: details.currency, inflation_adjusted: details.inflation_adjusted },
+    normalizationOptions: { currency: details.currency, inflation_adjusted: inflationAdjusted },
   })
   const cancel = (queryKey: readonly unknown[]) => () => void queryClient.cancelQueries({ queryKey, exact: true })
   const [lineItems, ranking] = await Promise.all([
@@ -224,13 +227,17 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   const yearLabel = (label: string) => (isPartialYear(label) ? t._(msg`${label} (parțial)`) : label)
   const periodLabel =
     period === 'QUARTER' && quarter ? `${quarter} ${year}` : period === 'MONTH' && month ? `${month}.${year}` : yearLabel(String(year))
-  const unit = perCapita
-    ? inflationAdjusted
+  const unitLine = (constantPrices: boolean) => perCapita
+    ? constantPrices
       ? t._(msg`Sume în ${currency} pe locuitor, la prețuri constante.`)
       : t._(msg`Sume în ${currency} pe locuitor, la prețuri curente.`)
-    : inflationAdjusted
+    : constantPrices
       ? t._(msg`Sume în ${currency}, la prețuri constante.`)
       : t._(msg`Sume în ${currency}, la prețuri curente.`)
+  // A year with no price index yet (`notInflationAdjustedYear`): its figures are nominal, the evolution stays real without it.
+  const notAdjustedYear = inflationAdjusted ? details?.notInflationAdjustedYear ?? null : null
+  const unadjustedNote = (year: number) => t._(msg`${year} nu este ajustat la inflație: indicele pentru ${year} nu este publicat încă.`)
+  const unit = unitLine(inflationAdjusted && notAdjustedYear === null)
 
   // The population as the header badge gives it: its own year, and where the INS value comes from an earlier year or is provisional.
   const annual = details?.annualPopulation ?? null
@@ -296,6 +303,8 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
       '',
       unit,
       '',
+      // The note stays with the totals it explains (a month or quarter view has no real evolution to carry it).
+      ...(notAdjustedYear === null ? [] : [unadjustedNote(notAdjustedYear), '']),
     )
   }
 
@@ -314,7 +323,7 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
       '',
     )
     if (growthSeries) lines.push(t._(msg`Valorile evoluției sunt creșterea față de perioada anterioară, în %.`), '')
-    else if (!hasFigures) lines.push(unit, '')
+    else if (!hasFigures || notAdjustedYear !== null) lines.push(unitLine(inflationAdjusted), '')
   }
 
   const reportType = loaderData.entityPageBootstrap.executionContext.effectiveReportType ?? loaderData.entityPageBootstrap.executionContext.reportType
@@ -323,7 +332,8 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
       resolveEntityExplainerParagraph({
         locale,
         reportType: reportType === 'DETAILED' || reportType === 'SECONDARY_AGGREGATED' ? reportType : 'PRINCIPAL_AGGREGATED',
-        inflationAdjusted,
+        // No blanket adjustment claim when the year's figures are nominal (the lines above say which are real).
+        inflationAdjusted: inflationAdjusted && notAdjustedYear === null,
         copyVariant: details?.is_uat ? 'city-hall' : 'entity',
       }),
       '',

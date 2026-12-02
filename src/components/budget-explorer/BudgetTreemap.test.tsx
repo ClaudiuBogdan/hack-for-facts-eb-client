@@ -19,8 +19,10 @@ import { formatValueWithUnit, getNormalizationUnit } from '@/lib/utils'
 const { mockI18n, rechartsState } = vi.hoisted(() => {
   const i18n = {
     locale: 'en',
-    _: (message: string | { id: string }) => {
-      const id = typeof message === 'string' ? message : message.id
+    _: (message: string | { id: string; values?: Record<string, unknown> }) => {
+      const id = typeof message === 'string'
+        ? message
+        : message.id.replace(/\{(\w+)\}/g, (_, key: string) => String(message.values?.[key] ?? `{${key}}`))
 
       if (id === '/capita') {
         return i18n.locale === 'ro' ? '/locuitor' : '/capita'
@@ -156,7 +158,8 @@ vi.mock('recharts', () => ({
               depth: 1,
               x: 0,
               y: 0,
-              width: 100,
+              // A tile wide enough for its amount and unit (a narrower one shows no amount).
+              width: 300,
               height: 100,
               fill: '#0088FE',
               payload: {
@@ -1074,6 +1077,25 @@ describe('BudgetTreemap Component', () => {
       expect(
         within(screen.getByTestId('treemap-tooltip')).getByText(hasExactText(eurStandard)),
       ).toBeInTheDocument()
+    })
+
+    it('names real amounts and the API base year on nodes, total and tooltip', () => {
+      mockI18n.locale = 'ro'
+      const data: TreemapInput[] = [{ name: 'Transporturi', value: 2_590_000, code: '84', isLeaf: true, children: [] }]
+      const compact = formatValueWithUnit(2_590_000, 'RON/locuitor (real 2025)', 'compact')
+
+      const { rerender } = render(
+        <BudgetTreemap data={data} primary="fn" normalization="per_capita" currency="RON" inflationAdjusted realBaseYear={2025} />,
+      )
+
+      expect(compact).toMatch(/RON\/locuitor \(real 2025\)$/)
+      expect(within(screen.getByTestId('treemap-node-84')).getByText(hasExactText(compact))).toBeInTheDocument()
+      expect(screen.getByText(hasExactText(`Total: ${compact}`))).toBeInTheDocument()
+      expect(within(screen.getByTestId('treemap-tooltip')).getByText(hasExactText(compact))).toBeInTheDocument()
+
+      // Nominal amounts never say real, whatever base year is known.
+      rerender(<BudgetTreemap data={data} primary="fn" normalization="per_capita" currency="RON" inflationAdjusted={false} realBaseYear={2025} />)
+      expect(screen.queryByText(/real/)).not.toBeInTheDocument()
     })
 
     it('keeps the English per-capita unit in sync when switching currencies', () => {

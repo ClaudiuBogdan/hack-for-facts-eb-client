@@ -10,10 +10,12 @@ const { translatorFor } = vi.hoisted(() => ({
 vi.mock('@/lib/i18n', () => ({ translatorFor }))
 vi.mock('@/lib/hooks/useEntityDetails', () => ({
   entityDetailsQueryOptions: () => ({ queryKey: ['entity-details'] }),
-  entityExecutionLineItemsQueryOptions: () => ({ queryKey: ['line-items'] }),
+  entityExecutionLineItemsQueryOptions: (inputs: { inflation_adjusted?: boolean }) => ({ queryKey: ['line-items', inputs.inflation_adjusted] }),
 }))
 vi.mock('@/features/challenges/components/analysis/challenge-entity-analysis-queries', () => ({
-  challengeEntitySubordinateRankingQueryOptions: () => ({ queryKey: ['subordinates'] }),
+  challengeEntitySubordinateRankingQueryOptions: (params: { normalizationOptions: { inflation_adjusted?: boolean } }) => ({
+    queryKey: ['subordinates', params.normalizationOptions.inflation_adjusted],
+  }),
 }))
 vi.mock('@/lib/classifications', () => ({ getClassificationName: (code: string) => ({ '65': 'Învățământ', '66': 'Sănătate' })[code] }))
 
@@ -122,6 +124,31 @@ describe('renderEntityMarkdown', () => {
     expect(perCapita).toContain('Sume în RON pe locuitor, la prețuri curente.')
     expect(quarter).toContain('## Execuția bugetară Q2 2025')
     expect(quarter).not.toContain('Față de anul anterior')
+  })
+
+  it('labels a year with no price index yet as current prices, and the real evolution as constant ones', () => {
+    const real = { filterContext: { ...SNAPSHOT.filterContext, year: 2026, inflationAdjusted: true } }
+    const markdown = render({ snapshot: real, details: { ...DETAILS, notInflationAdjustedYear: 2026 } })
+    const [figures, evolution] = markdown.split('## Evoluție')
+
+    const note = '2026 nu este ajustat la inflație: indicele pentru 2026 nu este publicat încă.'
+    expect(figures).toContain('Sume în RON, la prețuri curente.')
+    expect(figures).toContain(note)
+    expect(evolution).toContain('Sume în RON, la prețuri constante.')
+    // A quarter view (its real evolution has no period) keeps the note with its totals.
+    const quarter = render({
+      snapshot: { filterContext: { ...real.filterContext, period: 'QUARTER', quarter: 'Q1' } },
+      details: { ...DETAILS, incomeTrend: series([]), expenseTrend: series([]), balanceTrend: series([]), notInflationAdjustedYear: 2026 },
+    })
+    expect(quarter).toContain(note)
+    expect(quarter).toContain('Sume în RON, la prețuri curente.')
+    // No closing claim that the amounts are inflation-adjusted.
+    expect(markdown).not.toMatch(/Sumele sunt ajustate la inflație/)
+    // A year with an index: one line, constant prices, no note.
+    const indexed = render({ snapshot: { filterContext: { ...SNAPSHOT.filterContext, inflationAdjusted: true } } })
+    expect(indexed).toContain('Sume în RON, la prețuri constante.')
+    expect(indexed).not.toContain('prețuri curente')
+    expect(indexed).not.toContain('nu este ajustat')
   })
 
   it('repeats the page explainer for the report type, and names the sources it shows', () => {
@@ -233,7 +260,7 @@ describe('loadEntityMarkdownExtras', () => {
         : { nodes: [{ entity_cui: '1', entity_name: 'A', amount: 3 }], pageInfo: { totalCount: 4 } },
     )
 
-    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery, cancelQueries: vi.fn() } as never })
+    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery, cancelQueries: vi.fn(), getQueryData: vi.fn() } as never })
 
     expect(extras.chapters).toEqual({ status: 'ready', total: 2, items: [{ code: '65', name: 'Învățământ', amount: 45 }, { code: '66', name: 'Sănătate', amount: 10 }] })
     expect(extras.subordinates).toEqual({ status: 'ready', total: 4, items: [{ cui: '1', name: 'A', amount: 3 }] })
@@ -256,9 +283,32 @@ describe('loadEntityMarkdownExtras', () => {
       pageInfo: { totalCount: 2 },
     }))
 
-    const extras = await loadEntityMarkdownExtras({ loaderData: perCapita, queryClient: { fetchQuery, cancelQueries: vi.fn() } as never })
+    const extras = await loadEntityMarkdownExtras({ loaderData: perCapita, queryClient: { fetchQuery, cancelQueries: vi.fn(), getQueryData: vi.fn() } as never })
 
     expect(extras.subordinates).toMatchObject({ items: [{ cui: '1', amount: 12.5 }, { cui: '2', amount: null }] })
+  })
+
+  it('reads the ranking and the spending lines nominal in a year with no price index yet, as the page', async () => {
+    const real = loaderData(true)
+    const data: EntityMarkdownLoaderData = {
+      ...real,
+      entityPageBootstrap: {
+        ...real.entityPageBootstrap,
+        exactQueryInputs: {
+          entityDetails: { reportPeriod: {}, currency: 'RON', inflation_adjusted: true, normalization: 'total' } as never,
+          entityExecutionLineItems: { inflation_adjusted: true } as never,
+        },
+      },
+    }
+    const fetchQuery = vi.fn(async ({ queryKey }: { queryKey: readonly unknown[] }) =>
+      queryKey[0] === 'line-items' ? { nodes: [] } : { nodes: [], pageInfo: { totalCount: 0 } })
+
+    await loadEntityMarkdownExtras({ loaderData: data, queryClient: { fetchQuery, cancelQueries: vi.fn(), getQueryData: () => ({ notInflationAdjustedYear: 2026 }) } as never })
+    expect(fetchQuery.mock.calls.map(([options]) => options.queryKey)).toEqual([['line-items', false], ['subordinates', false]])
+
+    fetchQuery.mockClear()
+    await loadEntityMarkdownExtras({ loaderData: data, queryClient: { fetchQuery, cancelQueries: vi.fn(), getQueryData: () => ({ notInflationAdjustedYear: null }) } as never })
+    expect(fetchQuery.mock.calls.map(([options]) => options.queryKey)).toEqual([['line-items', true], ['subordinates', true]])
   })
 
   it('marks a failed read unavailable instead of empty', async () => {
@@ -266,7 +316,7 @@ describe('loadEntityMarkdownExtras', () => {
       throw new Error('API down')
     })
 
-    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery, cancelQueries: vi.fn() } as never })
+    const extras = await loadEntityMarkdownExtras({ loaderData: loaderData(true), queryClient: { fetchQuery, cancelQueries: vi.fn(), getQueryData: vi.fn() } as never })
 
     expect(extras).toEqual({ chapters: { status: 'unavailable' }, subordinates: { status: 'unavailable' } })
   })

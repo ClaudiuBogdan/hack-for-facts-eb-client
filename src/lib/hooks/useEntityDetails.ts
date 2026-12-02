@@ -13,6 +13,7 @@ import {
 import type { NormalizationOptions } from '@/lib/normalization';
 import { ReportPeriodInput, GqlReportType } from '@/schemas/reporting';
 import { generateHash } from '../utils';
+import { fetchCpiBaseYear } from '@/lib/api/entities-redesign';
 
 type EntityDetailsQueryParams = {
   cui: string
@@ -130,6 +131,28 @@ interface UseEntityDetailsProps {
 interface UseEntityDetailsOptions {
   enabled?: boolean;
   ssrPlaceholder?: EntityDetailsData;
+}
+
+/**
+ * The API's CPI base year for a page showing nominal values (it names the real values on offer, and which years
+ * they cover). Read in the browser only, once the page is up: it never holds the server render. Pages showing real
+ * values have it in their details (`EntityDetailsData.cpiBaseYear`).
+ */
+export function useCpiBaseYear(params: {
+  readonly cui: string;
+  readonly year: number;
+  readonly reportType: GqlReportType;
+  readonly enabled: boolean;
+}): number | null {
+  const query = useQuery({
+    // One answer for every entity and year: the request only keeps the read small.
+    queryKey: ['budgetCpiBaseYear', 'offer'],
+    queryFn: ({ signal }) => fetchCpiBaseYear({ cui: params.cui, year: params.year, reportType: params.reportType }, signal),
+    enabled: params.enabled && typeof window !== 'undefined',
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+  return query.data ?? null;
 }
 
 export function useEntityDetails(

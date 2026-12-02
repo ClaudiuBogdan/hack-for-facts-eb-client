@@ -66,6 +66,16 @@ describe('EntityFinancialTrendsTable', () => {
     expect(screen.getByRole('table')).toHaveTextContent('Valori în %.')
   })
 
+  it('names real values with the API base year, and nominal ones plainly', () => {
+    const { rerender } = render(
+      <EntityFinancialTrendsTable incomeTrend={series([['2025', 1]])} normalizationOptions={{ normalization: 'total', currency: 'RON', inflation_adjusted: true }} realBaseYear={2025} now={NOW} />,
+    )
+    expect(screen.getByRole('table')).toHaveTextContent('Valori în RON (real 2025).')
+
+    rerender(<EntityFinancialTrendsTable incomeTrend={series([['2025', 1]])} normalizationOptions={{ normalization: 'total', currency: 'RON', inflation_adjusted: false }} realBaseYear={2025} now={NOW} />)
+    expect(screen.getByRole('table')).toHaveTextContent('Valori în RON.')
+  })
+
   it('keeps a period the chart marks missing as a row with no values, never a jump', () => {
     render(
       <EntityFinancialTrendsTable

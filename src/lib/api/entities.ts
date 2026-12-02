@@ -54,6 +54,18 @@ export interface EntityDetailsData {
    * A later year is partial (`isPartialYear`). Absent: the calendar decides.
    */
   latestCompleteYear?: number | null;
+  /**
+   * The year whose prices the API's real (inflation-adjusted) values are in: its latest CPI year, for every
+   * entity alike (`fetchCpiBaseYear`). `null`: the API did not say, so no label names a year.
+   */
+  cpiBaseYear?: number | null;
+  /**
+   * Real values were asked for, but the API has none for the selected year (no price index yet): the totals are
+   * that year's nominal amounts, and labelled so. The real trends leave the year out. `null` otherwise.
+   */
+  notInflationAdjustedYear?: number | null;
+  /** The trend's years past the CPI base year: real trends leave them out (no tick, no row). */
+  yearsWithoutPriceIndex?: readonly number[];
   cui: string;
   name: string;
   address?: string | null;
@@ -145,6 +157,7 @@ export type EntityShareSnapshotData = Pick<
   | "totalIncome"
   | "totalExpenses"
   | "budgetBalance"
+  | "notInflationAdjustedYear"
 >;
 
 export interface EntityRoutingSummary {

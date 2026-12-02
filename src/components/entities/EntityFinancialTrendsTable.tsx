@@ -11,6 +11,8 @@ type EntityFinancialTrendsTableProps = {
   readonly expenseTrend?: AnalyticsSeries | null
   readonly balanceTrend?: AnalyticsSeries | null
   readonly normalizationOptions: NormalizationOptions
+  /** The API's CPI base year, for real values' unit (`EntityDetailsData.cpiBaseYear`). */
+  readonly realBaseYear?: number | null
   /** Today, for the partial-year mark when the data does not say; injectable for tests. */
   readonly now?: Date
   /** The newest year with all twelve months loaded (`EntityDetailsData.latestCompleteYear`): later years are partial. */
@@ -25,7 +27,7 @@ type EntityFinancialTrendsTableProps = {
  * chart's own. A year whose twelve months are not all loaded is marked partial,
  * as the chart marks it: its reports cover only the months published so far.
  */
-export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceTrend, normalizationOptions, now = new Date(), latestCompleteYear }: EntityFinancialTrendsTableProps) {
+export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceTrend, normalizationOptions, realBaseYear, now = new Date(), latestCompleteYear }: EntityFinancialTrendsTableProps) {
   const byPeriod = (series: AnalyticsSeries | null | undefined) => new Map((series?.data ?? []).map((point) => [point.x, point.y]))
   const income = byPeriod(incomeTrend)
   const expenses = byPeriod(expenseTrend)
@@ -36,7 +38,7 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
   if (periods.length === 0) return null
 
   const normalized = normalizeNormalizationOptions(normalizationOptions)
-  const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth })
+  const unit = getNormalizationUnit({ normalization: normalized.normalization, currency: normalized.currency, show_period_growth: normalized.show_period_growth, inflation_adjusted: normalized.inflation_adjusted, real_base_year: realBaseYear })
   // The chart's own rule (`partial-year.ts`): a year row whose year is not over yet.
   const isPartialYear = (label: string) => isPartialYearOf(label, 'YEAR', now, latestCompleteYear)
   const periodLabel = (label: string) => (isPartialYear(label) ? t`${label} (parțial)` : label)

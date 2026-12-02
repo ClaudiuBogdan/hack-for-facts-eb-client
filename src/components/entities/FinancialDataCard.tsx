@@ -35,6 +35,9 @@ interface GroupedItemsDisplayProps {
   quarter?: TQuarter;
   normalization?: Normalization;
   currency?: Currency;
+  /** The amounts are inflation-adjusted (applied); their unit names the API's CPI base year. */
+  inflationAdjusted?: boolean;
+  realBaseYear?: number | null;
   subchapterCodePrefix?: 'fn' | 'ec';
   onAnalyticsRequest?: (request: GroupedItemAnalyticsRequest) => void;
   onCopyPromptRequest?: (request: GroupedItemCopyPromptRequest) => void;
@@ -52,6 +55,8 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
     quarter,
     normalization,
     currency,
+    inflationAdjusted,
+    realBaseYear,
     subchapterCodePrefix = 'fn',
     onAnalyticsRequest,
     onCopyPromptRequest,
@@ -117,6 +122,8 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
 	    const normalizationFormatOptions = {
 	      normalization: normalization ?? 'total',
 	      currency,
+	      inflation_adjusted: inflationAdjusted,
+	      real_base_year: realBaseYear,
 	    } as const
 
 	    const TotalValueComponent = () => (
@@ -152,6 +159,8 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
             searchTerm={searchTerm}
             normalization={normalization}
             currency={currency}
+            inflationAdjusted={inflationAdjusted}
+            realBaseYear={realBaseYear}
             codePrefixForSubchapters={subchapterCodePrefix}
             onAnalyticsRequest={onAnalyticsRequest}
             onCopyPromptRequest={onCopyPromptRequest}
@@ -194,6 +203,9 @@ interface FinancialDataCardProps {
   searchFocusKey?: string;
   normalization?: Normalization;
   currency?: Currency;
+  /** The amounts are inflation-adjusted (applied); their unit names the API's CPI base year. */
+  inflationAdjusted?: boolean;
+  realBaseYear?: number | null;
   onPrefetchYear?: (year: number) => void;
   transferFilter?: 'all' | 'no-transfers' | 'transfers-only';
 }
@@ -216,6 +228,8 @@ export const FinancialDataCard: React.FC<FinancialDataCardProps> = ({
   searchFocusKey,
   normalization,
   currency,
+  inflationAdjusted,
+  realBaseYear,
   onPrefetchYear,
   transferFilter = 'all',
 }) => {
@@ -359,6 +373,8 @@ export const FinancialDataCard: React.FC<FinancialDataCardProps> = ({
           quarter={quarter}
           normalization={normalization}
           currency={currency}
+          inflationAdjusted={inflationAdjusted}
+          realBaseYear={realBaseYear}
           baseTotal={filteredBaseTotal}
         />
       </CardContent>

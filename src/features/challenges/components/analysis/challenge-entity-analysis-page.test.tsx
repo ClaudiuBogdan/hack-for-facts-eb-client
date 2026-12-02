@@ -25,6 +25,7 @@ vi.mock('@/lib/api/api-mode', () => ({
 }))
 
 const useEntityDetailsMock = vi.fn()
+const useCpiBaseYearMock = vi.fn((_params: unknown): number | null => null)
 const useEntityRelationshipsMock = vi.fn()
 const useEntityExecutionLineItemsMock = vi.fn()
 const useReportsConnectionMock = vi.fn()
@@ -136,6 +137,7 @@ vi.mock('@/lib/hooks/useEntityDetails', () => ({
   entityExecutionLineItemsQueryOptions: (...args: unknown[]) =>
     entityExecutionLineItemsQueryOptionsMock(...args),
   useEntityDetails: (...args: unknown[]) => useEntityDetailsMock(...args),
+  useCpiBaseYear: (params: unknown) => useCpiBaseYearMock(params),
   useEntityRelationships: (...args: unknown[]) =>
     useEntityRelationshipsMock(...args),
   useEntityExecutionLineItems: (...args: unknown[]) =>
@@ -227,7 +229,7 @@ vi.mock(
 
 vi.mock('@/components/entities/EntityFinancialSummary', () => ({
   EntityFinancialSummary: (props: any) => (
-    <div data-testid="financial-summary" data-partial={String(Boolean(props.partial))} aria-busy={props.isRefreshing || undefined}>
+    <div data-testid="financial-summary" data-partial={String(Boolean(props.partial))} data-real-base-year={String(props.realBaseYear)} aria-busy={props.isRefreshing || undefined}>
       {props.periodLabel}:{props.trendLabel ?? 'YoY'}:{props.totalIncome}:{props.totalExpenses}:{props.budgetBalance}:{props.normalizationOptions?.currency ?? 'no-currency'}:{String(props.normalizationOptions?.inflation_adjusted ?? 'no-inflation')}
     </div>
   ),
@@ -435,6 +437,7 @@ const entityDetails: EntityDetailsData = {
     siruta_code: 143469,
     population: 134309,
   },
+  cpiBaseYear: 2025,
   totalIncome: 150000000,
   totalExpenses: 145000000,
   budgetBalance: 5000000,
@@ -794,6 +797,7 @@ function setDeferredSectionInViewState(nextState: {
 describe('ChallengeEntityAnalysisPage', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    useCpiBaseYearMock.mockImplementation(() => null)
     runtimeApiMode.value = 'legacy'
     deferredSectionInViewState.prefetch = true
     deferredSectionInViewState.render = true
@@ -1820,6 +1824,119 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Arată Detaliile' }),
     ).not.toBeInTheDocument()
+  })
+
+  describe('real and nominal values', () => {
+    const settings = (inflationAdjusted: boolean) => {
+      const setSettings = vi.fn()
+      useGlobalSettingsMock.mockReturnValue({
+        currency: 'RON',
+        inflationAdjusted,
+        displayCurrency: 'RON',
+        displayInflationAdjusted: inflationAdjusted,
+        confirmSettingsApplied: vi.fn(),
+        setSettings,
+      })
+      return setSettings
+    }
+
+    // Nominal details carry no CPI base year: the page reads it in the browser (`useCpiBaseYear`).
+    const nominalDetails = () => {
+      useEntityDetailsMock.mockImplementation(() => ({
+        data: { ...entityDetails, cpiBaseYear: null }, isLoading: false, isError: false, error: null, refetch: vi.fn(),
+      }))
+      useCpiBaseYearMock.mockImplementation((params) => ((params as { enabled: boolean }).enabled ? 2025 : null))
+    }
+
+    it('offers real values in the API base year under the chart, and sets inflation_adjusted', () => {
+      const setSettings = settings(false)
+      nominalDetails()
+      renderAnalysisPage()
+
+      expect(useCpiBaseYearMock).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: true, cui: '12345678', year: 2025 }))
+      expect(screen.getByTestId('financial-summary')).toHaveAttribute('data-real-base-year', '2025')
+      expect(screen.queryByTestId('real-values-warning')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Arată valori reale (2025)' }))
+      expect(setSettings).toHaveBeenCalledWith({ inflationAdjusted: true })
+    })
+
+    it('offers the way back to nominal values, under the chart and in the warning', () => {
+      const setSettings = settings(true)
+      renderAnalysisPage()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Arată valori nominale' }))
+      expect(setSettings).toHaveBeenLastCalledWith({ inflationAdjusted: false })
+      const warning = screen.getByTestId('real-values-warning')
+      expect(warning).toHaveTextContent('Sumele sunt în termeni reali (prețuri 2025), ajustate cu inflația.')
+      fireEvent.click(within(warning).getByRole('button', { name: 'Arată valorile nominale' }))
+      expect(setSettings).toHaveBeenCalledTimes(2)
+      expect(setSettings).toHaveBeenLastCalledWith({ inflationAdjusted: false })
+    })
+
+    it('shows a year with no price index as nominal, says so, and leaves it out of the real chart', () => {
+      settings(true)
+      useEntityDetailsMock.mockImplementation(() => ({
+        data: {
+          ...entityDetails,
+          totalIncome: 6220000,
+          notInflationAdjustedYear: 2026,
+          yearsWithoutPriceIndex: [2026],
+        },
+        isLoading: false,
+        isError: false,
+        error: null,
+        refetch: vi.fn(),
+      }))
+      renderAnalysisPage({ state: { selectedYear: 2026 } })
+
+      // The cards: the nominal amounts, labelled nominal (their unit has no „real").
+      expect(screen.getByTestId('financial-summary')).toHaveTextContent(':6220000:')
+      expect(screen.getByTestId('financial-summary')).toHaveTextContent(/:RON:false$/)
+      // The info panel claims no real values for 2026.
+      const note = '2026 nu este ajustat la inflație: indicele pentru 2026 nu este publicat încă.'
+      expect(screen.getByTestId('real-values-warning')).toHaveTextContent(note)
+      expect(screen.queryByText(/termeni reali/)).not.toBeInTheDocument()
+      // Nothing else claims an adjustment: the header's badge, the spending export.
+      expect(screen.queryByText('Valori ajustate cu inflația')).not.toBeInTheDocument()
+      expect(challengeGroupedLineItemsMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ exportContext: expect.objectContaining({ filters: expect.objectContaining({ inflationAdjusted: false }) }) }),
+      )
+      // The subordinates are read nominal, as the rest of the year.
+      const subordinateKeys = useQueryMock.mock.calls
+        .map(([options]) => (options as { queryKey?: readonly unknown[] }).queryKey)
+        .filter((key) => key?.[0] === 'challenge-entity-subordinates')
+      expect(subordinateKeys[subordinateKeys.length - 1]?.[4]).toBe(false)
+      // …and shown as nominal: plain RON, never „(real 2025)".
+      const subordinate = screen.getByText('Liceul Teoretic Avram Iancu').closest('a')
+      expect(subordinate).toHaveTextContent(/RON/)
+      expect(subordinate).not.toHaveTextContent(/real/)
+      // The chart's note, and the control says what nominal values add.
+      expect(screen.getByTestId('chart-unadjusted-year-note')).toHaveTextContent(note)
+      expect(screen.getByRole('button', { name: 'Arată valori nominale, cu 2026' })).toBeInTheDocument()
+    })
+
+    it('leaves a year with an index real, noting only the chart year without one', () => {
+      settings(true)
+      renderAnalysisPage()
+
+      expect(screen.getByTestId('financial-summary')).toHaveTextContent(/:RON:true$/)
+      expect(screen.getByText('Valori ajustate cu inflația')).toBeInTheDocument()
+      expect(challengeGroupedLineItemsMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ exportContext: expect.objectContaining({ filters: expect.objectContaining({ inflationAdjusted: true }) }) }),
+      )
+      expect(screen.getByTestId('real-values-warning')).toHaveTextContent('Sumele sunt în termeni reali (prețuri 2025)')
+      expect(screen.queryByTestId('chart-unadjusted-year-note')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Arată valori nominale' })).toBeInTheDocument()
+    })
+
+    it('offers no real values for a year past the CPI (2026)', () => {
+      settings(false)
+      nominalDetails()
+      renderAnalysisPage({ state: { selectedYear: 2026 } })
+
+      expect(screen.queryByRole('button', { name: /Arată valori reale/ })).not.toBeInTheDocument()
+      expect(screen.queryByTestId('entity-inflation-toggle')).not.toBeInTheDocument()
+    })
   })
 
   it('labels the supported USD and inflation settings consistently', () => {

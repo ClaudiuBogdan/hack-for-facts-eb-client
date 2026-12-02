@@ -60911,3 +60911,39 @@ msgstr "Sus, analiza numără {awarded} și {signed} în aceeași perioadă; lis
 #: src/features/procurement/lib/buyer-text.ts:286
 msgid "Toți cei {0} furnizori de mai jos i-au vândut aproape în fiecare an din {DIRECT_COMPARABLE_FROM} încoace."
 msgstr "Toți cei {0} furnizori de mai jos i-au vândut aproape în fiecare an din {DIRECT_COMPARABLE_FROM} încoace."
+
+#: src/lib/utils.ts:241
+msgid "(real {year})"
+msgstr "(real {year})"
+
+#: src/lib/utils.ts:19
+msgid "(real)"
+msgstr "(real)"
+
+#: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2469
+msgid "Arată valori nominale"
+msgstr "Arată valori nominale"
+
+#: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2471
+msgid "Arată valori reale ({realValuesYear})"
+msgstr "Arată valori reale ({realValuesYear})"
+
+#: src/features/challenges/components/analysis/challenge-entity-analysis-explainer.tsx:64
+msgid "Arată valorile nominale"
+msgstr "Arată valorile nominale"
+
+#: src/features/challenges/components/analysis/challenge-entity-analysis-explainer.tsx:60
+msgid "Sumele sunt în termeni reali (prețuri {realBaseYear}), ajustate cu inflația."
+msgstr "Sumele sunt în termeni reali (prețuri {realBaseYear}), ajustate cu inflația."
+
+#: src/features/challenges/components/analysis/challenge-entity-analysis-explainer.tsx:59
+msgid "Sumele sunt în termeni reali, ajustate cu inflația."
+msgstr "Sumele sunt în termeni reali, ajustate cu inflația."
+
+#: src/features/challenges/components/analysis/challenge-entity-unadjusted-year.ts:5
+msgid "{year} nu este ajustat la inflație: indicele pentru {year} nu este publicat încă."
+msgstr "{year} nu este ajustat la inflație: indicele pentru {year} nu este publicat încă."
+
+#: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2495
+msgid "Arată valori nominale, cu {leftOutYears}"
+msgstr "Arată valori nominale, cu {leftOutYears}"
