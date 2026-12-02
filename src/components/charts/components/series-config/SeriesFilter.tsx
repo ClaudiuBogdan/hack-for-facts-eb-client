@@ -92,11 +92,14 @@ interface SeriesFilterProps {
   seriesId?: string;
   className?: string;
   adapter?: SeriesFilterAdapter;
+  /** The Transfers option needs the series-level record of the prefixes it added; editors that keep only the filter turn it off. */
+  showTransferToggle?: boolean;
 }
 
 interface SeriesFilterInternalProps {
   adapter: SeriesFilterAdapter;
   className?: string;
+  showTransferToggle: boolean;
 }
 
 type FilterValue = string | number | boolean | undefined;
@@ -155,12 +158,12 @@ function buildSeriesFilterInitializationPatch(
   return Object.keys(patch).length > 0 ? (patch as Partial<FilterSeries["filter"]>) : null;
 }
 
-export function SeriesFilter({ seriesId, className, adapter }: Readonly<SeriesFilterProps>) {
+export function SeriesFilter({ seriesId, className, adapter, showTransferToggle = true }: Readonly<SeriesFilterProps>) {
   if (adapter) {
     if (!adapter.series) {
       return null;
     }
-    return <SeriesFilterInternal adapter={adapter} className={className} />;
+    return <SeriesFilterInternal adapter={adapter} className={className} showTransferToggle={showTransferToggle} />;
   }
 
   if (!seriesId) {
@@ -200,10 +203,10 @@ function SeriesFilterWithChart({ seriesId, className }: Readonly<{ seriesId: str
     return null;
   }
 
-  return <SeriesFilterInternal adapter={adapter} className={className} />;
+  return <SeriesFilterInternal adapter={adapter} className={className} showTransferToggle />;
 }
 
-function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInternalProps>) {
+function SeriesFilterInternal({ adapter, className, showTransferToggle }: Readonly<SeriesFilterInternalProps>) {
   const applyChanges = adapter.applyChanges;
   const series = adapter.series;
   const [userCurrency] = useUserCurrency();
@@ -324,6 +327,11 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
   };
   const setSelectedAccountTypeOption = (value: FilterValue) =>
     applyChanges((draft) => {
+      // Without the Transfers option (alerts keep only the filter) the category changes alone.
+      if (!showTransferToggle) {
+        (draft.filter as Record<string, unknown>).account_category = value ? value : undefined;
+        return;
+      }
       applyTransferSeries(
         draft,
         withAccountCategory(draft as unknown as TransferSeriesShape, value ? String(value) : undefined),
@@ -711,6 +719,7 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
         </div>
       </CardHeader>
       <CardContent className="flex flex-col p-0 overflow-y-auto">
+        {showTransferToggle && (
         <div className="px-6 py-4 border-b">
           <TransferExclusionToggle
             excluded={isTransferExclusionOn(filter, isCommitmentsSeries ? "commitments" : "execution")}
@@ -728,6 +737,7 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
             }
           />
         </div>
+        )}
         {!isCommitmentsSeries && (
           <FilterRadioContainer
             title={t`Revenues/Expenses`}

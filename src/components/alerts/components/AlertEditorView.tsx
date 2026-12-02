@@ -225,7 +225,7 @@ export function AlertEditorView({ alert, serverAlert: _serverAlert, onChange }: 
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <SeriesFilter adapter={adapter} />
+                <SeriesFilter adapter={adapter} showTransferToggle={false} />
               </CardContent>
             </Card>
           )}
