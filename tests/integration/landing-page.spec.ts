@@ -22,6 +22,17 @@ const HERO_HEADING = /pe înțeles|made clear/i
 const SEARCH_NAME = /primării, firme, legi|town halls, firms, laws/i
 const LAW = /lege, justiție și alegeri|law, justice and elections/i
 
+test('retires the experimental search URL and serves search on the landing page', async ({ page, mockApi }) => {
+  const old = await page.request.get('/experimental/search?q=Ion+Roat%C4%83&redirectUrl=h', { maxRedirects: 0 })
+  expect(old.status()).toBe(404)
+  expect(old.headers().location).toBeUndefined()
+
+  await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
+  const landing = await page.goto('/?q=Ion+Roat%C4%83')
+  expect(landing?.status()).toBe(200)
+  await expect(page.getByRole('combobox', { name: SEARCH_NAME })).toHaveValue('Ion Roată')
+})
+
 test.describe('Landing Page', () => {
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
@@ -187,7 +198,7 @@ test.describe('Landing search on a phone with the keyboard open', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test.beforeEach(async ({ page, mockApi }) => {
-    await mockApi.mockGraphQL('SearchEntities', '../experimental-search-flow/results')
+    await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
     await page.addInitScript(emulatePhoneKeyboard)
     await page.goto('/')
     await waitForHydration(page)
