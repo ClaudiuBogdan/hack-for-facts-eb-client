@@ -1,54 +1,62 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
+import { BookText, ChartColumn, FileText, HeartHandshake, Landmark, Table2, Target, type LucideIcon } from 'lucide-react'
 import { RevealStyles, useRevealOnView } from '@/components/landing-skin/reveal'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/components/count-up'
-import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { formatNgoMoney } from '@/features/ngos/hub/ngo-format'
-import { HomeBand, HomeSectionNav } from '@/features/procurement/components/home/home-section-nav'
-import { HUB_BESIDE_TITLE_CLASS, HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
+import { CompanySectionBar } from '@/features/private-companies/components/company-section-bar'
+import { BAND_GRID_CLASS, ProfileBand } from '@/features/private-companies/components/profile/company-profile-band'
+import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { HubFiguresBand, type HubFact } from '@/features/statistics/components/hub/hub-figures'
-import { cn } from '@/lib/utils'
 import type { NgoOrganization, NgoStatementsRead } from '../api'
 import { listedSections } from '../lists'
-import { keyFigures, latestStatement, needsReview, placeOf, yearSeries } from '../model'
-import { categoryLabel, organizationName, profileFacts, purposeText, type ProfileFacts } from '../words'
-import {
-  AnafFacts,
-  Identifiers,
-  ProfileChips,
-  ProfileSentence,
-  ProfileSources,
-  RegistryFacts,
-  RevenueSources,
-  StatementReviewNote,
-  StatementTable,
-  YearSelect,
-  YearsChart,
-} from './profile-parts'
+import { latestStatement, needsReview, yearSeries } from '../model'
+import { organizationName, profileFacts, purposeText, type ProfileFacts } from '../words'
+import { NgoProfileHead } from './ngo-profile-head'
+import { NgoYearsChart } from './ngo-years-chart'
+import { AnafFacts, ProfileSources, RegistryFacts, RevenueSources, StatementReviewNote, StatementTable, YearSelect } from './profile-parts'
+import { publicMoneyBlocks, publicMoneySettled, useNgoPublicMoney } from '../public-money'
+import { NgoPublicMoneyBand } from './public-money-band'
 import { PurposeSection } from './purpose-section'
 import { ServiceListsBand } from './service-lists'
 import { YearsMatrix } from './years-matrix'
 
 /**
- * `/ngos/$cui` — one NGO in the companies profile's language
- * (`docs/design/ngos/design.md` §14): the name, what it says it does and one
- * sentence with the chips, its last years beside them, the pinned bar, four
- * figures, then one band per question — the money, the statement as filed,
- * the key rows year by year, the official lists of services and
- * accreditations that name it, and what ANAF and the registry say.
+ * `/ngos/$cui` — one NGO in the company profile's language (`/companies/$cui`,
+ * reusing its parts): a compact head that says who it is, its status and
+ * identifiers; the pinned bar with an icon per band; the figures band with the
+ * newest statement's values; then one unnumbered band per question — how its
+ * money goes year by year, what it says it is for, the official lists of
+ * services and accreditations that name it, the statement as filed, the key
+ * rows year by year, the public money linked to its CUI (PNRR, SEAP as a
+ * supplier and as a buyer, each with a link to the full page on its CUI), and
+ * what ANAF and the registry say.
  *
  * The statements are read apart from the profile: where they fail, the page
- * stands and says so, with a way to read them again.
+ * stands and says so, with a way to read them again. The public money is read
+ * by the browser after the page, each source on its own; a source with nothing
+ * draws nothing.
  *
  * A profile read by registry number may have no CUI the platform admits
- * (`/ngos/registry/$number`): ANAF and the statements are read by CUI, so
- * their bands are not drawn, and the head says why, once.
+ * (`/ngos/registry/$number`): ANAF, the statements and the public money are
+ * read by CUI, so their bands are not drawn (and nothing is read), and the head
+ * says why, once.
  */
+
+type SectionId = 'bani' | 'scop' | 'servicii' | 'situatie' | 'an-cu-an' | 'bani-publici' | 'registru'
+
+const ICONS: Readonly<Record<SectionId, LucideIcon>> = {
+  bani: ChartColumn,
+  scop: Target,
+  servicii: HeartHandshake,
+  situatie: FileText,
+  'an-cu-an': Table2,
+  'bani-publici': Landmark,
+  registru: BookText,
+}
 
 export function NgoOrganizationPage({
   organization,
@@ -70,7 +78,9 @@ export function NgoOrganizationPage({
 }) {
   const { i18n } = useLingui()
   const rootRef = useRef<HTMLDivElement>(null)
-  useRevealOnView(rootRef, (block, delay) => countUpWithin(block, delay))
+  const money = useNgoPublicMoney(organization.cui)
+  // The public money arrives after the page: its blocks get the same arrival once every read has settled.
+  useRevealOnView(rootRef, (block, delay) => countUpWithin(block, delay), publicMoneySettled(money))
   // The count-up driver is module state; an unmount mid-flight would leave it ticking against removed nodes.
   useEffect(() => () => stopCounting(), [])
 
@@ -84,22 +94,21 @@ export function NgoOrganizationPage({
   const name = organizationName(organization)
   // A year the address asks for that has no statement on the platform: said, and the latest shown instead.
   const unfiled = year !== undefined && chosen !== null && chosen.fiscalYear !== year ? year : null
-  const linked = organization.cui !== null
+  const cui = organization.cui
+  const linked = cui !== null
   // Only the official lists that name the organisation: the band is not drawn where none does.
   const listed = listedSections(organization).length > 0
-  const sections = [
-    ...(purpose ? [{ id: 'scop', label: t`Scopul` }] : []),
-    ...(linked ? [{ id: 'bani', label: t`Banii` }] : []),
-    ...(chosen ? [{ id: 'situatie', label: t`Situația financiară` }] : []),
-    ...(series.length > 0 ? [{ id: 'an-cu-an', label: t`An cu an` }] : []),
-    ...(listed ? [{ id: 'servicii', label: t`Servicii` }] : []),
-    { id: 'registru', label: linked ? t`ANAF și registru` : t`Registrul` },
+  const publicMoney = linked && publicMoneyBlocks(money).length > 0
+  const shown: readonly { readonly id: SectionId; readonly label: string }[] = [
+    ...(linked ? [{ id: 'bani' as const, label: t`Finanțele` }] : []),
+    ...(purpose ? [{ id: 'scop' as const, label: t`Scopul` }] : []),
+    ...(listed ? [{ id: 'servicii' as const, label: t`Servicii` }] : []),
+    ...(chosen ? [{ id: 'situatie' as const, label: t`Situația financiară` }] : []),
+    ...(series.length > 0 ? [{ id: 'an-cu-an' as const, label: t`An cu an` }] : []),
+    ...(publicMoney ? [{ id: 'bani-publici' as const, label: t`Bani publici` }] : []),
+    { id: 'registru' as const, label: t`Registru` },
   ]
-  /** „02 / An cu an": a band's number is its place in the bar, which drops a band when there is nothing to show in it. */
-  const indexOf = (id: string) => {
-    const position = sections.findIndex((section) => section.id === id)
-    return `${String(position + 1).padStart(2, '0')} / ${sections[position]?.label ?? ''}`
-  }
+  const sections = shown.map((section) => ({ ...section, icon: ICONS[section.id] }))
   // A year chosen in the matrix opens its statement in the band above it, and the reader's focus goes with it.
   const openYear = (next: number) => {
     onYear(next)
@@ -111,7 +120,6 @@ export function NgoOrganizationPage({
       heading.focus({ preventScroll: true })
     }
   }
-  const figures = latest ? keyFigures(latest) : null
   // Said once, in the money band: with no statement, the statement's and the years' bands are not drawn at all.
   const missing = failed ? <StatementsFailed onRetry={onRetry} retrying={retrying} /> : <NoStatements organization={organization} />
 
@@ -120,119 +128,57 @@ export function NgoOrganizationPage({
       <RevealStyles />
       <SmearFilters />
 
-      <section className="relative border-b">
-        <TwoLayerLattice idPrefix="ngo-profile" />
-        <RuledFrame marker="hero" className="py-10 sm:py-14">
-          <CornerTicks />
-          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
-            <div className="min-w-0 lg:col-span-8">
-              <Crumbs organization={organization} />
-              <h1 className="mt-5 text-[clamp(2rem,7vw+0.5rem,2.75rem)] font-extrabold leading-[0.95] tracking-tighter text-foreground sm:text-5xl lg:text-6xl">
-                {name}
-              </h1>
-              {/* The registry's observations disagree on the name: the one shown is one of them, not an agreed name. */}
-              {organization.name === null && organization.conflicts.includes('name') ? (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {linked ? (
-                    <Trans>Registrul o trece sub mai multe nume; toate sunt la „Ce spun ANAF și registrul".</Trans>
-                  ) : (
-                    <Trans>Registrul o trece sub mai multe nume; toate sunt la „Ce spune registrul".</Trans>
-                  )}
-                </p>
-              ) : null}
-              <p className="mt-5 max-w-[42rem] text-lg leading-relaxed text-muted-foreground">
-                <ProfileSentence organization={organization} />
-              </p>
-              <div className="mt-5 space-y-3">
-                <ProfileChips organization={organization} />
-                <Identifiers organization={organization} />
-              </div>
-            </div>
-            <div className="min-w-0 lg:col-span-4 lg:border-l lg:pl-8">
-              <MonoLabel className="text-primary">
-                {linked ? <Trans>Ultimii ani cu situații financiare</Trans> : <Trans>Situații financiare și ANAF</Trans>}
-              </MonoLabel>
-              {!linked ? (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  <Trans>
-                    Niciun CUI legat de această organizație. Datele ANAF și situațiile financiare se citesc după CUI, așa că nu sunt pe această pagină;
-                    lipsa lor nu spune nimic despre organizație.
-                  </Trans>
-                </p>
-              ) : series.length > 0 ? (
-                <div className="mt-6">
-                  <YearsChart series={series.slice(-6)} height="h-28" compact />
-                </div>
-              ) : (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  <NoStatementsShort organization={organization} failed={failed} />
-                </p>
-              )}
-            </div>
-          </div>
-          {/* The crux on the head's bottom rule, where the pinned bar begins; above the bar, which would cover its lower half. */}
-          <span className="absolute inset-x-0 top-full z-30 mt-px" aria-hidden="true">
-            <CruxMarks />
-          </span>
-        </RuledFrame>
-      </section>
+      <NgoProfileHead organization={organization} />
 
-      <HomeSectionNav title={name} sections={sections} />
+      <CompanySectionBar name={name} sections={sections} />
 
       {facts ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
-            <HubFiguresBand facts={profileFactRow(facts)} locale={i18n.locale === 'en' ? 'en' : 'ro'} />
+            <HubFiguresBand facts={profileFactRow(facts)} locale={i18n.locale === 'en' ? 'en' : 'ro'} plain arrow />
           </RuledFrame>
         </section>
       ) : null}
 
-      {purpose ? <PurposeSection organization={organization} text={purpose} index={indexOf('scop')} /> : null}
-
       {linked ? (
-        <HomeBand id="bani" labelledBy="ngo-profile-money">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <HubSectionHead
-                titleId="ngo-profile-money"
-                index={indexOf('bani')}
-                title={<Trans>De unde vin banii</Trans>}
-                lede={facts && figures?.revenue?.value != null ? <MoneyLede facts={facts} /> : null}
-              />
-              {latest ? (
-                <div className="mt-8" data-reveal>
-                  <MonoLabel className="block leading-relaxed text-muted-foreground">
-                    <LatestSourcesLabel year={latest.fiscalYear} review={needsReview(latest)} />
-                  </MonoLabel>
-                  <div className="mt-3">
-                    <RevenueSources statement={latest} />
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-8">{missing}</div>
-              )}
+        <ProfileBand id="bani" titleId="ngo-profile-money">
+          <HubSectionHead
+            titleId="ngo-profile-money"
+            title={<Trans>Cum stau finanțele</Trans>}
+            lede={facts && facts.revenue !== null ? <MoneyLede facts={facts} /> : null}
+          />
+          {series.length > 0 ? (
+            <div className="mt-8" data-reveal>
+              <NgoYearsChart series={series} />
             </div>
-            {series.length > 0 ? (
-              <div className={cn('lg:col-span-6 lg:col-start-7', HUB_BESIDE_TITLE_CLASS)} data-reveal>
-                <MonoLabel className="block text-muted-foreground">
-                  <Trans>Venituri și cheltuieli pe an, lei</Trans>
-                </MonoLabel>
-                <div className="mt-2">
-                  <YearsChart series={series} />
+          ) : null}
+          {latest ? (
+            <div className={`${BAND_GRID_CLASS} mt-10`} data-reveal>
+              <div className="min-w-0 lg:col-span-6">
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  <LatestSourcesLabel year={latest.fiscalYear} review={needsReview(latest)} />
+                </p>
+                <div className="mt-3">
+                  <RevenueSources statement={latest} />
                 </div>
               </div>
-            ) : null}
-          </div>
-        </HomeBand>
+            </div>
+          ) : (
+            <div className="mt-8">{missing}</div>
+          )}
+        </ProfileBand>
       ) : null}
 
+      {purpose ? <PurposeSection organization={organization} text={purpose} /> : null}
+
+      {listed ? <ServiceListsBand organization={organization} /> : null}
+
       {chosen ? (
-        <HomeBand id="situatie" labelledBy="ngo-profile-statement">
+        <ProfileBand id="situatie" titleId="ngo-profile-statement">
           <HubSectionHead
             titleId="ngo-profile-statement"
-            index={indexOf('situatie')}
             title={<Trans>Situația financiară, rând cu rând</Trans>}
-            aside={chosen ? <YearSelect series={series} value={chosen.fiscalYear} onChange={onYear} /> : null}
+            aside={<YearSelect series={series} value={chosen.fiscalYear} onChange={onYear} />}
           />
           <div className="mt-8" data-reveal>
             {unfiled !== null ? (
@@ -243,14 +189,13 @@ export function NgoOrganizationPage({
             <StatementReviewNote statement={chosen} className="mb-6" />
             <StatementTable statement={chosen} />
           </div>
-        </HomeBand>
+        </ProfileBand>
       ) : null}
 
       {series.length > 0 ? (
-        <HomeBand id="an-cu-an" labelledBy="ngo-profile-years">
+        <ProfileBand id="an-cu-an" titleId="ngo-profile-years">
           <HubSectionHead
             titleId="ngo-profile-years"
-            index={indexOf('an-cu-an')}
             title={<Trans>Situațiile financiare, an cu an</Trans>}
             lede={
               <Trans>
@@ -262,57 +207,38 @@ export function NgoOrganizationPage({
           <div className="mt-8" data-reveal>
             <YearsMatrix statements={statements} chosenYear={chosen?.fiscalYear ?? null} onChoose={openYear} />
           </div>
-        </HomeBand>
+        </ProfileBand>
       ) : null}
 
-      {listed ? <ServiceListsBand organization={organization} index={indexOf('servicii')} /> : null}
+      {cui !== null ? <NgoPublicMoneyBand cui={cui} money={money} /> : null}
 
-      <HomeBand id="registru" labelledBy="ngo-profile-registry">
-        <HubSectionHead
-          titleId="ngo-profile-registry"
-          index={indexOf('registru')}
-          title={linked ? <Trans>Ce spun ANAF și registrul</Trans> : <Trans>Ce spune registrul</Trans>}
-        />
+      <ProfileBand id="registru" titleId="ngo-profile-registry" last>
+        <HubSectionHead titleId="ngo-profile-registry" title={<Trans>Datele din registru</Trans>} />
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12" data-reveal>
+          <div>
+            <p className="text-xs text-muted-foreground">
+              <Trans>Registrul național ONG</Trans>
+            </p>
+            <div className="mt-3">
+              <RegistryFacts organization={organization} />
+            </div>
+          </div>
           {linked ? (
             <div>
-              <MonoLabel className="block text-primary">
+              <p className="text-xs text-muted-foreground">
                 <Trans>ANAF</Trans>
-              </MonoLabel>
+              </p>
               <div className="mt-3">
                 <AnafFacts organization={organization} />
               </div>
             </div>
           ) : null}
-          <div>
-            <MonoLabel className="block text-primary">
-              <Trans>Registrul național ONG</Trans>
-            </MonoLabel>
-            <div className="mt-3">
-              <RegistryFacts organization={organization} />
-            </div>
-          </div>
         </div>
-      </HomeBand>
-
-      <footer className="border-b bg-muted/20">
-        <RuledFrame className="py-6">
+        <div className="mt-10">
           <ProfileSources organization={organization} statements={statements} />
-        </RuledFrame>
-      </footer>
+        </div>
+      </ProfileBand>
     </div>
-  )
-}
-
-function Crumbs({ organization }: { readonly organization: NgoOrganization }) {
-  const place = placeOf(organization)
-  return (
-    <MonoLabel className="text-muted-foreground">
-      <Link to="/ngos" className="hover:text-foreground">
-        ← <Trans>ONG-uri</Trans>
-      </Link>
-      {place ? ` / ${place.split(', ').pop()}` : ''} / {categoryLabel(organization.category)}
-    </MonoLabel>
   )
 }
 
@@ -384,7 +310,7 @@ function profileFactRow(facts: ProfileFacts): readonly HubFact[] {
 
 /**
  * The revenue figure's note: the change on the year before (whose figure, where the server flags it, is said to be
- * to verify), or that the year before has no statement. Empty where there is nothing to say, so the band draws no
+ * to verify), labelled as calculated by Transparenta.eu, or that the year before has no statement. Empty where there is nothing to say, so the band draws no
  * note. The year's own flag is on the label, not here.
  */
 function revenueNote(facts: ProfileFacts): ReactNode {
@@ -402,7 +328,15 @@ function revenueNote(facts: ProfileFacts): ReactNode {
   ) : facts.previousFiled ? null : (
     <Trans>Fără situație pe platformă pentru {previousYear}</Trans>
   )
-  return before ?? ''
+  // The change is the page's own arithmetic on two filed figures: said so.
+  return change ? (
+    <>
+      {before}
+      <span className="block">
+        <Trans>calculat de Transparenta.eu</Trans>
+      </span>
+    </>
+  ) : (before ?? '')
 }
 
 function LatestSourcesLabel({ year, review }: { readonly year: number; readonly review: boolean }) {
@@ -510,19 +444,6 @@ function StatementsFailed({ onRetry, retrying }: { readonly onRetry: () => void;
       </button>
     </div>
   )
-}
-
-/** The head's word for no statement to draw: why, in short, as the money band says it in full. */
-function NoStatementsShort({ organization, failed }: { readonly organization: NgoOrganization; readonly failed: boolean }) {
-  if (failed) return <Trans>Situațiile financiare nu s-au încărcat.</Trans>
-  switch (organization.financials.availability) {
-    case 'not_released':
-      return <Trans>Situații financiare nepublicate pe platformă.</Trans>
-    case 'not_loaded':
-      return <Trans>Nu avem situații financiare disponibile pentru acest ONG.</Trans>
-    default:
-      return <Trans>Nicio situație financiară pe platformă.</Trans>
-  }
 }
 
 /** The address asked for a year with no statement on the platform: said, with the year shown instead. */

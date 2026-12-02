@@ -60946,3 +60946,173 @@ msgstr "{year} is not adjusted for inflation: the {year} price index is not publ
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2495
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Show nominal values, with {leftOutYears}"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:122
+msgid "{category} din {where}."
+msgstr "{category} in {where}."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:79
+msgid "{total, plural, one {proiect PNRR} few {proiecte PNRR} other {de proiecte PNRR}}"
+msgstr "{total, plural, one {PNRR project} other {PNRR projects}}"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:139
+msgid "{value, plural, one {achiziție directă} few {achiziții directe} other {de achiziții directe}}"
+msgstr "{value, plural, one {direct purchase} other {direct purchases}}"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:141
+msgid "{value, plural, one {contract atribuit sau acord-cadru} few {contracte atribuite și acorduri-cadru} other {de contracte atribuite și acorduri-cadru}}"
+msgstr "{value, plural, one {contract award or framework agreement} other {contract awards and framework agreements}}"
+
+#: src/features/ngos/organization/year-reading.ts:25
+msgid "{year}: venituri {revenue}, cheltuieli {expenses}, {label} {outcome}"
+msgstr "{year}: revenue {revenue}, expenses {expenses}, {label} {outcome}"
+
+#. placeholder {0}: moneyText(countedValue)
+#: src/features/ngos/organization/components/public-money-band.tsx:286
+msgid "<0>{0}</0> fără TVA, valoarea însumată de SEAP"
+msgstr "<0>{0}</0> excluding VAT, the value SEAP sums"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:294
+msgid "Achizițiile directe ale organizației în SEAP, {span}."
+msgstr "The organisation's direct purchases in SEAP, {span}."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:183
+msgid "Achizițiile directe de la organizație, {window}."
+msgstr "Direct purchases from the organisation, {window}."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:241
+msgid "Achizițiile directe din {DIRECT_COMPARABLE_FROM} →"
+msgstr "Direct purchases since {DIRECT_COMPARABLE_FROM} →"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:266
+msgid "Achizițiile organizației nu s-au încărcat. Asta nu spune nimic despre ea."
+msgstr "The organisation's purchases did not load. This says nothing about it."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:87
+msgid "Beneficiar PNRR"
+msgstr "PNRR beneficiary"
+
+#: src/features/ngos/organization/components/ngo-organization-page.tsx:336
+msgid "calculat de Transparenta.eu"
+msgstr "calculated by Transparenta.eu"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:236
+msgid "Contractele atribuite organizației →"
+msgstr "Contracts awarded to the organisation →"
+
+#: src/features/ngos/organization/components/ngo-organization-page.tsx:147
+msgid "Cum stau finanțele"
+msgstr "How its finances stand"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:261
+msgid "Cumpărător în achiziții publice"
+msgstr "Buyer in public procurement"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:199
+msgid "Cumpărătorii principali, după numărul de achiziții"
+msgstr "Main buyers, by number of purchases"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:199
+msgid "Cumpărătorii principali, după valoare (lei, fără TVA)"
+msgstr "Main buyers, by value (lei, excluding VAT)"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:165
+msgid "Datele SEAP nu s-au încărcat. Asta nu spune nimic despre organizație."
+msgstr "The SEAP data did not load. This says nothing about the organisation."
+
+#: src/features/ngos/organization/year-reading.ts:23
+msgid "deficit"
+msgstr "deficit"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:188
+msgid "Din {since}, după data atribuirii."
+msgstr "Since {since}, by award date."
+
+#: src/features/ngos/organization/year-reading.ts:23
+msgid "excedent"
+msgstr "surplus"
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:175
+msgid "Fără situație pe platformă"
+msgstr "No statement on the platform"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:116
+msgid "finanțare UE, MIPE"
+msgstr "EU funding, MIPE"
+
+#: src/features/ngos/organization/components/ngo-organization-page.tsx:103
+msgid "Finanțele"
+msgstr "Finances"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:156
+msgid "Furnizor în achiziții publice"
+msgstr "Supplier in public procurement"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:131
+msgid "Înregistrată la ANAF din <0>{registered}</0>."
+msgstr "Registered with ANAF since <0>{registered}</0>."
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:273
+msgid "Nicio situație pe platformă pentru acest an"
+msgstr "No statement on the platform for this year"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:71
+msgid "Niciun CUI legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CUI, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
+msgstr "No CUI is linked to this organisation. ANAF data, financial statements and public money are read by CUI, so they are not on this page; their absence says nothing about the organisation."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:193
+msgid "O parte din datele SEAP nu s-a încărcat."
+msgstr "Part of the SEAP data did not load."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:306
+msgid "Organizația ca cumpărător →"
+msgstr "The organisation as a buyer →"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:232
+msgid "Organizația ca furnizor al statului →"
+msgstr "The organisation as a state supplier →"
+
+#. placeholder {0}: county.name
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:102
+msgid "Organizațiile din {0}, în registru"
+msgstr "Organisations in {0}, in the registry"
+
+#: src/features/ngos/organization/components/profile-parts.tsx:306
+msgid "Procentele din venituri: calculat de Transparenta.eu."
+msgstr "Revenue shares: calculated by Transparenta.eu."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:108
+msgid "Proiect fără titlu publicat"
+msgstr "Project with no published title"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:125
+msgid "Proiectele PNRR ale organizației →"
+msgstr "The organisation's PNRR projects →"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:92
+msgid "Proiectele PNRR nu s-au încărcat. Asta nu spune nimic despre organizație."
+msgstr "The PNRR projects did not load. This says nothing about the organisation."
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:53
+msgid "Registrul o trece sub mai multe nume; toate sunt în „Datele din registru\"."
+msgstr "The registry lists it under several names; all are in “Register data”."
+
+#: src/features/ngos/organization/year-reading.ts:23
+msgid "rezultat"
+msgstr "result"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:91
+msgid "Unde se află organizația"
+msgstr "Where the organisation sits"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:299
+msgid "Valoarea însumată cuprinde {valued} din cele {all}."
+msgstr "The summed value covers {valued} of the {all}."
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:276
+msgid "Venituri de verificat"
+msgstr "Revenue to verify"
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:184
+msgid "Venituri și rezultat pe an"
+msgstr "Revenue and result by year"
