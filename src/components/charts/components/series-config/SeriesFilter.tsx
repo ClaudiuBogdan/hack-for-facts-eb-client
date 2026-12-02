@@ -72,7 +72,7 @@ import { RadioGroupButtons } from "@/components/ui/radio-group-buttons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { TransferExclusionToggle } from "@/components/filters/TransferExclusionToggle";
-import { isTransferExclusionOn, withTransferExclusion } from "@/lib/transfer-exclusion";
+import { isTransferExclusionOn, withAccountCategory, withTransferExclusion, type TransferSeriesShape } from "@/lib/transfer-exclusion";
 import { useUserCurrency } from "@/lib/hooks/useUserCurrency";
 import { useUserInflationAdjusted } from "@/lib/hooks/useUserInflationAdjusted";
 import { isMetricAvailableForPeriod } from "@/schemas/commitments";
@@ -315,7 +315,20 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
   const selectedAccountTypeOption: OptionItem = !isCommitmentsSeries && filter.account_category
     ? { id: filter.account_category, label: accountCategoryLabelsStore.map(filter.account_category) }
     : { id: "ch", label: accountCategoryLabelsStore.map("ch") };
-  const setSelectedAccountTypeOption = createValueUpdater("account_category", (value) => (value ? value : undefined));
+  // Switching revenues/expenses moves an active transfer exclusion to the new category.
+  const applyTransferSeries = (draft: { filter: unknown }, next: TransferSeriesShape) => {
+    const target = draft as unknown as Record<string, unknown>;
+    target.filter = next.filter;
+    if (next.transferExclusionAdded) target.transferExclusionAdded = next.transferExclusionAdded;
+    else delete target.transferExclusionAdded;
+  };
+  const setSelectedAccountTypeOption = (value: FilterValue) =>
+    applyChanges((draft) => {
+      applyTransferSeries(
+        draft,
+        withAccountCategory(draft as unknown as TransferSeriesShape, value ? String(value) : undefined),
+      );
+    });
 
   const selectedEntityTypeOptions: OptionItem[] =
     filter.entity_types?.map((id: string) => ({ id, label: entityTypeLabelsStore.map(id) })) ?? [];
@@ -703,11 +716,14 @@ function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInter
             excluded={isTransferExclusionOn(filter, isCommitmentsSeries ? "commitments" : "execution")}
             onChange={(excluded) =>
               applyChanges((draft) => {
-                draft.filter = withTransferExclusion(
-                  draft.filter as Parameters<typeof withTransferExclusion>[0],
-                  draft.type === "commitments-analytics" ? "commitments" : "execution",
-                  excluded,
-                ) as typeof draft.filter;
+                applyTransferSeries(
+                  draft,
+                  withTransferExclusion(
+                    draft as unknown as TransferSeriesShape,
+                    draft.type === "commitments-analytics" ? "commitments" : "execution",
+                    excluded,
+                  ),
+                );
               })
             }
           />
