@@ -3,6 +3,7 @@ import type { AnyRouter } from '@tanstack/react-router'
 import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type EntityMarkdownExtras, type EntityMarkdownLoaderData } from '@/features/entities/agent/entity-markdown'
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from '@/features/private-companies/agent/company-markdown'
 import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/company-markdown-extras'
+import { renderLandingMarkdown } from '@/features/landing/agent/landing-markdown'
 import type { SeoLocale } from '@/lib/page-head'
 import { holdsValidCnp } from '@/lib/privacy/cnp'
 import type { MarkdownRequest } from './representation'
@@ -38,6 +39,8 @@ type RendererInput = {
 }
 
 type MarkdownRenderer = {
+  /** A page with no loader whose markdown comes from the static modules it renders (the landing): it needs no loader data. */
+  readonly static?: true
   /** Whether this match's view has a markdown form (a page's other tabs may answer in HTML only). */
   readonly covers: (loaderData: unknown) => boolean
   /** Reads made for the markdown only, after the loaders (never for a browser's HTML). */
@@ -47,6 +50,8 @@ type MarkdownRenderer = {
 
 /** Route id → its markdown. Adding a domain's page is one entry here and its renderer beside its head. */
 const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
+  // Owner, 2 Dec 2026: the landing in markdown, from the modules the page renders (no loader).
+  '/': { static: true, covers: () => true, render: (input) => renderLandingMarkdown(input) },
   '/entities/$cui': {
     covers: (loaderData) => hasEntityMarkdown(loaderData as EntityMarkdownLoaderData),
     // Owner's D2 (2026-11-28): the top spending chapters and subordinate institutions, for agents only.
@@ -67,7 +72,7 @@ const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
 /** The renderer for the deepest match, if it covers that match's view. */
 function rendererFor(leaf: MatchLike | undefined): MarkdownRenderer | undefined {
   const entry = leaf ? MARKDOWN_RENDERERS[leaf.routeId] : undefined
-  return entry && leaf?.loaderData !== undefined && entry.covers(leaf.loaderData) ? entry : undefined
+  return entry && (entry.static || leaf?.loaderData !== undefined) && entry.covers(leaf?.loaderData) ? entry : undefined
 }
 
 /** The site's guide for agents, named on every page and markdown answer. */
@@ -128,9 +133,9 @@ function safeSearch(url: URL): string {
   return search && !holdsValidCnp(search) ? `?${search}` : ''
 }
 
-/** The HTML page's `Link` to its markdown twin, with the page's query when it may be repeated (`safeSearch`). */
+/** The HTML page's `Link` to its markdown twin, with the page's query when it may be repeated (`safeSearch`). The landing's is `/index.md`. */
 export function markdownAlternateLink(url: URL): string {
-  return `<${url.pathname}.md${safeSearch(url)}>; rel="alternate"; type="text/markdown"`
+  return `<${url.pathname === '/' ? '/index' : url.pathname}.md${safeSearch(url)}>; rel="alternate"; type="text/markdown"`
 }
 
 /**
@@ -216,7 +221,7 @@ export async function respondWithMarkdown({
       headers: markdownHeaders({ base: responseHeaders, body, html: null, keepable: false, indexable: false }),
     })
   }
-  if (!renderer || !leaf?.loaderData || (status >= 500 && status !== 503)) return null
+  if (!renderer || !leaf || (!renderer.static && !leaf.loaderData) || (status >= 500 && status !== 503)) return null
 
   const head = readHead(matches)
   const queryClient = (router.options.context as { queryClient: QueryClient }).queryClient

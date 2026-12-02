@@ -59,8 +59,9 @@ export function passesRouterHtmlCheck(accept: string | null): boolean {
 // A company is addressed by its digits only (`/companies/1590082.md`): the analysis and search pages have no markdown.
 const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u, /^\/companies\/\d+$/u]
 
-/** `/entities/4267117.md` → `/entities/4267117`; null for any other path. Static `.md` files never reach the app. */
+/** `/entities/4267117.md` → `/entities/4267117`, `/index.md` → `/` (the landing); null for any other path. Static `.md` files never reach the app. */
 export function stripMarkdownSuffix(pathname: string): string | null {
+  if (pathname === '/index.md') return '/'
   if (!pathname.endsWith('.md')) return null
   const stripped = pathname.slice(0, -3)
   return MARKDOWN_PAGE_PATHS.some((pattern) => pattern.test(stripped)) ? stripped : null

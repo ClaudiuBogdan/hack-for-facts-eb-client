@@ -58,6 +58,7 @@ export function buildHomeHead({ searchTerm }: { readonly searchTerm?: string } =
       { name: 'twitter:image:alt', content: 'Transparenta.eu platform preview' },
       { name: 'robots', content: searchTerm ? 'noindex,follow' : 'index,follow' },
     ],
-    links: [{ rel: 'canonical', href: canonical }],
+    // The landing's markdown twin (owner, 2 Dec 2026), as every page with markdown names its own.
+    links: [{ rel: 'canonical', href: canonical }, { rel: 'alternate', type: 'text/markdown', href: `${site}/index.md` }],
   }
 }

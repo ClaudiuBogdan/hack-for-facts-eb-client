@@ -9,6 +9,8 @@ vi.mock('@/features/private-companies/agent/company-markdown', () => ({
   hasCompanyMarkdown: (loaderData: { readonly seo?: { readonly open?: boolean } }) => loaderData.seo?.open === true,
 }))
 vi.mock('@/features/private-companies/agent/company-markdown-extras', () => ({ loadCompanyMarkdownExtras: async () => undefined }))
+const renderLandingMarkdown = vi.hoisted(() => vi.fn((_input: unknown) => '# Transparenta.eu\n'))
+vi.mock('@/features/landing/agent/landing-markdown', () => ({ renderLandingMarkdown }))
 
 const { CONTENT_SIGNAL, hasMarkdownRenderer, markdownAlternateLink, respondWithMarkdown } = await import('./markdown-response')
 
@@ -192,6 +194,30 @@ describe('respondWithMarkdown', () => {
     expect(await respond(ENTITY_LEAF, 500)).toBeNull()
   })
 
+  it('answers the landing in markdown although its route has no loader: its markdown comes from static modules', async () => {
+    const landing = {
+      routeId: '/',
+      meta: [{ title: 'Transparenta.eu – Date publice, pe înțeles' }, { name: 'description', content: 'D.' }, { name: 'robots', content: 'index,follow' }],
+      links: [{ rel: 'canonical', href: 'https://transparenta.eu' }],
+    }
+    const response = await respondWithMarkdown({
+      router: routerWith(landing),
+      request: new Request('https://transparenta.eu/'),
+      responseHeaders: new Headers({ 'cache-control': 'private, no-store' }),
+      status: 200,
+      kind: 'suffix',
+    })
+
+    expect(response?.status).toBe(200)
+    expect(response?.headers.get('content-type')).toBe('text/markdown; charset=utf-8')
+    expect(response?.headers.get('cache-control')).toBe('private, no-store')
+    expect(await response?.text()).toBe('# Transparenta.eu\n')
+    expect(renderLandingMarkdown).toHaveBeenLastCalledWith(expect.objectContaining({
+      head: { title: 'Transparenta.eu – Date publice, pe înțeles', description: 'D.', canonical: 'https://transparenta.eu', robots: 'index,follow' },
+      locale: 'ro',
+    }))
+  })
+
   it('sends no body to a HEAD request, for a page and for a 404', async () => {
     const response = await respond(ENTITY_LEAF, 200, 'accept', 'HEAD')
     const missing = await respond(null, 404, 'accept', 'HEAD')
@@ -206,11 +232,20 @@ describe('respondWithMarkdown', () => {
 describe('hasMarkdownRenderer', () => {
   it('is true only for a route with a renderer', async () => {
     expect(hasMarkdownRenderer(routerWith(ENTITY_LEAF))).toBe(true)
+    expect(hasMarkdownRenderer(routerWith({ routeId: '/' }))).toBe(true)
     expect(hasMarkdownRenderer(routerWith({ routeId: '/national-budget/' }))).toBe(false)
   })
 
   it('names a company profile’s markdown only while the company is open (PRIV-GC4D), so a closed one advertises no .md', () => {
     expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: true } } }))).toBe(true)
     expect(hasMarkdownRenderer(routerWith({ routeId: '/companies/$cui', loaderData: { cui: '1', seo: { open: false } } }))).toBe(false)
+  })
+})
+
+describe('markdownAlternateLink', () => {
+  it('names the landing page\'s markdown at /index.md, and any other page\'s at its path plus .md', () => {
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/'))).toBe('</index.md>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/?lang=en'))).toBe('</index.md?lang=en>; rel="alternate"; type="text/markdown"')
+    expect(markdownAlternateLink(new URL('https://transparenta.eu/entities/4267117'))).toBe('</entities/4267117.md>; rel="alternate"; type="text/markdown"')
   })
 })

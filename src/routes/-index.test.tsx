@@ -35,7 +35,7 @@ describe('Index route', () => {
     })
   })
 
-  it('describes the page with the landing headline and a canonical link', async () => {
+  it('describes the page with the landing headline, a canonical link and its markdown twin', async () => {
     const { buildHomeHead } = await import('./index')
     const head = buildHomeHead()
     const meta = new Map(
@@ -48,7 +48,10 @@ describe('Index route', () => {
     expect(meta.get('og:title')).toBe(meta.get('title'))
     expect(meta.get('description')).toBe(meta.get('og:description'))
     expect(meta.get('robots')).toBe('index,follow')
-    expect(head.links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu' }])
+    expect(head.links).toEqual([
+      { rel: 'canonical', href: 'https://transparenta.eu' },
+      { rel: 'alternate', type: 'text/markdown', href: 'https://transparenta.eu/index.md' },
+    ])
   })
 
   it('owns both of its keys: the budget map’s and the search a link opens', async () => {
@@ -68,7 +71,10 @@ describe('Index route', () => {
     const robots = (head: Head) => head.meta.find((entry) => 'name' in entry && entry.name === 'robots')
     const head = Route.options.head as (context: { match: { search: Record<string, unknown> } }) => Head
     expect(robots(head({ match: { search: { q: 'primaria' } } }))).toEqual({ name: 'robots', content: 'noindex,follow' })
-    expect(head({ match: { search: { q: 'primaria' } } }).links).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu' }])
+    expect(head({ match: { search: { q: 'primaria' } } }).links).toEqual([
+      { rel: 'canonical', href: 'https://transparenta.eu' },
+      { rel: 'alternate', type: 'text/markdown', href: 'https://transparenta.eu/index.md' },
+    ])
     expect(robots(head({ match: { search: { q: '   ' } } }))).toEqual({ name: 'robots', content: 'index,follow' })
     expect(robots(head({ match: { search: {} } }))).toEqual({ name: 'robots', content: 'index,follow' })
   })

@@ -135,6 +135,10 @@ buildRouteHead({
 - **`public/robots.txt`** is pinned by hash in `crawl-guard.test.ts`, so a change is always
   deliberate. Chronos dev still answers disallow-all through the crawl guard.
 - **`/ai/<page>-parameters.json`** is a server route generated from the route's zod schema.
+- **The landing's markdown:** `/index.md`, or `/` asked with `Accept: text/markdown` (owner, 2 Dec 2026, by the question tool: "Landing .md + llms.txt").
+  - It is written by `src/features/landing/agent/landing-markdown.ts` from the modules the page renders, so the two cannot drift: the head's title and description, the hero line (`landing-copy.ts`), the national figures (`national-facts.ts`), the start-here institutions (`start-here-institutions.ts`), and every offered section (`landing-groups.ts`, gates applied).
+  - It leaves out the team band and the browser-only budget map.
+  - The landing has no loader, so its registry entry is `static`. The HTML names its twin (`<link rel="alternate" type="text/markdown" href="/index.md">` and the `Link` header). Headers are the page's: `private, no-store`.
 - **`/sitemap.xml`** is a sitemap index, served by a server route (`src/routes/sitemap[.]xml.ts`). It lists `/sitemap-sections.xml` and, on production only, the generated child sitemaps (below). Every sitemap file sits at the root: a sitemap covers only addresses under its own folder.
 - **`public/sitemap-sections.xml`** lists the 32 section front doors and nothing else.
   - **Decision:** owner, 1 Dec 2026, "32 now, design all types". personal-data's review the same day gave GO for exactly these 32, provided the digit and query bans below stay.

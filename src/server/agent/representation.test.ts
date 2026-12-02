@@ -45,6 +45,13 @@ describe('stripMarkdownSuffix', () => {
     expect(stripMarkdownSuffix('/x/.md')).toBeNull()
   })
 
+  it('maps the landing page\'s own address, /index.md, to the landing, and no other index.md', () => {
+    expect(stripMarkdownSuffix('/index.md')).toBe('/')
+    expect(stripMarkdownSuffix('/national-budget/index.md')).toBeNull()
+    expect(stripMarkdownSuffix('/x/index.md')).toBeNull()
+    expect(stripMarkdownSuffix('/index')).toBeNull()
+  })
+
   it('never aliases a server route or a page without markdown', () => {
     expect(stripMarkdownSuffix('/ai/entities-parameters.json.md')).toBeNull()
     expect(stripMarkdownSuffix('/entities/4267117/share-image.png.md')).toBeNull()
