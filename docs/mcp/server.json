@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "eu.transparenta/mcp",
+  "title": "Transparenta.eu",
+  "description": "Read-only MCP for Romanian public budgets, procurement, and official records.",
+  "version": "1.0.0",
+  "websiteUrl": "https://transparenta.eu/connect/mcp",
+  "repository": {
+    "url": "https://github.com/ClaudiuBogdan/hack-for-facts-eb-server",
+    "source": "github"
+  },
+  "remotes": [
+    { "type": "streamable-http", "url": "https://transparenta.eu/mcp" }
+  ]
+}

@@ -60930,3 +60930,39 @@ msgstr "{year} is not adjusted for inflation: the {year} price index is not publ
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2495
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Show nominal values, with {leftOutYears}"
+
+#: src/routes/connect/mcp.tsx:37
+msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+msgstr "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+
+#: src/routes/connect/mcp.tsx:52
+msgid "API guide"
+msgstr "API guide"
+
+#: src/routes/connect/mcp.tsx:48
+msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+msgstr "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+
+#: src/routes/connect/mcp.tsx:35
+msgid "Connect a client"
+msgstr "Connect a client"
+
+#: src/routes/connect/mcp.tsx:24
+msgid "Connect to Transparenta MCP"
+msgstr "Connect to Transparenta MCP"
+
+#: src/routes/connect/mcp.tsx:39
+msgid "For VS Code, use this MCP configuration."
+msgstr "For VS Code, use this MCP configuration."
+
+#: src/routes/connect/mcp.tsx:51
+msgid "MCP server card"
+msgstr "MCP server card"
+
+#: src/routes/connect/mcp.tsx:46
+msgid "Try a public-data question"
+msgstr "Try a public-data question"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+msgstr "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."

@@ -233,11 +233,33 @@ export default defineConfig(({ mode }) => {
       tanstackStart(),
       nitro({
         preset: "node_server",
-        handlers: [{
-          route: "/readyz",
-          method: "GET",
-          handler: path.resolve(__dirname, "src/server/readiness.ts"),
-        }],
+        handlers: [
+          {
+            route: "/readyz",
+            method: "GET",
+            handler: path.resolve(__dirname, "src/server/readiness.ts"),
+          },
+          {
+            route: "/.well-known/api-catalog",
+            method: "GET",
+            handler: path.resolve(__dirname, "src/server/agent/api-catalog.ts"),
+          },
+          {
+            route: "/.well-known/ai-catalog.json",
+            method: "GET",
+            handler: path.resolve(__dirname, "src/server/agent/ai-catalog.ts"),
+          },
+          {
+            route: "/.well-known/ard.json",
+            method: "GET",
+            handler: path.resolve(__dirname, "src/server/agent/ai-catalog.ts"),
+          },
+        ],
+        routeRules: {
+          "/.well-known/mcp/server-card.json": { headers: { "access-control-allow-origin": "*" } },
+          "/.well-known/agent-skills/**": { headers: { "access-control-allow-origin": "*" } },
+          "/ai/openapi.json": { headers: { "access-control-allow-origin": "*" } },
+        },
         // Runtime crawler switches for non-production deployments: see
         // src/server/crawl-guard/crawl-guard.ts. Off unless the env sets them.
         // The TDM reservation header is on in every environment: src/server/tdm-reservation.
