@@ -259,6 +259,7 @@ function Bar({
                         tip: item.key,
                         dupa: undefined,
                         judet: search.judet,
+                        pereche: map ? search.pereche : undefined,
                         alegere: map ? search.alegere : undefined,
                         partid: map ? search.partid : undefined,
                         candidat: map ? search.candidat : undefined,
@@ -411,7 +412,7 @@ export function ElectionsAnalyticsPage({
   const days = useTurnoutDays(view === 'prezenta')
   const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')
   const placeTurnout = usePlaceTurnout(view === 'prezenta' ? judet : undefined)
-  const choice: MapChoice = { alegere: search.alegere, partid: search.partid, candidat: search.candidat }
+  const choice: MapChoice = { pereche: search.pereche, alegere: search.alegere, partid: search.partid, candidat: search.candidat }
   // The Hartă notes read every figure its maps draw: the same reads as the sections, from the cache.
   const harta = view === 'harta'
   const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT

@@ -1,3 +1,6 @@
+import { mayorTableSchema, type MayorTable } from '@/schemas/election-uat-table'
+import type { MayoraltyPair } from '@/schemas/elections-search'
+import { compareMayoralties, mayoraltyEditions } from '../lib/mayoralties'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   chamberCountiesResponseSchema,
@@ -508,4 +511,40 @@ export async function fetchPresident2025(signal?: AbortSignal): Promise<Presiden
     throw new Error(`The president's county read is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
   }
   return president2025Of(parsed)
+}
+
+const MAYOR_QUALITY = 'column status completeness finality coverageState issues'
+const MAYOR_COLUMNS = `publicationId occurrenceKey office requestedCountyCode unmatched { count placeKeys }
+  siruta name countyCode leader tied awarded competitors { kind actorKey label }
+  qualityDefaults { ${MAYOR_QUALITY} } qualityExceptions { placeIndex quality { ${MAYOR_QUALITY} } }`
+
+async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined, signal?: AbortSignal): Promise<MayorTable[]> {
+  if (dates.length > 4) throw new Error('Too many UAT table aliases in one operation')
+  const variables: Record<string, string | null> = { county: county ?? null }
+  const parameters = ['$county: String']
+  const fields = dates.map((date, i) => {
+    variables[`day${i}`] = date
+    parameters.push(`$day${i}: ID!`)
+    return `d${i}: electionUatTable(occurrenceKey: $day${i}, office: "mayor", countyCode: $county) { ${MAYOR_COLUMNS} }`
+  })
+  const data = await graphqlQuery<Record<string, unknown>>(
+    `query ElectionsMayoralties(${parameters.join(', ')}) { ${fields.join('\n')} }`, variables, { operationName: 'ElectionsMayoralties', signal, auth: 'none' },
+  )
+  const edition = dates.map((date, i) => {
+    const table = mayorTableSchema.parse(data[`d${i}`])
+    if (table.occurrenceKey !== date || table.office !== 'mayor' || table.requestedCountyCode !== (county ?? null)
+      || (county !== undefined && table.countyCode.some((code) => code !== county))) throw new Error('Unexpected mayoralty table scope')
+    return table
+  })
+  if (new Set(edition.map((table) => table.publicationId)).size !== 1) throw new Error('Mayoralty publication changed during the read')
+  return edition
+}
+
+/** One edition per operation (two to four ballot dates). Both sections share the completed comparison. */
+export async function fetchMayoralties(pair: MayoraltyPair, county: string | undefined, signal?: AbortSignal) {
+  const [before, after] = mayoraltyEditions(pair)
+  if (!before || !after) return null
+  const earlier = await fetchMayoraltyEdition(before, county, signal)
+  const later = await fetchMayoraltyEdition(after, county, signal)
+  return compareMayoralties(earlier, later)
 }

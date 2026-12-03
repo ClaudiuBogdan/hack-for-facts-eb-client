@@ -17,8 +17,8 @@ const BUCKET_LABELS = new Set(['Candidați independenți'])
 function independentLabels(node: unknown, found: string[] = []): string[] {
   if (Array.isArray(node)) node.forEach((child) => independentLabels(child, found))
   else if (node && typeof node === 'object') {
-    const competitor = (node as { competitor?: { kind?: string; label?: string; actorKey?: string | null } }).competitor
-    if (competitor && (competitor.kind === 'independent' || competitor.kind === 'independents_bucket')) {
+    const competitor = node as { kind?: string; label?: string; actorKey?: string | null }
+    if (competitor.kind === 'independent' || competitor.kind === 'independents_bucket') {
       const label = competitor.label ?? ''
       // The bucket's category label only with no key at all: a key beside it could carry a name.
       const placeholder = PLACEHOLDERS.has(label) || (competitor.kind === 'independents_bucket' && BUCKET_LABELS.has(label) && !competitor.actorKey)
@@ -52,6 +52,10 @@ describe('elections fixtures', () => {
     expect(independentLabels({ competitor: { kind: 'independents_bucket', actorKey: null, label: 'Candidați independenți' } })).toEqual([])
     expect(independentLabels({ competitor: { kind: 'independent', actorKey: null, label: 'Candidați independenți' } })).toEqual(['Candidați independenți'])
     expect(independentLabels({ competitor: { kind: 'independents_bucket', actorKey: '~ion-popescu', label: 'Candidați independenți' } })).toEqual(['Candidați independenți'])
+  })
+
+  it('checks independent names in the UAT table’s competitor dictionary', () => {
+    expect(independentLabels({ competitors: [{ kind: 'independent', actorKey: null, label: 'ANA EXEMPLU' }] })).toEqual(['ANA EXEMPLU'])
   })
 
   it('catches a named independent', () => {
