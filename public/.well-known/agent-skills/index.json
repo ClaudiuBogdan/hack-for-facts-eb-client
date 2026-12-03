@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "compare-municipal-spending",
+      "type": "skill-md",
+      "description": "Compare the reported spending of Romanian municipalities and cite the source and reporting period.",
+      "url": "/.well-known/agent-skills/compare-municipal-spending/SKILL.md",
+      "digest": "sha256:c6f3d173bad028f2574558319c839fb488f27a5e4cbe9eb3b2cebbd83bf1805b"
+    }
+  ]
+}

@@ -50,7 +50,6 @@ import { Analytics } from '@/lib/analytics';
 import { DebouncedStatusInput } from '@/components/ui/debounced-status-input';
 import { InsSeriesConfigurationSchema } from '@/schemas/charts';
 import { toReportTypeValue } from '@/schemas/reporting';
-import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults';
 
 function getInsAggregationDescription(aggregation: InsSeriesAggregation | undefined): string {
   if (aggregation === 'average') {
@@ -187,13 +186,8 @@ export function SeriesConfigView() {
           normalization: prevFilter.normalization ?? 'total',
           currency: prevFilter.currency ?? 'RON',
           inflation_adjusted: prevFilter.inflation_adjusted ?? false,
-          exclude: {
-            ...prevExclude,
-            economic_prefixes:
-              (prevExclude.economic_prefixes as string[] | undefined)?.length
-                ? prevExclude.economic_prefixes
-                : [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-          },
+          // Commitment series include transfers by default (BUD-1WE7, 2 Dec 2026).
+          exclude: { ...prevExclude },
         },
         updatedAt: new Date().toISOString(),
       } as Series;

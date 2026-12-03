@@ -64,6 +64,55 @@ describe('fetchGroupedSeriesData', () => {
     vi.stubGlobal('fetch', fetchMock);
   });
 
+  it('applies the exclude-transfers option per series only when it is on (BUD-1WE7)', async () => {
+    const withFlag = <T,>(series: T, id: string, flag: boolean | undefined): T => {
+      const filter = { ...(series as unknown as { filter: Record<string, unknown> }).filter };
+      if (flag !== undefined) filter.exclude_transfers = flag;
+      return { ...series, id, filter } as T;
+    };
+    const execution = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    const commitments = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+    const series = [
+      withFlag(execution, 'exec-off', undefined),
+      withFlag(execution, 'exec-on', true),
+      withFlag(commitments, 'com-off', false),
+      withFlag(commitments, 'com-on', true),
+    ];
+    const ids = series.map((s) => s.id);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      text: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          ok: true,
+          data: {
+            manifest: {
+              generated_at: '2026-12-03T06:00:00.000Z',
+              format: 'wide_matrix_v1',
+              granularity: 'UAT',
+              series: ids.map((id) => ({ series_id: id, unit: 'RON', defined_value_count: 1 })),
+            },
+            payload: { mime: 'text/csv', compression: 'none', data: `siruta_code,${ids.join(',')}\n1001,1,2,3,4` },
+            warnings: [],
+          },
+        })
+      ),
+    } satisfies Partial<Response>);
+
+    await fetchGroupedSeriesData({ granularity: 'UAT', series } as never);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { series: { id: string; filter: Record<string, unknown> }[] };
+    const sent = new Map(body.series.map((s) => [s.id, s.filter]));
+    expect(sent.get('exec-off')!.exclude).toBeUndefined();
+    expect(sent.get('exec-off')).not.toHaveProperty('exclude_transfers');
+    expect(sent.get('exec-on')!.exclude).toEqual({ economic_prefixes: ['51.01', '51.02'] });
+    expect(sent.get('exec-on')).not.toHaveProperty('exclude_transfers');
+    expect(sent.get('com-off')).not.toHaveProperty('exclude_transfers');
+    expect(sent.get('com-on')!.exclude_transfers).toBe(true);
+  });
+
   it('posts public grouped-series data and unwraps the success envelope', async () => {
 
     const request = createSeriesRequest();

@@ -8,6 +8,7 @@ import type {
   GroupedSeriesDataResponse,
 } from '@/lib/map-series/interfaces';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
+import { effectiveTransferExclusion } from '@/lib/transfer-exclusion';
 
 const logger = createLogger('map-series-client');
 
@@ -86,10 +87,19 @@ function buildHttpErrorMessage(
   return `Advanced map analytics grouped-series request failed: ${status} ${statusText}`;
 }
 
+/** The "exclude transfers" option, applied per series as the request is built (BUD-1WE7). */
+function withEffectiveTransfers(series: GroupedSeriesDataRequest['series'][number]) {
+  const filter = (series as { filter?: Record<string, unknown> }).filter
+  if (!filter) return series
+  if (series.type === 'line-items-aggregated-yearly') return { ...series, filter: effectiveTransferExclusion(filter, 'execution') }
+  if (series.type === 'commitments-analytics') return { ...series, filter: effectiveTransferExclusion(filter, 'commitments') }
+  return series
+}
+
 function buildRequestBody(request: GroupedSeriesDataRequest): GroupedSeriesApiRequest {
   return {
     granularity: request.granularity,
-    series: request.series,
+    series: request.series.map(withEffectiveTransfers) as GroupedSeriesDataRequest['series'],
     ...(request.groups === undefined ? {} : { groups: request.groups }),
     payload: {
       format: 'csv_wide_matrix_v1',

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults'
 import { toReportTypeValue } from '@/schemas/reporting'
 import {
   buildBudgetItemAnalyticsFilters,
@@ -86,16 +85,16 @@ describe('buildBudgetItemAnalyticsFilters', () => {
       inflation_adjusted: true,
       functional_prefixes: ['65'],
       economic_prefixes: ['10.01'],
-      exclude_transfers: true,
-      exclude: {
-        economic_prefixes: DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES,
-      },
+      // Commitment totals include transfers (BUD-1WE7, 2 Dec 2026).
+      exclude_transfers: false,
     })
+    expect(result.commitmentsChartFilter.exclude).toBeUndefined()
     expect(result.commitmentsMapFilter).toMatchObject({
       report_period: CURRENT_REPORT_PERIOD,
       report_type: 'DETAILED',
-      exclude_transfers: true,
+      exclude_transfers: false,
     })
+    expect(result.commitmentsMapFilter.exclude).toBeUndefined()
   })
 
   it('uses the full all-timeframe period for chart and map filters in all mode', () => {

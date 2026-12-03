@@ -14,15 +14,15 @@ COPY . .
 
 ENV NODE_ENV=production
 ENV SENTRY_SOURCEMAPS=${SENTRY_SOURCEMAPS}
+ENV SENTRY_ARTIFACTS_DIR=/tmp/sentry-artifacts/assets
 ENV VITE_APP_VERSION=${VITE_APP_VERSION}
 
 RUN mkdir -p /tmp/sentry-artifacts
 RUN yarn build:app
 RUN yarn build:validate
 RUN if [ "${SENTRY_SOURCEMAPS}" = "true" ]; then \
-    yarn sentry:prepare-artifacts && \
-    yarn sentry:validate-debug-ids && \
     find .output -name "*.map" -type f -delete && \
+    yarn sentry:validate-debug-ids && \
     yarn build:validate; \
   fi
 

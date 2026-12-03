@@ -37515,8 +37515,8 @@ msgid "Nominal lei, or the reported average number of employees. The unit comes 
 msgstr "Nominal lei, or the reported average number of employees. The unit comes from the source and cannot be relabelled."
 
 #: src/components/commitments/IntervalTable.tsx:80
-msgid "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
-msgstr "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgid "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgstr "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:95
 msgid "Non-direct spending"
@@ -60882,6 +60882,18 @@ msgstr "{year} is not adjusted for inflation: the {year} price index is not publ
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Show nominal values, with {leftOutYears}"
 
+#: src/components/filters/TransferExclusionToggle.tsx:16
+msgid "Transfers"
+msgstr "Transfers"
+
+#: src/components/filters/TransferExclusionToggle.tsx:30
+msgid "Include transfers"
+msgstr "Include transfers"
+
+#: src/components/filters/TransferExclusionToggle.tsx:33
+msgid "Exclude transfers"
+msgstr "Exclude transfers"
+
 #. placeholder {0}: status.label()
 #: src/features/elections/analytics/components/mayoralty-section.tsx:68
 msgid "{0} · scrutin anulat"
@@ -61286,3 +61298,39 @@ msgstr "Senate {year}"
 #: src/features/elections/analytics/lib/harta-notes.ts:40
 msgid "Unele cifre pe localități sunt neverificate sau au defecte cunoscute."
 msgstr "Some locality figures are unchecked or have known defects."
+
+#: src/routes/connect/mcp.tsx:37
+msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+msgstr "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+
+#: src/routes/connect/mcp.tsx:52
+msgid "API guide"
+msgstr "API guide"
+
+#: src/routes/connect/mcp.tsx:48
+msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+msgstr "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+
+#: src/routes/connect/mcp.tsx:35
+msgid "Connect a client"
+msgstr "Connect a client"
+
+#: src/routes/connect/mcp.tsx:24
+msgid "Connect to Transparenta MCP"
+msgstr "Connect to Transparenta MCP"
+
+#: src/routes/connect/mcp.tsx:39
+msgid "For VS Code, use this MCP configuration."
+msgstr "For VS Code, use this MCP configuration."
+
+#: src/routes/connect/mcp.tsx:51
+msgid "MCP server card"
+msgstr "MCP server card"
+
+#: src/routes/connect/mcp.tsx:46
+msgid "Try a public-data question"
+msgstr "Try a public-data question"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+msgstr "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."

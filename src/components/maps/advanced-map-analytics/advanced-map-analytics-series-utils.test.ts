@@ -165,6 +165,15 @@ describe('advanced-map-analytics-series-utils', () => {
     expect(duplicateResult.duplicatedSeries?.id).toBe(duplicateResult.series[1]?.id);
   });
 
+  it('keeps the exclude-transfers option when duplicating either series kind (BUD-1WE7)', () => {
+    for (const type of ['line-items-aggregated-yearly', 'commitments-analytics'] as const) {
+      const source = createDefaultAdvancedMapAnalyticsSeries(type);
+      (source as unknown as { filter: Record<string, unknown> }).filter.exclude_transfers = true;
+      const { duplicatedSeries } = duplicateSeriesAfterSource([source], source.id);
+      expect((duplicatedSeries as unknown as { filter: Record<string, unknown> }).filter.exclude_transfers).toBe(true);
+    }
+  });
+
   it('scopes duplicated series to the target group workspace instead of preserving the source scope', () => {
     const sourceSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     sourceSeries.groupWorkspaceId = 'source_workspace';

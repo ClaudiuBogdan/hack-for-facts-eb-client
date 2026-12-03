@@ -54,6 +54,12 @@ describe('ConsentCardHost', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
+  it('asks at once on a phone', async () => {
+    state.isMobile = true
+    await mount()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
   it('never asks once a decision is stored', async () => {
     setConsent({ ...getDefaultConsent(), analytics: false, sentry: false })
     await mount()

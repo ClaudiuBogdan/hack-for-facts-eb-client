@@ -347,7 +347,8 @@ export function buildCommitmentsFilter(params: {
     currency: params.currency as CommitmentsFilterInput['currency'],
     inflation_adjusted: params.inflationAdjusted,
     show_period_growth: params.showPeriodGrowth,
-    exclude_transfers: params.excludeTransfers ?? true,
+    // Transfers included unless a caller opts out (BUD-1WE7, 2 Dec 2026).
+    exclude_transfers: params.excludeTransfers ?? false,
   }
 }
 

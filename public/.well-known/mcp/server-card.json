@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "eu.transparenta/mcp",
+  "title": "Transparenta.eu",
+  "version": "1.0.0",
+  "websiteUrl": "https://transparenta.eu/connect/mcp",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://transparenta.eu/mcp",
+      "supportedProtocolVersions": ["2025-06-18"]
+    }
+  ],
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+    "name": "Transparenta.eu",
+    "title": "Transparenta.eu",
+    "version": "1.0.0"
+  },
+  "description": "Read-only access to Romanian public budgets, procurement and other public records.",
+  "documentationUrl": "https://transparenta.eu/connect/mcp",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://transparenta.eu/mcp"
+  },
+  "authentication": { "required": false },
+  "capabilities": {
+    "tools": { "listChanged": false },
+    "resources": { "listChanged": false }
+  }
+}

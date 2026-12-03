@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import { t } from "@lingui/core/macro";
 import {
@@ -15,19 +15,14 @@ import {
 } from "../hooks/use-pnrr-live-data";
 import { usePnrrFilterState } from "../hooks/usePnrrFilterState";
 import {
-  computeAggregates,
   getActiveFilterCount,
   hasPnrrDataFilters,
-} from "../lib/data-transform";
+} from "../lib/active-filters";
 import { PnrrCurrencyProvider } from "../lib/PnrrCurrencyProvider";
 import { PnrrDashboardReleaseContext } from "../lib/pnrr-release-context";
 import { PnrrContentSkeleton } from "./PnrrSkeleton";
 import { PnrrHeader } from "./PnrrHeader";
 import { PnrrOverview } from "./tabs/PnrrOverview";
-import { PnrrProjectsView } from "./tabs/PnrrProjectsView";
-import { PnrrAnomaliesView } from "./tabs/PnrrAnomaliesView";
-import { PnrrBeneficiariesView } from "./tabs/PnrrBeneficiariesView";
-import { PnrrMapView } from "./PnrrMapView";
 import {
   PnrrFilterSheet,
   PnrrFilterTriggerButton,
@@ -46,6 +41,20 @@ import type { Currency } from "@/schemas/charts";
 import type { PnrrSearchState } from "@/schemas/pnrr";
 import type { PnrrWorkerAnomalyModel } from "../workers/pnrr-worker-types";
 
+// Load each explorer tab only when requested. The SSR overview and its filter controls stay eager.
+const PnrrProjectsView = lazy(() =>
+  import("./tabs/PnrrProjectsView").then((module) => ({ default: module.PnrrProjectsView })),
+);
+const PnrrAnomaliesView = lazy(() =>
+  import("./tabs/PnrrAnomaliesView").then((module) => ({ default: module.PnrrAnomaliesView })),
+);
+const PnrrBeneficiariesView = lazy(() =>
+  import("./tabs/PnrrBeneficiariesView").then((module) => ({ default: module.PnrrBeneficiariesView })),
+);
+const PnrrMapView = lazy(() =>
+  import("./PnrrMapView").then((module) => ({ default: module.PnrrMapView })),
+);
+
 /*
  * The PNRR dashboard. Every figure comes from the web server, which runs the
  * dashboard's query model over the active API release: the overview (in the
@@ -61,7 +70,6 @@ export function PnrrDashboard({
   const filterState = usePnrrFilterState();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [infoSheetOpen, setInfoSheetOpen] = useState(false);
-  const emptyAggregates = useMemo(() => computeAggregates([]), []);
 
   const view = filterState.search.view ?? "overview";
   const effectiveCurrency = filterState.search.currency ?? initialCurrency;
@@ -80,7 +88,6 @@ export function PnrrDashboard({
           filterState={filterState}
           view={view}
           effectiveCurrency={effectiveCurrency}
-          emptyAggregates={emptyAggregates}
           status={status}
           filterSheetOpen={filterSheetOpen}
           onFilterSheetOpenChange={setFilterSheetOpen}
@@ -96,7 +103,6 @@ function PnrrDashboardContent({
   filterState,
   view,
   effectiveCurrency,
-  emptyAggregates,
   status,
   filterSheetOpen,
   onFilterSheetOpenChange,
@@ -108,7 +114,6 @@ function PnrrDashboardContent({
     ReturnType<typeof usePnrrFilterState>["search"]["view"]
   >;
   readonly effectiveCurrency: Currency | undefined;
-  readonly emptyAggregates: ReturnType<typeof computeAggregates>;
   readonly status: ReturnType<typeof usePnrrLiveStatus>;
   readonly filterSheetOpen: boolean;
   readonly onFilterSheetOpenChange: (open: boolean) => void;
@@ -196,7 +201,7 @@ function PnrrDashboardContent({
   }, [beneficiaryPageQuery.data?.rows, serverOverview?.labels.beneficiaries]);
   const hasScopedFilters = hasPnrrDataFilters(search);
 
-  const filteredAggregates = summary?.overview.aggregates ?? emptyAggregates;
+  const filteredAggregates = summary?.overview.aggregates;
 
   // An abstained release is an answer, not an outage: it is shown as the
   // error state with the release's own limitation, and nothing is read.
@@ -232,18 +237,16 @@ function PnrrDashboardContent({
     error: viewQuery.error,
   });
 
-  const headerProjectCount = summary ? filteredAggregates.projectCount : 0;
+  const headerProjectCount = filteredAggregates?.projectCount ?? 0;
   const officialAllocatedTotalEur =
     summary?.meta.officialAllocatedTotalEur ?? null;
   const isUsingOfficialHeaderTotal =
     !hasScopedFilters &&
     typeof officialAllocatedTotalEur === "number" &&
     officialAllocatedTotalEur > 0;
-  const headerTotalValue = summary
-    ? isUsingOfficialHeaderTotal
-      ? officialAllocatedTotalEur
-      : filteredAggregates.rawTotalValue
-    : 0;
+  const headerTotalValue = isUsingOfficialHeaderTotal
+    ? officialAllocatedTotalEur
+    : (filteredAggregates?.rawTotalValue ?? 0);
   const isHeaderLoading =
     !summary &&
     (isReleasePending || (!releaseError && serverOverviewQuery.isLoading));
@@ -343,18 +346,18 @@ function PnrrDashboardContent({
         ) : view === "overview" ? (
           summary && (
             <PnrrOverview
-              aggregates={filteredAggregates}
+              aggregates={summary.overview.aggregates}
               filterState={filterState}
               overview={summary.overview}
               officialAllocatedTotalEur={officialAllocatedTotalEur}
             />
           )
         ) : (
-          <>
+          <Suspense fallback={<PnrrContentSkeleton />}>
             {view === "projects" && projectPageQuery.data && (
               <PnrrProjectsView
                 page={projectPageQuery.data}
-                projectRecordCount={filteredAggregates.projectRecordCount}
+                projectRecordCount={filteredAggregates?.projectRecordCount ?? 0}
                 filterState={filterState}
                 isPageStatePending={projectPageQuery.isPlaceholderData}
                 gate={listGate}
@@ -384,7 +387,7 @@ function PnrrDashboardContent({
                 isPageHeld={holdPage}
               />
             )}
-          </>
+          </Suspense>
         )}
       </main>
 

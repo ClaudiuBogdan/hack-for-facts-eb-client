@@ -99,6 +99,8 @@ export const analyticsFilterSchema = lazySchema(() => z.object({
   item_min_amount: z.number().or(z.string()).optional().describe('Minimum threshold for individual budget line items BEFORE aggregation. Filters out small transactions. Example: 10000 to exclude items under 10k RON. Applied to each line item before summing. Different from aggregate_min_amount. Use to remove noise from detailed data or focus on significant individual expenses. Accepts number or string.'),
   item_max_amount: z.number().or(z.string()).optional().describe('Maximum threshold for individual budget line items BEFORE aggregation. Filters out very large transactions. Example: 1000000 to exclude items over 1M RON. Applied to each line item before summing. Use to focus on routine expenses or exclude extraordinary one-time purchases. Opposite of item_min_amount. Accepts number or string.'),
 
+  exclude_transfers: z.boolean().optional().describe('Exclude transfers between budgets (economic 51.01/51.02 on expenses, functional 36.02.05, 37.02.03, 37.02.04, 47.02.04 on income). Off by default: totals include transfers. Applied when the request is built; it never changes the exclude lists.'),
+
   // Exclude filters (advanced)
   exclude: z
     .object({

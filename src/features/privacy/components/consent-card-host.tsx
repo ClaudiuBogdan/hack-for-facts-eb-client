@@ -6,8 +6,9 @@ import { hasStoredConsentDecision, onConsentChange } from '@/lib/consent'
 import { ConsentCard, ConsentCardStyles } from './consent-card'
 
 /**
- * How long after arriving the question is asked, so the card lands on a page
- * that is already there rather than arriving with it.
+ * How long after arriving the question is asked on a wide screen, so the card
+ * lands on a page that is already there rather than arriving with it. A phone
+ * asks at once: it is ready later, often while the reader is already typing.
  */
 const ASK_DELAY_MS = 500
 
@@ -42,6 +43,10 @@ export function ConsentCardHost(): ReactElement | null {
   useEffect(() => {
     if (isCookiesPage || (isMobile && isNotificationModalOpen) || hasStoredConsentDecision()) {
       setMounted(false)
+      return
+    }
+    if (isMobile) {
+      setMounted(true)
       return
     }
     const timer = setTimeout(() => setMounted(true), ASK_DELAY_MS)
