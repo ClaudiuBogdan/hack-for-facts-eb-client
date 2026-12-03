@@ -8,6 +8,19 @@ import { countyCouncilOf, localMandatesOf } from './mandates'
 const mandates = localMandatesOf(localMandatesResponseSchema.parse(fixture.mandates))
 
 describe('localMandatesOf', () => {
+  it('includes councillor-only counties', () => {
+    const raw = localMandatesResponseSchema.parse(fixture.mandates)
+    const result = localMandatesOf({ ...raw, mayorCounties: { total: 0, hasMore: false, items: [] } })
+    expect(result.counties.find((county) => county.code === 'CJ')).toMatchObject({ mayors: null, councillors: expect.any(Array) })
+  })
+
+  it.each(['mayorCounties', 'councilCounties'] as const)('rejects unfinished and repeated %s before folding', (key) => {
+    const raw = localMandatesResponseSchema.parse(fixture.mandates)
+    expect(() => localMandatesOf({ ...raw, [key]: { ...raw[key], hasMore: true } })).toThrow()
+    const first = raw[key].items[0]!
+    expect(() => localMandatesOf({ ...raw, [key]: { total: 2, hasMore: false, items: [first, first] } })).toThrow()
+  })
+
   it('preserves a national report omission while retaining the sector-derived seat count', () => {
     const raw = localMandatesResponseSchema.parse(fixture.mandates)
     const original = raw.council?.tallies[0]

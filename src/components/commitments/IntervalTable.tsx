@@ -78,7 +78,7 @@ export function CommitmentIntervalTable({
       </h3>
       <p className="text-sm text-muted-foreground">
         <Trans>
-          Nominal RON, excluding transfers. Each row keeps its full reported
+          Nominal RON, transfers included. Each row keeps its full reported
           interval. Overlapping intervals must not be added together.
         </Trans>
       </p>

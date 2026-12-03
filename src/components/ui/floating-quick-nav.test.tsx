@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@/test/test-utils'
 import { defaultMapFilters } from '@/schemas/map-filters'
 import { FloatingQuickNav } from './FloatingQuickNav'
@@ -13,7 +13,9 @@ vi.mock('@/hooks/filters/useFilterLabels', () => ({
   useEntityLabel: () => new Map(),
 }))
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ isSignedIn: false }) }))
-vi.mock('@/components/entities/FloatingEntitySearch', () => ({ FloatingEntitySearch: () => null }))
+vi.mock('@/features/landing/components/search/global-search-dialog', () => ({
+  GlobalSearchDialog: ({ open }: { readonly open: boolean }) => (open ? <div data-testid="global-search-dialog" /> : null),
+}))
 
 describe('entity table navigation preserves selected institutions', () => {
   beforeEach(() => navigate.mockClear())
@@ -38,5 +40,22 @@ describe('entity table navigation preserves selected institutions', () => {
       })
       unmount()
     }
+  })
+})
+
+describe('the site-wide search shortcut', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('opens on Ctrl+K off a Mac', async () => {
+    render(<FloatingQuickNav mapViewType="UAT" filterInput={defaultMapFilters} />)
+    fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+    expect(await screen.findByTestId('global-search-dialog')).toBeInTheDocument()
+  })
+
+  it('opens on ⌘K on a Mac', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36')
+    render(<FloatingQuickNav mapViewType="UAT" filterInput={defaultMapFilters} />)
+    fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', metaKey: true })
+    expect(await screen.findByTestId('global-search-dialog')).toBeInTheDocument()
   })
 })

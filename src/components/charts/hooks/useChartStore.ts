@@ -15,7 +15,6 @@ import { generateRandomColor } from '../components/chart-renderer/utils';
 import { Analytics } from '@/lib/analytics';
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency';
 import { useChartHistory } from './useChartHistory';
-import { withDefaultExcludes } from '@/lib/filterUtils';
 
 interface ValidationResult {
   isValid: boolean;
@@ -24,6 +23,17 @@ interface ValidationResult {
 
 
 const chartsStore = getChartsStore();
+
+/** A copy of a chart series with a fresh id; its whole filter, the transfers option included, carries over. */
+export function duplicateChartSeries(originalSeries: Series): Series {
+  return {
+    ...originalSeries,
+    id: crypto.randomUUID(),
+    label: `${originalSeries.label} (Copy)`,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
 
 export function useChartStore() {
   const navigate = useNavigate({ from: '/charts/$chartId' });
@@ -98,11 +108,12 @@ export function useChartStore() {
       type: 'line-items-aggregated-yearly',
       enabled: true,
       label: `New Series ${chart.series.length + 1}`,
-      filter: withDefaultExcludes({
+      // Transfers included by default (BUD-1WE7); the series filter offers to exclude them.
+      filter: {
         account_category: 'ch',
         report_type: 'Executie bugetara agregata la nivel de ordonator principal',
         normalization: defaultNormalization,
-      }),
+      },
       config: {
         showDataLabels: false,
         color: generateRandomColor(),
@@ -180,13 +191,7 @@ export function useChartStore() {
     const originalSeries = chart.series.find(s => s.id === seriesId);
     if (!originalSeries) return;
 
-    const duplicatedSeries: Series = {
-      ...originalSeries,
-      id: crypto.randomUUID(),
-      label: `${originalSeries.label} (Copy)`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    const duplicatedSeries = duplicateChartSeries(originalSeries);
 
     updateChart({
       series: [...chart.series, duplicatedSeries],

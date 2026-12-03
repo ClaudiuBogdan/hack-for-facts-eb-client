@@ -172,7 +172,9 @@ describe('chart-links', () => {
 
     expect(budgetSeries.filter.report_type).toBe('SECONDARY_AGGREGATED');
     expect(budgetSeries.filter.entity_cuis).toEqual(['123']);
-    expect(budgetSeries.filter.exclude?.economic_prefixes).toEqual(['51.01', '51.02']);
+    // Transfers included by default (BUD-1WE7); the series filter offers to exclude them.
+    expect(budgetSeries.filter.exclude).toBeUndefined();
+    expect(budgetSeries.filter.exclude_transfers).toBeUndefined();
     expect(budgetSeries.filter.normalization).toBe('per_capita');
     expect(budgetSeries.filter.currency).toBe('EUR');
     expect(budgetSeries.filter.inflation_adjusted).toBe(true);

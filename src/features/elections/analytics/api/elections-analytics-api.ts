@@ -1,3 +1,6 @@
+import { mayorTableSchema, type MayorTable } from '@/schemas/election-uat-table'
+import type { MayoraltyPair } from '@/schemas/elections-search'
+import { compareMayoralties, mayoraltyEditions } from '../lib/mayoralties'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   chamberCountiesResponseSchema,
@@ -65,6 +68,8 @@ import { REFERENDUM_QUESTIONS, referendumContestKey, referendumCountiesOf, refer
 
 const TALLY = 'measure allocationPhase value status issues competitor { kind actorKey label }'
 
+const SHARE = 'share { percent denominator }'
+
 const COUNTIES = (office: string) =>
   `electionResultScopes(occurrenceKey: $occurrenceKey, office: "${office}", scopeType: county, page: 1, pageSize: 100) { total hasMore items { place { countyCode } tallies { ${TALLY} } } }`
 
@@ -85,7 +90,7 @@ export const COUNTY_COUNCIL_QUERY = /* GraphQL */ `
 `
 
 const NATIONAL = (alias: string, occurrence: string, office: string, contest = '') =>
-  `${alias}: electionResult(occurrenceKey: ${occurrence}, office: "${office}", scopeKey: "national"${contest ? `, contestKey: ${contest}` : ''}) { tallies { ${TALLY} } }`
+  `${alias}: electionResult(occurrenceKey: ${occurrence}, office: "${office}", scopeKey: "national"${contest ? `, contestKey: ${contest}` : ''}) { tallies { ${TALLY} ${SHARE} } }`
 
 /** The Partide view's six national results in one request (about 104 KB, 2026-11-29); the European figures live in its one contest. */
 export const PARTY_RESULTS_QUERY = /* GraphQL */ `
@@ -302,7 +307,7 @@ export async function fetchPlaceTurnout(county: string, signal?: AbortSignal): P
 }
 
 /** The map's tallies: no issue codes, which the map does not use (the Chamber by county is about 250 KB without them). */
-const MAP_TALLY = 'measure allocationPhase value status competitor { kind actorKey label }'
+const MAP_TALLY = `measure allocationPhase value status competitor { kind actorKey label } ${SHARE}`
 
 /** The 41 counties and Bucharest, by the code their contests carry. */
 const COUNTY_CODES = ['AB', 'AR', 'AG', 'BC', 'BH', 'BN', 'BT', 'BV', 'BR', 'B', 'BZ', 'CS', 'CL', 'CJ', 'CT', 'CV', 'DB', 'DJ', 'GL', 'GR', 'GJ', 'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SM', 'SJ', 'SB', 'SV', 'TR', 'TM', 'TL', 'VS', 'VL', 'VN'] as const
@@ -312,8 +317,10 @@ const COUNTY_CODES = ['AB', 'AR', 'AG', 'BC', 'BH', 'BN', 'BT', 'BV', 'BR', 'B',
  * 42, aliased by code; the occurrence is the one variable, so each year is its own read.
  */
 export const chamberCountiesQuery = (occurrence: string) => /* GraphQL */ `
+  fragment CountyVotes on ElectionResult { tallies { ${MAP_TALLY} } }
   query ElectionsChamberCounties($occurrenceKey: ID!) {
-    ${COUNTY_CODES.map((code) => `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "chamber", scopeKey: "county:${code}", contestKey: "${occurrence}:chamber:county:${code}") { tallies { ${MAP_TALLY} } }`).join('\n    ')}
+    n: electionResult(occurrenceKey: $occurrenceKey, office: "chamber", scopeKey: "national") { ...CountyVotes }
+    ${COUNTY_CODES.map((code) => `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "chamber", scopeKey: "county:${code}", contestKey: "${occurrence}:chamber:county:${code}") { ...CountyVotes }`).join('\n    ')}
   }
 `
 
@@ -322,11 +329,13 @@ export const chamberCountiesQuery = (occurrence: string) => /* GraphQL */ `
  * `uat:179132`, read as `c_B`), so one request asks all 42, aliased by code, as the Chamber's read does.
  */
 export const countyCouncilCountiesQuery = (occurrence: string) => /* GraphQL */ `
+  fragment CountyVotes on ElectionResult { tallies { ${MAP_TALLY} } }
   query ElectionsCountyCouncilCounties($occurrenceKey: ID!) {
+    n: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "national") { ...CountyVotes }
     ${COUNTY_CODES.map((code) =>
       code === 'B'
-        ? `c_B: electionResult(occurrenceKey: $occurrenceKey, office: "general_council", scopeKey: "uat:179132", contestKey: "${occurrence}:general_council:uat:179132") { tallies { ${MAP_TALLY} } }`
-        : `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "county:${code}", contestKey: "${occurrence}:county_council:county:${code}") { tallies { ${MAP_TALLY} } }`,
+        ? `c_B: electionResult(occurrenceKey: $occurrenceKey, office: "general_council", scopeKey: "uat:179132", contestKey: "${occurrence}:general_council:uat:179132") { ...CountyVotes }`
+        : `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "county:${code}", contestKey: "${occurrence}:county_council:county:${code}") { ...CountyVotes }`,
     ).join('\n    ')}
   }
 `
@@ -344,6 +353,7 @@ export const PRESIDENT_COUNTIES_QUERY = /* GraphQL */ `
 /** An election's county scopes in one page: the European one inside its national contest, the local councils' aggregate. */
 export const SCOPE_COUNTIES_QUERY = /* GraphQL */ `
   query ElectionsScopeCounties($occurrenceKey: ID!, $office: String!, $contestKey: ID) {
+    n: electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: "national", contestKey: $contestKey) { tallies { ${MAP_TALLY} } }
     counties: electionResultScopes(occurrenceKey: $occurrenceKey, office: $office, scopeType: county, contestKey: $contestKey, page: 1, pageSize: 100) {
       total hasMore items { place { countyCode } tallies { ${MAP_TALLY} } }
     }
@@ -478,8 +488,8 @@ export async function fetchCountyCouncil(county: string, signal?: AbortSignal): 
 /** The president's 2025 rounds nationally and the second round by county, in one request (three aliases). */
 export const PRESIDENT_QUERY = /* GraphQL */ `
   query ElectionsPresident($round1: ID!, $round2: ID!, $contest1: ID!, $contest2: ID!) {
-    r1: electionResult(occurrenceKey: $round1, office: "president", scopeKey: "national", contestKey: $contest1) { tallies { ${TALLY} } }
-    r2: electionResult(occurrenceKey: $round2, office: "president", scopeKey: "national", contestKey: $contest2) { tallies { ${TALLY} } }
+    r1: electionResult(occurrenceKey: $round1, office: "president", scopeKey: "national", contestKey: $contest1) { tallies { ${TALLY} ${SHARE} } }
+    r2: electionResult(occurrenceKey: $round2, office: "president", scopeKey: "national", contestKey: $contest2) { tallies { ${TALLY} ${SHARE} } }
     counties: electionResultScopes(occurrenceKey: $round2, office: "president", scopeType: county, contestKey: $contest2, page: 1, pageSize: 100) {
       total hasMore items { place { countyCode } tallies { ${MAP_TALLY} } }
     }
@@ -501,4 +511,40 @@ export async function fetchPresident2025(signal?: AbortSignal): Promise<Presiden
     throw new Error(`The president's county read is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
   }
   return president2025Of(parsed)
+}
+
+const MAYOR_QUALITY = 'column status completeness finality coverageState issues'
+const MAYOR_COLUMNS = `publicationId occurrenceKey office requestedCountyCode unmatched { count placeKeys }
+  siruta name countyCode leader tied awarded competitors { kind actorKey label }
+  qualityDefaults { ${MAYOR_QUALITY} } qualityExceptions { placeIndex quality { ${MAYOR_QUALITY} } }`
+
+async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined, signal?: AbortSignal): Promise<MayorTable[]> {
+  if (dates.length > 4) throw new Error('Too many UAT table aliases in one operation')
+  const variables: Record<string, string | null> = { county: county ?? null }
+  const parameters = ['$county: String']
+  const fields = dates.map((date, i) => {
+    variables[`day${i}`] = date
+    parameters.push(`$day${i}: ID!`)
+    return `d${i}: electionUatTable(occurrenceKey: $day${i}, office: "mayor", countyCode: $county) { ${MAYOR_COLUMNS} }`
+  })
+  const data = await graphqlQuery<Record<string, unknown>>(
+    `query ElectionsMayoralties(${parameters.join(', ')}) { ${fields.join('\n')} }`, variables, { operationName: 'ElectionsMayoralties', signal, auth: 'none' },
+  )
+  const edition = dates.map((date, i) => {
+    const table = mayorTableSchema.parse(data[`d${i}`])
+    if (table.occurrenceKey !== date || table.office !== 'mayor' || table.requestedCountyCode !== (county ?? null)
+      || (county !== undefined && table.countyCode.some((code) => code !== county))) throw new Error('Unexpected mayoralty table scope')
+    return table
+  })
+  if (new Set(edition.map((table) => table.publicationId)).size !== 1) throw new Error('Mayoralty publication changed during the read')
+  return edition
+}
+
+/** One edition per operation (two to four ballot dates). Both sections share the completed comparison. */
+export async function fetchMayoralties(pair: MayoraltyPair, county: string | undefined, signal?: AbortSignal) {
+  const [before, after] = mayoraltyEditions(pair)
+  if (!before || !after) return null
+  const earlier = await fetchMayoraltyEdition(before, county, signal)
+  const later = await fetchMayoraltyEdition(after, county, signal)
+  return compareMayoralties(earlier, later)
 }

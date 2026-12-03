@@ -11,7 +11,6 @@ import {
   type InsSeriesConfiguration,
   type SeriesGroupConfiguration,
 } from '@/schemas/charts';
-import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults';
 
 export const ADVANCED_MAP_ANALYTICS_VERSION = 1 as const;
 const ADVANCED_MAP_ANALYTICS_ID_LENGTH = 6;
@@ -897,9 +896,6 @@ export function createDefaultAdvancedMapAnalyticsSeries(
         report_period: createDefaultExecutionYearReportPeriod(),
         normalization: 'total',
         is_territorial_executive: true,
-        exclude: {
-          economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-        },
       },
     }) as SeriesConfiguration;
     return series;
@@ -916,9 +912,6 @@ export function createDefaultAdvancedMapAnalyticsSeries(
         report_period: createDefaultCommitmentsYearReportPeriod(),
         normalization: 'total',
         is_territorial_executive: true,
-        exclude: {
-          economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-        },
       },
     }) as CommitmentsSeriesConfiguration;
     return series;

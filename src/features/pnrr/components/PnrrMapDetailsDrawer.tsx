@@ -25,6 +25,7 @@ import { getProjectIdentity } from '../lib/data-transform'
 import { usePnrrProjectDetail } from '../hooks/usePnrrData'
 
 type MapBeneficiary = {
+  readonly key: string
   readonly name: string
   readonly cui: string | null
   readonly count: number
@@ -199,7 +200,7 @@ export function PnrrMapDetailsDrawer({
                 <div className="divide-y divide-[var(--pnrr-border)]">
                   {stats.topBeneficiaries.map((beneficiary) => (
                     <div
-                      key={`${beneficiary.name}|${beneficiary.cui ?? ''}`}
+                      key={beneficiary.key}
                       className="p-4"
                     >
                       <button
@@ -352,7 +353,9 @@ function buildMapStats(projects: readonly PnrrWorkerProjectRow[]) {
 
   for (const project of projects) {
     const projectId = getProjectIdentity(project)
-    const beneficiaryKey = `${project.beneficiary}|${project.cui ?? ''}`
+    const beneficiaryKey = project.beneficiaryGroupKey
+      ? `observation:${project.beneficiaryGroupKey}`
+      : `${project.beneficiary}|${project.cui ?? ''}`
     const beneficiary = beneficiaryMap.get(beneficiaryKey)
     if (beneficiary) {
       const projectIds = new Set(beneficiary.projectIds)
@@ -365,6 +368,7 @@ function buildMapStats(projects: readonly PnrrWorkerProjectRow[]) {
       })
     } else {
       beneficiaryMap.set(beneficiaryKey, {
+        key: beneficiaryKey,
         name: project.beneficiary,
         cui: project.cui,
         count: 1,

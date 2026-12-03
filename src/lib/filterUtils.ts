@@ -7,6 +7,7 @@ import {
   type CommitmentsReportType,
 } from '@/schemas/charts'
 import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES, DEFAULT_INCOME_EXCLUDE_FUNCTIONAL_PREFIXES } from './analytics-defaults'
+import { effectiveTransferExclusion } from './transfer-exclusion'
 import type { ReportPeriodInput, PeriodDate } from '@/schemas/reporting'
 import type { CommitmentsFilterInput } from '@/schemas/commitments'
 import { toReportGqlType } from '@/schemas/reporting'
@@ -82,7 +83,8 @@ export function normalizeAnalyticsFilter(filter: AnalyticsFilterType, fallback?:
 
 // Prepare a filter object for GraphQL server variables
 export function prepareFilterForServer(filter: AnalyticsFilterType, fallback?: { period?: ReportPeriodInput }): AnalyticsFilterType {
-  const normalized = normalizeAnalyticsFilter(filter, fallback)
+  // The "exclude transfers" option becomes the category's transfer prefixes here, at request time.
+  const normalized = normalizeAnalyticsFilter(effectiveTransferExclusion(filter, 'execution'), fallback)
   // Allowlist of fields accepted by AnalyticsFilterInput on the server
   const allowedKeys = new Set<keyof AnalyticsFilterType | string>([
     'account_category',
@@ -171,10 +173,9 @@ export function normalizeCommitmentsFilter(
     show_period_growth: filter.show_period_growth,
   })
 
+  // Commitment totals include transfers (BUD-1WE7, 2 Dec 2026); keep only the
+  // exclusions the user chose.
   const exclude = { ...(filter.exclude ?? {}) }
-  if (!exclude.economic_prefixes?.length) {
-    exclude.economic_prefixes = [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES]
-  }
 
   return {
     ...filter,
@@ -192,7 +193,7 @@ export function prepareCommitmentsFilterForServer(
   filter: CommitmentsFilterType,
   fallback?: { period?: ReportPeriodInput }
 ): CommitmentsFilterInput {
-  const normalized = normalizeCommitmentsFilter(filter, fallback)
+  const normalized = normalizeCommitmentsFilter(effectiveTransferExclusion(filter, 'commitments'), fallback)
   const allowedKeys = new Set<keyof CommitmentsFilterType | string>([
     'report_period',
     'report_type',
@@ -221,6 +222,8 @@ export function prepareCommitmentsFilterForServer(
     'currency',
     'inflation_adjusted',
     'show_period_growth',
+    // The user's explicit "exclude transfers" choice (transfers are included by default).
+    'exclude_transfers',
   ])
 
   const serverFilter: Partial<CommitmentsFilterInput> = {}

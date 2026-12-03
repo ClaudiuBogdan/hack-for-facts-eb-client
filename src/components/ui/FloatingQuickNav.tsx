@@ -16,8 +16,9 @@ import { shareableUrl } from '@/lib/shareable-url';
 import { getSiteUrl } from '@/config/env';
 import { useAuth } from '@/lib/auth';
 import { useState } from 'react';
-import { FloatingEntitySearch } from '@/components/entities/FloatingEntitySearch';
+import { GlobalSearchDialog } from '@/features/landing/components/search/global-search-dialog';
 import { useHotkeys } from 'react-hotkeys-hook';
+import { usePageSearchShortcut } from '@/features/landing/hooks/use-search-shortcut';
 import { useQueryClient } from '@tanstack/react-query';
 
 type ActionKey = 'map' | 'table' | 'chart' | 'share' | 'search';
@@ -87,7 +88,8 @@ export function FloatingQuickNav({ className, mapViewType, mapActive, tableActiv
     }
 
     // Hotkeys for quick navigation
-    useHotkeys('ctrl+k, cmd+k', () => setShowEntitySearch(true), { preventDefault: true });
+    // ⌘K on a Mac, Ctrl+K elsewhere (`cmd+k` is no key to react-hotkeys-hook); the page's, not the dock's.
+    usePageSearchShortcut(() => setShowEntitySearch(true));
     useHotkeys('ctrl+m, cmd+m', handleMapNavigate, { preventDefault: true });
     useHotkeys('ctrl+t, cmd+t', handleTableNavigate, { preventDefault: true });
     useHotkeys('ctrl+h, cmd+h', handleChartNavigate, { preventDefault: true });
@@ -126,10 +128,7 @@ export function FloatingQuickNav({ className, mapViewType, mapActive, tableActiv
                 ))}
             </div>
             {showEntitySearch && (
-                <FloatingEntitySearch
-                    externalOpen={showEntitySearch}
-                    onOpenChange={setShowEntitySearch}
-                />
+                <GlobalSearchDialog open={showEntitySearch} onOpenChange={setShowEntitySearch} />
             )}
         </>
     );

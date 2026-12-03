@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
@@ -7,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatNgoDate, formatNgoMoney, formatNgoShare } from '@/features/ngos/hub/ngo-format'
 import { cn } from '@/lib/utils'
 import type { NgoAvailability, NgoOrganization, NgoStatement } from '../api'
-import { formatExact, isInferred, keyFigures, latestStatement, needsReview, placeOf, statementRows, statusOf, type Amount, type StatementRow, type YearPoint } from '../model'
+import { formatExact, isInferred, keyFigures, latestStatement, needsReview, statementRows, statusOf, type Amount, type StatementRow, type YearPoint } from '../model'
 import { LIST_NAME, listedSections } from '../lists'
 import { categoryLabel, identityText, statusLabel, useNumberLocale } from '../words'
 
@@ -101,193 +100,6 @@ export function ProfileChips({ organization }: { readonly organization: NgoOrgan
         <Chip>{t`Fără CUI legat`}</Chip>
       )}
     </div>
-  )
-}
-
-/** CUI and registry number, the two identifiers a reader copies. */
-export function Identifiers({ organization }: { readonly organization: NgoOrganization }) {
-  return (
-    <div className="flex flex-wrap gap-x-5 gap-y-1">
-      {organization.cui ? (
-        <MonoLabel className="text-muted-foreground">
-          CUI <span className="text-foreground">{organization.cui}</span>
-        </MonoLabel>
-      ) : null}
-      {organization.registryNumber ? (
-        <MonoLabel className="text-muted-foreground">
-          <Trans>Nr. registru</Trans> <span className="text-foreground">{organization.registryNumber}</span>
-        </MonoLabel>
-      ) : null}
-    </div>
-  )
-}
-
-/** One sentence: what it is, where, its registry number and since when ANAF knows it. */
-export function ProfileSentence({ organization }: { readonly organization: NgoOrganization }) {
-  const category = categoryLabel(organization.category)
-  const place = placeOf(organization)
-  const registered = organization.anafRegistration.data?.registrationDate ? formatNgoDate(organization.anafRegistration.data.registrationDate) : null
-  return (
-    <>
-      {place ? <Trans>{category} din {place}.</Trans> : <Trans>{category}.</Trans>}{' '}
-      {registered ? <Trans>Înregistrată la ANAF din {registered}.</Trans> : null}
-    </>
-  )
-}
-
-// ───────────────────────────────────────────────────────── the chart ──
-
-/** A year in words, for the readout and each column's name: its two figures, or that the platform has no statement. */
-function yearText(point: YearPoint, money: (value: number | null) => string): string {
-  const year = point.year
-  if (!point.statement) return t`${year}: nicio situație pe platformă`
-  const revenue = money(point.revenue)
-  const expenses = money(point.expenses)
-  const text = t`${year}: venituri ${revenue}, cheltuieli ${expenses}`
-  // The figures as published, and that the server asks them verified.
-  return needsReview(point.statement) ? `${text}, ${t`de verificat`}` : text
-}
-
-/**
- * Revenue and expenses per year as paired columns, a year without a
- * statement on the platform kept as a hatched gap — unknown, not zero — and
- * a filed year whose form has no total a hatched half. The first and last
- * revenues are written above; each year is a button reading its figures.
- * Compact (the head's), it is one image, its years said in its name. A
- * negative figure (a revenue reported below zero) goes below a zero line,
- * on the same scale as the rest; with none, the zero line is the floor.
- */
-export function YearsChart({ series, height = 'h-56', compact = false }: { readonly series: readonly YearPoint[]; readonly height?: string; readonly compact?: boolean }) {
-  const [active, setActive] = useState<number | null>(null)
-  const values = series.flatMap((point) => [point.revenue ?? 0, point.expenses ?? 0])
-  const max = Math.max(1, ...values)
-  const min = Math.min(0, ...values)
-  // Below zero: the zero line where the scale puts it, as a share of the column's height from the top.
-  const negative = min < 0
-  const zero = negative ? (max / (max - min)) * 100 : 100
-  // A dashed mark (no figure) sits on the zero line; where the line is near the top, under it, so it never rises over the plot.
-  const markAt = zero < 20 ? { top: `${zero.toFixed(1)}%` } : { bottom: `${(100 - zero).toFixed(1)}%` }
-  const current = series.find((point) => point.year === active) ?? null
-  const filed = series.filter((point) => point.statement)
-  const ends = new Set([filed[0]?.year, filed[filed.length - 1]?.year])
-  const text = (value: number | null) => {
-    if (value === null) return '—'
-    const money = formatNgoMoney(value)
-    return `${money.value} ${money.unit}`
-  }
-  const bars = (point: YearPoint) =>
-    point.statement ? (
-      <>
-        {!compact && ends.has(point.year) && active === null && point.revenue !== null ? (
-          <span className="absolute -top-4 whitespace-nowrap text-[0.625rem] font-semibold tabular-nums text-foreground" aria-hidden="true">
-            {formatNgoMoney(point.revenue).value}
-          </span>
-        ) : null}
-        {[point.revenue, point.expenses].map((value, index) => {
-          const fill = index === 0 ? cn('bg-primary/70 transition-colors group-hover:bg-primary', active === point.year && 'bg-primary') : 'bg-foreground/25'
-          if (!negative)
-            return value === null ? (
-              // No such total in that year's form: a mark, not a zero-height column.
-              <span key={index} className="block h-3 w-1/2 border border-dashed border-muted-foreground/50" aria-hidden="true" />
-            ) : (
-              <span key={index} aria-hidden="true" className={cn('block w-1/2', fill, value !== 0 && 'min-h-px')} style={{ height: `${((value / max) * 100).toFixed(1)}%` }} />
-            )
-          // With a negative figure in the chart: each bar from the zero line, up or down, on one scale.
-          const share = value === null ? 0 : (Math.abs(value) / (max - min)) * 100
-          return (
-            <span key={index} className="relative block h-full w-1/2" aria-hidden="true">
-              {value === null ? (
-                <span className="absolute inset-x-0 block h-3 border border-dashed border-muted-foreground/50" style={markAt} />
-              ) : (
-                <span
-                  className={cn('absolute inset-x-0 block', fill, value !== 0 && 'min-h-px')}
-                  style={value < 0 ? { top: `${zero.toFixed(1)}%`, height: `${share.toFixed(1)}%` } : { bottom: `${(100 - zero).toFixed(1)}%`, height: `${share.toFixed(1)}%` }}
-                />
-              )}
-            </span>
-          )
-        })}
-      </>
-    ) : negative ? (
-      <span className="absolute inset-x-0 block h-3 border border-dashed border-muted-foreground/50 bg-muted/40" style={markAt} aria-hidden="true" />
-    ) : (
-      <span className="block h-3 w-full border border-dashed border-muted-foreground/50 bg-muted/40" aria-hidden="true" />
-    )
-  // The zero line, where a negative figure puts it above the floor.
-  const zeroLine = negative ? (
-    <span className="pointer-events-none absolute inset-x-0 border-t border-foreground/30" style={{ top: `${zero.toFixed(1)}%` }} aria-hidden="true" />
-  ) : null
-  const columns = cn('relative flex items-end gap-1 sm:gap-1.5', !negative && 'border-b border-foreground/30')
-  const cell = 'relative flex h-full min-w-0 flex-1 items-end justify-center gap-px'
-  return (
-    <figure>
-      <figcaption className="sr-only">{t`Venituri și cheltuieli pe an`}</figcaption>
-      {compact ? (
-        // The head's: one image, its years said in its name — no stops a keyboard would land on for nothing.
-        <div className={cn(columns, height)} role="img" aria-label={series.map((point) => yearText(point, text)).join('; ')}>
-          {zeroLine}
-          {series.map((point) => (
-            <span key={point.year} className={cell}>
-              {bars(point)}
-            </span>
-          ))}
-        </div>
-      ) : (
-        <>
-          <p className="h-10 text-sm text-muted-foreground" aria-live="polite">
-            {current ? yearText(current, text) : null}
-          </p>
-          <div className={cn(columns, height)} onPointerLeave={() => setActive(null)}>
-            {zeroLine}
-            {series.map((point) => (
-              <button
-                key={point.year}
-                type="button"
-                className={cn('group outline-hidden focus-visible:ring-2 focus-visible:ring-ring', cell)}
-                onPointerEnter={() => setActive(point.year)}
-                onFocus={() => setActive(point.year)}
-                onBlur={() => setActive(null)}
-                onClick={() => setActive(point.year)}
-                aria-label={yearText(point, text)}
-              >
-                {bars(point)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <div className="mt-2 flex gap-1 sm:gap-1.5" aria-hidden="true">
-        {series.map((point, index) => (
-          <MonoLabel
-            key={point.year}
-            className={cn(
-              'min-w-0 flex-1 text-center tabular-nums text-muted-foreground',
-              series.length > 10 && index % 2 === 1 && index !== series.length - 1 && 'invisible',
-            )}
-          >
-            {String(point.year).slice(2)}
-          </MonoLabel>
-        ))}
-      </div>
-      {compact ? null : (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 bg-primary/70" aria-hidden="true" />
-            {t`Venituri totale`}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 bg-foreground/25" aria-hidden="true" />
-            {t`Cheltuieli totale`}
-          </span>
-          {series.some((point) => !point.statement || point.revenue === null || point.expenses === null) ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-3 border border-dashed border-muted-foreground/50" aria-hidden="true" />
-              {t`Fără cifră pe platformă`}
-            </span>
-          ) : null}
-        </div>
-      )}
-    </figure>
   )
 }
 
@@ -488,6 +300,12 @@ export function RevenueSources({ statement }: { readonly statement: NgoStatement
           </li>
         ))}
       </ul>
+      {/* The shares are the page's own division of filed figures: said so, once. */}
+      {total ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          <Trans>Procentele din venituri: calculat de Transparenta.eu.</Trans>
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -536,9 +354,9 @@ export function AnafFacts({ organization }: { readonly organization: NgoOrganiza
           </Fact>
         </dl>
         {registrationRead ? (
-          <MonoLabel className="mt-2 block leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             <Trans>Înregistrarea, citită la {registrationRead}</Trans>
-          </MonoLabel>
+          </p>
         ) : null}
       </div>
       <div>
@@ -563,9 +381,9 @@ export function AnafFacts({ organization }: { readonly organization: NgoOrganiza
           )}
         </dl>
         {fiscalRead ? (
-          <MonoLabel className="mt-2 block leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             <Trans>Situația fiscală, citită la {fiscalRead}</Trans>
-          </MonoLabel>
+          </p>
         ) : null}
       </div>
     </div>
@@ -618,7 +436,7 @@ export function RegistryFacts({ organization }: { readonly organization: NgoOrga
           </Fact>
         ) : null}
       </dl>
-      <MonoLabel className="mt-3 block leading-relaxed text-muted-foreground">
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
         <Trans>Registrul național ONG, citit la {captured}</Trans>
         {organization.snapshot.refreshOverdue ? (
           <span className="text-amber-800 dark:text-amber-300">
@@ -626,7 +444,7 @@ export function RegistryFacts({ organization }: { readonly organization: NgoOrga
             <Trans>actualizare întârziată</Trans>
           </span>
         ) : null}
-      </MonoLabel>
+      </p>
     </div>
   )
 }
@@ -638,10 +456,8 @@ export function ProfileSources({ organization, statements }: { readonly organiza
   // Either of ANAF's two reads dates it: they are loaded apart.
   const anafRead = organization.fiscal.data?.queryDate ?? organization.anafRegistration.data?.queryDate ?? null
   return (
-    <p className="text-sm leading-relaxed text-muted-foreground">
-      <MonoLabel className="mr-3 text-foreground">
-        <Trans>Surse</Trans>
-      </MonoLabel>
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      <Trans>Surse:</Trans>{' '}
       <a href={organization.snapshot.sourceUrl} target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">
         {t`Registrul național ONG`}
       </a>

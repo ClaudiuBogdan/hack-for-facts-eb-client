@@ -1,15 +1,69 @@
 import { createFileRoute } from '@tanstack/react-router'
+import type { I18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
+import { DEFAULT_MAP_BALLOT, mapBallotMessage } from '@/features/elections/analytics/lib/map-ballots'
+import { REFERENDUM_QUESTIONS } from '@/features/elections/analytics/lib/referendum-questions'
 import type { LocalMandates } from '@/features/elections/analytics/lib/mandates'
+import { formatIsoDate } from '@/features/elections/catalog/elections-catalog-text'
 import { electionsNoStoreHeaders, electionsPageHead } from '@/features/elections/lib/elections-head'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
-import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, parseElectionsAnalyticsSearch } from '@/schemas/elections-search'
+import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, parseElectionsAnalyticsSearch, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 export interface ElectionsAnalyticsLoaderData {
   /** The local mandates, on a server render whose read succeeded; the page's own query reads them otherwise. */
   readonly mandates?: LocalMandates
+}
+
+function analyticsHeadCopy(selected: ElectionsAnalyticsSearch, translator: I18n) {
+  switch (selected.tip) {
+    case 'partide':
+      return {
+        title: translator._(msg`Partide și voturi, 1992–2024 — Transparenta.eu`),
+        description: translator._(msg`Voturile și mandatele partidelor la alegerile parlamentare, europene și locale, cu evoluția ponderilor de la o alegere la alta.`),
+      }
+    case 'prezenta':
+      return {
+        title: translator._(msg`Prezență la vot, 1990–2025 — Transparenta.eu`),
+        description: translator._(msg`Prezența la vot în țară și în străinătate, pe zile de vot, județe și localități, la alegerile din 1990–2025.`),
+      }
+    case 'harta': {
+      const ballot = translator._(mapBallotMessage(selected.alegere ?? DEFAULT_MAP_BALLOT))
+      return {
+        title: translator._(msg`Hartă · ${ballot} — Transparenta.eu`),
+        description: translator._(msg`Harta voturilor pe județe la ${ballot}, cu ponderea voturilor pentru fiecare partid sau candidat.`),
+      }
+    }
+    case 'referendum': {
+      if (selected.referendum) {
+        const selectedQuestion = REFERENDUM_QUESTIONS[selected.referendum]
+        const day = formatIsoDate(translator.locale, selectedQuestion.day)
+        const number = selectedQuestion.question.slice(1)
+        return {
+          title: translator._(msg`Referendum · ${day} · întrebarea ${number} — Transparenta.eu`),
+          description: translator._(msg`Rezultatele și prezența pe județe pentru întrebarea ${number} a referendumului din ${day}, cu validitatea publicată.`),
+        }
+      }
+      return {
+        title: translator._(msg`Referendumurile naționale, 1991–2019 — Transparenta.eu`),
+        description: translator._(msg`Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale.`),
+      }
+    }
+    case 'curse': {
+      const an = selected.an ?? 2024
+      const year = an === '2004a' ? translator._(msg`2004, turul 1`) : an === '2004b' ? translator._(msg`2004, turul 2`) : String(an)
+      return {
+        title: translator._(msg`Cursele pentru primărie, alegerile locale ${year} — Transparenta.eu`),
+        description: translator._(msg`Cât de strânse au fost cursele pentru primărie la alegerile locale ${year}, județ cu județ, din rezultatele oficiale.`),
+      }
+    }
+    default:
+      return {
+        title: translator._(msg`Mandate la alegerile locale 2024 — Transparenta.eu`),
+        description: translator._(msg`Cine a obținut primăriile și mandatele de consilier la alegerile locale din 2024, pe partide și pe județe, din rezultatele oficiale.`),
+      }
+  }
 }
 
 /**
@@ -43,23 +97,8 @@ export const Route = createFileRoute('/alegeri/analize')({
     const search = match.search as Record<string, unknown>
     // Only the page's own keys make a question; the language (`lang`) is the site's, and leaves the page bare.
     const bare = ['tip', 'dupa', 'judet', 'alegere', 'partid', 'candidat', 'referendum', 'an'].every((key) => search[key] === undefined)
-    // Named for what the page draws today (the SEO session, 2026-11-28): the title grows with the views.
-    // The referendums view and an older Curse year draw other elections than 2024's local ones: their own title and
-    // description (noindex as every view).
-    const referendums = search.tip === 'referendum'
-    const an = search.tip === 'curse' ? search.an : undefined
-    const year = an === '2004a' ? translator._(msg`2004, turul 1`) : an === '2004b' ? translator._(msg`2004, turul 2`) : an === undefined ? undefined : String(an)
     return electionsPageHead({
-      title: referendums
-        ? translator._(msg`Referendumurile naționale, 1991–2019 — Transparenta.eu`)
-        : year && year !== '2024'
-          ? translator._(msg`Cursele pentru primărie, alegerile locale ${year} — Transparenta.eu`)
-          : translator._(msg`Analiza alegerilor locale 2024 — Transparenta.eu`),
-      description: referendums
-        ? translator._(msg`Întrebările referendumurilor naționale din 1991–2019, răspunsurile, validitatea publicată și prezența, pe județe, din rezultatele oficiale.`)
-        : year && year !== '2024'
-          ? translator._(msg`Cât de strânse au fost cursele pentru primărie la alegerile locale ${year}, județ cu județ, din rezultatele oficiale.`)
-          : translator._(msg`Cine a obținut primăriile și mandatele de consilier la alegerile locale din 2024, pe partide și pe județe, din rezultatele oficiale.`),
+      ...analyticsHeadCopy(match.search, translator),
       canonical: `${getSiteUrl()}/alegeri/analize`,
       indexed: bare,
     })

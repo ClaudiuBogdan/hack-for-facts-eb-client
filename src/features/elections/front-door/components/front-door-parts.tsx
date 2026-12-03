@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -60,13 +61,14 @@ export function BandMore({ link, children }: { readonly link: (className: string
   )
 }
 
-export type ShareRow = {
+export type ShareRow<Share extends number | null = number> = {
   readonly key: string
   /** What the row is called: a party's short name, or a candidate's name as on the ballot. */
   readonly name: string
   readonly line: Line
   /** Of the election's valid votes (0–1). */
-  readonly share: number
+  readonly share: Share
+  readonly reportedBasis?: boolean
   /** The same line's share at the earlier election (0–1); none where it did not run or is not linked. */
   readonly before?: number
   /** A known defect behind the row's figure (a SUSPECT vote row): said beside the name. */
@@ -84,14 +86,14 @@ export function ShareBars({
   beforeYear,
   wide = false,
 }: {
-  readonly rows: readonly ShareRow[]
+  readonly rows: readonly ShareRow<number | null>[]
   readonly pct: (share: number) => string
   readonly threshold?: boolean
   readonly beforeYear?: string
   /** Room for a candidate's full name. */
   readonly wide?: boolean
 }) {
-  const max = Math.max(0.05, ...rows.map((row) => Math.max(row.share, row.before ?? 0)))
+  const max = Math.max(0.05, ...rows.map((row) => Math.max(row.share ?? 0, row.before ?? 0)))
   return (
     <ol className="space-y-2.5">
       {rows.map((row) => (
@@ -101,14 +103,15 @@ export function ShareBars({
             {row.suspect ? <SuspectMark /> : null}
           </span>
           <span className="relative h-3 bg-muted/60" aria-hidden="true">
-            <span className={cn('absolute inset-y-0 left-0', lineStyle(row.line).swatch)} style={{ width: `${(100 * row.share) / max}%` }} />
+            {row.share !== null ? <span className={cn('absolute inset-y-0 left-0', lineStyle(row.line).swatch)} style={{ width: `${(100 * row.share) / max}%` }} /> : null}
             {row.before !== undefined ? <span className="absolute -inset-y-1 w-0.5 bg-foreground/60" style={{ left: `${(100 * row.before) / max}%` }} /> : null}
             {threshold ? <span className="absolute -inset-y-1.5 w-px bg-foreground/40" style={{ left: `${(100 * 0.05) / max}%` }} /> : null}
           </span>
           <span className="text-right tabular-nums text-foreground">
-            {pct(row.share)}
+            {row.share === null ? '—' : pct(row.share)}
             {row.before !== undefined && beforeYear ? <span className="sr-only">{`, ${beforeYear}: ${pct(row.before)}`}</span> : null}
           </span>
+          {row.share !== null && row.reportedBasis ? <small className="col-span-full -mt-2 text-right text-muted-foreground">{' '}{t`din voturile raportate`}</small> : null}
         </li>
       ))}
     </ol>

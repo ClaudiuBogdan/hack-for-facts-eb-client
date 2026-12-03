@@ -5,7 +5,8 @@ import { Check, Link2, MessageSquare, Search } from "lucide-react";
 import logo from "@/assets/logo/logo-mark.webp";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FloatingEntitySearch } from "@/components/entities/FloatingEntitySearch";
+import { GlobalSearchDialogLoader } from "@/features/landing/components/search/global-search-dialog-loader";
+import { useFallbackSearchShortcut } from "@/features/landing/hooks/use-search-shortcut";
 import { SupportMenu } from "@/components/footer/support-menu";
 import { getSiteUrl } from "@/config/env";
 import { ensureShortRedirectUrl } from "@/lib/api/shortLinks";
@@ -45,6 +46,8 @@ function MobileBottomDockContent() {
   const lastScrollYRef = useRef(0);
   const isDockVisibleRef = useRef(true);
   const scrollFrameRef = useRef<number | null>(null);
+  // ⌘K / Ctrl+K opens the site-wide search where the page has no search of its own.
+  useFallbackSearchShortcut(() => setIsSearchOpen(true));
 
   useEffect(() => {
     return () => {
@@ -150,10 +153,7 @@ function MobileBottomDockContent() {
 
   return (
     <>
-      <FloatingEntitySearch
-        externalOpen={isSearchOpen}
-        onOpenChange={setIsSearchOpen}
-      />
+      <GlobalSearchDialogLoader open={isSearchOpen} onOpenChange={setIsSearchOpen} />
 
       <div
         data-testid="mobile-bottom-dock"

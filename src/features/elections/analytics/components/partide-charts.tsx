@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { NAMED_LINES, lineLabel, lineStyle, onSwatch, type Line } from '../lib/lines'
 import { familyJoinsOf, type Family, type FamilyOffice } from '../lib/party-families'
-import { seatsOf, shareOf, suspectOf, type Ballot, type Changes, type Series } from '../lib/parties'
+import { partyComparisonBasis, seatsOf, shareOf, suspectOf, type Ballot, type Changes, type Series } from '../lib/parties'
 import { Absent, SuspectMark } from './analytics-charts'
 
 /**
@@ -53,15 +53,17 @@ export function SeriesChart({ label, series, lines, office }: { readonly label: 
   const [hover, setHover] = useState<number | null>(null)
   const served = series.filter((item) => item.ballot !== null)
   if (served.length === 0) return <Absent label={label} />
+  const basis = partyComparisonBasis(series.map(({ ballot }) => ballot), lines)
+  const seriesShare = (ballot: Ballot | null, line: Line) => shareOf(ballot, line, basis)?.value ?? null
   const step = (S_RIGHT - S_LEFT) / Math.max(1, series.length - 1)
   const xAt = (index: number) => S_LEFT + index * step
-  const top = Math.max(0.05, ...lines.flatMap((line) => series.map((item) => shareOf(item.ballot, line) ?? 0)))
+  const top = Math.max(0.05, ...lines.flatMap((line) => series.map((item) => seriesShare(item.ballot, line) ?? 0)))
   const max = Math.ceil(top / 0.1) * 0.1
   const y = (share: number) => S_TOP + (1 - share / max) * (SH - S_TOP - S_BOTTOM)
   const last = series.length - 1
   const ends = spread(
     lines.flatMap((line) => {
-      const share = shareOf(series[last]?.ballot ?? null, line)
+      const share = seriesShare(series[last]?.ballot ?? null, line)
       return share === null ? [] : [{ line, share, y: y(share) }]
     }),
     14,
@@ -70,7 +72,7 @@ export function SeriesChart({ label, series, lines, office }: { readonly label: 
   )
   const description = lines
     .map((line) => `${lineLabel(line)}: ${series.flatMap((item) => {
-      const share = shareOf(item.ballot, line)
+      const share = seriesShare(item.ballot, line)
       return share === null ? [] : [`${item.year} ${format.pct(share)}${suspectOf(item.ballot, line) ? `, ${t`defect cunoscut`}` : ''}`]
     }).join(', ')}`)
     .join('; ')
@@ -82,8 +84,8 @@ export function SeriesChart({ label, series, lines, office }: { readonly label: 
     office,
     series.map((item) => item.year),
   ).flatMap((join) => {
-    const a = shareOf(series[indexOf.get(join.from.year) ?? -1]?.ballot ?? null, join.from.line)
-    const b = shareOf(series[indexOf.get(join.to.year) ?? -1]?.ballot ?? null, join.to.line)
+    const a = seriesShare(series[indexOf.get(join.from.year) ?? -1]?.ballot ?? null, join.from.line)
+    const b = seriesShare(series[indexOf.get(join.to.year) ?? -1]?.ballot ?? null, join.to.line)
     const key = `${join.from.year}-${join.from.line}-${join.to.line}`
     if (a === null || b === null || !lines.includes(join.from.line) || !lines.includes(join.to.line) || seen.has(key)) return []
     seen.add(key)
@@ -98,13 +100,13 @@ export function SeriesChart({ label, series, lines, office }: { readonly label: 
   const rows = hovered
     ? lines
         .flatMap((line) => {
-          const share = shareOf(hovered.ballot, line)
+          const share = seriesShare(hovered.ballot, line)
           if (share === null) return []
           // The families whose form changed into this line at this election: said beside it.
           const families = allJoins.filter((join) => join.to.year === hovered.year && join.to.line === line).map((join) => FAMILY_NAME[join.family])
-          return [{ line, share, suspect: suspectOf(hovered.ballot, line), families }]
+          return [{ line, share, votes: hovered.ballot?.votes.find((row) => row.line === line)?.value ?? 0, suspect: suspectOf(hovered.ballot, line), families }]
         })
-        .sort((a, b) => b.share - a.share)
+        .sort((a, b) => b.votes - a.votes)
     : []
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.pointerType !== 'mouse') return
@@ -151,12 +153,12 @@ export function SeriesChart({ label, series, lines, office }: { readonly label: 
         {lines.map((line) => (
           <g key={line} data-line={line}>
             {series.slice(1).map((item, index) => {
-              const a = shareOf(series[index]?.ballot ?? null, line)
-              const b = shareOf(item.ballot, line)
+              const a = seriesShare(series[index]?.ballot ?? null, line)
+              const b = seriesShare(item.ballot, line)
               return a !== null && b !== null ? <line key={item.year} x1={xAt(index)} x2={xAt(index + 1)} y1={y(a)} y2={y(b)} strokeWidth={2} className={lineStyle(line).stroke} /> : null
             })}
             {series.map((item, index) => {
-              const share = shareOf(item.ballot, line)
+              const share = seriesShare(item.ballot, line)
               return share === null ? null : (
                 <circle key={item.year} cx={xAt(index)} cy={y(share)} r={3.5} strokeWidth={1.5} className={cn('stroke-background', lineStyle(line).fill)}>
                   <title>{`${lineLabel(line)}, ${item.year}: ${format.pct(share)}${suspectOf(item.ballot, line) ? ` · ${t`defect cunoscut`}` : ''}`}</title>
@@ -226,12 +228,13 @@ export function SeriesChart({ label, series, lines, office }: { readonly label: 
 /** One election's figure for a line on a card: the share and seats, then the earlier election's beside it. */
 function CardRow({ label, line, now, before }: { readonly label: string; readonly line: Line; readonly now: Ballot | null; readonly before?: Ballot | null }) {
   const format = useAnalyticsFormat()
-  const share = shareOf(now, line)
+  const basis = partyComparisonBasis([now, before ?? null], [line])
+  const share = shareOf(now, line, basis)
   const seats = seatsOf(now, line)
   const voteScope = partyScope(now?.missingVotes)
   const seatScope = partyScope(now?.missingSeats)
   // `undefined`: no earlier election on this row; `null`: the earlier one has no row for the line.
-  const was = before === undefined ? undefined : shareOf(before, line)
+  const was = before === undefined ? undefined : shareOf(before, line, basis)
   const wasSeats = before === undefined ? null : seatsOf(before, line)
   const seatsChange = seats !== null && wasSeats !== null ? ` · ${t`${format.signed(seats - wasSeats)} mandate`}` : ''
   return (
@@ -242,18 +245,18 @@ function CardRow({ label, line, now, before }: { readonly label: string; readonl
           <span className="text-sm text-muted-foreground">{t`nu apare în date`}</span>
         ) : (
           <>
-            <span className="text-base font-semibold tabular-nums text-foreground">{format.pct(share)}{voteScope ? ` (${voteScope})` : null}</span>
-            {seats !== null ? <span className="ml-2 text-sm tabular-nums text-muted-foreground">{t`${format.n(seats)} mandate`}{seatScope ? ` (${seatScope})` : null}</span> : null}
+            <span className="text-base font-semibold tabular-nums text-foreground">{format.pct(share.value)}{voteScope ? ` (${voteScope})` : null}</span>
+            {seats !== null ? <span className="ml-2 text-sm tabular-nums text-muted-foreground">{t`${format.n(seats)} mandate`}{seatScope ? ` (${seatScope})` : null}</span> : <span className="ml-2 text-sm text-muted-foreground">{t`— mandate`}</span>}
             {suspectOf(now, line) || (before !== undefined && suspectOf(before, line)) ? <SuspectMark /> : null}
           </>
         )}
         {was === undefined ? null : (
           <span className="block text-xs tabular-nums text-muted-foreground">
             {share !== null && was !== null
-              ? `${format.points(share - was)}${seatsChange}`
+              ? `${format.points(share.value - was.value)}${seatsChange}`
               : was === null
                 ? t`în 2020 nu apare în date`
-                : t`în 2020: ${format.pct(was)}`}
+                : t`în 2020: ${format.pct(was.value)}`}
           </span>
         )}
       </dd>
@@ -331,7 +334,8 @@ export type ShareColumn = { readonly key: string; readonly label: string; readon
 /** Each election one column of 100% of its votes, the lines stacked in one order; a line without a row has no block. */
 export function ShareColumns({ columns }: { readonly columns: readonly ShareColumn[] }) {
   const format = useAnalyticsFormat()
-  const shown = STACK.filter((line) => columns.some((column) => shareOf(column.ballot, line) !== null))
+  const basis = partyComparisonBasis(columns.map(({ ballot }) => ballot))
+  const shown = STACK.filter((line) => columns.some((column) => shareOf(column.ballot, line, basis) !== null))
   return (
     <div>
       <div className={cn('grid gap-x-3 gap-y-6 sm:gap-5', columns.length <= 4 ? 'grid-cols-2 sm:grid-cols-4' : columns.length <= 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-9')}>
@@ -342,12 +346,12 @@ export function ShareColumns({ columns }: { readonly columns: readonly ShareColu
                 className="flex h-72 flex-col-reverse overflow-hidden rounded-[2px] bg-muted"
                 role="img"
                 aria-label={`${column.note ? `${column.label}, ${column.note}` : column.label}: ${STACK.flatMap((line) => {
-                  const share = shareOf(column.ballot, line)
+                  const share = shareOf(column.ballot, line, basis)?.value ?? null
                   return share === null ? [] : [`${lineLabel(line)} ${format.pct(share)}${suspectOf(column.ballot, line) ? `, ${t`defect cunoscut`}` : ''}`]
                 }).join(', ')}`}
               >
                 {STACK.map((line) => {
-                  const share = shareOf(column.ballot, line)
+                  const share = shareOf(column.ballot, line, basis)?.value ?? null
                   if (share === null) return null
                   // Grown by its votes from a zero basis: the blocks fill the column exactly, the separator drawn inside.
                   return (

@@ -15,9 +15,9 @@ const analyticsCaptureMock = vi.fn();
 const createObjectUrlMock = vi.fn();
 const revokeObjectUrlMock = vi.fn();
 
-vi.mock('@/components/entities/FloatingEntitySearch', () => ({
-  FloatingEntitySearch: ({ externalOpen }: { externalOpen?: boolean }) =>
-    externalOpen ? <div data-testid="floating-entity-search-open" /> : null,
+vi.mock('@/features/landing/components/search/global-search-dialog', () => ({
+  GlobalSearchDialog: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="floating-entity-search-open" /> : null,
 }));
 
 vi.mock('@/lib/auth', () => ({

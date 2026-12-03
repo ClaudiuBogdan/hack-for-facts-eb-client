@@ -126,7 +126,6 @@ export function CommitmentsView({
         normalization: normalized.normalization,
         currency: normalized.currency,
         inflationAdjusted: normalized.inflation_adjusted,
-        excludeTransfers: true,
       }),
     [commitmentsReportPeriod, effectiveReportType, cui, normalized.normalization, normalized.currency, normalized.inflation_adjusted]
   )
@@ -141,7 +140,6 @@ export function CommitmentsView({
         currency: normalized.currency,
         inflationAdjusted: normalized.inflation_adjusted,
         showPeriodGrowth: normalized.show_period_growth,
-        excludeTransfers: true,
       }),
     [
       commitmentsTrendPeriod,

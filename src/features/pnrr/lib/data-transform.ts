@@ -586,6 +586,10 @@ export function normalizePnrrApiObservation(
     {
       id: `${observation.snapshotId}:${observation.sourceObservationId}`,
       projectKey: observation.projectKey,
+      ...(observation.beneficiaryGroupKey ? { beneficiaryGroupKey: observation.beneficiaryGroupKey } : {}),
+      ...(observation.beneficiaryNormalizedGroupKey ? {
+        beneficiaryNormalizedGroupKey: observation.beneficiaryNormalizedGroupKey,
+      } : {}),
       sourceUrl: observation.sourceUrl || PNRR_MIPE_SOURCE_URL,
     },
   )
@@ -602,6 +606,8 @@ function buildPnrrProjectRecord(
     readonly id: string
     readonly sourceUrl: string
     readonly projectKey?: string
+    readonly beneficiaryGroupKey?: string
+    readonly beneficiaryNormalizedGroupKey?: string
   },
 ): PnrrProjectRecord {
   const techRaw = parseProgress(normalized.techProgressInput)
@@ -630,6 +636,12 @@ function buildPnrrProjectRecord(
   const projectBase = {
     id: identity.id,
     ...(identity.projectKey ? { projectKey: identity.projectKey } : {}),
+    ...(identity.beneficiaryGroupKey
+      ? { beneficiaryGroupKey: identity.beneficiaryGroupKey }
+      : {}),
+    ...(identity.beneficiaryNormalizedGroupKey
+      ? { beneficiaryNormalizedGroupKey: identity.beneficiaryNormalizedGroupKey }
+      : {}),
     engagementId: normalized.engagementId,
     title: normalized.title,
     beneficiary: normalized.beneficiary,
@@ -1291,8 +1303,10 @@ export function computeAggregates(
       dataQualitySignalCounts[signal].value += p.listedFundingRon
     }
 
-    // Beneficiary values remain row-level sums, but counts use distinct projects.
-    const benKey = `${p.beneficiary}|${p.cui ?? ''}`
+    // Masked labels can be identical even for distinct source beneficiaries.
+    const benKey = p.beneficiaryGroupKey
+      ? `observation:${p.beneficiaryGroupKey}`
+      : `${p.beneficiary}|${p.cui ?? ''}`
     const existing = beneficiaryMap.get(benKey)
     if (existing) {
       existing.projectIds.add(projectId)
@@ -1890,77 +1904,7 @@ export function hasPnrrComponentMeasureConflict(
   })
 }
 
-// ---------------------------------------------------------------------------
-// Active filter counting (shared between header and filter sheet)
-// ---------------------------------------------------------------------------
-
-type FilterCountInput = {
-  readonly search?: string
-  readonly beneficiarySearch?: string
-  readonly beneficiaryCui?: string
-  readonly uatSiruta?: string
-  readonly uatName?: string
-  readonly uatSirutas?: readonly string[]
-  readonly components?: readonly string[]
-  readonly counties?: readonly string[]
-  readonly fundingSources?: readonly unknown[]
-  readonly measures?: readonly string[]
-  readonly cris?: readonly string[]
-  readonly progressCategories?: readonly unknown[]
-  readonly anomalyTypes?: readonly string[]
-  readonly dataQualitySignalTypes?: readonly string[]
-  readonly entityTypes?: readonly unknown[]
-  readonly beneficiaryTypes?: readonly unknown[]
-  readonly onlyAnomalies?: boolean
-  readonly excludeMicro?: boolean
-  readonly includeNational?: boolean
-}
-
-export function getActiveFilterCount(filters: FilterCountInput): number {
-  let count = 0
-  if (filters.search) count++
-  if (filters.beneficiarySearch) count++
-  if (filters.beneficiaryCui) count++
-  if (filters.uatSiruta) count++
-  count += filters.uatSirutas?.length ?? 0
-  count += filters.components?.length ?? 0
-  count += filters.counties?.length ?? 0
-  count += filters.fundingSources?.length ?? 0
-  count += filters.measures?.length ?? 0
-  count += filters.cris?.length ?? 0
-  count += filters.progressCategories?.length ?? 0
-  count += filters.anomalyTypes?.length ?? 0
-  count += filters.dataQualitySignalTypes?.length ?? 0
-  count += filters.entityTypes?.length ?? 0
-  count += filters.beneficiaryTypes?.length ?? 0
-  if (filters.onlyAnomalies) count++
-  if (filters.excludeMicro) count++
-  if (filters.includeNational === false) count++
-  return count
-}
-
-export function hasPnrrDataFilters(filters: FilterCountInput): boolean {
-  return Boolean(
-    filters.search ||
-      filters.beneficiarySearch ||
-      filters.beneficiaryCui ||
-      filters.uatSiruta ||
-      filters.uatSirutas?.length ||
-      filters.components?.length ||
-      filters.counties?.length ||
-      filters.fundingSources?.length ||
-      filters.measures?.length ||
-      filters.cris?.length ||
-      filters.progressCategories?.length ||
-      filters.anomalyTypes?.length ||
-      filters.dataQualitySignalTypes?.length ||
-      filters.entityTypes?.length ||
-    filters.beneficiaryTypes?.length ||
-    filters.onlyAnomalies ||
-    filters.excludeMicro ||
-    filters.includeNational === false,
-  )
-}
+export { getActiveFilterCount, hasPnrrDataFilters } from './active-filters'
 
 function normalizeCui(value: string): string {
   return value.trim().replace(/^RO/i, '').replace(/\s+/g, '')

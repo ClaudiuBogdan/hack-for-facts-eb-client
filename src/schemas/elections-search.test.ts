@@ -59,3 +59,15 @@ describe('parseElectionsAnalyticsSearch, the Curse year', () => {
     expect(elsewhere.an).toBeUndefined()
   })
 })
+
+it('validates the shared mayoralty pair on Hartă, including links asking for the unavailable 2020 election', () => {
+  const pair = (pereche?: string) => parseElectionsAnalyticsSearch({ tip: 'harta', pereche }).pereche
+  // The page applies the default; the search stays as the link wrote it, so a bare link is not redirected.
+  expect(pair()).toBeUndefined()
+  expect(pair('2004-2012')).toBe('2004-2012')
+  expect(pair('2016-2024')).toBe('2016-2024')
+  expect(pair('2020-2024')).toBe('2020-2024')
+  expect(pair('2016-2020')).toBe('2016-2020')
+  expect(pair('1990-2024')).toBeUndefined()
+  expect(parseElectionsAnalyticsSearch({ tip: 'curse', pereche: '2004-2012' }).pereche).toBeUndefined()
+})

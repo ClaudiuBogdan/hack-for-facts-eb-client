@@ -5,7 +5,7 @@ import { Trans } from '@lingui/react/macro'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { formatNgoDate } from '@/features/ngos/hub/ngo-format'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
-import { HomeBand } from '@/features/procurement/components/home/home-section-nav'
+import { ProfileBand } from '@/features/private-companies/components/profile/company-profile-band'
 import { cn } from '@/lib/utils'
 import type { NgoListSnapshot, NgoOrganization, NgoSocialService } from '../api'
 
@@ -28,7 +28,7 @@ import type { NgoListSnapshot, NgoOrganization, NgoSocialService } from '../api'
 /** Services a list shows before „Arată toate". */
 const SERVICES_SHOWN = 6
 
-export function ServiceListsBand({ organization, index }: { readonly organization: NgoOrganization; readonly index: string }) {
+export function ServiceListsBand({ organization }: { readonly organization: NgoOrganization }) {
   const services = listed(organization.socialServices)
   const accreditations = listed(organization.socialServiceAccreditations)
   const enterprises = listed(organization.socialEnterpriseCertificates)
@@ -65,10 +65,9 @@ export function ServiceListsBand({ organization, index }: { readonly organizatio
   ].filter(Boolean)
 
   return (
-    <HomeBand id="servicii" labelledBy="ngo-profile-services">
+    <ProfileBand id="servicii" titleId="ngo-profile-services">
       <HubSectionHead
         titleId="ngo-profile-services"
-        index={index}
         title={<Trans>Servicii și acreditări</Trans>}
         lede={
           <Trans>
@@ -87,7 +86,7 @@ export function ServiceListsBand({ organization, index }: { readonly organizatio
           <div className={cn('min-w-0 space-y-10', services ? 'lg:col-span-5' : 'lg:col-span-12 lg:grid lg:grid-cols-3 lg:gap-12 lg:space-y-0')}>{certificates}</div>
         ) : null}
       </div>
-    </HomeBand>
+    </ProfileBand>
   )
 }
 
@@ -139,20 +138,20 @@ function Row({ children }: { readonly children: ReactNode }) {
 function Edition({ snapshot }: { readonly snapshot: NgoListSnapshot | null }) {
   if (!snapshot)
     return (
-      <MonoLabel className="mt-2 block leading-relaxed text-muted-foreground">
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         <Trans>Ediția listei nu e cunoscută</Trans>
-      </MonoLabel>
+      </p>
     )
   const imported = formatNgoDate(snapshot.importedAt.slice(0, 10))
   const declared = snapshot.sourceDeclaredDate ? formatNgoDate(snapshot.sourceDeclaredDate) : null
   return (
-    <MonoLabel className="mt-2 block leading-relaxed text-muted-foreground">
+    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
       {declared ? (
         <Trans>Ediția din {declared}</Trans>
       ) : (
         <Trans>Data ediției nu este disponibilă; importată la {imported}</Trans>
       )}
-    </MonoLabel>
+    </p>
   )
 }
 

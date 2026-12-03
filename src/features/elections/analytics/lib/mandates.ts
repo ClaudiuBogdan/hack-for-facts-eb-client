@@ -56,12 +56,23 @@ export function hasFinalMandateIssue(tallies: readonly { measure: string; alloca
   return tallies?.some((row) => row.measure === 'mandates' && row.allocationPhase === 'final' && row.issues.includes(issue)) ?? false
 }
 
-export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
-  const councillorsBy = new Map(raw.councilCounties.items.flatMap((item) => (item.place.countyCode ? [[item.place.countyCode, item.tallies] as const] : [])))
-  const counties = raw.mayorCounties.items.flatMap((item) => {
+function talliesByCounty(page: LocalMandatesResponse['mayorCounties']) {
+  const byCode = new Map<string, ElectionResultTally[]>()
+  if (page.hasMore) throw new Error('Unfinished county mandate list')
+  for (const item of page.items) {
     const code = item.place.countyCode
-    return code ? [{ code, mayors: mandatesOf(item.tallies), councillors: mandatesOf(councillorsBy.get(code)) }] : []
-  })
+    if (!code || byCode.has(code)) throw new Error('Missing or repeated county code in mandate list')
+    byCode.set(code, item.tallies)
+  }
+  return byCode
+}
+
+export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
+  const mayorsBy = talliesByCounty(raw.mayorCounties)
+  const councillorsBy = talliesByCounty(raw.councilCounties)
+  const counties = [...new Set([...mayorsBy.keys(), ...councillorsBy.keys()])].map((code) => ({
+    code, mayors: mandatesOf(mayorsBy.get(code)), councillors: mandatesOf(councillorsBy.get(code)),
+  }))
   const mayors = mandatesOf(raw.mayor?.tallies)
   const councillors = mandatesOf(raw.council?.tallies)
   return {

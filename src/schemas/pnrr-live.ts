@@ -492,6 +492,9 @@ export const pnrrDashboardObservationSchema = pnrrProjectSchema.pick({
   measureCode: true,
   responsibleInstitutionCode: true,
   sourceUrl: true,
+}).extend({
+  beneficiaryGroupKey: z.string().min(1).optional(),
+  beneficiaryNormalizedGroupKey: z.string().min(1).optional(),
 });
 
 export const pnrrDashboardSnapshotSchema = z.object({
