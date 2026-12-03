@@ -154,6 +154,7 @@
     "@babel/core": "^8.0.1",
     "@eslint/js": "^10.0.1",
     "@lingui/cli": "^6.6.0",
+    "@lingui/format-po": "6.6.0",
     "@lingui/vite-plugin": "^6.6.0",
     "@mdx-js/react": "^3.1.1",
     "@mdx-js/rollup": "^3.1.1",

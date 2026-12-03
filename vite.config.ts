@@ -229,7 +229,7 @@ export default defineConfig(({ mode }) => {
       sideEffectFreeModulesPlugin(),
       createSafariRegexFixPlugin(),
       createChallengeStepSectionsPlugin(),
-      lingui(),
+      lingui({ configPath: "lingui.runtime.config.ts" }),
       tanstackStart(),
       nitro({
         preset: "node_server",
