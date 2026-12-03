@@ -1,13 +1,12 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { neutralAuthorityTitle } from '../../lib/authority-portfolio-head'
 import { parsePublicEnterpriseCuiParam } from '../../lib/enterprise-cui'
-import { Kicker } from '../enterprise/enterprise-links'
+import { Caption, Kicker } from '../enterprise/enterprise-links'
 
 /**
  * The portfolio route's own states: an authority the snapshot does not hold,
@@ -54,7 +53,7 @@ export function AuthorityPortfolioLoadError({ onRetry }: { readonly onRetry: () 
     <section className="border-b">
       <RuledFrame className="py-14 sm:py-20">
         <Kicker place={null} />
-        <MonoLabel className="mt-6 block text-muted-foreground">{t`Întreprinderile unei autorități`}</MonoLabel>
+        <Caption className="mt-6 block text-muted-foreground">{t`Întreprinderile unei autorități`}</Caption>
         <div className="mt-3">
           <HubLoadError onRetry={onRetry} />
         </div>

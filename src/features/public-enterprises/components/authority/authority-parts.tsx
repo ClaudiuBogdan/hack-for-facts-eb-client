@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import type { PublicEnterprisePortfolioSort } from '@/schemas/public-enterprises'
 import { cn } from '@/lib/utils'
 import {
@@ -24,7 +23,7 @@ import {
 import { activityLabel, disagreementSource, figureText, flagText, listNoneText, listTallyLabel, missingText } from '../../lib/authority-portfolio-text'
 import { hasPortfolio } from '../../lib/authority-portfolio-links'
 import { displayName, formatCount } from '../../lib/hub-format'
-import { TEXT_LINK } from '../enterprise/enterprise-links'
+import { Caption, TEXT_LINK } from '../enterprise/enterprise-links'
 import { RankedRows, ShowMore, type RankedRow } from '../hub/hub-parts'
 
 /**
@@ -95,9 +94,9 @@ export type PanelSource = { readonly key: string; readonly title: string; readon
 export function StatusPanel({ title, sources, locale }: { readonly title: string; readonly sources: readonly PanelSource[]; readonly locale: string }) {
   return (
     <section className="border bg-card/80 p-5 backdrop-blur-[2px] sm:p-6" aria-labelledby="portfolio-panel-title">
-      <MonoLabel id="portfolio-panel-title" className="block text-muted-foreground">
+      <Caption id="portfolio-panel-title" className="block text-muted-foreground">
         {title}
-      </MonoLabel>
+      </Caption>
       <ul className="mt-4 space-y-5">
         {sources.map((source) => {
           const total = source.segments.reduce((sum, segment) => sum + segment.count, 0)
@@ -159,14 +158,14 @@ function NameCell({ row, listKey }: { readonly row: PortfolioRow; readonly listK
   return (
     <div className="min-w-0">
       <EnterpriseLink cui={row.enterprise.cui} name={row.enterprise.name} className="text-sm font-medium text-foreground" />
-      <MonoLabel className="mt-1 block normal-case tracking-normal text-muted-foreground">
+      <Caption className="mt-1 block normal-case tracking-normal text-muted-foreground">
         {/* The list's word has a column from `md` up; on a phone it rides with the caption. */}
         <span className="md:hidden">
           <ListWord listKey={listKey} />
           {caption ? ' · ' : null}
         </span>
         {caption}
-      </MonoLabel>
+      </Caption>
       <RowMarks row={row} />
     </div>
   )
@@ -230,7 +229,7 @@ function SortHeader({
           align === 'right' && 'flex-row-reverse text-right',
         )}
       >
-        <MonoLabel className="sm:whitespace-nowrap">{children}</MonoLabel>
+        <Caption className="sm:whitespace-nowrap">{children}</Caption>
         <Icon className={cn('size-3 shrink-0', active ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
       </button>
     </th>
@@ -265,13 +264,13 @@ export function PortfolioTable({
         <thead>
           <tr className="border-b border-border/70">
             <th scope="col" className="hidden w-10 py-2 text-left align-bottom font-normal sm:table-cell">
-              <MonoLabel className="text-muted-foreground">#</MonoLabel>
+              <Caption className="text-muted-foreground">#</Caption>
             </th>
             <SortHeader sort="nume" current={sort} onSort={onSort}>
               {t`Întreprinderea`}
             </SortHeader>
             <th scope="col" className="hidden py-2 pl-4 text-left align-bottom font-normal md:table-cell">
-              <MonoLabel className="whitespace-nowrap text-muted-foreground">{t`Lista ANAF`}</MonoLabel>
+              <Caption className="whitespace-nowrap text-muted-foreground">{t`Lista ANAF`}</Caption>
             </th>
             <SortHeader sort="cifra" current={sort} onSort={onSort} align="right" className="pl-4">
               {t`Cifra de afaceri ${year}`}
@@ -289,7 +288,7 @@ export function PortfolioTable({
           {rows.map((row, index) => (
             <tr key={row.enterprise.cui} className={cn('align-top transition-colors hover:bg-muted/30', !open && index >= TABLE_ROWS && 'hidden')}>
               <td className="hidden py-3 pr-2 sm:table-cell">
-                <MonoLabel className="tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</MonoLabel>
+                <Caption className="tabular-nums text-muted-foreground">{String(index + 1).padStart(2, '0')}</Caption>
               </td>
               <td className="py-3">
                 <NameCell row={row} listKey={listTallyKey(row, authorityCui, down)} />
@@ -325,7 +324,7 @@ export function DisagreementList({ parts }: { readonly parts: readonly Disagreem
         <li key={part.row.enterprise.cui} className="px-1 py-3">
           <EnterpriseLink cui={part.row.enterprise.cui} name={part.row.enterprise.name} className="text-sm font-medium text-foreground" />
           <p className="mt-1 text-sm text-muted-foreground">
-            <MonoLabel className="mr-2 text-muted-foreground">{disagreementSource(part)}</MonoLabel>
+            <Caption className="mr-2 text-muted-foreground">{disagreementSource(part)}</Caption>
             {part.kind === 'list-none'
               ? listNoneText(part)
               : part.others.map((other, index) => (

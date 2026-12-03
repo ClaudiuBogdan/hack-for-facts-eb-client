@@ -62,3 +62,12 @@ export function Kicker({ place }: { readonly place: string | null }) {
     </nav>
   )
 }
+
+/** A small caption in plain text, in the sentence case of the words (the company page's labels, not mono capitals). */
+export function Caption({ id, className, children }: { readonly id?: string; readonly className?: string; readonly children: ReactNode }) {
+  return (
+    <span id={id} className={cn('text-xs leading-relaxed', className)}>
+      {children}
+    </span>
+  )
+}

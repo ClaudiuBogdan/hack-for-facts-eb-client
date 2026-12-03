@@ -1,6 +1,5 @@
 import { t } from '@lingui/core/macro'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { CopyCui } from '@/features/private-companies/components/profile/company-profile-head'
@@ -20,7 +19,7 @@ import {
   portfolioSourceLine,
   registryStateLabel,
 } from '../../lib/authority-portfolio-text'
-import { Kicker, OutLink } from '../enterprise/enterprise-links'
+import { Caption, Kicker, OutLink } from '../enterprise/enterprise-links'
 import { CaveatsMarker } from '../hub/hub-parts'
 import { StatusPanel, type PanelSource } from './authority-parts'
 
@@ -70,7 +69,7 @@ export function AuthorityHero({ portfolio, name, rows, locale }: { readonly port
             >
               {name}
             </h1>
-            {note ? <MonoLabel className="mt-2 block normal-case tracking-normal text-muted-foreground">{note}</MonoLabel> : null}
+            {note ? <Caption className="mt-2 block normal-case tracking-normal text-muted-foreground">{note}</Caption> : null}
             <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted-foreground sm:text-lg">{headSentence(portfolio, rows, locale)}</p>
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
               <CopyCui cui={authority.cui} />
@@ -82,7 +81,7 @@ export function AuthorityHero({ portfolio, name, rows, locale }: { readonly port
                 <span className="text-sm text-muted-foreground">{t`Fără fișă în buget`}</span>
               )}
             </div>
-            <MonoLabel className="mt-6 block max-w-[70ch] normal-case leading-relaxed tracking-normal text-muted-foreground/80">{portfolioSourceLine(portfolio, locale)}</MonoLabel>
+            <Caption className="mt-6 block max-w-[70ch] normal-case leading-relaxed tracking-normal text-muted-foreground/80">{portfolioSourceLine(portfolio, locale)}</Caption>
           </div>
           <div className="min-w-0 lg:col-span-5">
             <SourcesPanel portfolio={portfolio} rows={rows} locale={locale} />

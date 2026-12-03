@@ -2,10 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { ArrowLeft } from 'lucide-react'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
+import { Caption } from '../enterprise/enterprise-links'
 
 /** A line of text not read yet, in its parent's font and leading. */
 function Line({ className }: { readonly className?: string }) {
@@ -24,12 +24,12 @@ export function AuthorityPortfolioPending() {
         <RuledFrame className="py-10 sm:py-12 lg:py-14">
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8">
             <div className="min-w-0 lg:col-span-7">
-              <MonoLabel className="text-muted-foreground">
+              <Caption className="text-muted-foreground">
                 <Link to="/public-enterprises" className="group inline-flex min-h-11 items-center gap-1.5 hover:text-foreground sm:min-h-0">
                   <ArrowLeft className="size-3" aria-hidden="true" />
                   <span>{t`Întreprinderi publice`}</span>
                 </Link>
-              </MonoLabel>
+              </Caption>
               <div className="mt-4 text-4xl leading-[0.95] sm:text-6xl">
                 <Line className="w-3/4" />
               </div>

@@ -29,7 +29,7 @@ import {
 import { groupLabel, kindLabel, levelLabel, listDateText, originMark, peersText, s1001Word, shownName, sourceLabel, type ShownName } from '../../lib/enterprise-text'
 import { hasPortfolio } from '../../lib/authority-portfolio-links'
 import { displayName, formatDate } from '../../lib/hub-format'
-import { TEXT_LINK } from './enterprise-links'
+import { Caption, TEXT_LINK } from './enterprise-links'
 
 /**
  * The enterprise page's parts: the head's chips, the control rows, the
@@ -40,19 +40,11 @@ import { TEXT_LINK } from './enterprise-links'
 export const LIST = 'divide-y divide-border/70 border-y border-border/70'
 
 
-/** A small caption in plain text, in the sentence case of the words (the company page's labels, not mono capitals). */
-export function Caption({ id, className, children }: { readonly id?: string; readonly className?: string; readonly children: ReactNode }) {
-  return (
-    <span id={id} className={cn('text-xs leading-relaxed', className)}>
-      {children}
-    </span>
-  )
-}
 
 // ──────────────────────────────────────────────────────────── links ──
 
 // The way back and the links that leave live in a light file, so a route's eager not-found page can use them.
-export { Kicker, OutLink, TEXT_LINK } from './enterprise-links'
+export { Caption, Kicker, OutLink, TEXT_LINK } from './enterprise-links'
 
 // ──────────────────────────────────────────────────────────── chips ──
 

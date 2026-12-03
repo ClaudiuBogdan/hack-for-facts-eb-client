@@ -110,6 +110,23 @@ describe('AuthorityPortfolioPage', () => {
     expect(document.querySelectorAll('#domenii')).toHaveLength(1)
   })
 
+  it('pins a bar with an icon for each band it shows', () => {
+    renderPage()
+    const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['#intreprinderi', '#surse', '#domenii'])
+    for (const link of links) expect(link.querySelector('svg')).not.toBeNull()
+  })
+
+  it('numbers no band and sets its labels in plain text', () => {
+    renderPage()
+    expect(screen.queryByText(/^0\d \//u)).toBeNull()
+    const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
+    for (const scope of [figures, band('intreprinderi'), band('surse'), band('domenii')]) {
+      expect([...scope.querySelectorAll('.uppercase')].map((node) => node.textContent)).toEqual([])
+    }
+  })
+
   it('says an enterprise whose only name is its CUI by its CUI', () => {
     const portfolio = portfolioFixture('4270740')
     const placeholder = { ...portfolio.enterprises[0]!, name: portfolio.enterprises[0]!.cui }
