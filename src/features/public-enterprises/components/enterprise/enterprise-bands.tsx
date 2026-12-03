@@ -36,13 +36,11 @@ const SHOWN = 5
 // ────────────────────────────────────────────────────────── control ──
 
 export function ControlBand({
-  index,
   read,
   rows,
   groups,
   locale,
 }: {
-  readonly index: string
   readonly read: PublicEnterpriseRead
   readonly rows: readonly ControlRow[]
   readonly groups: readonly ControlGroup[]
@@ -50,7 +48,7 @@ export function ControlBand({
 }) {
   return (
     <HomeBand id="control" labelledBy="enterprise-control-title">
-      <BandColumns titleId="enterprise-control-title" index={index} title={t`Cine o controlează`} lede={controlLede(rows)}>
+      <BandColumns titleId="enterprise-control-title" title={t`Cine o controlează`} lede={controlLede(rows)}>
         <ul className="space-y-8">
           {groups.map((group) => (
             <li key={group.key}>
@@ -166,12 +164,10 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
  * in the company page's.
  */
 export function MoneyBand({
-  index,
   cui,
   buyer,
   company,
 }: {
-  readonly index: string
   readonly cui: string
   readonly buyer: ReadState<BuyerProfile>
   readonly company: ReadState<CompanyProfileModel | null>
@@ -180,7 +176,7 @@ export function MoneyBand({
     <HomeBand id="bani" labelledBy="enterprise-money-title">
       <HubSectionHead
         titleId="enterprise-money-title"
-        index={index}
+       
         title={t`Banii publici`}
         lede={buyer.status === 'ready' ? spendingLede(buyer.value) : null}
       />
@@ -204,7 +200,7 @@ export function MoneyBand({
  * people first (else the newest ratios), as written; every value, year by
  * year, one click away.
  */
-export function AmepipBand({ index, tables, down, locale }: { readonly index: string; readonly tables: IndicatorTables | null; readonly down: boolean; readonly locale: string }) {
+export function AmepipBand({ tables, down, locale }: { readonly tables: IndicatorTables | null; readonly down: boolean; readonly locale: string }) {
   const [open, setOpen] = useState(false)
   const panel = tables ? boardPanel(tables) : null
   const lede =
@@ -226,8 +222,8 @@ export function AmepipBand({ index, tables, down, locale }: { readonly index: st
                 ? t`În formularul pe ${tables.form.years[tables.form.years.length - 1] ?? ''}, rândurile despre consiliu, oameni și dividende sunt goale.`
                 : null
   return (
-    <HomeBand id="amepip" labelledBy="enterprise-amepip-title">
-      <BandColumns titleId="enterprise-amepip-title" index={index} title={t`Ce raportează la AMEPIP`} lede={lede}>
+    <HomeBand id="conducere" labelledBy="enterprise-amepip-title">
+      <BandColumns titleId="enterprise-amepip-title" title={t`Ce raportează la AMEPIP`} lede={lede}>
         {panel ? <IndicatorFacts rows={panel.rows} year={panel.year} locale={locale} /> : null}
       </BandColumns>
       {tables && (tables.calculated || tables.form) ? (
@@ -257,12 +253,10 @@ export function AmepipBand({ index, tables, down, locale }: { readonly index: st
 // ─────────────────────────────────────────────────────────── status ──
 
 export function StatusBand({
-  index,
   read,
   company,
   locale,
 }: {
-  readonly index: string
   readonly read: PublicEnterpriseRead
   readonly company: ReadState<CompanyProfileModel | null>
   readonly locale: string
@@ -271,8 +265,8 @@ export function StatusBand({
   const state = company.status === 'ready' ? (company.value ? 'ready' : 'none') : 'unread'
   // No lede: the head's chips name each status, and the table beside the title gives them with their dates.
   return (
-    <HomeBand id="stare" labelledBy="enterprise-status-title">
-      <BandColumns titleId="enterprise-status-title" index={index} title={t`Ce spune fiecare sursă`} lede={null}>
+    <HomeBand id="surse" labelledBy="enterprise-status-title">
+      <BandColumns titleId="enterprise-status-title" title={t`Ce spune fiecare sursă`} lede={null}>
         {company.status === 'pending' ? <HubPending rows={4} /> : <StatusTable read={read} model={model} company={state} locale={locale} />}
       </BandColumns>
     </HomeBand>

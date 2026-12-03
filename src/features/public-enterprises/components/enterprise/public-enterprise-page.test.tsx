@@ -83,9 +83,20 @@ describe('PublicEnterprisePage', () => {
   it('lays the bands out in the owner’s order, the pinned bar naming them', () => {
     renderPage()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#control', '#bani', '#amepip', '#stare'])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#conducere', '#control', '#surse'])
     const ids = [...document.querySelectorAll('section[id]')].map((section) => section.id)
-    expect(ids).toEqual(['control', 'bani', 'amepip', 'stare'])
+    expect(ids).toEqual(['bani', 'conducere', 'control', 'surse'])
+  })
+
+  it('numbers no band', () => {
+    renderPage()
+    expect(screen.queryByText(/^0\d \//u)).toBeNull()
+  })
+
+  it('sets the figures as plain text, in their own casing', () => {
+    renderPage()
+    const label = within(screen.getByRole('region', { name: 'Cifre-cheie' })).getByText(/^Achiziții directe, ultimele 12 luni/u)
+    expect(label.closest('.uppercase')).toBeNull()
   })
 
   it('links the authority to its budget page, its other enterprises to theirs and all of them to its portfolio', () => {
@@ -140,7 +151,7 @@ describe('PublicEnterprisePage', () => {
 
   it('opens AMEPIP on the newest form’s board answers, every value one click away', () => {
     renderPage()
-    const amepip = band('amepip')
+    const amepip = band('conducere')
     expect(within(amepip).getByText('Număr de angajați cu echivalent normă întreagă')).toBeInTheDocument()
     expect(within(amepip).getByText('362')).toBeInTheDocument()
     expect(within(amepip).queryByRole('table')).toBeNull()
@@ -157,7 +168,7 @@ describe('PublicEnterprisePage', () => {
 
   it('gives each source its row in the status band, AMEPIP’s years run together', () => {
     renderPage()
-    const status = band('stare')
+    const status = band('surse')
     expect(within(status).getByText('2019–2024')).toBeInTheDocument()
     expect(within(status).getByText('nu e declarată inactivă')).toBeInTheDocument()
   })
@@ -166,7 +177,7 @@ describe('PublicEnterprisePage', () => {
     const retry = vi.fn()
     renderPage({ company: { status: 'failed', retry }, buyer: { status: 'pending' }, read: enterpriseReadFixture({ indicators: null, authorities: null, partial: true }) })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tursib SA')
-    expect(within(band('amepip')).getByText('Indicatorii AMEPIP nu s-au putut citi acum.')).toBeInTheDocument()
+    expect(within(band('conducere')).getByText('Indicatorii AMEPIP nu s-au putut citi acum.')).toBeInTheDocument()
     expect(within(band('control')).getByText(/Fișele autorităților nu s-au putut citi acum/u)).toBeInTheDocument()
     // The live lists failed, but the snapshot holds both authorities' portfolios: each still linked, its size unknown here.
     expect(within(band('control')).getAllByRole('link', { name: /Toate întreprinderile autorității/u }).map((link) => link.getAttribute('href'))).toEqual([
@@ -188,8 +199,8 @@ describe('PublicEnterprisePage', () => {
   it('says a register the API reports unavailable is unread, never empty', () => {
     const sources = TURSIB_PROFILE.sources.map((source) => (source.family === 'amepip' ? { ...source, laneStatus: 'unavailable' } : source))
     renderPage({ read: enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources, registryObservations: TURSIB_PROFILE.registryObservations.filter((row) => row.sourceFamily === 's1001') }, indicators: [], partial: true }) })
-    expect(within(band('amepip')).getByText('Registrul AMEPIP nu e încărcat acum.')).toBeInTheDocument()
-    expect(within(band('stare')).getByText('registrul nu e încărcat acum')).toBeInTheDocument()
+    expect(within(band('conducere')).getByText('Registrul AMEPIP nu e încărcat acum.')).toBeInTheDocument()
+    expect(within(band('surse')).getByText('registrul nu e încărcat acum')).toBeInTheDocument()
   })
 
   it('gives each source its line when one gave no name, the name said once', () => {
@@ -234,7 +245,7 @@ describe('PublicEnterprisePage', () => {
     const formOnly = TURSIB_PROFILE
     const indicators = enterpriseReadFixture().indicators!.filter((cell) => cell.sourceSheet === 'Indicatori formular' && !['W_TE', 'GC_MEET', 'GC_IND', 'GC_GEI', 'GC_BEN', 'FIN-DP'].includes(cell.kpiCode ?? ''))
     renderPage({ read: enterpriseReadFixture({ profile: formOnly, indicators: [...indicators, ...enterpriseReadFixture().indicators!.filter((cell) => cell.kpiCode === 'FIN-RCC'), { ...indicators[0]!, kpiCode: 'GC_PART', indicatorKey: 'GC_PART-2024', indicatorName: 'Rata de participare', measureUnit: '%', year: 2024, rawValue: '100', numericValue: '100', valueKind: 'number' }] }) })
-    expect(within(band('amepip')).getByText('În formularul pe 2024, rândurile despre consiliu, oameni și dividende sunt goale.')).toBeInTheDocument()
+    expect(within(band('conducere')).getByText('În formularul pe 2024, rândurile despre consiliu, oameni și dividende sunt goale.')).toBeInTheDocument()
   })
 
   it('names a nameless peer by its CUI only as a CUI, muted', () => {
@@ -269,6 +280,6 @@ describe('PublicEnterprisePage', () => {
     expect(screen.getByText(/E în lista ANAF, dar nicio listă nu-i numește autoritatea\./u)).toBeInTheDocument()
     expect(band('control')).toBeNull()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#amepip', '#stare'])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#conducere', '#surse'])
   })
 })

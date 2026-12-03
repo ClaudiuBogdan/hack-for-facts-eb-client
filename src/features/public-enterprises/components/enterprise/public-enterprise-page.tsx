@@ -9,7 +9,7 @@ import { SmearFilters, countUpWithin, stopCounting } from '@/features/landing/co
 import { CruxMarks } from '@/features/landing/components/hero-chrome'
 import { companyFigures } from '@/features/private-companies/components/profile/company-figures'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
-import { HomeSectionNav } from '@/features/procurement/components/home/home-chrome'
+import { CompanySectionBar } from '@/features/private-companies/components/company-section-bar'
 import type { BuyerProfile } from '@/features/procurement/lib/buyer-model'
 import { moneyFact } from '@/features/procurement/components/profile/profile-facts'
 import { periodText } from '@/features/procurement/lib/profile-period-text'
@@ -20,6 +20,7 @@ import { controlGroups, controlRows, indicatorTables, isLaneDown } from '../../l
 import { enterpriseName } from '../../lib/enterprise-seo'
 import { AmepipBand, ControlBand, MoneyBand, StatusBand, type ReadState } from './enterprise-bands'
 import { EnterpriseHero } from './enterprise-hero'
+import { ENTERPRISE_SECTIONS, enterpriseSections } from './enterprise-sections'
 
 /**
  * `/public-enterprises/$cui`: one public enterprise, in the company page's
@@ -33,15 +34,6 @@ import { EnterpriseHero } from './enterprise-hero'
  * months as a buyer. A part whose read is pending or failed says so in its
  * place; the rest stands.
  */
-
-type BandId = 'control' | 'bani' | 'amepip' | 'stare'
-
-const ALL_BANDS: readonly { readonly id: BandId; readonly label: () => string }[] = [
-  { id: 'control', label: () => t`Control` },
-  { id: 'bani', label: () => t`Bani publici` },
-  { id: 'amepip', label: () => t`AMEPIP` },
-  { id: 'stare', label: () => t`Stare` },
-]
 
 /** The figures: the company page's own (admitted values only), linking to its business band, then what it bought in twelve months. */
 function figuresOf(cui: string, model: CompanyProfileModel | null, buyer: BuyerProfile | null): readonly HubFact[] {
@@ -98,29 +90,27 @@ export function PublicEnterprisePage({
   const name = named ?? t`Întreprinderea cu CUI ${cui}`
   const facts = figuresOf(read.cui, model, buyer.status === 'ready' ? buyer.value : null)
   // With no authority to show, the head's sentence says why, once: the control band and its place in the bar go.
-  const bands = ALL_BANDS.filter((band) => band.id !== 'control' || groups.length > 0)
-  const index = (id: BandId) => {
-    const position = bands.findIndex((band) => band.id === id)
-    return `${String(position + 1).padStart(2, '0')} / ${bands[position]!.label()}`
-  }
+  // The business band arrives with the company's years (its own step); until then the bar names what the page shows.
+  const shown = enterpriseSections({ hasCompany: false, hasControl: groups.length > 0 })
+  const sections = ENTERPRISE_SECTIONS.filter((section) => shown.includes(section.id)).map((section) => ({ id: section.id, label: section.label(), icon: section.icon }))
   return (
     <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
       <RevealStyles />
       <SmearFilters />
       <EnterpriseHero cui={read.cui} name={name} named={named !== null} read={read} rows={rows} tables={tables} company={companyState} locale={locale} />
-      <HomeSectionNav title={name} sections={bands.map((band) => ({ id: band.id, label: band.label() }))} />
+      <CompanySectionBar name={name} sections={sections} />
       {facts.length > 0 ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
           <RuledFrame>
             <CruxMarks />
-            <HubFiguresBand facts={facts} locale={locale === 'en' ? 'en' : 'ro'} />
+            <HubFiguresBand facts={facts} locale={locale === 'en' ? 'en' : 'ro'} plain arrow />
           </RuledFrame>
         </section>
       ) : null}
-      {groups.length > 0 ? <ControlBand index={index('control')} read={read} rows={rows} groups={groups} locale={locale} /> : null}
-      <MoneyBand index={index('bani')} cui={read.cui} buyer={buyer} company={companyState} />
-      <AmepipBand index={index('amepip')} tables={tables} down={isLaneDown(read.profile, 'amepip')} locale={locale} />
-      <StatusBand index={index('stare')} read={read} company={companyState} locale={locale} />
+      <MoneyBand cui={read.cui} buyer={buyer} company={companyState} />
+      <AmepipBand tables={tables} down={isLaneDown(read.profile, 'amepip')} locale={locale} />
+      {groups.length > 0 ? <ControlBand read={read} rows={rows} groups={groups} locale={locale} /> : null}
+      <StatusBand read={read} company={companyState} locale={locale} />
     </div>
   )
 }
