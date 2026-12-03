@@ -134,7 +134,7 @@ describe('admission, failure and cache semantics', () => {
     })
     const engine = new ShareImageService(pool)
     const load = vi.fn().mockResolvedValueOnce({ ...data, complete: false }).mockResolvedValue({ ...data, complete: true })
-    const input = { ...base, params: { race: 1 }, seconds: 0, memorySeconds: 60, template: { ...template, load, complete: (value: typeof data) => value.complete } }
+    const input = { ...base, params: { race: 1 }, seconds: 0, memorySeconds: 60, template: { ...template, load, complete: (value: { readonly complete: boolean }) => value.complete } }
     const [partial, complete] = await Promise.all([engine.serve(input), engine.serve(input)])
     expect(new Uint8Array(await partial.arrayBuffer())).toEqual(Uint8Array.of(1))
     expect(new Uint8Array(await complete.arrayBuffer())).toEqual(Uint8Array.of(2))

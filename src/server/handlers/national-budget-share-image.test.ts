@@ -451,7 +451,7 @@ describe('readNationalBudgetShareFacts', () => {
     const standard = vi.mocked(graphqlQuery).getMockImplementation()!
     vi.mocked(graphqlQuery).mockImplementation(((query: string, variables?: Record<string, unknown>, options?: { readonly operationName?: string; readonly signal?: AbortSignal }) => {
       const input = (variables as { input?: GridInput } | undefined)?.input
-      if (options?.operationName === 'budgetNationalCatalog') return new Promise((resolve) => setTimeout(() => resolve(standard(query, variables, options as never)), 300))
+      if (options?.operationName === 'budgetNationalCatalog') return new Promise<void>((resolve) => setTimeout(resolve, 300)).then(() => standard(query, variables, options as never))
       const lines = options?.operationName === 'budgetNationalExecutionSeries' && input !== undefined && !input.itemIds.includes(TOTAL_ITEMS.balance)
       return lines
         ? new Promise((_resolve, reject) => {
