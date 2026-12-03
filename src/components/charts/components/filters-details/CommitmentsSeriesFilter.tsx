@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 
 import type { AnalyticsFilterType, CommitmentsSeriesConfiguration } from "@/schemas/charts";
 import { getPeriodTags } from "@/lib/period-utils";
@@ -54,6 +55,9 @@ export function CommitmentsSeriesFilter({ series }: CommitmentsSeriesFilterProps
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <FilterPill label="Metric" value={series.metric} />
+        {series.filter.exclude_transfers === true && (
+          <FilterPill label={t`Transfers`} value={t`Exclude transfers`} />
+        )}
         {periodTags.map((tag) => (
           <FilterPill key={tag.key} label={filterKeyMap("report_period")} value={String(tag.value)} />
         ))}

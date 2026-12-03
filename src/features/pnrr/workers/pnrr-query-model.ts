@@ -100,6 +100,7 @@ const PROGRESS_BUCKETS = [
 ] as const
 
 type BeneficiarySummaryInternal = {
+  readonly selectionKey?: string
   name: string
   readonly cui: string | null
   readonly aliases: Set<string>
@@ -395,6 +396,8 @@ function normalizeBeneficiaryName(value: string): string {
 function getBeneficiaryKey(project: PnrrProjectRecord): string {
   const normalizedCui = normalizeBeneficiaryCui(project.cui)
   if (normalizedCui) return `cui:${normalizedCui}`
+  const groupKey = project.beneficiaryNormalizedGroupKey ?? project.beneficiaryGroupKey
+  if (groupKey) return `observation:${groupKey}`
   const normalizedName = normalizeBeneficiaryName(project.beneficiary)
   if (normalizedName) return `name:${normalizedName}`
   // No CUI and no name (a withheld or masked beneficiary): it stays apart per
@@ -470,6 +473,9 @@ function buildBeneficiarySummaries(
       map.set(beneficiaryKey, {
         name: record.beneficiary,
         cui: normalizedCui,
+        ...(!normalizedCui && (record.beneficiaryNormalizedGroupKey ?? record.beneficiaryGroupKey)
+          ? { selectionKey: beneficiaryKey }
+          : {}),
         aliases: new Set([record.beneficiary]),
         aliasValues: new Map([[record.beneficiary, record.listedFundingRon]]),
         count: 0,
@@ -515,6 +521,7 @@ function beneficiaryToRow(
   return {
     name: beneficiary.name,
     cui: beneficiary.cui,
+    ...(beneficiary.selectionKey ? { selectionKey: beneficiary.selectionKey } : {}),
     aliases: [...beneficiary.aliases]
       .filter((alias) => alias !== beneficiary.name)
       .sort((a, b) => a.localeCompare(b, 'ro')),
@@ -615,6 +622,7 @@ export function findBeneficiaryDetail(
   const normalizedCui = normalizeBeneficiaryCui(selector.cui ?? null)
   const beneficiary = buildBeneficiarySummaries(projects).find((item) => {
     if (selector.key) {
+      if (selector.key === item.selectionKey) return true
       const [selectedName = '', selectedCui = ''] = selector.key.split('\u0000')
       const selectedNormalizedCui = normalizeBeneficiaryCui(selectedCui)
       const sameIdentity = selectedNormalizedCui
@@ -745,8 +753,8 @@ export function buildTopBeneficiaries(
   }
 
   return projectBeneficiaries.slice(0, 100).map((beneficiary) => ({
-    id: beneficiary.cui ?? beneficiary.name,
-    itemKey: `${beneficiary.name}\u0000${beneficiary.cui ?? ''}`,
+    id: beneficiary.cui ?? beneficiary.selectionKey ?? beneficiary.name,
+    itemKey: beneficiary.selectionKey ?? `${beneficiary.name}\u0000${beneficiary.cui ?? ''}`,
     label: beneficiary.name,
     beneficiaryCui: beneficiary.cui,
     listedFundingRon: beneficiary.value,

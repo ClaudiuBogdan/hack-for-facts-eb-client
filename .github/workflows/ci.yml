@@ -5,6 +5,7 @@ on:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -237,10 +238,10 @@ jobs:
         run: yarn challenge:validate
 
   deploy-dev:
-    name: Deploy Dev
+    name: Publish Website Image
     runs-on: ubuntu-latest
     environment: development
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/dev') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     needs: [typecheck, unit-tests, integration-tests, build, validate-learning-content, validate-challenge-content]
     permissions:
       contents: write
@@ -250,6 +251,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'push' }}
 
       - name: Get Griffin credentials from Bitwarden
         uses: bitwarden/sm-action@v1
@@ -282,6 +284,7 @@ jobs:
           digest=$(awk -v tag="$GITHUB_SHA:" '$1 == tag && $2 == "digest:" {print $3}' "$RUNNER_TEMP/image-push.log")
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Invalid promoted digest" >&2; exit 1; }
           export RELEASE_IMAGE="$IMAGE_REPOSITORY:$GITHUB_SHA@$digest"
+          printf 'Image: `%s`\n' "$RELEASE_IMAGE" >> "$GITHUB_STEP_SUMMARY"
           yq -i '.spec.template.metadata.annotations."image-sha" = strenv(GITHUB_SHA) |
                  .spec.template.spec.containers[0].image = strenv(RELEASE_IMAGE)' k8s/components/chronos-image/pin.yaml
           for environment in chronos-dev chronos-prod; do
@@ -293,6 +296,7 @@ jobs:
           done
 
       - name: Commit and Push Changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

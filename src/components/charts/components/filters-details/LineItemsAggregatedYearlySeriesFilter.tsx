@@ -15,6 +15,7 @@ import { getPeriodTags } from "@/lib/period-utils";
 import { useChartStore } from "../../hooks/useChartStore";
 import { ReportPeriodInput } from "@/schemas/reporting";
 import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 
 
 interface LineItemsAggregatedYearlySeriesFilterProps {
@@ -86,6 +87,9 @@ export function LineItemsAggregatedYearlySeriesFilter({ series }: LineItemsAggre
     <div className="flex flex-col gap-3">
       {/* Include Filters */}
       <div className="flex flex-wrap gap-2">
+        {series.filter.exclude_transfers === true && (
+          <FilterPill label={t`Transfers`} value={t`Exclude transfers`} />
+        )}
         {periodTags.map(tag => (
           <FilterPill
             key={tag.key}
@@ -98,7 +102,7 @@ export function LineItemsAggregatedYearlySeriesFilter({ series }: LineItemsAggre
           .sort(([keyA], [keyB]) => getSortOrder(keyA as keyof AnalyticsFilterType, keyB as keyof AnalyticsFilterType))
           .filter(([, value]) => hasFilterValue(value))
           .map(([key, value]) => {
-            if (key === 'report_period' || key === 'exclude') return null;
+            if (key === 'report_period' || key === 'exclude' || key === 'exclude_transfers') return null;
             if (key === 'report_type') {
               return (
                 <FilterPill

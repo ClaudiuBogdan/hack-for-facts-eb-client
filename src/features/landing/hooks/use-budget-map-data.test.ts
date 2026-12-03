@@ -1,9 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/react-query'
 
 const fetchBudgetFigures = vi.fn().mockResolvedValue({ byUat: new Map(), outsideMap: 0 })
 vi.mock('../api/budget-map', async (original) => ({ ...(await original<typeof import('../api/budget-map')>()), fetchBudgetFigures: (...args: unknown[]) => fetchBudgetFigures(...args) }))
 
-const { budgetFiguresQuery } = await import('./use-budget-map-data')
+const { budgetFiguresQuery, prefetchBudgetMap } = await import('./use-budget-map-data')
+
+it('waits for the first scroll inside the prefetch margin and cancels on unmount', () => {
+  const idle = vi.fn(() => 1)
+  const cancelIdle = vi.fn()
+  vi.stubGlobal('requestIdleCallback', idle)
+  vi.stubGlobal('cancelIdleCallback', cancelIdle)
+  const client = new QueryClient()
+  const cancel = prefetchBudgetMap(client, vi.fn())
+  window.dispatchEvent(new Event('load'))
+  expect(idle).not.toHaveBeenCalled()
+  cancel()
+  window.dispatchEvent(new Event('scroll'))
+  expect(idle).not.toHaveBeenCalled()
+
+  const cancelAfterScroll = prefetchBudgetMap(client, vi.fn())
+  window.dispatchEvent(new Event('scroll'))
+  window.dispatchEvent(new Event('load'))
+  expect(idle).toHaveBeenCalledOnce()
+  cancelAfterScroll()
+  expect(cancelIdle).toHaveBeenCalledWith(1)
+})
 
 describe('the budget map figures query', () => {
   it('keeps the landing\'s cache entry for totals per primărie, named or not', () => {

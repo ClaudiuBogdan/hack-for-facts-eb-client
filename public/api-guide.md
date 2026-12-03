@@ -4,6 +4,12 @@ Base URL: https://transparenta.eu
 
 This guide documents how to access major resources and parameters programmatically or via URL patterns. It complements the machine‑readable JSON parameter files under `/ai/` and is referenced by `llms.txt`.
 
+## MCP and API discovery
+
+- [Connect to Transparenta MCP](https://transparenta.eu/connect/mcp) using the public Streamable HTTP endpoint `https://transparenta.eu/mcp`. Run the MCP initialization and `tools/list` steps in your client to get the supported tool schemas.
+- [API catalog](https://transparenta.eu/.well-known/api-catalog) links the MCP server card, the public GraphQL endpoint, and the sitemap API schema.
+- [Public discovery API schema](https://transparenta.eu/ai/openapi.json) documents the sitemap and readiness endpoints. Public GraphQL queries use `POST https://api.transparenta.eu/api/v1/graphql` with a JSON `query` and optional `variables`.
+
 ## Entities
 - Path: `/entities/{cui}`
 - Parameters:

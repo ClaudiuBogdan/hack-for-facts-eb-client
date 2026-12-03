@@ -37511,8 +37511,8 @@ msgid "Nominal lei, or the reported average number of employees. The unit comes 
 msgstr "Lei nominali sau numărul mediu de salariați raportat. Unitatea vine din sursă și nu poate fi redenumită."
 
 #: src/components/commitments/IntervalTable.tsx:80
-msgid "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
-msgstr "RON nominal, fără transferuri. Fiecare rând păstrează întregul interval raportat. Intervalele suprapuse nu se adună."
+msgid "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgstr "RON nominal, cu transferuri incluse. Fiecare rând păstrează întregul interval raportat. Intervalele suprapuse nu se adună."
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:95
 msgid "Non-direct spending"
@@ -60887,6 +60887,18 @@ msgstr "{year} nu este ajustat la inflație: indicele pentru {year} nu este publ
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Arată valori nominale, cu {leftOutYears}"
 
+#: src/components/filters/TransferExclusionToggle.tsx:16
+msgid "Transfers"
+msgstr "Transferuri"
+
+#: src/components/filters/TransferExclusionToggle.tsx:30
+msgid "Include transfers"
+msgstr "Include transferuri"
+
+#: src/components/filters/TransferExclusionToggle.tsx:33
+msgid "Exclude transfers"
+msgstr "Exclude transferuri"
+
 #. placeholder {0}: status.label()
 #: src/features/elections/analytics/components/mayoralty-section.tsx:68
 msgid "{0} · scrutin anulat"
@@ -61291,3 +61303,39 @@ msgstr "Senat {year}"
 #: src/features/elections/analytics/lib/harta-notes.ts:40
 msgid "Unele cifre pe localități sunt neverificate sau au defecte cunoscute."
 msgstr "Unele cifre pe localități sunt neverificate sau au defecte cunoscute."
+
+#: src/routes/connect/mcp.tsx:37
+msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+msgstr "Adaugă un server MCP la distanță în clientul tău și lipește adresa de mai sus. Transportul este Streamable HTTP."
+
+#: src/routes/connect/mcp.tsx:52
+msgid "API guide"
+msgstr "Ghid API"
+
+#: src/routes/connect/mcp.tsx:48
+msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+msgstr "Compară cheltuielile Bucureștiului din 2023 și 2024. Indică perioada de raportare, moneda și linkul către sursă pentru fiecare cifră."
+
+#: src/routes/connect/mcp.tsx:35
+msgid "Connect a client"
+msgstr "Conectează un client"
+
+#: src/routes/connect/mcp.tsx:24
+msgid "Connect to Transparenta MCP"
+msgstr "Conectează-te la Transparenta MCP"
+
+#: src/routes/connect/mcp.tsx:39
+msgid "For VS Code, use this MCP configuration."
+msgstr "Pentru VS Code, folosește această configurație MCP."
+
+#: src/routes/connect/mcp.tsx:51
+msgid "MCP server card"
+msgstr "Fișa serverului MCP"
+
+#: src/routes/connect/mcp.tsx:46
+msgid "Try a public-data question"
+msgstr "Încearcă o întrebare despre datele publice"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții și alte registre publice din România. Serverul este public și permite doar citirea datelor."

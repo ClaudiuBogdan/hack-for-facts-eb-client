@@ -28,7 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { hasPnrrDataFilters } from '../../lib/data-transform'
+import { hasPnrrDataFilters } from '../../lib/active-filters'
 import {
   usePnrrProjectDetail,
   usePnrrServerOverviewMapPreview,

@@ -523,7 +523,7 @@ export function PnrrBeneficiariesView({
           <div className="space-y-3 md:hidden">
             {page.rows.map((beneficiary) => (
               <BeneficiaryCard
-                key={`${beneficiary.name}\u0000${beneficiary.cui ?? ''}`}
+                key={beneficiary.selectionKey ?? `${beneficiary.name}\u0000${beneficiary.cui ?? ''}`}
                 beneficiary={beneficiary}
                 currency={currency}
                 onSelect={handleBeneficiarySelect}
@@ -663,7 +663,7 @@ function BeneficiaryDrawer({
   readonly onViewProjects: (beneficiary: PnrrWorkerBeneficiaryRow) => void
 }) {
   const beneficiaryKey = beneficiary
-    ? `${beneficiary.name}\u0000${beneficiary.cui ?? ''}`
+    ? (beneficiary.selectionKey ?? `${beneficiary.name}\u0000${beneficiary.cui ?? ''}`)
     : null
   const {
     data: detailResult,

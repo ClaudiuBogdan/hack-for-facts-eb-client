@@ -43,6 +43,8 @@ How to use the site:
 
 ## Optional
 
+- Use the [Connect to Transparenta MCP guide](https://transparenta.eu/connect/mcp) to query public data at `https://transparenta.eu/mcp`.
+- The [MCP server card](https://transparenta.eu/.well-known/mcp/server-card.json) lists the public endpoint, transport and capabilities.
 - [URL and API guide](https://transparenta.eu/api-guide.md): URL patterns and parameters for the budget pages.
 - [Parameter index](https://transparenta.eu/ai/index.json): parameter files for the budget pages (`/ai/*-parameters.json`).
 - [Sitemap](https://transparenta.eu/sitemap.xml): a sitemap index. It lists the section pages (`/sitemap-sections.xml`) and, as each kind of detail page is released, generated lists of those pages (`/sitemap-<type>-<part>.xml`).

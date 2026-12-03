@@ -1,4 +1,9 @@
 {
+  "mcp": {
+    "endpoint": "https://transparenta.eu/mcp",
+    "guide": "https://transparenta.eu/connect/mcp",
+    "serverCard": "https://transparenta.eu/.well-known/mcp/server-card.json"
+  },
   "routes": [
     {
       "path": "/entities/{cui}",

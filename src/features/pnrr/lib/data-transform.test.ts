@@ -765,6 +765,25 @@ describe('computeAggregates', () => {
     expect(agg.topBeneficiaries[0].count).toBe(1)
   })
 
+  it('keeps beneficiaries with the same masked name in separate totals', () => {
+    const beneficiary = 'Fi***v Ex****u'
+    const project = (title: string, value: number, beneficiaryGroupKey: string) => ({
+      ...transformProject(makeRaw({
+        'Titlu Proiect': title, 'Nume Beneficiar': beneficiary, CUI: '', 'Valoare (EUR)': value,
+      })),
+      beneficiaryGroupKey,
+    })
+    const summary = computeAggregates([
+      project('One', 100, 'obs-1'),
+      project('Two', 200, 'obs-2'),
+      project('Three', 50, 'obs-1'),
+    ])
+    expect(summary.rawTotalValue).toBe(350)
+    expect(summary.topBeneficiaries.map(({ count, value }) => ({ count, value }))).toEqual([
+      { count: 1, value: 200 }, { count: 2, value: 150 },
+    ])
+  })
+
   it('computes funding source totals', () => {
     const projects = [
       transformProject(makeRaw({ 'Sursă Finanțare': 'grant', 'Valoare (EUR)': 100 })),
