@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 
@@ -18,7 +17,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
 import { controlGroups, controlRows, indicatorTables, isLaneDown } from '../../lib/enterprise-model'
 import { enterpriseName } from '../../lib/enterprise-seo'
-import { AmepipBand, ControlBand, MoneyBand, StatusBand, type ReadState } from './enterprise-bands'
+import { AmepipBand, BusinessBand, ControlBand, MoneyBand, StatusBand, type ReadState } from './enterprise-bands'
 import { EnterpriseHero } from './enterprise-hero'
 import { ENTERPRISE_SECTIONS, enterpriseSections } from './enterprise-sections'
 
@@ -35,14 +34,9 @@ import { ENTERPRISE_SECTIONS, enterpriseSections } from './enterprise-sections'
  * place; the rest stands.
  */
 
-/** The figures: the company page's own (admitted values only), linking to its business band, then what it bought in twelve months. */
-function figuresOf(cui: string, model: CompanyProfileModel | null, buyer: BuyerProfile | null): readonly HubFact[] {
-  const toCompany = (label: React.ReactNode, className: string) => (
-    <Link to="/companies/$cui" params={{ cui }} hash="afacerea" preload="intent" className={className}>
-      {label}
-    </Link>
-  )
-  const company = model ? companyFigures(model, { business: 'afacerea', money: 'bani' }).filter((fact) => fact.key !== 'public').map((fact) => ({ ...fact, link: toCompany })) : []
+/** The figures: the company page's own (admitted values only), leading to the business band here, then what it bought in twelve months. */
+function figuresOf(model: CompanyProfileModel | null, buyer: BuyerProfile | null): readonly HubFact[] {
+  const company = model ? companyFigures(model, { business: 'afacerea', money: 'bani' }).filter((fact) => fact.key !== 'public') : []
   const value = buyer?.direct.value ?? null
   const spent: HubFact[] =
     buyer && value !== null && value > 0
@@ -88,10 +82,11 @@ export function PublicEnterprisePage({
   const named = enterpriseName(read.cui, read, profile)
   const cui = read.cui
   const name = named ?? t`Întreprinderea cu CUI ${cui}`
-  const facts = figuresOf(read.cui, model, buyer.status === 'ready' ? buyer.value : null)
+  const facts = figuresOf(model, buyer.status === 'ready' ? buyer.value : null)
   // With no authority to show, the head's sentence says why, once: the control band and its place in the bar go.
-  // The business band arrives with the company's years (its own step); until then the bar names what the page shows.
-  const shown = enterpriseSections({ hasCompany: false, hasControl: groups.length > 0 })
+  // No company record: no business band (the head's chip says so); a pending or failed read keeps its place.
+  const hasCompany = !(company.status === 'ready' && company.value === null)
+  const shown = enterpriseSections({ hasCompany, hasControl: groups.length > 0 })
   const sections = ENTERPRISE_SECTIONS.filter((section) => shown.includes(section.id)).map((section) => ({ id: section.id, label: section.label(), icon: section.icon }))
   return (
     <div ref={rootRef} className="relative w-full overflow-x-clip bg-background">
@@ -107,6 +102,7 @@ export function PublicEnterprisePage({
           </RuledFrame>
         </section>
       ) : null}
+      <BusinessBand company={companyState} />
       <MoneyBand cui={read.cui} buyer={buyer} company={companyState} />
       <AmepipBand tables={tables} down={isLaneDown(read.profile, 'amepip')} locale={locale} />
       {groups.length > 0 ? <ControlBand read={read} rows={rows} groups={groups} locale={locale} /> : null}

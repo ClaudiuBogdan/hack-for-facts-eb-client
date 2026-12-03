@@ -6,6 +6,8 @@ import { ChevronDown } from 'lucide-react'
 import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { yearRanges } from '@/features/private-companies/lib/company-profile-format'
+import { CompanyBusinessBand } from '@/features/private-companies/components/profile/company-business-band'
+import { ProfileBand } from '@/features/private-companies/components/profile/company-profile-band'
 import type { CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import { HomeBand } from '@/features/procurement/components/home/home-chrome'
 import { useProcurementBuyerDirectCategories } from '@/features/procurement/hooks/use-procurement-buyer'
@@ -34,6 +36,21 @@ export type ReadState<T> = { readonly status: 'pending' } | { readonly status: '
 const SHOWN = 5
 
 // ────────────────────────────────────────────────────────── control ──
+
+/**
+ * „Cum merge afacerea": every year of the company's statements, the company
+ * page's own band. While the company read is pending or failed, the band says
+ * so in its place; with no company record there is no band (the head says it).
+ */
+export function BusinessBand({ company }: { readonly company: ReadState<CompanyProfileModel | null> }) {
+  if (company.status === 'ready') return company.value ? <CompanyBusinessBand model={company.value} /> : null
+  return (
+    <ProfileBand id="afacerea" titleId="enterprise-business-title">
+      <HubSectionHead titleId="enterprise-business-title" title={t`Cum merge afacerea`} />
+      <div className="mt-8">{company.status === 'pending' ? <HubPending rows={5} /> : <HubLoadError onRetry={company.retry} />}</div>
+    </ProfileBand>
+  )
+}
 
 export function ControlBand({
   read,

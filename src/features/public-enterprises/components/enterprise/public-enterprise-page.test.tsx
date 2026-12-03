@@ -83,9 +83,9 @@ describe('PublicEnterprisePage', () => {
   it('lays the bands out in the owner’s order, the pinned bar naming them', () => {
     renderPage()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#conducere', '#control', '#surse'])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#afacerea', '#bani', '#conducere', '#control', '#surse'])
     const ids = [...document.querySelectorAll('section[id]')].map((section) => section.id)
-    expect(ids).toEqual(['bani', 'conducere', 'control', 'surse'])
+    expect(ids).toEqual(['afacerea', 'bani', 'conducere', 'control', 'surse'])
   })
 
   it('keeps the head to words: no chart beside it', () => {
@@ -100,6 +100,23 @@ describe('PublicEnterprisePage', () => {
     renderPage()
     const line = screen.getByText(/^Lista ANAF a întreprinderilor publice/u)
     expect(line.closest('.font-mono')).toBeNull()
+  })
+
+  it('opens on every statement year, under Afacerea, the figures leading there', () => {
+    const financials = [2008, 2016, 2025].map((year) => financialYear(year, { turnover: 50_000_000 + year, netProfit: 1_000_000, employees: 380 }))
+    renderPage({ company: ready(companyProfile({ cui: '789401', legalName: 'TURSIB SA', financials })) })
+    const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
+    expect(within(nav).getAllByRole('link')[0]).toHaveAttribute('href', '#afacerea')
+    expect(within(band('afacerea')).getByRole('heading', { name: 'Cum merge afacerea' })).toBeInTheDocument()
+    const turnover = within(screen.getByRole('region', { name: 'Cifre-cheie' })).getByRole('link', { name: /Cifra de afaceri, 2025/u })
+    expect(turnover).toHaveAttribute('href', '#afacerea')
+  })
+
+  it('offers the company read again in the business band when it failed', () => {
+    const retry = vi.fn()
+    renderPage({ company: { status: 'failed', retry } })
+    fireEvent.click(within(band('afacerea')).getByRole('button', { name: 'Încearcă din nou' }))
+    expect(retry).toHaveBeenCalled()
   })
 
   it('numbers no band', () => {
@@ -292,6 +309,7 @@ describe('PublicEnterprisePage', () => {
     // No source names an authority: the head's sentence says so once, and the control band and its place in the bar go.
     expect(screen.getByText(/E în lista ANAF, dar nicio listă nu-i numește autoritatea\./u)).toBeInTheDocument()
     expect(band('control')).toBeNull()
+    expect(band('afacerea')).toBeNull()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
     expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#conducere', '#surse'])
   })
