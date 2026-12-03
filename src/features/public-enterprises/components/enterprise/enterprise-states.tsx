@@ -1,7 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
@@ -55,7 +54,7 @@ export function PublicEnterpriseLoadError({ onRetry }: { readonly onRetry: () =>
     <section className="border-b">
       <RuledFrame className="py-14 sm:py-20">
         <Kicker place={null} />
-        <MonoLabel className="mt-6 block text-muted-foreground">{t`Întreprindere publică`}</MonoLabel>
+        <p className="mt-6 text-sm text-muted-foreground">{t`Întreprindere publică`}</p>
         <div className="mt-3">
           <HubLoadError onRetry={onRetry} />
         </div>
