@@ -89,7 +89,7 @@ describe('buildNgoProfileHead', () => {
   it('says only what it knows where there are no statements', () => {
     const description = meta(buildNgoProfileHead({ organization: { ...ABSOLUT, purpose: { availability: 'not_loaded', text: null } }, statements: [] }, 'ro'), 'description')!.content
     expect(description).not.toMatch(/Venituri/)
-    expect(description).toContain('CUI 45781343')
+    expect(description).toContain('CIF 45781343')
   })
 
   it('is canonical at its path in Romanian and at ?lang=en in English, each naming the other', () => {
@@ -109,6 +109,6 @@ describe('buildNgoProfileHead', () => {
     expect(canonical).toBe('https://transparenta.eu/ngos/registry/3117-A-2026')
     expect(meta(head, 'robots')?.content).toBe('index,follow')
     expect(meta(head, 'description')?.content).toContain('Nr. registru 3117/A/2026, din Registrul național ONG.')
-    expect(meta(head, 'description')?.content).not.toContain('CUI')
+    expect(meta(head, 'description')?.content).not.toContain('CIF')
   })
 })

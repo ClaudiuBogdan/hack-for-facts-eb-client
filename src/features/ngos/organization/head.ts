@@ -68,7 +68,7 @@ export function buildNgoProfileHead(
       place ? translator._(msg`${category} din ${place}.`) : `${category}.`,
       withRevenue ? revenueSentence : null,
       cui
-        ? translator._(msg`CUI ${cui}, din Registrul național ONG și ANAF.`)
+        ? translator._(msg`CIF ${cui}, din Registrul național ONG și ANAF.`)
         : translator._(msg`Nr. registru ${registryNumber}, din Registrul național ONG.`),
     ]
       .filter(Boolean)

@@ -27,6 +27,7 @@ import { Route as InvestitiiPubliceRouteRouteImport } from './routes/investitii-
 import { Route as JusticeRouteRouteImport } from './routes/justice/route'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as NgosRouteImport } from './routes/ngos'
+import { Route as OngRouteImport } from './routes/ong'
 import { Route as PnrrRouteImport } from './routes/pnrr'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProcurementRouteRouteImport } from './routes/procurement/route'
@@ -84,6 +85,7 @@ import { Route as NationalBudgetAnalyticsRouteImport } from './routes/national-b
 import { Route as NationalBudgetShareImageDotpngRouteImport } from './routes/national-budget.share-image[.]png'
 import { Route as NgosIndexRouteImport } from './routes/ngos/index'
 import { Route as NgosCuiRouteImport } from './routes/ngos.$cui'
+import { Route as OngSplatRouteImport } from './routes/ong_.$'
 import { Route as ParlamentIndexRouteImport } from './routes/parlament/index'
 import { Route as PnrrShareImageDotpngRouteImport } from './routes/pnrr.share-image[.]png'
 import { Route as PnrrJudeteRouteImport } from './routes/pnrr_.judete'
@@ -303,6 +305,11 @@ const MapRoute = MapRouteImport.update({
 const NgosRoute = NgosRouteImport.update({
   id: '/ngos',
   path: '/ngos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OngRoute = OngRouteImport.update({
+  id: '/ong',
+  path: '/ong',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PnrrRoute = PnrrRouteImport.update({
@@ -632,6 +639,11 @@ const NgosCuiRoute = NgosCuiRouteImport.update({
   path: '/$cui',
   getParentRoute: () => NgosRoute,
 } as any).lazy(() => import('./routes/ngos.$cui.lazy').then((d) => d.Route))
+const OngSplatRoute = OngSplatRouteImport.update({
+  id: '/ong_/$',
+  path: '/ong/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ParlamentIndexRoute = ParlamentIndexRouteImport.update({
   id: '/parlament/',
   path: '/parlament/',
@@ -1640,6 +1652,7 @@ export interface FileRoutesByFullPath {
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
   '/ngos': typeof NgosRouteWithChildren
+  '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/provocare': typeof ProvocareRoute
@@ -1684,6 +1697,7 @@ export interface FileRoutesByFullPath {
   '/national-budget/analytics': typeof NationalBudgetAnalyticsRoute
   '/national-budget/share-image.png': typeof NationalBudgetShareImageDotpngRoute
   '/ngos/$cui': typeof NgosCuiRoute
+  '/ong/$': typeof OngSplatRoute
   '/pnrr/share-image.png': typeof PnrrShareImageDotpngRoute
   '/pnrr/judete': typeof PnrrJudeteRoute
   '/pnrr/organizatii': typeof PnrrOrganizatiiRoute
@@ -1840,6 +1854,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
+  '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/provocare': typeof ProvocareRoute
@@ -1880,6 +1895,7 @@ export interface FileRoutesByTo {
   '/national-budget/analytics': typeof NationalBudgetAnalyticsRoute
   '/national-budget/share-image.png': typeof NationalBudgetShareImageDotpngRoute
   '/ngos/$cui': typeof NgosCuiRoute
+  '/ong/$': typeof OngSplatRoute
   '/pnrr/share-image.png': typeof PnrrShareImageDotpngRoute
   '/pnrr/judete': typeof PnrrJudeteRoute
   '/pnrr/organizatii': typeof PnrrOrganizatiiRoute
@@ -2040,6 +2056,7 @@ export interface FileRoutesById {
   '/entity-analytics': typeof EntityAnalyticsRoute
   '/map': typeof MapRoute
   '/ngos': typeof NgosRouteWithChildren
+  '/ong': typeof OngRoute
   '/pnrr': typeof PnrrRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/provocare': typeof ProvocareRoute
@@ -2084,6 +2101,7 @@ export interface FileRoutesById {
   '/national-budget/analytics': typeof NationalBudgetAnalyticsRoute
   '/national-budget/share-image.png': typeof NationalBudgetShareImageDotpngRoute
   '/ngos/$cui': typeof NgosCuiRoute
+  '/ong_/$': typeof OngSplatRoute
   '/pnrr/share-image.png': typeof PnrrShareImageDotpngRoute
   '/pnrr_/judete': typeof PnrrJudeteRoute
   '/pnrr_/organizatii': typeof PnrrOrganizatiiRoute
@@ -2250,6 +2268,7 @@ export interface FileRouteTypes {
     | '/entity-analytics'
     | '/map'
     | '/ngos'
+    | '/ong'
     | '/pnrr'
     | '/privacy'
     | '/provocare'
@@ -2294,6 +2313,7 @@ export interface FileRouteTypes {
     | '/national-budget/analytics'
     | '/national-budget/share-image.png'
     | '/ngos/$cui'
+    | '/ong/$'
     | '/pnrr/share-image.png'
     | '/pnrr/judete'
     | '/pnrr/organizatii'
@@ -2450,6 +2470,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/entity-analytics'
     | '/map'
+    | '/ong'
     | '/pnrr'
     | '/privacy'
     | '/provocare'
@@ -2490,6 +2511,7 @@ export interface FileRouteTypes {
     | '/national-budget/analytics'
     | '/national-budget/share-image.png'
     | '/ngos/$cui'
+    | '/ong/$'
     | '/pnrr/share-image.png'
     | '/pnrr/judete'
     | '/pnrr/organizatii'
@@ -2649,6 +2671,7 @@ export interface FileRouteTypes {
     | '/entity-analytics'
     | '/map'
     | '/ngos'
+    | '/ong'
     | '/pnrr'
     | '/privacy'
     | '/provocare'
@@ -2693,6 +2716,7 @@ export interface FileRouteTypes {
     | '/national-budget/analytics'
     | '/national-budget/share-image.png'
     | '/ngos/$cui'
+    | '/ong_/$'
     | '/pnrr/share-image.png'
     | '/pnrr_/judete'
     | '/pnrr_/organizatii'
@@ -2858,6 +2882,7 @@ export interface RootRouteChildren {
   EntityAnalyticsRoute: typeof EntityAnalyticsRoute
   MapRoute: typeof MapRoute
   NgosRoute: typeof NgosRouteWithChildren
+  OngRoute: typeof OngRoute
   PnrrRoute: typeof PnrrRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ProvocareRoute: typeof ProvocareRoute
@@ -2891,6 +2916,7 @@ export interface RootRouteChildren {
   LegislationSearchRoute: typeof LegislationSearchRoute
   NationalBudgetAnalyticsRoute: typeof NationalBudgetAnalyticsRoute
   NationalBudgetShareImageDotpngRoute: typeof NationalBudgetShareImageDotpngRoute
+  OngSplatRoute: typeof OngSplatRoute
   PnrrJudeteRoute: typeof PnrrJudeteRoute
   PnrrOrganizatiiRoute: typeof PnrrOrganizatiiRoute
   PnrrProiecteRoute: typeof PnrrProiecteRoute
@@ -3074,6 +3100,13 @@ declare module '@tanstack/react-router' {
       path: '/ngos'
       fullPath: '/ngos'
       preLoaderRoute: typeof NgosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ong': {
+      id: '/ong'
+      path: '/ong'
+      fullPath: '/ong'
+      preLoaderRoute: typeof OngRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pnrr': {
@@ -3481,6 +3514,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ngos/$cui'
       preLoaderRoute: typeof NgosCuiRouteImport
       parentRoute: typeof NgosRoute
+    }
+    '/ong_/$': {
+      id: '/ong_/$'
+      path: '/ong/$'
+      fullPath: '/ong/$'
+      preLoaderRoute: typeof OngSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/parlament/': {
       id: '/parlament/'
@@ -4886,6 +4926,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntityAnalyticsRoute: EntityAnalyticsRoute,
   MapRoute: MapRoute,
   NgosRoute: NgosRouteWithChildren,
+  OngRoute: OngRoute,
   PnrrRoute: PnrrRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ProvocareRoute: ProvocareRoute,
@@ -4919,6 +4960,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegislationSearchRoute: LegislationSearchRoute,
   NationalBudgetAnalyticsRoute: NationalBudgetAnalyticsRoute,
   NationalBudgetShareImageDotpngRoute: NationalBudgetShareImageDotpngRoute,
+  OngSplatRoute: OngSplatRoute,
   PnrrJudeteRoute: PnrrJudeteRoute,
   PnrrOrganizatiiRoute: PnrrOrganizatiiRoute,
   PnrrProiecteRoute: PnrrProiecteRoute,

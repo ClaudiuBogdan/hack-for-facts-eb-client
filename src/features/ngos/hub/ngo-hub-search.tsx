@@ -29,7 +29,7 @@ export function NgoHubSearch({ autoFocus, className }: { readonly autoFocus?: bo
       className={className}
       entityTags={REGISTRY_TAGS}
       fixedScope={{ label: t`ONG-uri`, Icon: HeartHandshake }}
-      placeholder={t`Numele organizației, CUI sau nr. registru…`}
+      placeholder={t`Numele organizației, CIF sau nr. registru…`}
       autoFocus={autoFocus && !isMobile && !hash}
       scrollToTopOnFocus={isMobile}
     />
