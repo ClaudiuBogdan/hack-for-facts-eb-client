@@ -82,11 +82,14 @@ export function buildPrivateCompanyRouteHead({
   locale,
   siteUrl,
   search,
+  imageLang,
 }: {
   readonly seo: CompanySeoSnapshot
   readonly locale: SeoLocale
   readonly siteUrl: string
   readonly search: PrivateCompanySearchState
+  /** The share image's language: English only when the page's URL says so (`shareImageLang`). */
+  readonly imageLang?: 'en'
 }) {
   const translator = translatorFor(locale)
   const path = `/companies/${seo.cui}`
@@ -146,6 +149,7 @@ export function buildPrivateCompanyRouteHead({
 
   return buildRouteHead({
     siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true,
-    image: { url: `${siteUrl}${path}/share-image.png?lang=${locale}&iv=${SHARE_IMAGE_VERSIONS.company}`, alt: title, width: 1200, height: 630 },
+    // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
+    image: { url: `${siteUrl}${path}/share-image.png?${imageLang ? `lang=${imageLang}&` : ''}iv=${SHARE_IMAGE_VERSIONS.company}`, alt: title, width: 1200, height: 630 },
   })
 }

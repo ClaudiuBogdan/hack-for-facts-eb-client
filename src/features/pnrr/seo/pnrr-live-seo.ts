@@ -42,11 +42,14 @@ export function buildPnrrLiveRouteHead({
   locale,
   translator,
   siteUrl = getSiteUrl(),
+  imageLang,
 }: {
   readonly facts: PnrrLiveHeadFacts | null;
   readonly locale: SupportedLocale;
   readonly translator: I18n;
   readonly siteUrl?: string;
+  /** The share card's language: English only when the page's URL says so (`shareImageLang`). */
+  readonly imageLang?: "en";
 }) {
   const canonical = `${siteUrl}${PNRR_ROUTE_PATH}`;
   const title = translator._(
@@ -61,7 +64,7 @@ export function buildPnrrLiveRouteHead({
   const reportedProjectCount = facts?.reportedProjectCount ?? null;
   const image =
     facts && facts.releaseState !== "abstained"
-      ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts.releaseId, locale })
+      ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts.releaseId, locale: imageLang ?? "ro" })
       : null;
 
   const dataset = {

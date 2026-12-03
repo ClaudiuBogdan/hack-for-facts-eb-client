@@ -307,7 +307,8 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
       url: buildEntityShareImageUrlFromPath({
         siteUrl,
         shareImagePathname: contract.routePolicy.shareImagePathname,
-        context: { ...snapshot.filterContext, lang: locale },
+        // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
+        context: { ...snapshot.filterContext, lang: contract.localeSearchContext.lang === "en" ? "en" : undefined },
       }),
       alt: translator._(msg`Bugetul ${name} în ${year}: venituri, cheltuieli și sold`),
       width: SHARE_IMAGE_WIDTH,

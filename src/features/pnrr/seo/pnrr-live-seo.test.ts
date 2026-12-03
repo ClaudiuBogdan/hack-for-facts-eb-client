@@ -54,6 +54,13 @@ describe("buildPnrrLiveRouteHead", () => {
     expect(JSON.stringify(dataset(head))).not.toContain("2026-11-13");
   });
 
+  it("names an English card only for an English page URL, never for a cookie (owner, 3 Dec 2026)", () => {
+    const image = (imageLang?: "en") => new URL(metaContent(buildPnrrLiveRouteHead({ facts, locale: "en", translator, siteUrl: SITE, imageLang }), "og:image") ?? "");
+    expect(image().searchParams.has("lang")).toBe(false);
+    expect(image("en").searchParams.get("lang")).toBe("en");
+    expect(image("en").searchParams.get("iv")).toBe("2");
+  });
+
   it("shows no share card or release facts when no release was read", () => {
     const head = buildPnrrLiveRouteHead({
       facts: null,
