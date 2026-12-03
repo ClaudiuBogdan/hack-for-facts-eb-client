@@ -3,6 +3,7 @@ import type { MayorTable } from '@/schemas/election-uat-table'
 import type { MayoraltyPair } from '@/schemas/elections-search'
 import { ballotName, PARTY_ACRONYMS, placeName } from './display-name'
 import { NAMED_LINES, lineLabel, lineOfCompetitor, normaliseLabel } from './lines'
+import { localLineByName, localPartyByKey, localPartyFamilies } from './local-party-families'
 
 const BALLOT_DAYS = {
   '2004': ['06-06', '06-13', '06-20', '06-27'],
@@ -20,7 +21,7 @@ export function mayoraltyEditions(pair: MayoraltyPair): readonly (readonly strin
 // Every table includes the full territory roster, even on a day when only one UAT voted.
 const EFFECTIVE_2024: Readonly<Record<string, string>> = { '6468': '2024-06-23', '116046': '2024-06-23', '63286': '2024-07-07' }
 
-type Winner = { readonly key: string | null; readonly label: string }
+type Winner = { readonly key: string; readonly label: string; readonly families: readonly string[] }
 type EditionPlace = { readonly name: string; readonly county: string | null; readonly winner: Winner | null; readonly annulled: boolean }
 export type MayoraltyStatus = 'kept' | 'changed' | 'incomparable' | 'missing'
 export type MayoraltyPlace = {
@@ -38,29 +39,31 @@ export type MayoraltyComparison = ReturnType<typeof compareMayoralties>
 
 const PARTY_CODES = new Set([...PARTY_ACRONYMS, ...NAMED_LINES])
 
-/** A list with no reviewed line needs an identifiable single organisation before it can enter a flow. */
+/** A list with no reviewed membership needs an identifiable single organisation to be comparable. */
 function isSinglePartyList(label: string, normalized: string): boolean {
   if (/\b(?:ALIANTA|COALITIA|BLOCUL)\b/u.test(normalized) || /[+&/]/u.test(label)) return false
   const words = normalized.toLowerCase().split(' ')
-  if (words.length === 1) return true
   const members = words.filter((word) => PARTY_CODES.has(word))
   if (new Set(members).size > 1 || PARTY_CODES.has(words[words.length - 1])) return false
   const organisations = normalized.match(/\b(?:PARTIDUL|PARTIDA|UNIUNEA|FORUMUL|ASOCIATIA|FEDERATIA|MISCAREA|LIGA|GRUPAREA|FORMATIUNEA)\b/gu) ?? []
   return organisations.length === 1 && normalized.startsWith(`${organisations[0]} `)
 }
 
-function winnerOf(competitor: MayorTable['competitors'][number]): Winner {
+function winnerOf(competitor: MayorTable['competitors'][number], ballotDate: string): Winner {
   const label = ballotName(competitor.label)
-  const unkeyedParty = !competitor.actorKey && (competitor.kind === 'party' || competitor.kind === 'minority_org')
-  const line = lineOfCompetitor(unkeyedParty ? { ...competitor, kind: 'list' } : competitor)
-  if (line === 'ind') return { key: 'ind', label }
-  if (line !== 'other') return { key: line, label: lineLabel(line) }
-
   const name = normaliseLabel(competitor.label)
-  // An unlinked coalition has no reviewed cross-election identity. Ordinary ballot
-  // names retain their own line, including small parties outside the chart palette.
-  if (!name || (competitor.kind === 'list' && !isSinglePartyList(competitor.label, name)) || competitor.kind === 'ballot_option') return { key: null, label }
-  return { key: `party:${competitor.actorKey ?? name.toLowerCase().replace(/ /gu, '-')}`, label }
+  const actorLine = lineOfCompetitor(competitor)
+  if (actorLine === 'ind') return { key: 'ind', label, families: ['ind'] }
+  const ballotKey = name.toLowerCase().replace(/ /gu, '-')
+  if (competitor.kind === 'ballot_option' || !name) return { key: `list:${ballotKey}`, label, families: [] }
+  const line = actorLine !== 'other' ? actorLine : localLineByName(name) ?? lineOfCompetitor({ ...competitor, kind: 'list', actorKey: null })
+  const families = localPartyFamilies(line, name, ballotDate)
+  if (line !== 'other') return { key: line, label: lineLabel(line), families }
+  const party = localPartyByKey(ballotKey)
+  if (families.length || (competitor.kind === 'list' && !party && !isSinglePartyList(competitor.label, name))) return { key: `list:${ballotKey}`, label, families }
+  const identity = competitor.actorKey ?? ballotKey
+  const key = `party:${localPartyByKey(identity) ?? party ?? identity}`
+  return { key, label, families: [key] }
 }
 
 function editionPlaces(tables: readonly MayorTable[]) {
@@ -73,7 +76,7 @@ function editionPlaces(tables: readonly MayorTable[]) {
     const column = derived ? 'leader' : 'awarded'
     const defaultQuality = table.qualityDefaults.find((q) => q.column === column)
     const exceptions = new Map(table.qualityExceptions.filter(({ quality }) => quality.column === column).map(({ placeIndex, quality }) => [placeIndex, quality]))
-    const winners = table.competitors.map(winnerOf)
+    const winners = table.competitors.map((competitor) => winnerOf(competitor, date))
     table.siruta.forEach((siruta, i) => {
       const previous = places.get(siruta)
       const quality = exceptions.get(i) ?? defaultQuality
@@ -93,8 +96,8 @@ function editionPlaces(tables: readonly MayorTable[]) {
 
 function statusOf(before: Winner | null, after: Winner | null): MayoraltyStatus {
   if (!before || !after) return 'missing'
-  if (before.key === null || after.key === null || (before.key === 'ind' && after.key === 'ind')) return 'incomparable'
-  return before.key === after.key ? 'kept' : 'changed'
+  if (!before.families.length || !after.families.length || (before.key === 'ind' && after.key === 'ind')) return 'incomparable'
+  return before.families.some((family) => after.families.includes(family)) ? 'kept' : 'changed'
 }
 
 const emptyCounts = (): MayoraltyCounts => ({ kept: 0, changed: 0, incomparable: 0, missing: 0 })
@@ -134,27 +137,27 @@ export function keptShare(counts: MayoraltyCounts | undefined): number | null {
   return counts.kept / (counts.kept + counts.changed)
 }
 
-type Flow = { readonly from: string; readonly to: string; count: number }
+type Flow = { readonly from: string; readonly to: string; readonly status: Exclude<MayoraltyStatus, 'missing'>; count: number }
 const NAMED_FLOW_LINES = 6
 
-/** Rank by appearances at both ends of comparable transitions, then fold and re-sum the tails. */
+/** Rank ballot lines at both ends of observed transitions. Folding cannot change a place's status. */
 export function mayorFlows(places: readonly MayoraltyPlace[], limit = NAMED_FLOW_LINES): Flow[] {
-  const transitions: [string, string][] = []
+  const transitions: Omit<Flow, 'count'>[] = []
   const appearances = new Map<string, number>()
   for (const { status, before, after } of places) {
-    if ((status !== 'kept' && status !== 'changed') || !before?.key || !after?.key) continue
-    transitions.push([before.key, after.key])
+    if (status === 'missing' || !before || !after) continue
+    transitions.push({ from: before.key, to: after.key, status })
     for (const key of [before.key, after.key]) appearances.set(key, (appearances.get(key) ?? 0) + 1)
   }
   const top = new Set([...appearances].sort(([a, x], [b, y]) => y - x || a.localeCompare(b, 'ro')).slice(0, limit).map(([key]) => key))
   const flows = new Map<string, Flow>()
-  for (const [first, last] of transitions) {
+  for (const { from: first, to: last, status } of transitions) {
     const from = top.has(first) ? first : 'other'
     const to = top.has(last) ? last : 'other'
-    const key = JSON.stringify([from, to])
-    const flow = flows.get(key) ?? { from, to, count: 0 }
+    const key = JSON.stringify([from, to, status])
+    const flow = flows.get(key) ?? { from, to, status, count: 0 }
     flow.count++
     flows.set(key, flow)
   }
-  return [...flows.values()].sort((a, b) => b.count - a.count || a.from.localeCompare(b.from, 'ro') || a.to.localeCompare(b.to, 'ro'))
+  return [...flows.values()].sort((a, b) => b.count - a.count || a.from.localeCompare(b.from, 'ro') || a.to.localeCompare(b.to, 'ro') || a.status.localeCompare(b.status))
 }

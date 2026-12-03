@@ -26,6 +26,88 @@ function day(date: string, indices: (number | null)[], overrides: Partial<MayorT
 }
 
 describe('mayoralty comparisons', () => {
+  it.each([
+    ['2012', 'USL', '2016', 'PSD', 'kept'],
+    ['2012', 'UNIUNEA SOCIAL LIBERALĂ', '2016', 'PNL', 'kept'],
+    ['2012', 'UNIUNEA SOCIAL-LIBERALĂ CLUJ PSD+PNL', '2016', 'PSD', 'kept'],
+    ['2004', 'ALIANȚA DA PNL PD', '2012', 'PDL', 'kept'],
+    ['2004', 'PD', '2012', 'PARTIDUL DEMOCRAT LIBERAL', 'kept'],
+    ['2004', 'PD', '2012', 'PD-L', 'kept'],
+    ['2004', 'PD', '2012', 'PNL', 'changed'],
+    ['2012', 'PDL', '2016', 'PNL', 'kept'],
+    ['2004', 'PNL', '2012', 'PDL', 'changed'],
+    ['2004', 'PDSR', '2012', 'PSD', 'kept'],
+    ['2004', 'FSN', '2012', 'PDL', 'kept'],
+    ['2008', 'PARTIDUL LIBERAL DEMOCRAT', '2012', 'PDL', 'kept'],
+    ['2012', 'PSD', '2016', 'PNL', 'changed'],
+    ['2012', 'UDMR', '2016', 'UNIUNEA DEMOCRATĂ MAGHIARĂ DIN ROMÂNIA', 'kept'],
+    ['2012', 'UNPR', '2016', 'UNIUNEA NAȚIONALĂ PENTRU PROGRESUL ROMÂNIEI', 'kept'],
+    ['2012', 'UNPR', '2016', 'PNL', 'changed'],
+    ['2016', 'ALIANȚA ELECTORALĂ PSD+ALDE DOLJ', '2024', 'PSD', 'kept'],
+    ['2016', 'ALIANȚA ELECTORALĂ PSD+ALDE DOLJ', '2024', 'ALDE', 'kept'],
+    ['2016', 'UDMR', '2024', 'ALIANȚA TIMIȘOARA UNITĂ USR - PMP - FORȚA DREPTEI - UDMR', 'kept'],
+    ['2016', 'FORȚA DREPTEI', '2024', 'ALIANȚA DREAPTA UNITĂ USR - FORȚA DREPTEI', 'kept'],
+    ['2016', 'Partidul Libertate, Unitate și Solidaritate', '2024', 'ALIANȚA PNL USR PLUS', 'kept'],
+    ['2016', 'ALIANȚA LOCALĂ EXEMPLU', '2024', 'PSD', 'incomparable'],
+    ['2016', 'PSD', '2024', 'ALIANȚA LOCALĂ EXEMPLU', 'incomparable'],
+    ['2012', 'PSDUNPRPC', '2016', 'PSD', 'incomparable'],
+    ['2012', 'ALIANȚA ELECTORALĂ PSD-UNPR-PC', '2016', 'PC', 'kept'],
+    ['2016', 'XYZ', '2024', 'XYZ', 'incomparable'],
+  ])('classifies %s %s → %s %s as %s', (year, from, nextYear, to, status) => {
+    const ballot = (year: string, label: string) => day(`${year}-06-09`, [0], { competitors: [{ kind: 'list', actorKey: null, label }] })
+    const result = compareMayoralties([ballot(year, from)], [ballot(nextYear, to)])
+    expect(result.places[0]?.status).toBe(status)
+    expect(mayorFlows(result.places)).toMatchObject([{ status, count: 1 }])
+  })
+
+  it('uses one flow identity for the UIPS acronym, ballot names and actor keys', () => {
+    const fullName = 'Uniunea Independentă pentru Sighișoara'
+    const standalone: MayorTable['competitors'] = [
+      { kind: 'list', actorKey: null, label: 'UIPS' },
+      { kind: 'list', actorKey: null, label: fullName },
+      { kind: 'list', actorKey: null, label: `Partidul ${fullName}` },
+      { kind: 'party', actorKey: 'uniunea-independenta-pentru-sighisoara', label: 'UIPS' },
+      { kind: 'party', actorKey: 'uips', label: fullName },
+    ]
+    const before = day('2016-06-05', [0, 1, 2, 3, 4], { competitors: standalone })
+    const after = day('2024-06-09', [0, 0, 0, 0, 0], { competitors: [{ kind: 'list', actorKey: null, label: 'ALIANȚA ELECTORALĂ UIPS - FORȚA DREPTEI' }] })
+    const result = compareMayoralties([before], [after])
+    expect(mayorFlows(result.places)).toEqual([
+      { from: 'party:uniunea-independenta-pentru-sighisoara', to: 'list:alianta-electorala-uips-forta-dreptei', status: 'kept', count: 5 },
+    ])
+  })
+
+  it.each([
+    ['2014-07-25', 'changed'],
+    ['2014-07-26', 'kept'],
+  ])('applies the PDL merger to PNL and its alliances by ballot day (%s)', (date, status) => {
+    const prior = ['PD', 'PLD'].map((label) => ({ kind: 'list' as const, actorKey: null, label }))
+    const later = ['PNL', 'ALIANȚA ELECTORALĂ PSD PNL'].map((label) => ({ kind: 'list' as const, actorKey: null, label }))
+    const before = day('2012-06-10', [0, 1], { competitors: prior })
+    const after = day(date, [0, 1], { competitors: later })
+    expect(compareMayoralties([before], [after]).places.map((place) => place.status)).toEqual([status, status])
+  })
+
+  it('counts line-to-line flows once and keeps their classification when both ends fold into Alte', () => {
+    const roster = [...competitors, { kind: 'list' as const, actorKey: null, label: 'USL' }]
+    const before = day('2012-06-10', [8, 8, 8, 0, 3, 4, null], { competitors: roster })
+    const after = day('2016-06-05', [1, 1, 2, 2, 3, 2, 2])
+    const result = compareMayoralties([before], [after])
+    expect(mayorFlows(result.places)).toEqual(expect.arrayContaining([
+      { from: 'usl', to: 'psd', status: 'kept', count: 2 },
+      { from: 'usl', to: 'pnl', status: 'kept', count: 1 },
+      { from: 'psd', to: 'pnl', status: 'changed', count: 1 },
+      { from: 'ind', to: 'ind', status: 'incomparable', count: 1 },
+    ]))
+    const folded = mayorFlows(result.places, 0)
+    expect(folded).toHaveLength(3)
+    expect(folded).toEqual(expect.arrayContaining([
+      { from: 'other', to: 'other', status: 'kept', count: 3 },
+      { from: 'other', to: 'other', status: 'changed', count: 1 },
+      { from: 'other', to: 'other', status: 'incomparable', count: 2 },
+    ]))
+  })
+
   it('uses the latest declared award, ignores empty later roster rows and annulled awards, and never substitutes vote rank', () => {
     const initial = day('2004-06-06', [0, 0, null, null])
     const later = day('2004-06-27', [2, null, 2, null], { leader: [0, 0, 0, 0], qualityExceptions: [{ placeIndex: 2, quality: quality('awarded', annulled) }] })
@@ -68,8 +150,8 @@ describe('mayoralty comparisons', () => {
     expect(keptShare({ kept: 0, changed: 0, missing: 2, incomparable: 2 })).toBeNull()
     expect(result.places[1]?.before?.label).toBe('Ana Exemplu')
     const flows = mayorFlows(result.places, 1)
-    expect(flows.reduce((n, flow) => n + flow.count, 0)).toBe(5)
-    expect(mayorFlows(result.places)).toContainEqual({ from: 'ind', to: 'pnl', count: 1 })
+    expect(flows.reduce((n, flow) => n + flow.count, 0)).toBe(7)
+    expect(mayorFlows(result.places)).toContainEqual({ from: 'ind', to: 'pnl', status: 'changed', count: 1 })
     expect(flows.some((flow) => flow.from === 'other' || flow.to === 'other')).toBe(true)
   })
 
@@ -108,7 +190,7 @@ describe('mayoralty comparisons', () => {
     const after = day('2016-06-05', [1, 2, 2, 5, 2, 2], { competitors: labels })
     const result = compareMayoralties([before], [after])
     expect(result.places.map((place) => place.status)).toEqual(['incomparable', 'incomparable', 'incomparable', 'kept', 'incomparable', 'incomparable'])
-    expect(mayorFlows(result.places)).toEqual([{ from: 'psdpnl', to: 'psdpnl', count: 1 }])
+    expect(mayorFlows(result.places).filter((row) => row.status === 'kept')).toEqual([{ from: 'psdpnl', to: 'psdpnl', status: 'kept', count: 1 }])
   })
 
   it.each(['-', '–', '—', '+', '/', ' '])('does not give an ambiguous list of unreviewed names an identity based on "%s"', (separator) => {

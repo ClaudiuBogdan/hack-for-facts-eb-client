@@ -38,14 +38,14 @@ function Flows({ data }: { readonly data: MayoraltyComparison }) {
   for (const { before, after } of data.places) {
     for (const winner of [before, after]) if (winner?.key && !labels.has(winner.key)) labels.set(winner.key, winner.label)
   }
-  const rows = mayorFlows(data.places).map(({ from, to, count }) => ({
-    key: JSON.stringify([from, to]), name: `${labels.get(from)} → ${labels.get(to)}`, cells: [n(count)],
+  const rows = mayorFlows(data.places).map(({ from, to, status, count }) => ({
+    key: JSON.stringify([from, to, status]), name: `${labels.get(from)} → ${labels.get(to)}`, cells: [STATUS[status].label(), n(count)],
   }))
-  for (const status of ['incomparable', 'missing'] as const) rows.push({ key: status, name: STATUS[status].label(), cells: [n(data.totals[status])] })
+  rows.push({ key: 'missing', name: '—', cells: [STATUS.missing.label(), n(data.totals.missing)] })
   return (
     <>
       <p className="max-w-prose text-sm">{t`Sunt numărate primăriile. Cele șase linii politice care apar cel mai des la cele două capete ale comparației sunt numite separat. Restul intră la „Alte”.`}</p>
-      <MapTable open summary={t`Fluxuri între alegeri`} caption={t`Numărul de primării pentru fiecare trecere`} columns={[t`De la → la`, t`Primării`]} rows={rows} />
+      <MapTable open summary={t`Fluxuri între alegeri`} caption={t`Numărul de primării pentru fiecare trecere`} columns={[t`De la → la`, t`Situație`, t`Primării`]} rows={rows} />
     </>
   )
 }

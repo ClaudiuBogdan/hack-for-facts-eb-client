@@ -50,7 +50,7 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
       t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat.`,
       t`La Putere, harta localităților este disponibilă pentru Camera 2024. Bucureștiul are un singur contur, iar sectoarele apar în tabel.`,
       t`Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria.`,
-      t`O primărie este păstrată când linia politică este aceeași la ambele alegeri. Alianțele fără o linie clară și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate.`,
+      t`O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate.`,
       t`Localitățile istorice fără județ sunt numărate numai în totalul național.`,
       t`Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă.`,
       t`Prezența: ratele date de API pe județe, nicio rată calculată din cifre.`,
