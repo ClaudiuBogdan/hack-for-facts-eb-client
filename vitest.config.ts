@@ -14,7 +14,7 @@ const ciTestWorkers = Math.min(
 export default defineConfig({
   plugins: [
     createChallengeStepSectionsPlugin(),
-    lingui(),
+    lingui({ configPath: "lingui.runtime.config.ts" }),
     react(),
   ],
   test: {
