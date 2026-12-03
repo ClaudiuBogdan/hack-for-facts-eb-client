@@ -14,13 +14,10 @@ describe('alert config payload (BUD-1WE7)', () => {
     expect(payload.filter).toEqual({ account_category: 'ch' })
   })
 
-  it('saves the option as the transfer prefixes the server evaluates', () => {
+  it('saves the option as set, for the server to apply', () => {
     const payload = buildAlertConfigPayload(alert({ account_category: 'vn', exclude_transfers: true })) as {
       filter: Record<string, unknown>
     }
-    expect(payload.filter).toEqual({
-      account_category: 'vn',
-      exclude: { functional_prefixes: ['36.02.05', '37.02.03', '37.02.04', '47.02.04'] },
-    })
+    expect(payload.filter).toEqual({ account_category: 'vn', exclude_transfers: true })
   })
 })

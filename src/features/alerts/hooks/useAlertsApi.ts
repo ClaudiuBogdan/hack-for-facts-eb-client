@@ -14,7 +14,6 @@ import { authStore, type AuthOwner } from '@/lib/auth/auth-store';
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope';
 import { ApiAuthRequiredError } from '@/lib/api/auth-required';
 import { Alert, AlertSchema } from '@/schemas/alerts';
-import { effectiveTransferExclusion } from '@/lib/transfer-exclusion';
 
 export function mapNotificationToAlert(entry: Notification): Alert {
   const raw = (entry.config ?? {}) as Record<string, unknown>;
@@ -64,9 +63,9 @@ export function buildAlertConfigPayload(alert: Alert): Record<string, unknown> {
     return { ...base, datasetId: alert.datasetId };
   }
 
-  // Default to analytics. The server evaluates the stored filter, so the "exclude transfers"
-  // option is saved as the transfer prefixes it stands for (BUD-1WE7).
-  return { ...base, filter: alert.filter ? effectiveTransferExclusion(alert.filter, 'execution') : alert.filter };
+  // Default to analytics. The "exclude transfers" option is saved as set; the server's alert
+  // evaluator turns it into the transfer prefixes (BUD-1WE7).
+  return { ...base, filter: alert.filter };
 }
 
 function alertsKeys(owner: AuthOwner | null) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics'
 import { getChartDocumentSchemas } from '@/schemas/chart-search'
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
 
 import { effectiveTransferExclusion, isTransferExclusionOn, withTransferExclusion } from './transfer-exclusion'
 
@@ -20,14 +21,23 @@ describe('transfer exclusion option (BUD-1WE7: included by default)', () => {
     }
   })
 
-  it('keeps the flag through chart parsing', () => {
+  it('keeps the flag through chart parsing and the chart URL, for both series kinds', () => {
     const schemas = getChartDocumentSchemas()
-    const parsed = schemas.SeriesConfigurationSchema.parse({
-      id: 'a',
-      type: 'line-items-aggregated-yearly',
-      filter: { account_category: 'ch', exclude_transfers: true },
+    const chart = schemas.ChartSchema.parse({
+      id: 'c1',
+      title: 'Chart',
+      config: { chartType: 'line' },
+      series: [
+        { id: 'a', type: 'line-items-aggregated-yearly', filter: { account_category: 'ch', exclude_transfers: true } },
+        { id: 'b', type: 'commitments-analytics', filter: { report_type: 'DETAILED', exclude_transfers: true } },
+      ],
     })
-    expect(parsed.filter.exclude_transfers).toBe(true)
+    const roundTrip = schemas.ChartSchema.parse(
+      (parseAppSearch(stringifyAppSearch({ chart })) as { chart: unknown }).chart,
+    )
+    for (const parsed of [chart, roundTrip]) {
+      expect(parsed.series.map((s) => (s as { filter: { exclude_transfers?: boolean } }).filter.exclude_transfers)).toEqual([true, true])
+    }
   })
 
   it('the option is a flag that never touches the exclusion lists', () => {
