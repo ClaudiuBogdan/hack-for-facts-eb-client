@@ -18,6 +18,24 @@ vi.mock('@lingui/react/macro', async (importOriginal) => {
     }),
   }
 })
+// The public money's reads, by the CUI they were asked for: none by default, so the band stays out (its own tests are in public-money-band.test.tsx).
+const publicMoney = vi.hoisted(() => ({ asked: [] as (string | null)[], value: null as unknown }))
+vi.mock('../public-money', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../public-money')>()
+  return {
+    ...actual,
+    useNgoPublicMoney: (cui: string | null) => {
+      publicMoney.asked.push(cui)
+      return (
+        publicMoney.value ?? {
+          pnrr: { status: 'ready', value: { total: 0, projects: [] } },
+          supplier: { status: 'ready', value: { window: { from: null, to: null }, directAcquisitions: { status: 'failed' }, directWithheld: true, contracts: { status: 'ready', value: null } } },
+          buyer: { status: 'ready', value: { purchases: 0, counted: 0, countedValue: null, dataAsOf: '2026-12-01', years: null } },
+        }
+      )
+    },
+  }
+})
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, search: _search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: unknown }) => (
     <a href={to} {...props}>
@@ -48,24 +66,31 @@ describe('NgoOrganizationPage', () => {
   beforeEach(() => {
     onYear.mockReset()
     onRetry.mockReset()
+    publicMoney.asked = []
+    publicMoney.value = null
     Element.prototype.scrollIntoView = vi.fn()
   })
 
-  it('opens on the name, what it is and where, its chips and identifiers, and a numbered bar', () => {
+  it('opens on the name, what it is and where, its chips and identifiers, and a bar of the bands in the company profile’s order', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Funky Citizens')
-    expect(screen.getByText(/Asociație din Sectorul 3, București\./)).toBeInTheDocument()
-    expect(screen.getByText('30339344')).toBeInTheDocument()
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && (element.textContent ?? '').startsWith('Asociație din Sectorul 3, București.'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiază CUI 30339344' })).toBeInTheDocument()
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#scop', '#bani', '#situatie', '#an-cu-an', '#registru'])
+    expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#scop', '#situatie', '#an-cu-an', '#registru'])
+    // No band is numbered, as on the company profile; the public money is read by the organisation's CUI.
+    expect(screen.queryByText(/^0\d \//)).not.toBeInTheDocument()
+    expect(publicMoney.asked).toContain('30339344')
+    // What the page computes from filed figures says so: the change on the year before, the revenue shares.
+    expect(screen.getByRole('region', { name: 'Cifre-cheie' })).toHaveTextContent(/față de \d{4}calculat de Transparenta\.eu/)
+    expect(band(/Cum stau finanțele/)).toHaveTextContent('Procentele din venituri: calculat de Transparenta.eu.')
   })
 
   it('draws the official lists that name it, each dated by its edition, and a county-only service by its county alone', () => {
     renderPage({ organization: { ...FUNKY, ...LISTED } })
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#scop', '#bani', '#situatie', '#an-cu-an', '#servicii', '#registru'])
+    expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#scop', '#servicii', '#situatie', '#an-cu-an', '#registru'])
     const lists = band(/Servicii și acreditări/)
-    expect(within(lists).getByText('05 / Servicii')).toBeInTheDocument()
     expect(within(lists).getByText('Servicii sociale licențiate · 4')).toBeInTheDocument()
     // A town that names its county says it once; a service without a licence number says none.
     expect(whole(lists, 'Brașov · capacitate 20 · licența 0001474/LF din 20 decembrie 2021')).toBeInTheDocument()
@@ -196,15 +221,14 @@ describe('NgoOrganizationPage', () => {
     expect(within(cash).getAllByText('rândul nu există în formularul anului').length).toBeGreaterThan(0)
   })
 
-  it('says statements that are not loaded are not loaded — in the head too — once, and drops the bands with nothing to show', () => {
+  it('says statements that are not loaded are not loaded, once, and drops the bands with nothing to show', () => {
     renderPage({ organization: ABSOLUT, statementsRead: { status: 'ready', statements: [] } })
     expect(screen.queryByRole('region', { name: /an cu an/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /rând cu rând/ })).not.toBeInTheDocument()
     expect(screen.getByText('Nu avem situații financiare disponibile pentru acest ONG. Lipsa lor nu înseamnă că organizația nu le-a depus.')).toBeInTheDocument()
-    expect(screen.getByText('Nu avem situații financiare disponibile pentru acest ONG.')).toBeInTheDocument()
     expect(screen.queryByText(/Nicio situație/)).not.toBeInTheDocument()
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(bar).toHaveTextContent('01Scopul02Banii03ANAF și registru')
+    expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#scop', '#registru'])
   })
 
   it('says a failed read failed — once, never „none" — and reads again on request, busy while it does', () => {
@@ -246,13 +270,17 @@ describe('NgoOrganizationPage', () => {
     const openFigures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(openFigures).not.toHaveTextContent(new RegExp(`Venituri, ${latest!.fiscalYear}\\s*·\\s*de verificat`))
     expect(openFigures).toHaveTextContent(`față de ${year}, an de verificat`)
-    expect(band(/De unde vin banii/)).not.toHaveTextContent('după activitate · de verificat')
-    expect(band(/De unde vin banii/)).not.toHaveTextContent('sunt de verificat')
+    expect(band(/Cum stau finanțele/)).not.toHaveTextContent('după activitate · de verificat')
+    expect(band(/Cum stau finanțele/)).not.toHaveTextContent('sunt de verificat')
     const statement = band(/rând cu rând/)
     const note = within(statement).getByRole('note')
     expect(note).toHaveTextContent(/^De verificat: veniturile totale \(I38\), .+ lei, sunt egale cu activele imobilizate \(I1\)\./)
     expect(note).toHaveTextContent('Un semnal de verificare, nu o eroare confirmată; valorile sunt cele publicate.')
-    expect(screen.getByRole('button', { name: new RegExp(`^${year}: venituri .*, de verificat$`) })).toBeInTheDocument()
+    // The chart reads the flagged year as to verify: the arrow key steps from the latest to it.
+    const chart = within(band(/Cum stau finanțele/)).getByRole('slider')
+    fireEvent.focus(chart)
+    fireEvent.keyDown(chart, { key: 'ArrowLeft' })
+    expect(chart.getAttribute('aria-valuetext')).toMatch(new RegExp(`^${year}: venituri .*, de verificat$`))
     const column = screen.getByRole('button', { name: `Situația din ${year}, rând cu rând, de verificat` })
     // The mark is seen, not read: the name says it.
     expect(column.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
@@ -264,7 +292,7 @@ describe('NgoOrganizationPage', () => {
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     expect(figures).toHaveTextContent(`față de ${year}, an de verificat`)
     expect(figures).not.toHaveTextContent(new RegExp(`Venituri, ${latest!.fiscalYear}\\s*·\\s*de verificat`))
-    expect(band(/De unde vin banii/)).not.toHaveTextContent('sunt de verificat')
+    expect(band(/Cum stau finanțele/)).not.toHaveTextContent('sunt de verificat')
   })
 
   it('marks a flagged latest statement wherever its revenue shows: figures, money sentence, sources, statement', () => {
@@ -278,7 +306,7 @@ describe('NgoOrganizationPage', () => {
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     // On its own label, as the sources label carries it.
     expect(figures).toHaveTextContent(new RegExp(`Venituri, ${year}\\s*·\\s*de verificat`))
-    const money = band(/De unde vin banii/)
+    const money = band(/Cum stau finanțele/)
     expect(money).toHaveTextContent(`Veniturile din ${year} sunt de verificat: un semnal al platformei, nu o eroare confirmată.`)
     expect(money).toHaveTextContent(`Veniturile din ${year}, după activitate · de verificat`)
     expect(within(band(/rând cu rând/)).getByRole('note')).toHaveTextContent('De verificat:')
@@ -289,29 +317,22 @@ describe('NgoOrganizationPage', () => {
     const year = latest!.fiscalYear
     const negative = { ...latest!, indicators: latest!.indicators.map((indicator) => (indicator.code === 'I38' ? { ...indicator, value: '-915733' } : indicator)) }
     renderPage({ statementsRead: { status: 'ready', statements: [negative, ...rest] } })
-    const money = band(/De unde vin banii/)
+    const money = band(/Cum stau finanțele/)
     expect(money).toHaveTextContent(new RegExp(`În ${year}, venituri de -915\\.733 lei și cheltuieli de`))
-    // The bar goes down from the zero line, sized on the same scale as every other bar; the zero line is drawn there.
-    const values = yearSeries([negative, ...rest]).flatMap((point) => [point.revenue ?? 0, point.expenses ?? 0])
-    const max = Math.max(1, ...values)
-    const min = Math.min(0, ...values)
-    const zero = ((max / (max - min)) * 100).toFixed(1)
-    const bar = money.querySelector<HTMLElement>(`button[aria-label^="${year}:"] span[style*="top"]`)!
-    expect(bar.style.top).toBe(`${zero}%`)
-    expect(bar.style.height).toBe(`${((915733 / (max - min)) * 100).toFixed(1)}%`)
-    expect(money.querySelector<HTMLElement>('figure span.border-t[style*="top"]')!.style.top).toBe(`${zero}%`)
-    // The head's small chart draws the same zero line.
-    expect(screen.getByRole('img', { name: new RegExp(`${year}: venituri -915`) }).querySelector('span.border-t[style*="top"]')).not.toBeNull()
+    // The zero line is drawn where a negative figure puts it above the floor, and the year reads its revenue with its sign.
+    expect(money.querySelector('line.stroke-foreground\\/40')).not.toBeNull()
+    expect(within(money).getByRole('slider').getAttribute('aria-valuetext')).toMatch(new RegExp(`^${year}: venituri -915`))
   })
 
-  it('draws an all-positive chart as before: bars from the floor, sized on the largest, no zero line', () => {
+  it('draws an all-positive chart from the floor: no zero line, a revenue bar per filed year, a missing year shaded', () => {
     renderPage()
-    const money = band(/De unde vin banii/)
-    expect(money.querySelector('figure span[style*="top"]')).toBeNull()
-    const heights = [...money.querySelectorAll<HTMLElement>('figure button span[style^="height"]')].map((bar) => Number.parseFloat(bar.style.height))
-    expect(heights.length).toBeGreaterThan(0)
-    expect(Math.max(...heights)).toBe(100)
-    expect(heights.every((height) => height >= 0)).toBe(true)
+    const money = band(/Cum stau finanțele/)
+    expect(money.querySelector('line.stroke-foreground\\/40')).toBeNull()
+    const filed = yearSeries(FUNKY_STATEMENTS).filter((point) => point.statement && point.revenue)
+    expect(money.querySelectorAll('rect[data-bar="revenue"]')).toHaveLength(filed.length)
+    // 2022 has no statement on the platform: a shaded slot, not a zero.
+    expect(money.querySelectorAll('rect.fill-muted\\/60')).toHaveLength(1)
+    expect(money).toHaveTextContent('Fără situație pe platformă')
   })
 
   it('leaves out a figure the latest form does not give, never a zero, and calls a zero result neither', () => {
@@ -333,7 +354,6 @@ describe('NgoOrganizationPage', () => {
     const text = `Promovarea transparenței.\n${'Participare civică și educație. '.repeat(25)}`
     renderPage({ organization: { ...FUNKY, purpose: { availability: 'available', text } } })
     const band = screen.getByRole('region', { name: 'Ce își propune' })
-    expect(within(band).getByText(/01 \/ Scopul/)).toBeInTheDocument()
     expect(within(band).getByText(/citit la/)).toBeInTheDocument()
     const purpose = band.querySelector('#ngo-profile-purpose')!
     expect(purpose).toHaveTextContent(/^Promovarea transparenței\./)
@@ -389,7 +409,7 @@ describe('NgoOrganizationPage', () => {
     expect(rows.every((row) => row.querySelector('span[lang="ro"]') !== null)).toBe(true)
   })
 
-  it('numbers the bands from the money where there is no purpose', () => {
+  it('opens the bands on the money where there is no purpose', () => {
     renderPage({ organization: { ...FUNKY, purpose: { availability: 'not_loaded', text: null } } })
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
     expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#situatie', '#an-cu-an', '#registru'])
@@ -407,6 +427,15 @@ describe('NgoOrganizationPage', () => {
     expect(screen.queryByRole('region', { name: 'Ce își propune' })).not.toBeInTheDocument()
   })
 
+  it('never shows a name the registry withholds, and serves no person: no CNP-like number on the page (owner, 30 November 2026)', () => {
+    const { container } = renderPage({
+      organization: { ...FUNKY, name: null, registryRecords: [{ id: 'w', name: 'NUME RETINUT DE TEST', nameWithheld: true }, ...FUNKY.registryRecords] },
+    })
+    expect(screen.queryByText(/NUME RETINUT DE TEST/i)).not.toBeInTheDocument()
+    expect(within(band(/Datele din registru/)).getByText('Nume nepublicat')).toBeInTheDocument()
+    expect(container.textContent).not.toMatch(/(?<!\d)[1-8]\d{12}(?!\d)/)
+  })
+
   describe('without an admitted CUI (read by registry number)', () => {
     const renderUnlinked = () => renderPage({ organization: BLANC, statementsRead: { status: 'ready', statements: [] } })
 
@@ -414,15 +443,18 @@ describe('NgoOrganizationPage', () => {
       renderUnlinked()
       const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
       expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#scop', '#registru'])
-      expect(screen.queryByRole('region', { name: /De unde vin banii/ })).not.toBeInTheDocument()
-      const registry = band(/Ce spune registrul/)
+      expect(screen.queryByRole('region', { name: /Cum stau finanțele/ })).not.toBeInTheDocument()
+      // Nothing is read by a CUI it does not have: no public money band either.
+      expect(publicMoney.asked.every((cui) => cui === null)).toBe(true)
+      expect(screen.queryByRole('region', { name: 'Bani publici' })).not.toBeInTheDocument()
+      const registry = band(/Datele din registru/)
       expect(within(registry).queryByText('ANAF')).not.toBeInTheDocument()
       expect(within(registry).getByText('Niciun CUI legat')).toBeInTheDocument()
     })
 
     it('says once, in the head, why ANAF and the statements are not here', () => {
       renderUnlinked()
-      expect(screen.getAllByText(/Datele ANAF și situațiile financiare se citesc după CUI/)).toHaveLength(1)
+      expect(screen.getAllByText(/Datele ANAF, situațiile financiare și banii publici se citesc după CUI/)).toHaveLength(1)
       expect(screen.getByText('Fără CUI legat')).toBeInTheDocument()
       expect(screen.queryByText(/^CUI$/)).not.toBeInTheDocument()
       // The registry number is the identifier a reader copies, in the head as in the registry's facts.
@@ -431,7 +463,7 @@ describe('NgoOrganizationPage', () => {
 
     it('lists every registry row of its number, and names where they disagree', () => {
       renderUnlinked()
-      const registry = band(/Ce spune registrul/)
+      const registry = band(/Datele din registru/)
       expect(within(registry).getAllByText('BLANC')).toHaveLength(2)
       expect(within(registry).getByText('instanța')).toBeInTheDocument()
     })

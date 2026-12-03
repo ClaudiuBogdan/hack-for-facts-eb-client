@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@/test/test-utils";
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileBottomDock } from "./mobile-bottom-dock";
+import { usePageSearchShortcut } from "@/features/landing/hooks/use-search-shortcut";
 
 const mockIsMobile = vi.fn(() => true);
 const mockUseLocation = vi.fn(() => ({ pathname: "/primarie/123" }));
@@ -48,15 +49,9 @@ vi.mock("@/components/ui/sidebar", () => ({
   }),
 }));
 
-vi.mock("@/components/entities/FloatingEntitySearch", () => ({
-  FloatingEntitySearch: ({
-    externalOpen,
-  }: {
-    readonly externalOpen?: boolean;
-  }) =>
-    externalOpen ? (
-      <div data-testid="floating-entity-search-dialog">Search dialog</div>
-    ) : null,
+vi.mock("@/features/landing/components/search/global-search-dialog-loader", () => ({
+  GlobalSearchDialogLoader: ({ open }: { readonly open: boolean }) =>
+    open ? <div data-testid="global-search-dialog">Search dialog</div> : null,
 }));
 
 vi.mock("@/components/sentry/SendFeedbackAction", () => ({
@@ -182,8 +177,35 @@ describe("MobileBottomDock", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     expect(
-      screen.getByTestId("floating-entity-search-dialog")
+      screen.getByTestId("global-search-dialog")
     ).toBeInTheDocument();
+  });
+
+  it("opens the search on Ctrl+K where the page has no search of its own", () => {
+    render(<MobileBottomDock />);
+
+    fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });
+
+    expect(screen.getByTestId("global-search-dialog")).toBeInTheDocument();
+  });
+
+  it("leaves Ctrl+K to a page's quick actions (a map-analytics page at a phone's width): one press, one search", () => {
+    const openPageSearch = vi.fn();
+    function MapQuickActions() {
+      usePageSearchShortcut(openPageSearch);
+      return null;
+    }
+    render(
+      <>
+        <MobileBottomDock />
+        <MapQuickActions />
+      </>
+    );
+
+    fireEvent.keyDown(document.body, { key: "k", code: "KeyK", ctrlKey: true });
+
+    expect(openPageSearch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("global-search-dialog")).not.toBeInTheDocument();
   });
 
   it("opens the support menu when the help action is pressed", async () => {

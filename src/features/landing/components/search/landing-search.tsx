@@ -25,8 +25,6 @@ import {
   usePrefersReducedMotion,
 } from '@/features/landing/components/search/search-parts'
 import {
-  isUnclaimedFocus,
-  NARROW_VIEWPORT,
   SEARCH_ACTIONS_CLASS,
   SEARCH_CLEAR_CLASS,
   SEARCH_FIELD_CLASS,
@@ -34,9 +32,11 @@ import {
   SEARCH_ICON_CLASS,
   SEARCH_INPUT_CLASS,
   ShortcutHint,
+  takesFocusOnMount,
   type SearchHandover,
 } from '@/features/landing/components/search/search-field'
 import { useEntitySelection, useSearchResults } from '@/features/landing/hooks/use-landing-search'
+import { useClaimSearchShortcut } from '@/features/landing/hooks/use-search-shortcut'
 import type { SearchStatus } from '@/features/landing/hooks/use-landing-search'
 
 /**
@@ -235,6 +235,7 @@ export function LandingSearch({
   hrefOf,
   handover,
   more,
+  portalContainer,
 }: {
   readonly className?: string
   /**
@@ -267,7 +268,8 @@ export function LandingSearch({
    */
   readonly inputRef?: RefObject<HTMLInputElement | null>
   readonly placeholder?: string
-  readonly autoFocus?: boolean
+  /** Focus on mount: `true` on a wide viewport, `'always'` on phones too (`takesFocusOnMount`). */
+  readonly autoFocus?: boolean | 'always'
   readonly scrollToTopOnFocus?: boolean
   readonly onSelect?: (entity: EntitySearchHit) => void
   /**
@@ -285,6 +287,11 @@ export function LandingSearch({
   readonly handover?: SearchHandover
   /** A way on to a fuller search, as the list's last row and, with no answer, beside the sentence. None without it. */
   readonly more?: SearchMore
+  /**
+   * Where the list is drawn, when not at the end of the page: inside a modal dialog (the site-wide search,
+   * `GlobalSearchDialog`), whose focus trap, scroll lock and outside-press would otherwise treat the list as outside.
+   */
+  readonly portalContainer?: HTMLElement | null
 }) {
   const { i18n } = useLingui()
   const placeholder = placeholderProp ?? t`Caută primării, firme, legi…`
@@ -327,6 +334,8 @@ export function LandingSearch({
     event.preventDefault()
     inputRef.current?.focus()
   })
+  // The page's ⌘K is this field's: the dock's stands down while it is here.
+  useClaimSearchShortcut()
 
   // Focus after mount, and only on a wide viewport. An `autoFocus` attribute
   // is server-rendered, where no viewport exists — callers pass
@@ -340,9 +349,8 @@ export function LandingSearch({
     // autofocus, and whatever it did with it is restored below.
     if (handoverOnMountRef.current?.focus.current) return
     const input = inputRef.current
-    if (!input || !autoFocusOnMountRef.current || window.matchMedia(NARROW_VIEWPORT).matches) return
-    // Only focus nobody has claimed: whatever the reader focused is theirs.
-    if (!isUnclaimedFocus(input.ownerDocument)) return
+    // Only focus nobody has claimed: whatever the reader focused is theirs (`takesFocusOnMount`).
+    if (!input || !takesFocusOnMount(autoFocusOnMountRef.current, input.ownerDocument)) return
     pointerFocusRef.current = true
     input.focus()
     pointerFocusRef.current = false
@@ -679,7 +687,7 @@ export function LandingSearch({
         </p>
       </div>
 
-      <Autocomplete.Portal>
+      <Autocomplete.Portal container={portalContainer ?? undefined}>
         <Autocomplete.Positioner align="start" className="z-30 outline-hidden">
           <Autocomplete.Popup
             aria-busy={isBusy || undefined}

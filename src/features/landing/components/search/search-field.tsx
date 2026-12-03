@@ -161,6 +161,16 @@ export function isUnclaimedFocus(document: Document) {
   return document.activeElement === null || document.activeElement === document.body
 }
 
+/**
+ * Whether a field takes the focus as it mounts. `true`: on a wide viewport only, and only where nothing has the focus
+ * (a page's arrival must not raise a phone's keyboard over it). `'always'`: phones too, whatever had it — a dialog the
+ * reader has just opened to search (`GlobalSearchDialog`).
+ */
+export function takesFocusOnMount(wish: boolean | 'always' | undefined, document: Document) {
+  if (wish === 'always') return true
+  return wish === true && !window.matchMedia(NARROW_VIEWPORT).matches && isUnclaimedFocus(document)
+}
+
 export function isApplePlatform() {
   return /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)
 }
