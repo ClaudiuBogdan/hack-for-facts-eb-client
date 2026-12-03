@@ -1,3 +1,4 @@
+import { useCountyMapGeometry } from '@/components/maps/county/use-county-map-geometry'
 import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
@@ -18,9 +19,10 @@ import {
   type ReferendumQuestion,
   type ReferendumValidity,
 } from '../lib/referendums'
-import { NOTE_COUNT, distinctNotes, type CountsNote } from '../lib/turnout'
+import { NOTE_COUNT, countsNoteText, distinctNotes, type CountsNote } from '../lib/turnout'
 import { CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
-import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
+import { HartaCountyMap, type CountyMapCell } from './harta-county-map'
+import { countyCodes, countyName, shareSteps, stateOf, turnoutCounts } from './harta-shared'
 import { CountsNotes, NoteMarks } from './prezenta-charts'
 
 /**
@@ -206,13 +208,15 @@ function shareCellsOf(counties: readonly ReferendumCounty[], value: (county: Ref
 }
 
 /** Hartă: the share of „Da” by county for one question. */
-export function ReferendumAnswerMap({ question, answer = 'da' }: { readonly question: ElectionsReferendumKey; readonly answer?: 'da' | 'nu' }) {
+export function ReferendumAnswerMap({ question, answer = 'da', chosen, onActivate }: {
+  readonly question: ElectionsReferendumKey; readonly answer?: 'da' | 'nu'; readonly chosen?: string; readonly onActivate?: (code: string) => void
+}) {
   const format = useAnalyticsFormat()
   const read = useReferendumCounties(question)
-  const geometry = useCountyShapes({ enabled: true })
+  const geometry = useCountyMapGeometry({ defer: !!onActivate })
   const pct = (value: number) => format.pct(value)
-  const state = stateOf([read, geometry], t`Nu am putut citi harta.`)
-  if (state || !read.data || !geometry.data) {
+  const state = stateOf(onActivate ? [read] : [read, geometry], t`Nu am putut citi harta.`, onActivate ? geometry.placeholder : undefined)
+  if (state || !read.data || (!onActivate && !geometry.data)) {
     return <div className="space-y-6">{state}</div>
   }
   const valueOf = (county: ReferendumCounty) => answer === 'da' ? county.yes : county.no
@@ -225,13 +229,26 @@ export function ReferendumAnswerMap({ question, answer = 'da' }: { readonly ques
     return county ? valueOf(county) : null
   }
   const rows = countyCodes(geometry.data).sort((a, b) => (share(b) ?? -1) - (share(a) ?? -1))
+  const hartaCells = new Map<string, CountyMapCell>()
+  if (onActivate) {
+    for (const county of read.data.counties) {
+      const value = valueOf(county)
+      hartaCells.set(county.code, { ...cells.get(county.code)!, value, basis: 'published', details: [
+        ...(value === null ? [] : [t`Pondere publicată`]),
+        turnoutCounts(county.voted, county.registered, format.n),
+        ...county.notes.map(countsNoteText),
+        ...(county.verified ? [] : [t`Cifre neverificate integral`]),
+      ] })
+    }
+  }
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-        <CountyShapesMap geometry={geometry.data} cells={cells} label={title} />
+        {onActivate ? <HartaCountyMap key={`${question}-${answer}-${chosen}`} geometry={geometry} cells={hartaCells} label={title} chosen={chosen} onActivate={onActivate} />
+          : <CountyShapesMap geometry={geometry.data!} cells={cells} label={title} />}
         <MapLegend steps={legend} extra={[t`gri: „${label}” nu e în date`, t`punctat: nu e în date`]} />
       </div>
-      <MapTable
+      <MapTable open={!!onActivate && geometry.isError}
         summary={t`Toate județele`}
         caption={title}
         columns={[t`Județ`, label]}

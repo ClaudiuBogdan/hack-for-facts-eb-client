@@ -23,32 +23,27 @@ export type MapCell = {
 
 const MISSING = 'fill-background stroke-muted-foreground [stroke-dasharray:12_8]'
 
-/** Romania by county. A click on a county chooses it (the county picker in the head does the same, by keyboard too). */
+/** Read-only overview on the front door and standalone referendum panels. Hartă uses HartaCountyMap. */
 export function CountyShapesMap({
   geometry,
   cells,
   label,
-  chosen,
-  onChoose,
 }: {
   readonly geometry: CountyShapes
   readonly cells: ReadonlyMap<string, MapCell>
   readonly label: string
-  readonly chosen?: string
-  readonly onChoose?: (code: string) => void
 }) {
   return (
     <svg viewBox={`0 0 ${COUNTY_MAP_WIDTH} ${geometry.height}`} className="h-auto w-full" role="img" aria-label={label}>
       {geometry.counties.map(({ code, d }) => {
         const cell = cells.get(code)
         const name = countyNameRo(code) ?? code
-        return <path key={code} d={d} data-county={code} onClick={onChoose ? () => onChoose(code) : undefined}
-          className={cn(cell?.className ? cn(cell.className, 'stroke-background') : 'fill-background stroke-muted-foreground [stroke-dasharray:2_1]', onChoose && 'cursor-pointer hover:opacity-80')}
+        return <path key={code} d={d} data-county={code}
+          className={cell?.className ? cn(cell.className, 'stroke-background') : 'fill-background stroke-muted-foreground [stroke-dasharray:2_1]'}
           strokeWidth={0.7}>
           <title>{cell?.label ?? t`${name}: nu e în date`}</title>
         </path>
       })}
-      {chosen && <path d={geometry.counties.find((row) => row.code === chosen)?.d} className="pointer-events-none fill-none stroke-foreground" strokeWidth={2} />}
     </svg>
   )
 }

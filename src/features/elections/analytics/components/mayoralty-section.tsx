@@ -1,5 +1,4 @@
-import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
-import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
+import { useCountyMapGeometry } from '@/components/maps/county/use-county-map-geometry'
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
@@ -10,7 +9,8 @@ import { lineLabel } from '../lib/lines'
 import { SHADES, SHADE_SWATCHES } from '../lib/map-shades'
 import { keptShare, mayorFlows, type MayoraltyComparison, type MayoraltyPlace, type MayoraltyStatus } from '../lib/mayoralties'
 import { shadeOf } from '../lib/party-map'
-import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { CountyPlacesShapes, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { HartaCountyMap, type CountyMapCell } from './harta-county-map'
 import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
 
 const STATUS = {
@@ -83,19 +83,34 @@ function LocalMap({ data, geometry, county, pair }: {
 }
 
 function NationalMap({ data, geometry, onCounty }: {
-  readonly data: MayoraltyComparison; readonly geometry: CountyShapes | undefined; readonly onCounty: (code: string) => void
+  readonly data: MayoraltyComparison; readonly geometry: ReturnType<typeof useCountyMapGeometry>; readonly onCounty: (code: string) => void
 }) {
   const { pct, n } = useAnalyticsFormat()
-  const cells = new Map<string, MapCell>()
+  const cells = new Map<string, CountyMapCell>()
   const shares = [...data.counties.values()].map(keptShare).filter((share) => share !== null)
   const steps = shares.length ? shareSteps(shares, pct) : null
-  const codes = geometry ? countyCodes(geometry) : [...data.counties.keys()].sort((a, b) => countyName(a).localeCompare(countyName(b), 'ro'))
+  const annulledCounts = new Map<string, number>()
+  for (const place of data.places) {
+    if (place.annulled && place.county) annulledCounts.set(place.county, (annulledCounts.get(place.county) ?? 0) + 1)
+  }
+  const codes = countyCodes(geometry.data)
   const rows = codes.map((code) => {
     const counts = data.counties.get(code)
     const share = keptShare(counts)
     const name = countyName(code)
     const shareLabel = share !== null ? pct(share) : counts?.incomparable ? t`fără primării comparabile` : t`nu e în date`
-    if (counts) cells.set(code, { className: share !== null && steps ? SHADES[shadeOf(share, steps.edges)] : undefined, label: `${name}: ${shareLabel}` })
+    if (counts) {
+      const annulled = annulledCounts.get(code)
+      cells.set(code, {
+        value: share,
+        className: share !== null && steps ? SHADES[shadeOf(share, steps.edges)] : undefined,
+        label: `${name}: ${shareLabel}`,
+        details: [
+          ...statusKeys.map((key) => `${STATUS[key].label()}: ${n(counts[key])}`),
+          ...(annulled ? [t`Localități cu scrutin anulat în această comparație: ${n(annulled)}.`] : []),
+        ],
+      })
+    }
     return { key: code, name, cells: [shareLabel, ...statusKeys.map((key) => counts ? n(counts[key]) : '—')] }
   })
   const caption = t`Ponderea primăriilor păstrate dintre cele comparabile`
@@ -105,9 +120,9 @@ function NationalMap({ data, geometry, onCounty }: {
   return (
     <>
       <p className="text-sm">{caption}</p>
-      {geometry && <CountyShapesMap geometry={geometry} cells={cells} onChoose={onCounty} label={caption} />}
+      <HartaCountyMap geometry={geometry} cells={cells} onActivate={onCounty} label={caption} />
       <MapLegend steps={legend} extra={[t`Punctat: fără primării comparabile sau fără date.`]} />
-      <MapTable open={!geometry} summary={t`Toate județele`} caption={caption} columns={[t`Județ`, t`Pondere păstrată`, ...statusKeys.map((key) => STATUS[key].label())]} rows={rows} />
+      <MapTable open={geometry.isError} summary={t`Toate județele`} caption={caption} columns={[t`Județ`, t`Pondere păstrată`, ...statusKeys.map((key) => STATUS[key].label())]} rows={rows} />
     </>
   )
 }
@@ -117,13 +132,13 @@ function MayoraltyMap({ data, county, pair, localities, onCounty }: {
 }) {
   const showGeometry = Boolean(county) && county !== 'B' && localities
   const geometry = useMapGeometry(showGeometry)
-  const counties = useCountyShapes({ enabled: !county })
-  const state = stateOf(county ? (showGeometry ? [geometry] : []) : [counties], t`Nu am putut citi harta.`)
+  const counties = useCountyMapGeometry({ enabled: !county })
+  const state = stateOf(showGeometry ? [geometry] : [], t`Nu am putut citi harta.`)
   return (
     <>
       {state}
       {county && county !== 'B' && !localities && <button className="min-h-11 rounded-md border px-3 text-sm" onClick={() => onCounty(county)}>{t`Localități`}</button>}
-      {county ? <LocalMap data={data} geometry={showGeometry ? geometry.data : undefined} county={county} pair={pair} /> : <NationalMap data={data} geometry={counties.data} onCounty={onCounty} />}
+      {county ? <LocalMap data={data} geometry={showGeometry ? geometry.data : undefined} county={county} pair={pair} /> : <NationalMap key={pair} data={data} geometry={counties} onCounty={onCounty} />}
     </>
   )
 }

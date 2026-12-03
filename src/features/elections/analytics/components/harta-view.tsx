@@ -1,5 +1,5 @@
-import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
-import { useId } from 'react'
+import { useCountyMapGeometry } from '@/components/maps/county/use-county-map-geometry'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { t } from '@lingui/core/macro'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import { localitySection, type MapChoice, type HartaLocalities } from '../hooks/use-harta-localities'
@@ -34,8 +34,9 @@ import {
 import { CountyPickerTiles } from './analytics-charts'
 import { MayoraltySection } from './mayoralty-section'
 import { HartaBallotPicker } from './harta-ballot-picker'
-import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
-import { CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { CountyDrillFocus, type KeyboardCountyDrill, countyCodes, countyName, shareSteps, stateOf, turnoutCounts, voteDetails } from './harta-shared'
+import { MapLegend, MapTable } from './harta-maps'
+import { HartaCountyMap, type CountyMapCell } from './harta-county-map'
 
 /**
  * The Hartă view (owner, 29 November 2026; `docs/design/elections/pages.md`, Hartă): where each party is strong
@@ -90,23 +91,32 @@ function shareText(place: PlaceLines, line: Line, pct: (value: number) => string
 }
 
 /** Share cells for a party over places: the shade, and the label with the share or why there is none. */
-function shareCells(places: readonly PlaceLines[], line: Line, nameOf: (place: PlaceLines) => string, pct: (value: number) => string) {
+function shareCells(places: readonly PlaceLines[], line: Line, format: ReturnType<typeof useAnalyticsFormat>) {
   const values = places.flatMap((place) => {
     const share = placeShare(place, line)
     return share === null ? [] : [share]
   })
-  const steps = values.length ? shareSteps(values, pct) : null
-  const cells = new Map<string, MapCell>()
+  const steps = values.length ? shareSteps(values, format.pct) : null
+  const cells = new Map<string, CountyMapCell>()
   for (const place of places) {
-    const share = placeShare(place, line)
-    const name = nameOf(place)
-    if (share === null || !steps) cells.set(place.code, { className: NOT_SHADED, label: `${name}: ${lineLabel(line)} ${shareText(place, line, pct)}` })
-    else cells.set(place.code, { className: SHADES[shadeOf(share, steps.edges)] ?? SHADES[0], label: `${name}: ${lineLabel(line)} ${shareText(place, line, pct)}` })
+    const share = placeVoteShare(place, line)
+    const votes = place.votes.find((row) => row.line === line)?.value
+    cells.set(place.code, {
+      value: share?.value,
+      basis: share?.basis,
+      className: share && steps ? SHADES[shadeOf(share.value, steps.edges)] : NOT_SHADED,
+      label: `${countyName(place.code)}: ${lineLabel(line)} ${shareText(place, line, format.pct)}`,
+      details: voteDetails(votes, place.whole, share?.basis === 'published', place.verified, format.n),
+    })
   }
   return { cells, legend: steps?.legend ?? [] }
 }
 
-type PutereProps = { readonly local: HartaLocalities; readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void; readonly onJudet: (code: string | undefined) => void }
+type PutereProps = { readonly local: HartaLocalities; readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void }
+
+function openPowerCounty(choice: MapChoice, onChoice: (next: MapChoice) => void) {
+  return (judet: string) => onChoice({ ...choice, dupa: 'putere', nivel: 'localitati', judet, intindere: undefined })
+}
 
 function LevelPicker({ section, choice, local, onChoice }: PutereProps & { readonly section: string }) {
   const countyOnly = section === 'putere' && local.keyless
@@ -143,13 +153,14 @@ function Putere(props: PutereProps) {
  * A presidential round: one candidate's share of the county vote (owner, 30 November 2026: candidates named
  * as on the front door, the browser's read). The address holds the candidate's national place, never a name.
  */
-function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: PutereProps & { readonly ballot: PresidentBallot }) {
+function PresidentPutere({ ballot, choice, judet, onChoice, local }: PutereProps & { readonly ballot: PresidentBallot }) {
   const format = useAnalyticsFormat()
   const map = usePresidentMap(ballot)
-  const geometry = useCountyShapes({ enabled: !local.showPower })
   const pct = (value: number) => format.pct(value)
   const picked = map.data ? candidateOf(map.data, choice.candidat) : null
   const candidates = map.data?.candidates ?? []
+  const localityOnly = local.showPower && !!picked && !!candidates[picked.index]?.competitor
+  const geometry = useCountyMapGeometry({ enabled: !localityOnly })
   const pickers = (
     <div className="flex flex-col gap-4 sm:items-start">
       {picked && candidates.length ? (
@@ -163,7 +174,7 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: Pu
       {picked?.swapped && choice.candidat !== undefined ? <p className={NOTE}>{t`Locul ${choice.candidat} nu există în acest tur; harta arată primul la voturi.`}</p> : null}
     </div>
   )
-  const state = stateOf(local.showPower ? [map] : [map, geometry], t`Nu am putut citi harta.`)
+  const state = stateOf([map], t`Nu am putut citi harta.`, geometry.placeholder)
   if (state || !map.data || !picked) {
     return (
       <div className="space-y-6">
@@ -184,7 +195,6 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: Pu
   if (local.showPower && candidate.competitor) return <div className="space-y-6">{pickers}
     <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${candidate.label}, ${mapBallotLabel(ballot)} · localități`} />
   </div>
-  if (!geometry.data) return null
   const shares = map.data.counties.flatMap((county) => {
     const share = presidentShare(county, picked.index)
     return share === null ? [] : [share]
@@ -201,11 +211,17 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: Pu
     const value = share ? shareLabel(pct(share.value), share.basis) : t`0 voturi`
     return county.suspect[picked.index] ? `${value} · ${t`defect cunoscut`}` : value
   }
-  const cells = new Map<string, MapCell>()
+  const cells = new Map<string, CountyMapCell>()
   for (const county of map.data.counties) {
-    const share = presidentShare(county, picked.index)
+    const share = presidentVoteShare(county, picked.index)
     cells.set(county.code, {
-      className: share === null || !steps ? NOT_SHADED : (SHADES[shadeOf(share, steps.edges)] ?? SHADES[0]),
+      value: share?.value,
+      basis: share?.basis,
+      details: [
+        ...voteDetails(county.votes[picked.index], county.whole, share?.basis === 'published', county.verified, format.n),
+        ...(ballot === 'p2024a' ? [t`scrutin anulat`] : []),
+      ],
+      className: share === null || !steps ? NOT_SHADED : (SHADES[shadeOf(share.value, steps.edges)] ?? SHADES[0]),
       label: `${countyName(county.code)}: ${candidate.label} ${candidateShareText(county)}`,
     })
   }
@@ -215,10 +231,10 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: Pu
     <div className="space-y-6">
       {pickers}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-        <CountyShapesMap geometry={geometry.data} cells={cells} chosen={judet} onChoose={(code) => onJudet(code === judet ? undefined : code)} label={title} />
+        <HartaCountyMap key={`${ballot}-${picked.index}-${judet}`} geometry={geometry} cells={cells} chosen={judet} onActivate={candidate.competitor ? openPowerCounty(choice, onChoice) : undefined} label={title} />
         <MapLegend steps={steps?.legend ?? []} extra={[t`gri: fără pondere pentru candidat`, t`punctat: nu e în date`]} />
       </div>
-      <MapTable
+      <MapTable open={geometry.isError}
         summary={t`Toate județele`}
         caption={title}
         columns={[t`Județ`, t`Partea din voturi`]}
@@ -229,12 +245,12 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: Pu
 }
 
 /** One party's vote share by county; with a county chosen, its localities at the Chamber 2024. */
-function PartyPutere({ choice, judet, onChoice, onJudet, local }: PutereProps) {
+function PartyPutere({ choice, judet, onChoice, local }: PutereProps) {
   const format = useAnalyticsFormat()
   const ballot = choice.alegere ?? DEFAULT_MAP_BALLOT
   const map = useMapCounties(isPresidentBallot(ballot) || isReferendumBallot(ballot) ? undefined : ballot)
   const localityOnly = localitySection(choice, 'putere') && local.power.isEnabled
-  const geometry = useCountyShapes({ enabled: !localityOnly })
+  const geometry = useCountyMapGeometry({ enabled: !localityOnly })
   const pct = (value: number) => format.pct(value)
   const lines = map.data ? mapLinesOf(map.data) : []
   const line = partyOf(lines, choice.partid)
@@ -246,7 +262,7 @@ function PartyPutere({ choice, judet, onChoice, onJudet, local }: PutereProps) {
       ) : null}
     </div>
   )
-  const state = stateOf(localityOnly ? [map] : [map, geometry], t`Nu am putut citi harta.`)
+  const state = stateOf([map], t`Nu am putut citi harta.`, geometry.placeholder)
   if (state || !map.data) {
     return (
       <div className="space-y-6">
@@ -266,8 +282,7 @@ function PartyPutere({ choice, judet, onChoice, onJudet, local }: PutereProps) {
   const localityMap = local.showPower && local.power.isEnabled
     ? <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${lineLabel(line)}, ${mapBallotLabel(ballot)} · localități`} /> : null
   if (localitySection(choice, 'putere') && localityMap) return <div className="space-y-6">{pickers}<PartySwap partid={choice.partid} line={line} election={mapBallotLabel(ballot)} />{localityMap}</div>
-  if (!geometry.data) return null
-  const { cells, legend } = shareCells(map.data.counties, line, (place) => countyName(place.code), pct)
+  const { cells, legend } = shareCells(map.data.counties, line, format)
   const served = new Map(map.data.counties.map((county) => [county.code, county]))
   const rows = countyCodes(geometry.data)
     .map((code) => ({ code, county: served.get(code) }))
@@ -277,16 +292,17 @@ function PartyPutere({ choice, judet, onChoice, onJudet, local }: PutereProps) {
       {pickers}
       <PartySwap partid={choice.partid} line={line} election={mapBallotLabel(ballot)} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-        <CountyShapesMap
-          geometry={geometry.data}
+        <HartaCountyMap
+          key={`${ballot}-${line}-${judet}`}
+          geometry={geometry}
           cells={cells}
           chosen={judet}
-          onChoose={(code) => onJudet(code === judet ? undefined : code)}
+          onActivate={hasLocalities(ballot) && !local.keyless ? openPowerCounty(choice, onChoice) : undefined}
           label={t`${lineLabel(line)}, ${mapBallotLabel(ballot)}: ponderea voturilor, pe județe`}
         />
         <MapLegend steps={legend} extra={[t`gri: fără listă sau fără pondere în județ`, t`punctat: nu e în date`]} />
       </div>
-      <MapTable
+      <MapTable open={geometry.isError}
         summary={t`Toate județele`}
         caption={t`${lineLabel(line)}, ${mapBallotLabel(ballot)}: ponderea voturilor, pe județe`}
         columns={[t`Județ`, t`Partea din voturi`]}
@@ -317,27 +333,38 @@ function changeLegend(deltas: readonly number[], points: (value: number) => stri
 }
 
 /** Schimbare: a party's change in share at the Chamber, 2020 to 2024, by county. */
-function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly onChoice: (next: MapChoice) => void }) {
+function Schimbare({ choice, judet, onChoice }: PutereProps) {
   const format = useAnalyticsFormat()
   const before = useMapCounties('c2020')
   const after = useMapCounties('c2024')
-  const geometry = useCountyShapes({ enabled: true })
-  const state = stateOf([before, after, geometry], t`Nu am putut citi harta.`)
-  if (state || !before.data || !after.data || !geometry.data) return <>{state}</>
+  const geometry = useCountyMapGeometry()
+  const state = stateOf([before, after], t`Nu am putut citi harta.`, geometry.placeholder)
+  if (state || !before.data || !after.data) return <>{state}</>
   const lines = [...new Set([...mapLinesOf(after.data), ...mapLinesOf(before.data)])]
   const line = partyOf(lines, choice.partid)
   if (!line) return <p className={NOTE}>{t`Niciun partid în date.`}</p>
   const changes = new Map(countyChangesOf(before.data, after.data, line).map((change) => [change.code, change]))
   const deltas = [...changes.values()].flatMap((change) => (change.delta === null ? [] : [change.delta]))
   const { edges, legend } = changeLegend(deltas, format.points)
-  const cells = new Map<string, MapCell>()
+  const cells = new Map<string, CountyMapCell>()
   const deltaText = (delta: number, basis: ShareBasis, suspect: boolean) =>
     [format.points(delta), ...(basis === 'reported' ? [t`ponderi din voturile raportate`] : []), ...(suspect ? [t`defect cunoscut`] : [])].join(' · ')
   for (const change of changes.values()) {
     const name = countyName(change.code)
     if (!change.served.before || !change.served.after) continue
-    if (change.delta !== null) cells.set(change.code, { className: changeClass(change.delta, edges), label: `${name}: ${lineLabel(line)} ${deltaText(change.delta, change.basis, change.suspect)}` })
-    else if (change.zeroWithoutShareBefore || change.zeroWithoutShareAfter) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)}, schimbarea ponderii nu e în date` })
+    if (change.delta !== null && change.before !== null && change.after !== null) {
+      cells.set(change.code, {
+        value: change.delta,
+        basis: change.basis,
+        className: changeClass(change.delta, edges),
+        label: `${name}: ${lineLabel(line)} ${deltaText(change.delta, change.basis, change.suspect)}`,
+        details: [
+          `2020: ${shareLabel(format.pct(change.before), change.basis)}`,
+          `2024: ${shareLabel(format.pct(change.after), change.basis)}`,
+          ...(change.basis === 'published' ? [t`Pondere publicată`] : []),
+        ],
+      })
+    } else if (change.zeroWithoutShareBefore || change.zeroWithoutShareAfter) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)}, schimbarea ponderii nu e în date` })
     else if (change.before !== null) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} doar în 2020` })
     else if (change.after !== null) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} nou în 2024` })
     else cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} fără listă în niciun an` })
@@ -357,10 +384,10 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
       </div>
       <PartySwap partid={choice.partid} line={line} election={t`Camera 2020 și 2024`} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-        <CountyShapesMap geometry={geometry.data} cells={cells} label={t`${lineLabel(line)}, Camera: schimbarea părții din voturi, 2020–2024, pe județe`} />
+        <HartaCountyMap key={`${line}-${judet}`} geometry={geometry} cells={cells} chosen={judet} label={t`${lineLabel(line)}, Camera: schimbarea părții din voturi, 2020–2024, pe județe`} />
         <MapLegend steps={legend} extra={[t`chihlimbar: a pierdut; albastru: a câștigat`, t`gri: fără listă sau fără pondere în cel puțin un an`, t`punctat: nu e în date`]} />
       </div>
-      <MapTable
+      <MapTable open={geometry.isError}
         summary={t`Toate județele`}
         caption={t`${lineLabel(line)}, Camera: partea din voturi în 2020 și 2024, pe județe`}
         columns={[t`Județ`, '2020', '2024', t`Schimbare`]}
@@ -379,12 +406,12 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
 }
 
 /** Prezență: how turnout moved between the two presidential rounds of 2025, by county, from the rates the API serves. */
-function PrezentaChange() {
+function PrezentaChange({ judet }: Pick<PutereProps, 'judet'>) {
   const format = useAnalyticsFormat()
   const counties = useCountyTurnout()
-  const geometry = useCountyShapes({ enabled: true })
-  const state = stateOf([counties, geometry], t`Nu am putut citi prezența pe județe.`)
-  if (state || !counties.data || !geometry.data) return <>{state}</>
+  const geometry = useCountyMapGeometry()
+  const state = stateOf([counties], t`Nu am putut citi prezența pe județe.`, geometry.placeholder)
+  if (state || !counties.data) return <>{state}</>
   const first = new Map((counties.data.days.p2025a?.rates ?? []).map((county) => [county.code, county.rate]))
   const second = new Map((counties.data.days.p2025b?.rates ?? []).map((county) => [county.code, county.rate]))
   const rows = countyCodes(geometry.data).map((code) => {
@@ -396,22 +423,29 @@ function PrezentaChange() {
     rows.flatMap((row) => (row.delta === undefined ? [] : [row.delta])),
     format.points,
   )
-  const cells = new Map<string, MapCell>(
-    rows.flatMap((row) =>
-      row.delta === undefined || row.before === undefined || row.after === undefined
-        ? []
-        : [[row.code, { className: changeClass(row.delta, edges), label: `${countyName(row.code)}: ${format.pct(row.before, 2)} → ${format.pct(row.after, 2)} (${format.points(row.delta)})` }] as const],
-    ),
-  )
+  const firstCounts = new Map(counties.data.days.p2025a?.counts.map((row) => [row.code, row]))
+  const secondCounts = new Map(counties.data.days.p2025b?.counts.map((row) => [row.code, row]))
+  const cells = new Map<string, CountyMapCell>()
+  for (const { code, before, after, delta } of rows) {
+    const name = countyName(code)
+    const details = [firstCounts.get(code), secondCounts.get(code)].flatMap((count, i) => count
+      ? [`${i === 0 ? t`Turul 1` : t`Turul 2`}: ${turnoutCounts(count.voted, count.registered, format.n)}`] : [])
+    cells.set(code, {
+      value: delta, className: delta === undefined ? undefined : changeClass(delta, edges),
+      label: delta === undefined || before === undefined || after === undefined ? t`${name}: rata nu e în date`
+        : `${name}: ${format.pct(before, 2)} → ${format.pct(after, 2)} (${format.points(delta)})`,
+      details,
+    })
+  }
   const rate = (value: number | undefined) => (value === undefined ? t`rata nu e în date` : format.pct(value, 2))
   const sorted = [...rows].sort((a, b) => (b.delta ?? -Infinity) - (a.delta ?? -Infinity))
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-        <CountyShapesMap geometry={geometry.data} cells={cells} label={t`Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe`} />
+        <HartaCountyMap key={judet} geometry={geometry} cells={cells} chosen={judet} label={t`Prezența la prezidențiale, turul 2 față de turul 1, 2025, pe județe`} />
         <MapLegend steps={legend} extra={[t`albastru: au venit mai mulți în turul 2`, t`punctat: rata nu e în date`]} />
       </div>
-      <MapTable
+      <MapTable open={geometry.isError}
         summary={t`Toate județele`}
         caption={t`Prezența la prezidențiale 2025, turul 1 și turul 2, pe județe`}
         columns={[t`Județ`, t`Turul 1`, t`Turul 2`, t`Schimbare`]}
@@ -429,7 +463,7 @@ function ReferendumPower({ ballot, choice, judet, onChoice, local }: PutereProps
       onChange={(value) => onChoice({ ...choice, raspuns: value === 'nu' ? 'nu' : 'da' })} />
     {local.showPower ?
       <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${label}, ${mapBallotLabel(ballot)} · localități`} />
-      : <ReferendumAnswerMap question={ballot} answer={answer} />}
+      : <ReferendumAnswerMap question={ballot} answer={answer} chosen={judet} onActivate={openPowerCounty(choice, onChoice)} />}
   </div>
 }
 
@@ -442,7 +476,7 @@ function LocalTurnout(props: PutereProps) {
         options={ELECTIONS_MAP_BALLOTS.filter(hasLocalities).map((key) => [key, mapBallotLabel(key)])}
         onChange={(value) => onChoice({ ...choice, scrutin: value as MapChoice['scrutin'] })} />
       <LocalityMeasureMap query={local.turnout} measure={{ kind: 'turnout' }} county={judet} title={t`Prezență · ${mapBallotLabel(local.day)}`} />
-    </> : <PrezentaChange />}
+    </> : <PrezentaChange judet={judet} />}
   </div>
 }
 
@@ -462,17 +496,34 @@ function Diferente(props: PutereProps) {
 /** One section of the Hartă view. */
 export function HartaSection(props: PutereProps & { readonly section: string }) {
   const { section, choice, judet, onChoice } = props
+  const focus = useRef<KeyboardCountyDrill | null>(null)
+  const localities = localitySection(choice, section)
+  useLayoutEffect(() => {
+    const drill = focus.current
+    if (drill && !drill.entered && localities && judet === drill.code) {
+      drill.entered = true
+      document.getElementById(`harta-${section}-titlu`)?.focus()
+    }
+  }, [localities, section, judet])
   switch (section) {
     case 'putere':
-      return <Putere {...props} />
+      return (
+        <CountyDrillFocus.Provider value={focus}>
+          <Putere {...props} />
+        </CountyDrillFocus.Provider>
+      )
     case 'primarii':
     case 'fluxuri':
-      return <MayoraltySection section={section} pair={choice.pereche} county={judet}
-        localities={choice.nivel === undefined || localitySection(choice, 'primarii')}
-        onPair={(pereche) => onChoice({ ...choice, pereche })}
-        onCounty={(county) => onChoice({ ...choice, dupa: 'primarii', nivel: 'localitati', judet: county, intindere: undefined })} />
+      return (
+        <CountyDrillFocus.Provider value={focus}>
+          <MayoraltySection section={section} pair={choice.pereche} county={judet}
+            localities={choice.nivel === undefined || localitySection(choice, 'primarii')}
+            onPair={(pereche) => onChoice({ ...choice, pereche })}
+            onCounty={(county) => onChoice({ ...choice, dupa: 'primarii', nivel: 'localitati', judet: county, intindere: undefined })} />
+        </CountyDrillFocus.Provider>
+      )
     case 'schimbare':
-      return <Schimbare choice={choice} onChoice={onChoice} />
+      return <Schimbare {...props} />
     case 'prezenta':
       return <LocalTurnout {...props} />
     case 'diferente':
