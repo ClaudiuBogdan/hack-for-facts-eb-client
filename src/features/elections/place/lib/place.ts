@@ -1,5 +1,10 @@
+import { MAP_BALLOT_OCCURRENCE } from '../../analytics/lib/map-ballots'
+import { REFERENDUM_QUESTIONS } from '../../analytics/lib/referendum-questions'
+import { ELECTIONS_REFERENDUMS } from '@/schemas/elections-search'
+import { printedCandidate } from '../../lib/ballot-candidate'
+import { ballotName } from '../../analytics/lib/display-name'
 import type { PlaceJurisdiction, PlaceTalliesResponse, PlaceTurnoutsResponse } from '@/schemas/elections-results'
-import { lineLabel, lineOfCompetitor, type Line } from '../../analytics/lib/lines'
+import { lineLabel, lineOfCompetitor, printedPartyLine, type Line } from '../../analytics/lib/lines'
 import { LOCAL_2024 } from '../../analytics/lib/mandates'
 import { EUROPEAN_2024, PARLIAMENT_2020, PARLIAMENT_2024 } from '../../analytics/lib/parties'
 import { PRESIDENT_2025_ROUNDS } from '../../analytics/lib/president'
@@ -24,7 +29,7 @@ export type PlaceShape = 'locality' | 'sector' | 'capital'
 export type PlaceIdentity = {
   readonly siruta: string
   readonly name: string
-  readonly countyCode: string
+  readonly countyCode: string | null
   readonly countyName: string | null
   readonly shape: PlaceShape
 }
@@ -32,11 +37,11 @@ export type PlaceIdentity = {
 /** The contest that names the place and proves it exists: its 2024 mayor's (the Capital's general mayor's). */
 export const identityContestKey = (siruta: string) => (siruta === CAPITAL ? `${LOCAL_2024}:general_mayor:uat:${CAPITAL}` : `${LOCAL_2024}:mayor:uat:${siruta}`)
 
-export function identityOf(place: PlaceJurisdiction, siruta: string): PlaceIdentity | null {
-  if (!place.countyCode || !place.name) return null
+export function identityOf(place: PlaceJurisdiction, siruta: string, historical = false): PlaceIdentity | null {
+  if (place.placeKey !== `uat:${siruta}` || (!historical && (!place.countyCode || !place.name))) return null
   return {
     siruta,
-    name: place.name,
+    name: place.name || siruta,
     countyCode: place.countyCode,
     countyName: place.countyName,
     shape: siruta === CAPITAL ? 'capital' : place.countyCode === 'B' ? 'sector' : 'locality',
@@ -67,8 +72,30 @@ export const COMPARISONS: Readonly<Record<string, { readonly county?: string; re
   eu2024: { county: 'eu2024County', nation: 'eu2024Nation' },
 }
 
-/** Every election the page reads for a place (at most 24 aliases; the API takes 50). */
-export function placeElections(place: PlaceIdentity): readonly PlaceElection[] {
+export const EARLIER_PRESIDENT = ['p2019a', 'p2014b', 'p2014a', 'p2000b', 'p2000a'] as const
+export const EARLIER_EUROPEAN = ['eu2014', 'eu2009', 'eu2007'] as const
+
+const EARLIER_KEYS: ReadonlySet<string> = new Set([...EARLIER_PRESIDENT, ...EARLIER_EUROPEAN])
+export type PlaceBatch = 'base' | 'earlier' | 'referendums'
+
+export function placeBatchOf(key: string): PlaceBatch {
+  if (key.startsWith('r')) return 'referendums'
+  return EARLIER_KEYS.has(key) ? 'earlier' : 'base'
+}
+
+/** Wider contests with UAT figures, also used to locate a historical reporting place. */
+function historicalElections(scope: PlaceElection['scope']): PlaceElection[] {
+  return [
+    ...EARLIER_PRESIDENT.map(key => ({ key, occurrence: MAP_BALLOT_OCCURRENCE[key], office: 'president' })),
+    ...EARLIER_EUROPEAN.map(key => ({ key, occurrence: MAP_BALLOT_OCCURRENCE[key], office: 'european_parliament' })),
+    ...ELECTIONS_REFERENDUMS.filter(key => key !== 'r1991').map(key => ({
+      key, occurrence: REFERENDUM_QUESTIONS[key].occurrence, office: 'referendum:' + REFERENDUM_QUESTIONS[key].question,
+    })),
+  ].map(election => ({ ...election, scope, contest: `${election.occurrence}:${election.office}:national` }))
+}
+
+/** Place results and their explicitly labelled county/national comparisons. */
+export function placeElections(place: Pick<PlaceIdentity, 'siruta' | 'countyCode' | 'shape'>): readonly PlaceElection[] {
   const uat = `uat:${place.siruta}`
   const isCapital = place.shape === 'capital'
   // The Capital as a whole is served as its county's scope (`county:B`) outside its own local races; its county is itself.
@@ -85,7 +112,7 @@ export function placeElections(place: PlaceIdentity): readonly PlaceElection[] {
         own('council2024', LOCAL_2024, 'local_council'),
         ...(place.shape === 'sector' ? [capital('generalMayor2024', 'general_mayor'), capital('generalCouncil2024', 'general_council')] : [county('countyCouncil2024', LOCAL_2024, 'county_council')]),
       ]
-  return [
+  const elections: PlaceElection[] = [
     ...local,
     county('chamber2024', PARLIAMENT_2024, 'chamber'),
     county('senate2024', PARLIAMENT_2024, 'senate'),
@@ -103,19 +130,29 @@ export function placeElections(place: PlaceIdentity): readonly PlaceElection[] {
     nation('eu2019', EU2019, 'european_parliament'),
     ...inCounty(nation('eu2024County', EUROPEAN_2024, 'european_parliament', 'county')),
     nation('eu2024Nation', EUROPEAN_2024, 'european_parliament', 'nation'),
+    ...historicalElections(wide),
+    ...(place.siruta === '119386' ? [own('r2026', 'ro:referendum:2026:2026-06-14:2026-06-14', 'referendum:q1')] : []),
+    ...(place.countyCode === 'B' ? (['a', 'b', 'c'] as const).map((suffix, index) => {
+      const occurrence = 'ro:referendum:2024:2024-11-24'
+      const office = `referendum:q${index + 1}`
+      return { key: 'r2024' + suffix, occurrence, office, scope: 'place' as const, contest: `${occurrence}:${office}:uat:${CAPITAL}` }
+    }) : []),
   ]
+  return place.countyCode ? elections : elections.filter(e => e.scope !== 'county' && !e.contest?.includes(':county:'))
 }
 
 const SCOPE_VARIABLE: Readonly<Record<PlaceElection['scope'], string>> = { place: '$place', county: '$county', nation: '"national"' }
 
 /** One request for the place's elections; the place and its county are the request's variables. */
-export function placeQuery(name: string, elections: readonly PlaceElection[], fields: string): string {
-  return `query ${name}($place: ID!, $county: ID!) {\n${elections
-    .map((election) => `  ${election.key}: electionResult(occurrenceKey: "${election.occurrence}", office: "${election.office}", scopeKey: ${SCOPE_VARIABLE[election.scope]}${election.contest ? `, contestKey: "${election.contest}"` : ''}) { ${fields} }`)
+export function placeQuery(name: string, elections: readonly PlaceElection[], fields: string | ((election: PlaceElection) => string)): string {
+  const variables = [...new Set(elections.map(e => SCOPE_VARIABLE[e.scope]).filter(scope => scope.startsWith('$')))]
+  const parameters = variables.length ? '(' + variables.map(variable => variable + ': ID!').join(', ') + ')' : ''
+  return `query ${name}${parameters} {\n${elections
+    .map((election) => `  ${election.key}: electionResult(occurrenceKey: "${election.occurrence}", office: "${election.office}", scopeKey: ${SCOPE_VARIABLE[election.scope]}${election.contest ? `, contestKey: "${election.contest}"` : ''}) { ${typeof fields === 'string' ? fields : fields(election)} }`)
     .join('\n')}\n}`
 }
 
-export const placeVariables = (place: PlaceIdentity) => ({ place: `uat:${place.siruta}`, county: `county:${place.countyCode}` })
+export const placeVariables = (place: PlaceIdentity) => ({ place: `uat:${place.siruta}`, ...(place.countyCode ? { county: `county:${place.countyCode}` } : {}) })
 
 // ───────────────────────────────────────────────────── the folds ──
 
@@ -124,6 +161,7 @@ export type PlaceTurnout = {
   readonly voted: number | null
   /** The served rate (0–1); `null` where the API serves none, never computed here. */
   readonly rate: number | null
+  readonly issues?: readonly string[]
   readonly notes: readonly CountsNote[]
   /** Whether the race between the first two is computed: `null` where it is not (votes that do not count the same voters, a known defect). */
   readonly race: { readonly tied: boolean } | null
@@ -139,13 +177,14 @@ export function placeTurnoutsOf(raw: PlaceTurnoutsResponse): Readonly<Record<str
         return value === undefined ? null : Number(value)
       }
       const percent = result.participation?.percent
-      return [key, { registered: count('registered'), voted: count('voted'), rate: percent == null ? null : Number(percent) / 100, notes: countsNotesOf(result.turnout), race: result.race }]
+      const issues = [...new Set([...result.turnout, ...(result.coverage ?? [])].flatMap(row => row.issues).concat(result.race?.issues ?? []))]
+      return [key, { registered: count('registered'), voted: count('voted'), rate: percent == null ? null : Number(percent) / 100, issues, notes: countsNotesOf(result.turnout), race: result.race }]
     }),
   )
 }
 
 export type Contender = {
-  /** An independent as on the ballot; a party's candidate, served as the party, by its short name; a list by its ballot name. */
+  /** The printed candidate and backing party, or the competitor label when no candidate is served. */
   readonly name: string
   readonly line: Line
   readonly votes: number
@@ -157,29 +196,32 @@ export type Contender = {
 }
 
 export type PlaceBallot = {
+  readonly issues: readonly string[]
+  readonly question?: string | null
   readonly contenders: readonly Contender[]
   /** The source cannot establish the full list of contestants: the votes are as reported, with no ranking. */
   readonly incomplete: boolean
 }
 
-type Tally = PlaceTalliesResponse[string] extends infer R ? (R extends { readonly tallies: readonly (infer T)[] } ? T : never) : never
+type Tally = NonNullable<PlaceTalliesResponse[string]>['tallies'][number]
 
 const nameOf = (competitor: Tally['competitor'], line: Line) => (competitor.kind === 'party' && line !== 'other' && line !== 'ind' ? lineLabel(line) : competitor.label)
 
 /** A ballot's vote rows, largest first; `byLine` joins a party's own rows on its line (the party elections). */
-function ballotOf(tallies: readonly Tally[], byLine: boolean): PlaceBallot | null {
-  const rows = tallies.filter((tally) => tally.measure === 'votes')
+function ballotOf(result: NonNullable<PlaceTalliesResponse[string]>, byLine: boolean): PlaceBallot | null {
+  const rows = result.tallies.filter((tally) => tally.measure === 'votes')
   if (rows.length === 0) return null
   const groups = new Map<string, Contender>()
   rows.forEach((tally, index) => {
-    const line = lineOfCompetitor(tally.competitor)
+    const line = tally.competitor.kind === 'party' ? printedPartyLine(tally.competitor.label) : lineOfCompetitor({ ...tally.competitor, actorKey: null })
     const list = tally.competitor.kind !== 'party'
     const key = byLine && !list && line !== 'other' && line !== 'ind' ? line : `${index}`
     const percent = tally.share?.percent
     const share = percent == null ? null : Number(percent) / 100
     const was = groups.get(key)
+    const candidate = byLine ? null : printedCandidate(tally.candidate, tally.competitor)
     groups.set(key, {
-      name: nameOf(tally.competitor, line),
+      name: candidate ?? (tally.competitor.kind === 'independent' ? ballotName(tally.competitor.label) : nameOf(tally.competitor, line)),
       line,
       list,
       votes: (was?.votes ?? 0) + Number(tally.value),
@@ -188,14 +230,14 @@ function ballotOf(tallies: readonly Tally[], byLine: boolean): PlaceBallot | nul
     })
   })
   const contenders = [...groups.values()].sort((a, b) => b.votes - a.votes || a.name.localeCompare(b.name, 'ro'))
-  return { contenders, incomplete: rows.some((tally) => tally.issues.includes('INCOMPLETE_BALLOT_ROSTER')) }
+  return { contenders, question: result.contest?.ballotQuestion, issues: [...new Set(rows.flatMap(row => row.issues))], incomplete: rows.some((tally) => tally.issues.includes('INCOMPLETE_BALLOT_ROSTER')) }
 }
 
 /** The single-seat races (a person on the ballot), each row its own; the rest by line. */
 const PERSON_RACES = /^(mayor|generalMayor|p)\d/u
 
 export function placeBallotsOf(raw: PlaceTalliesResponse): Readonly<Record<string, PlaceBallot | null>> {
-  return Object.fromEntries(Object.entries(raw).map(([key, result]) => [key, result ? ballotOf(result.tallies, !PERSON_RACES.test(key)) : null]))
+  return Object.fromEntries(Object.entries(raw).map(([key, result]) => [key, result ? ballotOf(result, !PERSON_RACES.test(key)) : null]))
 }
 
 /**

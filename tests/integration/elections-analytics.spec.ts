@@ -216,6 +216,7 @@ test.describe('Elections analysis — the Prezență view', () => {
     const local = page.getByRole('table', { name: /^Locale 2024:/u })
     await expect(local.locator('tbody tr')).toHaveCount(42)
     await expect(local.locator('tbody tr', { hasText: 'Cluj' })).toContainText(/312\.271\s*623\.716/u)
+    await expect(page.getByRole('table', { name: /^Senat 2020:/u }).getByRole('row', { name: /Cluj/u })).toContainText(/0\s*100/u)
     // Older days with served county rates are maps too: the European election of 2007, the presidential rounds of 2014.
     await expect(page.locator('#prezenta-judete ul[aria-label="Europarlamentare 2007"] li')).toHaveCount(42)
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2014, turul 2"] li')).toHaveCount(42)

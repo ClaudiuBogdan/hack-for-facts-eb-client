@@ -61,9 +61,16 @@ describe('/alegeri/loc/$siruta', () => {
     expect(readPlaceForSsr).not.toHaveBeenCalled()
   })
 
-  it('answers 404 for a place the API does not have', async () => {
+  it('answers 404 when neither identity source knows a well-formed SIRUTA', async () => {
     readPlaceForSsr.mockResolvedValue({ identity: null })
     await expect(asServerRender(() => route.loader(input('9999999')))).rejects.toBe(notFoundError)
+  })
+
+  it('leaves an inconclusive identity lookup unindexed for a browser retry', async () => {
+    readPlaceForSsr.mockResolvedValue({})
+    const loaderData = await asServerRender(() => route.loader(input('9999999')))
+    const head = route.head({ params: { siruta: '9999999' }, loaderData, match: { context: { locale: 'ro' } } })
+    expect(head.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
   })
 
   it('renders the place and its turnout on the server with the request’s origin, and leaves a failed read to the page', async () => {

@@ -18,11 +18,8 @@ export interface ElectionsPlaceLoaderData {
 }
 
 /**
- * `/alegeri/loc/<SIRUTA>`, one locality's elections (owner, 30 November 2026). On the server the place is read,
- * then its turnout at every election, within one short deadline; neither names a person (the candidates' rows are
- * the browser's read). A SIRUTA that is not digits is no page; one the API has no place for is a 404; a failed read
- * is the page's own retry, its head kept out of the index (client-seo-ssr, 30 November 2026). In the browser the
- * loader starts the reads and returns at once.
+ * `/alegeri/loc/<SIRUTA>`, one locality's elections (owner, 30 November 2026). The server reads a current place's
+ * base turnout or checks older reporting places within the same deadline. A confirmed miss is a 404.
  */
 export const Route = createFileRoute('/alegeri/loc/$siruta')({
   ssr: true,
@@ -32,8 +29,7 @@ export const Route = createFileRoute('/alegeri/loc/$siruta')({
     const origin = await readEntityPageRequestOrigin()
     const base = { siruta, ...(origin ? { origin } : {}) }
     if (!shouldBlockLoaderForSsr()) {
-      // The place's identity is one small read: waited for, so the head names the place and an unknown one is a 404
-      // on an in-app navigation too. A failed read leaves the page its own retry.
+      // Wait for identity on navigation so a historical SIRUTA has the same head as a current place.
       const hooks = await import('@/features/elections/place/hooks/use-place')
       const identity = await context.queryClient.ensureQueryData(hooks.placeIdentityQueryOptions(siruta)).catch(() => undefined)
       if (identity === null) throw notFound()

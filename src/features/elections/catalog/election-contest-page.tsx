@@ -1,3 +1,4 @@
+import { isSingleSeatOffice, printedCandidate } from '../lib/ballot-candidate'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -23,7 +24,7 @@ import { BallotDates, ReferendumValidity,
 } from './catalog-parts'
 import { RegionResultsPicker } from './region-results-picker'
 import { electionResultTarget } from '../lib/elections-catalog-keys'
-import { contestNotes, mandatesByPhase, turnoutOf, votesOf } from './contest-figures'
+import { useContestNotes, mandatesByPhase, turnoutOf, votesOf } from './contest-figures'
 import {
   allocationPhaseLabel,
   ballotDayKindLabel,
@@ -168,7 +169,7 @@ function ResultsBand({ contest, initialResult, scopeKey }: { readonly contest: E
   const query = useElectionResult(electionResultTarget(contest,scopeKey), initialResult)
   const result = query.data
   // Said only once the figures are read: a pending read has nothing to qualify yet.
-  const notes = result === undefined ? [] : contestNotes(i18n, contest, result)
+  const notes = useContestNotes(i18n, contest, result)
 
   return (
     <HomeBand id="rezultate" labelledBy="elections-results-title">
@@ -208,8 +209,8 @@ function ResultsBand({ contest, initialResult, scopeKey }: { readonly contest: E
 export function ElectionResultFigures({result, office}: {readonly result: ElectionResult; readonly office: string}) {
   const referendum = isReferendumBallot(office)
   return <>
-    <VotesTable tallies={votesOf(result)} />
-    {referendum ? null : <Mandates result={result} />}
+    <VotesTable tallies={votesOf(result)} office={office} />
+    {referendum ? null : <Mandates result={result} office={office} />}
     <TurnoutFacts result={result} referendum={referendum} />
   </>
 }
@@ -254,9 +255,15 @@ function SuspectMark({ tally }: { readonly tally: Pick<ElectionTally, 'status'> 
   )
 }
 
+function TallyName({ tally, office }: { readonly tally: ElectionTally; readonly office: string }) {
+  const candidate = isSingleSeatOffice(office) ? tally.candidate : null
+  if (candidate && tally.competitor.kind === 'independent') return <CompetitorName competitor={{ ...tally.competitor, label: candidate.label }} />
+  return printedCandidate(candidate, tally.competitor) ?? <CompetitorName competitor={tally.competitor} />
+}
+
 const CELL = 'px-1 py-2.5 align-baseline'
 
-function VotesTable({ tallies }: { readonly tallies: readonly ElectionTally[] }) {
+function VotesTable({ tallies, office }: { readonly tallies: readonly ElectionTally[]; readonly office: string }) {
   const { i18n } = useLingui()
   if (tallies.length === 0) {
     return (
@@ -286,7 +293,7 @@ function VotesTable({ tallies }: { readonly tallies: readonly ElectionTally[] })
           {tallies.map((tally, index) => (
             <tr key={index}>
               <th scope="row" className={cn(CELL, 'text-left font-normal')}>
-                <CompetitorName competitor={tally.competitor} />
+                <TallyName tally={tally} office={office} />
                 <SuspectMark tally={tally} />
               </th>
               <td className={cn(CELL, 'text-right tabular-nums')}>{formatCount(i18n.locale, tally.value)}</td>
@@ -302,7 +309,7 @@ function VotesTable({ tallies }: { readonly tallies: readonly ElectionTally[] })
 }
 
 /** Mandates per phase, each phase on its own: phases are never summed. Nothing when the data holds none (the notes say so). */
-function Mandates({ result }: { readonly result: ElectionResult }) {
+function Mandates({ result, office }: { readonly result: ElectionResult; readonly office: string }) {
   const { i18n } = useLingui()
   const phases = mandatesByPhase(result)
   if (phases.length === 0) return null
@@ -324,7 +331,7 @@ function Mandates({ result }: { readonly result: ElectionResult }) {
             <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
               {group.tallies.map((tally, index) => (
                 <li key={index}>
-                  <CompetitorName competitor={tally.competitor} />{' '}
+                  <TallyName tally={tally} office={office} />{' '}
                   <span className="font-medium tabular-nums">{formatCount(i18n.locale, tally.value)}</span>
                   <SuspectMark tally={tally} />
                 </li>

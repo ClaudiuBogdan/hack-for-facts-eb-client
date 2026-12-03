@@ -124,6 +124,9 @@ export function browseFilter(filters: SearchFilters): LegalSearchFilter {
   return filters.stare === 'implicit' ? { ...filter, status: [...LIVE_STATUSES] } : filter
 }
 
+/** The act list's query key, keyed on its filter: shared by the list and the page's WebMCP reader, which reads it from the cache. */
+export const finderBrowseQueryKey = (filter: LegalSearchFilter) => ['legal', 'finder-browse', filter] as const
+
 /**
  * A link to the retired Acte page (`/legislation/acts?actType=&year=&domain=&status=`), read as the search's keys
  * (owner, 27 November 2026). The page showed the acts in force when it named no status, so a bare link asks for those;

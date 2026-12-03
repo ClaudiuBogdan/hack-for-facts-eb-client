@@ -19,6 +19,7 @@ import { withGraphQLPaging } from '@/lib/api/graphql-paging'
 import { AUTH_REQUIRED_CODE, hasAuthRequiredEntry, isAuthRequiredBody } from '@/lib/api/auth-required'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
+import { markSentryError, sentryGraphQLOperation, type SentryErrorCode } from '@/lib/sentry-error-context'
 import { errorName, isTimeoutReason } from '@/lib/ssr/deadline-signal'
 import { isLegacyKnownOff, LEGACY_OFF_CODE, legacyOffMessage, noteLegacyAnswer } from './legacy-procurement'
 
@@ -209,6 +210,14 @@ export async function graphqlQuery<T>(
 
 async function readGraphQLResponse<T>(request: ApiRequest, query: string, options: GraphQLQueryOptions): Promise<T> {
   const label = options.operationName ?? 'graphql'
+  const requestError = (
+    code: SentryErrorCode,
+    message: string,
+    details?: GraphQLRequestError['options'],
+  ) => markSentryError(new GraphQLRequestError(message, { ...details, query }), {
+    error_code: code,
+    operation: sentryGraphQLOperation(query),
+  })
   // D6: checked just before sending.
   if (options.disclosureSeen !== undefined) assertNoAdvanceSince(options.disclosureSeen)
   // If legacy already answered off: not sent, and failed as the API answers it.
@@ -230,7 +239,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
       if (isTimeoutReason(options.signal.reason)) {
         // The deadline the caller set passed: the read failed, and says so.
         logger.warn('GraphQL request timed out', { label, message })
-        throw new GraphQLRequestError(`GraphQL request timed out: ${message}`, { query, timedOut: true })
+        throw requestError('graphql_timeout', `GraphQL request timed out: ${message}`, { timedOut: true })
       }
       // The caller gave up (a cancelled query, a navigation): not a fault,
       // and the abort travels on as it came so callers can recognise it.
@@ -238,7 +247,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
       throw cause
     }
     logger.error('GraphQL transport error', { label, message })
-    throw new GraphQLRequestError(`GraphQL request failed: ${message}`, { query })
+    throw requestError('graphql_network_error', `GraphQL request failed: ${message}`)
   }
 
   const parsed = parseJsonSafely(rawText) as GraphQLResponseBody<T> | null
@@ -251,23 +260,23 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     const detail = errors.length > 0 ? ` - ${formatGraphQLErrors(errors)}` : rawText ? ` - ${rawText}` : ''
     if (hasAuthRequiredEntry(errors)) logger.info('GraphQL page needs sign-in', { label, status: response.status })
     else logger.error('GraphQL HTTP error', { label, status: response.status })
-    throw new GraphQLRequestError(
+    throw requestError(
+      'graphql_http_error',
       `GraphQL request failed: ${response.status} ${response.statusText}${detail}`,
-      { status: response.status, graphQLErrors: errors, query },
+      { status: response.status, graphQLErrors: errors },
     )
   }
 
   if (!parsed || typeof parsed !== 'object') {
-    throw new GraphQLRequestError('GraphQL response was not valid JSON', { query })
+    throw requestError('graphql_invalid_response', 'GraphQL response was not valid JSON')
   }
 
   // D6: a partial answer's keys count too, before its errors are raised.
   if (parsed.data != null) checkResponseKeys(parsed.data)
 
   if (Array.isArray(parsed.errors) && parsed.errors.length > 0) {
-    const error = new GraphQLRequestError(`GraphQL errors: ${formatGraphQLErrors(parsed.errors)}`, {
+    const error = requestError('graphql_response_error', `GraphQL errors: ${formatGraphQLErrors(parsed.errors)}`, {
       graphQLErrors: parsed.errors,
-      query,
     })
     // A refused input is the caller's to handle (a mistyped or crawled
     // address, usually), so it leaves a breadcrumb rather than an alert.
@@ -279,7 +288,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
   }
 
   if (parsed.data == null) {
-    throw new GraphQLRequestError('GraphQL response contained no data', { query })
+    throw requestError('graphql_invalid_response', 'GraphQL response contained no data')
   }
 
   return parsed.data

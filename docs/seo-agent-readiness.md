@@ -39,7 +39,7 @@ There are three kinds of agent, and a page serves all three:
 | C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
-| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts` |
+| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/legal/agent/legislation-webmcp-tools.ts` |
 | C12 a11y | No serious or critical axe violation in `<main>`, beyond the carve-outs (contrast SEO-027, nested accordion SEO-028). | the integration spec |
 | C13 privacy | Head, JSON-LD, markdown and tool outputs carry only what the page prints. | tests in each renderer |
 | C14 cost | No browser read repeats data the server sent. TTFB within +10% and HTML within +15% of the baseline on a production build. | measured on the build behind `scripts/delay-graphql-proxy.mjs` |
@@ -123,6 +123,25 @@ buildRouteHead({
   - on a tab without budget details (INS), the population comes from the identity read the
     header shows, with that read's year; the page address names the tab, and the markdown
     address is `null` off the budget view.
+- **Legislation** (`src/features/legal/agent/`; webmcp-law-05, 3 Dec 2026):
+  - `/legislation/search`: `search_legislation` writes `q` and every filter key as the page's form and
+    panel do (a new history entry); `get_legislation_results` reads the page's own search and resolver
+    queries (the lead act by the page's rule, `finderResolverAnswer`) and the act list's cache entry
+    (`finderBrowseQueryKey`). At most 25 rows, provisions with their `?doc=&nod=` links. A question in
+    flight or a faded previous answer is `loading`; a filtered list returns its first page only.
+  - `/legislation/acts/$actId`: `get_legal_act` and `get_act_provision`, registered by the reading
+    layout (`useLegalActAgentTools`). The `?doc=` state (`own`, `resolving`, `refused`), the text and the
+    contents states come from the layout, so another edition is never read in place of the one asked
+    for. A provision's words are read from the rendered text (`#reader-content`, `tldf-{path}`), the
+    Portal's notes left out, at most 2,000 characters; a part of a long text not loaded yet has `text: null`.
+    A quote needs its edition (review-06): `edition-refused` under a refused `?doc=`, `edition-unverified` when the
+    render served another id or one that is not the act's own; `ambiguous` (paths and headings) for an article
+    number used twice; `path-not-verified` for a `nod` known only through a heading above it. An edition's
+    `portalUrl` is its own page only; links keep an explicit `?lang=`.
+  - Status (as reported, with its origin on legal_v2), entry into force, the head's publication and the
+    edition's date are separate fields. Edition links pin `doc` to the act's own document id.
+  - The descriptions say what each tool does, and the tools give no instructions to the model (Anthropic's tool
+    guidance; `legislation-webmcp-tools.test.ts` checks it).
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's

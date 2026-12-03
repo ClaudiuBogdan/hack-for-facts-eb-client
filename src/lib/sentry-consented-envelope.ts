@@ -1,5 +1,6 @@
 import type { BaseEnvelopeHeaders, EventEnvelope, StackFrame } from "@sentry/core";
 import { env } from "@/config/env";
+import { limitSentryErrorTags } from "@/lib/sentry-error-context";
 
 function object(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
@@ -13,10 +14,10 @@ function assetFrame(value: unknown): StackFrame | undefined {
   return { filename, lineno: typeof lineno === "number" ? lineno : undefined, colno: typeof colno === "number" ? colno : undefined };
 }
 
-/** Send the report the visitor wrote, or a stack in deployed scripts. URL,
- * request, session, user and diagnostic context stay in the browser. */
+/** Send the written report, or a deployed-script stack with allowlisted tags. */
 export function limitSentryEnvelope(
   [header, items]: readonly [BaseEnvelopeHeaders, readonly (readonly [{ type: string }, unknown])[]],
+  routeTemplates?: ReadonlySet<string>,
 ): EventEnvelope | null {
   const limited: EventEnvelope[1] = [];
   for (const [item, payload] of items) {
@@ -68,6 +69,7 @@ export function limitSentryEnvelope(
       limited.push([{ type: "event" }, {
         ...metadata,
         level: "error",
+        tags: limitSentryErrorTags(object(event.tags), routeTemplates),
         debug_meta: { images },
         exception: { values: [{ type: errorType, value: "Browser error", stacktrace: { frames: stack } }] },
       }]);

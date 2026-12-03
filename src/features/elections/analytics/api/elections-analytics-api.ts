@@ -30,7 +30,7 @@ import {
   type CountyTurnout,
   type TurnoutDay,
 } from '../lib/turnout'
-import type { TurnoutFamily } from '../lib/turnout-days'
+import { COUNTY_DAY_SPECS, type TurnoutFamily } from '../lib/turnout-days'
 import { LOCAL_2024, countyCouncilOf, localMandatesOf, type LocalMandates, type PhasePair } from '../lib/mandates'
 import { EUROPEAN_2024, HISTORY_DAYS, PARLIAMENT_2020, PARLIAMENT_2024, partyHistoryOf, partyResultsOf, type PartyHistory, type PartyResults } from '../lib/parties'
 import { PRESIDENT_2025_ROUNDS, president2025Of, type President2025 } from '../lib/president'
@@ -55,10 +55,6 @@ import { REFERENDUM_QUESTIONS, referendumContestKey, referendumCountiesOf, refer
  * party lines before anything keeps it: the query cache, a server seed and
  * the page's HTML hold only the reduced figures. A request that fails throws;
  * it is never read as missing figures.
- *
- * The API has no filter by measure, so the mandates read carries every vote
- * row too (about 780 KB, 2026-11-28); the server read keeps the browser from
- * paying it on a first visit.
  */
 
 const TALLY = 'measure allocationPhase value status issues competitor { kind actorKey label }'
@@ -66,13 +62,13 @@ const TALLY = 'measure allocationPhase value status issues competitor { kind act
 const SHARE = 'share { percent denominator }'
 
 const COUNTIES = (office: string) =>
-  `electionResultScopes(occurrenceKey: $occurrenceKey, office: "${office}", scopeType: county, page: 1, pageSize: 100) { total hasMore items { place { countyCode } tallies { ${TALLY} } } }`
+  `electionResultScopes(occurrenceKey: $occurrenceKey, office: "${office}", scopeType: county, page: 1, pageSize: 100) { total hasMore items { place { countyCode } tallies(measures: ["mandates"]) { ${TALLY} } } }`
 
 export const LOCAL_MANDATES_QUERY = /* GraphQL */ `
   query ElectionsLocalMandates($occurrenceKey: ID!) {
-    mayor: electionResult(occurrenceKey: $occurrenceKey, office: "mayor", scopeKey: "national") { tallies { ${TALLY} } }
-    council: electionResult(occurrenceKey: $occurrenceKey, office: "local_council", scopeKey: "national") { tallies { ${TALLY} } }
-    county: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "national") { tallies { ${TALLY} } }
+    mayor: electionResult(occurrenceKey: $occurrenceKey, office: "mayor", scopeKey: "national") { tallies(measures: ["mandates"]) { ${TALLY} } }
+    council: electionResult(occurrenceKey: $occurrenceKey, office: "local_council", scopeKey: "national") { tallies(measures: ["mandates"]) { ${TALLY} } }
+    county: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "national") { tallies(measures: ["mandates"]) { ${TALLY} } }
     mayorCounties: ${COUNTIES('mayor')}
     councilCounties: ${COUNTIES('local_council')}
   }
@@ -80,7 +76,7 @@ export const LOCAL_MANDATES_QUERY = /* GraphQL */ `
 
 export const COUNTY_COUNCIL_QUERY = /* GraphQL */ `
   query ElectionsCountyCouncil($occurrenceKey: ID!, $office: String!, $scopeKey: ID!, $contestKey: ID!) {
-    electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: $scopeKey, contestKey: $contestKey) { tallies { ${TALLY} } }
+    electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: $scopeKey, contestKey: $contestKey) { tallies(measures: ["mandates"]) { ${TALLY} } }
   }
 `
 
@@ -150,7 +146,7 @@ export const turnoutDaysQuery = (family: TurnoutFamily, operation: string) => /*
 /** The counties of every day the county maps draw, in one request. */
 export const COUNTY_TURNOUT_QUERY = /* GraphQL */ `
   query ElectionsCountyTurnout {
-    ${TURNOUT_DAY_SPECS.filter((spec) => spec.counties)
+    ${COUNTY_DAY_SPECS
       .map((spec) => TURNOUT_COUNTIES(spec.key, spec.occurrence, spec.office, spec.contest))
       .join('\n    ')}
   }
@@ -262,33 +258,21 @@ const MAP_TALLY = `measure allocationPhase value status competitor { kind actorK
 /** The 41 counties and Bucharest, by the code their contests carry. */
 const COUNTY_CODES = ['AB', 'AR', 'AG', 'BC', 'BH', 'BN', 'BT', 'BV', 'BR', 'B', 'BZ', 'CS', 'CL', 'CJ', 'CT', 'CV', 'DB', 'DJ', 'GL', 'GR', 'GJ', 'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SM', 'SJ', 'SB', 'SV', 'TR', 'TM', 'TL', 'VS', 'VL', 'VN'] as const
 
-/**
- * The Chamber by county: each county is its own contest (no county aggregate, server ask S8), so one request asks all
- * 42, aliased by code; the occurrence is the one variable, so each year is its own read.
- */
-export const chamberCountiesQuery = (occurrence: string) => /* GraphQL */ `
-  fragment CountyVotes on ElectionResult { tallies { ${MAP_TALLY} } }
-  query ElectionsChamberCounties($occurrenceKey: ID!) {
-    n: electionResult(occurrenceKey: $occurrenceKey, office: "chamber", scopeKey: "national") { ...CountyVotes }
-    ${COUNTY_CODES.map((code) => `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "chamber", scopeKey: "county:${code}", contestKey: "${occurrence}:chamber:county:${code}") { ...CountyVotes }`).join('\n    ')}
-  }
-`
-
-/**
- * A year's county councils: each county's council is its own contest, București's is the General Council (served at
- * `uat:179132`, read as `c_B`), so one request asks all 42, aliased by code, as the Chamber's read does.
- */
-export const countyCouncilCountiesQuery = (occurrence: string) => /* GraphQL */ `
-  fragment CountyVotes on ElectionResult { tallies { ${MAP_TALLY} } }
-  query ElectionsCountyCouncilCounties($occurrenceKey: ID!) {
-    n: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "national") { ...CountyVotes }
-    ${COUNTY_CODES.map((code) =>
-      code === 'B'
-        ? `c_B: electionResult(occurrenceKey: $occurrenceKey, office: "general_council", scopeKey: "uat:179132", contestKey: "${occurrence}:general_council:uat:179132") { ...CountyVotes }`
-        : `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "county_council", scopeKey: "county:${code}", contestKey: "${occurrence}:county_council:county:${code}") { ...CountyVotes }`,
-    ).join('\n    ')}
-  }
-`
+// A turnout-only office aggregate takes precedence for the whole county in electionResultScopes.
+// Read parliamentary votes from the constituencies, while COUNTY_TURNOUT_QUERY uses the office aggregate for turnout.
+function countyVotesQuery(occurrence: string, office: 'county_council' | 'chamber' | 'senate', operation: string) {
+  const aliases = COUNTY_CODES.map(code => {
+    const capitalCouncil = office === 'county_council' && code === 'B'
+    const countyOffice = capitalCouncil ? 'general_council' : office
+    const scope = capitalCouncil ? 'uat:179132' : `county:${code}`
+    return `c_${code}: electionResult(occurrenceKey: $occurrenceKey, office: "${countyOffice}", scopeKey: "${scope}", contestKey: "${occurrence}:${countyOffice}:${scope}") { ...CountyVotes }`
+  })
+  return `fragment CountyVotes on ElectionResult { tallies(measures: ["votes"]) { ${MAP_TALLY} } }
+    query ${operation}($occurrenceKey: ID!) {
+      n: electionResult(occurrenceKey: $occurrenceKey, office: "${office}", scopeKey: "national") { ...CountyVotes }
+      ${aliases.join('\n    ')}
+    }`
+}
 
 /** A presidential round by county and its national result, both inside the national contest: one request. */
 export const PRESIDENT_COUNTIES_QUERY = /* GraphQL */ `
@@ -300,7 +284,7 @@ export const PRESIDENT_COUNTIES_QUERY = /* GraphQL */ `
   }
 `
 
-/** An election's county scopes in one page: the European one inside its national contest, the local councils' aggregate. */
+/** One page of county results and the national total. Only European ballots need the national contest key. */
 export const SCOPE_COUNTIES_QUERY = /* GraphQL */ `
   query ElectionsScopeCounties($occurrenceKey: ID!, $office: String!, $contestKey: ID) {
     n: electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: "national", contestKey: $contestKey) { tallies { ${MAP_TALLY} } }
@@ -313,10 +297,11 @@ export const SCOPE_COUNTIES_QUERY = /* GraphQL */ `
 /** One election's votes by county, folded into party lines. */
 export async function fetchMapCounties(ballot: PartyBallot, signal?: AbortSignal): Promise<MapCounties> {
   const occurrence = MAP_BALLOT_OCCURRENCE[ballot]
-  if (isChamberBallot(ballot) || isCountyCouncilBallot(ballot)) {
-    const chamber = isChamberBallot(ballot)
-    const data = await graphqlQuery<unknown>(chamber ? chamberCountiesQuery(occurrence) : countyCouncilCountiesQuery(occurrence), { occurrenceKey: occurrence }, {
-      operationName: chamber ? 'ElectionsChamberCounties' : 'ElectionsCountyCouncilCounties',
+  if (isCountyCouncilBallot(ballot) || isChamberBallot(ballot) || ballot === 's2020' || ballot === 's2024') {
+    const office = isCountyCouncilBallot(ballot) ? 'county_council' : isChamberBallot(ballot) ? 'chamber' : 'senate'
+    const operationName = { county_council: 'ElectionsCountyCouncilCounties', chamber: 'ElectionsChamberCounties', senate: 'ElectionsSenateCounties' }[office]
+    const data = await graphqlQuery<unknown>(countyVotesQuery(occurrence, office, operationName), { occurrenceKey: occurrence }, {
+      operationName,
       signal,
       auth: 'none',
     })

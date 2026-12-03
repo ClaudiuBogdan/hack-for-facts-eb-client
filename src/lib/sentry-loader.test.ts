@@ -76,6 +76,22 @@ describe('the Sentry loader', () => {
     )
   })
 
+  it('reports the app worker with a fixed classification only with consent', async () => {
+    const { initSentry, reportSentryWorkerFailure } = await loadSentry()
+    const { getSentryErrorContext } = await import('./sentry-error-context')
+    initSentry(undefined)
+    await vi.waitFor(() => expect(sdk.initSentry).toHaveBeenCalled())
+
+    consent.sentry = false
+    reportSentryWorkerFailure('map-analytics-group-boundary')
+    expect(sdk.Sentry.captureException).not.toHaveBeenCalled()
+
+    consent.sentry = true
+    reportSentryWorkerFailure('map-analytics-group-boundary')
+    const error = sdk.Sentry.captureException.mock.calls[0]?.[0]
+    expect(getSentryErrorContext(error)).toEqual({ error_code: 'worker_failure', worker: 'map-analytics-group-boundary' })
+  })
+
   it('applies a cleanup that came in while the SDK loaded, after the init', async () => {
     const { cleanupSentry, initSentry } = await loadSentry()
     initSentry(undefined)

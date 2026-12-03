@@ -9,6 +9,11 @@ const { fetchElectionContest, fetchElectionResult, fetchElectionEvent } = vi.hoi
   fetchElectionEvent: vi.fn(),
 }))
 
+vi.mock('@/lib/graphql/graphql-client', async (original) => ({
+  ...await original<typeof import('@/lib/graphql/graphql-client')>(),
+  graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [{ code: 'OFFICIAL_TOTAL_DIFFERS', description: 'Descriere exemplu.' }] }),
+}))
+
 vi.mock('@tanstack/react-router', async () => {
   const { MockElectionsLink } = await import('@/features/elections/test/elections-router-mock')
   return { Link: MockElectionsLink }
@@ -86,6 +91,13 @@ describe('a contest’s page', () => {
     expect(fetchElectionResult).not.toHaveBeenCalled()
   })
 
+  it('shows the printed name next to the short party name on single-seat votes and awards', () => {
+    const named = votes('PARTIDUL SOCIAL DEMOCRAT', '1', null, { candidate: { label: 'ANA EXEMPLU' } })
+    renderContest({ initialContest: CONTEST, initialEvent: EVENT, initialResult: result({ tallies: [named, { ...named, measure: 'mandates', allocationPhase: 'final' }] }) })
+    expect(screen.getByRole('rowheader')).toHaveTextContent('Ana Exemplu · PSD')
+    expect(screen.getByText('Mandate, repartizarea finală').parentElement).toHaveTextContent('Ana Exemplu · PSD')
+  })
+
   it('names an independent by the ballot name the API serves, and says they are independent', () => {
     const withIndependent = result({ tallies: [votes({ ...independent(), label: 'ION EXEMPLU' }, '6168642', '53.60'), votes('ALIANȚA PENTRU UNIREA ROMÂNILOR', '5339053', '46.40')] })
     renderContest({ initialContest: CONTEST, initialResult: withIndependent, initialEvent: EVENT })
@@ -114,7 +126,9 @@ describe('a contest’s page', () => {
     expect(list).toHaveTextContent('Unele procente lipsesc')
     expect(list).toHaveTextContent('Mandatele nu sunt în date.')
     // A coverage cell's code explains a missing measure, so it is listed too.
-    expect(list).toHaveTextContent('Semnalări în date: NO_ALLOCATION_EVIDENCE, OFFICIAL_TOTAL_DIFFERS, POSTAL_VOTED_ENVELOPES.')
+    expect(list).toHaveTextContent('NO_ALLOCATION_EVIDENCE')
+    expect(await within(list!).findByText('Descriere exemplu.')).toBeInTheDocument()
+    expect(list).toHaveTextContent('POSTAL_VOTED_ENVELOPES')
   })
 
   it.each([true, false])('explains the deferred European seat only for the flagged final award (%s)', (deferred) => {

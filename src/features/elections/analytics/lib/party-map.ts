@@ -65,10 +65,10 @@ export function publicActorKey(key: string | null): string | null {
 }
 
 /**
- * An election read as one contest per county, one alias each (`c_CJ`): the Chamber's county constituencies (the
+ * An election read as one contest per county, one alias each (`c_CJ`): the parliamentary county constituencies (the
  * diaspora constituency is not a county and is not read), and the county councils (București's General Council as `c_B`).
  */
-export function chamberCountiesOf(ballot: ChamberBallot | CountyCouncilBallot, raw: ChamberCountiesResponse): MapCounties {
+export function chamberCountiesOf(ballot: ChamberBallot | Extract<PartyBallot, `s${string}`> | CountyCouncilBallot, raw: ChamberCountiesResponse): MapCounties {
   return {
     ballot,
     actors: actorsOf(Object.values(raw).flatMap((result) => result?.tallies ?? [])),
@@ -81,7 +81,7 @@ export function chamberCountiesOf(ballot: ChamberBallot | CountyCouncilBallot, r
 }
 
 /** An election's county scopes (European, local councils). */
-export function scopeCountiesOf(ballot: Exclude<PartyBallot, ChamberBallot | CountyCouncilBallot>, raw: ScopeCountiesResponse): MapCounties {
+export function scopeCountiesOf(ballot: Exclude<PartyBallot, CountyCouncilBallot>, raw: ScopeCountiesResponse): MapCounties {
   return {
     ballot,
     actors: actorsOf([...(raw.n?.tallies ?? []), ...raw.counties.items.flatMap((item) => item.tallies)]),

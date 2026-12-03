@@ -12,7 +12,7 @@ import { hasCountyOfficeTotals, nationalOffices, officeTotalTarget } from '../li
 import { useElectionResult } from '../hooks/use-elections-catalog'
 import { ElectionResultFigures } from './election-contest-page'
 import { ElectionsLoadError, ElectionsRefreshError } from './catalog-parts'
-import { contestNotes } from './contest-figures'
+import { useContestNotes } from './contest-figures'
 import { officeLabel, placeName } from './elections-catalog-text'
 
 /** Office totals have no contest key. The national minority allocation has its own contest. */
@@ -29,11 +29,11 @@ export function NationalOfficeResults({ event, day, search, onSearchChange, init
   const seed = initial && target && initial.occurrenceKey === target.occurrenceKey && initial.office === target.office &&
     initial.scopeKey === target.jurisdiction.placeKey && initial.activatedAt === target.activatedAt ? initial.result : undefined
   const query = useElectionResult(target, seed)
+  const notes = useContestNotes(i18n, day && target ? { status: day.status, office: target.office } : null, query.data, 'office')
   if (!day || offices.length === 0) return null
 
   const result = query.data
   const title = event.family === 'local' ? t`Rezultate pe funcție și zonă` : t`Rezultate naționale pe funcție`
-  const notes = target && result ? contestNotes(i18n, { status: day.status, office: target.office }, result, 'office') : []
   return (
     <HomeBand id="rezultate-nationale" labelledBy="national-office-title">
       <HubSectionHead titleId="national-office-title" title={title} aside={notes.length ? <CaveatsMarker notes={notes} /> : undefined} />

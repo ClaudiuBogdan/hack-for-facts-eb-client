@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { ErrorEvent, EventEnvelope } from '@sentry/core'
+import { markSentryError } from './sentry-error-context'
 
 const posthogMock = vi.hoisted(() => ({ init: vi.fn(), register: vi.fn(), capture: vi.fn(), _send_request: vi.fn() }))
 vi.mock('posthog-js', () => ({ default: posthogMock }))
@@ -74,29 +76,50 @@ describe('telemetry off (TEL-001)', () => {
     }
   })
 
-  it('refuses events at the transport after the visitor withdraws consent', async () => {
+  it('sends only the matched route template and classified error while consent remains active', async () => {
     consent.sentry = true
     try {
-      sentrySdk.initSentry(null)
+      sentrySdk.initSentry({
+        routesById: { '/entities/$cui': { fullPath: '/entities/$cui' } },
+        state: { matches: [{ routeId: '/entities/$cui', pathname: '/entities/14837428', params: { cui: '14837428' } }] },
+      })
+      sentrySdk.initSentry(undefined)
       const options = sentryMock.init.mock.lastCall?.[0]
       const transport = options?.transport?.({ url: 'https://example.test/1', fetchOptions: {}, recordDroppedEvent: vi.fn() })
       expect(transport).toBeDefined()
       if (!transport) throw new Error('Sentry transport was not configured')
       const id = 'a'.repeat(32)
-      const envelope: import('@sentry/core').EventEnvelope = [
+      const event: ErrorEvent = {
+        type: undefined,
+        event_id: id,
+        tags: { operation: 'PnrrProject', arbitrary: '14837428' },
+        exception: { values: [{
+          type: 'Error',
+          stacktrace: { frames: [{ filename: `${window.location.origin}/assets/entry-A1b2c3d4.js`, lineno: 1, colno: 1 }] },
+        }] },
+      }
+      const originalException = markSentryError(new Error('14837428'), {
+        error_code: 'graphql_network_error',
+        operation: 'GetEntityMetadata',
+      })
+      const prepared = await options?.beforeSend?.(event, { originalException })
+      expect(prepared).toBeTruthy()
+      if (!prepared) throw new Error('Sentry error was refused after consent')
+      const envelope: EventEnvelope = [
         { event_id: id, sent_at: new Date().toISOString() },
-        [[{ type: 'event' }, {
-          event_id: id,
-          exception: { values: [{
-            type: 'Error',
-            stacktrace: { frames: [{ filename: `${window.location.origin}/assets/entry-A1b2c3d4.js`, lineno: 1, colno: 1 }] },
-          }] },
-        }]],
+        [[{ type: 'event' }, prepared]],
       ]
       await transport.send(envelope)
       const underlying = sentryMock.makeFetchTransport.mock.results[0]?.value
       expect(underlying?.send).toHaveBeenCalledOnce()
+      const transmitted = (underlying?.send.mock.calls as unknown[][] | undefined)?.[0]?.[0]
+      expect(transmitted).toMatchObject([{}, [[{}, { tags: {
+        route_template: '/entities/$cui', operation: 'GetEntityMetadata', error_code: 'graphql_network_error',
+      } }]]])
+      expect(JSON.stringify(transmitted)).not.toContain('14837428')
+      expect(JSON.stringify(transmitted)).not.toContain('PnrrProject')
       consent.sentry = false
+      expect(await options?.beforeSend?.(event, { originalException })).toBeNull()
       await transport.send(envelope)
       expect(underlying?.send).toHaveBeenCalledOnce()
     } finally {

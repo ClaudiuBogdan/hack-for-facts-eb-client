@@ -1,3 +1,4 @@
+import { useIssueDescriptions } from '../../hooks/use-issue-descriptions'
 import { hartaFocusBallot, isReferendumBallot } from '../lib/map-ballots'
 import { Fragment, useEffect, useLayoutEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -413,7 +414,7 @@ export function ElectionsAnalyticsPage({
   const { locale } = useAnalyticsFormat()
   const view = search.tip ?? ELECTIONS_ANALYTICS_DEFAULT_VIEW
   const judet = COUNTY_VIEWS.includes(view) ? search.judet : undefined
-  // Each view reads only its own figures: the mandates (about 780 KB) for Mandate, the party results for Partide.
+  // Each view reads only its own figures: the mandates for Mandate, the party results for Partide.
   const mandates = useLocalMandates(initialMandates, view === 'mandate')
   const parties = usePartyResults(view === 'partide')
   const partyHistory = usePartyHistory(view === 'partide')
@@ -439,6 +440,16 @@ export function ElectionsAnalyticsPage({
   const chamber2020 = useMapCounties(harta ? 'c2020' : undefined).data
   const chamber2024 = useMapCounties(harta ? 'c2024' : undefined).data
   const local = useHartaLocalities(choice, judet, harta, mapCounties, presidentMap)
+  const tables = [local.power.data, local.turnout.data, local.gap.data]
+  const issues = {
+    mandate: (judet ? mandates.data?.counties.find(row => row.code === judet)?.issues : mandates.data?.issues) ?? [],
+    partide: Object.values({ ...partyHistory.data, ...parties.data }).flatMap(ballot => ballot?.issues ?? []),
+    prezenta: [...(days.data ?? []).flatMap(day => day.issues), ...(countyTurnout.data?.issues ?? []), ...(placeTurnout.data?.issues ?? [])],
+    harta: tables.flatMap(table => table ? [...table.qualityDefaults, ...table.qualityExceptions.map(row => row.quality)].flatMap(q => q.issues) : []),
+    referendum: [...Object.values(referendums ?? {}).flatMap(result => result?.turnout?.flatMap(row => row.issues) ?? []), ...(referendumCounties ?? []).flatMap(county => county.issues ?? [])],
+    curse: [],
+  }
+  const descriptions = useIssueDescriptions(issues[view])
   const notes =
     view === 'mandate'
       ? mandateNotes(mandates.data, judet)
@@ -451,7 +462,7 @@ export function ElectionsAnalyticsPage({
             : view === 'harta'
               ? hartaNotes({
                   maps: [mapCounties, chamber2020, chamber2024],
-                  tables: [local.power.data, local.turnout.data, local.gap.data],
+                  tables,
                   keyless: local.keyless,
                   ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
                   ...(presidentMap ? { president: presidentMap } : {}),
@@ -491,7 +502,7 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} question={question} election={election} judet={judet} notes={notes} onJudet={onJudet} />
+      <Head view={view} question={question} election={election} judet={judet} notes={notes && { ...notes, facts: [...new Set([...descriptions, ...notes.facts])] }} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onSection={onSection} />
       {view !== 'harta' && view !== 'referendum' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>

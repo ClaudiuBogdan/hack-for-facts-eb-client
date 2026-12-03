@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react";
 import { limitSentryEnvelope } from "@/lib/sentry-consented-envelope";
+import { getSentryErrorContext } from "@/lib/sentry-error-context";
 import { env } from "@/config/env";
 import { hasAnalyticsConsent, hasSentryConsent } from "@/lib/consent";
 import {
@@ -31,6 +32,13 @@ export let openSentryFeedback: (() => void) | null = null;
 export let openSentryBugReport: (() => void) | null = null;
 let savedFeedbackOpener: (() => void) | null = null;
 let savedBugReportOpener: (() => void) | null = null;
+
+type RouteContextRouter = {
+  routesById: Record<string, { fullPath: string }>;
+  state: { matches: ReadonlyArray<{ routeId: string }> };
+};
+let routeContextRouter: RouteContextRouter | undefined;
+let routeTemplates = new Set<string>();
 
 /** Small helper */
 const isBrowser = typeof window !== "undefined";
@@ -190,6 +198,14 @@ export function initSentry(router: unknown): void {
   const sentryEnabled = hasSentryConsent() && Boolean(env.VITE_SENTRY_ENABLED) && Boolean(env.VITE_SENTRY_DSN);
   if (!sentryEnabled || !isBrowser) return;
 
+  // The error page can initialize Sentry early without a router. Capture only
+  // registered templates from the app router when it becomes available.
+  if (router && typeof router === "object" && "routesById" in router && "state" in router && router !== routeContextRouter) {
+    routeContextRouter = router as RouteContextRouter;
+    routeTemplates = new Set(Object.values(routeContextRouter.routesById).map((route) => route.fullPath)
+      .filter((path) => /^\/[\w./${}-]{0,199}$/u.test(path)));
+  }
+
   // If already initialized, just re-enable and stop.
   const existing = Sentry.getClient();
   if (existing) {
@@ -271,7 +287,7 @@ export function initSentry(router: unknown): void {
         return {
           ...transport,
           send(envelope) {
-            const limited = hasSentryConsent() ? limitSentryEnvelope(envelope) : null;
+            const limited = hasSentryConsent() ? limitSentryEnvelope(envelope, routeTemplates) : null;
             return limited ? transport.send(limited) : Promise.resolve({});
           },
         };
@@ -299,7 +315,7 @@ export function initSentry(router: unknown): void {
       replaysSessionSampleRate: 0,
       beforeSendTransaction: (event) => sanitizeSentryTransaction(event as unknown as SentryTelemetryEventLike) as unknown as typeof event | null,
       // Respect privacy consent
-      beforeSend(event) {
+      beforeSend(event, hint) {
         if (
           isFacebookInAppPostMessageInvalidAccessError(
             event as SentryBeforeSendEventLike
@@ -362,7 +378,16 @@ export function initSentry(router: unknown): void {
         const telemetrySanitized = sanitizeSentryEventPayload(
           event as unknown as SentryTelemetryEventLike,
         );
-        return telemetrySanitized as unknown as typeof event;
+        const matches = routeContextRouter?.state.matches;
+        const routeId = matches?.[matches.length - 1]?.routeId;
+        const routeTemplate = routeId && routeContextRouter?.routesById[routeId]?.fullPath;
+        return {
+          ...(telemetrySanitized as unknown as typeof event),
+          tags: {
+            ...getSentryErrorContext(hint.originalException),
+            route_template: routeTemplate || undefined,
+          },
+        };
       },
     });
     // TEL-001: every event the SDK prepares — feedback and its own internal errors pass no `beforeSend` —

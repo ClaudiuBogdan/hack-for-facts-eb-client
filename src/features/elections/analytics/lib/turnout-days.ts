@@ -45,7 +45,7 @@ const european = (key: string, date: string): TurnoutDaySpec => ({
   abroad: 'scope',
   counties: true,
 })
-const chamber = (key: string, date: string, abroad: 'contest' | null): TurnoutDaySpec => ({
+const chamber = (key: string, date: string, abroad: 'contest' | null, counties = false): TurnoutDaySpec => ({
   key,
   occurrence: `ro:parliamentary:${date.slice(0, 4)}:${date}`,
   office: 'chamber',
@@ -53,7 +53,7 @@ const chamber = (key: string, date: string, abroad: 'contest' | null): TurnoutDa
   family: 'parliamentary',
   round: null,
   abroad,
-  counties: false,
+  counties,
 })
 
 /** Every day, in date order. */
@@ -77,7 +77,7 @@ export const TURNOUT_DAY_SPECS: readonly TurnoutDaySpec[] = [
   european('eu2009', '2009-06-07'),
   president('p2009a', '2009-11-22', 1),
   president('p2009b', '2009-12-06', 2),
-  chamber('c2012', '2012-12-09', 'contest'),
+  chamber('c2012', '2012-12-09', 'contest', true),
   european('eu2014', '2014-05-25'),
   president('p2014a', '2014-11-02', 1, true),
   president('p2014b', '2014-11-16', 2, true),
@@ -85,11 +85,11 @@ export const TURNOUT_DAY_SPECS: readonly TurnoutDaySpec[] = [
   european('eu2019', '2019-05-26'),
   president('p2019a', '2019-11-10', 1, true),
   president('p2019b', '2019-11-24', 2, true),
-  chamber('c2020', '2020-12-06', 'contest'),
+  chamber('c2020', '2020-12-06', 'contest', true),
   european('eu2024', '2024-06-09'),
   { key: 'lc2024', occurrence: 'ro:local:2024:2024-06-09', office: 'local_council', contest: false, family: 'local', round: null, abroad: null, counties: true },
   president('p2024', '2024-11-24', 1, true),
-  chamber('c2024', '2024-12-01', 'contest'),
+  chamber('c2024', '2024-12-01', 'contest', true),
   president('p2025a', '2025-05-04', 1, true),
   president('p2025b', '2025-05-18', 2, true),
 ]
@@ -105,7 +105,18 @@ export function specOf(key: TurnoutDayKey): TurnoutDaySpec {
 }
 
 /** The days whose counties the county maps read, in date order. */
-export const COUNTY_DAYS: readonly TurnoutDayKey[] = TURNOUT_DAY_SPECS.filter((spec) => spec.counties).map((spec) => spec.key)
+export const COUNTY_DAY_SPECS = TURNOUT_DAY_SPECS.filter(spec => spec.counties).flatMap(spec =>
+  spec.office === 'chamber' ? [spec, { ...spec, key: spec.key.replace('c', 's'), office: 'senate' }] : [spec],
+)
+export const COUNTY_DAYS = COUNTY_DAY_SPECS.map(spec => spec.key)
+
+/** Parliament has two office counts on one ballot day. The national timeline counts that date once. */
+export function countyDayLabel(key: TurnoutDayKey): string {
+  const year = key.slice(1)
+  if (key.startsWith('s')) return t`Senat ${year}`
+  if (key.startsWith('c')) return t`Camera ${year}`
+  return dayLabel(key)
+}
 
 /** A day's ballot date (`YYYY-MM-DD`), from its occurrence key. */
 export const dayDate = (key: TurnoutDayKey): string => specOf(key).occurrence.slice(-10)

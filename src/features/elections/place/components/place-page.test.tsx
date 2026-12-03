@@ -1,0 +1,155 @@
+import { renderToString } from 'react-dom/server'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { readPlaceForSsr } from '../api/place-api'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
+import { PlacePage } from './place-page'
+import { event } from '../../test/catalog-fixtures'
+
+const graphqlQuery = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/graphql/graphql-client', async (original) => ({ ...await original<typeof import('@/lib/graphql/graphql-client')>(), graphqlQuery }))
+vi.mock('@tanstack/react-router', async () => ({ Link: (await import('../../test/elections-router-mock')).MockElectionsLink }))
+vi.mock('../../api/elections-catalog-api', () => ({
+  fetchElectionEventsPage: async () => ({
+    items: [{ ...event(), occurrences: [
+      { occurrenceKey: 'ro:referendum:2007:2007-05-19', referendumValidity: 'valid_binding' },
+      { occurrenceKey: 'ro:referendum:2007:2007-11-25:2007-11-25', referendumValidity: 'quorum_not_met' },
+    ] }],
+  }),
+}))
+
+const identity = { siruta: '119386', countyCode: 'MS', countyName: 'Mureș', name: 'Sânger', shape: 'locality' } as const
+const aliasesOf = (query: string) => [...query.matchAll(/(\w+): electionResult\(/gu)].map(match => match[1])
+const longName = 'Ana Maria Alexandra Exemplu · PSD'
+const turnout = { turnout: [{ measure: 'voted', value: '723', status: 'VERIFIED', issues: [], includesDiaspora: false }], participation: null, race: null }
+
+beforeEach(() => {
+  graphqlQuery.mockReset().mockImplementation(async (query: string) => {
+    if (query.includes('electionIssueDescriptions')) return { electionIssueDescriptions: [{ code: 'HISTORICAL_UAT_BOUNDARIES', description: 'Descriere exemplu.' }] }
+    const aliases = aliasesOf(query)
+    const tally = { measure: 'votes', allocationPhase: 'none', value: '0', status: 'VERIFIED', issues: ['HISTORICAL_UAT_BOUNDARIES'], share: null }
+    return Object.fromEntries(aliases.map(key => {
+      if (key === 'mayor2024' || key === 'p2000a') return [key, { ...turnout, tallies: [{ ...tally, share: key === 'mayor2024' ? { percent: '10' } : null, competitor: { kind: 'party', label: 'PARTIDUL SOCIAL DEMOCRAT' }, candidate: { label: 'ANA MARIA ALEXANDRA EXEMPLU' } }] }]
+      if (key.startsWith('r2007') || key === 'r2026') return [key, { ...turnout, tallies: [{ ...tally, competitor: { kind: 'ballot_option', label: 'Nu' } }], contest: { ballotQuestion: 'Întrebare exemplu?' } }]
+      return [key, null]
+    }))
+  })
+})
+
+it('renders historical ballots, exact-day validity, absent figures and one shared issue marker', async () => {
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} initialTurnouts={{}} />, { queryClient: createTestQueryClient() })
+  const president = screen.getByRole('region', { name: 'Prezidențiale 2000, turul 1' })
+  expect(await within(president).findByText(longName)).toBeInTheDocument()
+  expect(within(president).getByText('0 voturi')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Prezidențiale 2000, turul 2' })).toHaveTextContent('—')
+  for (const [title, validity] of [
+    ['Referendum național · 2007-05-19 · întrebarea 1', 'valid, cu efect obligatoriu'],
+    ['Referendum național · 2007-11-25 · întrebarea 1', 'nevalid: cvorum neatins'],
+    ['Referendum local · 2026-06-14 · întrebarea 1', 'validitatea nu e în date'],
+  ]) {
+    const question = screen.getByRole('region', { name: title })
+    expect(question).toHaveTextContent('Întrebare exemplu?')
+    expect(question).toHaveTextContent('0 voturi')
+    expect(question).toHaveTextContent(validity)
+    expect(question).not.toHaveTextContent('Clasament')
+  }
+  expect(screen.queryByRole('region', { name: /Referendum local · 2024/u })).toBeNull()
+  const marker = screen.getByRole('button', { name: /De știut despre aceste cifre/u })
+  fireEvent.click(marker)
+  expect(await screen.findByText('Descriere exemplu.')).toBeInTheDocument()
+  expect(graphqlQuery.mock.calls.filter(([query]) => query.includes('electionIssueDescriptions'))).toHaveLength(1)
+})
+
+it('keeps the whole printed name and party visible in share and counts-only rows', async () => {
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} initialTurnouts={{}} />, { queryClient: createTestQueryClient() })
+  for (const title of ['Primar, 2024', 'Prezidențiale 2000, turul 1']) {
+    const row = within(screen.getByRole('region', { name: title }))
+    const label = await row.findByText(longName)
+    expect(label).toHaveAttribute('title', longName)
+    expect(label).not.toHaveClass('truncate')
+    expect(row.getByRole('listitem')).toHaveTextContent(longName)
+  }
+})
+
+const testedBallots = [
+  { key: 'mayor2024', title: 'Primar, 2024', label: longName },
+  { key: 'p2000a', title: 'Prezidențiale 2000, turul 1', label: longName },
+  { key: 'r2007b', title: 'Referendum național · 2007-11-25 · întrebarea 1', label: 'Întrebare exemplu?' },
+]
+
+it.each([...testedBallots.map(ballot => ({ ...ballot, omit: false })), { ...testedBallots[2], omit: true }])(
+  'keeps other ballots visible and retries only $key’s batch (missing alias: $omit)', async ({ key, title, label, omit }) => {
+    const read = graphqlQuery.getMockImplementation()!
+    let fail = true
+    graphqlQuery.mockImplementation(async (query: string) => {
+      const data = await read(query)
+      if (fail && aliasesOf(query).includes(key)) {
+        if (!omit) throw new Error('Offline')
+        delete data[key]
+      }
+      return data
+    })
+    render(<PlacePage siruta={identity.siruta} initialIdentity={identity} initialTurnouts={{}} />, { queryClient: createTestQueryClient() })
+    const failed = within(screen.getByRole('region', { name: title }))
+    const retry = await failed.findByRole('button', { name: 'Încearcă din nou' })
+    for (const other of testedBallots.filter(ballot => ballot.key !== key)) {
+      expect(await within(screen.getByRole('region', { name: other.title })).findByText(other.label)).toBeVisible()
+    }
+    fail = false
+    graphqlQuery.mockClear()
+    fireEvent.click(retry)
+    expect(await failed.findByText(label)).toBeVisible()
+    expect(graphqlQuery.mock.calls.map(([query]) => aliasesOf(query).includes(key))).toEqual([true])
+  },
+)
+
+it.each(['stalled', 'failed'])('renders the original turnout in server HTML with a %s expansion', async mode => {
+  graphqlQuery.mockImplementation(async (query: string, _vars: unknown, { signal }: { signal: AbortSignal }) => {
+    if (query.includes('ElectionsPlaceIdentity')) return { electionContest: { jurisdiction: {
+      ...identity, sirutaCode: identity.siruta, placeType: 'uat', placeKey: 'uat:' + identity.siruta,
+    } } }
+    if (/p2000a:|eu2007:|r2007b:/u.test(query)) {
+      if (mode === 'stalled') await new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }))
+      throw new Error('Expansion unavailable')
+    }
+    return Object.fromEntries(aliasesOf(query).map(key => [key, key === 'mayor2024' ? turnout : null]))
+  })
+  const seed = await readPlaceForSsr(identity.siruta, new AbortController().signal)
+  const html = renderToString(<QueryClientProvider client={createTestQueryClient()}><TooltipProvider>
+    <PlacePage siruta={identity.siruta} initialIdentity={seed.identity ?? undefined} initialTurnouts={seed.turnouts} />
+  </TooltipProvider></QueryClientProvider>)
+  expect(html).toContain('Au votat la alegerile locale')
+  expect(html).toMatch(/<td[^>]*>723<\/td>/u)
+  expect(graphqlQuery.mock.calls.map(call => call[2].operationName)).toEqual(['ElectionsPlaceIdentity', 'ElectionsPlacePageTurnout'])
+})
+
+it('renders a historical-only place in server HTML after a current identity miss', async () => {
+  graphqlQuery.mockReset().mockResolvedValueOnce({ electionContest: null }).mockResolvedValueOnce({
+    p2000a: { place: { placeKey: 'uat:12345', placeType: 'uat', sirutaCode: '12345', name: 'Localitatea Exemplu', countyCode: null, countyName: null } },
+  })
+  const seed = await readPlaceForSsr('12345', new AbortController().signal)
+  const html = renderToString(<QueryClientProvider client={createTestQueryClient()}><TooltipProvider>
+    <PlacePage siruta="12345" initialIdentity={seed.identity ?? undefined} initialTurnouts={seed.turnouts} />
+  </TooltipProvider></QueryClientProvider>)
+  expect(html).toContain('Localitatea Exemplu')
+  expect(graphqlQuery.mock.calls.map(call => call[2].operationName)).toEqual(['ElectionsPlaceIdentity', 'ElectionsHistoricalPlace'])
+})
+
+it('retries base turnout from its table while successful expansion counts remain visible', async () => {
+  const read = graphqlQuery.getMockImplementation()!
+  let fail = true
+  graphqlQuery.mockImplementation(async (query: string) => {
+    if (fail && query.includes('query ElectionsPlacePageTurnout(')) throw new Error('Offline')
+    return read(query)
+  })
+  render(<PlacePage siruta={identity.siruta} initialIdentity={identity} />, { queryClient: createTestQueryClient() })
+  const band = within(screen.getByRole('region', { name: 'Câți au votat aici' }))
+  const older = await band.findByRole('row', { name: /Prezidențiale 2000, turul 1/u })
+  expect(older).toHaveTextContent('723')
+  fail = false
+  graphqlQuery.mockClear()
+  fireEvent.click(band.getByRole('button', { name: 'Încearcă din nou' }))
+  expect(await band.findByRole('row', { name: /Locale 2024/u })).toHaveTextContent('723')
+  expect(graphqlQuery.mock.calls.map(([query]) => query.includes('query ElectionsPlacePageTurnout('))).toEqual([true])
+})

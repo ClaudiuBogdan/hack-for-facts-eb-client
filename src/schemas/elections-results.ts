@@ -143,14 +143,13 @@ export const partyHistoryResponseSchema = z.object(Object.fromEntries(PARTY_HIST
 export type PartyHistoryResponse = z.infer<typeof partyHistoryResponseSchema>
 
 /**
- * The Hartă view's reads: party votes per county (the Chamber's 42 county contests in one request, aliased by
- * county; the European election's and the local councils' county scopes), and one county's localities at the
- * Chamber. The map needs no issue codes, so they are not read; a tally read without them carries none.
+ * Hartă reads constituency votes and county council votes from aliased jurisdiction results.
+ * Map queries omit issue codes from tallies.
  */
 const mapTallySchema = electionResultTallySchema.extend({ issues: z.array(z.string()).default([]) })
 const mapTalliesSchema = z.object({ tallies: z.array(mapTallySchema) })
 
-/** The Chamber by county: one alias per county contest (`c_AB` … `c_B`); `null` where the contest serves nothing. */
+/** County councils and parliamentary constituencies: one alias per county contest (`c_AB` … `c_B`); `null` where the contest serves nothing. */
 export const chamberCountiesResponseSchema = z.record(z.string().regex(/^(?:c_[A-Z]{1,2}|n)$/u), mapTalliesSchema.nullable())
 export type ChamberCountiesResponse = z.infer<typeof chamberCountiesResponseSchema>
 
@@ -198,24 +197,28 @@ export const referendumCountiesResponseSchema = z.object({
 export type ReferendumCountiesResponse = z.infer<typeof referendumCountiesResponseSchema>
 
 /** The place page's identity: its own contest's jurisdiction, and nothing of the contest that could name a person. */
+export const placeJurisdictionSchema = z.object({
+  placeKey: z.string(),
+  placeType: z.string(),
+  sirutaCode: z.string().nullable(),
+  countyCode: z.string().nullable(),
+  name: z.string().nullable(),
+  countyName: z.string().nullable(),
+})
 export const placeIdentityResponseSchema = z.object({
   electionContest: z
     .object({
-      jurisdiction: z.object({
-        placeKey: z.string(),
-        placeType: z.string(),
-        sirutaCode: z.string().nullable(),
-        countyCode: z.string().nullable(),
-        name: z.string().nullable(),
-        countyName: z.string().nullable(),
-      }),
+      jurisdiction: placeJurisdictionSchema,
     })
     .nullable(),
 })
 export type PlaceJurisdiction = NonNullable<z.infer<typeof placeIdentityResponseSchema>['electionContest']>['jurisdiction']
 
 /** A place's elections, one alias each: its turnout and race (name-free), the server's read. */
-const placeElectionTurnoutSchema = turnoutSchema.extend({ race: z.object({ tied: z.boolean() }).nullable() })
+const placeElectionTurnoutSchema = turnoutSchema.extend({
+  race: z.object({ tied: z.boolean(), issues: z.array(z.string()).optional() }).nullable(),
+  coverage: z.array(z.object({ issues: z.array(z.string()) })).optional(),
+})
 export const placeTurnoutsResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), placeElectionTurnoutSchema.nullable())
 export type PlaceTurnoutsResponse = z.infer<typeof placeTurnoutsResponseSchema>
 
@@ -223,8 +226,12 @@ export type PlaceTurnoutsResponse = z.infer<typeof placeTurnoutsResponseSchema>
  * A place's elections, one alias each: the vote rows, with the candidates' and lists' labels (names: the browser's
  * read only) and each row's share of the place's valid votes as the API computes it (`null` where it does not).
  */
-const placeTallySchema = electionResultTallySchema.extend({ share: z.object({ percent: z.string().nullable() }).nullable() })
-export const placeTalliesResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), z.object({ tallies: z.array(placeTallySchema) }).nullable())
+const placeTallySchema = electionResultTallySchema.extend({
+  competitor: electionResultTallySchema.shape.competitor.omit({ actorKey: true }),
+  candidate: z.object({ label: z.string() }).nullish(),
+  share: z.object({ percent: z.string().nullable() }).nullable(),
+})
+export const placeTalliesResponseSchema = z.record(z.string().regex(/^[a-zA-Z0-9]+$/u), z.object({ tallies: z.array(placeTallySchema), contest: z.object({ ballotQuestion: z.string().nullable() }).nullish() }).nullable())
 export type PlaceTalliesResponse = z.infer<typeof placeTalliesResponseSchema>
 
 /** The president's 2025 election: each round's national result, and the second round by county. */

@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import type { AuthContextValue } from '@/lib/auth/auth-store'
+import type { WebMcpTool } from '@/lib/webmcp/model-context'
 import type { LegalSearchResultData } from '@/schemas/legal'
 import { LegislationActFinder } from './legislation-act-finder'
 
@@ -39,7 +40,10 @@ vi.mock('../api/legal-resolve-api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../api/legal-resolve-api')>()
   return { ...original, resolveLegalActs: vi.fn(original.resolveLegalActs) }
 })
-vi.mock('@tanstack/react-router', () => ({
+// Partial: the real module stays for what the page's imports read at load (the search codec's `parseSearchWith`,
+// `stringifySearchWith`); only the link and the navigation are replaced.
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({
     children,
     to,
@@ -574,6 +578,36 @@ describe('LegislationActFinder', () => {
     // the key is left to the dialog (not taken from it, the focus not sent behind it)
     expect(fireEvent.keyDown(option, { key: '/' })).toBe(true)
     expect(document.activeElement).toBe(option)
+  })
+
+  it('keeps site-wide URL keys when WebMCP replaces the finder filters', async () => {
+    const tools = new Map<string, WebMcpTool>()
+    const original = Object.getOwnPropertyDescriptor(document, 'modelContext')
+    Object.defineProperty(document, 'modelContext', {
+      configurable: true,
+      value: { registerTool: async (tool: WebMcpTool) => { tools.set(tool.name, tool) } },
+    })
+    try {
+      render(<LegislationActFinder search={{}} lang="en" />)
+      await waitFor(() => expect(tools.has('search_legislation')).toBe(true))
+      await act(async () => {
+        await tools.get('search_legislation')?.execute(
+          { q: 'Legea 98/2016', types: ['lege'] },
+          { signal: new AbortController().signal },
+        )
+      })
+      expect(navigateMock).toHaveBeenCalledTimes(1)
+      expect(sentSearch(0, { lang: 'en', currency: 'EUR', q: 'vechi', stare: 'abrogat' })).toEqual({
+        ...NO_KEYS,
+        lang: 'en',
+        currency: 'EUR',
+        q: 'Legea 98/2016',
+        tip: 'lege',
+      })
+    } finally {
+      if (original) Object.defineProperty(document, 'modelContext', original)
+      else Reflect.deleteProperty(document, 'modelContext')
+    }
   })
 
   it('reads the filters from the address into the search and shows them as removable chips', async () => {

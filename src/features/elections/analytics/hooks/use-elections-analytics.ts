@@ -1,3 +1,4 @@
+import type { ReferendumValidity } from '../lib/referendums'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
@@ -48,6 +49,24 @@ export function allElectionEventsQueryOptions() {
 /** Every election event, seeded from the server's read when it succeeded (the front door). */
 export function useAllElectionEvents(initialData?: ElectionEventPage) {
   return useQuery({ ...allElectionEventsQueryOptions(), ...(initialData ? { initialData } : {}) })
+}
+
+export type ValidityRead = { readonly of: (occurrence: string) => ReferendumValidity | null; readonly status: 'pending' | 'error' | 'success'; readonly refetch: () => unknown }
+
+/** The validity of each ballot day, from the events' list the page already reads; its state, so loading is not missing. */
+export function useReferendumValidity(): ValidityRead {
+  const events = useAllElectionEvents()
+  return {
+    status: events.status,
+    refetch: () => void events.refetch(),
+    of: (occurrence) => {
+      for (const event of events.data?.items ?? []) {
+        const found = event.occurrences.find((item) => item.occurrenceKey === occurrence)
+        if (found) return found.referendumValidity ?? null
+      }
+      return null
+    },
+  }
 }
 
 /** The days whose round is annulled: the known ones, and any round the events name annulled later. */

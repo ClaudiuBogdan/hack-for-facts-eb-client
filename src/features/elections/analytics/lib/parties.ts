@@ -17,6 +17,7 @@ export const PARTY_BALLOTS = ['c2020', 's2020', 'c2024', 's2024', 'eu2024', 'lc2
 export type PartyBallot = (typeof PARTY_BALLOTS)[number]
 
 export type Ballot = {
+  readonly issues?: readonly string[]
   /** Ordered vote rows and their reported sum, the fallback when the read lacks a comparable valid-vote denominator. */
   readonly votes: readonly LineCount[]
   readonly whole: number
@@ -56,6 +57,7 @@ function ballotOf(tallies: readonly ElectionResultTally[] | undefined): Ballot |
   const differs = new Set<Line>()
   for (const tally of tallies) if (tally.measure === 'votes' && tally.issues.includes('OFFICIAL_TOTAL_DIFFERS')) differs.add(lineOfCompetitor(tally.competitor))
   return {
+    issues: [...new Set(tallies.flatMap(row => row.issues))],
     votes,
     whole: total(votes),
     allocationComplete: finalRows.length > 0 && incompleteSeatLines.size === 0,

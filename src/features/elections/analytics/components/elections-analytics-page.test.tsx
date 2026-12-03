@@ -44,6 +44,10 @@ const { fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMay
 
 const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn() }))
 vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: countyViewport.near }) }))
+vi.mock('@/lib/graphql/graphql-client', async (original) => ({
+  ...await original<typeof import('@/lib/graphql/graphql-client')>(),
+  graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [{ code: 'PROTOCOL_LIST_TOTAL', description: 'Descriere exemplu.' }] }),
+}))
 
 const geometryImports = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/chunk-recovery', async (importOriginal) => {
@@ -635,7 +639,12 @@ describe('the Prezență view', () => {
     const table = within(maps).getByRole('table', { name: /^Locale 2024:/u })
     expect(within(table).getAllByRole('row')).toHaveLength(43)
     expect(within(within(table).getByRole('rowheader', { name: 'Cluj' }).closest('tr') as HTMLElement).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['312,271', '623,716'])
-    expect(within(maps).getByText(/^Formularul însumează mai multe liste/u)).toBeInTheDocument()
+    const senate = within(maps).getByRole('table', { name: /^Senat 2020:/u })
+    expect(within(senate).getByRole('row', { name: /Cluj/u })).toHaveTextContent('Cluj0100')
+    expect(within(maps).queryByRole('list', { name: 'Senat 2020' })).toBeNull()
+    expect(within(maps).getAllByText(/^Formularul însumează mai multe liste/u).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: /atenționări/u }))
+    expect(await screen.findByText('Descriere exemplu.')).toBeInTheDocument()
   })
 
   it('keeps the counts of a county the map has no served rate for, in its tile and under the map', async () => {

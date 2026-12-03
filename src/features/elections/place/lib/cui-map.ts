@@ -6,7 +6,7 @@
  */
 
 /** A SIRUTA the API could hold: digits only. Anything else is no page, never a read. */
-export const isSiruta = (value: string) => /^\d{1,7}$/u.test(value)
+export const isSiruta = (value: string) => /^[1-9]\d{0,6}$/u.test(value)
 
 /** A CUI the table could hold: digits only. */
 export const isCui = (value: string) => /^\d{2,10}$/u.test(value)

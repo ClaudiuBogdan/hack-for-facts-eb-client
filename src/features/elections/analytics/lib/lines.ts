@@ -293,6 +293,15 @@ const CLASSES: Readonly<Record<Line, readonly [string, string, string]>> = {
   other: ['fill-[#a8a29e]', 'bg-[#a8a29e]', 'stroke-[#a8a29e]'],
 }
 
+/** Party rows on record pages carry the printed label without a competitor identifier. */
+const LINE_BY_PARTY_LABEL = new Map<string, Line>([
+  // Only the party's own name. An alliance grouped with it in analytics keeps its printed label on a ballot.
+  ...Object.entries(FAMILIES).flatMap(([line, keys]) => keys[0] ? [[normaliseLabel(keys[0]), line as Line] as const] : []),
+  ...Object.entries(SHORT_NAMES).map(([line, label]) => [normaliseLabel(label), line as Line] as const),
+])
+
+export const printedPartyLine = (label: string): Line => LINE_BY_PARTY_LABEL.get(normaliseLabel(label)) ?? 'other'
+
 export function lineLabel(line: Line): string {
   if (line === 'ind') return t`Independenți`
   if (line === 'other') return t`Alte partide`
