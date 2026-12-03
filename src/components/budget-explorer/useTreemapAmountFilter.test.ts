@@ -11,10 +11,15 @@ describe('useTreemapAmountFilter unit', () => {
     act(() => first.result.current.amountFilter.onChange([12, 18]))
     first.unmount()
 
-    const next = renderHook(({ rows }) => useTreemapAmountFilter({ data: rows, rangeSelection }), {
+    const renderedRanges: [number, number][] = []
+    const next = renderHook(({ rows }) => {
+      const filter = useTreemapAmountFilter({ data: rows, rangeSelection })
+      renderedRanges.push(filter.amountFilter.range)
+      return filter
+    }, {
       initialProps: { rows: data },
     })
-    expect(next.result.current.amountFilter.range).toEqual([12, 18])
+    expect(renderedRanges[0]).toEqual([12, 18])
     next.rerender({ rows: [{ value: 40 }] })
     expect(next.result.current.amountFilter.range).toEqual([next.result.current.amountFilter.minValue, 40])
   })

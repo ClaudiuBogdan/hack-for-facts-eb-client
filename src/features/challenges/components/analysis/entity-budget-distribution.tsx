@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from 'react'
+import { lazy, Suspense, useMemo, type RefObject } from 'react'
 import { Minus, Plus, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,7 +16,7 @@ import type { BudgetItemAnalyticsRequest } from './budget-item-analytics-target'
 import type { ChallengeEntityMarkdownExportPageContext } from './challenge-entity-markdown-export'
 import { ChallengeEntityGroupedLineItems } from './challenge-entity-grouped-line-items'
 import type { TreemapRangeSelection } from '@/components/budget-explorer/useTreemapAmountFilter'
-import { BudgetTreemap } from '@/components/budget-explorer/BudgetTreemap'
+import { EntityTreemapPending } from '@/components/budget-explorer/budget-treemap-frame'
 import { FilteredSpendingInfo } from '@/components/budget-explorer/FilteredSpendingInfo'
 import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
 import type { TreemapInput } from '@/components/budget-explorer/budget-transform'
@@ -27,6 +27,8 @@ import {
   getTreemapValueBounds,
   hasModifiedTreemapAmountRange,
 } from '@/components/budget-explorer/treemap-visible-nodes'
+
+const BudgetTreemap = lazy(() => import('@/components/budget-explorer/BudgetTreemap').then(({ BudgetTreemap }) => ({ default: BudgetTreemap })))
 
 const CHALLENGE_ADMINISTRATIVE_EXPENSE_PATH = ['51', '51.01', '51.01.03'] as const
 const CHALLENGE_ADMINISTRATIVE_EXPENSE_SEARCH_TERM =
@@ -551,20 +553,24 @@ export function EntityBudgetDistribution({
                 {pageCopy.revenueWithoutEconomicCode}
               </div>
             ) : (
-              <BudgetTreemap
-                data={treemapData}
-                primary={activePrimary}
-                onNodeClick={onNodeClick}
-                onBreadcrumbClick={onBreadcrumbClick}
-                path={breadcrumbs}
-                normalization={lineItemsNormalizationOptions.normalization}
-                currency={lineItemsNormalizationOptions.currency}
-                inflationAdjusted={lineItemsNormalizationOptions.inflation_adjusted}
-                realBaseYear={cpiBaseYear}
-                excludedItemsSummary={excludedItemsSummary}
-                amountFilter={amountFilter}
-                onAnalyticsRequest={onAnalyticsRequest}
-              />
+              <Suspense fallback={
+                <EntityTreemapPending nodes={visibleTreemapNodes} unit={treemapUnit} />
+              }>
+                <BudgetTreemap
+                  data={treemapData}
+                  primary={activePrimary}
+                  onNodeClick={onNodeClick}
+                  onBreadcrumbClick={onBreadcrumbClick}
+                  path={breadcrumbs}
+                  normalization={lineItemsNormalizationOptions.normalization}
+                  currency={lineItemsNormalizationOptions.currency}
+                  inflationAdjusted={lineItemsNormalizationOptions.inflation_adjusted}
+                  realBaseYear={cpiBaseYear}
+                  excludedItemsSummary={excludedItemsSummary}
+                  amountFilter={amountFilter}
+                  onAnalyticsRequest={onAnalyticsRequest}
+                />
+              </Suspense>
             )}
           </div>
 

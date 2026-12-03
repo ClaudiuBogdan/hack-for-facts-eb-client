@@ -47,21 +47,25 @@ export function useTreemapAmountFilter({
     [deferredData],
   )
 
-  const [range, setRange] = useState<[number, number]>([minValue, maxValue])
+  const [selection, setSelection] = useState(() => rangeSelection?.current ?? null)
+  const range = useMemo<[number, number]>(
+    () => selection?.minValue === minValue && selection.maxValue === maxValue
+      ? selection.range
+      : [minValue, maxValue],
+    [selection, minValue, maxValue],
+  )
 
   useEffect(() => {
-    const saved = rangeSelection?.current
-    if (saved && saved.minValue === minValue && saved.maxValue === maxValue) {
-      setRange(saved.range)
-    } else {
+    if (selection && (selection.minValue !== minValue || selection.maxValue !== maxValue)) {
       if (rangeSelection) rangeSelection.current = null
-      setRange([minValue, maxValue])
+      setSelection(null)
     }
-  }, [minValue, maxValue, rangeSelection])
+  }, [selection, minValue, maxValue, rangeSelection])
 
   const handleChange = useCallback((nextRange: [number, number]) => {
-    if (rangeSelection) rangeSelection.current = { minValue, maxValue, range: nextRange }
-    setRange(nextRange)
+    const next = { minValue, maxValue, range: nextRange }
+    if (rangeSelection) rangeSelection.current = next
+    setSelection(next)
   }, [rangeSelection, minValue, maxValue])
 
   const amountFilter = useMemo<TreemapAmountFilter>(

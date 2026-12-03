@@ -1001,6 +1001,7 @@ describe('ChallengeEntityAnalysisPage', () => {
       entityCui: '12345678',
       languageQuery: 'ro',
     })
+    await screen.findByTestId('budget-treemap')
 
     expect(screen.getByText('Primăria Sibiu')).toBeInTheDocument()
     expect(screen.getByTestId('analysis-header')).toHaveTextContent('2025')
@@ -1343,6 +1344,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     runtimeApiMode.value = 'redesign'
 
     renderAnalysisPage({ languageQuery: 'en' })
+    await screen.findByTestId('budget-treemap')
 
     await waitFor(() => expect(mapAnalyticsPublicPreviewCardMock).toHaveBeenCalled())
     expect(await screen.findByTestId('category-evolution')).toBeInTheDocument()
@@ -1689,6 +1691,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     renderAnalysisPage({
       entityCui: '4267117',
     })
+    await screen.findByTestId('challenge-grouped-line-items')
 
     await waitFor(() => {
       expect(screen.getByTestId('public-map-preview')).toBeInTheDocument()
@@ -1873,7 +1876,7 @@ describe('ChallengeEntityAnalysisPage', () => {
       expect(setSettings).toHaveBeenLastCalledWith({ inflationAdjusted: false })
     })
 
-    it('shows a year with no price index as nominal, says so, and leaves it out of the real chart', () => {
+    it('shows a year with no price index as nominal, says so, and leaves it out of the real chart', async () => {
       settings(true)
       useEntityDetailsMock.mockImplementation(() => ({
         data: {
@@ -1888,6 +1891,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         refetch: vi.fn(),
       }))
       renderAnalysisPage({ state: { selectedYear: 2026 } })
+      await screen.findByTestId('challenge-grouped-line-items')
 
       // The cards: the nominal amounts, labelled nominal (their unit has no „real").
       expect(screen.getByTestId('financial-summary')).toHaveTextContent(':6220000:')
@@ -1915,9 +1919,10 @@ describe('ChallengeEntityAnalysisPage', () => {
       expect(screen.getByRole('button', { name: 'Arată valori nominale, cu 2026' })).toBeInTheDocument()
     })
 
-    it('leaves a year with an index real, noting only the chart year without one', () => {
+    it('leaves a year with an index real, noting only the chart year without one', async () => {
       settings(true)
       renderAnalysisPage()
+      await screen.findByTestId('challenge-grouped-line-items')
 
       expect(screen.getByTestId('financial-summary')).toHaveTextContent(/:RON:true$/)
       expect(screen.getByText('Valori ajustate cu inflația')).toBeInTheDocument()
@@ -2043,7 +2048,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(budgetTreemapMock).not.toHaveBeenCalled()
   })
 
-  it('keeps matching cached rows during background reads and distinguishes empty success', () => {
+  it('keeps matching cached rows during background reads and distinguishes empty success', async () => {
     useEntityExecutionLineItemsMock.mockReturnValue({
       data: { nodes: [] },
       isLoading: false,
@@ -2053,6 +2058,7 @@ describe('ChallengeEntityAnalysisPage', () => {
       refetch: vi.fn(),
     })
     renderAnalysisPage({ pageVariant: 'entities' })
+    await screen.findByTestId('challenge-grouped-line-items')
     expect(screen.getByTestId('financial-summary')).toBeInTheDocument()
     expect(screen.queryByTestId('entity-line-items-loading')).not.toBeInTheDocument()
     expect(challengeGroupedLineItemsMock).toHaveBeenCalledWith(
@@ -2090,6 +2096,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         onStateChange,
       }
       const view = render(<ChallengeEntityAnalysisPage {...props} />)
+      await screen.findByTestId('budget-treemap')
       const oldSummary = screen.getByTestId('financial-summary').textContent
       useGlobalSettingsMock.mockReturnValue({
         currency: 'EUR',
@@ -2325,6 +2332,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('passes the selected report type through to the map preview runtime config', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Arată Doar Cheltuieli Primăriei' })[0],
@@ -2339,6 +2347,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('passes the selected normalization through to the map preview runtime config from the duplicated controls', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Arată per capita' })[0],
@@ -2385,6 +2394,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     renderAnalysisPage({
       languageQuery: 'en',
     })
+    await screen.findByTestId('budget-treemap')
 
     act(() => {
       getLatestBudgetTreemapProps().onAnalyticsRequest({
@@ -2601,6 +2611,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         },
       },
     })
+    await screen.findByTestId('challenge-grouped-line-items')
 
     await waitFor(() => {
       expect(getLatestBudgetItemAnalyticsModalProps()).toMatchObject({
@@ -2794,8 +2805,44 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
   })
 
-  it('configures the treemap for expense line items and functional grouping', () => {
+  it('draws the latest report when the chart import resolves after a report switch', async () => {
+    const chartModule = await import('@/components/budget-explorer/BudgetTreemap')
+    let release!: () => void
+    const download = new Promise<void>((resolve) => { release = resolve })
+    vi.resetModules()
+    vi.doMock('@/components/budget-explorer/BudgetTreemap', async () => {
+      await download
+      return chartModule
+    })
+    try {
+      ;({ ChallengeEntityAnalysisPage } = await import('./challenge-entity-analysis-page'))
+      const drilldown = useTreemapDrilldownMock()
+      useTreemapDrilldownMock.mockImplementation(({ nodes }: { nodes: { fn_c: string; amount: number }[] }) => ({
+        ...drilldown,
+        treemapData: nodes.map(({ fn_c, amount }) => ({ code: fn_c, name: fn_c, value: amount })),
+      }))
+      renderAnalysisPage()
+      const grouped = await screen.findByTestId('challenge-grouped-line-items')
+      expect(screen.queryByTestId('budget-treemap')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Arată Doar Cheltuieli Primăriei' }))
+      await waitFor(() => expect(getLatestGroupedLineItemsProps().exportContext.filters.reportType).toBe('DETAILED'))
+      expect(screen.getByTestId('challenge-grouped-line-items')).toBe(grouped)
+      expect(budgetTreemapMock).not.toHaveBeenCalled()
+
+      await act(async () => { release(); await download })
+      await screen.findByTestId('budget-treemap')
+      expect(getLatestBudgetTreemapProps().data).toEqual([{ code: '51.02', name: '51.02', value: 650000 }])
+      expect(screen.getByTestId('challenge-grouped-line-items')).toBe(grouped)
+    } finally {
+      release()
+      vi.doMock('@/components/budget-explorer/BudgetTreemap', () => chartModule)
+      vi.resetModules()
+    }
+  })
+
+  it('configures the treemap for expense line items and functional grouping', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     expect(useTreemapDrilldownMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -2819,6 +2866,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('updates the treemap root depth and grouped list depth when the detail level changes', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Arată opțiunile suplimentare' }),
@@ -2862,7 +2910,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
   })
 
-  it('passes the grouped subsection the top-level treemap state instead of the drilled active primary', () => {
+  it('passes the grouped subsection the top-level treemap state instead of the drilled active primary', async () => {
     useTreemapDrilldownMock.mockReturnValue({
       primary: 'fn',
       activePrimary: 'ec',
@@ -2881,6 +2929,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
 
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     expect(getLatestGroupedLineItemsProps()).toMatchObject({
       accountTitle: 'Cheltuieli',
@@ -2889,7 +2938,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
   })
 
-  it('passes markdown export context with URL-backed treemap filters and visible treemap nodes', () => {
+  it('passes markdown export context with URL-backed treemap filters and visible treemap nodes', async () => {
     useTreemapDrilldownMock.mockReturnValue({
       primary: 'fn',
       activePrimary: 'ec',
@@ -2921,6 +2970,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         treemapPath: ['51', '51.01', '51.01.03'],
       },
     })
+    await screen.findByTestId('challenge-grouped-line-items')
 
     expect(getLatestGroupedLineItemsProps().exportContext).toMatchObject({
       locale: 'ro',
@@ -2995,6 +3045,7 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
 
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     expect(getLatestGroupedLineItemsProps().lineItems).toEqual([
       expect.objectContaining({
@@ -3072,6 +3123,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('applies the report toggle to entity totals, trends, and line items', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Arată Doar Cheltuieli Primăriei' })[0],
@@ -3133,6 +3185,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('switches the treemap grouping when the primary CTA is clicked', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Arată pe ce s-au cheltuit banii' }),
@@ -3164,6 +3217,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         expenseType: 'dezvoltare',
       },
     })
+    await screen.findByTestId('challenge-grouped-line-items')
 
     expect(
       screen.queryByRole('button', {
@@ -3217,8 +3271,9 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
   })
 
-  it('keeps treemap secondary controls collapsed by default and expands them with the plus button', () => {
+  it('keeps treemap secondary controls collapsed by default and expands them with the plus button', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     expect(
       screen.queryByRole('button', { name: 'Tip cheltuială: Toate' }),
@@ -3244,6 +3299,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('cycles the treemap expense type button through the available filters', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Arată opțiunile suplimentare' }),
@@ -3286,6 +3342,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         treemapPath: ['70.50'],
       },
     })
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Arată opțiunile suplimentare' }),
@@ -3387,6 +3444,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         expenseType: 'dezvoltare',
       },
     })
+    await screen.findByTestId('challenge-grouped-line-items')
 
     await waitFor(() => {
       expect(useTreemapDrilldownMock).toHaveBeenLastCalledWith(
@@ -3414,6 +3472,7 @@ describe('ChallengeEntityAnalysisPage', () => {
 
   it('switches the treemap to revenue data when the category CTA is clicked', async () => {
     renderAnalysisPage()
+    await screen.findByTestId('challenge-grouped-line-items')
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Arată pe ce s-au cheltuit banii' }),
@@ -3492,6 +3551,7 @@ describe('ChallengeEntityAnalysisPage', () => {
         treemapPath: ['51', '51.01', '51.01.03'],
       },
     })
+    await screen.findByTestId('budget-treemap')
 
     expect(getLatestBudgetTreemapProps()).toMatchObject({
       path: [

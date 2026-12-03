@@ -8,7 +8,7 @@ import { isPartialYear } from '@/components/entities/partial-year'
 import { t } from '@lingui/core/macro'
 import { AlertTriangle, Minus, Plus, RefreshCw, ShoppingBasket, Tag, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
@@ -815,7 +815,6 @@ export function ChallengeEntityAnalysisPage({
   const [isTreemapControlsExpanded, setIsTreemapControlsExpanded] =
     useState(false)
   const rangeSelection = useRef<TreemapRangeSelection | null>(null)
-  const lineItemsFrameRef = useRef<HTMLDivElement>(null)
   const lineItemsHeightRef = useRef<{ cui: string; height: number }>(undefined)
   const [publicMapViewport, setPublicMapViewport] =
     useState<PublicMapViewport>()
@@ -1317,6 +1316,12 @@ export function ChallengeEntityAnalysisPage({
   const isLineItemsUnavailable =
     entityLineItemsQuery.isError || entityLineItemsQuery.data === undefined || Boolean(retainedOverview)
   // The line items' amounts are nominal when their year has no price index yet (`notInflationAdjustedYear`).
+  // Keep the committed view while a cold Budget layout prepares its card and real grouped rows.
+  // Defer only layout readiness: report controls, rows and errors always use the current query.
+  const requestedLayout = activeView === 'main-info' && isLineItemsUnavailable ? 'budget-loading' : activeView
+  const preparedLayout = useDeferredValue(requestedLayout)
+  const displayedLayout = requestedLayout === 'main-info' ? preparedLayout : requestedLayout
+
   const lineItemsNormalizationOptions = useMemo<NormalizationOptions>(
     () => lineItemsNominalYear === null
       ? displayNormalizationOptions
@@ -1416,11 +1421,8 @@ export function ChallengeEntityAnalysisPage({
   const isInitialLoading =
     ((entityDetailsQuery.isLoading || entityDetailsQuery.isPlaceholderData) && !overviewEntity) ||
     (!isIndependentNativeView && isResolvingEntityDefaultReportType)
-  const canMeasureLineItems = activeView === 'main-info' && !isInitialLoading &&
-    Boolean(overviewEntity) && !isLineItemsUnavailable
-  useLayoutEffect(() => {
-    const frame = lineItemsFrameRef.current
-    if (!frame || !canMeasureLineItems) return
+  const measureLineItemsFrame = useCallback((frame: HTMLDivElement | null) => {
+    if (!frame) return
     const measure = () => {
       lineItemsHeightRef.current = { cui: entityCui, height: frame.offsetHeight }
     }
@@ -1429,7 +1431,7 @@ export function ChallengeEntityAnalysisPage({
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     return () => observer.disconnect()
-  }, [entityCui, canMeasureLineItems])
+  }, [entityCui])
 
   const visibleSubordinateRankings = useMemo(
     () => subordinateRankingQuery.data?.nodes ?? [],
@@ -2328,8 +2330,8 @@ export function ChallengeEntityAnalysisPage({
   ) : null
 
   const SelectedCommitmentsView = isRedesignOnlyApi ? DeferredNativeCommitmentsView : DeferredCommitmentsView
-  const renderActiveView = () => {
-    switch (activeView) {
+  const renderActiveView = (layout: ChallengeEntityAnalysisView | 'budget-loading') => {
+    switch (layout) {
       case 'contracts':
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
@@ -2420,6 +2422,7 @@ export function ChallengeEntityAnalysisPage({
           </Suspense>
         )
 
+      case 'budget-loading':
       case 'main-info':
       default:
         return (
@@ -2604,35 +2607,35 @@ export function ChallengeEntityAnalysisPage({
             ) : null}
 
             <div
-              ref={lineItemsFrameRef}
-              style={isLineItemsUnavailable && lineItemsHeightRef.current?.cui === entityCui
+              ref={layout === 'main-info' && !isLineItemsUnavailable ? measureLineItemsFrame : undefined}
+              style={layout === 'budget-loading' && lineItemsHeightRef.current?.cui === entityCui
                 ? { minHeight: lineItemsHeightRef.current.height }
                 : undefined}
             >
-              {lineItemsFallback ?? (
-                <Suspense fallback={<DeferredSectionFallback bodyHeightClassName="h-[360px]" showControls />}>
-                  <BudgetDistribution
-                    state={state}
-                    onStateChange={onStateChange}
-                    lineItems={entityLineItemsQuery.data?.nodes ?? []}
-                    entity={entity}
-                    languageQuery={languageQuery}
-                    pageVariant={pageVariant}
-                    selectedReportType={selectedReportType}
-                    resetReportType={canChangeReportType ? aggregateReportType : selectedReportType}
-                    lineItemsNormalizationOptions={lineItemsNormalizationOptions}
-                    appliedCurrency={appliedCurrency}
-                    cpiBaseYear={cpiBaseYear}
-                    showAdjustedAmounts={Boolean(lineItemsNormalizationOptions.inflation_adjusted) && notAdjustedYear === null}
-                    onToggleNormalization={allowPerCapita ? handleNormalizationToggle : undefined}
-                    normalizationCtaLabel={normalizationCtaLabel}
-                    expanded={isTreemapControlsExpanded}
-                    onExpandedChange={setIsTreemapControlsExpanded}
-                    rangeSelection={rangeSelection}
-                    onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
-                  />
-                </Suspense>
-              )}
+              {lineItemsFallback ?? (layout === 'budget-loading' ? (
+                <DeferredSectionFallback bodyHeightClassName="h-[600px]" showControls />
+              ) : (
+                <BudgetDistribution
+                  state={state}
+                  onStateChange={onStateChange}
+                  lineItems={entityLineItemsQuery.data?.nodes ?? []}
+                  entity={entity}
+                  languageQuery={languageQuery}
+                  pageVariant={pageVariant}
+                  selectedReportType={selectedReportType}
+                  resetReportType={canChangeReportType ? aggregateReportType : selectedReportType}
+                  lineItemsNormalizationOptions={lineItemsNormalizationOptions}
+                  appliedCurrency={appliedCurrency}
+                  cpiBaseYear={cpiBaseYear}
+                  showAdjustedAmounts={Boolean(lineItemsNormalizationOptions.inflation_adjusted) && notAdjustedYear === null}
+                  onToggleNormalization={allowPerCapita ? handleNormalizationToggle : undefined}
+                  normalizationCtaLabel={normalizationCtaLabel}
+                  expanded={isTreemapControlsExpanded}
+                  onExpandedChange={setIsTreemapControlsExpanded}
+                  rangeSelection={rangeSelection}
+                  onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
+                />
+              ))}
             </div>
 
             <DeferredSectionGate
@@ -2796,7 +2799,9 @@ export function ChallengeEntityAnalysisPage({
 
       {resolvedBelowHeader}
 
-      {renderActiveView()}
+      <Suspense fallback={displayedLayout === 'main-info' ? renderActiveView('budget-loading') : <EntityViewContentFallback />}>
+        {renderActiveView(displayedLayout)}
+      </Suspense>
 
       {isBudgetItemAnalyticsOpen &&
       selectedBudgetItemAnalyticsProps ? (
