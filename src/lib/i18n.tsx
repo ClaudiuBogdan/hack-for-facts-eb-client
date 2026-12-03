@@ -219,11 +219,14 @@ export function normalizeLocale(
   return null;
 }
 
+/**
+ * The language of an address, from the address alone (owner, 3 Dec 2026): `?lang=en` or the `/en/` prefix is
+ * English, anything else Romanian. A cookie, storage or the browser's language never decide it, so a shared link
+ * shows every reader, and every crawler, the same page.
+ */
 export function resolveLocale(options: {
   pathname: string;
   searchStr?: string;
-  cookieLocale?: string | null;
-  storedLocale?: string | null;
 }): SupportedLocale {
   const searchParams = new URLSearchParams(options.searchStr ?? "");
   const searchLocale = normalizeLocale(searchParams.get("lang"));
@@ -231,12 +234,6 @@ export function resolveLocale(options: {
 
   const pathLocale = normalizeLocale(options.pathname.split("/")[1]);
   if (pathLocale) return pathLocale;
-
-  const cookieLocale = normalizeLocale(options.cookieLocale);
-  if (cookieLocale) return cookieLocale;
-
-  const storedLocale = normalizeLocale(options.storedLocale);
-  if (storedLocale) return storedLocale;
 
   return DEFAULT_LOCALE;
 }
@@ -256,20 +253,12 @@ export function readBrowserStoredLocale(): string | null {
   }
 }
 
-/**
- * The language a load of this address activates in the browser: the root
- * route's own resolution — the address, then the cookie, then storage.
- */
+/** The language a load of this address activates in the browser: the root route's own resolution, the address alone. */
 export function browserLocaleFor(location: {
   readonly pathname: string;
   readonly searchStr?: string;
 }): SupportedLocale {
-  return resolveLocale({
-    pathname: location.pathname,
-    searchStr: location.searchStr,
-    cookieLocale: readBrowserLocaleCookie(),
-    storedLocale: readBrowserStoredLocale(),
-  });
+  return resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
 }
 
 export async function dynamicActivate(

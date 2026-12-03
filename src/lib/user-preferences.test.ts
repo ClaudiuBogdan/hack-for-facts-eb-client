@@ -3,6 +3,7 @@ import { normalizeLocale, readBrowserLocaleCookie } from './i18n'
 import {
   readClientCurrencyPreference,
   readCookieValue,
+  forgetStoredLocale,
   removeDefaultPreferenceCookies,
   setPreferenceCookie,
   readClientInflationAdjustedPreference,
@@ -123,5 +124,15 @@ describe('preference cookies for returning visitors', () => {
     expect(readCookieValue('user-currency')).toBe('USD')
     expect(window.localStorage.getItem('user-locale')).toBe('ro')
     expect(window.localStorage.getItem('ui-theme')).toBe('light')
+  })
+})
+
+describe('forgetStoredLocale', () => {
+  it('deletes a stale language cookie and storage key: the address alone decides the language (owner, 3 Dec 2026)', () => {
+    document.cookie = 'user-locale=en; Path=/'
+    window.localStorage.setItem('user-locale', 'en')
+    forgetStoredLocale()
+    expect(readCookieValue('user-locale')).toBeNull()
+    expect(window.localStorage.getItem('user-locale')).toBeNull()
   })
 })

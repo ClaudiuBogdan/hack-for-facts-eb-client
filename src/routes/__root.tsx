@@ -10,10 +10,7 @@ import interLatinFont from "@/assets/fonts/inter-latin.woff2?url";
 import { env, getRuntimeConfigBootstrapScript, getSiteUrl } from "@/config/env";
 import {
   DEFAULT_LOCALE,
-  LOCALE_COOKIE_NAME,
   dynamicActivate,
-  readBrowserLocaleCookie,
-  readBrowserStoredLocale,
   resolveLocale,
 } from "@/lib/i18n";
 import { AppShell } from "@/components/app/app-shell";
@@ -41,15 +38,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   headers: () => createNoStoreHeaders(),
   head: getGlobalHead,
   beforeLoad: async ({ location }) => {
-    // Read locale from cookie/storage
-    const cookieLocale = await readLocaleCookie();
-    const storedLocale = readBrowserStoredLocale();
-    const locale = resolveLocale({
-      pathname: location.pathname,
-      searchStr: location.searchStr,
-      cookieLocale,
-      storedLocale,
-    });
+    // The address alone decides the language (owner, 3 Dec 2026): never a cookie or storage.
+    const locale = resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
     await dynamicActivate(locale, { pathname: location.pathname });
 
     // Read theme from cookie for SSR (prevents FOUC)
@@ -222,15 +212,6 @@ function getGlobalHead() {
       ...statusWidgetScripts,
     ],
   };
-}
-
-// In the browser, the same reading `browserLocaleFor` makes (lib/i18n): a
-// hover's preload runs this `beforeLoad` too, and is skipped when it would
-// switch the page's language.
-async function readLocaleCookie(): Promise<string | null> {
-  const requestCookieValue = await readRequestCookie(LOCALE_COOKIE_NAME);
-  if (requestCookieValue !== null) return requestCookieValue;
-  return readBrowserLocaleCookie();
 }
 
 async function readThemeCookie(): Promise<string | null> {

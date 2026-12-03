@@ -4,7 +4,7 @@ import { SegmentedChoice } from "@/components/sidebar/segmented-choice";
 import { RailIndicator } from "@/components/sidebar/rail-indicator";
 import { FlagGb, FlagRo } from "@/components/sidebar/flag-icons";
 import { Analytics } from "@/lib/analytics";
-import { getUserLocale, setUserLocale } from "@/lib/utils";
+import { getUserLocale } from "@/lib/utils";
 import { useNavigate, useLocation } from "@tanstack/react-router";
 
 export function LanguageToggle() {
@@ -18,7 +18,6 @@ export function LanguageToggle() {
       typeof window !== "undefined" ? window.location.pathname : location.pathname;
     await dynamicActivate(locale, { pathname: currentPath });
     document.documentElement.setAttribute("lang", locale);
-    setUserLocale(locale);
     Analytics.capture(Analytics.EVENTS.LanguageChanged, { locale });
     const hasLocalePrefix = /^\/(en|ro)(\/|$)/.test(currentPath);
     const nextPath = hasLocalePrefix

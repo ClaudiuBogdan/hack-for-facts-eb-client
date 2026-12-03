@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { browserLocaleFor, dynamicActivate } from './i18n'
+import { browserLocaleFor, dynamicActivate, resolveLocale } from './i18n'
 
 // The test build's Lingui is a writable stand-in; the real one's locale is read-only.
 const lingui = i18n as { locale: string }
@@ -87,13 +87,14 @@ describe('browserLocaleFor', () => {
     localStorage.removeItem('user-locale')
   })
 
-  it('reads the address first, then the cookie, then storage, as the root route does', () => {
+  it('reads the language from the address only, never from the cookie or storage (owner, 3 Dec 2026)', () => {
     localStorage.setItem('user-locale', 'en')
-    expect(browserLocaleFor({ pathname: '/ins' })).toBe('en')
-    document.cookie = 'user-locale=ro; path=/'
+    document.cookie = 'user-locale=en; path=/'
     expect(browserLocaleFor({ pathname: '/ins' })).toBe('ro')
+    expect(resolveLocale({ pathname: '/ins', searchStr: '' })).toBe('ro')
     expect(browserLocaleFor({ pathname: '/en/learning' })).toBe('en')
     expect(browserLocaleFor({ pathname: '/ins', searchStr: '?lang=en' })).toBe('en')
+    expect(browserLocaleFor({ pathname: '/ins', searchStr: '?lang=ro' })).toBe('ro')
   })
 
   it('falls back to Romanian with nothing saved', () => {

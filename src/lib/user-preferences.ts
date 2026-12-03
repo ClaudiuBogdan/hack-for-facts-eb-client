@@ -123,6 +123,25 @@ export function setPreferenceCookie(name: string, value: string, { session = fal
   document.cookie = cookieParts.join('; ');
 }
 
+/**
+ * Deletes a language preference saved before the address alone decided the language (owner, 3 Dec 2026): the
+ * `user-locale` cookie and storage key are never read again, and a cookie left behind would only keep the page off
+ * the shared cache.
+ */
+const LOCALE_PREFERENCE_KEY = 'user-locale'
+
+export function forgetStoredLocale(): void {
+  if (typeof document === 'undefined') return
+  if (readCookieValue(LOCALE_PREFERENCE_KEY) !== null) {
+    document.cookie = `${LOCALE_PREFERENCE_KEY}=; Path=/; Max-Age=0; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+  }
+  try {
+    window.localStorage.removeItem(LOCALE_PREFERENCE_KEY)
+  } catch {
+    // Storage may be unavailable (private mode): nothing was kept there.
+  }
+}
+
 /** Remove older explicit defaults once the browser can reproduce the same preference without a cookie. */
 export function removeDefaultPreferenceCookies(): void {
   if (typeof document === 'undefined') return;
