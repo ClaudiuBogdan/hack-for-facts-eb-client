@@ -57,11 +57,11 @@ describe('parseElectionsAnalyticsSearch, the Curse year', () => {
     expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: 2003 }).an).toBeUndefined()
   })
 
-  it('reads the year on the Curse view only, every key returned', () => {
+  it('reads the Curse year and drops it on unrelated views, every key returned', () => {
     expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: '2012', judet: 'CJ' })).toMatchObject({ tip: 'curse', an: 2012, judet: 'CJ' })
     expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: '2004b' }).an).toBe('2004b')
     expect(parseElectionsAnalyticsSearch({ tip: 'curse', an: '2003' }).an).toBeUndefined()
-    const elsewhere = parseElectionsAnalyticsSearch({ tip: 'harta', an: '2012' })
+    const elsewhere = parseElectionsAnalyticsSearch({ tip: 'partide', an: '2012' })
     expect(elsewhere).toHaveProperty('an')
     expect(elsewhere.an).toBeUndefined()
   })

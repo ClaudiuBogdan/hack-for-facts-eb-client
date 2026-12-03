@@ -70,6 +70,14 @@ describe('/alegeri/analize', () => {
     expect(elsewhere).toMatchObject({ alegere: undefined, partid: undefined })
   })
 
+  it.each(['putere', 'primarii'])('retains the selected Diferențe year when validating a drill into %s', (dupa) => {
+    const initial = route.validateSearch({ tip: 'harta', dupa: 'diferente', an: '2012', alegere: 'c2024', partid: 'pnl' })
+    const drill = { ...initial, dupa, nivel: 'localitati', judet: 'CJ' }
+    expect(route.validateSearch(drill)).toMatchObject({ ...drill, an: 2012 })
+    expect(route.validateSearch({ ...drill, an: undefined }).an).toBeUndefined()
+    expect(route.validateSearch({ ...drill, an: 2016 }).an).toBeUndefined()
+  })
+
   it('starts the read in the browser and returns at once', async () => {
     const loaderInput = input()
     await expect(route.loader(loaderInput)).resolves.toEqual({})

@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useMayoralties } from '../hooks/use-elections-analytics'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
+import { act, createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import {
   localMandatesResponseSchema,
   countyCouncilResponseSchema,
@@ -42,6 +42,8 @@ const { fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMay
   fetchElectionEvents: vi.fn(),
 }))
 
+const countyViewport = vi.hoisted(() => ({ near: true, imports: vi.fn() }))
+vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => undefined, inView: countyViewport.near }) }))
 vi.mock('@/lib/graphql/graphql-client', async (original) => ({
   ...await original<typeof import('@/lib/graphql/graphql-client')>(),
   graphqlQuery: vi.fn().mockResolvedValue({ electionIssueDescriptions: [{ code: 'PROTOCOL_LIST_TOTAL', description: 'Descriere exemplu.' }] }),
@@ -52,6 +54,7 @@ vi.mock('@/lib/chunk-recovery', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/chunk-recovery')>()
   return { ...original, quietImport: <T,>(load: () => Promise<T>) => {
     if (load.toString().includes('uat-map-geometry')) geometryImports()
+    if (load.toString().includes('county-shapes.json')) countyViewport.imports()
     return original.quietImport(load)
   } }
 })
@@ -696,13 +699,138 @@ describe('the Prezență view', () => {
 describe('the Hartă view', () => {
   const section = (key: string) => document.getElementById(`harta-${key}`) as HTMLElement
   const titleOf = (root: HTMLElement, selector: string) => root.querySelector(`${selector} title`)?.textContent
+  const countyMark = (root: HTMLElement, name: string) => within(root).getByLabelText(new RegExp(`^${name}:`, 'u'))
+  const countyReading = (root: HTMLElement, name: string) => {
+    fireEvent.pointerEnter(countyMark(root, name), { pointerType: 'mouse' })
+    return root.querySelector('[data-county-tooltip] p')?.textContent
+  }
+
+  it('keeps published and fallback shares, printed zero and absent counties distinct in the county table', async () => {
+    const published = { ...place('CJ', [['psd', 30]]), votes: [{ line: 'psd' as const, value: 30, share: 0.6, suspect: true }] }
+    fetchMapCounties.mockResolvedValue({ ballot: 'c2024', counties: [published, place('AB', [['psd', 12], ['other', 12]]), place('AR', [['psd', 0]])] })
+    renderPage({ tip: 'harta', partid: 'psd' })
+    const table = await within(section('putere')).findByRole('table')
+    for (const [county, reading] of [['Cluj', '60.0% · defect cunoscut'], ['Alba', '50.0% din voturile raportate'], ['Arad', '0 voturi'], ['Suceava', 'nu e în date']]) {
+      expect(within(table).getByRole('rowheader', { name: county }).closest('tr')?.cells[1]).toHaveTextContent(reading)
+    }
+  })
+
+  it('omits the rank when one county has a published share and another uses reported votes', async () => {
+    const published = { ...place('CJ', [['psd', 30]]), votes: [{ line: 'psd' as const, value: 30, share: 0.45, suspect: false }] }
+    fetchMapCounties.mockResolvedValue({ ballot: 'c2024', counties: [published, place('AB', [['psd', 12], ['other', 12]])] })
+    renderPage({ tip: 'harta', partid: 'psd' })
+    const panel = section('putere')
+    const county = await within(panel).findByRole('img', { name: /^Alba: PSD 50.0% din voturile raportate/u })
+    expect(county).not.toHaveAccessibleName(/locul/u)
+    expect(countyMark(panel, 'Cluj')).not.toHaveAccessibleName(/locul/u)
+    countyReading(panel, 'Alba')
+    expect(panel.querySelector('[data-county-tooltip]')).not.toHaveTextContent(/locul/u)
+  })
+
+  it('offers București as a separate county choice alongside the map', async () => {
+    renderPage({ tip: 'harta', nivel: 'judete' })
+    const picker = await within(section('putere')).findByRole('combobox', { name: 'Alege un județ' })
+    expect(within(picker).getByRole('option', { name: 'București' })).toHaveValue('B')
+    fireEvent.change(picker, { target: { value: 'B' } })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ dupa: 'putere', nivel: 'localitati', judet: 'B' }))
+  })
+
+  it.each(['putere', 'primarii'])('moves keyboard focus into %s localities and restores it on return', async (sectionKey) => {
+    const initial = { ...BARE, tip: 'harta', dupa: 'diferente', nivel: 'judete', an: 2012 } as const
+    const { rerender } = renderPage(initial)
+    const panel = within(section(sectionKey))
+    const cluj = await panel.findByRole('button', { name: /^Cluj:/u })
+    act(() => cluj.focus())
+    fireEvent.keyDown(cluj, { key: 'Enter' })
+    const next = onSearchChange.mock.lastCall?.[0]
+    expect(next).toMatchObject({ judet: 'CJ', dupa: sectionKey, nivel: 'localitati' })
+    rerender(<ElectionsAnalyticsPage search={next} onSearchChange={onSearchChange} />)
+    expect(panel.getByRole('heading', { level: 2 })).toHaveFocus()
+    rerender(<ElectionsAnalyticsPage search={initial} onSearchChange={onSearchChange} />)
+    expect(await panel.findByRole('button', { name: /^Cluj:/u })).toHaveFocus()
+  })
+
+  it('drills on Enter with the section, ballot, party and year still in the address', async () => {
+    const search = { tip: 'harta', dupa: 'putere', alegere: 'c2024', partid: 'pnl', an: 2012, nivel: 'judete' } as const
+    renderPage(search)
+    const county = await within(section('putere')).findByRole('button', { name: /^Cluj: PNL/u })
+    fireEvent.keyDown(county, { key: 'Enter' })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ ...search, nivel: 'localitati', judet: 'CJ' }))
+  })
+
+  it.each([['c2012', 'usl'], ['eu2024', 'aur']] as const)('reads %s without drilling when locality figures are unavailable', async (alegere, partid) => {
+    renderPage({ tip: 'harta', alegere, partid })
+    const panel = section('putere')
+    const county = await within(panel).findByRole('img', { name: /^Cluj:/u })
+    fireEvent.pointerDown(county, { pointerType: 'touch' })
+    fireEvent.click(county, { detail: 1 })
+    expect(panel.querySelector('[data-county-tooltip="pinned"]')).toHaveTextContent('numai pe județe')
+    expect(onSearchChange).not.toHaveBeenCalled()
+    expect(fetchLocalityTable).not.toHaveBeenCalled()
+  })
+
+  it('opens the selected referendum answer on the first tap and preserves the ballot and other search keys', async () => {
+    const search = { tip: 'harta', alegere: 'r2019b', raspuns: 'nu', an: 2012, scrutin: 'eu2024', intindere: 'tara' } as const
+    renderPage(search)
+    const panel = section('putere')
+    const county = await within(panel).findByRole('button', { name: /^Cluj:/u })
+    fireEvent.pointerDown(county, { pointerType: 'touch' })
+    expect(panel.querySelector('[data-county-tooltip]')).toHaveTextContent('Nu')
+    fireEvent.click(county, { detail: 1 })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ ...search, dupa: 'putere', judet: 'CJ', nivel: 'localitati', intindere: undefined }))
+  })
+
+  it('loads one projected county asset when the maps approach, with no UAT import at county level', async () => {
+    countyViewport.near = false
+    countyViewport.imports.mockClear()
+    geometryImports.mockClear()
+    try {
+      const search = { ...BARE, tip: 'harta', nivel: 'judete' } as const
+      const { rerender } = renderPage(search)
+      await within(section('putere')).findByRole('combobox', { name: 'Partidul' })
+      expect(countyViewport.imports).not.toHaveBeenCalled()
+      countyViewport.near = true
+      rerender(<ElectionsAnalyticsPage search={search} onSearchChange={onSearchChange} />)
+      await within(section('putere')).findByRole('button', { name: /^Cluj:/u })
+      expect(countyViewport.imports).toHaveBeenCalledTimes(1)
+      expect(geometryImports).not.toHaveBeenCalled()
+    } finally {
+      countyViewport.near = true
+    }
+  })
+
+  it('keeps the county table open with real figures and a local retry when its outlines fail', async () => {
+    countyViewport.imports.mockImplementation(() => { throw new Error('test county geometry failure') })
+    try {
+      renderPage({ tip: 'harta', nivel: 'judete' })
+      const panel = section('putere')
+      await within(panel).findByRole('button', { name: 'Încearcă din nou' })
+      const table = within(panel).getByRole('table')
+      expect(table.closest('details')).toHaveAttribute('open')
+      expect(within(table).getByRole('row', { name: /^Cluj/u })).toHaveTextContent('20.0% din voturile raportate')
+    } finally {
+      countyViewport.imports.mockReset()
+    }
+  })
+
+  it('keeps the candidate and mayoralty pair on their respective drills', async () => {
+    fetchPresidentMap.mockResolvedValue({ ...PRESIDENT, candidates: PRESIDENT.candidates.map((candidate) => ({
+      ...candidate, competitor: { kind: 'independent', actorKey: null, label: candidate.label },
+    })) })
+    const search = { tip: 'harta', alegere: 'p2025a', candidat: 2, pereche: '2016-2024', nivel: 'judete' } as const
+    renderPage(search)
+    fireEvent.click(await within(section('putere')).findByRole('button', { name: /^Cluj:/u }))
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ ...search, dupa: 'putere', judet: 'CJ', nivel: 'localitati' }))
+    fireEvent.keyDown(await within(section('primarii')).findByRole('button', { name: /^Alba:/u }), { key: ' ' })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ ...search, dupa: 'primarii', judet: 'AB', nivel: 'localitati' }))
+  })
 
   it('shows printed votes when every row is zero and a share is undefined', async () => {
     fetchMapCounties.mockImplementation((ballot) => Promise.resolve({ ballot, counties: [place('CJ', [['psd', 0]])] }))
     renderPage({ tip: 'harta', partid: 'psd' })
     const putere = section('putere')
-    await within(putere).findByRole('img', { name: /PSD, Camera 2024/u })
-    expect(titleOf(putere, 'path[data-county="CJ"]')).toContain('0 voturi')
+    await within(putere).findByRole('group', { name: /PSD, Camera 2024/u })
+    expect(countyReading(putere, 'Cluj')).toContain('0 voturi')
     expect(section('schimbare')).not.toHaveTextContent('Cluj: PSD fără listă')
     expect(section('schimbare').querySelector('table')).toHaveTextContent('0 voturi')
   })
@@ -778,10 +906,10 @@ describe('the Hartă view', () => {
     fetchMayoralties.mockResolvedValue({ places: [], totals: { ...counts, missing: 2 }, counties: new Map([['CJ', counts], ['AR', missing]]), unmatched: 0 })
     renderPage({ tip: 'harta' })
     const map = section('primarii')
-    await within(map).findByRole('img')
-    expect(titleOf(map, '[data-county="CJ"]')).toBe('Cluj: fără primării comparabile')
-    expect(titleOf(map, '[data-county="AR"]')).toBe('Arad: nu e în date')
-    expect(titleOf(map, '[data-county="AB"]')).toBe('Alba: nu e în date')
+    await within(map).findByRole('group', { name: /Ponderea primăriilor/u })
+    expect(countyReading(map, 'Cluj')).toBe('Cluj: fără primării comparabile')
+    expect(countyReading(map, 'Arad')).toBe('Arad: nu e în date')
+    expect(countyReading(map, 'Alba')).toBe('Alba: nu e în date')
     const table = within(map).getByRole('table')
     for (const [county, label] of [['Cluj', 'fără primării comparabile'], ['Alba', 'nu e în date'], ['Arad', 'nu e în date']]) {
       expect(within(table).getByRole('rowheader', { name: county }).closest('tr')?.cells[1]).toHaveTextContent(label)
@@ -791,8 +919,8 @@ describe('the Hartă view', () => {
   it('labels the 2024 rule on both comparisons and lists a county share nationally', async () => {
     renderPage({ tip: 'harta', pereche: '2016-2024' })
     const mayors = within(section('primarii'))
-    expect(await mayors.findByRole('img')).toBeInTheDocument()
-    expect(titleOf(section('primarii'), 'path[data-county="CJ"]')).toContain('100.0%')
+    expect(await mayors.findByRole('group', { name: /Ponderea primăriilor/u })).toBeInTheDocument()
+    expect(countyReading(section('primarii'), 'Cluj')).toContain('100.0%')
     for (const key of ['primarii', 'fluxuri']) {
       expect(within(section(key)).getByText(/primul la voturi — ales după regula turului unic \(derivat din voturi\)/u)).toBeInTheDocument()
     }
@@ -807,15 +935,16 @@ describe('the Hartă view', () => {
   it('maps the most voted party by county on the Chamber 2024 first, and writes a chosen party or county to the address', async () => {
     renderPage({ tip: 'harta' })
     const putere = section('putere')
-    expect(await within(putere).findByRole('img', { name: 'PSD, Camera 2024: ponderea voturilor, pe județe' })).toBeInTheDocument()
-    expect(titleOf(putere, 'path[data-county="CJ"]')).toBe('Cluj: PSD 20.0% din voturile raportate')
-    expect(titleOf(putere, 'path[data-county="AB"]')).toBe('Alba: PSD 50.0% din voturile raportate')
+    expect(await within(putere).findByRole('group', { name: 'PSD, Camera 2024: ponderea voturilor, pe județe' })).toBeInTheDocument()
+    expect(countyReading(putere, 'Cluj')).toBe('Cluj: PSD 20.0% din voturile raportate')
+    expect(putere.querySelector('[data-county-tooltip]')).toHaveTextContent(/Voturi: 20.*Total voturi raportate: 100.*locul 2 din 2/u)
+    expect(countyReading(putere, 'Alba')).toBe('Alba: PSD 50.0% din voturile raportate')
     // A county the read does not serve is not in the data, never 0.
-    expect(titleOf(putere, 'path[data-county="SV"]')).toBe('Suceava: nu e în date')
+    expect(countyReading(putere, 'Suceava')).toBe('Suceava: nu e în date')
     fireEvent.change(within(putere).getByRole('combobox', { name: 'Partidul' }), { target: { value: 'pnl' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ tip: 'harta', partid: 'pnl', alegere: undefined }))
-    fireEvent.click(putere.querySelector('path[data-county="AB"]') as Element)
-    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ judet: 'AB' }))
+    fireEvent.click(countyMark(putere, 'Alba'))
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ judet: 'AB', dupa: 'putere', nivel: 'localitati' }))
     expect(fetchLocalityTable).not.toHaveBeenCalled()
   })
 
@@ -827,8 +956,8 @@ describe('the Hartă view', () => {
       expect(await mayors.findByRole('rowheader', { name: 'Loc Exemplu' })).toBeInTheDocument()
       fireEvent.click(mayors.getByRole('button', { name: 'Localități' }))
       expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ judet, dupa: 'primarii', nivel: 'localitati' }))
-    } else await mayors.findByRole('img')
-    await within(section('putere')).findByRole('img')
+    } else await mayors.findByRole('group', { name: /Ponderea primăriilor/u })
+    await within(section('putere')).findByRole('group', { name: /pe județe$/u })
     expect(geometryImports).not.toHaveBeenCalled()
     rerender(<ElectionsAnalyticsPage search={{ ...BARE, tip: 'harta', dupa: 'putere', judet: 'CJ', nivel: 'localitati' }} onSearchChange={onSearchChange} />)
     await within(section('putere')).findByRole('img', { name: /· localități$/u })
@@ -870,7 +999,7 @@ describe('the Hartă view', () => {
 
   it('keeps a label-only party at county level and explains it in the page marker', async () => {
     renderPage({ tip: 'harta', alegere: 'eu2024', partid: 'aur', nivel: 'localitati', intindere: 'tara' })
-    await within(section('putere')).findByRole('img', { name: /pe județe$/u })
+    await within(section('putere')).findByRole('group', { name: /pe județe$/u })
     expect(fetchLocalityTable).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /atențion/u }))
     expect(await screen.findByText(/Lista selectată nu are o cheie publică/u)).toBeInTheDocument()
@@ -924,21 +1053,21 @@ describe('the Hartă view', () => {
   it('maps a party’s change at the Chamber in points, and a party new in 2024 as new, never as a change from zero', async () => {
     const { unmount } = renderPage({ tip: 'harta', partid: 'sos' })
     const schimbare = section('schimbare')
-    await within(schimbare).findByRole('img', { name: /^SOS România, Camera/u })
-    expect(titleOf(schimbare, 'path[data-county="CJ"]')).toBe('Cluj: SOS România nou în 2024')
+    await within(schimbare).findByRole('group', { name: /^SOS România, Camera/u })
+    expect(countyReading(schimbare, 'Cluj')).toBe('Cluj: SOS România nou în 2024')
     unmount()
     renderPage({ tip: 'harta' })
     const psd = section('schimbare')
-    await within(psd).findByRole('img', { name: /^PSD, Camera/u })
-    expect(titleOf(psd, 'path[data-county="CJ"]')).toBe('Cluj: PSD -10.0 pp · ponderi din voturile raportate')
-    expect(titleOf(psd, 'path[data-county="AB"]')).toBe('Alba: PSD +10.0 pp · ponderi din voturile raportate')
+    await within(psd).findByRole('group', { name: /^PSD, Camera/u })
+    expect(countyReading(psd, 'Cluj')).toBe('Cluj: PSD -10.0 pp · ponderi din voturile raportate')
+    expect(countyReading(psd, 'Alba')).toBe('Alba: PSD +10.0 pp · ponderi din voturile raportate')
   })
 
   it('maps the turnout change between the 2025 rounds from the served county rates', async () => {
     renderPage({ tip: 'harta' })
     const prezenta = section('prezenta')
-    await within(prezenta).findByRole('img', { name: /turul 2 față de turul 1/u })
-    expect(titleOf(prezenta, 'path[data-county="CJ"]')).toMatch(/^Cluj: 55\.99% → 69\.61% \(\+13\.6 pp\)$/u)
+    await within(prezenta).findByRole('group', { name: /turul 2 față de turul 1/u })
+    expect(countyReading(prezenta, 'Cluj')).toMatch(/^Cluj: 55\.99% → 69\.61% \(\+13\.6 pp\)$/u)
   })
 
   it('maps the selected ranked mayor round nationwide, keeping the served gap and ballot labels', async () => {
@@ -951,10 +1080,10 @@ describe('the Hartă view', () => {
   })
 
   it('keeps the map’s election and party on the Hartă link only, and on the section links', () => {
-    renderPage({ tip: 'harta', alegere: 'eu2024', partid: 'aur' })
+    renderPage({ tip: 'harta', dupa: 'diferente', alegere: 'eu2024', partid: 'aur', an: 2012 })
     const bar = within(screen.getByRole('navigation', { name: 'Ce citești' }))
     const carried = (name: string) => JSON.parse(bar.getByRole('link', { name }).getAttribute('data-search-carry') ?? '{}') as Record<string, unknown>
-    expect(carried('Hartă')).toMatchObject({ tip: 'harta', alegere: 'eu2024', partid: 'aur' })
+    expect(carried('Hartă')).toMatchObject({ tip: 'harta', alegere: 'eu2024', partid: 'aur', an: 2012 })
     // From an address that names them, every other view drops both.
     for (const view of ['Partide', 'Mandate', 'Prezență', 'Curse']) {
       expect(carried(view)).not.toHaveProperty('alegere')
@@ -977,8 +1106,8 @@ describe('the Hartă view', () => {
     const picker = await within(section('putere')).findByRole('combobox', { name: 'Candidatul' })
     expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['AUR', 'POPESCU ION', 'IONESCU ANA'])
     expect(picker).toHaveValue('2')
-    await waitFor(() => expect(titleOf(section('putere'), 'path[data-county="CJ"]')).toBe('Cluj: POPESCU ION 50.0% din voturile raportate'))
-    expect(titleOf(section('putere'), 'path[data-county="AB"]')).toBe('Alba: POPESCU ION 50.0% din voturile raportate · defect cunoscut')
+    await waitFor(() => expect(countyReading(section('putere'), 'Cluj')).toBe('Cluj: POPESCU ION 50.0% din voturile raportate'))
+    expect(countyReading(section('putere'), 'Alba')).toBe('Alba: POPESCU ION 50.0% din voturile raportate · defect cunoscut')
     fireEvent.change(picker, { target: { value: '3' } })
     expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ alegere: 'p2025a', candidat: 3 }))
   })
@@ -994,8 +1123,9 @@ describe('the Hartă view', () => {
     renderPage({ tip: 'harta', alegere: 'p2025a', candidat: 2 })
     const panel = section('putere')
     const table = await within(panel).findByRole('table')
-    expect(titleOf(panel, 'path[data-county="CJ"]')).toContain('0 voturi')
-    expect(panel.querySelector('path[data-county="CJ"]')).toHaveClass('fill-muted-foreground/25')
+    await within(panel).findByLabelText(/^Cluj:/u)
+    expect(countyReading(panel, 'Cluj')).toContain('0 voturi')
+    expect(countyMark(panel, 'Cluj').querySelector('path')).toHaveClass('fill-muted-foreground/25')
     expect(within(table).getByRole('row', { name: /Cluj/u })).toHaveTextContent('0 voturi')
     expect(within(table).getByRole('row', { name: /Alba/u })).toHaveTextContent('nu e în date')
   })
@@ -1020,7 +1150,7 @@ describe('the Hartă view', () => {
     renderPage({ tip: 'harta', alegere: 'p2024a', candidat: 7 })
     expect(await within(section('putere')).findByText('Locul 7 nu există în acest tur; harta arată primul la voturi.')).toBeInTheDocument()
     expect(within(section('putere')).getByRole('combobox', { name: 'Candidatul' })).toHaveValue('1')
-    await waitFor(() => expect(within(section('putere')).getByRole('img', { name: /Președinte 2024, turul 1 \(anulat\)/u })).toBeInTheDocument())
+    await waitFor(() => expect(within(section('putere')).getByRole('group', { name: /Președinte 2024, turul 1 \(anulat\)/u })).toBeInTheDocument())
   })
 
   it('explains a substituted presidential candidate beside the locality picker', async () => {
@@ -1048,8 +1178,8 @@ describe('the Hartă view', () => {
   it('maps an older election the switch names: the Chamber 2012, with its alliances as on the ballot', async () => {
     renderPage({ tip: 'harta', alegere: 'c2012', partid: 'usl' })
     const putere = section('putere')
-    expect(await within(putere).findByRole('img', { name: 'USL, Camera 2012: ponderea voturilor, pe județe' })).toBeInTheDocument()
-    expect(titleOf(putere, 'path[data-county="CJ"]')).toBe('Cluj: USL 50.0% din voturile raportate')
+    expect(await within(putere).findByRole('group', { name: 'USL, Camera 2012: ponderea voturilor, pe județe' })).toBeInTheDocument()
+    expect(countyReading(putere, 'Cluj')).toBe('Cluj: USL 50.0% din voturile raportate')
     expect(fetchMapCounties).toHaveBeenCalledWith('c2012', expect.any(AbortSignal))
     // No localities at the Chamber 2012: a chosen county says why.
     expect(fetchLocalityTable).not.toHaveBeenCalled()
@@ -1066,8 +1196,8 @@ describe('the Hartă view', () => {
     fetchCountyTurnout.mockResolvedValue(changed)
     renderPage({ tip: 'harta' })
     const prezenta = section('prezenta')
-    await within(prezenta).findByRole('img', { name: /turul 2 față de turul 1/u })
-    expect(titleOf(prezenta, 'path[data-county="CJ"]')).toBe('Cluj: 55.99% → 50.00% (-6.0 pp)')
+    await within(prezenta).findByRole('group', { name: /turul 2 față de turul 1/u })
+    expect(countyReading(prezenta, 'Cluj')).toBe('Cluj: 55.99% → 50.00% (-6.0 pp)')
   })
 
   it('draws București’s mayor gaps as a table: its sectors have no outline of their own', async () => {
