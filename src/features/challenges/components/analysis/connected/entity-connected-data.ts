@@ -3,7 +3,7 @@
  * public enterprises it controls (the authority portfolio, the same CUI) and
  * its PNRR projects as a beneficiary (the live PNRR reads). Client reads after
  * the page; nothing holds the server render. Promoted from the approved
- * prototype (`src/development/prototypes/entities/entity-views.data.ts`).
+ * prototype (`development/prototypes/entities/entity-views`).
  *
  * Spec: docs/superpowers/specs/2026-12-03-entity-views-design.md.
  */
@@ -107,12 +107,13 @@ export function useEntityPnrr(cui: string): ReadState<PnrrModel> {
   const organizationsServed = status.data ? !status.data.pnrrCapabilities.some(({ id, state }) => id === 'organizations' && state === 'abstained') : false
   const filters = { beneficiaryCui: cui }
   const facets = usePnrrLiveProjectFacets(filters)
-  const projects = usePnrrLiveProjects({ filters, first: PROJECTS_FIRST_PAGE })
+  // The list only for a beneficiary the facets name: most institutions have no projects.
+  const projects = usePnrrLiveProjects({ filters, first: PROJECTS_FIRST_PAGE, enabled: (facets.data?.totalCount ?? 0) > 0 })
   const profile = usePnrrLiveOrganizationProfile(cui, organizationsServed)
 
   if (status.isError) return { kind: 'error', retry: () => void status.refetch() }
-  // A release that abstains serves nothing for anyone: no card and no menu entry, rather than a „not read" card on every institution.
-  if (release?.state === 'abstained') return { kind: 'none' }
+  // A release that abstains serves nothing for anyone: not read, never „none" (the card and the menu entry hide either way).
+  if (release?.state === 'abstained') return { kind: 'error', retry: () => void status.refetch() }
   if (facets.isError) return { kind: 'error', retry: () => void facets.refetch() }
   if (status.isPending || facets.isPending) return { kind: 'loading' }
   if (facets.data.totalCount === 0) return { kind: 'none' }

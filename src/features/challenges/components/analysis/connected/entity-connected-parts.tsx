@@ -11,7 +11,7 @@ import { formatCount, TONE_CLASS, type Fact, type PageLocale, type TallyPart, ty
 /**
  * The shared parts of the entity page's „connected" cards and views: the status mark (a small dot and a plain word),
  * the hairline tally bar, the plain figures, the „not read" line, and the card built as „Instituții subordonate" is.
- * Promoted from the approved prototype (`src/development/prototypes/entities/entity-views.parts.tsx`).
+ * Promoted from the approved prototype (`development/prototypes/entities/entity-views`).
  */
 
 export function Dot({ tone, className }: { readonly tone: Tone; readonly className?: string }) {

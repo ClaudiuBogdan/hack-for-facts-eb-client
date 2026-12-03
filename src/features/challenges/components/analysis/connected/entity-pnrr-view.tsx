@@ -132,7 +132,11 @@ function pnrrFacts(model: PnrrModel, locale: PageLocale): readonly Fact[] {
     },
     {
       key: 'progress',
-      value: model.physical ? formatPercent(model.physical.mean, locale) : <QuietValue>{reading ? t`se citește…` : t`neraportat`}</QuietValue>,
+      value: model.physical ? (
+        formatPercent(model.physical.mean, locale)
+      ) : (
+        <QuietValue>{reading ? t`se citește…` : notRead ? t`nu s-a putut citi acum` : t`neraportat`}</QuietValue>
+      ),
       label: t`Progres fizic mediu`,
       note: model.physical
         ? [

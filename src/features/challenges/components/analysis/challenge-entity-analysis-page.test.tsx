@@ -388,6 +388,12 @@ vi.mock('@/components/entities/views/ins-stats-view', () => ({
 }))
 
 const connectedPresence = vi.hoisted(() => ({ current: { enterprises: false, pnrr: false } }))
+vi.mock('./connected/entity-pnrr-view', () => ({
+  EntityPnrrView: () => <div data-testid="entity-pnrr-view" />,
+}))
+vi.mock('./connected/entity-enterprises-view', () => ({
+  EntityEnterprisesView: () => <div data-testid="entity-enterprises-view" />,
+}))
 vi.mock('./connected/entity-connected-cards', () => ({
   EntityConnectedCards: () => <div data-testid="entity-connected-cards" />,
 }))
@@ -5038,6 +5044,23 @@ describe('ChallengeEntityAnalysisPage — connected views', () => {
     expect(labels.indexOf('Întreprinderi publice')).toBeGreaterThan(-1)
     expect(labels.indexOf('PNRR')).toBe(labels.indexOf('Întreprinderi publice') + 1)
     expect(labels.indexOf('Contact')).toBe(labels.indexOf('PNRR') + 1)
+    connectedPresence.current = { enterprises: false, pnrr: false }
+  })
+
+  it('lists the view a link opened even before (or without) its data, so the header names it', () => {
+    connectedPresence.current = { enterprises: false, pnrr: false }
+    renderAnalysisPage({ state: { activeView: 'pnrr' } })
+    expect(within(screen.getByTestId('analysis-header')).getByRole('button', { name: 'PNRR' })).toBeInTheDocument()
+  })
+
+  it('loads the cards only for an institution connected to something', () => {
+    connectedPresence.current = { enterprises: false, pnrr: false }
+    const { unmount } = renderAnalysisPage()
+    expect(screen.queryByTestId('entity-connected-cards')).not.toBeInTheDocument()
+    unmount()
+    connectedPresence.current = { enterprises: false, pnrr: true }
+    renderAnalysisPage()
+    expect(screen.getByTestId('entity-connected-cards')).toBeInTheDocument()
     connectedPresence.current = { enterprises: false, pnrr: false }
   })
 })

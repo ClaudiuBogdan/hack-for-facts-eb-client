@@ -2649,15 +2649,16 @@ export function ChallengeEntityAnalysisPage({
         })
       }
 
-      // What the institution is connected to, offered only where there is some (owner, 3 Dec).
-      if (connected.enterprises) {
+      // What the institution is connected to, offered only where there is some (owner, 3 Dec); the view a link opened is
+      // always listed, so the header names it (its body says when there is nothing to show).
+      if (connected.enterprises || activeView === 'public-enterprises') {
         views.push({
           id: 'public-enterprises',
           label: CHALLENGE_ENTITY_VIEW_LABELS[locale]['public-enterprises'],
         })
       }
 
-      if (connected.pnrr) {
+      if (connected.pnrr || activeView === 'pnrr') {
         views.push({
           id: 'pnrr',
           label: CHALLENGE_ENTITY_VIEW_LABELS[locale].pnrr,
@@ -2680,6 +2681,7 @@ export function ChallengeEntityAnalysisPage({
       locale,
       connected.enterprises,
       connected.pnrr,
+      activeView,
     ],
   )
 
@@ -3511,9 +3513,11 @@ export function ChallengeEntityAnalysisPage({
             {/* Its enterprises and PNRR projects, each its own card after the subordinates; none without data. The gate
                 adds no gap of its own (the cards bring theirs) and starts the reads well ahead, so they have settled
                 before the reader gets there. */}
-            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin="0px 0px 4000px 0px">
-              <DeferredEntityConnectedCards cui={entityCui} locale={locale} onOpenView={handleViewChange} />
-            </DeferredSectionGate>
+            {connected.enterprises || connected.pnrr ? (
+              <DeferredSectionGate fallback={null} className="!mt-0" renderMargin="0px 0px 4000px 0px">
+                <DeferredEntityConnectedCards cui={entityCui} locale={locale} onOpenView={handleViewChange} />
+              </DeferredSectionGate>
+            ) : null}
 
             <DeferredSectionGate
               fallback={

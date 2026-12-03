@@ -95,6 +95,14 @@ describe('EntityPnrrView', () => {
     expect(screen.getByRole('link', { name: /Toate proiectele/u })).toHaveAttribute('href', '/pnrr/organizatii/4270740')
   })
 
+  it('says progress was not read when the project list failed, never „not reported"', () => {
+    const ready = pnrr as Extract<typeof pnrr, { kind: 'ready' }>
+    reads.pnrr = { kind: 'ready', data: { ...ready.data, projects: { kind: 'error', retry: vi.fn() }, value: null, physical: null, financial: null } }
+    render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.queryByText('neraportat')).not.toBeInTheDocument()
+    expect(screen.getAllByText('nu s-a putut citi acum').length).toBeGreaterThanOrEqual(2)
+  })
+
   it('opened for an institution with no projects, says so and offers the main view', () => {
     reads.pnrr = { kind: 'none' }
     const onMainView = vi.fn()

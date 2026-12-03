@@ -10,11 +10,14 @@ vi.mock('@/features/public-enterprises/lib/authority-portfolio-links', () => ({ 
 vi.mock('@/features/public-enterprises/api/authority-portfolio-api', () => ({ fetchAuthorityPortfolio: portfolio.fetch }))
 
 type Read = { data?: unknown; isError?: boolean; isPending?: boolean; refetch?: () => void }
-const pnrr = vi.hoisted(() => ({ status: {} as Read, facets: {} as Read, projects: {} as Read, profile: {} as Read }))
+const pnrr = vi.hoisted(() => ({ status: {} as Read, facets: {} as Read, projects: {} as Read, profile: {} as Read, projectsInput: undefined as unknown }))
 vi.mock('@/features/pnrr/hooks/use-pnrr-live-data', () => ({
   usePnrrLiveStatus: () => pnrr.status,
   usePnrrLiveProjectFacets: () => pnrr.facets,
-  usePnrrLiveProjects: () => pnrr.projects,
+  usePnrrLiveProjects: (input: unknown) => {
+    pnrr.projectsInput = input
+    return pnrr.projects
+  },
   usePnrrLiveOrganizationProfile: () => pnrr.profile,
 }))
 
@@ -105,12 +108,21 @@ describe('useEntityPnrr', () => {
     expect(ready.data.paid).toEqual({ kind: 'withheld' })
   })
 
-  it('is none with no projects or an abstaining release, and an error when the status or facets fail', () => {
+  it('reads the project list only once the facets name some projects', () => {
+    pnrr.facets = { data: { totalCount: 0, statuses: [] } }
+    renderHook(() => useEntityPnrr('4406347'), { wrapper })
+    expect(pnrr.projectsInput).toMatchObject({ enabled: false })
+    pnrr.facets = { data: { totalCount: 2, statuses: [] } }
+    renderHook(() => useEntityPnrr('4270740'), { wrapper })
+    expect(pnrr.projectsInput).toMatchObject({ enabled: true })
+  })
+
+  it('is none with no projects; an abstaining release is not read (never „none"); an error when the status or facets fail', () => {
     pnrr.facets = { data: { totalCount: 0, statuses: [] } }
     expect(renderHook(() => useEntityPnrr('4406347'), { wrapper }).result.current).toEqual({ kind: 'none' })
     pnrr.facets = { data: { totalCount: 2, statuses: [] } }
-    pnrr.status = { data: { ...servedRelease, pnrrCurrentRelease: { ...servedRelease.pnrrCurrentRelease, state: 'abstained' } } }
-    expect(renderHook(() => useEntityPnrr('4270740'), { wrapper }).result.current).toEqual({ kind: 'none' })
+    pnrr.status = { data: { ...servedRelease, pnrrCurrentRelease: { ...servedRelease.pnrrCurrentRelease, state: 'abstained' } }, refetch: vi.fn() }
+    expect(renderHook(() => useEntityPnrr('4270740'), { wrapper }).result.current.kind).toBe('error')
     pnrr.status = { isError: true, refetch: vi.fn() }
     expect(renderHook(() => useEntityPnrr('4270740'), { wrapper }).result.current.kind).toBe('error')
     pnrr.status = { data: servedRelease }
