@@ -52,7 +52,11 @@ describe('entityShareModel: the page\'s selected view, nothing more', () => {
   it('keeps per-capita values as read, every figure labelled per resident, never divided again', () => {
     const view = model({ totalExpenses: 7214.6, totalIncome: 8163.7, budgetBalance: 949.1 }, { normalization: 'per_capita' })
     expect(view?.headline).toEqual({ value: `7.215${NB}lei`, label: 'cheltuieli pe locuitor în 2025' })
-    expect(view?.figures).toEqual([{ label: 'Venituri pe locuitor', value: `8.164${NB}lei` }, { label: 'Sold pe locuitor', value: `+949${NB}lei` }])
+    expect(view?.figures).toEqual([{ label: 'Venituri pe locuitor', value: `8.164${NB}lei` }, { label: 'Sold pe locuitor', value: `+949,10${NB}lei` }])
+  })
+
+  it('keeps two decimals on a per-capita amount under a thousand, as the page does (review of Task 3, #6)', () => {
+    expect(model({ totalExpenses: 12.6, totalIncome: 12.2, budgetBalance: -0.4 }, { normalization: 'per_capita' })?.headline.value).toBe(`12,60${NB}lei`)
   })
 
   it('keeps the decimals of a small per-capita amount instead of writing −0', () => {

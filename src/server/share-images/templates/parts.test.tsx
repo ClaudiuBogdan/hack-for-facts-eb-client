@@ -1,4 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import { createRequire } from 'node:module'
+
+// Satori's own font parser (a dependency of satori, untyped): measures the shipped font independently of the template.
+const opentype = createRequire(import.meta.url)('@shuding/opentype.js') as {
+  parse(buffer: ArrayBuffer): { getAdvanceWidth(text: string, fontSize: number): number }
+}
 import { describe, expect, it } from 'vitest'
 import { checkedTree } from '../render'
 import { shortMoney } from './format'
@@ -74,6 +81,17 @@ describe('share image parts: measured fits (review of Task 1, #7)', () => {
     // Three columns share 838px, each with 24px of gutter.
     expect(run!.fontSize * value.length * 0.6).toBeLessThanOrEqual(838 / 3 - 24)
     expect(run!.fontSize).toBeGreaterThanOrEqual(28)
+  })
+
+  it('cuts an unbroken name to what three 38px lines hold, measured with Inter ExtraBold itself (review of Task 3, #8)', () => {
+    const buffer = readFileSync('public/fonts/Inter/static/Inter_18pt-ExtraBold.ttf')
+    const font = opentype.parse(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer)
+    for (const glyph of ['X', 'W', 'Ș', 'a']) {
+      const shown = runs({ ...BASE, title: glyph.repeat(120) }).find((run) => run.text.startsWith(glyph.repeat(4)))
+      const width = font.getAdvanceWidth(shown!.text, shown!.fontSize) + shown!.text.length * -0.6
+      // Three full lines of the 838px panel: an unbroken token wraps anywhere, so its lines fill.
+      expect(width, glyph).toBeLessThanOrEqual(3 * 838)
+    }
   })
 
   it('cuts a 120-character unbroken name to what three 38px lines hold at a real advance', () => {

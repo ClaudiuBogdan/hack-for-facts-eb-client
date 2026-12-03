@@ -254,6 +254,14 @@ describe('entities route', () => {
     expect(() => route.beforeLoad({ params, search: { normalization: 'per_capita' } })).not.toThrow()
   })
 
+  it('advertises the budget image on a legacy view the page renders as the budget (review of Task 3, #6)', async () => {
+    const route = await importRoute()
+    const loaderData = { entityPageBootstrap: { loaderPayload: { entitySeoSnapshot: { cui: '4305857' }, requestSiteUrl: 'https://transparenta.eu' } } }
+    buildEntityRouteHeadMock.mockClear()
+    route.head({ params: { cui: '4305857' }, match: { search: { view: 'ranking' }, context: { locale: 'ro' }, loaderData } })
+    expect(buildEntityRouteHeadMock).toHaveBeenCalledWith(expect.objectContaining({ showsBudget: true }))
+  })
+
   it('uses the shared entity SEO builder for entities metadata', async () => {
     const route = await importRoute()
     const loaderData = {

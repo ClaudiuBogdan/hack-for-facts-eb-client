@@ -1,16 +1,17 @@
 import { fetchExecutionGrid, fetchNationalCatalog, fetchObservations } from '@/features/national-budget/analytics/api/national-budget-api'
 import { cellsOf } from '@/features/national-budget/analytics/lib/analytics-data'
-import { absDecimal, exactChange, isNegative, plotOf } from '@/features/national-budget/analytics/lib/exact'
+import { absDecimal, exactChange, exactCompact, isNegative, plotOf } from '@/features/national-budget/analytics/lib/exact'
 import { hundredOf } from '@/features/national-budget/home/hooks/use-person-data'
 import { gdpNumber } from '@/features/national-budget/home/lib/home-format'
-import { SAFE_SPENDING_ITEM, SPENDING_PARTS, TOTAL_ITEMS, availableHomeSeriesItems, defaultYear, gdpOf, viewOfYear, type YearView } from '@/features/national-budget/home/lib/home-data'
-import { perResident, populationOf } from '@/features/national-budget/home/lib/per-resident'
+import { REVENUE_PARTS, SAFE_SPENDING_ITEM, SPENDING_PARTS, TOTAL_ITEMS, availableHomeSeriesItems, defaultYear, gdpOf, viewOfYear, type YearView } from '@/features/national-budget/home/lib/home-data'
+import { POPULATION_SOURCE, perResident, populationOf } from '@/features/national-budget/home/lib/per-resident'
 import { createLogger } from '@/lib/logger'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
 import type { BudgetNationalCatalog } from '@/schemas/national-budget-api'
 import type { StackSegment } from '../templates/parts'
 import type { NationalBudgetShareData } from '../templates/national-budget'
 import { percent, shortMoney } from '../templates/format'
+import type { BudgetNationalSeries } from '@/schemas/national-budget-api'
 
 export const NATIONAL_BUDGET_SHARE_IMAGE_DEADLINE_MS = 4_000
 
@@ -68,31 +69,44 @@ export function askedYearOf(value: string | null): number | undefined {
 
 // ──────────────────────────────────────────────────────────────── the reads ──
 
-const LINE_ITEMS: readonly string[] = [TOTAL_ITEMS.spending, TOTAL_ITEMS.revenue, TOTAL_ITEMS.balance, ...SPENDING_PARTS]
+/**
+ * The page's own grid reads for the year, with its inputs (`useYearLines` in useOfficialTotals and useHundred), so a
+ * page that has read them leaves the image nothing to read: the national budget API's answers are shared in memory.
+ */
+const PAGE_READS: readonly (readonly string[])[] = [
+  [TOTAL_ITEMS.revenue, TOTAL_ITEMS.spending, TOTAL_ITEMS.balance],
+  [TOTAL_ITEMS.spending, ...SPENDING_PARTS],
+  [TOTAL_ITEMS.revenue, ...REVENUE_PARTS],
+]
 
 /**
  * One year's lines with the page's input (the year's basis and period, the year and the same window a year earlier),
- * and the GDP shares its release prints (`gdpSharesOptions`), read side by side.
+ * and the GDP shares its release prints (`gdpSharesOptions`), read side by side. The GDP read is a note: when it fails,
+ * the year still stands without its share.
  */
 async function readYearLines(view: YearView, catalog: BudgetNationalCatalog, signal: AbortSignal | undefined): Promise<NationalBudgetShareFacts> {
   const snapshot = catalog.snapshots.execution
-  const itemIds = availableHomeSeriesItems(catalog, LINE_ITEMS)
-  const [grid, shares] = await Promise.all([
-    fetchExecutionGrid({ itemIds, basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, signal),
-    fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, signal),
+  const gridOf = (itemIds: readonly string[]) =>
+    fetchExecutionGrid({ itemIds: availableHomeSeriesItems(catalog, itemIds), basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, signal)
+  const [grids, shares] = await Promise.all([
+    Promise.all(PAGE_READS.map(gridOf)),
+    fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, signal).catch(() => null),
   ])
+  const results = new Map<string, BudgetNationalSeries>()
+  for (const grid of grids) for (const result of grid.results) if (!results.has(result.item.itemId)) results.set(result.item.itemId, result)
   const cellAt = (itemId: string, label: string): string | null => {
-    const result = grid.results.find((entry) => entry.item.itemId === itemId)
+    const result = results.get(itemId)
     // Amounts in lei only, as the page reads them.
     if (!result || result.unit !== 'RON') return null
     return cellsOf(result).get(label)?.exact ?? null
   }
+  const itemIds = [...results.keys()]
   return {
     snapshot,
     view,
     now: Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.label)])),
     before: Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.previous)])),
-    gdpBalanceShare: gdpOf({ catalog, shares: shares.rows, denominators: [], year: view.year }).share(TOTAL_ITEMS.balance),
+    gdpBalanceShare: shares ? gdpOf({ catalog, shares: shares.rows, denominators: [], year: view.year }).share(TOTAL_ITEMS.balance) : null,
   }
 }
 
@@ -146,14 +160,16 @@ const TEXT = {
   ro: {
     previous: (view: YearView) => (view.partial ? `aceleași luni din ${view.year - 1}` : String(view.year - 1)),
     versus: (change: string, previous: string) => `${change} față de ${previous}`,
-    perResident: (amount: string) => `${amount} pe locuitor`,
+    perResident: (amount: string, provisional: boolean) => `${amount} pe locuitor${provisional ? ' (populație provizorie)' : ''}`,
     other: 'Altele',
+    units: { billion: 'mld.\u00a0lei', million: 'mil.\u00a0lei', lei: 'lei' },
   },
   en: {
     previous: (view: YearView) => (view.partial ? `the same months of ${view.year - 1}` : String(view.year - 1)),
     versus: (change: string, previous: string) => `${change} on ${previous}`,
-    perResident: (amount: string) => `${amount} per resident`,
+    perResident: (amount: string, provisional: boolean) => `${amount} per resident${provisional ? ' (provisional population)' : ''}`,
     other: 'Other',
+    units: { billion: 'bn\u00a0lei', million: 'M\u00a0lei', lei: 'lei' },
   },
 } as const
 
@@ -173,8 +189,16 @@ function changeOf(now: string | null | undefined, before: string | null | undefi
   return `${shown > 0 ? '+' : '−'}${number}%`
 }
 
-/** Billions and millions with one decimal, as the page writes amounts („808,7 mld. lei"). */
-const money = (exact: string, lang: ShareLang): string => shortMoney(plotOf(exact) ?? 0, lang, { digits: 1 })
+/**
+ * An amount as the page's `moneyText` writes it: `exactCompact` rounds on the exact digits („2049999999.99999999" is
+ * „2,0 mld. lei", never a float's 2,1), with the page's unit words, in the request's language.
+ */
+function money(exact: string, lang: ShareLang): string {
+  const compact = exactCompact(exact, lang)
+  if (!compact) return shortMoney(plotOf(exact) ?? 0, lang, { digits: 1 })
+  const units = TEXT[lang].units
+  return `${compact.value}\u00a0${compact.scale === 'billion' ? units.billion : compact.scale === 'million' ? units.million : units.lei}`
+}
 
 /**
  * The national budget image's model: the page's Bilanțul band (spending, revenue, the cash balance and its share of
@@ -188,28 +212,37 @@ export function nationalBudgetShareData({ facts, locale }: { readonly facts: Nat
   const text = TEXT[locale]
   const previous = text.previous(view)
   const lei = perResident(spending, view.year)
-  const perPerson = lei === null || !Number.isFinite(lei) ? null : text.perResident(shortMoney(Math.round(lei), locale))
+  const provisional = (POPULATION_SOURCE.provisional as readonly number[]).includes(view.year)
+  const perPerson = lei === null || !Number.isFinite(lei) ? null : text.perResident(money(String(Math.round(lei)), locale), provisional)
   const spendingChange = changeOf(spending, before[TOTAL_ITEMS.spending], locale)
   const spendingNote = [spendingChange ? text.versus(spendingChange, previous) : null, perPerson].filter(Boolean).join(' · ') || null
+  // The headline names the comparison; without a headline change, each figure's change names it itself.
+  const changeText = (exactNow: string, exactBefore: string | null | undefined) => {
+    const change = changeOf(exactNow, exactBefore, locale)
+    return change && !spendingChange ? text.versus(change, previous) : change
+  }
   const revenue = now[TOTAL_ITEMS.revenue]
   const balance = now[TOTAL_ITEMS.balance]
+  const balanced = balance === null || balance === undefined || plotOf(balance) === 0
   const gdp = gdpNumber(facts.gdpBalanceShare === null ? null : facts.gdpBalanceShare.replace(/^-/u, ''), 2)
   const interest = now['mfin.bgc.expenditure.interest']
+  // The page's 100-lei flow stands only with both totals and both sides' lines (person-flow.tsx).
+  const revenueLines = REVENUE_PARTS.some((itemId) => Boolean(now[itemId]))
   const named = SPENDING_PARTS.flatMap((itemId) => {
     const exact = now[itemId]
     return exact ? [{ key: itemId, label: partLabel(itemId, locale), hint: null, exact, before: before[itemId] ?? null, change: null }] : []
   })
-  const lines = hundredOf(spending, named, { label: text.other, hint: '' })
+  const lines = revenue && revenueLines ? hundredOf(spending, named, { label: text.other, hint: '' }) : []
   const top = lines.filter((line) => !line.rest).slice(0, 4)
   const others = lines.filter((line) => !top.includes(line)).reduce((sum, line) => sum + line.lei, 0)
-  const uses: StackSegment[] = [...top.filter((line) => line.lei > 0).map((line) => ({ label: line.label, share: line.lei })), ...(others > 0 ? [{ label: text.other, share: others }] : [])]
+  const uses: StackSegment[] = top.length ? [...top.filter((line) => line.lei > 0).map((line) => ({ label: line.label, share: line.lei })), ...(others > 0 ? [{ label: text.other, share: others }] : [])] : []
   return {
     period: sharePeriodText(view, locale),
     spending: money(spending, locale),
     spendingNote,
-    revenue: revenue ? { value: money(revenue, locale), change: changeOf(revenue, before[TOTAL_ITEMS.revenue], locale) } : null,
-    balance: balance && balance !== '0' ? { kind: isNegative(balance) ? 'deficit' : 'surplus', value: money(absDecimal(balance), locale), gdp: gdp === null ? null : percent(gdp, locale) } : null,
-    interest: interest ? { value: money(interest, locale), change: changeOf(interest, before['mfin.bgc.expenditure.interest'], locale) } : null,
+    revenue: revenue ? { value: money(revenue, locale), change: changeText(revenue, before[TOTAL_ITEMS.revenue]) } : null,
+    balance: balanced ? null : { kind: isNegative(balance) ? 'deficit' : 'surplus', value: money(absDecimal(balance), locale), gdp: gdp === null ? null : percent(gdp, locale) },
+    interest: interest ? { value: money(interest, locale), change: changeText(interest, before['mfin.bgc.expenditure.interest']) } : null,
     uses,
   }
 }

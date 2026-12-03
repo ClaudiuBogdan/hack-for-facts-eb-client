@@ -203,7 +203,8 @@ export function entityShareModel({ entity, context, routeId, locale, now = new D
   const unit = unitOf(context.normalization)
   if (!name || typeof entity.totalExpenses !== 'number' || !currency || !unit) return null
   const text = TEXT[locale]
-  const amount = (value: number, signed = false) => shortMoney(value, locale, { signed, currency })
+  // A per-resident amount under a thousand keeps its two decimals, as the page shows it.
+  const amount = (value: number, signed = false) => shortMoney(value, locale, { signed, currency, ...(unit === 'per_capita' ? { small: 1000 } : {}) })
   const period = periodText(context, entity.latestCompleteYear, locale, now)
   const population = shownPopulation(entity)
   const subtitle = [entity.uat?.county_name ? placeText(entity.uat.county_name, locale) : null, population === null ? null : text.people(wholeNumber(population, locale))]
