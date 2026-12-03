@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSiteUrl } from "@/config/env";
-import { campaignAdminNotificationsRouteSearchSchema } from "@/features/campaigns/buget/admin/schemas/search-schema";
+import { campaignAdminNotificationsRouteSearchSchema } from "@/features/campaigns/buget/admin/schemas/route-search";
 import { createNoStoreHeaders } from "@/lib/http-cache";
 
 export const Route = createFileRoute(

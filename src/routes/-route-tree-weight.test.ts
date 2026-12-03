@@ -24,7 +24,14 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
   { family: 'parliament', modules: [/^src\/schemas\/parliament\.ts$/] },
   {
     family: 'procurement',
-    modules: [/^src\/schemas\/procurement-hub\.ts$/, /^src\/features\/procurement\/lib\/analytics-legacy\.ts$/],
+    modules: [
+      /^src\/schemas\/procurement-hub\.ts$/,
+      /^src\/features\/procurement\/lib\/(analytics-legacy|analytics-text|contract-award-model|country-names)\.ts$/,
+    ],
+  },
+  {
+    family: 'campaign admin',
+    modules: [/^src\/features\/campaigns\/buget\/admin\/(constants|schemas\/search-schema)\.ts$/],
   },
   // The map previews' definitions build and parse four map states when they load.
   { family: 'entity page map previews', modules: [/^src\/features\/challenges\/components\/analysis\/challenge-entity-public-maps\.ts$/] },
