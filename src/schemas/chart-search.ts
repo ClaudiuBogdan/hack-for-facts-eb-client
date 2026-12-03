@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { lazySchema, type LazyOutput } from '@/lib/route-contract';
 import { generateRandomColor } from '@/components/charts/components/chart-renderer/color-utils';
-import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults';
 import { analyticsFilterSchema, commitmentsMetricSchema, currencySchema, normalizationSchema, reportPeriodSchema } from './analytics-filter-search';
 import { CHART_TYPES, createDefaultChart, createDefaultCommitmentsYearReportPeriod, createDefaultExecutionYearReportPeriod, defaultYearRange } from './chart-defaults';
 import { COMPANY_ANALYSIS_COHORT_MODES, COMPANY_ANALYSIS_METRICS, COMPANY_ANALYSIS_RELEASE_ID_RE, companyAnalysisScopeSchema } from './company-analysis-scope-route-contract';
@@ -137,9 +136,6 @@ function buildChartDocumentSchemas() {
       report_period: createDefaultExecutionYearReportPeriod(),
       account_category: 'ch',
       report_type: 'Executie bugetara agregata la nivel de ordonator principal',
-      exclude: {
-        economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-      },
     }),
   }).loose();
 
@@ -196,9 +192,6 @@ function buildChartDocumentSchemas() {
       normalization: 'total',
       currency: 'RON',
       inflation_adjusted: false,
-      exclude: {
-        economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-      },
     }).describe('Commitments analytics filter defining period, dimensions, transformations, and exclusions.'),
   }).loose();
   const CompaniesAnalyticsReleasePinSchema = z.object({

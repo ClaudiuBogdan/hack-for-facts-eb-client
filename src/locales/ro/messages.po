@@ -37511,8 +37511,8 @@ msgid "Nominal lei, or the reported average number of employees. The unit comes 
 msgstr "Lei nominali sau numărul mediu de salariați raportat. Unitatea vine din sursă și nu poate fi redenumită."
 
 #: src/components/commitments/IntervalTable.tsx:80
-msgid "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
-msgstr "RON nominal, fără transferuri. Fiecare rând păstrează întregul interval raportat. Intervalele suprapuse nu se adună."
+msgid "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgstr "RON nominal, cu transferuri incluse. Fiecare rând păstrează întregul interval raportat. Intervalele suprapuse nu se adună."
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:95
 msgid "Non-direct spending"
@@ -60980,6 +60980,18 @@ msgstr "{year} nu este ajustat la inflație: indicele pentru {year} nu este publ
 #: src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx:2495
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Arată valori nominale, cu {leftOutYears}"
+
+#: src/components/filters/TransferExclusionToggle.tsx:16
+msgid "Transfers"
+msgstr "Transferuri"
+
+#: src/components/filters/TransferExclusionToggle.tsx:30
+msgid "Include transfers"
+msgstr "Include transferuri"
+
+#: src/components/filters/TransferExclusionToggle.tsx:33
+msgid "Exclude transfers"
+msgstr "Exclude transferuri"
 
 #. placeholder {0}: status.label()
 #: src/features/elections/analytics/components/mayoralty-section.tsx:68

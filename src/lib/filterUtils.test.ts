@@ -244,6 +244,16 @@ describe('normalizeAnalyticsFilter', () => {
 // prepareFilterForServer
 // ============================================================================
 describe('prepareFilterForServer', () => {
+  it('sends no transfer exclusion by default and the category prefixes when the option is on (BUD-1WE7)', () => {
+    const base = { account_category: 'ch' as const, report_type: 'Executie bugetara agregata la nivel de ordonator principal' as const }
+    const plain = prepareFilterForServer(base)
+    expect(plain.exclude).toBeUndefined()
+    expect(plain).not.toHaveProperty('exclude_transfers')
+    const excluded = prepareFilterForServer({ ...base, exclude_transfers: true, exclude: { economic_prefixes: ['20.30'] } })
+    expect(excluded.exclude?.economic_prefixes).toEqual(['20.30', '51.01', '51.02'])
+    expect(excluded).not.toHaveProperty('exclude_transfers')
+  })
+
   it('should normalize the filter', () => {
     const filter = {} as AnalyticsFilterType
 
@@ -402,16 +412,20 @@ describe('normalizeCommitmentsFilter', () => {
     expect(result.currency).toBe('EUR')
   })
 
-  it('defaults transfer exclusions via economic prefixes', () => {
-    const filter: CommitmentsFilterType = {}
-
-    const result = normalizeCommitmentsFilter(filter)
-
-    expect(result.exclude?.economic_prefixes).toEqual(['51.01', '51.02'])
+  it('includes transfers by default and keeps the exclusions a user chose (BUD-1WE7)', () => {
+    expect(normalizeCommitmentsFilter({}).exclude?.economic_prefixes).toBeUndefined()
+    expect(normalizeCommitmentsFilter({}).exclude_transfers).toBeUndefined()
+    const chosen: CommitmentsFilterType = { exclude: { economic_prefixes: ['51.01'] }, exclude_transfers: true }
+    expect(normalizeCommitmentsFilter(chosen)).toMatchObject(chosen)
   })
 })
 
 describe('prepareCommitmentsFilterForServer', () => {
+  it('sends the explicit exclude_transfers choice and nothing by default (BUD-1WE7)', () => {
+    expect(prepareCommitmentsFilterForServer({ exclude_transfers: true })).toMatchObject({ exclude_transfers: true })
+    expect(prepareCommitmentsFilterForServer({})).not.toHaveProperty('exclude_transfers')
+  })
+
   it('keeps only allowed commitments keys and include exclude object', () => {
     const filter: CommitmentsFilterType = {
       entity_cuis: ['123'],

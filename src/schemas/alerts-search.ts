@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { lazySchema, type LazyOutput } from '@/lib/route-contract';
 import { analyticsFilterSchema } from './analytics-filter-search';
-import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults';
 
 export const alertOperatorEnum = lazySchema(() => z.enum(['gt', 'gte', 'lt', 'lte', 'eq']));
 export type AlertOperator = LazyOutput<typeof alertOperatorEnum>;
@@ -25,9 +24,6 @@ export const alertSchema = lazySchema(() => z.object({
   filter: analyticsFilterSchema.schema().default({
     account_category: 'ch',
     report_type: 'Executie bugetara agregata la nivel de ordonator principal',
-    exclude: {
-      economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-    },
   }),
   // When seriesType is 'static', use datasetId to reference backend dataset
   datasetId: z.string().optional(),

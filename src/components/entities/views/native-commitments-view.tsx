@@ -69,7 +69,6 @@ export function NativeCommitmentsView(props: CommitmentsViewProps) {
     normalization: normalized.normalization,
     currency: normalized.currency,
     inflationAdjusted: normalized.inflation_adjusted,
-    excludeTransfers: true,
   });
   const first = selected.some((row) => row.firstReportMonth !== null)
     ? Math.min(...selected.map((row) => row.firstReportMonth ?? 12))
