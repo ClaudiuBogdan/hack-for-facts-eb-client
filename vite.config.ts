@@ -1,6 +1,7 @@
 import path from "path";
 import http from "http";
 import https from "https";
+import { execFileSync } from "node:child_process";
 
 import { defineConfig, loadEnv } from "vite";
 import babel from "@rolldown/plugin-babel";
@@ -11,6 +12,7 @@ import remarkMdxFrontmatter from "remark-mdx-frontmatter";
 import remarkGfm from "remark-gfm";
 import checker from "vite-plugin-checker";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { lingui, linguiTransformerBabelPreset } from "@lingui/vite-plugin";
@@ -305,7 +307,7 @@ export default defineConfig(({ mode }) => {
         org: process.env.SENTRY_ORG,
         project: process.env.SENTRY_PROJECT,
         authToken: process.env.SENTRY_AUTH_TOKEN,
-        // Upload and Debug ID source-map pairing are handled by Dockerfile steps.
+        // The build inserts Debug IDs; Docker prepares the private upload copy.
         // Keep the framework plugin active without noisy no-auth upload warnings.
         silent: true,
         telemetry: false,
@@ -319,7 +321,7 @@ export default defineConfig(({ mode }) => {
         },
         sourcemaps: {
           // Keep production sourcemaps available for the Docker artifact step,
-          // which injects Debug IDs and uploads private artifacts later.
+          // which preserves the runtime Debug IDs and uploads private artifacts later.
           disable: "disable-upload",
           // TanStack Start + Nitro outputs assets under .output.
           assets: [
@@ -327,7 +329,41 @@ export default defineConfig(({ mode }) => {
           ],
         },
       }) : []),
+      ...(shouldPrepareSentrySourcemaps && process.env.SENTRY_ARTIFACTS_DIR ? [{
+        name: "stage-private-sentry-assets",
+        applyToEnvironment: (environment: { name: string }) => environment.name === "client",
+        writeBundle: {
+          order: "post" as const,
+          sequential: true,
+          handler({ dir }: { dir?: string }) {
+            if (!dir) throw new Error("Missing Vite client output directory for Sentry artifacts");
+            const assets = path.resolve(dir, "assets");
+            execFileSync(process.execPath, [
+              path.resolve(__dirname, "scripts/prepare-sentry-artifacts.mjs"),
+              assets,
+              process.env.SENTRY_ARTIFACTS_DIR!,
+            ], { stdio: "inherit" });
+            // Nitro indexes static files after the client build; remove maps
+            // now so it never registers a route to a deleted file.
+            for (const file of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+              if (file.isFile() && file.name.endsWith(".map")) {
+                fs.unlinkSync(path.join(file.parentPath, file.name));
+              }
+            }
+          },
+        },
+      }] : []),
     ],
+    // Workers are bundled separately and do not inherit the top-level Vite plugins.
+    // Instrument them before Vite hashes their final output, not on the upload copy.
+    worker: {
+      plugins: () => shouldPrepareSentrySourcemaps ? sentryVitePlugin({
+        silent: true,
+        telemetry: false,
+        release: { inject: false, create: false, finalize: false, setCommits: false, deploy: false },
+        sourcemaps: { disable: "disable-upload" },
+      }) : [],
+    },
     // Static assets will be fingerprinted by Vite and can be cached long-term by the browser/CDN
     resolve: {
       alias: {

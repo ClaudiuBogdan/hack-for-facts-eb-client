@@ -72,6 +72,10 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Test Sentry Asset Identity
+        if: matrix.shard == 1
+        run: node --test scripts/sentry-asset-identity.test.mjs
+
       - name: Run Vitest
         run: yarn test --shard=${{ matrix.shard }}/${{ matrix.total_shards }} --maxWorkers=75%
 
@@ -354,8 +358,9 @@ jobs:
           docker pull "$IMAGE"
           container_id="$(docker create "$IMAGE")"
           trap 'docker rm -f "${container_id}" >/dev/null 2>&1 || true' EXIT
-          rm -rf ./sentry-artifacts
+          rm -rf ./sentry-artifacts ./sentry-served-assets
           docker cp "${container_id}:/app/sentry-artifacts" ./sentry-artifacts
+          docker cp "${container_id}:/app/.output/public/assets" ./sentry-served-assets
           test -d ./sentry-artifacts/assets
 
       - name: Setup Node.js (Sentry Upload)
@@ -373,7 +378,7 @@ jobs:
 
       - name: Validate Extracted Sentry Assets
         run: |
-          node scripts/validate-sentry-debug-ids.mjs ./sentry-artifacts/assets
+          node scripts/validate-sentry-debug-ids.mjs ./sentry-artifacts/assets ./sentry-served-assets
 
       - name: Upload Sentry Sourcemaps (Prod)
         env:
@@ -388,6 +393,7 @@ jobs:
             --auth-token "$SENTRY_AUTH_TOKEN" \
             --release "$SENTRY_RELEASE" \
             --url-prefix "~/assets" \
+            --debug-id-reference \
             --validate \
             --strict \
             --wait \
