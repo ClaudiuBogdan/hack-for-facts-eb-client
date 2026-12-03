@@ -122,6 +122,7 @@ import {
   type ChallengeEntitySubordinateCardItem,
 } from './challenge-entity-subordinates-section'
 import { DeferredSectionGate } from './challenge-entity-deferred-section-gate'
+import { useEntityConnectedPresence } from './connected/use-entity-connected-presence'
 import {
   CHALLENGE_ENTITY_ANALYSIS_EXPENSE_TYPE_VALUES,
   ChallengeEntityAnalysisCommitmentsDetailLevel,
@@ -306,6 +307,16 @@ const DeferredChallengeEntityCategoryEvolution = lazy(() =>
 const DeferredChallengeEntityReportsSection = lazy(() =>
   loadChallengeEntityReportsSection().then((module) => ({
     default: module.ChallengeEntityReportsSection,
+  })),
+)
+const DeferredEntityEnterprisesView = lazy(() =>
+  import('./connected/entity-enterprises-view').then((module) => ({
+    default: module.EntityEnterprisesView,
+  })),
+)
+const DeferredEntityPnrrView = lazy(() =>
+  import('./connected/entity-pnrr-view').then((module) => ({
+    default: module.EntityPnrrView,
   })),
 )
 const DeferredEntityConnectedCards = lazy(() =>
@@ -2612,6 +2623,7 @@ export function ChallengeEntityAnalysisPage({
         : [selectedMapPreviewDefinition],
     [isMapPreviewSelectorExpanded, selectedMapPreviewDefinition],
   )
+  const connected = useEntityConnectedPresence(entityCui)
   const availableViews = useMemo<readonly ChallengeEntityViewOption[]>(
     () => {
       const views: ChallengeEntityViewOption[] = [
@@ -2637,6 +2649,21 @@ export function ChallengeEntityAnalysisPage({
         })
       }
 
+      // What the institution is connected to, offered only where there is some (owner, 3 Dec).
+      if (connected.enterprises) {
+        views.push({
+          id: 'public-enterprises',
+          label: CHALLENGE_ENTITY_VIEW_LABELS[locale]['public-enterprises'],
+        })
+      }
+
+      if (connected.pnrr) {
+        views.push({
+          id: 'pnrr',
+          label: CHALLENGE_ENTITY_VIEW_LABELS[locale].pnrr,
+        })
+      }
+
       views.push({
         id: 'profile',
         label: CHALLENGE_ENTITY_VIEW_LABELS[locale].profile,
@@ -2651,6 +2678,8 @@ export function ChallengeEntityAnalysisPage({
       overviewEntity,
       entityCui,
       locale,
+      connected.enterprises,
+      connected.pnrr,
     ],
   )
 
@@ -3008,6 +3037,20 @@ export function ChallengeEntityAnalysisPage({
               entity={entity}
               reportPeriod={reportPeriod}
             />
+          </Suspense>
+        )
+
+      case 'public-enterprises':
+        return (
+          <Suspense fallback={<EntityViewContentFallback />}>
+            <DeferredEntityEnterprisesView cui={entityCui} locale={locale} onMainView={() => handleViewChange('main-info')} />
+          </Suspense>
+        )
+
+      case 'pnrr':
+        return (
+          <Suspense fallback={<EntityViewContentFallback />}>
+            <DeferredEntityPnrrView cui={entityCui} locale={locale} onMainView={() => handleViewChange('main-info')} />
           </Suspense>
         )
 

@@ -23,7 +23,13 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
 )
 
 const servedRelease = { pnrrCurrentRelease: { state: 'published', lanes: [], sourceSnapshotAt: '2026-10-15' }, pnrrCapabilities: [{ id: 'organizations', state: 'abstained' }] }
-const project = (projectKey: string, value: string | null) => ({ projectKey, totalValueRon: value, physicalProgressRatio: 0.5, financialProgressRatio: 0.25, status: 'ÎN IMPLEMENTARE' })
+const project = (projectKey: string, value: string | null) => ({
+  projectKey,
+  totalValueRon: value,
+  physicalProgressRatio: 0.5,
+  financialProgressRatio: 0.25,
+  status: 'ÎN IMPLEMENTARE',
+})
 
 describe('entity-connected-data helpers', () => {
   it('sums one beneficiary’s values in whole bani, without the source’s float noise', () => {

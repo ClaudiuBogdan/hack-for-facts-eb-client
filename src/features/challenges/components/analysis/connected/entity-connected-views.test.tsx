@@ -1,0 +1,106 @@
+import type { ReactNode } from 'react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { downLanes, portfolioFigures, portfolioRows } from '@/features/public-enterprises/lib/authority-portfolio-model'
+import { portfolioFixture } from '@/features/public-enterprises/lib/test/portfolio-fixture'
+import type { EnterprisesModel, PnrrModel, ReadState } from './entity-connected-data'
+import { EntityEnterprisesView } from './entity-enterprises-view'
+import { EntityPnrrView } from './entity-pnrr-view'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, params, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Record<string, string> }) => (
+    <a href={Object.entries(params ?? {}).reduce((href, [key, value]) => href.replace(`$${key}`, value), to)} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
+const reads = vi.hoisted(() => ({ enterprises: { kind: 'none' } as unknown, pnrr: { kind: 'none' } as unknown }))
+vi.mock('./entity-connected-data', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./entity-connected-data')>()),
+  useEntityEnterprises: () => reads.enterprises,
+  useEntityPnrr: () => reads.pnrr,
+}))
+
+const portfolio = portfolioFixture('4374474')
+const rows = portfolioRows(portfolio)
+const enterprises: ReadState<EnterprisesModel> = { kind: 'ready', data: { portfolio, rows, down: downLanes(portfolio), figures: portfolioFigures(rows) } }
+const project = {
+  projectKey: 'pk-1',
+  contractTitle: 'MODERNIZAREA TRANSPORTULUI PUBLIC',
+  contractNumber: '135197',
+  status: 'ÎN IMPLEMENTARE',
+  totalValueRon: '123400000',
+  physicalProgressRatio: 0.71,
+  financialProgressRatio: 0.14,
+}
+const pnrr: ReadState<PnrrModel> = {
+  kind: 'ready',
+  data: {
+    projectCount: 1,
+    statuses: [{ value: 'ÎN IMPLEMENTARE', count: 1 }],
+    asOf: '2026-10-15',
+    projects: { kind: 'ready', data: { rows: [project as never], complete: true } },
+    value: { value: '123400000.00', covered: 1, complete: true },
+    paid: { kind: 'withheld' },
+    physical: { mean: 0.71, covered: 1 },
+    financial: { mean: 0.14, covered: 1 },
+  },
+}
+
+describe('EntityEnterprisesView', () => {
+  beforeEach(() => {
+    reads.enterprises = enterprises
+  })
+
+  it('counts the enterprises, lists each linked to its page, and leads to the full analysis', () => {
+    render(<EntityEnterprisesView cui="4374474" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Întreprinderi publice' })).toBeInTheDocument()
+    expect(screen.getByText(`Cu bilanț pe ${portfolio.financialYear}`)).toBeInTheDocument()
+    const first = rows[0]!.enterprise
+    expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === `/public-enterprises/${first.cui}`)).toBe(true)
+    expect(screen.getByRole('link', { name: /Analiza completă/u })).toHaveAttribute('href', '/public-enterprises/authorities/4374474')
+  })
+
+  it('says a failed read, and reads again on request', () => {
+    const retry = vi.fn()
+    reads.enterprises = { kind: 'error', retry }
+    render(<EntityEnterprisesView cui="4374474" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.getByRole('status')).toHaveTextContent('nu s-a putut citi acum')
+    fireEvent.click(screen.getByRole('button', { name: 'Încearcă din nou' }))
+    expect(retry).toHaveBeenCalled()
+  })
+
+  it('opened for an institution with none (a shared link), says so and offers the main view', () => {
+    reads.enterprises = { kind: 'none' }
+    const onMainView = vi.fn()
+    render(<EntityEnterprisesView cui="4406347" locale="ro" onMainView={onMainView} />)
+    expect(screen.getByText(/nu apare ca autoritate a vreunei întreprinderi publice/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /execuția bugetară/u }))
+    expect(onMainView).toHaveBeenCalled()
+  })
+})
+
+describe('EntityPnrrView', () => {
+  beforeEach(() => {
+    reads.pnrr = pnrr
+  })
+
+  it('gives the beneficiary’s totals, its projects by status and the largest, and leads to all its projects', () => {
+    render(<EntityPnrrView cui="4270740" locale="ro" onMainView={vi.fn()} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'PNRR' })).toBeInTheDocument()
+    expect(screen.getByText('nepublicat')).toBeInTheDocument()
+    const largest = screen.getByRole('region', { name: /Cele mai mari proiecte/u })
+    expect(within(largest).getByRole('link', { name: 'Modernizarea transportului public' })).toHaveAttribute('href', '/pnrr/proiecte/pk-1')
+    expect(screen.getByRole('link', { name: /Toate proiectele/u })).toHaveAttribute('href', '/pnrr/organizatii/4270740')
+  })
+
+  it('opened for an institution with no projects, says so and offers the main view', () => {
+    reads.pnrr = { kind: 'none' }
+    const onMainView = vi.fn()
+    render(<EntityPnrrView cui="4406347" locale="ro" onMainView={onMainView} />)
+    expect(screen.getByText(/nu apare ca beneficiar al vreunui proiect PNRR/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /execuția bugetară/u }))
+    expect(onMainView).toHaveBeenCalled()
+  })
+})
