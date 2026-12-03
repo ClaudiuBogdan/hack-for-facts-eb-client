@@ -61279,3 +61279,39 @@ msgstr "Venituri și rezultat pe an"
 #: src/features/elections/analytics/lib/harta-notes.ts:53
 msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
 msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
+
+#: src/routes/connect/mcp.tsx:37
+msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+msgstr "Adaugă un server MCP la distanță în clientul tău și lipește adresa de mai sus. Transportul este Streamable HTTP."
+
+#: src/routes/connect/mcp.tsx:52
+msgid "API guide"
+msgstr "Ghid API"
+
+#: src/routes/connect/mcp.tsx:48
+msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+msgstr "Compară cheltuielile Bucureștiului din 2023 și 2024. Indică perioada de raportare, moneda și linkul către sursă pentru fiecare cifră."
+
+#: src/routes/connect/mcp.tsx:35
+msgid "Connect a client"
+msgstr "Conectează un client"
+
+#: src/routes/connect/mcp.tsx:24
+msgid "Connect to Transparenta MCP"
+msgstr "Conectează-te la Transparenta MCP"
+
+#: src/routes/connect/mcp.tsx:39
+msgid "For VS Code, use this MCP configuration."
+msgstr "Pentru VS Code, folosește această configurație MCP."
+
+#: src/routes/connect/mcp.tsx:51
+msgid "MCP server card"
+msgstr "Fișa serverului MCP"
+
+#: src/routes/connect/mcp.tsx:46
+msgid "Try a public-data question"
+msgstr "Încearcă o întrebare despre datele publice"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții și alte registre publice din România. Serverul este public și permite doar citirea datelor."

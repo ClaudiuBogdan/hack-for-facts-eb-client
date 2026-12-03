@@ -61274,3 +61274,39 @@ msgstr "Revenue and result by year"
 #: src/features/elections/analytics/lib/harta-notes.ts:53
 msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
 msgstr "A mayoralty is kept when the winning lines share at least one political family, in the reading Transparenta.eu uses for Parties. An alliance continues the family of each member party, and families continue through renames and mergers. Alliances without documented membership and changes between two independents are not comparable. The share is computed from the kept and changed mayoralties."
+
+#: src/routes/connect/mcp.tsx:37
+msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+msgstr "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+
+#: src/routes/connect/mcp.tsx:52
+msgid "API guide"
+msgstr "API guide"
+
+#: src/routes/connect/mcp.tsx:48
+msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+msgstr "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+
+#: src/routes/connect/mcp.tsx:35
+msgid "Connect a client"
+msgstr "Connect a client"
+
+#: src/routes/connect/mcp.tsx:24
+msgid "Connect to Transparenta MCP"
+msgstr "Connect to Transparenta MCP"
+
+#: src/routes/connect/mcp.tsx:39
+msgid "For VS Code, use this MCP configuration."
+msgstr "For VS Code, use this MCP configuration."
+
+#: src/routes/connect/mcp.tsx:51
+msgid "MCP server card"
+msgstr "MCP server card"
+
+#: src/routes/connect/mcp.tsx:46
+msgid "Try a public-data question"
+msgstr "Try a public-data question"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+msgstr "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
