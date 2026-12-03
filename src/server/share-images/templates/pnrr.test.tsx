@@ -2,7 +2,7 @@ import { isValidElement, type ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { pnrrOverviewSchema, type PnrrLiveRelease } from '@/schemas/pnrr-live'
 import { checkedTree } from '../render'
-import { pnrrShareModel, type PnrrShareImageFacts } from '../existing/pnrr-data'
+import { pnrrShareModel, type PnrrShareImageFacts } from '../adapters/pnrr'
 import { renderPnrrShare } from './pnrr'
 
 const NB = ' '

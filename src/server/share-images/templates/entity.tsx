@@ -1,5 +1,5 @@
 // Share image for /entities/$cui and /primarie/$cui: the page's selected budget view on the shared profile template.
-// The model comes from `entityShareModel` (existing/entity-data.ts), already in the request's language.
+// The model comes from `entityShareModel` (adapters/entity.ts), already in the request's language.
 import type { ReactElement } from 'react'
 import type { ShareImageAssets, ShareImageLocale } from '../types'
 import { renderProfileShare, type ProfileShareModel } from './profile'

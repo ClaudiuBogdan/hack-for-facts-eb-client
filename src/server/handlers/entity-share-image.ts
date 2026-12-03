@@ -3,9 +3,9 @@ import { templates } from '../share-images/registry'
 import { imageHeaders, shareImages, staticImage } from '../share-images/service'
 import type { EntityPageRouteId } from '@/features/entities/page-core/types'
 import { isShareCui } from '../share-images/identifier'
-import { parseEntityShareFilterContext } from '../share-images/existing/entity-data'
+import { parseEntityShareFilterContext } from '../share-images/adapters/entity'
 
-export * from '../share-images/existing/entity-data'
+export * from '../share-images/adapters/entity'
 
 export async function handleEntityShareImageRequest({ request, cui, routeId = 'entities' }: {
   readonly request: Request

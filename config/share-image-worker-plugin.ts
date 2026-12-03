@@ -14,8 +14,8 @@ export function shareImageWorkerPlugin(): Plugin {
         entryPoints: [resolve('src/server/share-images/worker.ts')],
         platform: 'node', target: 'node24', format: 'cjs',
         jsx: 'automatic', bundle: true, packages: 'external',
-        // Workers only call template.render. Keep the adapters' deferred API imports out of the CPU bundle.
-        external: ['./existing/*-data'], write: false, metafile: true,
+        // Workers only call template.render. Keep the adapters (API reads) out of the CPU bundle.
+        external: ['./adapters/*'], write: false, metafile: true,
       })
       for (const file of Object.keys(result.metafile.inputs)) this.addWatchFile(resolve(file))
       return 'export default ' + JSON.stringify(result.outputFiles[0].text)

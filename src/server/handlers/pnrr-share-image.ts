@@ -2,9 +2,9 @@ import { imageLocale } from '../share-images/locale'
 import { templates } from '../share-images/registry'
 import { imageHeaders, shareImages, staticImage } from '../share-images/service'
 import { PNRR_RELEASE_ID_PATTERN } from '@/features/pnrr/lib/pnrr-overview-request'
-import { loadPnrrCard, type PnrrShareImageFacts } from '../share-images/existing/pnrr-data'
+import { loadPnrrCard, type PnrrShareImageFacts } from '../share-images/adapters/pnrr'
 
-export * from '../share-images/existing/pnrr-data'
+export * from '../share-images/adapters/pnrr'
 
 export async function handlePnrrShareImageRequest(request: Request, options: {
   readonly readFacts?: () => Promise<PnrrShareImageFacts | null>

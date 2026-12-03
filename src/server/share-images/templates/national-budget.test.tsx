@@ -4,7 +4,7 @@ import { hundredOf } from '@/features/national-budget/home/hooks/use-person-data
 import { perResident } from '@/features/national-budget/home/lib/per-resident'
 import { REVENUE_PARTS, SPENDING_PARTS, TOTAL_ITEMS, type YearView } from '@/features/national-budget/home/lib/home-data'
 import { checkedTree } from '../render'
-import { nationalBudgetShareData, SPENDING_PART_LABELS, type NationalBudgetShareFacts } from '../existing/national-budget-data'
+import { nationalBudgetShareData, SPENDING_PART_LABELS, type NationalBudgetShareFacts } from '../adapters/national-budget'
 import { renderNationalBudgetBalance } from './national-budget'
 
 const NB = ' '

@@ -1,0 +1,35 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { companyProfile } from '@/features/private-companies/lib/company-profile.fixture'
+
+const state = vi.hoisted(() => ({ current: true, fetched: [] as unknown[] }))
+
+vi.mock('@/features/private-companies/api/private-company-api', () => ({
+  fetchPrivateCompanyProfile: vi.fn(async (cui: string, signal?: AbortSignal) => {
+    state.fetched.push([cui, signal])
+    return companyProfile({ cui })
+  }),
+}))
+vi.mock('@/features/procurement/api/procurement-da-release-status', () => ({
+  seededUnder: vi.fn(async (read: () => Promise<object>) => ({ ...(await read()), disclosure: 'on:2026-12-01:d6:2026-12-01', disclosureReadAt: 0 })),
+}))
+vi.mock('@/features/procurement/lib/disclosure-seed', () => ({
+  isSeedCurrent: vi.fn(() => state.current),
+}))
+
+const { readCompanyForShare } = await import('./company')
+
+beforeEach(() => {
+  state.current = true
+  state.fetched = []
+})
+
+it('reads the profile the way the page does: under the publication read, with the request signal', async () => {
+  const signal = new AbortController().signal
+  expect((await readCompanyForShare('22202108', signal))?.cui).toBe('22202108')
+  expect(state.fetched).toEqual([['22202108', signal]])
+})
+
+it('drops a read stamped with a publication older than one this process has seen, as the page drops its seed', async () => {
+  state.current = false
+  expect(await readCompanyForShare('22202108', new AbortController().signal)).toBeNull()
+})

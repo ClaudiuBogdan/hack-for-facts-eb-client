@@ -145,7 +145,8 @@ export function Title({ theme, title, subtitle }: { readonly theme: ShareTheme; 
   )
 }
 
-export type Figure = { readonly label: string; readonly value: string; readonly note?: string }
+/** `wrap`: the label may take two lines (a label that names what it sums, such as the company's public money, is never cut). */
+export type Figure = { readonly label: string; readonly value: string; readonly note?: string; readonly wrap?: boolean }
 
 /** The large figure, sized to fit `width`, with its meaning in words and an optional quiet note. */
 export function Headline({ theme, figure, size, width }: { readonly theme: ShareTheme; readonly figure: Figure; readonly size: number; readonly width: number }): ReactElement {
@@ -173,7 +174,11 @@ export function Figures({ theme, figures }: { readonly theme: ShareTheme; readon
     <div style={{ display: 'flex', borderTop: `2px solid ${theme.rule}`, paddingTop: 18 }}>
       {shown.map((figure, index) => (
         <div key={figure.label} style={{ display: 'flex', flexDirection: 'column', width: `${100 / shown.length}%`, paddingRight: 20, paddingLeft: index === 0 ? 0 : 4 }}>
-          <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, labelChars)}</Text>
+          {figure.wrap ? (
+            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{figure.label}</Text>
+          ) : (
+            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, labelChars)}</Text>
+          )}
           <Text style={{ fontSize: valueSize(figure.value), fontFamily: theme.type.figure, fontWeight: theme.type.valueWeight, marginTop: 4, letterSpacing: Math.round(valueSize(figure.value) * theme.type.figureTracking * 5) / 10, whiteSpace: 'nowrap' }}>
             {figure.value}
           </Text>

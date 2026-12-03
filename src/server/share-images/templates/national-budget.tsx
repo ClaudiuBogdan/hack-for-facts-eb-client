@@ -1,6 +1,6 @@
 // Share image for /national-budget: the year's whole public budget, as the page's Bilanțul band states it (the owner,
 // 3 Dec 2026: the "Balance" variant; per resident stays a quiet note, "not as that big"). The data comes from
-// `nationalBudgetShareData` (existing/national-budget-data.ts), already in the request's language.
+// `nationalBudgetShareData` (adapters/national-budget.ts), already in the request's language.
 import type { ReactElement } from 'react'
 import type { ShareImageAssets, ShareImageLocale } from '../types'
 import { contentWidth, Figures, Headline, ShareCanvas, Spacer, SQUARE_SAFE_WIDTH, Stack100, type Figure, type StackSegment } from './parts'

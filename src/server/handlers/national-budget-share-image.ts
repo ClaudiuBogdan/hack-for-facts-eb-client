@@ -1,9 +1,9 @@
 import { imageLocale } from '../share-images/locale'
 import { templates } from '../share-images/registry'
 import { imageHeaders, shareImages } from '../share-images/service'
-import { askedYearOf, loadNationalBudgetCard, type NationalBudgetShareFacts } from '../share-images/existing/national-budget-data'
+import { askedYearOf, loadNationalBudgetCard, type NationalBudgetShareFacts } from '../share-images/adapters/national-budget'
 
-export * from '../share-images/existing/national-budget-data'
+export * from '../share-images/adapters/national-budget'
 
 export async function handleNationalBudgetShareImageRequest(request: Request, options: {
   readonly readFacts?: (year: number | undefined) => Promise<NationalBudgetShareFacts | null>

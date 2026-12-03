@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityShareFilterContext } from '@/features/entities/seo/entity-share-seo'
 import type { EntityShareSnapshotData } from '@/lib/api/entities'
-import { entityShareModel } from '../existing/entity-data'
+import { entityShareModel } from '../adapters/entity'
 
 const NB = '\u00a0'
 const NOW = new Date('2026-12-03T08:00:00Z')

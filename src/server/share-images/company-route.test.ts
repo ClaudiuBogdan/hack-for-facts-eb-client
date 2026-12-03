@@ -4,11 +4,11 @@ import { ShareWorkerPool } from './pool'
 import { shareImages } from './service'
 import { expect, it, vi } from 'vitest'
 import { handleCompanyShareImageRequest } from './company-route'
-import type { CompanyShareData } from './templates/company'
+import type { ProfileShareModel } from './templates/profile'
 
-const data: CompanyShareData = {
-  name: 'Fabrica de Învățare SA', descriptor: 'Date de test', year: 2025, publisher: 'ANAF',
-  turnover: '1 mil. lei', employees: '35', netResult: null, publicContracts: null, turnoverSeries: [],
+const data: ProfileShareModel = {
+  section: 'Firme', period: '2025', source: 'ANAF', title: 'Fabrica de Învățare SA', subtitle: 'Date de test',
+  headline: { value: '1 mil. lei', label: 'cifra de afaceri în 2025' }, figures: [{ label: 'Salariați', value: '35' }],
 }
 
 it('serves static by default and rejects noncanonical identifiers before a fixture loader runs', async () => {
@@ -30,7 +30,7 @@ it('serves static by default and rejects noncanonical identifiers before a fixtu
 })
 
 it('passes locale and signal to a fixture loader, and rechecks even a previously open CUI', async () => {
-  const request = new Request('https://example.test/companies/12345678/share-image.png?lang=en&iv=1')
+  const request = new Request('https://example.test/companies/12345678/share-image.png?lang=en&iv=2')
   const staticBytes = await readFile('public/assets/images/share-image.png')
   const eligibility = ['eligible', 'eligible', 'excluded', 'unresolved']
   const load = vi.fn(async () => eligibility.shift() === 'eligible' ? data : null)

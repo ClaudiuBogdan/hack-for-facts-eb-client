@@ -34,7 +34,7 @@ describe('privacy before rasterisation', () => {
       'national-budget': { ...data, spendingNote: withheld },
       entity: { section: 'Test', period: '2025', source: 'Test', title: withheld, headline: { value: '1 lei', label: 'Test' }, figures: [] },
       pnrr: { section: 'PNRR', period: '2026', source: 'Test', title: 'Test', subtitle: withheld, headline: { value: '1 EUR', label: 'Test' }, figures: [] },
-      company: { name: withheld, descriptor: 'test', year: 2025, publisher: 'test', turnover: '1 leu', turnoverSeries: [], employees: null, netResult: null, publicContracts: null },
+      company: { section: 'Firme', period: '2025', source: 'ANAF', title: withheld, headline: { value: '1 leu', label: 'Test' }, figures: [] },
     }
     const pool = new ShareWorkerPool()
     for (const id of Object.keys(templates) as (keyof typeof templates)[]) {
@@ -195,4 +195,12 @@ it('loads the five Inter faces and the local logo once across two renders in the
     expect(Array.from(bytes?.slice(0, 4) ?? [])).toEqual([137, 80, 78, 71])
   }
   expect(Array.from(counts)).toEqual([1, 1, 1, 1, 1, 1])
+})
+
+it('keeps every adapter (the API reads) out of the render worker', async () => {
+  const { default: source } = await import('virtual:share-image-worker')
+  // The worker only renders: no company profile read, no budget or PNRR read, no GraphQL client.
+  for (const read of ['fetchPrivateCompanyProfile', 'readCompanyForShare', 'fetchExecutionGrid', 'readPnrrShareImageFacts', 'getEntityShareSnapshot', 'graphqlQuery']) {
+    expect(source, read).not.toContain(read)
+  }
 })
