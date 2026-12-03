@@ -165,6 +165,8 @@ export type PnrrProjectRecord = {
    * identifiers. Absent on rows read from the legacy file set.
    */
   readonly projectKey?: string | null
+  readonly beneficiaryGroupKey?: string
+  readonly beneficiaryNormalizedGroupKey?: string
   readonly engagementId: string | null
   readonly title: string
   readonly beneficiary: string

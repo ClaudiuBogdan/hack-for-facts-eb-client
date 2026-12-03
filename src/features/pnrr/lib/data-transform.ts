@@ -586,6 +586,10 @@ export function normalizePnrrApiObservation(
     {
       id: `${observation.snapshotId}:${observation.sourceObservationId}`,
       projectKey: observation.projectKey,
+      ...(observation.beneficiaryGroupKey ? { beneficiaryGroupKey: observation.beneficiaryGroupKey } : {}),
+      ...(observation.beneficiaryNormalizedGroupKey ? {
+        beneficiaryNormalizedGroupKey: observation.beneficiaryNormalizedGroupKey,
+      } : {}),
       sourceUrl: observation.sourceUrl || PNRR_MIPE_SOURCE_URL,
     },
   )
@@ -602,6 +606,8 @@ function buildPnrrProjectRecord(
     readonly id: string
     readonly sourceUrl: string
     readonly projectKey?: string
+    readonly beneficiaryGroupKey?: string
+    readonly beneficiaryNormalizedGroupKey?: string
   },
 ): PnrrProjectRecord {
   const techRaw = parseProgress(normalized.techProgressInput)
@@ -630,6 +636,12 @@ function buildPnrrProjectRecord(
   const projectBase = {
     id: identity.id,
     ...(identity.projectKey ? { projectKey: identity.projectKey } : {}),
+    ...(identity.beneficiaryGroupKey
+      ? { beneficiaryGroupKey: identity.beneficiaryGroupKey }
+      : {}),
+    ...(identity.beneficiaryNormalizedGroupKey
+      ? { beneficiaryNormalizedGroupKey: identity.beneficiaryNormalizedGroupKey }
+      : {}),
     engagementId: normalized.engagementId,
     title: normalized.title,
     beneficiary: normalized.beneficiary,
@@ -1291,8 +1303,10 @@ export function computeAggregates(
       dataQualitySignalCounts[signal].value += p.listedFundingRon
     }
 
-    // Beneficiary values remain row-level sums, but counts use distinct projects.
-    const benKey = `${p.beneficiary}|${p.cui ?? ''}`
+    // Masked labels can be identical even for distinct source beneficiaries.
+    const benKey = p.beneficiaryGroupKey
+      ? `observation:${p.beneficiaryGroupKey}`
+      : `${p.beneficiary}|${p.cui ?? ''}`
     const existing = beneficiaryMap.get(benKey)
     if (existing) {
       existing.projectIds.add(projectId)

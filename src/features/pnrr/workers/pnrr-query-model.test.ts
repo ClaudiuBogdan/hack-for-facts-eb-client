@@ -152,6 +152,23 @@ describe('buildBeneficiaryPage', () => {
     ])
   })
 
+  it('keeps masked beneficiaries and their detail totals distinct while grouping known aliases', () => {
+    const projects = [
+      makeProject(1, { beneficiary: 'FI***V EX****U', cui: null, beneficiaryGroupKey: 'obs-1', listedFundingRon: 100 }),
+      makeProject(2, { beneficiary: 'FI***V EX****U', cui: null, beneficiaryGroupKey: 'obs-2', listedFundingRon: 200 }),
+      makeProject(3, { beneficiary: 'Fi***v Ex****u', cui: null, beneficiaryGroupKey: 'obs-3',
+        beneficiaryNormalizedGroupKey: 'obs-1', listedFundingRon: 50 }),
+    ]
+    const page = buildBeneficiaryPage(projects, {})
+    expect(page.rows.map((row) => [row.selectionKey, row.count, row.value])).toEqual([
+      ['observation:obs-2', 1, 200],
+      ['observation:obs-1', 2, 150],
+    ])
+    const detail = findBeneficiaryDetail(projects, { key: 'observation:obs-1' })
+    expect(detail?.projects).toHaveLength(2)
+    expect(detail?.value).toBe(150)
+  })
+
   it('computes progress averages once per grouped project', () => {
     const first = makeProject(1, {
       beneficiary: 'BENEFICIAR',
