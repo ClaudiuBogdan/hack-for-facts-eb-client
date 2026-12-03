@@ -47,11 +47,15 @@ function validRoster(table: MayorTable): boolean {
 
 export const mayorTableSchema = mayorColumns.refine(validRoster, 'Invalid UAT roster or competitor reference')
 
+const voteColumn = z.object({ votes: counts, share: percentages })
+
 export const electionUatTableSchema = mayorColumns.extend({
-  registered: counts, voted: counts, valid: counts, participationPercent: percentages,
+  registered: counts, voted: counts, valid: counts, reportedVotes: counts, participationPercent: percentages,
   runnerUp: indices, leaderVotes: counts, runnerUpVotes: counts, marginVotes: counts, marginPoints: percentages,
-  competitorCount: indices, actorVotes: z.object({ actorKey: z.string(), votes: counts }).array(),
+  competitorCount: indices, actorVotes: voteColumn.extend({ actorKey: z.string() }).array(), optionVotes: voteColumn.extend({ label: z.string() }).array(),
 }).refine(validRoster, 'Invalid UAT roster or competitor reference').refine((table) =>
-  referencesValid(table, table.runnerUp) && [table.registered, table.voted, table.valid, table.participationPercent,
-    table.leaderVotes, table.runnerUpVotes, table.marginVotes, table.marginPoints, table.competitorCount, ...table.actorVotes.map(({ votes }) => votes)]
+  referencesValid(table, table.runnerUp) && [table.registered, table.voted, table.valid, table.reportedVotes, table.participationPercent,
+    table.leaderVotes, table.runnerUpVotes, table.marginVotes, table.marginPoints, table.competitorCount, ...[...table.actorVotes, ...table.optionVotes].flatMap(({ votes, share }) => [votes, share])]
     .every((column) => column.length === table.siruta.length), 'Misaligned UAT figures')
+
+export type ElectionUatTable = z.infer<typeof electionUatTableSchema>

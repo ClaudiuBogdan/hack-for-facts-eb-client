@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { chamberCountiesResponseSchema, chamberPlacesResponseSchema, presidentCountiesResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
+import { ballotOccurrence } from './map-ballots'
 import { hartaNotes } from './harta-notes'
 import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
 import {
-  MAP_BALLOT_OCCURRENCE,
+
   MAP_KINDS,
   ballotsOfKind,
   candidateOf,
@@ -93,12 +94,12 @@ describe('presidentMapOf', () => {
 
 describe('the Putere map’s elections, by kind', () => {
   it('splits every election into one kind, newest first', () => {
-    expect(MAP_KINDS).toEqual(['c', 'eu', 'cj', 'lc', 'p'])
+    expect(MAP_KINDS).toEqual(['c', 's', 'eu', 'cj', 'lc', 'm', 'p', 'r'])
     expect(ballotsOfKind('cj')).toEqual(['cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004'])
     expect(ballotsOfKind('p')[0]).toBe('p2025b')
     expect(mapKindOf('p2000b')).toBe('p')
     expect(MAP_KINDS.flatMap((kind) => ballotsOfKind(kind)).sort()).toEqual([...ELECTIONS_MAP_BALLOTS].sort())
-    for (const ballot of ELECTIONS_MAP_BALLOTS) expect(MAP_BALLOT_OCCURRENCE[ballot]).toMatch(/^ro:[a-z]+:\d{4}:\d{4}-\d{2}-\d{2}$/u)
+    for (const ballot of ELECTIONS_MAP_BALLOTS) expect(ballotOccurrence(ballot)).toMatch(/^ro:[a-z]+:\d{4}(?::\d{4}-\d{2}-\d{2})?:\d{4}-\d{2}-\d{2}$/u)
   })
 
   it('names each election and its chip, the annulled round marked', () => {

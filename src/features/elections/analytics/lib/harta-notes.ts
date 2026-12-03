@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
-import { countyNameRo } from '@/lib/territory-counties'
-import { mapBallotLabel, mapLinesOf, type MapCounties, type PlaceLines, type PresidentMap } from './party-map'
+import type { ElectionUatTable } from '@/schemas/election-uat-table'
+import { mapBallotLabel, mapLinesOf, type MapCounties, type PresidentMap } from './party-map'
 import { voteShareNote } from './lines'
 import type { CountyTurnout } from './turnout'
 
@@ -8,8 +8,8 @@ import type { CountyTurnout } from './turnout'
 export type HartaFigures = {
   /** The county reads the maps draw: the Putere election, and the Chamber 2020 and 2024 of Schimbare. */
   readonly maps: readonly (MapCounties | undefined)[]
-  /** The chosen county's localities at the Chamber 2024, when Putere draws them. */
-  readonly places?: { readonly county: string; readonly places: readonly PlaceLines[] }
+  readonly tables?: readonly (Pick<ElectionUatTable, 'unmatched' | 'qualityDefaults' | 'qualityExceptions'> | undefined)[]
+  readonly keyless?: boolean
   /** The county turnout read whose two presidential 2025 rounds the Prezență map compares. */
   readonly turnout?: CountyTurnout
   /** The presidential round the Putere map draws, when it draws one. */
@@ -32,11 +32,12 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
     if (unchecked) alerts.push(t`${mapBallotLabel(map.ballot)}: cifrele din ${unchecked} județe nu sunt încă toate verificate de platformă.`)
     if (map.counties.length < 42) alerts.push(t`${mapBallotLabel(map.ballot)}: ${42 - map.counties.length} județe nu sunt în date; pe hartă sunt punctate.`)
   }
-  if (figures.places) {
-    const unchecked = figures.places.places.filter((place) => !place.verified).length
-    const county = figures.places.county === 'B' ? 'București' : (countyNameRo(figures.places.county) ?? figures.places.county)
-    if (unchecked) alerts.push(t`Camera 2024, ${county}: cifrele din ${unchecked} localități nu sunt încă toate verificate de platformă.`)
-  }
+  const tables = (figures.tables ?? []).filter((table) => table !== undefined)
+  const unmatched = new Set(tables.flatMap((table) => table.unmatched.placeKeys)).size
+  if (unmatched) alerts.push(t`Localități istorice fără corespondent pe harta actuală: ${unmatched}.`)
+  if (figures.keyless) alerts.push(t`Lista selectată nu are o cheie publică de partid pentru această alegere. Ponderea este disponibilă numai pe județe.`)
+  if (tables.some((table) => [...table.qualityDefaults, ...table.qualityExceptions.map(({ quality }) => quality)]
+    .some((q) => q.status === 'UNCHECKED' || q.status === 'SUSPECT'))) alerts.push(t`Unele cifre pe localități sunt neverificate sau au defecte cunoscute.`)
   if (figures.turnout && figures.turnout.unchecked.some((day) => day === 'p2025a' || day === 'p2025b')) {
     alerts.push(t`Prezența pe județe la prezidențialele din 2025 nu e încă toată verificată de platformă.`)
   }
@@ -48,12 +49,12 @@ export function hartaNotes(figures: HartaFigures): { readonly alerts: readonly s
       t`Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă.`,
       t`Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj") rămâne la „Alte partide", iar partidul ei apare „fără listă" în acel județ. Bucureștiul: Consiliul General.`,
       t`Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat.`,
-      t`La Putere, harta localităților este disponibilă pentru Camera 2024. Bucureștiul are un singur contur, iar sectoarele apar în tabel.`,
+      t`Listele fără cheie de partid rămân pe județe. Pentru un candidat fără cheie folosim voturile publicate când apare între primii doi în localitate. Sectoarele Bucureștiului apar în tabel.`,
       t`Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria.`,
       t`O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate.`,
       t`Localitățile istorice fără județ sunt numărate numai în totalul național.`,
       t`Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă.`,
-      t`Prezența: ratele date de API pe județe, nicio rată calculată din cifre.`,
+      t`Prezența pe hartă folosește numai ratele publicate. Tabelul păstrează și numărul celor care au votat și al celor înscriși.`,
       t`Diferențe: diferența dintre primii doi o calculează API-ul din voturile numărate; primul la voturi nu e numit „ales".`,
     ],
   }

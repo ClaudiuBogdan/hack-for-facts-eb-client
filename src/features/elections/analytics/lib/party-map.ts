@@ -33,6 +33,7 @@ export type PlaceLines = {
 
 export type MapCounties = {
   readonly ballot: PartyBallot
+  readonly actors?: Readonly<Partial<Record<Line, readonly string[]>>>
   readonly national?: readonly LineCount[]
   /** Each county the read serves with votes, by county code. */
   readonly counties: readonly PlaceLines[]
@@ -45,6 +46,24 @@ function placeLinesOf(code: string, tallies: readonly ElectionResultTally[], nam
   return { code, ...(name === undefined ? {} : { name: placeName(name) }), votes, whole: total(votes), verified: rows.every((tally) => tally.status === 'VERIFIED') }
 }
 
+/** A label-only list stays county-level, even when its label belongs to a familiar party line. */
+function actorsOf(tallies: readonly ElectionResultTally[]): MapCounties['actors'] {
+  const keys = new Map<Line, Set<string | null>>()
+  for (const tally of tallies) {
+    if (tally.measure !== 'votes') continue
+    const line = lineOfCompetitor(tally.competitor)
+    if (line === 'ind' || line === 'other') continue
+    const group = keys.get(line) ?? new Set<string | null>()
+    group.add(publicActorKey(tally.competitor.actorKey))
+    keys.set(line, group)
+  }
+  return Object.fromEntries([...keys].map(([line, group]) => [line, group.has(null) ? [] : [...group].sort()]))
+}
+
+export function publicActorKey(key: string | null): string | null {
+  return key && key.length <= 512 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(key) && !/\d{11}/u.test(key) ? key : null
+}
+
 /**
  * An election read as one contest per county, one alias each (`c_CJ`): the Chamber's county constituencies (the
  * diaspora constituency is not a county and is not read), and the county councils (București's General Council as `c_B`).
@@ -52,6 +71,7 @@ function placeLinesOf(code: string, tallies: readonly ElectionResultTally[], nam
 export function chamberCountiesOf(ballot: ChamberBallot | CountyCouncilBallot, raw: ChamberCountiesResponse): MapCounties {
   return {
     ballot,
+    actors: actorsOf(Object.values(raw).flatMap((result) => result?.tallies ?? [])),
     national: foldLines(raw.n?.tallies ?? [], 'votes', 'none') ?? [],
     counties: Object.entries(raw).filter(([alias]) => alias !== 'n').flatMap(([alias, result]) => {
       const county = result ? placeLinesOf(alias.slice(2), result.tallies) : null
@@ -64,6 +84,7 @@ export function chamberCountiesOf(ballot: ChamberBallot | CountyCouncilBallot, r
 export function scopeCountiesOf(ballot: Exclude<PartyBallot, ChamberBallot | CountyCouncilBallot>, raw: ScopeCountiesResponse): MapCounties {
   return {
     ballot,
+    actors: actorsOf([...(raw.n?.tallies ?? []), ...raw.counties.items.flatMap((item) => item.tallies)]),
     national: foldLines(raw.n?.tallies ?? [], 'votes', 'none') ?? [],
     counties: raw.counties.items.flatMap((item) => {
       const county = item.place.countyCode ? placeLinesOf(item.place.countyCode, item.tallies) : null
@@ -84,6 +105,7 @@ export function chamberPlacesOf(pages: readonly ChamberPlacesResponse[]): readon
 
 /** A presidential candidate (owner, 30 November 2026: named as on the front door), by the round's national votes. */
 export type PresidentCandidate = {
+  readonly competitor?: ElectionResultTally['competitor']
   /** An independent's ballot name, a party's candidate by the party's short name (or the list's ballot name). */
   readonly label: string
   /** The colour's line: the backing party, or the independents'. */
@@ -150,7 +172,7 @@ export function presidentMapOf(ballot: PresidentBallot, raw: PresidentCountiesRe
   })
   const candidates = keys.map((key) => {
     const seen = counted.get(key)!
-    return { label: candidateLabel(seen.competitor), line: lineOfCompetitor(seen.competitor), votes: national.get(key) ?? seen.sum }
+    return { competitor: seen.competitor, label: candidateLabel(seen.competitor), line: lineOfCompetitor(seen.competitor), votes: national.get(key) ?? seen.sum }
   })
   const counties = raw.counties.items.flatMap((item): PresidentCounty[] => {
     const rows = voteRows(item.tallies)

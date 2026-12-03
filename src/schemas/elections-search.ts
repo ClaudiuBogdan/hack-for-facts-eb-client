@@ -131,8 +131,9 @@ const COUNTY_CODES: readonly string[] = [
  * and the second round). The one list: the map's code reads its kinds and ballot days from it.
  */
 export const ELECTIONS_MAP_BALLOTS = [
-  'c2024', 'c2020', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004', 'lc2024',
-  'p2025b', 'p2025a', 'p2024a', 'p2019b', 'p2019a', 'p2014b', 'p2014a', 'p2000b',
+  'c2024', 'c2020', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004', 'lc2024', 'lc2020', 'lc2016', 'lc2012', 'lc2004', 's2024', 's2020', 'm2024', 'm2020', 'm2016', 'm2012', 'm2004b', 'm2004a',
+  'p2025b', 'p2025a', 'p2024a', 'p2019b', 'p2019a', 'p2014b', 'p2014a', 'p2000b', 'p2000a',
+  'r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003',
 ] as const
 export type ElectionsMapBallotKey = (typeof ELECTIONS_MAP_BALLOTS)[number]
 /** The Hartă view's party (`partid`): a party line's key (`src/features/elections/analytics/lib/lines.ts`). */
@@ -156,7 +157,7 @@ export type ElectionsReferendumKey = (typeof ELECTIONS_REFERENDUMS)[number]
 export const ELECTIONS_CURSE_YEARS = [2024, 2020, 2016, 2012, '2004b', '2004a'] as const
 export type ElectionsCurseYear = (typeof ELECTIONS_CURSE_YEARS)[number]
 /** The questions the address can name: 1991 is served nationally only, so no map or county turnout opens on it. */
-const REFERENDUM_ADDRESS: readonly ElectionsReferendumKey[] = ['r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003']
+const REFERENDUM_ADDRESS: readonly Exclude<ElectionsReferendumKey, 'r1991'>[] = ['r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003']
 
 export const MAYORALTY_PAIRS = ['2004-2012', '2012-2016', '2016-2024'] as const
 const UNAVAILABLE_PAIRS = ['2004-2020', '2012-2020', '2016-2020', '2020-2024'] as const
@@ -164,6 +165,10 @@ export type MayoraltyPair = (typeof MAYORALTY_PAIRS)[number] | (typeof UNAVAILAB
 export const DEFAULT_MAYORALTY_PAIR = '2012-2016'
 
 export type ElectionsAnalyticsSearch = {
+  readonly raspuns?: 'da' | 'nu'
+  readonly intindere?: 'tara'
+  readonly nivel?: 'localitati' | 'judete'
+  readonly scrutin?: ElectionsMapBallotKey
   readonly pereche: MayoraltyPair | undefined
   readonly tip: ElectionsAnalyticsView | undefined
   readonly dupa: string | undefined
@@ -201,17 +206,22 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
   const dupa = typeof raw.dupa === 'string' && tabs.includes(raw.dupa) ? raw.dupa : undefined
   const judet = typeof raw.judet === 'string' && COUNTY_CODES.includes(raw.judet) ? raw.judet : undefined
   const map = tip === 'harta'
+  const year = curseYearOf(raw.an)
   return {
     tip,
     dupa,
     judet,
     // No default here: a default written into the search would redirect every bare Hartă link (the page applies it).
+    raspuns: map && oneOf(REFERENDUM_ADDRESS, raw.alegere) ? oneOf(['da', 'nu'] as const, raw.raspuns) : undefined,
+    intindere: map && raw.nivel === 'localitati' && !judet && raw.intindere === 'tara' ? 'tara' : undefined,
+    nivel: map ? oneOf(['localitati', 'judete'] as const, raw.nivel) : undefined,
+    scrutin: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.scrutin) : undefined,
     pereche: map ? (oneOf(MAYORALTY_PAIRS, raw.pereche) ?? oneOf(UNAVAILABLE_PAIRS, raw.pereche)) : undefined,
     alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined,
     partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
     candidat: map ? placeOf(raw.candidat) : undefined,
     referendum: tip === 'referendum' ? oneOf(REFERENDUM_ADDRESS, raw.referendum) : undefined,
-    an: tip === 'curse' ? curseYearOf(raw.an) : undefined,
+    an: tip === 'curse' || (map && dupa === 'diferente' && (year === 2024 || year === 2012 || year === '2004b' || year === '2004a')) ? year : undefined,
   }
 }
 

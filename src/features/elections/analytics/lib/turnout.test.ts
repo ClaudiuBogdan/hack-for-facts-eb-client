@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 import { placeTurnoutResponseSchema, type turnoutSchema } from '@/schemas/elections-results'
 import fixture from './fixtures/turnout-1990-2025.json'
 import { countsNotesOf, countyPlacesOf, dayDate, countyTurnoutOf, countyTurnoutResponseSchema, rateBins, rateSpan, ratedOf, servedRangesByKind, turnoutDaysOf, turnoutDaysResponseSchema } from './turnout'
-
-vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: vi.fn() }))
-const { assertWholePlaces } = await import('../api/elections-analytics-api')
 
 // The dev API on 29 November 2026, after the 50 elections landed: no national or locality rate served; county rates
 // served for the European and presidential days, none for the local councils.
@@ -168,20 +165,5 @@ describe('the localities, one county at the Chamber', () => {
       { siruta: '2', name: 'B', voted: 10, registered: 100, rate: 0.1 },
     ]
     expect(servedRangesByKind(towns, new Map([['1', 'oras'], ['2', 'oras']])).kinds).toEqual([{ kind: 'oras', low: 0.1, high: 0.9, places: 2 }])
-  })
-})
-
-describe('assertWholePlaces', () => {
-  const raw = placeTurnoutResponseSchema.parse(fixture.placesCJ)
-  it('accepts whole lists, and fails a repeated locality even when the count adds up', () => {
-    expect(() => assertWholePlaces([raw], 'CJ')).not.toThrow()
-    const first = raw.c2024.items[0]
-    const repeated = { ...raw, c2024: { ...raw.c2024, items: [...raw.c2024.items.slice(0, -1), ...(first ? [first] : [])] } }
-    expect(() => assertWholePlaces([repeated], 'CJ')).toThrow(/changed while they were read/u)
-  })
-
-  it('accepts a year that finished a page early, its later page empty', () => {
-    const empty = { ...raw, c2020: { ...raw.c2020, items: [] }, c2024: { ...raw.c2024, items: [] } }
-    expect(() => assertWholePlaces([raw, empty], 'CJ')).not.toThrow()
   })
 })

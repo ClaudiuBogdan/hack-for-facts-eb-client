@@ -148,10 +148,10 @@ export function comparisonBasis(scopes: readonly (readonly LineCount[])[]): Shar
   return 'published'
 }
 
-export function voteShare(votes: number | null | undefined, published: number | null | undefined, reportedVotes: number, basis?: ShareBasis) {
+export function voteShare(votes: number | null | undefined, published: number | null | undefined, reportedVotes: number | null, basis?: ShareBasis) {
   if (votes == null) return null
   if (published != null && basis !== 'reported') return { value: published, basis: 'published' as const }
-  return reportedVotes > 0 ? { value: votes / reportedVotes, basis: 'reported' as const } : null
+  return reportedVotes !== null && reportedVotes > 0 ? { value: votes / reportedVotes, basis: 'reported' as const } : null
 }
 
 export function rowShare(row: LineCount | undefined, reportedVotes: number, basis?: ShareBasis) {
