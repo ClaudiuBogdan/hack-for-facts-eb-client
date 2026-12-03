@@ -50,6 +50,7 @@ describe('the documents', () => {
   it('never ask for a competitor’s key or reported labels, which name a person for an independent', () => {
     for (const query of documents) expect(query).not.toMatch(/competitorKey|reportedLabel|actorKey/u)
     expect(ELECTION_RESULT_QUERY).toContain('competitor { kind label }')
+    expect(ELECTION_RESULT_QUERY).toContain('candidate { label }')
   })
 })
 

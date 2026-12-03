@@ -7,13 +7,13 @@ const place = (siruta: string, countyCode: string, name: string) =>
   identityOf({ placeKey: `uat:${siruta}`, placeType: 'uat', name, countyCode, countyName: null, sirutaCode: siruta }, siruta) as PlaceIdentity
 
 type Tally = NonNullable<PlaceTalliesResponse[string]>['tallies'][number]
-const vote = (label: string, value: number, percent: string | null, kind: Tally['competitor']['kind'] = 'party', actorKey: string | null = null, extra: Partial<Tally> = {}): Tally => ({
+const vote = (label: string, value: number, percent: string | null, kind: Tally['competitor']['kind'] = 'party', extra: Partial<Tally> = {}): Tally => ({
   measure: 'votes',
   allocationPhase: 'none',
   value: String(value),
   status: 'VERIFIED',
   issues: [],
-  competitor: { kind, actorKey, label },
+  competitor: { kind, label },
   share: { percent },
   ...extra,
 })
@@ -28,7 +28,7 @@ describe('the place’s identity', () => {
   })
 
   it('takes only digits as a SIRUTA, and no place without a county or a name', () => {
-    expect([isSiruta('54975'), isSiruta('abc'), isSiruta(''), isSiruta('12345678')]).toEqual([true, false, false, false])
+    expect([isSiruta('54975'), isSiruta('abc'), isSiruta(''), isSiruta('12345678'), isSiruta('0'), isSiruta('054975')]).toEqual([true, false, false, false, false, false])
     expect(identityOf({ placeKey: 'uat:1', placeType: 'uat', name: 'X', countyCode: null, countyName: null, sirutaCode: '1' }, '1')).toBeNull()
   })
 })
@@ -77,11 +77,18 @@ describe('the folds', () => {
     expect(turnouts['eu2019']).toBeNull()
   })
 
+  it('retains place-specific coverage and race issues even when the count rows are absent', () => {
+    const raw = { turnout: [], participation: null, race: { tied: true, issues: ['EXAMPLE_RACE'] }, coverage: [{ issues: ['EXAMPLE_COVERAGE'] }] }
+    const result = placeTurnoutsOf({ mayor2012: raw }).mayor2012
+    expect(result?.issues).toEqual(expect.arrayContaining(['EXAMPLE_COVERAGE', 'EXAMPLE_RACE']))
+    expect(result).toMatchObject({ voted: null, registered: null, rate: null })
+  })
+
   it('takes each share as the API serves it, never from the rows returned, and keeps one it leaves out as missing', () => {
     const ballots = placeBallotsOf({
       // The rows cover 900 of 1,000 valid votes: the API's 45% stands, not 450 / 900.
-      mayor2024: { tallies: [vote('NUME DE PE BULETIN', 450, '45.00', 'independent'), vote('PARTIDUL SOCIAL DEMOCRAT', 450, '45.00', 'party', 'partidul-social-democrat')] },
-      mayor2020: { tallies: [vote('LISTA', 10, null, 'list', null, { issues: ['INCOMPLETE_BALLOT_ROSTER'] })] },
+      mayor2024: { tallies: [vote('NUME DE PE BULETIN', 450, '45.00', 'independent'), vote('PARTIDUL SOCIAL DEMOCRAT', 450, '45.00', 'party')] },
+      mayor2020: { tallies: [vote('LISTA', 10, null, 'list', { issues: ['INCOMPLETE_BALLOT_ROSTER'] })] },
     })
     expect(ballots['mayor2024']?.contenders.map((row) => row.share)).toEqual([0.45, 0.45])
     expect(ballots['mayor2020']).toMatchObject({ incomplete: true, contenders: [{ share: null }] })
@@ -91,8 +98,8 @@ describe('the folds', () => {
     const ballots = placeBallotsOf({
       council2024: {
         tallies: [
-          vote('PARTIDUL SOCIAL DEMOCRAT', 300, '30.00', 'party', 'partidul-social-democrat'),
-          vote('PSD', 100, '10.00', 'party', 'partidul-social-democrat', { status: 'SUSPECT' }),
+          vote('PARTIDUL SOCIAL DEMOCRAT', 300, '30.00', 'party'),
+          vote('PSD', 100, '10.00', 'party', { status: 'SUSPECT' }),
           vote('ALIANȚA X', 50, '5.00', 'list'),
         ],
       },
@@ -107,9 +114,9 @@ describe('the folds', () => {
 
   it('compares a party only with its own row, never with an alliance standing in for it', () => {
     const ballots = placeBallotsOf({
-      now: { tallies: [vote('UNIUNEA SALVAȚI ROMÂNIA', 30, '30.00', 'party', 'uniunea-salvati-romania')] },
+      now: { tallies: [vote('UNIUNEA SALVAȚI ROMÂNIA', 30, '30.00', 'party')] },
       alliance: { tallies: [vote('ALIANȚA USR PLUS', 31, '31.00', 'list')] },
-      own: { tallies: [vote('USR', 20, '20.00', 'party', 'uniunea-salvati-romania')] },
+      own: { tallies: [vote('USR', 20, '20.00', 'party')] },
     })
     const usr = ballots['now']?.contenders[0]
     expect(usr && shareIn(ballots['alliance'], usr)).toBeUndefined()
@@ -125,4 +132,28 @@ describe('the CUI table', () => {
     expect(sirutaOfCui(csv, '4288110')).toBeNull()
     expect(sirutaOfCui(csv, '1')).toBeNull()
   })
+})
+
+it('selects historical ballots at the requested SIRUTA and local questions only in their jurisdictions', () => {
+  const all = (siruta: string, county: string) => placeElections(place(siruta, county, 'Exemplu'))
+  const ordinary = all('54975', 'CJ')
+  const history = ['p2000a','p2000b','p2014a','p2014b','p2019a','eu2007','eu2009','eu2014','r2003','r2007a','r2007b','r2009a','r2009b','r2012','r2018','r2019a','r2019b']
+  expect(ordinary.filter(e => e.scope === 'place').map(e => e.key)).toEqual(expect.arrayContaining(history))
+  expect(ordinary.find(e => e.key === 'r2007b')?.occurrence).toBe('ro:referendum:2007:2007-11-25:2007-11-25')
+  expect(ordinary.some(e => e.key === 'r2026' || e.key.startsWith('r2024'))).toBe(false)
+  expect(all('119386','MS').find(e => e.key === 'r2026')?.contest).toBe('ro:referendum:2026:2026-06-14:2026-06-14:referendum:q1:uat:119386')
+  for (const siruta of ['179132', '179169']) {
+    expect(all(siruta,'B').filter(e => e.key.startsWith('r2024')).map(e => [e.scope, e.contest])).toEqual([1,2,3].map(q => ['place', 'ro:referendum:2024:2024-11-24:referendum:q'+q+':uat:179132']))
+  }
+})
+
+it('shows a printed candidate beside the party only on a single-seat ballot', () => {
+  const named = vote('PARTIDUL SOCIAL DEMOCRAT', 5, null, 'party', { candidate: { label: 'ANA EXEMPLU' } })
+  const raw = { tallies: [named] }
+  const ballots = placeBallotsOf({ mayor2024: raw, generalMayor2024: raw, p2019a: raw, council2024: raw, mayor2020: { tallies: [{ ...named, candidate: null }] } })
+  for (const key of ['mayor2024', 'generalMayor2024', 'p2019a']) expect(ballots[key]?.contenders[0].name).toBe('Ana Exemplu · PSD')
+  const alliance = { ...named, competitor: { kind: 'list' as const, label: 'ALIANȚA USR PLUS' } }
+  expect(placeBallotsOf({ mayor2016: { tallies: [alliance] } }).mayor2016?.contenders[0].name).toBe('Ana Exemplu · Alianța USR Plus')
+  expect(ballots.council2024?.contenders[0].name).toBe('PSD')
+  expect(ballots.mayor2020?.contenders[0].name).toBe('PSD')
 })

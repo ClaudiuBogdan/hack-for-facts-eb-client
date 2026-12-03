@@ -18,7 +18,7 @@ const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').to
 /** The place's name in reader casing, with its county unless the name already carries it (the Capital, its sectors' county). */
 export function placeNameWithCounty(place: PlaceIdentity, locale: SeoLocale): string {
   const name = formatEntityDisplayName(place.name, locale)
-  const county = countyNameRo(place.countyCode)
+  const county = place.countyCode && countyNameRo(place.countyCode)
   if (!county || place.shape === 'capital') return name
   return fold(name).includes(fold(county)) ? name : `${name} (${county})`
 }

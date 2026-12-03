@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { redactPeople } from '../../../../../tests/utils/ssr-api/redact.mjs'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -24,13 +25,29 @@ function independentLabels(node: unknown, found: string[] = []): string[] {
       const placeholder = PLACEHOLDERS.has(label) || (competitor.kind === 'independents_bucket' && BUCKET_LABELS.has(label) && !competitor.actorKey)
       if (!placeholder || (competitor.actorKey && !competitor.actorKey.startsWith('~'))) found.push(label)
     }
+    if ('candidate' in node && node.candidate != null) {
+      const printed = node.candidate as { label?: string }
+      if (printed.label !== 'CANDIDAT EXEMPLU' || Object.keys(printed).length !== 1) found.push('Unredacted candidate')
+    }
     Object.values(node).forEach((child) => independentLabels(child, found))
   }
   return found
 }
 
+const isRecordedElection = (name: string) => name.startsWith('Election') && name.endsWith('.json.gz')
+
 describe('elections fixtures', () => {
-  const recorded = readdirSync(path.join(ROOT, 'tests/fixtures/ssr-api')).filter((name) => name.startsWith('Elections') && name.endsWith('.json.gz'))
+  const recorded = readdirSync(path.join(ROOT, 'tests/fixtures/ssr-api')).filter(isRecordedElection)
+
+  it('includes the singular contest result in the recording scan', () => {
+    expect(isRecordedElection('ElectionResult-44136fa355b3.json.gz')).toBe(true)
+  })
+
+  it('redacts a candidate selected without a competitor, including other candidate fields', () => {
+    const raw = { electionResult: { tallies: [{ candidate: { label: 'ANA EXEMPLU', key: 'example' } }, { candidate: null }] } }
+    expect(redactPeople(raw)).toEqual({ electionResult: { tallies: [{ candidate: { label: 'CANDIDAT EXEMPLU' } }, { candidate: null }] } })
+    expect(independentLabels(redactPeople(raw))).toEqual([])
+  })
   const cut = readdirSync(path.join(ROOT, 'src/features/elections/analytics/lib/fixtures')).filter((name) => name.endsWith('.json'))
 
   it('has fixtures to check', () => {
@@ -56,6 +73,13 @@ describe('elections fixtures', () => {
 
   it('checks independent names in the UAT table’s competitor dictionary', () => {
     expect(independentLabels({ competitors: [{ kind: 'independent', actorKey: null, label: 'ANA EXEMPLU' }] })).toEqual(['ANA EXEMPLU'])
+  })
+
+  it('redacts the printed name behind a party before recording the response', () => {
+    const raw = { candidate: { label: 'ANA EXEMPLU' }, competitor: { kind: 'party', label: 'PSD' } }
+    expect(independentLabels(raw)).toHaveLength(1)
+    expect(redactPeople(raw)).toEqual({ candidate: { label: 'CANDIDAT EXEMPLU' }, competitor: raw.competitor })
+    expect(independentLabels(redactPeople(raw))).toEqual([])
   })
 
   it('catches a named independent', () => {

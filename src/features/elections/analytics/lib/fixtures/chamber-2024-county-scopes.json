@@ -1,0 +1,128 @@
+{
+  "occurrenceKey": "ro:parliamentary:2024:2024-12-01",
+  "office": "chamber",
+  "items": [
+    {
+      "place": {
+        "countyCode": "CJ"
+      },
+      "tallies": [
+        {"measure": "votes", "allocationPhase": "none", "value": "66361"},
+        {"measure": "votes", "allocationPhase": "none", "value": "50010"},
+        {"measure": "votes", "allocationPhase": "none", "value": "48333"},
+        {"measure": "votes", "allocationPhase": "none", "value": "45293"},
+        {"measure": "votes", "allocationPhase": "none", "value": "43166"},
+        {"measure": "votes", "allocationPhase": "none", "value": "17187"},
+        {"measure": "votes", "allocationPhase": "none", "value": "14134"},
+        {"measure": "votes", "allocationPhase": "none", "value": "12850"},
+        {"measure": "votes", "allocationPhase": "none", "value": "10581"},
+        {"measure": "votes", "allocationPhase": "none", "value": "7581"},
+        {"measure": "votes", "allocationPhase": "none", "value": "5058"},
+        {"measure": "votes", "allocationPhase": "none", "value": "3719"},
+        {"measure": "votes", "allocationPhase": "none", "value": "2802"},
+        {"measure": "votes", "allocationPhase": "none", "value": "1639"},
+        {"measure": "votes", "allocationPhase": "none", "value": "1006"},
+        {"measure": "votes", "allocationPhase": "none", "value": "897"},
+        {"measure": "votes", "allocationPhase": "none", "value": "851"},
+        {"measure": "votes", "allocationPhase": "none", "value": "580"},
+        {"measure": "votes", "allocationPhase": "none", "value": "542"},
+        {"measure": "votes", "allocationPhase": "none", "value": "469"},
+        {"measure": "votes", "allocationPhase": "none", "value": "378"},
+        {"measure": "votes", "allocationPhase": "none", "value": "313"},
+        {"measure": "votes", "allocationPhase": "none", "value": "199"},
+        {"measure": "votes", "allocationPhase": "none", "value": "193"},
+        {"measure": "votes", "allocationPhase": "none", "value": "160"},
+        {"measure": "votes", "allocationPhase": "none", "value": "150"},
+        {"measure": "votes", "allocationPhase": "none", "value": "121"},
+        {"measure": "votes", "allocationPhase": "none", "value": "120"},
+        {"measure": "votes", "allocationPhase": "none", "value": "114"},
+        {"measure": "votes", "allocationPhase": "none", "value": "107"},
+        {"measure": "votes", "allocationPhase": "none", "value": "85"},
+        {"measure": "votes", "allocationPhase": "none", "value": "74"},
+        {"measure": "votes", "allocationPhase": "none", "value": "72"},
+        {"measure": "votes", "allocationPhase": "none", "value": "67"},
+        {"measure": "votes", "allocationPhase": "none", "value": "56"},
+        {"measure": "votes", "allocationPhase": "none", "value": "44"},
+        {"measure": "votes", "allocationPhase": "none", "value": "31"},
+        {"measure": "votes", "allocationPhase": "none", "value": "29"},
+        {"measure": "votes", "allocationPhase": "none", "value": "25"},
+        {"measure": "votes", "allocationPhase": "none", "value": "25"}
+      ],
+      "turnout": [
+        {
+          "measure": "registered",
+          "value": "652377",
+          "issues": [
+            "PROTOCOL_LIST_TOTAL"
+          ]
+        },
+        {
+          "measure": "voted",
+          "value": "338710",
+          "issues": []
+        }
+      ],
+      "participation": null
+    },
+    {
+      "place": {
+        "countyCode": "MS"
+      },
+      "tallies": [
+        {"measure": "votes", "allocationPhase": "none", "value": "91373"},
+        {"measure": "votes", "allocationPhase": "none", "value": "32396"},
+        {"measure": "votes", "allocationPhase": "none", "value": "32392"},
+        {"measure": "votes", "allocationPhase": "none", "value": "23645"},
+        {"measure": "votes", "allocationPhase": "none", "value": "17795"},
+        {"measure": "votes", "allocationPhase": "none", "value": "11833"},
+        {"measure": "votes", "allocationPhase": "none", "value": "5374"},
+        {"measure": "votes", "allocationPhase": "none", "value": "5249"},
+        {"measure": "votes", "allocationPhase": "none", "value": "2338"},
+        {"measure": "votes", "allocationPhase": "none", "value": "1849"},
+        {"measure": "votes", "allocationPhase": "none", "value": "1394"},
+        {"measure": "votes", "allocationPhase": "none", "value": "1087"},
+        {"measure": "votes", "allocationPhase": "none", "value": "978"},
+        {"measure": "votes", "allocationPhase": "none", "value": "891"},
+        {"measure": "votes", "allocationPhase": "none", "value": "740"},
+        {"measure": "votes", "allocationPhase": "none", "value": "604"},
+        {"measure": "votes", "allocationPhase": "none", "value": "571"},
+        {"measure": "votes", "allocationPhase": "none", "value": "563"},
+        {"measure": "votes", "allocationPhase": "none", "value": "407"},
+        {"measure": "votes", "allocationPhase": "none", "value": "340"},
+        {"measure": "votes", "allocationPhase": "none", "value": "316"},
+        {"measure": "votes", "allocationPhase": "none", "value": "241"},
+        {"measure": "votes", "allocationPhase": "none", "value": "173"},
+        {"measure": "votes", "allocationPhase": "none", "value": "139"},
+        {"measure": "votes", "allocationPhase": "none", "value": "123"},
+        {"measure": "votes", "allocationPhase": "none", "value": "117"},
+        {"measure": "votes", "allocationPhase": "none", "value": "97"},
+        {"measure": "votes", "allocationPhase": "none", "value": "86"},
+        {"measure": "votes", "allocationPhase": "none", "value": "74"},
+        {"measure": "votes", "allocationPhase": "none", "value": "66"},
+        {"measure": "votes", "allocationPhase": "none", "value": "63"},
+        {"measure": "votes", "allocationPhase": "none", "value": "51"},
+        {"measure": "votes", "allocationPhase": "none", "value": "46"},
+        {"measure": "votes", "allocationPhase": "none", "value": "40"},
+        {"measure": "votes", "allocationPhase": "none", "value": "36"},
+        {"measure": "votes", "allocationPhase": "none", "value": "35"},
+        {"measure": "votes", "allocationPhase": "none", "value": "29"},
+        {"measure": "votes", "allocationPhase": "none", "value": "23"}
+      ],
+      "turnout": [
+        {
+          "measure": "registered",
+          "value": "490064",
+          "issues": [
+            "PROTOCOL_LIST_TOTAL"
+          ]
+        },
+        {
+          "measure": "voted",
+          "value": "238942",
+          "issues": []
+        }
+      ],
+      "participation": null
+    }
+  ]
+}

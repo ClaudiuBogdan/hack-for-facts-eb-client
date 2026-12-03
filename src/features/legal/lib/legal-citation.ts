@@ -110,3 +110,21 @@ export function labelCarriesCitation(label: string, citation: LegalCitationShape
   const match = /(?<!\d)(\d{1,5})\s*\/\s*(\d{4})(?!\d)/u.exec(label)
   return match !== null && Number(match[1]) === Number(citation.actNumber) && Number(match[2]) === citation.actYear
 }
+
+/**
+ * The resolver's part of the finder's answer, one rule for the page and its WebMCP reader: its acts count only for a
+ * current answer that no filter narrows (`named`); one act is `only`; it is the numbered answer (`lead`) only for a
+ * query that IS one citation and only when its label carries that number and year.
+ */
+export function finderResolverAnswer<Hit extends { readonly label: string }>(input: {
+  readonly q: string
+  readonly hits: readonly Hit[]
+  readonly narrowed: boolean
+  readonly stale: boolean
+}): { readonly named: readonly Hit[]; readonly only: Hit | null; readonly lead: Hit | null } {
+  const named = !input.stale && !input.narrowed ? input.hits : []
+  const only = named.length === 1 ? (named[0] ?? null) : null
+  const citation = parseExactCitation(input.q)
+  const lead = only !== null && citation !== null && labelCarriesCitation(only.label, citation) ? only : null
+  return { named, only, lead }
+}

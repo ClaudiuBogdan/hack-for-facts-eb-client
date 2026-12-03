@@ -10,10 +10,33 @@ describe("consented Sentry payloads", () => {
       event_id: eventId,
       request: { url: partyUrl },
       contexts: { feedback: { message: "Synthetic feedback", url: partyUrl }, page: { url: partyUrl } },
+      tags: { error_code: "browser_error" },
       user: { id: "14837428" },
     }]]]);
     expect(result?.[1][0]?.[1]).toMatchObject({ contexts: { feedback: { message: "Synthetic feedback" } } });
+    expect(result?.[1][0]?.[1]).not.toHaveProperty("tags");
     expect(JSON.stringify(result)).not.toContain("14837428");
+  });
+
+  it("only sends registered templates and defined error context", () => {
+    const asset = window.location.origin + "/assets/screen-aabbccdd.js";
+    const route = "/procurement/suppliers/$cui";
+    const limit = (tags: Record<string, unknown>) => limitSentryEnvelope([{ event_id: eventId }, [[{ type: "event" }, {
+      event_id: eventId,
+      exception: { values: [{ stacktrace: { frames: [{ filename: asset }] } }] },
+      tags,
+    }]]], new Set([route]))?.[1][0]?.[1];
+
+    expect(limit({
+      route_template: route, operation: "PnrrOverview", error_code: "graphql_http_error", arbitrary: partyUrl,
+    })).toHaveProperty("tags", { route_template: route, operation: "PnrrOverview", error_code: "graphql_http_error" });
+    expect(limit({
+      route_template: "/procurement/suppliers/14837428", operation: "PrivateUserName", worker: partyUrl,
+      error_code: "CASE_14837428",
+    })).toHaveProperty("tags", { error_code: "browser_error" });
+    expect(limit({
+      worker: "map-analytics-group-boundary", operation: "PnrrOverview", error_code: "worker_failure",
+    })).toHaveProperty("tags", { worker: "map-analytics-group-boundary", error_code: "worker_failure" });
   });
 
   it("keeps a deployed asset stack and strips the raw error context", () => {

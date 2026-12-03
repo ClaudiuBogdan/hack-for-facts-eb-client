@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react'
 import { plural, t } from '@lingui/core/macro'
 import { ArrowRight, LoaderCircle, Search, X } from 'lucide-react'
@@ -11,16 +11,18 @@ import { SEARCH_FIELD_CLASS, SEARCH_FIELD_KEYBOARD_CLASS, SEARCH_INPUT_CLASS } f
 import { isAuthRequired } from '@/lib/api/auth-required'
 import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { cn } from '@/lib/utils'
+import { useWebMcpTools } from '@/lib/webmcp/use-webmcp-tools'
 import { legalFinderSearchSchema } from '@/schemas/legal-search'
 import type { LegalActStatus, LegalFinderSearch, LegalResolveHit, LegalSearchActHit, LegalSearchResultData } from '@/schemas/legal'
 import { LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT, legalActStatusSchema } from '@/schemas/legal'
+import { buildLegislationFinderTools, readFinderBrowse } from '../agent/legislation-webmcp-tools'
 import { fetchLegalActsPage } from '../api/legal-acts-api'
 import { fetchLegalSearch } from '../api/legal-search-api'
 import { resolveLegalActs } from '../api/legal-resolve-api'
-import { labelCarriesCitation, parseExactCitation, parseLegalCitationShape } from '../lib/legal-citation'
+import { finderResolverAnswer, labelCarriesCitation, parseExactCitation, parseLegalCitationShape } from '../lib/legal-citation'
 import { formatLegalDate, formatLegalNumber } from '../lib/legal-format'
 import { legalIssuerLabel } from '../lib/legal-vocabulary'
-import { browseFilter, isSearchFiltered, readSearchFilters, searchArgs, searchHitName, searchOfFilters, usesSummaries, type SearchFilters } from '../lib/search-filters'
+import { browseFilter, finderBrowseQueryKey, isSearchFiltered, readSearchFilters, searchArgs, searchHitName, searchOfFilters, usesSummaries, type SearchFilters } from '../lib/search-filters'
 import { groupProvisions, markWords, questionWords, type ProvisionGroup } from '../lib/search-marks'
 import { LegalInfoNote } from './hub/legislation-hub-chrome'
 import { LegalStatusBadge } from './legal-status-badge'
@@ -220,6 +222,42 @@ export function LegislationActFinder({ search: address, lang = null }: Props) {
     const timer = window.setTimeout(() => setWaited(q), LEAD_WAIT_MS)
     return () => window.clearTimeout(timer)
   }, [q])
+
+  // The finder's WebMCP tools (browser only, where `document.modelContext` exists): one sets the question and the
+  // filters as the form and the panel do, one reads the answer on screen from the queries above and the act list's
+  // cache. Neither makes a request of its own.
+  const queryClient = useQueryClient()
+  const { i18n } = useLingui()
+  // The address as the browser holds it when a tool runs (the tools run in the browser only).
+  const readHref = () => `${window.location.pathname}${window.location.search}`
+  useWebMcpTools(
+    buildLegislationFinderTools({
+      siteUrl: typeof window === 'undefined' ? '' : window.location.origin,
+      locale: i18n.locale === 'en' ? 'en' : 'ro',
+      // The language the address names stays on the links the tools return.
+      addressLang: lang,
+      readHref,
+      q,
+      filters,
+      // As the answer is drawn: an error first, then a question still read (or the last one's answer, faded).
+      answer: search.isError ? { status: 'error' } : search.data === undefined || !asked ? { status: 'pending' } : { status: 'ready', data: search.data, stale: search.isPlaceholderData },
+      resolveHits: resolve.data ?? [],
+      resolving: resolve.isPending && waited !== q,
+      readBrowse: () => readFinderBrowse(queryClient, browseFilter(filters)),
+      navigate: async (next) => {
+        stopTyping()
+        // Replace the finder's filters and keep site-wide keys such as the explicit language.
+        await navigate({
+          to: '/legislation/search',
+          search: (previous: LegalFinderSearch) => ({ ...previous, ...next }),
+          replace: false,
+          resetScroll: false,
+        })
+        return readHref()
+      },
+    }),
+  )
+
   return (
     <div className="max-w-4xl">
       {/* `action`, the field's `name`, the filters and the address's language as hidden fields are for a reader who
@@ -454,12 +492,10 @@ function Answer({
   const verbatim = result.caveats.filter((caveat) => caveat !== LEGAL_SEMANTIC_UNAVAILABLE_CAVEAT)
   // The resolver answers the new question while the last answer is still shown: its acts lead only a current answer
   // that no filter narrows. One act is the answer; several are a choice the reader makes.
-  const named = !stale && !narrowed ? resolveHits : []
   // „Actul cu acest număr" only for a citation, and only for the act that carries its number and year: the resolver
   // also matches names by substring, and a name's one candidate is not the answer (review astra-client-11). Names
-  // keep the engine's order.
-  const only = named.length === 1 ? (named[0] ?? null) : null
-  const lead = only !== null && citation !== null && labelCarriesCitation(only.label, citation) ? only : null
+  // keep the engine's order. The same rule answers the page's WebMCP reader.
+  const { named, only, lead } = finderResolverAnswer({ q, hits: resolveHits, narrowed, stale })
   const leadHit = lead === null ? null : (acts.find((hit) => hit.act.actId === lead.value) ?? null)
   const rest = lead === null ? acts : acts.filter((hit) => hit.act.actId !== lead.value)
   // The provisions that matched, by act. The engine sends act and provision hits apart: a provision is drawn under
@@ -644,7 +680,7 @@ function Browse({ filters }: { readonly filters: SearchFilters }) {
   const { i18n } = useLingui()
   const filter = browseFilter(filters)
   const list = useInfiniteQuery({
-    queryKey: ['legal', 'finder-browse', filter],
+    queryKey: finderBrowseQueryKey(filter),
     queryFn: ({ pageParam, signal }) => fetchLegalActsPage(filter, { first: BROWSE_PAGE, after: pageParam ?? undefined, signal }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.endCursor,

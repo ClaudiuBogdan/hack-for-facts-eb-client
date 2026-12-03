@@ -1,3 +1,4 @@
+import { countyDayLabel } from '../lib/turnout-days'
 import { t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
@@ -166,7 +167,7 @@ function CountyCountsTable({ day, counts }: { readonly day: CountyDay; readonly 
   return (
     <div className="max-h-[28rem] max-w-xl overflow-auto border-y">
       <table className="w-full text-sm">
-        <caption className="sr-only">{t`${dayLabel(day)}: cei care au votat și înscrișii pe liste, pe județe`}</caption>
+        <caption className="sr-only">{t`${countyDayLabel(day)}: cei care au votat și înscrișii pe liste, pe județe`}</caption>
         <thead className="sticky top-0 bg-background text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="py-2 pr-3 text-left font-medium">{t`Județ`}</th>
@@ -210,7 +211,7 @@ export function CountyTurnoutMaps({
   const tabled = served.filter((key) => dayOf(key).rates.length === 0 && dayOf(key).counts.length > 0)
   const caption = (key: CountyDay) => (
     <figcaption className="mb-2 text-sm font-medium text-foreground">
-      {dayLabel(key)}
+      {countyDayLabel(key)}
       {annulled.has(key) ? <span className="ml-1.5 text-xs font-normal text-amber-800 dark:text-amber-300">{t`tur anulat`}</span> : null}
     </figcaption>
   )
@@ -229,7 +230,7 @@ export function CountyTurnoutMaps({
           return (
             <figure key={key} className="min-w-0">
               {caption(key)}
-              <ul className="grid grid-cols-7 gap-0.5" aria-label={dayLabel(key)}>
+              <ul className="grid grid-cols-7 gap-0.5" aria-label={countyDayLabel(key)}>
                 {Object.entries(COUNTY_TILES).map(([code, [column, row]]) => {
                   const rate = rates.get(code)
                   const name = countyNameRo(code) ?? code

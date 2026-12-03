@@ -48,19 +48,31 @@ export function articleNumberAsKey(typed: string): string {
 /** The longest text read as an article number. */
 export const ARTICLE_TYPED_MAX = 40
 
-/** The article a typed number names, if the outline has it. */
+/** The article a typed number names, if the outline has it: the first of `findArticles`. */
 export function findArticle(outline: readonly LegalOutlineEntry[], typed: string): LegalOutlineEntry | undefined {
+  return findArticles(outline, typed)[0]
+}
+
+/**
+ * Every article a typed number names, in outline order, by the first rule that finds any: as written, then the
+ * caret key, then each key normalised. More than one when the act numbers an article the same way twice (an annex
+ * restarting its numbering): the jump field takes the first, the WebMCP provision reader offers the choice.
+ */
+export function findArticles(outline: readonly LegalOutlineEntry[], typed: string): readonly LegalOutlineEntry[] {
   // No article number is this long („Articolul 1234^12"): a long paste names none, and is not searched (its runs
   // of spaces would cost the regexes below time on every keystroke; Codex review, round 2).
-  if (typed.length > ARTICLE_TYPED_MAX) return undefined
+  if (typed.length > ARTICLE_TYPED_MAX) return []
   const asked = articleNumberAsKey(typed)
-  if (asked === '') return undefined
+  if (asked === '') return []
   const articles = outline.filter(isArticleEntry)
   // As written first: an outline that really numbers an article „8.1" is found by „8.1", and „8¹" finds the
   // article keyed „8^1" before one keyed „8.1".
   const literal = typed.trim().toLowerCase().replace(/^art(?:icolul|icol|\.)?\s*/u, '')
-  const keyed = (match: (key: string) => boolean) => articles.find((entry) => match(articleKey(entry).toLowerCase()))
-  return keyed((key) => key === literal) ?? keyed((key) => key === asked) ?? keyed((key) => articleNumberAsKey(key) === asked)
+  for (const match of [(key: string) => key === literal, (key: string) => key === asked, (key: string) => articleNumberAsKey(key) === asked]) {
+    const found = articles.filter((entry) => match(articleKey(entry).toLowerCase()))
+    if (found.length > 0) return found
+  }
+  return []
 }
 
 export type ContentsRow =

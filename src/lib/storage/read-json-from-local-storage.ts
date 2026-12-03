@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro'
 import { toast } from 'sonner'
 import { logger } from '@/lib/logger'
 import { withSentry } from '@/lib/sentry'
+import { markSentryError } from '@/lib/sentry-error-context'
 
 const CORRUPTED_STORAGE_SUFFIX = '__corrupted__'
 const RAW_PREVIEW_MAX_LENGTH = 200
@@ -49,16 +50,12 @@ function reportCorruptedStorage(params: {
     rawPreview,
   })
 
-  const error = new Error(`Corrupted localStorage entry detected for key "${params.key}"`)
+  const error = markSentryError(new Error('Corrupted localStorage entry detected'), {
+    error_code: params.reason === 'json-parse-failed' ? 'storage_invalid_json' : 'storage_unsupported_version',
+    operation: 'read_json_from_local_storage',
+  })
   withSentry((Sentry) => {
-    Sentry.captureException(error, {
-      extra: {
-        key: params.key,
-        reason: params.reason,
-        expectedVersion: params.expectedVersion,
-        rawPreview,
-      },
-    })
+    Sentry.captureException(error)
   })
 
   if (!hasWarnedAboutCorruptedStorage) {

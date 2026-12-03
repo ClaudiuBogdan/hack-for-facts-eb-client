@@ -66,7 +66,7 @@ export const ELECTION_RESULT_QUERY = /* GraphQL */ `
   query ElectionResult($occurrenceKey: ID!, $office: String!, $scopeKey: ID!, $contestKey: ID) {
     electionResult(occurrenceKey: $occurrenceKey, office: $office, scopeKey: $scopeKey, contestKey: $contestKey) {
       place { placeKey placeType sirutaCode countyCode name countyName }
-      tallies { measure allocationPhase countedPopulation ${SHARE} ${COMPETITOR} ${QUALITY} }
+      tallies { candidate { label } measure allocationPhase countedPopulation ${SHARE} ${COMPETITOR} ${QUALITY} }
       turnout { measure ${QUALITY} }
       participation { percent numerator denominator basis }
       race { tied marginVotes marginPoints issues }

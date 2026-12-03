@@ -4,6 +4,7 @@ import type { ApiRequest } from "./request-credentials";
 import { ApiAuthRequiredError, ApiAuthUnavailableError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
 import { getApiBaseUrl } from "@/config/env";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
+import { markSentryError, sentryGraphQLOperation } from "@/lib/sentry-error-context";
 
 const logger = createLogger("graphql-client");
 
@@ -180,6 +181,12 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, variab
   } catch (error) {
     // The sign-in refusal is a state the list shows, not a failure to alert on.
     if (error instanceof ApiAuthRequiredError || error instanceof ApiAuthUnavailableError) throw error;
+    if (error instanceof Error && error.name !== "AbortError") {
+      markSentryError(error, {
+        error_code: "graphql_request_failed",
+        operation: sentryGraphQLOperation(query),
+      });
+    }
     logger.error("GraphQL request failed", { error });
     if (error instanceof Error) {
       throw error;
