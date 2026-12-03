@@ -9,7 +9,7 @@ import {
 import type { Currency } from '@/schemas/charts'
 import { useUserCurrency } from '@/lib/hooks/useUserCurrency'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
-import { getActiveFilterCount } from '../../lib/data-transform'
+import { getActiveFilterCount } from '../../lib/active-filters'
 import { Input } from '@/components/ui/input'
 import type { Option } from '@/components/ui/multi-select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'

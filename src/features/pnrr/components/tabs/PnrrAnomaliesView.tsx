@@ -11,6 +11,7 @@ import type {
 } from '@/schemas/pnrr'
 import type { PagingGateState } from '@/components/auth/use-paging-gate'
 import type { usePnrrFilterState } from '../../hooks/usePnrrFilterState'
+import { computeAggregates } from '../../lib/data-transform'
 import { PnrrAnomalyRibbon } from '../PnrrAnomalyRibbon'
 import { PnrrAnomalyInfoPanel } from '../PnrrAnomalyInfoPanel'
 import { PnrrQuickInvestigation } from '../PnrrQuickInvestigation'
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react'
 
 const SEARCH_DEBOUNCE_MS = 300
+const EMPTY_AGGREGATES = computeAggregates([])
 
 type SelectedSignal =
   | { readonly kind: 'risk'; readonly type: AnomalyType }
@@ -36,14 +38,14 @@ type SelectedSignal =
 
 export function PnrrAnomaliesView({
   model,
-  aggregates,
+  aggregates = EMPTY_AGGREGATES,
   filterState,
   isPageStatePending = false,
   gate,
   isPageHeld = false,
 }: {
   readonly model: PnrrWorkerAnomalyModel
-  readonly aggregates: PnrrAggregates
+  readonly aggregates?: PnrrAggregates
   readonly filterState: ReturnType<typeof usePnrrFilterState>
   readonly isPageStatePending?: boolean
   /** Past the first page (`PnrrProjectTable`). */

@@ -126,6 +126,7 @@ export type PnrrWorkerProjectPage = {
 }
 
 export type PnrrWorkerBeneficiaryRow = {
+  readonly selectionKey?: string
   readonly name: string
   readonly cui: string | null
   readonly aliases: readonly string[]
