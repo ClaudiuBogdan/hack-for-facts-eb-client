@@ -170,6 +170,7 @@ const figureQualityShape = {
 }
 
 const tallySchema = z.object({
+  candidate: z.object({ label: z.string() }).nullish(),
   ...figureQualityShape,
   competitor: competitorSchema,
   measure: z.enum(['votes', 'mandates']),

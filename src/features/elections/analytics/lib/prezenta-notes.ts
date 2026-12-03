@@ -1,3 +1,4 @@
+import { countyDayLabel } from './turnout-days'
 import { t } from '@lingui/core/macro'
 import { dayLabel, type CountyPlaces, type CountyTurnout, type TurnoutDay } from './turnout'
 
@@ -18,7 +19,7 @@ export function prezentaNotes(
     const abroad = days.filter((day) => day.abroadUnchecked && day.abroad !== null)
     if (abroad.length) alerts.push(t`Voturile din străinătate neverificate încă de platformă: ${abroad.map((day) => dayLabel(day.key)).join(', ')}.`)
   }
-  if (counties?.unchecked.length) alerts.push(t`Neverificate încă de platformă, pe județe: ${counties.unchecked.map(dayLabel).join(', ')}.`)
+  if (counties?.unchecked.length) alerts.push(t`Neverificate încă de platformă, pe județe: ${counties.unchecked.map(countyDayLabel).join(', ')}.`)
   if (places?.unchecked) alerts.push(t`Cifrele localităților de la Cameră nu sunt încă toate verificate de platformă.`)
   if (days) {
     const differs = days.filter((day) => day.issues.includes('OFFICIAL_TOTAL_DIFFERS'))
@@ -30,7 +31,7 @@ export function prezentaNotes(
       t`Rata: doar cea dată de API. Unde lipsește, arătăm cei care au votat și înscrișii pe liste, cu ce cuprinde fiecare, după sursă.`,
       t`Străinătatea: voturile și partea lor din toate voturile, niciodată o rată.`,
       t`Locale 2024: alegerea consiliilor locale, ziua de 9 iunie; turul al doilea și votul reluat nu au cifre pe țară.`,
-      t`Pe județe: o hartă la zilele cu rate pe județe în date (europarlamentarele din 2007, prezidențialele din 2014), un tabel cu cifrele la celelalte; parlamentarele sunt doar în circumscripțiile lor.`,
+      t`La Cameră și la Senat, tabelul arată câți alegători au votat și câți figurează pe listele fiecărui județ.`,
       t`Localitățile: la Cameră, 2020 și 2024, fiecare cu cifrele ei; pașii și clasamentele, doar din ratele date de API.`,
       t`Felul localității: din nomenclatorul INS de azi, nu din sursa electorală.`,
     ],

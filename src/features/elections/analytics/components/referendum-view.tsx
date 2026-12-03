@@ -1,10 +1,10 @@
+import { ValidityMark } from '../../catalog/referendum-validity-mark'
 import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { cn } from '@/lib/utils'
 import type { ElectionsReferendumKey } from '@/schemas/elections-search'
-import { useAllElectionEvents, useReferendumCounties, useReferendums } from '../hooks/use-elections-analytics'
+import { useReferendumValidity, useReferendumCounties, useReferendums } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { NOT_SHADED, SHADES } from '../lib/map-shades'
 import { shadeOf } from '../lib/party-map'
@@ -16,7 +16,6 @@ import {
   referendumDaysOf,
   type ReferendumCounty,
   type ReferendumQuestion,
-  type ReferendumValidity,
 } from '../lib/referendums'
 import { NOTE_COUNT, distinctNotes, type CountsNote } from '../lib/turnout'
 import { CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
@@ -31,51 +30,9 @@ import { CountsNotes, NoteMarks } from './prezenta-charts'
 
 const NOTE = 'text-sm text-muted-foreground'
 const CHIP = 'h-11 px-3 text-sm data-[state=on]:bg-foreground data-[state=on]:text-background sm:h-8'
-const RETRY = 'ml-1 underline underline-offset-2 hover:text-foreground'
 
 /** A count's notes split by the count they qualify: who voted, or who is on the lists. */
 const notesFor = (notes: readonly CountsNote[], count: 'voted' | 'registered') => notes.filter((note) => NOTE_COUNT[note] === count)
-
-type Validity = { readonly of: (occurrence: string) => ReferendumValidity | null; readonly status: 'pending' | 'error' | 'success'; readonly refetch: () => unknown }
-
-/** The validity of each ballot day, from the events' list the page already reads; its state, so loading is not missing. */
-function useValidity(): Validity {
-  const events = useAllElectionEvents()
-  return {
-    status: events.status,
-    refetch: () => void events.refetch(),
-    of: (occurrence) => {
-      for (const event of events.data?.items ?? []) {
-        const found = event.occurrences.find((item) => item.occurrenceKey === occurrence)
-        if (found) return found.referendumValidity ?? null
-      }
-      return null
-    },
-  }
-}
-
-/** The validity as published, as a status mark: a small shape and plain text (owner, 26 November 2026). */
-function ValidityMark({ validity, state }: { readonly validity: ReferendumValidity | null; readonly state: Validity }) {
-  if (state.status === 'pending') return <span aria-hidden="true" className="inline-block h-4 w-32 animate-pulse bg-muted/50" />
-  if (state.status === 'error') {
-    return (
-      <span className={NOTE}>
-        {t`Validitatea nu a putut fi citită.`}
-        <button type="button" className={RETRY} onClick={() => void state.refetch()}>
-          {t`Reîncearcă`}
-        </button>
-      </span>
-    )
-  }
-  if (!validity) return <span className={NOTE}>{t`validitatea nu e în date`}</span>
-  const text = validity === 'valid_binding' ? t`valid, cu efect obligatoriu` : validity === 'valid_consultative' ? t`valid, consultativ` : t`nevalid: cvorum neatins`
-  return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
-      <span aria-hidden="true" className={cn('size-2 shrink-0', validity === 'quorum_not_met' ? 'rotate-45 border border-foreground' : validity === 'valid_consultative' ? 'rounded-full border border-foreground' : 'rounded-full bg-foreground')} />
-      {text}
-    </span>
-  )
-}
 
 /** A question's number on a day with two (2009, 2019). */
 const numberOf = (key: ElectionsReferendumKey) => (REFERENDUM_QUESTIONS[key].question === 'q1' ? 1 : 2)
@@ -156,7 +113,7 @@ function CountsLine({ voted, registered, notes, all, lead }: { readonly voted: n
 /** Rezultate: every day, newest first; each question's wording, its shares, the counts; the validity beside the date. */
 function Results() {
   const read = useReferendums()
-  const validity = useValidity()
+  const validity = useReferendumValidity()
   const format = useAnalyticsFormat()
   const state = stateOf([read], t`Nu am putut citi referendumurile.`)
   if (state || !read.data) return state
@@ -253,7 +210,7 @@ function Turnout({ question }: { readonly question: ElectionsReferendumKey }) {
   const national = useReferendums()
   const read = useReferendumCounties(question)
   const geometry = useCountyShapes({ enabled: true })
-  const validity = useValidity()
+  const validity = useReferendumValidity()
   // The picker is above the map: a page opened on the turnout still names the question it shows.
   const shown = chipOf(question)
   const pct = (value: number) => format.pct(value)

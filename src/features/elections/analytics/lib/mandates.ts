@@ -14,9 +14,10 @@ export const LOCAL_2024 = 'ro:local:2024:2024-06-09'
 /** A county council's two allocation phases, side by side: never summed. */
 export type PhasePair = { readonly final?: readonly LineCount[]; readonly first: readonly LineCount[] | null; readonly second: readonly LineCount[] | null }
 
-export type CountyMandates = { readonly code: string; readonly mayors: readonly LineCount[] | null; readonly councillors: readonly LineCount[] | null }
+export type CountyMandates = { readonly issues?: readonly string[]; readonly code: string; readonly mayors: readonly LineCount[] | null; readonly councillors: readonly LineCount[] | null }
 
 export type LocalMandates = {
+  readonly issues?: readonly string[]
   /** `null`: the API has no figures there; never read as zero. */
   readonly mayors: readonly LineCount[] | null
   readonly councillors: readonly LineCount[] | null
@@ -67,15 +68,22 @@ function talliesByCounty(page: LocalMandatesResponse['mayorCounties']) {
   return byCode
 }
 
+function mandateIssues(tallies: readonly ElectionResultTally[]) {
+  const issues = [...new Set(tallies.filter(row => row.measure === 'mandates').flatMap(row => row.issues))]
+  return issues.length ? { issues } : {}
+}
+
 export function localMandatesOf(raw: LocalMandatesResponse): LocalMandates {
   const mayorsBy = talliesByCounty(raw.mayorCounties)
   const councillorsBy = talliesByCounty(raw.councilCounties)
-  const counties = [...new Set([...mayorsBy.keys(), ...councillorsBy.keys()])].map((code) => ({
+  const counties = [...new Set([...mayorsBy.keys(), ...councillorsBy.keys()])].map(code => ({
+    ...mandateIssues([...(mayorsBy.get(code) ?? []), ...(councillorsBy.get(code) ?? [])]),
     code, mayors: mandatesOf(mayorsBy.get(code)), councillors: mandatesOf(councillorsBy.get(code)),
   }))
   const mayors = mandatesOf(raw.mayor?.tallies)
   const councillors = mandatesOf(raw.council?.tallies)
   return {
+    ...mandateIssues([raw.mayor, raw.council, raw.county].flatMap(result => result?.tallies ?? [])),
     mayors,
     councillors,
     countyCouncil: phasesOf(raw.county?.tallies),

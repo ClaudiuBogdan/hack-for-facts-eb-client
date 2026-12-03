@@ -1,3 +1,4 @@
+import { useIssueDescriptions } from '../hooks/use-issue-descriptions'
 import { isReferendumBallot } from './elections-catalog-text'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
@@ -62,8 +63,10 @@ function measuresWith(i18n: I18n, figures: readonly (ElectionTally | ElectionTur
  * Issue codes are the API's public codes, listed as they come. The race is
  * the result's own, read with the figures it describes.
  */
-export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status' | 'office'>, result: ElectionResult | null | undefined, context: 'contest' | 'office' = 'contest'): readonly string[] {
+export function useContestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status' | 'office'> | null, result: ElectionResult | null | undefined, context: 'contest' | 'office' = 'contest'): readonly string[] {
+  const descriptions = useIssueDescriptions(result ? [...result.tallies, ...result.turnout, ...result.coverage].flatMap(row => row.issues).concat(result.race?.issues ?? []) : [])
   const notes: string[] = []
+  if (!contest || result === undefined) return notes
   if (contest.status === 'annulled') notes.push(i18n._(msg`Scrutinul a fost anulat; cifrele lui, unde există, sunt cele numărate înainte de anulare.`))
   if (!result) return notes
   const figures = [...result.tallies, ...result.turnout]
@@ -95,11 +98,5 @@ export function contestNotes(i18n: I18n, contest: Pick<ElectionContest, 'status'
   }
   if (result.coverage.some((cell) => cell.state === 'links_missing' || cell.state === 'links_wrong'))
     notes.push(i18n._(msg`La unele măsuri, legăturile dintre secții și locuri lipsesc sau sunt greșite.`))
-  // The coverage cells' codes too: they are the API's only explanation for a measure the data lacks.
-  const codes = [...new Set([...figures, ...result.coverage].flatMap((entry) => entry.issues).concat(result.race?.issues ?? []))].sort()
-  if (codes.length > 0) {
-    const list = codes.join(', ')
-    notes.push(i18n._(msg`Semnalări în date: ${list}.`))
-  }
-  return notes
+  return [...notes, ...descriptions]
 }

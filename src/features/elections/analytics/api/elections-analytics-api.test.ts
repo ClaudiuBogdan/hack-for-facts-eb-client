@@ -3,11 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { countyMayorRacesResponseSchema } from '@/schemas/elections-results'
-import { mapLinesOf, placeShare } from '../lib/party-map'
+import { chamberCountiesResponseSchema, countyMayorRacesResponseSchema, placeTurnoutsResponseSchema, scopeCountiesResponseSchema } from '@/schemas/elections-results'
+import { chamberCountiesOf, scopeCountiesOf } from '../lib/party-map'
 import { LOCAL_2024 } from '../lib/mandates'
 import { COUNTY_DAYS } from '../lib/turnout-days'
 import fixture from '../lib/fixtures/local-2024-mayor-races.json'
+import chamberScopes from '../lib/fixtures/chamber-2024-county-scopes.json'
 
 const graphqlQuery = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery }))
@@ -71,25 +72,87 @@ describe('fetchMapCounties', () => {
   const CODES = ['AB', 'AR', 'AG', 'BC', 'BH', 'BN', 'BT', 'BV', 'BR', 'B', 'BZ', 'CS', 'CL', 'CJ', 'CT', 'CV', 'DB', 'DJ', 'GL', 'GR', 'GJ', 'HR', 'HD', 'IL', 'IS', 'IF', 'MM', 'MH', 'MS', 'NT', 'OT', 'PH', 'SM', 'SJ', 'SB', 'SV', 'TR', 'TM', 'TL', 'VS', 'VL', 'VN']
   const tallies = [{ measure: 'votes', allocationPhase: 'none', value: '10', status: 'VERIFIED', competitor: { kind: 'party', actorKey: 'partidul-social-democrat', label: 'PSD' } }]
 
-  it('reads the Chamber’s 42 county contests in one request, a county that serves nothing kept as missing', async () => {
-    const psd = { ...tallies[0]!, value: '40', share: { percent: '20.00', denominator: '200' } }
-    const usr = { ...psd, value: '10', share: null, competitor: { kind: 'party', actorKey: 'uniunea-salvati-romania', label: 'USR' } }
-    graphqlQuery.mockResolvedValueOnce({
-      ...Object.fromEntries(CODES.map((code) => [`c_${code}`, code === 'SV' ? null : { tallies: [psd, usr] }])),
-      n: { tallies: [{ ...psd, value: '2000', share: null }, { ...usr, value: '3000' }] },
+  it.each([
+    ['c2012', 'chamber'], ['c2020', 'chamber'], ['c2024', 'chamber'], ['s2020', 'senate'], ['s2024', 'senate'],
+  ] as const)('reads %s votes from each county’s own constituency', async (ballot, office) => {
+    graphqlQuery.mockResolvedValue(Object.fromEntries(CODES.map(code => ['c_' + code, { tallies }])))
+    const map = await fetchMapCounties(ballot)
+    const [query, { occurrenceKey }] = graphqlQuery.mock.calls[0]
+    for (const code of CODES) expect(query).toContain(`contestKey: "${occurrenceKey}:${office}:county:${code}"`)
+    expect(query).toContain('share { percent denominator }')
+    expect(map.counties).toHaveLength(42)
+    expect(map.actors).toMatchObject({ psd: ['partidul-social-democrat'] })
+  })
+
+  it('matches the recorded 2024 constituency vote rows and both turnout counts to the independent SV2 county probe', async () => {
+    const replay = (file: string) => JSON.parse(gunzipSync(readFileSync(join('tests/fixtures/ssr-api', file + '.json.gz'))).toString('utf8'))
+    const votes = replay('ElectionsChamberCounties-6ae2ebfd8543')
+    expect(votes.variables.occurrenceKey).toBe(chamberScopes.occurrenceKey)
+    const legacy = chamberCountiesResponseSchema.parse(votes.response.data)
+    graphqlQuery.mockResolvedValueOnce(replay('ElectionsCountyTurnout-44136fa355b3').response.data)
+    const turnout = await fetchCountyTurnout()
+    const files: Record<string, string> = { CJ: '287fdf314eb7', MS: 'd7371855d6f3' }
+    for (const scope of chamberScopes.items) {
+      const code = scope.place.countyCode
+      const old = replay('ElectionsPlacePageTurnout-' + files[code])
+      expect(old.variables.county).toBe('county:' + code)
+      const contest = placeTurnoutsResponseSchema.parse(old.response.data).chamber2024County!
+      expect(scope.participation).toEqual(contest.participation)
+      for (const row of scope.turnout) expect(contest.turnout).toContainEqual(expect.objectContaining(row))
+      expect(turnout.days.c2024.counts.find(county => county.code === code)).toEqual({
+        code, ...Object.fromEntries(scope.turnout.map(row => [row.measure, Number(row.value)])),
+      })
+      const before = legacy['c_' + code]!.tallies.filter(row => row.measure === 'votes')
+      expect(scope.tallies.map(row => row.value).sort()).toEqual(before.map(row => row.value).sort())
+    }
+  })
+
+  it('preserves constituency votes and reads aggregate turnout for the same publication, including a turnout-only county aggregate', async () => {
+    // Two independently specified answers for one synthetic Chamber publication. AB has complete rows through both paths.
+    // In CJ the office aggregate supersedes the constituency in resultScopes, even though only turnout was aggregated.
+    const vote = (value: string, percent: string, status: string) => ({
+      measure: 'votes', allocationPhase: 'none', value, status, share: { percent, denominator: '100' },
+      competitor: { kind: 'party', actorKey: 'partidul-social-democrat', label: 'PSD' },
     })
+    const count = (measure: string, value: string, status = 'VERIFIED') => ({ measure, value, status, includesDiaspora: false, issues: [] })
+    const publication = 'test-chamber-2024'
+    const constituencies = {
+      ...Object.fromEntries(CODES.map(code => ['c_' + code, null])),
+      c_AB: { publicationId: publication, tallies: [vote('38', '38.00', 'SUSPECT')], turnout: [count('voted', '109'), count('registered', '214')], participation: null },
+      c_CJ: { publicationId: publication, tallies: [vote('47', '47.00', 'VERIFIED')], turnout: [count('voted', '102', 'UNCHECKED'), count('registered', '200')], participation: null },
+    }
+    const scopes = { counties: { hasMore: false, total: 2, items: [
+      { publicationId: 'test-chamber-2024', place: { countyCode: 'CJ' }, tallies: [], turnout: [count('registered', '200'), count('voted', '102', 'UNCHECKED')], participation: null },
+      { publicationId: 'test-chamber-2024', place: { countyCode: 'AB' }, tallies: [vote('38', '38.00', 'SUSPECT')], turnout: [count('registered', '214'), count('voted', '109')], participation: null },
+    ] } }
+    const days = Object.fromEntries(COUNTY_DAYS.map(key => [key, key === 'c2024' ? scopes.counties : { total: 0, hasMore: false, items: [] }]))
+    graphqlQuery.mockImplementation(async (query: string) => {
+      if (query.includes('query ElectionsCountyTurnout')) return days
+      return query.includes('electionResultScopes(') ? scopes : constituencies
+    })
+
+    const legacy = chamberCountiesOf('c2024', chamberCountiesResponseSchema.parse(constituencies))
+    const aggregate = scopeCountiesOf('c2024', scopeCountiesResponseSchema.parse(scopes))
+    expect(aggregate.counties).toEqual(legacy.counties.filter(county => county.code === 'AB'))
+    expect(aggregate.counties[0]).toMatchObject({ whole: 38, verified: false, votes: [{ value: 38, share: 0.38, suspect: true }] })
     const map = await fetchMapCounties('c2024')
-    expect(mapLinesOf(map)).toEqual(['usr', 'psd'])
-    expect(placeShare(map.counties[0]!, 'psd')).toBe(0.2)
-    expect(graphqlQuery).toHaveBeenCalledTimes(1)
-    expect(graphqlQuery.mock.calls[0]?.[0]).toContain('scopeKey: "national"')
-    expect(graphqlQuery.mock.calls[0]?.[0]).toContain('share { percent denominator }')
-    expect(map.counties).toHaveLength(41)
-    expect(map.counties.some((county) => county.code === 'SV')).toBe(false)
+    expect(map).toEqual(legacy)
+    expect(map.counties.find(row => row.code === 'CJ')).toMatchObject({ whole: 47, verified: true, votes: [{ value: 47, share: 0.47, suspect: false }] })
+
+    const turnout = await fetchCountyTurnout()
+    for (const [code, contest] of [['CJ', constituencies.c_CJ], ['AB', constituencies.c_AB]] as const) {
+      const scoped = scopes.counties.items.find(item => item.place.countyCode === code)!
+      expect(scoped.publicationId).toBe(contest.publicationId)
+      expect(scoped.turnout).toEqual([...contest.turnout].reverse())
+      expect(turnout.days.c2024.counts.find(row => row.code === code)).toEqual({
+        code, voted: Number(contest.turnout[0].value), registered: Number(contest.turnout[1].value),
+      })
+    }
+    expect(turnout.days.c2024.rates).toEqual([])
+    expect(turnout.unchecked).toContain('c2024')
   })
 
   it.each([
-    ['s2020', 'senate', 'ro:parliamentary:2020:2020-12-06'],
     ['m2004b', 'mayor', 'ro:local:2004:2004-06-20'],
     ['lc2016', 'local_council', 'ro:local:2016:2016-06-05'],
   ] as const)('reads the ballot-specific office for %s and retains its reviewed actor identity', async (ballot, office, occurrenceKey) => {
@@ -98,7 +161,7 @@ describe('fetchMapCounties', () => {
     expect(graphqlQuery.mock.calls[0][1]).toEqual({ occurrenceKey, office })
   })
   it('fails a Chamber read that leaves a county out, and a county read that is not whole, rather than show gaps', async () => {
-    graphqlQuery.mockResolvedValueOnce(Object.fromEntries(CODES.filter((code) => code !== 'CJ').map((code) => [`c_${code}`, { tallies }])))
+    graphqlQuery.mockResolvedValueOnce(Object.fromEntries(CODES.filter(code => code !== 'CJ').map(code => ['c_' + code, null])))
     await expect(fetchMapCounties('c2020')).rejects.toThrow(/left out a county/u)
     graphqlQuery.mockResolvedValueOnce({ counties: { total: 42, hasMore: false, items: [{ place: { countyCode: 'CJ' }, tallies }] } })
     await expect(fetchMapCounties('eu2024')).rejects.toThrow(/not whole \(1 of 42\)/u)
@@ -305,4 +368,28 @@ describe('public locality reads', () => {
     expect(scopes.length).toBeGreaterThan(0)
     for (const [, args] of scopes) expect(args).toContain('page: 1,')
   })
+})
+
+it('asks for mandates in every national, scoped and council mandate selection', async () => {
+  const { LOCAL_MANDATES_QUERY, COUNTY_COUNCIL_QUERY } = await import('./elections-analytics-api')
+  for (const [query, count] of [[LOCAL_MANDATES_QUERY, 5], [COUNTY_COUNCIL_QUERY, 1]] as const) {
+    expect(query.match(/tallies\(measures: \["mandates"\]\)/gu)).toHaveLength(count)
+  }
+})
+
+it('reads county counts for both chambers in 2012, 2020 and 2024 without deriving turnout', async () => {
+  const keys = ['c2012', 's2012', 'c2020', 's2020', 'c2024', 's2024']
+  const item = { place: { countyCode: 'CJ' }, participation: null, turnout: [
+    { measure: 'registered', value: '100', status: 'VERIFIED', issues: ['PROTOCOL_LIST_TOTAL'], includesDiaspora: false },
+    { measure: 'voted', value: '0', status: 'VERIFIED', issues: [], includesDiaspora: false },
+  ] }
+  graphqlQuery.mockResolvedValueOnce(Object.fromEntries(COUNTY_DAYS.map(key => [key, { total: 1, hasMore: false, items: [item] }])))
+  const read = await fetchCountyTurnout()
+  for (const key of keys) {
+    expect(read.days[key]).toMatchObject({ counts: [{ code: 'CJ', voted: 0, registered: 100 }], rates: [], notes: ['protocol-lists'] })
+    const selection = graphqlQuery.mock.calls[0][0].split(' ' + key + ': electionResultScopes(')[1]?.split(')')[0]
+    expect(selection).toContain(key.startsWith('c') ? 'office: "chamber"' : 'office: "senate"')
+    expect(selection).not.toContain('contestKey')
+  }
+  expect(graphqlQuery).toHaveBeenCalledTimes(1)
 })

@@ -17,6 +17,9 @@ export function redactPeople(value) {
   if (!value || typeof value !== 'object') return value
   const copy = {}
   for (const [field, child] of Object.entries(value)) copy[field] = redactPeople(child)
+  if (copy.candidate && typeof copy.candidate === 'object') {
+    copy.candidate = { label: 'CANDIDAT EXEMPLU' }
+  }
   if (copy.competitor && typeof copy.competitor === 'object' && copy.competitor.kind === 'independent') {
     for (const field of NAMED) {
       if (typeof copy.competitor[field] === 'string' && !copy.competitor[field].startsWith('~')) copy.competitor[field] = PLACEHOLDER

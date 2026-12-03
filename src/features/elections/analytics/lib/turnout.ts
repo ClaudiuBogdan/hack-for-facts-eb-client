@@ -144,11 +144,14 @@ export type CountyDayTurnout = {
 }
 
 export type CountyTurnout = {
+  readonly issues?: readonly string[]
   /** Each county-map day, by its key. */
   readonly days: Readonly<Record<CountyDay, CountyDayTurnout>>
   /** The days with a county count not yet verified by the platform. */
   readonly unchecked: readonly CountyDay[]
 }
+
+const countIssues = (items: readonly Turnout[]) => [...new Set(items.flatMap(item => item.turnout.filter(row => row.measure === 'registered' || row.measure === 'voted').flatMap(row => row.issues)))]
 
 const uncheckedOf = (items: readonly Turnout[]) => items.some((item) => item.turnout.some((row) => (row.measure === 'voted' || row.measure === 'registered') && row.status !== 'VERIFIED'))
 
@@ -171,6 +174,7 @@ function countyDayOf(scopes: CountyTurnoutResponse[string]): CountyDayTurnout {
 export function countyTurnoutOf(raw: CountyTurnoutResponse): CountyTurnout {
   const served = COUNTY_DAYS.filter((day) => raw[day] !== undefined)
   return {
+    issues: [...new Set(served.flatMap(day => countIssues(raw[day].items)))],
     days: Object.fromEntries(served.map((day) => [day, countyDayOf(raw[day] as CountyTurnoutResponse[string])])),
     unchecked: served.filter((day) => uncheckedOf((raw[day] as CountyTurnoutResponse[string]).items)),
   }
@@ -185,6 +189,7 @@ export const ratedOf = (places: readonly PlaceTurnout[]): readonly RatedPlace[] 
   places.filter((place): place is RatedPlace => place.rate !== null && place.voted !== null && place.registered !== null && place.registered > 0)
 
 export type CountyPlaces = {
+  readonly issues?: readonly string[]
   readonly c2020: readonly PlaceTurnout[]
   readonly c2024: readonly PlaceTurnout[]
   /** What the localities' counts take in, where the source says. */
@@ -207,6 +212,7 @@ function placesOf(pages: readonly PlaceTurnoutResponse['c2020'][]): readonly Pla
 
 export function countyPlacesOf(pages: readonly PlaceTurnoutResponse[]): CountyPlaces {
   return {
+    issues: countIssues(pages.flatMap(page => [...page.c2020.items, ...page.c2024.items])),
     c2020: placesOf(pages.map((page) => page.c2020)),
     c2024: placesOf(pages.map((page) => page.c2024)),
     notes: notesOfAll(pages.flatMap((page) => [...page.c2020.items, ...page.c2024.items])),

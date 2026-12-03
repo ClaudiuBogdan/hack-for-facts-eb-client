@@ -98,7 +98,7 @@ export function ShareBars({
     <ol className="space-y-2.5">
       {rows.map((row) => (
         <li key={row.key} className={cn('grid items-center gap-3 text-sm', wide ? 'grid-cols-[minmax(0,14rem)_minmax(0,1fr)_3.75rem]' : 'grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_3.75rem]')}>
-          <span className="truncate text-foreground" title={row.name}>
+          <span className={cn('text-foreground', wide ? 'min-w-0 break-words' : 'truncate')} title={row.name}>
             {row.name}
             {row.suspect ? <SuspectMark /> : null}
           </span>

@@ -114,6 +114,7 @@ export function referendumDaysOf(raw: ReferendumsResponse, validityOf: (occurren
 }
 
 export type ReferendumCounty = {
+  readonly issues?: readonly string[]
   readonly code: string
   /** The API's share of „Da” in the county (0–1). */
   readonly yes: number | null
@@ -133,6 +134,7 @@ export function referendumCountiesOf(raw: ReferendumCountiesResponse): { readonl
     item.place.countyCode
       ? [
           {
+            issues: [...new Set(item.turnout.flatMap(row => row.issues))],
             code: item.place.countyCode,
             yes: optionShare(item.tallies, 'DA'),
             no: optionShare(item.tallies, 'NU'),

@@ -48,7 +48,7 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
     case 'prezenta':
       return {
         timp: { label: t`În timp`, title: t`Câți au votat la fiecare zi de vot, 1990–2025, în toată țara`, state: 'drawn', note: t`Bara: câți au votat, pe aceeași scară pentru toate zilele. Lângă ea, rata, unde o dă API-ul; sub ea, înscrișii pe liste.` },
-        judete: { label: t`Județe`, title: t`Prezența pe județe, la zilele de vot care o dau`, state: 'drawn', note: t`Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile.` },
+        judete: { label: t`Județe`, title: t`Prezența pe județe, la zilele de vot care o dau`, state: 'drawn', note: t`Alege un județ ca să-i vezi localitățile.` },
         localitati: { label: t`Localități`, title: t`Localitățile unui județ, la Cameră`, state: 'drawn', note: t`Cei care au votat și înscrișii pe liste, la Cameră, 2020 și 2024; rata, doar unde o dă API-ul.` },
         strainatate: { label: t`Străinătate`, title: t`Votul din străinătate, din toate voturile, în toată țara`, state: 'drawn', note: t`Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată.` },
         tip: { label: t`Tip`, title: t`Prezența după felul localității, la Cameră`, state: 'drawn', note: t`Pentru fiecare fel: de la cea mai mică la cea mai mare rată dată de API localităților lui.` },
