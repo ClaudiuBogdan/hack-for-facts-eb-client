@@ -61334,3 +61334,47 @@ msgstr "Try a public-data question"
 #: src/routes/connect/mcp.tsx:27
 msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
 msgstr "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+
+#: src/features/elections/analytics/components/harta-view.tsx:435
+msgid "{name}: rata nu e în date"
+msgstr "{name}: the rate is not in the data"
+
+#: src/features/elections/analytics/components/harta-county-map.tsx:66
+msgid "Această măsură este disponibilă numai pe județe."
+msgstr "This measure is available by county only."
+
+#. placeholder {0}: voted === null ? '—' : n(voted)
+#: src/features/elections/analytics/components/harta-shared.tsx:57
+msgid "Au votat: {0}"
+msgstr "Voted: {0}"
+
+#: src/features/elections/analytics/components/harta-shared.tsx:52
+#: src/features/elections/analytics/components/referendum-view.tsx:240
+msgid "Cifre neverificate integral"
+msgstr "Figures not fully checked"
+
+#. placeholder {0}: registered === null ? '—' : n(registered)
+#: src/features/elections/analytics/components/harta-shared.tsx:57
+msgid "Înscriși pe liste: {0}"
+msgstr "Registered: {0}"
+
+#. placeholder {0}: ranks.size
+#: src/features/elections/analytics/components/harta-county-map.tsx:65
+msgid "locul {rank} din {0}"
+msgstr "rank {rank} of {0}"
+
+#: src/features/elections/analytics/components/harta-shared.tsx:49
+#: src/features/elections/analytics/components/harta-view.tsx:364
+#: src/features/elections/analytics/components/referendum-view.tsx:237
+msgid "Pondere publicată"
+msgstr "Published share"
+
+#. placeholder {0}: n(whole)
+#: src/features/elections/analytics/components/harta-shared.tsx:51
+msgid "Total voturi raportate: {0}"
+msgstr "Total reported votes: {0}"
+
+#. placeholder {0}: n(votes)
+#: src/features/elections/analytics/components/harta-shared.tsx:50
+msgid "Voturi: {0}"
+msgstr "Votes: {0}"
