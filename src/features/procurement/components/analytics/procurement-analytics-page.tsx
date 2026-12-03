@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react'
 import { t } from '@lingui/core/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
+import { useProcurementAnalyticsAgentTools } from '../../agent/use-procurement-analytics-agent-tools'
 import { useAnalyticsQuery, useAnswer, useNamer, usePopulationCounts, useRecordsView } from '../../hooks/use-procurement-analytics'
 import { documentTitleOf } from '../../lib/analytics-head'
 import { searchOf, type Query } from '../../lib/analytics-model'
@@ -40,6 +41,8 @@ export function ProcurementAnalyticsPage() {
   // The browser tab says the question, as the route's head would with every name read: its own title stays on a client navigation.
   const { i18n } = useLingui()
   useClientDocumentTitle(documentTitleOf(i18n, strings, query, namer))
+  // WebMCP (browser only): select a records list, and read its first page as the list holds it.
+  useProcurementAnalyticsAgentTools({ query, strings, view: recordsView, answer })
   return (
     // Clip, not hide: the crux marks overhang the frame, and a hidden overflow would unstick the bar.
     <div className="relative w-full overflow-x-clip bg-background">

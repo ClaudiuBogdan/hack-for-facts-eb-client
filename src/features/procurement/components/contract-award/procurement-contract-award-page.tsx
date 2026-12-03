@@ -10,6 +10,7 @@ import { TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { CaRecordsOffError, type ContractAwardRead } from '../../api/procurement-contract-award-api'
 import { useContractAward } from '../../hooks/use-procurement-contract-award'
 import { procurementContractAwardKeys } from '../../lib/contract-award-keys'
@@ -53,11 +54,28 @@ export function ProcurementContractAwardPage({ id, initialData }: { readonly id:
   useClientDocumentTitle(buildContractAwardDocumentTitle(i18n, { title: award?.title ?? null, authorityName: authorityNameOf(award) }))
   useWarmRouteCode('/procurement/institutions/$cui')
   useCurrentId(id, read)
+  const off = query.error instanceof CaRecordsOffError || (own?.off === true && query.isPending)
+  // WebMCP (browser only): the reader says what this page says, in the same order.
+  useProcurementRecordAgentTools({
+    kind: 'contract-award',
+    id,
+    read: award
+      ? { status: 'ready', award }
+      : read?.kind === 'missing'
+        ? { status: 'not-found' }
+        : read?.kind === 'outside'
+          ? { status: 'not-published-yet', floor: read.floor }
+          : off
+            ? { status: 'unavailable-now' }
+            : query.isError
+              ? { status: 'error' }
+              : { status: 'loading' },
+  })
 
   if (award) return <AwardSheet award={award} />
   if (read?.kind === 'missing') return <AwardNotice icon={<FileQuestion className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu a fost găsit`} text={t`Nu există un contract atribuit cu identificatorul ${id} în datele publicate.`} />
   if (read?.kind === 'outside') return <AwardNotice icon={<Clock className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu este încă publicat`} text={outsideText(read.floor)} />
-  if (query.error instanceof CaRecordsOffError || (own?.off && query.isPending)) {
+  if (off) {
     return <AwardNotice icon={<Clock className="size-6 text-muted-foreground" aria-hidden="true" />} title={t`Contractul nu este disponibil acum`} text={t`Platforma nu servește acum contractele atribuite. Revino mai târziu.`} />
   }
   return (

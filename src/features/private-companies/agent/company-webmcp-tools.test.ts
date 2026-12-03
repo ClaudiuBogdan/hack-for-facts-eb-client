@@ -5,6 +5,7 @@ import { companyProcurement, companyProfile, financialYear } from '../lib/compan
 import { admittedQualification } from '../mocks/fixtures/qualification'
 import { buildCompanyProfileModel } from '../lib/company-profile-model'
 import { statusText } from '../lib/company-profile-text'
+import { RECORD_ID, rawRow, rawWinnerAwards } from '@/features/procurement/lib/contract-award.fixture'
 import { buildCompanyWebMcpTools, type CompanyWebMcpContext } from './company-webmcp-tools'
 
 /**
@@ -90,6 +91,27 @@ describe('buildCompanyWebMcpTools', () => {
     const money = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read } })), 'get_company_public_money')
     expect(money.payers).toMatchObject({ status: 'ready' })
     expect(money.payers).not.toHaveProperty('directPurchases')
+  })
+
+  it('links each newest record to its record page, a framework agreement with no amount (webmcp-procurement-07)', async () => {
+    const buyer = { fiscalCode: '4364446', displayKind: 'authority', name: 'ORAȘUL OTOPENI' } as const
+    const awards = rawWinnerAwards({
+      rows: [
+        { ...rawRow(), buyer },
+        { ...rawRow({ recordId: 'e_licitatie:ca:100250:550030', contractKind: 'framework_agreement', valueKind: 'framework_ceiling', amountLei: '9000000.00', title: 'Acord-cadru reparații' }), buyer },
+      ],
+    })
+    const read = toCompanyProcurementRead(companyProcurement({ contracts: awards }))
+    const money = await run(buildCompanyWebMcpTools(context({ procurement: { status: 'ready', read } })), 'get_company_public_money')
+    expect((money.payers as { contracts: unknown }).contracts).toMatchObject({
+      status: 'ready',
+      newest: [
+        { kind: 'contract-award', valueRon: 1250000.5, url: `https://transparenta.eu/procurement/contract-awards/${RECORD_ID}` },
+        { kind: 'framework-agreement', valueRon: null, url: 'https://transparenta.eu/procurement/contract-awards/e_licitatie:ca:100250:550030' },
+      ],
+    })
+    const english = await run(buildCompanyWebMcpTools(context({ locale: 'en', procurement: { status: 'ready', read } })), 'get_company_public_money')
+    expect((english.payers as { contracts: { newest: { url: string }[] } }).contracts.newest[0]?.url).toBe(`https://transparenta.eu/procurement/contract-awards/${RECORD_ID}?lang=en`)
   })
 
   it('switches the payments view through the page’s own URL state, at the public-money band', async () => {

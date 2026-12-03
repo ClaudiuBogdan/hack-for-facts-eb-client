@@ -25,10 +25,14 @@ describe('/ong, the NGOs under their Romanian name (owner, 3 December 2026)', ()
     redirectMock.mockClear()
   })
 
-  it('sends /ong to the NGOs’ front door for good, keeping the query', async () => {
+  it('sends /ong to the NGOs’ front door for good in one hop (no trailing slash), keeping the query', async () => {
     const route = await front()
-    expect(() => route.beforeLoad({ search: { lang: 'en' } })).toThrow()
-    expect(redirectMock).toHaveBeenCalledWith({ to: '/ngos', search: { lang: 'en' }, replace: true, statusCode: 301 })
+    expect(() => route.beforeLoad({ location: { searchStr: '?lang=en' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith({ href: '/ngos?lang=en', replace: true, statusCode: 301 })
+
+    redirectMock.mockClear()
+    expect(() => route.beforeLoad({ location: { searchStr: '' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith({ href: '/ngos', replace: true, statusCode: 301 })
   })
 
   it('sends a path under /ong to the same path under /ngos, keeping the query', async () => {

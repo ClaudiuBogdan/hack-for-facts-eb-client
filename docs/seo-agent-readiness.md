@@ -39,7 +39,7 @@ There are three kinds of agent, and a page serves all three:
 | C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
-| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/legal/agent/legislation-webmcp-tools.ts` |
+| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/legal/agent/legislation-webmcp-tools.ts`, `src/features/procurement/agent/` |
 | C12 a11y | No serious or critical axe violation in `<main>`, beyond the carve-outs (contrast SEO-027, nested accordion SEO-028). | the integration spec |
 | C13 privacy | Head, JSON-LD, markdown and tool outputs carry only what the page prints. | tests in each renderer |
 | C14 cost | No browser read repeats data the server sent. TTFB within +10% and HTML within +15% of the baseline on a production build. | measured on the build behind `scripts/delay-graphql-proxy.mjs` |
@@ -142,6 +142,24 @@ buildRouteHead({
     edition's date are separate fields. Edition links pin `doc` to the act's own document id.
   - The descriptions say what each tool does, and the tools give no instructions to the model (Anthropic's tool
     guidance; `legislation-webmcp-tools.test.ts` checks it).
+- **Procurement** (`src/features/procurement/agent/`). The tools let an agent go from a buyer or supplier to
+  a record and its SEAP source.
+  - On `/procurement/analytics`, `select_procurement_records` changes the visible question through the router.
+    It opens page one, keeps the language and clears filters absent from the input. The older
+    `/procurement/search` address redirects to this page.
+  - `get_procurement_records` reads the existing cache entry for the first public page, up to 25 rows. The
+    response gives the requested scope, the period the data covers and any fallback or omitted filters. It
+    excludes supplier codes and preserves withheld supplier names. Framework rows carry a null amount.
+  - On `/procurement/contract-awards/$id` and `/procurement/direct-acquisitions/$id`,
+    `get_procurement_record` reads the record shown on the page. It returns the SEAP source, amount basis,
+    published currency or RON value where available, and the applicable disclosure and coverage status.
+    Procurement values carry `isPayment: false`. Lot estimates and the latest reported price change have
+    separate fields.
+  - The readers use the page's settled data or report its current status. Tools register after hydration on
+    their own pages. Integration tests exercise the analytics tools with the existing records fixture and
+    a synthetic `AUTH_REQUIRED` response for page two. Unit fixtures cover withheld suppliers, excluded
+    purchase amounts and framework ceilings. See the [agent guide](../public/api-guide.md#procurement)
+    for example tasks.
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
@@ -335,7 +353,8 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - Open with root: a code withheld only because the names view does not clear it.
 - **Tools (C11):** `get_company_summary`, `get_company_financials`, `get_company_public_money`
   and `show_company_payments`. The public-money tool answers its payers as `loading` until the
-  page has read them. A closed company has no tools.
+  page has read them. Each newest record carries its kind and the record page its row links to.
+  A closed company has no tools.
 - **Carve-outs (owner, 2026-11-30):**
   - CSEO-029: the internal ids in the hydration data (`registry.scopeKey`,
     `mainActivity.activity.cacheKey`). They hold no personal data and the page relies on them.

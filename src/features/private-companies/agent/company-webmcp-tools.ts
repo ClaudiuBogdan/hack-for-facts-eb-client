@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { WebMcpTool } from '@/lib/webmcp/model-context'
+import { contractAwardPath } from '@/features/procurement/agent/procurement-webmcp-tools'
 import { COMPANY_PAYMENT_GRAINS, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import { effectiveGrain, paymentGrainsOf, type CompanyProcurementRead, type ProcurementRecordRow } from '../lib/company-procurement-read'
@@ -68,6 +69,9 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
     const query = params.toString()
     return `${siteUrl}/companies/${encodeURIComponent(cui)}${markdown ? '.md' : ''}${query ? `?${query}` : ''}`
   }
+  // The record page a listed record links to, as the money band's rows do.
+  const recordUrl = (row: ProcurementRecordRow) =>
+    `${siteUrl}${row.grain === 'contract' ? contractAwardPath(row.id) : `/procurement/direct-acquisitions/${row.id}`}${locale === 'en' ? '?lang=en' : ''}`
   const readModel = () => {
     const profile = readShown()
     return profile && isCompanyProfileOpen(profile) ? buildCompanyProfileModel(profile) : null
@@ -153,7 +157,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
         ? { status: 'loading' }
         : procurement.status === 'failed'
           ? { status: 'unreadable' }
-          : payersOf(procurement.read)
+          : payersOf(procurement.read, recordUrl)
     return {
       status: 'ready',
       currency: 'RON',
@@ -204,7 +208,7 @@ export function buildCompanyWebMcpTools(context: CompanyWebMcpContext): readonly
       name: 'get_company_public_money',
       title: 'Company public money',
       description:
-        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), the current year partial; PNRR commitments apart. Also who pays (SEAP buyers) once the page has read them; "loading" until then.',
+        'Public money recorded for the company, by year: contract awards, direct purchases and other receipts (PNRR, budget), the current year partial; PNRR commitments apart. Also who pays (SEAP buyers) and the newest records, each with its kind and on-site record link, once the page has read them; "loading" until then.',
       inputSchema: SCHEMAS.none,
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async (input) => {
@@ -239,14 +243,20 @@ function commitmentsOf(model: CompanyProfileModel): { readonly total: number | n
   return count > 0 ? { total: total > 0 ? total : null, count } : null
 }
 
-/** Who pays, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. */
-function payersOf(read: CompanyProcurementRead) {
+/**
+ * Who pays, as the page's SEAP part lists them; a withheld code (PROC-DG0B) gets no direct-purchase field at all. Each
+ * record with its kind as the row labels it and the record page its row links to (webmcp-procurement-07).
+ */
+function payersOf(read: CompanyProcurementRead, recordUrl: (row: ProcurementRecordRow) => string) {
   const record = (row: ProcurementRecordRow) => ({
     date: row.date,
+    kind: row.grain === 'direct_acquisition' ? 'direct-purchase' : row.framework ? 'framework-agreement' : 'contract-award',
     buyer: row.authority.name,
     buyerCui: row.authority.cui,
     title: row.title,
+    // A framework agreement's amount is its ceiling: none here, as on the page.
     valueRon: row.framework ? null : row.valueRon,
+    url: recordUrl(row),
   })
   const contracts =
     read.contracts.status === 'failed'
