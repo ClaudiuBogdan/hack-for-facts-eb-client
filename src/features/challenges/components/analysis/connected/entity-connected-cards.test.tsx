@@ -63,6 +63,22 @@ describe('EntityConnectedCards', () => {
     }
   })
 
+  it('waits until every read has settled, then shows the cards at once: nothing is inserted above a card already shown', () => {
+    reads.pnrr = { kind: 'loading' }
+    const loading = render(<EntityConnectedCards cui="4374474" locale="ro" onOpenView={vi.fn()} />)
+    expect(loading.container).toBeEmptyDOMElement()
+    loading.unmount()
+    reads.pnrr = pnrr
+    reads.enterprises = { kind: 'loading' }
+    const enterprisesLoading = render(<EntityConnectedCards cui="4374474" locale="ro" onOpenView={vi.fn()} />)
+    expect(enterprisesLoading.container).toBeEmptyDOMElement()
+    enterprisesLoading.unmount()
+    reads.enterprises = enterprises
+    reads.pnrr = { kind: 'ready', data: { ...(pnrr as Extract<typeof pnrr, { kind: 'ready' }>).data, projects: { kind: 'loading' } } }
+    const projectsLoading = render(<EntityConnectedCards cui="4374474" locale="ro" onOpenView={vi.fn()} />)
+    expect(projectsLoading.container).toBeEmptyDOMElement()
+  })
+
   it('keeps the other card when only one source has data', () => {
     reads.enterprises = { kind: 'none' }
     render(<EntityConnectedCards cui="25502860" locale="ro" onOpenView={vi.fn()} />)

@@ -14,7 +14,10 @@ export type ConnectedView = 'public-enterprises' | 'pnrr'
 export function EntityConnectedCards({ cui, locale, onOpenView }: { readonly cui: string; readonly locale: PageLocale; readonly onOpenView: (view: ConnectedView) => void }) {
   const enterprises = useEntityEnterprises(cui)
   const pnrr = useEntityPnrr(cui)
-  if (enterprises.kind !== 'ready' && pnrr.kind !== 'ready') return null
+  // Settled first, then shown at once: a card that answered first is never pushed down by one inserted above it, and a
+  // card's figures don't change height under the reader (the PNRR card waits for its projects too).
+  const settled = enterprises.kind !== 'loading' && pnrr.kind !== 'loading' && !(pnrr.kind === 'ready' && pnrr.data.projects.kind === 'loading')
+  if (!settled || (enterprises.kind !== 'ready' && pnrr.kind !== 'ready')) return null
   return (
     <div className="mt-4 space-y-4 sm:mt-6 sm:space-y-6">
       {enterprises.kind === 'ready' ? <EnterprisesCard model={enterprises.data} locale={locale} onOpen={() => onOpenView('public-enterprises')} /> : null}

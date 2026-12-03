@@ -3509,8 +3509,9 @@ export function ChallengeEntityAnalysisPage({
             />
 
             {/* Its enterprises and PNRR projects, each its own card after the subordinates; none without data. The gate
-                adds no gap of its own: the cards bring theirs when they appear. */}
-            <DeferredSectionGate fallback={null} className="!mt-0">
+                adds no gap of its own (the cards bring theirs) and starts the reads well ahead, so they have settled
+                before the reader gets there. */}
+            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin="0px 0px 4000px 0px">
               <DeferredEntityConnectedCards cui={entityCui} locale={locale} onOpenView={handleViewChange} />
             </DeferredSectionGate>
 
