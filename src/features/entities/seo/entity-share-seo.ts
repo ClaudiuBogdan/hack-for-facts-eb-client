@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
 import type { Currency, Normalization } from "@/schemas/charts";
@@ -71,6 +72,7 @@ function buildEntityShareImageUrlFromPath(params: {
   }
   if (params.context.lang) query.set("lang", params.context.lang);
 
+  query.set("iv", String(SHARE_IMAGE_VERSIONS.entity));
   return `${params.siteUrl}${params.shareImagePathname}?${query.toString()}`;
 }
 

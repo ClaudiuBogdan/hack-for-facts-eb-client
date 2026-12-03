@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
@@ -47,7 +48,7 @@ export const Route = createFileRoute('/national-budget/')({
     const canonical = `${getSiteUrl()}/national-budget`
     // The share card for the year and language shown (server-made, `/national-budget/share-image.png`).
     const locale = match.context.locale === 'en' ? 'en' : 'ro'
-    const image = `${getSiteUrl()}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}lang=${locale}`
+    const image = `${getSiteUrl()}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}lang=${locale}&iv=${SHARE_IMAGE_VERSIONS['national-budget']}`
     const imageAlt = translator._(msg`Partea fiecărui locuitor din cheltuielile publice ale anului`)
     return {
       meta: [

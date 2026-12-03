@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
@@ -143,5 +144,8 @@ export function buildPrivateCompanyRouteHead({
       ]
     : []
 
-  return buildRouteHead({ siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true })
+  return buildRouteHead({
+    siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true,
+    image: { url: `${siteUrl}${path}/share-image.png?lang=${locale}&iv=${SHARE_IMAGE_VERSIONS.company}`, alt: title, width: 1200, height: 630 },
+  })
 }

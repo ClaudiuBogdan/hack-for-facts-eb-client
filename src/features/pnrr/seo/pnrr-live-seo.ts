@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import type { I18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
@@ -21,11 +22,13 @@ const PNRR_OG_LOCALE: Readonly<Record<SupportedLocale, string>> = {
 export function buildPnrrLiveShareImageUrl({
   siteUrl,
   releaseId,
+  locale = "ro",
 }: {
   readonly siteUrl: string;
   readonly releaseId: string;
+  readonly locale?: SupportedLocale;
 }): string {
-  return `${siteUrl}${PNRR_SHARE_IMAGE_PATH}?${new URLSearchParams({ release: releaseId }).toString()}`;
+  return `${siteUrl}${PNRR_SHARE_IMAGE_PATH}?${new URLSearchParams({ release: releaseId, ...(locale === "en" ? { lang: locale } : {}), iv: String(SHARE_IMAGE_VERSIONS.pnrr) }).toString()}`;
 }
 
 /**
@@ -58,7 +61,7 @@ export function buildPnrrLiveRouteHead({
   const reportedProjectCount = facts?.reportedProjectCount ?? null;
   const image =
     facts && facts.releaseState !== "abstained"
-      ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts.releaseId })
+      ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts.releaseId, locale })
       : null;
 
   const dataset = {

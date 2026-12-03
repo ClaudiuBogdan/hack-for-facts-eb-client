@@ -1,3 +1,4 @@
+import { ShareWorkerPool } from '../share-images/pool'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { pnrrOverviewSchema, type PnrrLiveRelease } from '@/schemas/pnrr-live'
@@ -217,66 +218,67 @@ describe('readPnrrShareImageFacts', () => {
 })
 
 describe('handlePnrrShareImageRequest', () => {
-  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+  afterEach(() => vi.restoreAllMocks())
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47])
 
   it('reuses the rendering for the active release', async () => {
-    const render = vi.fn().mockResolvedValue(png)
+    const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(png)
     const facts = makeFacts('pnrr-release-v1:render-once')
     const readFacts = vi.fn().mockResolvedValue(facts)
 
     const first = await handlePnrrShareImageRequest(
       new Request(`https://transparenta.eu/pnrr/share-image.png?release=${encodeURIComponent(facts.release.releaseId)}`),
-      { render, readFacts },
+      { readFacts },
     )
     const second = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png?components=%5B%22C7%22%5D'),
-      { render, readFacts },
+      { readFacts },
     )
 
     expect(first.status).toBe(200)
     expect(second.status).toBe(200)
     expect(first.headers.get('cache-control')).toContain('max-age=3600')
     expect(render).toHaveBeenCalledTimes(1)
-    expect(render.mock.calls[0]?.[0]).toMatchObject({
+    expect(render.mock.calls[0]?.[0].data).toMatchObject({
       subtitle: 'Indicatori nationali raportati de MIPE',
     })
   })
 
   it('does not put the new release under an older share URL', async () => {
-    const render = vi.fn().mockResolvedValue(png)
+    const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(png)
     const facts = makeFacts('pnrr-release-v1:current')
     const response = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png?release=older'),
-      { render, readFacts: async () => facts },
+      { readFacts: async () => facts },
     )
 
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(render.mock.calls[0]?.[0]).toEqual(buildPnrrShareImageViewModel(null))
+    expect(render).not.toHaveBeenCalled()
   })
 
   it('serves an uncached card without figures when no release could be read', async () => {
-    const render = vi.fn().mockResolvedValue(png)
+    const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(png)
 
     const response = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png'),
-      { render, readFacts: async () => null },
+      { readFacts: async () => null },
     )
 
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
-    expect(render.mock.calls[0]?.[0]).toMatchObject({ subtitle: 'Date indisponibile momentan' })
+    expect(render).not.toHaveBeenCalled()
   })
 
-  it('answers 503, uncached, when rendering fails', async () => {
+  it('serves the static image, uncached, when rendering fails', async () => {
+    vi.spyOn(ShareWorkerPool.prototype, 'run').mockRejectedValue(new Error('no fonts'))
     const response = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png'),
       {
-        render: vi.fn().mockRejectedValue(new Error('no fonts')),
         readFacts: async () => makeFacts('pnrr-release-v1:render-fails'),
       },
     )
 
-    expect(response.status).toBe(503)
+    expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 })
@@ -292,4 +294,25 @@ describe('buildPnrrShareImageResponseHeaders', () => {
       'cache-control': 'no-store',
     })
   })
+})
+
+it('uses Romanian despite an English cookie and Accept-Language, and English only for lang=en', async () => {
+  const readFacts = async () => makeFacts('pnrr-release-v1:language-fixture')
+  const url = 'https://example.test/pnrr/share-image.png'
+  const headers = { Cookie: 'user-locale=en', 'Accept-Language': 'en-GB,en;q=0.9' }
+  const draw = vi.spyOn(ShareWorkerPool.prototype, 'run')
+  try {
+    const implicit = await handlePnrrShareImageRequest(new Request(url, { headers }), { readFacts })
+    const explicitRo = await handlePnrrShareImageRequest(new Request(url + '?lang=ro'), { readFacts })
+    const explicitEn = await handlePnrrShareImageRequest(new Request(url + '?lang=en'), { readFacts })
+    const bytes = Buffer.from(await implicit.arrayBuffer())
+    expect(implicit.headers.get('cache-control')).toContain('s-maxage')
+    expect(bytes.equals(Buffer.from(await explicitRo.arrayBuffer()))).toBe(true)
+    expect(bytes.equals(Buffer.from(await explicitEn.arrayBuffer()))).toBe(false)
+    expect(draw.mock.calls.map(([job]) => job.locale)).toEqual(['ro', 'en'])
+    expect(draw.mock.calls[0][0].data).toMatchObject({ subtitle: 'Indicatori nationali raportati de MIPE' })
+    expect(draw.mock.calls[1][0].data).toMatchObject({ subtitle: 'National indicators reported by MIPE' })
+  } finally {
+    draw.mockRestore()
+  }
 })

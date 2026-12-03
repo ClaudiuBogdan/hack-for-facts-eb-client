@@ -66,8 +66,8 @@ describe('/national-budget', () => {
   it('shares the card of the year and language shown', () => {
     const image = (search: Record<string, unknown>, locale = 'ro') =>
       route.head({ match: { context: { locale }, search: route.validateSearch(search) } }).meta.find((entry) => entry.property === 'og:image')?.content
-    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?lang=ro$/)
-    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en$/)
+    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?lang=ro&iv=1$/)
+    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en&iv=1$/)
     expect(headOf({}).meta).toContainEqual({ name: 'twitter:image', content: image({}) })
   })
 })

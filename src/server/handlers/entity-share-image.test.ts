@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { readFile } from 'node:fs/promises'
+import { isValidCnp } from '@/lib/privacy/cnp'
+import * as entityApi from '@/lib/api/entities'
+import { shareImages } from '../share-images/service'
+import { describe, expect, it, vi } from 'vitest'
 import {
   buildEntityShareImageViewModel,
   buildShareImageResponseHeaders,
   formatShareKpiValue,
+  handleEntityShareImageRequest,
   parseEntityShareFilterContext,
   resolveEntityShareLocale,
 } from './entity-share-image'
@@ -182,4 +187,48 @@ describe('parseEntityShareFilterContext', () => {
     )
     expect(composite.currency).toBe('EUR')
   })
+})
+
+it('serves static before lookup or admission for an invalid entity or primărie id', async () => {
+  const invalid = '1'.repeat(12) + '0' // expected check digit is 8
+  expect(isValidCnp(invalid)).toBe(false)
+  const api = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue(null)
+  const admission = vi.spyOn(shareImages, 'serve')
+  const staticBytes = await readFile('public/assets/images/share-image.png')
+  try {
+    for (const routeId of ['entities', 'primarie'] as const) {
+      for (const cui of [invalid, '00', '0', '01234', 'RO1234', 'x']) {
+        const request = new Request(`https://example.test/${routeId}/${cui}/share-image.png`)
+        const response = await handleEntityShareImageRequest({ request, cui, routeId })
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        expect(Buffer.from(await response.arrayBuffer()).equals(staticBytes)).toBe(true)
+      }
+    }
+    expect(api).not.toHaveBeenCalled()
+    expect(admission).not.toHaveBeenCalled()
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
+
+it('serves a cold custom entity card and shares the Romanian cache entry regardless of the cookie', async () => {
+  const cui = '12345678'
+  const api = vi.spyOn(entityApi, 'getEntityShareSnapshot').mockResolvedValue({
+    cui, name: 'Direcția de Învățământ și Cercetări', default_report_type: 'DETAILED', totalExpenses: 42000000, totalIncome: 48000000, budgetBalance: 6000000,
+  })
+  const url = `https://example.test/entities/${cui}/share-image.png?year=2025`
+  try {
+    const first = await handleEntityShareImageRequest({ request: new Request(url, { headers: { Cookie: 'user-locale=en' } }), cui })
+    expect(first.headers.get('cdn-cache-control')).toContain('max-age=86400')
+    const bytes = Buffer.from(await first.arrayBuffer())
+    const romanian = await handleEntityShareImageRequest({ request: new Request(url + '&lang=ro'), cui })
+    expect(Buffer.from(await romanian.arrayBuffer()).equals(bytes)).toBe(true)
+    expect(api).toHaveBeenCalledTimes(1)
+    const english = await handleEntityShareImageRequest({ request: new Request(url + '&lang=en'), cui })
+    expect(english.headers.get('cdn-cache-control')).toContain('max-age=86400')
+    expect(Buffer.from(await english.arrayBuffer()).equals(bytes)).toBe(false)
+    expect(api).toHaveBeenCalledTimes(2)
+  } finally {
+    api.mockRestore()
+  }
 })

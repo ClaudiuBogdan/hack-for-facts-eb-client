@@ -1,3 +1,4 @@
+import { shareImageWorkerPlugin } from "./config/share-image-worker-plugin";
 import path from "path";
 import http from "http";
 import https from "https";
@@ -225,6 +226,7 @@ export default defineConfig(({ mode }) => {
           });
         },
       },
+      shareImageWorkerPlugin(),
       esmExtensionFixesPlugin(),
       sideEffectFreeModulesPlugin(),
       createSafariRegexFixPlugin(),

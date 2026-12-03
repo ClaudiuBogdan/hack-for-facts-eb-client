@@ -126,6 +126,8 @@ export default tseslint.config(
       '**/*.lazy.tsx',
       '**/routes/**/*.{ts,tsx}',
       'src/development/**/*.tsx',
+      // Drawn in a Node worker. These modules have no browser Fast Refresh boundary.
+      'src/server/share-images/templates/**/*.tsx',
     ],
     rules: {
       'react-refresh/only-export-components': 'off',

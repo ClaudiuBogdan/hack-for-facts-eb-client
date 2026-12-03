@@ -221,6 +221,7 @@ export async function getEntityShareSnapshot(
     reportType?: GqlReportType;
     mainCreditorCui?: string;
   } & NormalizationOptions,
+  options: EntityDetailsRequestOptions = {},
 ): Promise<EntityShareSnapshotData | null> {
   logger.info(`Fetching entity share snapshot for CUI: ${params.cui}`);
 
@@ -228,7 +229,7 @@ export async function getEntityShareSnapshot(
     const entity = await fetchRedesignEntityDetails({
       ...params,
       trendPeriod: params.reportPeriod,
-    });
+    }, options);
     if (!entity) {
       logger.warn(
         "Received null or undefined response for entity share snapshot",

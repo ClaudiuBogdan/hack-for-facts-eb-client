@@ -1,4 +1,5 @@
 /// <reference types="vitest" />
+import { shareImageWorkerPlugin } from "./config/share-image-worker-plugin";
 import os from "node:os";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -13,6 +14,7 @@ const ciTestWorkers = Math.min(
 
 export default defineConfig({
   plugins: [
+    shareImageWorkerPlugin(),
     createChallengeStepSectionsPlugin(),
     lingui(),
     react(),

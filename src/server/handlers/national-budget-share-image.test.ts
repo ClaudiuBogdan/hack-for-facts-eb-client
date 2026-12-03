@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ShareWorkerPool } from '../share-images/pool'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SAFE_SPENDING_ITEM, SPENDING_PARTS, TOTAL_ITEMS, viewOfYear } from '@/features/national-budget/home/lib/home-data'
 import { partName } from '@/features/national-budget/home/lib/home-format'
 import { perResident } from '@/features/national-budget/home/lib/per-resident'
@@ -360,31 +361,31 @@ describe('readNationalBudgetShareFacts', () => {
 })
 
 describe('handleNationalBudgetShareImageRequest', () => {
-  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47])
+  afterEach(() => vi.restoreAllMocks())
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47])
 
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
   it('passes the asked year to the reads, and none for an unreadable one', async () => {
-    const render = vi.fn().mockResolvedValue(png)
     const readFacts = vi.fn().mockResolvedValue(null)
 
-    await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2024'), { render, readFacts })
-    await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=nope'), { render, readFacts })
-    await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), { render, readFacts })
+    await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2024'), { readFacts })
+    await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=nope'), { readFacts })
+    await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), { readFacts })
 
     expect(readFacts.mock.calls).toEqual([[2024], [undefined], [undefined]])
   })
 
   it('serves a cacheable card and renders it once per snapshot, year and language', async () => {
-    const render = vi.fn().mockResolvedValue(png)
+    const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(png)
     const facts = makeFacts({ snapshot: 'e1.render-once' })
     const readFacts = vi.fn().mockResolvedValue(facts)
 
-    const first = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'), { render, readFacts })
-    const second = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), { render, readFacts })
-    const english = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?lang=en'), { render, readFacts })
+    const first = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'), { readFacts })
+    const second = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), { readFacts })
+    const english = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?lang=en'), { readFacts })
 
     for (const response of [first, second, english]) {
       expect(response.status).toBe(200)
@@ -393,8 +394,8 @@ describe('handleNationalBudgetShareImageRequest', () => {
       expect(response.headers.get('cdn-cache-control')).toBe('max-age=3600, stale-while-revalidate=86400')
     }
     expect(render).toHaveBeenCalledTimes(2)
-    expect(render.mock.calls[0]?.[0]).toMatchObject({ figure: `42.468${NBSP}lei`, headline: 'Partea ta din cheltuielile statului' })
-    expect(render.mock.calls[1]?.[0]).toMatchObject({ figure: `42,468${NBSP}lei`, headline: 'Your share of public spending' })
+    expect(render.mock.calls[0]?.[0].data).toMatchObject({ figure: `42.468${NBSP}lei`, headline: 'Partea ta din cheltuielile statului' })
+    expect(render.mock.calls[1]?.[0].data).toMatchObject({ figure: `42,468${NBSP}lei`, headline: 'Your share of public spending' })
   })
 
   it('serves an uncached card without figures when the API fails', async () => {
@@ -403,34 +404,35 @@ describe('handleNationalBudgetShareImageRequest', () => {
         throw new Error('API down')
       },
     })
-    const render = vi.fn().mockResolvedValue(png)
+    const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(png)
 
-    const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'), { render })
+    const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'))
 
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('cdn-cache-control')).toBeNull()
-    expect(render.mock.calls[0]?.[0]).toMatchObject({ figure: '—', note: 'Date indisponibile momentan' })
+    expect(render).not.toHaveBeenCalled()
   })
 
-  it('answers 503, uncached, when rendering fails', async () => {
+  it('serves the static image, uncached, when rendering fails', async () => {
+    vi.spyOn(ShareWorkerPool.prototype, 'run').mockRejectedValue(new Error('no fonts'))
     const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), {
-      render: vi.fn().mockRejectedValue(new Error('no fonts')),
-      readFacts: async () => makeFacts({ snapshot: 'e1.render-fails' }),
+      readFacts: async () => makeFacts({ snapshot: 'e1.render-fails', spending: '40000000' }),
     })
 
-    expect(response.status).toBe(503)
+    expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
   it('draws a real 1200 × 630 PNG with the Romanian letters', async () => {
     const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'), {
-      readFacts: async () => makeFacts({ snapshot: 'e1.real-render' }),
+      readFacts: async () => makeFacts({ snapshot: 'e1.real-render', spending: '50000000' }),
     })
     const bytes = new Uint8Array(await response.arrayBuffer())
     const view = new DataView(bytes.buffer)
 
     expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toContain('s-maxage')
     expect([...bytes.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47])
     expect(view.getUint32(16)).toBe(1200)
     expect(view.getUint32(20)).toBe(630)
