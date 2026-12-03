@@ -32,6 +32,7 @@ import {
   handlePnrrOverviewRequest,
   PNRR_VISITOR_CHECK_PATH,
   readPnrrOverviewForSsr,
+  readReadyPnrrOverview,
   verifyPnrrVisitorWithApi,
   type PnrrVisitorCheck,
   type PnrrVisitorVerifier,
@@ -532,5 +533,20 @@ describe('readPnrrOverviewForSsr', () => {
     await vi.waitFor(() =>
       expect(readPnrrOverviewForSsr({}, FIXTURE_RELEASE_ID)).not.toBeNull(),
     )
+  })
+})
+
+describe('readReadyPnrrOverview (the share image)', () => {
+  it('answers only the default overview already built in memory: it never loads a model or rebuilds an evicted overview (final review, #3)', async () => {
+    expect(readReadyPnrrOverview(FIXTURE_RELEASE_ID)).toBeNull()
+    expect(fetchSnapshot).not.toHaveBeenCalled()
+
+    // A page render loads the model, and the model's load builds the default overview: the image reads that copy.
+    const body = await (await request({})).json()
+    expect(JSON.parse(JSON.stringify(readReadyPnrrOverview(FIXTURE_RELEASE_ID)))).toEqual(body)
+
+    // Enough filtered overviews evict the default one; the image then answers nothing rather than rebuild it.
+    for (let index = 0; index < 40; index += 1) await request({ search: `filtru ${index}` })
+    expect(readReadyPnrrOverview(FIXTURE_RELEASE_ID)).toBeNull()
   })
 })

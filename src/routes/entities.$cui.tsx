@@ -25,6 +25,7 @@ import {
 } from '@/features/entities/page-core/seo/entity-page-route-policy'
 import { resolveEntitiesEntityRouteAdapter } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import { buildEntityRouteHead } from '@/features/entities/seo/entity-share-seo'
+import { normalizeEntitiesEntityRouteView } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import { canonicalEntityCui, isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import {
   parseBooleanParam,
@@ -438,7 +439,8 @@ export const Route = createFileRoute('/entities/$cui')({
         },
       }),
       locale: match.context.locale,
-      showsBudget: isEntityBudgetView(match.search.view),
+      // As the page resolves it: a legacy name (?view=ranking) opens the budget view (review of Task 3, #6).
+      showsBudget: isEntityBudgetView(normalizeEntitiesEntityRouteView(match.search.view)),
       isStateVariant: isEntityPageStateVariant(
         match.search,
         Object.keys(entitySearchSchema.schema().shape),

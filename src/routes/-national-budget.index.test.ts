@@ -63,11 +63,15 @@ describe('/national-budget', () => {
     expect(headOf({ lang: 'en' }).links).toHaveLength(1)
   })
 
-  it('shares the card of the year and language shown', () => {
+  it('shares the card of the year shown, in English only for an English page URL, never for a cookie (owner, 3 Dec 2026)', () => {
+    // The root's search (`lang` passes through it) merges over the page's own, as the router does.
     const image = (search: Record<string, unknown>, locale = 'ro') =>
-      route.head({ match: { context: { locale }, search: route.validateSearch(search) } }).meta.find((entry) => entry.property === 'og:image')?.content
-    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?lang=ro$/)
-    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en$/)
+      route
+        .head({ match: { context: { locale }, search: { ...route.validateSearch(search), ...(search.lang === undefined ? {} : { lang: search.lang }) } } })
+        .meta.find((entry) => entry.property === 'og:image')?.content
+    expect(image({})).toMatch(/\/national-budget\/share-image\.png\?iv=2$/)
+    expect(image({ an: 2020 }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&iv=2$/)
+    expect(image({ an: 2020, lang: 'en' }, 'en')).toMatch(/\/national-budget\/share-image\.png\?an=2020&lang=en&iv=2$/)
     expect(headOf({}).meta).toContainEqual({ name: 'twitter:image', content: image({}) })
   })
 })

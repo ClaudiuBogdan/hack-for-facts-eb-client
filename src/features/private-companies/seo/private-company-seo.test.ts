@@ -94,6 +94,11 @@ describe('the open company head in English', () => {
   it('is written in the request language, under its own address', () => {
     expect(metaOf(head, 'description')).toContain('[en]')
     expect(metaOf(head, 'og:locale')).toBe('en_US')
+    // English by the request (a cookie can set it), not by the URL: the image stays Romanian (owner, 3 Dec 2026).
+    expect(metaOf(head, 'og:image')).toBe(`${SITE}/companies/1590082/share-image.png?iv=2`)
+    expect(metaOf(head, 'twitter:image')).toBe(metaOf(head, 'og:image'))
+    const english = buildPrivateCompanyRouteHead({ seo: PETROM, locale: 'en', siteUrl: SITE, search: {}, imageLang: 'en' })
+    expect(metaOf(english, 'og:image')).toBe(`${SITE}/companies/1590082/share-image.png?lang=en&iv=2`)
     expect(linksOf(head, 'canonical')).toEqual([{ rel: 'canonical', href: `${SITE}/companies/1590082?lang=en` }])
   })
 })

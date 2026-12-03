@@ -122,6 +122,7 @@ import { Route as ClassificationsEconomicIndexRouteImport } from './routes/class
 import { Route as ClassificationsEconomicCodeRouteImport } from './routes/classifications/economic/$code'
 import { Route as ClassificationsFunctionalIndexRouteImport } from './routes/classifications/functional/index'
 import { Route as ClassificationsFunctionalCodeRouteImport } from './routes/classifications/functional/$code'
+import { Route as CompaniesCuiShareImageDotpngRouteImport } from './routes/companies.$cui.share-image[.]png'
 import { Route as EntitiesCuiShareImageDotpngRouteImport } from './routes/entities.$cui.share-image[.]png'
 import { Route as InsComparatiiIndexRouteImport } from './routes/ins/comparatii/index'
 import { Route as InsSeturiIndexRouteImport } from './routes/ins/seturi/index'
@@ -897,6 +898,12 @@ const ClassificationsFunctionalCodeRoute =
       (d) => d.Route,
     ),
   )
+const CompaniesCuiShareImageDotpngRoute =
+  CompaniesCuiShareImageDotpngRouteImport.update({
+    id: '/share-image.png',
+    path: '/share-image.png',
+    getParentRoute: () => CompaniesCuiRoute,
+  } as any)
 const EntitiesCuiShareImageDotpngRoute =
   EntitiesCuiShareImageDotpngRouteImport.update({
     id: '/share-image.png',
@@ -1658,7 +1665,7 @@ export interface FileRoutesByFullPath {
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
-  '/companies/$cui': typeof CompaniesCuiRoute
+  '/companies/$cui': typeof CompaniesCuiRouteWithChildren
   '/companies/analytics': typeof CompaniesAnalyticsRoute
   '/companies/search': typeof CompaniesSearchRoute
   '/connect/mcp': typeof ConnectMcpRoute
@@ -1728,6 +1735,7 @@ export interface FileRoutesByFullPath {
   '/api/v1/graphql': typeof ApiV1GraphqlRoute
   '/classifications/economic/$code': typeof ClassificationsEconomicCodeRoute
   '/classifications/functional/$code': typeof ClassificationsFunctionalCodeRoute
+  '/companies/$cui/share-image.png': typeof CompaniesCuiShareImageDotpngRoute
   '/entities/$cui/share-image.png': typeof EntitiesCuiShareImageDotpngRoute
   '/ins/seturi/$cod': typeof InsSeturiCodRoute
   '/ins/teritorii/$siruta': typeof InsTeritoriiSirutaRoute
@@ -1853,7 +1861,7 @@ export interface FileRoutesByTo {
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
-  '/companies/$cui': typeof CompaniesCuiRoute
+  '/companies/$cui': typeof CompaniesCuiRouteWithChildren
   '/companies/analytics': typeof CompaniesAnalyticsRoute
   '/companies/search': typeof CompaniesSearchRoute
   '/connect/mcp': typeof ConnectMcpRoute
@@ -1919,6 +1927,7 @@ export interface FileRoutesByTo {
   '/api/v1/graphql': typeof ApiV1GraphqlRoute
   '/classifications/economic/$code': typeof ClassificationsEconomicCodeRoute
   '/classifications/functional/$code': typeof ClassificationsFunctionalCodeRoute
+  '/companies/$cui/share-image.png': typeof CompaniesCuiShareImageDotpngRoute
   '/entities/$cui/share-image.png': typeof EntitiesCuiShareImageDotpngRoute
   '/ins/seturi/$cod': typeof InsSeturiCodRoute
   '/ins/teritorii/$siruta': typeof InsTeritoriiSirutaRoute
@@ -2056,7 +2065,7 @@ export interface FileRoutesById {
   '/bugete-locale-2026/termeni-si-conditii': typeof BugeteLocale2026TermeniSiConditiiRoute
   '/certificates/$id': typeof CertificatesIdRoute
   '/charts/new': typeof ChartsNewRoute
-  '/companies/$cui': typeof CompaniesCuiRoute
+  '/companies/$cui': typeof CompaniesCuiRouteWithChildren
   '/companies/analytics': typeof CompaniesAnalyticsRoute
   '/companies/search': typeof CompaniesSearchRoute
   '/connect/mcp': typeof ConnectMcpRoute
@@ -2126,6 +2135,7 @@ export interface FileRoutesById {
   '/api/v1/graphql': typeof ApiV1GraphqlRoute
   '/classifications/economic/$code': typeof ClassificationsEconomicCodeRoute
   '/classifications/functional/$code': typeof ClassificationsFunctionalCodeRoute
+  '/companies/$cui/share-image.png': typeof CompaniesCuiShareImageDotpngRoute
   '/entities/$cui/share-image.png': typeof EntitiesCuiShareImageDotpngRoute
   '/ins/seturi/$cod': typeof InsSeturiCodRoute
   '/ins/teritorii/$siruta': typeof InsTeritoriiSirutaRoute
@@ -2335,6 +2345,7 @@ export interface FileRouteTypes {
     | '/api/v1/graphql'
     | '/classifications/economic/$code'
     | '/classifications/functional/$code'
+    | '/companies/$cui/share-image.png'
     | '/entities/$cui/share-image.png'
     | '/ins/seturi/$cod'
     | '/ins/teritorii/$siruta'
@@ -2526,6 +2537,7 @@ export interface FileRouteTypes {
     | '/api/v1/graphql'
     | '/classifications/economic/$code'
     | '/classifications/functional/$code'
+    | '/companies/$cui/share-image.png'
     | '/entities/$cui/share-image.png'
     | '/ins/seturi/$cod'
     | '/ins/teritorii/$siruta'
@@ -2732,6 +2744,7 @@ export interface FileRouteTypes {
     | '/api/v1/graphql'
     | '/classifications/economic/$code'
     | '/classifications/functional/$code'
+    | '/companies/$cui/share-image.png'
     | '/entities/$cui/share-image.png'
     | '/ins/seturi/$cod'
     | '/ins/teritorii/$siruta'
@@ -2865,7 +2878,7 @@ export interface RootRouteChildren {
   BackendSplatRoute: typeof BackendSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
   ChartsNewRoute: typeof ChartsNewRoute
-  CompaniesCuiRoute: typeof CompaniesCuiRoute
+  CompaniesCuiRoute: typeof CompaniesCuiRouteWithChildren
   CompaniesAnalyticsRoute: typeof CompaniesAnalyticsRoute
   CompaniesSearchRoute: typeof CompaniesSearchRoute
   ConnectMcpRoute: typeof ConnectMcpRoute
@@ -3755,6 +3768,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/classifications/functional/$code'
       preLoaderRoute: typeof ClassificationsFunctionalCodeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/companies/$cui/share-image.png': {
+      id: '/companies/$cui/share-image.png'
+      path: '/share-image.png'
+      fullPath: '/companies/$cui/share-image.png'
+      preLoaderRoute: typeof CompaniesCuiShareImageDotpngRouteImport
+      parentRoute: typeof CompaniesCuiRoute
     }
     '/entities/$cui/share-image.png': {
       id: '/entities/$cui/share-image.png'
@@ -4708,6 +4728,18 @@ const PrimarieCuiRouteRouteChildren: PrimarieCuiRouteRouteChildren = {
 const PrimarieCuiRouteRouteWithChildren =
   PrimarieCuiRouteRoute._addFileChildren(PrimarieCuiRouteRouteChildren)
 
+interface CompaniesCuiRouteChildren {
+  CompaniesCuiShareImageDotpngRoute: typeof CompaniesCuiShareImageDotpngRoute
+}
+
+const CompaniesCuiRouteChildren: CompaniesCuiRouteChildren = {
+  CompaniesCuiShareImageDotpngRoute: CompaniesCuiShareImageDotpngRoute,
+}
+
+const CompaniesCuiRouteWithChildren = CompaniesCuiRoute._addFileChildren(
+  CompaniesCuiRouteChildren,
+)
+
 interface AdminCampaignsCampaignKeyEntitiesRouteChildren {
   AdminCampaignsCampaignKeyEntitiesEntityCuiRoute: typeof AdminCampaignsCampaignKeyEntitiesEntityCuiRoute
 }
@@ -4874,7 +4906,7 @@ const rootRouteChildren: RootRouteChildren = {
   BackendSplatRoute: BackendSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
   ChartsNewRoute: ChartsNewRoute,
-  CompaniesCuiRoute: CompaniesCuiRoute,
+  CompaniesCuiRoute: CompaniesCuiRouteWithChildren,
   CompaniesAnalyticsRoute: CompaniesAnalyticsRoute,
   CompaniesSearchRoute: CompaniesSearchRoute,
   ConnectMcpRoute: ConnectMcpRoute,

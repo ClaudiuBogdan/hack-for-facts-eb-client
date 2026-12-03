@@ -1,0 +1,11 @@
+/** Shared by the HTML head and the server registry. Bump when a card's pixels change. */
+export const SHARE_IMAGE_VERSIONS = { company: 2, entity: 2, 'national-budget': 2, pnrr: 2 } as const
+
+/**
+ * A share image's language from the page's own URL (`?lang=en`), never from the request's language, which a cookie can
+ * set (owner, 3 Dec 2026: Romanian by default, English only when the URL says so). `search` is the route's full search,
+ * the root's `lang` merged in.
+ */
+export function shareImageLang(search: unknown): 'en' | undefined {
+  return typeof search === 'object' && search !== null && (search as { readonly lang?: unknown }).lang === 'en' ? 'en' : undefined
+}

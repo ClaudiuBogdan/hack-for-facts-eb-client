@@ -17,7 +17,7 @@ import {
   type EntityPageLoaderPayload,
 } from '@/features/entities/page-core'
 import { resolveEntityPageRouteHeadContract } from '@/features/entities/page-core/seo/entity-page-route-policy'
-import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
+import { canonicalEntityCui, isEntityBudgetView } from '@/features/entities/lib/entity-page-views'
 import { buildEntityRouteHead } from '@/features/entities/seo/entity-share-seo'
 import {
   applyPrimarieEntityCanonicalSearchPatch,
@@ -154,6 +154,8 @@ export const Route = createFileRoute('/primarie/$cui/')({
       }),
       locale: match.context?.locale,
       isStateVariant: false,
+      // The share image states the budget: only on a view that shows it (review of Task 2, #1).
+      showsBudget: isEntityBudgetView((match.search as ChallengeEntityAnalysisRouteSearch | undefined)?.view),
     })
   },
   loader: async ({ context, params, location }: { context: { queryClient: import('@tanstack/react-query').QueryClient }; params: { cui: string }; location: { search: unknown } }) => {

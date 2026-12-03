@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { msg } from "@lingui/core/macro";
 import { getSiteUrl } from "@/config/env";
 import type { Currency, Normalization } from "@/schemas/charts";
@@ -71,6 +72,7 @@ function buildEntityShareImageUrlFromPath(params: {
   }
   if (params.context.lang) query.set("lang", params.context.lang);
 
+  query.set("iv", String(SHARE_IMAGE_VERSIONS.entity));
   return `${params.siteUrl}${params.shareImagePathname}?${query.toString()}`;
 }
 
@@ -180,7 +182,7 @@ export type EntityRouteHeadInput = {
    * INS or profile the head quotes no budget figures and claims nothing about
    * a budget the view does not show. Defaults to true.
    */
-  readonly showsBudget?: boolean;
+  readonly showsBudget: boolean;
   readonly now?: Date;
 };
 
@@ -194,7 +196,7 @@ export type EntityRouteHeadInput = {
  * indexed. Variants, `/primarie/$cui` (not indexed by its route policy) and the
  * placeholder served past the SSR deadline (a 503) get `noindex,follow`.
  */
-export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget = true, now = new Date() }: EntityRouteHeadInput) {
+export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget, now = new Date() }: EntityRouteHeadInput) {
   const locale: SeoLocale = (requestLocale ?? contract.localeSearchContext.lang) === "en" ? "en" : "ro";
   const translator = translatorFor(locale);
   const siteUrl = contract.requestOrigin ?? getSiteUrl();
@@ -299,16 +301,19 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     title,
     description,
     indexable,
-    image: {
+    // The share image states the budget; a view that shows other data (contracts, INS, profile) keeps the site's
+    // generic image (engine review #3).
+    image: showsBudget ? {
       url: buildEntityShareImageUrlFromPath({
         siteUrl,
         shareImagePathname: contract.routePolicy.shareImagePathname,
-        context: { ...snapshot.filterContext, lang: locale },
+        // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
+        context: { ...snapshot.filterContext, lang: contract.localeSearchContext.lang === "en" ? "en" : undefined },
       }),
       alt: translator._(msg`Bugetul ${name} în ${year}: venituri, cheltuieli și sold`),
       width: SHARE_IMAGE_WIDTH,
       height: SHARE_IMAGE_HEIGHT,
-    },
+    } : undefined,
     jsonLd,
     markdownAlternate: true,
   });

@@ -333,7 +333,18 @@ describe('primarie index route', () => {
       },
       locale: 'en',
       isStateVariant: false,
+      showsBudget: true,
     })
+  })
+
+  it('advertises the budget image only on a view that shows the budget (review of Task 2, #1)', async () => {
+    const route = await importRoute()
+    const loaderData = { entityPageBootstrap: { loaderPayload: { entitySeoSnapshot: { cui: '4305857' }, requestSiteUrl: 'https://transparenta.eu' } } }
+    for (const [view, showsBudget] of [['contracts', false], ['profile', false], ['commitments', false], [undefined, true], ['expense-trends', true]] as const) {
+      buildEntityRouteHeadMock.mockClear()
+      route.head({ params: { cui: '4305857' }, match: { search: { view }, context: { locale: 'ro' }, loaderData } })
+      expect(buildEntityRouteHeadMock).toHaveBeenCalledWith(expect.objectContaining({ showsBudget }))
+    }
   })
 
   it('answers 404 for no CUI at all and for an entity the API does not know', async () => {
