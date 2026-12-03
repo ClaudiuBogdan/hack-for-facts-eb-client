@@ -1,3 +1,5 @@
+import { MAP_PREVIEW_MISC_COPY, resolveChallengePageLocale, getLocalizedMapPreviewLabel } from './challenge-entity-analysis-copy'
+import type { TreemapRangeSelection } from '@/components/budget-explorer/useTreemapAmountFilter'
 import { isCountyCouncilEntity } from '@/lib/entity-territory'
 import { entityIdentityQueryOptions } from '@/lib/queries/entity-identity'
 import type { EntityInsSelectionInput } from '@/lib/ins/entity-source-search'
@@ -7,17 +9,6 @@ import { t } from '@lingui/core/macro'
 import { AlertTriangle, Minus, Plus, RefreshCw, ShoppingBasket, Tag, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { BudgetTreemap } from '@/components/budget-explorer/BudgetTreemap'
-import { FilteredSpendingInfo } from '@/components/budget-explorer/FilteredSpendingInfo'
-import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
-import type { TreemapInput } from '@/components/budget-explorer/budget-transform'
-import { useTreemapDrilldown } from '@/components/budget-explorer/useTreemapDrilldown'
-import { useTreemapAmountFilter } from '@/components/budget-explorer/useTreemapAmountFilter'
-import {
-  filterTreemapNodesByAmountRange,
-  getTreemapValueBounds,
-  hasModifiedTreemapAmountRange,
-} from '@/components/budget-explorer/treemap-visible-nodes'
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
@@ -25,7 +16,6 @@ import { EntityFinancialTrendsTable } from '@/components/entities/EntityFinancia
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useEntityTypeLabel } from '@/hooks/filters/useFilterLabels'
@@ -80,7 +70,6 @@ import { ChallengeEntityViewNavigator } from './challenge-entity-view-navigator'
 import { ChallengeEntityAnalysisHeader } from './challenge-entity-analysis-header'
 import {
   CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME,
-  CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME,
   CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME,
 } from './challenge-entity-analysis-frames'
 import {
@@ -95,12 +84,8 @@ import {
   type ChallengeEntityReportControlsChange,
   type ChallengeEntityMainCreditorOption,
 } from './challenge-entity-report-controls'
-import { ChallengeEntityGroupedLineItems } from './challenge-entity-grouped-line-items'
 import { unadjustedYearMessage } from './challenge-entity-unadjusted-year'
 import { WarningLine } from './challenge-entity-warning-line'
-import {
-  type ChallengeEntityMarkdownExportPageContext,
-} from './challenge-entity-markdown-export'
 import type { BudgetItemAnalyticsProps } from './budget-item-analytics-context'
 import {
   buildBudgetItemAnalyticsPath,
@@ -123,7 +108,6 @@ import {
 } from './challenge-entity-subordinates-section'
 import { DeferredSectionGate } from './challenge-entity-deferred-section-gate'
 import {
-  CHALLENGE_ENTITY_ANALYSIS_EXPENSE_TYPE_VALUES,
   ChallengeEntityAnalysisCommitmentsDetailLevel,
   ChallengeEntityAnalysisCommitmentsGrouping,
   ChallengeEntityAnalysisExpenseType,
@@ -214,47 +198,14 @@ export type ChallengeEntityAnalysisPageState = {
   readonly showPeriodGrowth?: boolean
 }
 
-const CHALLENGE_ADMINISTRATIVE_EXPENSE_PATH = ['51', '51.01', '51.01.03'] as const
-const CHALLENGE_ADMINISTRATIVE_EXPENSE_SEARCH_TERM =
-  `fn:${CHALLENGE_ADMINISTRATIVE_EXPENSE_PATH[CHALLENGE_ADMINISTRATIVE_EXPENSE_PATH.length - 1]}` as const
 const CHALLENGE_SHOW_PERIOD_GROWTH = false
 const PERIOD_PREFETCH_DELAY_MS = 120
 const CHALLENGE_AVAILABLE_YEARS = Array.from(
   { length: defaultYearRange.end - defaultYearRange.start + 1 },
   (_, index) => defaultYearRange.end - index,
 )
-const CHALLENGE_ENTITY_EXPENSE_TYPE_ORDER = [
-  undefined,
-  ...CHALLENGE_ENTITY_ANALYSIS_EXPENSE_TYPE_VALUES,
-] as const satisfies readonly (ChallengeEntityAnalysisExpenseType | undefined)[]
-const DEFAULT_TREEMAP_FILTER_STATE = {
-  reportType: 'PRINCIPAL_AGGREGATED',
-  normalization: 'total',
-  treemapAccountCategory: 'ch',
-  expenseType: undefined,
-  treemapPrimary: 'fn',
-  treemapDepth: 'chapter',
-} as const satisfies Pick<
-  ChallengeEntityAnalysisPageState,
-  | 'reportType'
-  | 'normalization'
-  | 'treemapAccountCategory'
-  | 'expenseType'
-  | 'treemapPrimary'
-  | 'treemapDepth'
->
 const CHALLENGE_ENTITY_DETAILED_REPORT_TYPE = 'DETAILED' as const
 
-function matchesSelectedExpenseType(
-  lineItem: Pick<ExecutionLineItem, 'expense_type'>,
-  expenseType: ChallengeEntityAnalysisExpenseType | undefined,
-) {
-  if (!expenseType) {
-    return true
-  }
-
-  return lineItem.expense_type === expenseType
-}
 
 function loadMapAnalyticsPublicPreviewCard() {
   return import(
@@ -288,6 +239,10 @@ function loadInsStatsView() {
 function loadEntityProfileView() {
   return import('@/components/entities/views/entity-profile-view')
 }
+
+// Mounted by the line-items section once its existing read succeeds. Route
+// preloads and query refetches only read data.
+const BudgetDistribution = lazy(() => import('./entity-budget-distribution').then(({ EntityBudgetDistribution }) => ({ default: EntityBudgetDistribution })))
 
 const DeferredMapAnalyticsPublicPreviewCard = lazy(() =>
   loadMapAnalyticsPublicPreviewCard().then((module) => ({
@@ -353,24 +308,6 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
   },
 } as const satisfies Record<'ro' | 'en', Record<ChallengeEntityAnalysisView, string>>
 
-const MAP_PREVIEW_LABELS = {
-  ro: {
-    expenses: 'Cheltuieli',
-    income: 'Venituri',
-    balance: 'Balanță bugetară',
-    'local-taxes': 'Taxe și impozite locale',
-  },
-  en: {
-    expenses: 'Expenses',
-    income: 'Revenue',
-    balance: 'Budget balance',
-    'local-taxes': 'Local taxes and fees',
-  },
-} as const satisfies Record<
-  'ro' | 'en',
-  Record<ChallengeEntityMapPreviewKey, string>
->
-
 const MAP_PREVIEW_BASE_NAMES = {
   ro: {
     expenses: 'Cheltuieli UAT',
@@ -414,95 +351,6 @@ const MAP_PREVIEW_SERIES_LABELS = {
   },
 } as const
 
-const MAP_PREVIEW_MISC_COPY = {
-  ro: {
-    populationUnit: 'loc.',
-    noData: 'Fără date',
-    showRevenue: 'Arată venituri',
-    showSpending: 'Arată cheltuieli',
-    showGroupedRevenue: 'Arată cum sunt grupate veniturile',
-    showRevenueSources: 'Arată din ce au venit banii',
-    showGroupedSpending: 'Arată cum s-au cheltuit banii',
-    showSpendingUses: 'Arată pe ce s-au cheltuit banii',
-    showAllSpending: 'Arată toate cheltuielile',
-    showAdministrativeSpending: 'Arată cheltuieli administrative primărie',
-    showEntityAdministrativeSpending: 'Arată cheltuieli administrative',
-    revenueWithoutEconomicCode: 'Veniturile nu au cod economic.',
-    showMapPreviewOptions: 'Arată opțiunile hărții',
-    hideMapPreviewOptions: 'Ascunde opțiunile hărții',
-    showExtraOptions: 'Arată opțiunile suplimentare',
-    hideExtraOptions: 'Ascunde opțiunile suplimentare',
-    resetFilters: 'Resetează filtrele',
-    activeFiltersLabel: 'Filtre active',
-    selectedPathLabel: 'Selecție',
-    reportLabel: 'Raport',
-    normalizationFilterLabel: 'Normalizare',
-    expenseTypeLabel: 'Tip cheltuială',
-    detailLevel: 'Nivel de detaliu',
-    chapter: 'Capitol',
-    subchapter: 'Subcapitol',
-    paragraph: 'Paragraf',
-    allExpenses: 'Toate',
-    operationsExpenses: 'Operațiuni',
-    developmentExpenses: 'Dezvoltare',
-    spendingDistribution: 'Distribuția Cheltuielilor',
-    revenueDistribution: 'Distribuția Veniturilor',
-    spendingGrouped: 'Cum s-au cheltuit banii',
-    spendingUses: 'Pe ce s-au cheltuit banii',
-    revenueGrouped: 'Cum sunt grupate veniturile',
-    revenueSources: 'Din ce au venit banii',
-  },
-  en: {
-    populationUnit: 'inhabitants',
-    noData: 'No data',
-    showRevenue: 'Show revenue',
-    showSpending: 'Show spending',
-    showGroupedRevenue: 'Show how revenue is grouped',
-    showRevenueSources: 'Show where the money came from',
-    showGroupedSpending: 'Show how the money was spent',
-    showSpendingUses: 'Show where the money was spent',
-    showAllSpending: 'Show all spending',
-    showAdministrativeSpending: 'Show city hall administrative spending',
-    showEntityAdministrativeSpending: 'Show administrative spending',
-    revenueWithoutEconomicCode: 'Revenue has no economic code.',
-    showMapPreviewOptions: 'Show map preview options',
-    hideMapPreviewOptions: 'Hide map preview options',
-    showExtraOptions: 'Show extra options',
-    hideExtraOptions: 'Hide extra options',
-    resetFilters: 'Reset filters',
-    activeFiltersLabel: 'Active filters',
-    selectedPathLabel: 'Selected path',
-    reportLabel: 'Report',
-    normalizationFilterLabel: 'Normalization',
-    expenseTypeLabel: 'Expense type',
-    detailLevel: 'Detail level',
-    chapter: 'Chapter',
-    subchapter: 'Subchapter',
-    paragraph: 'Paragraph',
-    allExpenses: 'All',
-    operationsExpenses: 'Operations',
-    developmentExpenses: 'Development',
-    spendingDistribution: 'Spending breakdown',
-    revenueDistribution: 'Revenue breakdown',
-    spendingGrouped: 'How the money was spent',
-    spendingUses: 'Where the money was spent',
-    revenueGrouped: 'How revenue is grouped',
-    revenueSources: 'Where the money came from',
-  },
-} as const
-
-function resolveChallengePageLocale(
-  locale: ChallengeLocale | undefined,
-): 'ro' | 'en' {
-  return locale === 'en' ? 'en' : 'ro'
-}
-
-function getLocalizedMapPreviewLabel(
-  previewKey: ChallengeEntityMapPreviewKey,
-  locale: ChallengeLocale | undefined,
-): string {
-  return MAP_PREVIEW_LABELS[resolveChallengePageLocale(locale)][previewKey]
-}
 
 function getLocalizedMapPreviewBaseName(
   previewKey: ChallengeEntityMapPreviewKey,
@@ -656,91 +504,6 @@ function resolveErrorMessage(error: unknown): string {
   return t`Try again in a few moments.`
 }
 
-function doesCodePathStartWith(
-  path: readonly string[],
-  prefix: readonly string[],
-) {
-  return prefix.every((segment, index) => path[index] === segment)
-}
-
-function getTreemapSubtitle(
-  locale: ChallengeLocale | undefined,
-  pageVariant: 'primarie' | 'entities',
-  accountCategory: ChallengeTreemapAccountCategory,
-  activePrimary: 'fn' | 'ec',
-  reportType: ChallengeEntityReportType,
-  normalization: ChallengeEntityAnalysisPageState['normalization'],
-  expenseType: ChallengeEntityAnalysisExpenseType | undefined,
-  treemapDepth: ChallengeEntityAnalysisTreemapDepth,
-) {
-  const pageCopy = MAP_PREVIEW_MISC_COPY[resolveChallengePageLocale(locale)]
-  const baseDescription =
-    accountCategory === 'vn'
-      ? activePrimary === 'ec'
-        ? pageCopy.revenueSources
-        : pageCopy.revenueGrouped
-      : activePrimary === 'ec'
-        ? pageCopy.spendingUses
-        : pageCopy.spendingGrouped
-  const nonDefaultFilters: string[] = []
-
-  if (reportType !== 'PRINCIPAL_AGGREGATED') {
-    const reportLabel =
-      reportType === 'SECONDARY_AGGREGATED'
-        ? locale === 'en'
-          ? 'secondary creditor'
-          : 'ordonator secundar'
-        : pageVariant === 'entities'
-          ? locale === 'en'
-            ? 'entity only'
-            : 'doar entitatea'
-          : locale === 'en'
-            ? 'only city hall'
-            : 'doar primăria'
-    nonDefaultFilters.push(`${pageCopy.reportLabel}: ${reportLabel}`)
-  }
-
-  if (normalization !== 'total') {
-    nonDefaultFilters.push(
-      `${pageCopy.normalizationFilterLabel}: per capita`,
-    )
-  }
-
-  if (treemapDepth !== 'chapter') {
-    const depthLabel =
-      treemapDepth === 'subchapter' ? pageCopy.subchapter : pageCopy.paragraph
-    nonDefaultFilters.push(`${pageCopy.detailLevel}: ${depthLabel}`)
-  }
-
-  if (accountCategory === 'ch' && expenseType != null) {
-    nonDefaultFilters.push(
-      `${pageCopy.expenseTypeLabel}: ${getExpenseTypeLabel(locale, expenseType)}`,
-    )
-  }
-
-  const parts: string[] = [baseDescription, ...nonDefaultFilters]
-
-  return parts.join(' · ')
-}
-
-function getTreemapPrimaryCtaLabel(
-  locale: ChallengeLocale | undefined,
-  accountCategory: ChallengeTreemapAccountCategory,
-  activePrimary: 'fn' | 'ec',
-) {
-  const pageCopy = MAP_PREVIEW_MISC_COPY[resolveChallengePageLocale(locale)]
-
-  if (accountCategory === 'vn') {
-    return activePrimary === 'ec'
-      ? pageCopy.showGroupedRevenue
-      : pageCopy.showRevenueSources
-  }
-
-  return activePrimary === 'ec'
-    ? pageCopy.showGroupedSpending
-    : pageCopy.showSpendingUses
-}
-
 function getReportTypeCtaLabel(
   locale: ChallengeLocale | undefined,
   reportType: ChallengeEntityReportType,
@@ -793,81 +556,6 @@ function getNormalizationCtaLabel(
   return normalization === 'total'
     ? 'Arată per capita'
     : 'Arată total'
-}
-
-function getExpenseTypeLabel(
-  locale: ChallengeLocale | undefined,
-  expenseType: ChallengeEntityAnalysisExpenseType | undefined,
-) {
-  if (locale === 'en') {
-    switch (expenseType) {
-      case 'functionare':
-        return 'Operations'
-      case 'dezvoltare':
-        return 'Development'
-      default:
-        return 'All'
-    }
-  }
-
-  switch (expenseType) {
-    case 'functionare':
-      return 'Operațiuni'
-    case 'dezvoltare':
-      return 'Dezvoltare'
-    default:
-      return 'Toate'
-  }
-}
-
-function getNextExpenseType(
-  expenseType: ChallengeEntityAnalysisExpenseType | undefined,
-): ChallengeEntityAnalysisExpenseType | undefined {
-  const currentIndex = CHALLENGE_ENTITY_EXPENSE_TYPE_ORDER.indexOf(expenseType)
-  const nextIndex =
-    currentIndex === -1
-      ? 0
-      : (currentIndex + 1) % CHALLENGE_ENTITY_EXPENSE_TYPE_ORDER.length
-
-  return CHALLENGE_ENTITY_EXPENSE_TYPE_ORDER[nextIndex]
-}
-
-function hasNonDefaultTreemapFilters(
-  state: Pick<
-    ChallengeEntityAnalysisPageState,
-    | 'reportType'
-    | 'normalization'
-    | 'treemapAccountCategory'
-    | 'expenseType'
-    | 'treemapPrimary'
-    | 'treemapDepth'
-    | 'treemapPath'
-  >,
-) {
-  return (
-    state.reportType !== DEFAULT_TREEMAP_FILTER_STATE.reportType ||
-    state.normalization !== DEFAULT_TREEMAP_FILTER_STATE.normalization ||
-    state.treemapAccountCategory !==
-    DEFAULT_TREEMAP_FILTER_STATE.treemapAccountCategory ||
-    state.expenseType !== DEFAULT_TREEMAP_FILTER_STATE.expenseType ||
-    state.treemapPrimary !== DEFAULT_TREEMAP_FILTER_STATE.treemapPrimary ||
-    state.treemapDepth !== DEFAULT_TREEMAP_FILTER_STATE.treemapDepth ||
-    state.treemapPath.length > 0
-  )
-}
-
-function getNextTreemapDepth(
-  depth: ChallengeEntityAnalysisTreemapDepth,
-): ChallengeEntityAnalysisTreemapDepth {
-  switch (depth) {
-    case 'chapter':
-      return 'subchapter'
-    case 'subchapter':
-      return 'paragraph'
-    case 'paragraph':
-    default:
-      return 'chapter'
-  }
 }
 
 function arePublicMapViewportsEqual(
@@ -1096,9 +784,6 @@ export function ChallengeEntityAnalysisPage({
     activeView,
     treemapAccountCategory,
     expenseType,
-    treemapPrimary,
-    treemapDepth,
-    treemapPath,
     evolutionAccountCategory,
     evolutionPrimary,
     mapPreviewKey,
@@ -1129,6 +814,7 @@ export function ChallengeEntityAnalysisPage({
     useState(false)
   const [isTreemapControlsExpanded, setIsTreemapControlsExpanded] =
     useState(false)
+  const rangeSelection = useRef<TreemapRangeSelection | null>(null)
   const lineItemsFrameRef = useRef<HTMLDivElement>(null)
   const lineItemsHeightRef = useRef<{ cui: string; height: number }>(undefined)
   const [publicMapViewport, setPublicMapViewport] =
@@ -1285,7 +971,7 @@ export function ChallengeEntityAnalysisPage({
   const shouldUseEntityDefaultReportType =
     !isIndependentNativeView && pageVariant === 'entities' &&
     !hasExplicitReportType &&
-    stateReportType === DEFAULT_TREEMAP_FILTER_STATE.reportType
+    stateReportType === 'PRINCIPAL_AGGREGATED'
   const shouldInferMainCreditorFromParent =
     !isIndependentNativeView && pageVariant !== 'entities' && !shouldUseEntityDefaultReportType
   const inferredMainCreditorCui =
@@ -1745,92 +1431,6 @@ export function ChallengeEntityAnalysisPage({
     return () => observer.disconnect()
   }, [entityCui, canMeasureLineItems])
 
-  const treemapLineItems = useMemo(
-    () =>
-      (entityLineItemsQuery.data?.nodes ?? []).filter(
-        (lineItem) =>
-          lineItem.account_category === treemapAccountCategory &&
-          (
-            treemapAccountCategory !== 'ch' ||
-            matchesSelectedExpenseType(lineItem, expenseType)
-          ),
-      ),
-    [entityLineItemsQuery.data?.nodes, expenseType, treemapAccountCategory],
-  )
-  const groupedLineItemsPresetSearchTerm = useMemo(() => {
-    if (treemapAccountCategory !== 'ch' || treemapPrimary !== 'fn') {
-      return undefined
-    }
-
-    if (
-      !doesCodePathStartWith(
-        treemapPath,
-        CHALLENGE_ADMINISTRATIVE_EXPENSE_PATH,
-      )
-    ) {
-      return undefined
-    }
-
-    return CHALLENGE_ADMINISTRATIVE_EXPENSE_SEARCH_TERM
-  }, [treemapAccountCategory, treemapPath, treemapPrimary])
-
-  const treemapNodes = useMemo<AggregatedNode[]>(
-    () =>
-      treemapLineItems.map((lineItem) => ({
-        fn_c: lineItem.functionalClassification?.functional_code ?? '',
-        fn_n: lineItem.functionalClassification?.functional_name ?? '',
-        ec_c: lineItem.economicClassification?.economic_code ?? '',
-        ec_n: lineItem.economicClassification?.economic_name ?? '',
-        amount: Number(lineItem.amount ?? 0),
-        count: 1,
-      })),
-    [treemapLineItems],
-  )
-
-  const {
-    activePrimary,
-    treemapData,
-    breadcrumbs,
-    excludedItemsSummary,
-    onNodeClick,
-    onBreadcrumbClick,
-  } = useTreemapDrilldown({
-    nodes: treemapNodes,
-    preserveUnclassified: treemapAccountCategory === 'ch',
-    initialPrimary: treemapPrimary,
-    initialPath: [...treemapPath],
-    rootDepth:
-      treemapDepth === 'paragraph'
-        ? 6
-        : treemapDepth === 'subchapter'
-          ? 4
-          : 2,
-    onPathChange: (path) => onStateChange({ treemapPath: path }),
-  })
-  const { amountFilter, unit: treemapUnit } = useTreemapAmountFilter({
-    data: treemapData,
-    normalization: displayNormalizationOptions.normalization,
-    currency: displayNormalizationOptions.currency,
-    inflationAdjusted: lineItemsNormalizationOptions.inflation_adjusted,
-    realBaseYear: cpiBaseYear,
-  })
-  const isIncomeTreemap = treemapAccountCategory === 'vn'
-  const showsIncomeEconomicMessage = isIncomeTreemap && activePrimary === 'ec'
-  const treemapValueBounds = useMemo(
-    () => getTreemapValueBounds(treemapData),
-    [treemapData],
-  )
-  const hasModifiedTreemapRange = useMemo(
-    () => hasModifiedTreemapAmountRange(treemapData, amountFilter.range),
-    [amountFilter.range, treemapData],
-  )
-  const visibleTreemapNodes = useMemo<readonly TreemapInput[]>(
-    () =>
-      showsIncomeEconomicMessage
-        ? []
-        : filterTreemapNodesByAmountRange(treemapData, amountFilter.range),
-    [amountFilter.range, showsIncomeEconomicMessage, treemapData],
-  )
   const visibleSubordinateRankings = useMemo(
     () => subordinateRankingQuery.data?.nodes ?? [],
     [subordinateRankingQuery.data?.nodes],
@@ -2375,92 +1975,6 @@ export function ChallengeEntityAnalysisPage({
     [handleReportControlsChange, periodType, selectedYear],
   )
 
-  const handleTreemapAccountCategoryToggle = () => {
-    const nextAccountCategory = treemapAccountCategory === 'ch' ? 'vn' : 'ch'
-
-    onStateChange({
-      treemapAccountCategory: nextAccountCategory,
-      treemapPrimary:
-        nextAccountCategory === 'vn' ? 'fn' : treemapPrimary,
-      treemapPath: [],
-    })
-  }
-
-  const handleTreemapPrimaryToggle = () => {
-    const nextPrimary = activePrimary === 'fn' ? 'ec' : 'fn'
-
-    onStateChange({
-      treemapPrimary: nextPrimary,
-      treemapPath: [],
-    })
-  }
-
-  const handleTreemapDepthChange = (
-    nextDepth: ChallengeEntityAnalysisTreemapDepth,
-  ) => {
-    if (nextDepth === treemapDepth) {
-      return
-    }
-
-    onStateChange({
-      treemapDepth: nextDepth,
-      treemapPath: [],
-    })
-  }
-
-  const handleTreemapDepthToggle = () => {
-    handleTreemapDepthChange(getNextTreemapDepth(treemapDepth))
-  }
-
-  const handleExpenseTypeChange = (
-    nextExpenseType: ChallengeEntityAnalysisExpenseType | undefined,
-  ) => {
-    if (nextExpenseType === expenseType) {
-      return
-    }
-
-    onStateChange({
-      expenseType: nextExpenseType,
-      treemapPath: [],
-    })
-  }
-
-  const handleExpenseTypeToggle = () => {
-    handleExpenseTypeChange(getNextExpenseType(expenseType))
-  }
-
-  const handleAdministrativeExpensesShortcut = () => {
-    onStateChange({
-      treemapAccountCategory: 'ch',
-      expenseType: undefined,
-      treemapPrimary: 'fn',
-      treemapPath: [...CHALLENGE_ADMINISTRATIVE_EXPENSE_PATH],
-    })
-  }
-
-  const handleResetTreemapToAllExpenses = () => {
-    onStateChange({
-      treemapAccountCategory: 'ch',
-      expenseType: undefined,
-      treemapPrimary: activePrimary,
-      treemapPath: [],
-    })
-  }
-
-  const handleResetTreemapFilters = () => {
-    onStateChange({
-      reportType: canChangeReportType
-        ? aggregateReportType
-        : selectedReportType,
-      normalization: DEFAULT_TREEMAP_FILTER_STATE.normalization,
-      treemapAccountCategory:
-        DEFAULT_TREEMAP_FILTER_STATE.treemapAccountCategory,
-      expenseType: DEFAULT_TREEMAP_FILTER_STATE.expenseType,
-      treemapPrimary: DEFAULT_TREEMAP_FILTER_STATE.treemapPrimary,
-      treemapDepth: DEFAULT_TREEMAP_FILTER_STATE.treemapDepth,
-      treemapPath: [],
-    })
-  }
 
   const handleReportTypeToggle = () => {
     if (!canChangeReportType) {
@@ -2588,9 +2102,6 @@ export function ChallengeEntityAnalysisPage({
     setIsMapPreviewSelectorExpanded((previousState) => !previousState)
   }, [])
 
-  const handleTreemapControlsToggle = useCallback(() => {
-    setIsTreemapControlsExpanded((previousState) => !previousState)
-  }, [])
 
   const visibleMapPreviewDefinitions = useMemo(
     () =>
@@ -2733,7 +2244,6 @@ export function ChallengeEntityAnalysisPage({
       ? entity.normalizationCaveats
       : appliedNormalization.caveats
   const allowPerCapita = canUsePerCapitaNormalization
-  const allowAdministrativeExpenseShortcut = isUatEntity
   const pageLocale = resolveChallengePageLocale(languageQuery)
   const resolvedBelowHeader =
     typeof belowHeader === 'function'
@@ -2745,44 +2255,6 @@ export function ChallengeEntityAnalysisPage({
       : belowHeader
 
   const pageCopy = MAP_PREVIEW_MISC_COPY[pageLocale]
-  const treemapTitle =
-    treemapAccountCategory === 'vn'
-      ? pageCopy.revenueDistribution
-      : pageCopy.spendingDistribution
-  const treemapSubtitle = getTreemapSubtitle(
-    languageQuery,
-    pageVariant,
-    treemapAccountCategory,
-    activePrimary,
-    selectedReportType,
-    normalizationMode,
-    expenseType,
-    treemapDepth,
-  )
-  const treemapPrimaryCtaLabel = getTreemapPrimaryCtaLabel(
-    languageQuery,
-    treemapAccountCategory,
-    activePrimary,
-  )
-  const treemapDepthLabel =
-    treemapDepth === 'chapter'
-      ? pageCopy.chapter
-      : treemapDepth === 'subchapter'
-        ? pageCopy.subchapter
-        : pageCopy.paragraph
-  const treemapDepthCtaLabel = `${pageCopy.detailLevel}: ${treemapDepthLabel}`
-  const expenseTypeCtaLabel = `${pageCopy.expenseTypeLabel}: ${getExpenseTypeLabel(
-    languageQuery,
-    expenseType,
-  )}`
-  const groupedLineItemsAccountTitle =
-    treemapAccountCategory === 'vn'
-      ? getLocalizedMapPreviewLabel('income', languageQuery)
-      : getLocalizedMapPreviewLabel('expenses', languageQuery)
-  const treemapAccountCategoryCtaLabel =
-    treemapAccountCategory === 'ch'
-      ? pageCopy.showRevenue
-      : pageCopy.showSpending
   const reportTypeCtaLabel = getReportTypeCtaLabel(
     languageQuery,
     selectedReportType,
@@ -2793,63 +2265,6 @@ export function ChallengeEntityAnalysisPage({
     languageQuery,
     normalizationMode,
   )
-  const showsResetTreemapFiltersButton = hasNonDefaultTreemapFilters({
-    reportType: selectedReportType,
-    normalization: normalizationMode,
-    treemapAccountCategory,
-    expenseType,
-    treemapPrimary,
-    treemapDepth,
-    treemapPath,
-  })
-  const treemapSecondaryControlsId = 'challenge-entity-treemap-secondary-controls'
-  const showTreemapResetShortcut =
-    treemapAccountCategory === 'ch' && breadcrumbs.length > 0
-  const markdownExportContext: ChallengeEntityMarkdownExportPageContext = {
-    locale: pageLocale,
-    entity: {
-      name: entity.name,
-      cui: entity.cui,
-      countyName: entity.uat?.county_name,
-      population: supportsEntityPopulation(entity) ? entity.uat?.population : undefined,
-    },
-    filters: {
-      year: selectedYear,
-      reportType: selectedReportType,
-      normalization: normalizationMode,
-      currency: appliedCurrency,
-      // A year with no price index yet exports its nominal amounts, and says so.
-      inflationAdjusted: Boolean(lineItemsNormalizationOptions.inflation_adjusted) && notAdjustedYear === null,
-      treemapAccountCategory,
-      budgetTotal:
-        treemapAccountCategory === 'vn'
-          ? Number(entity.totalIncome ?? 0)
-          : Number(entity.totalExpenses ?? 0),
-      expenseType,
-      treemapPrimary,
-      currentTreemapPrimary: activePrimary,
-      treemapDepth,
-      breadcrumbs,
-      ...(hasModifiedTreemapRange
-        ? {
-            amountRange: {
-              minValue: treemapValueBounds.minValue,
-              maxValue: treemapValueBounds.maxValue,
-              selectedMin: amountFilter.range[0],
-              selectedMax: amountFilter.range[1],
-            },
-          }
-        : {}),
-    },
-    treemap: {
-      title: treemapTitle,
-      subtitle: treemapSubtitle,
-      visibleNodes: visibleTreemapNodes,
-      ...(showsIncomeEconomicMessage
-        ? { unavailableReason: pageCopy.revenueWithoutEconomicCode }
-        : {}),
-    },
-  }
   const hasVisibleSubordinateCards = subordinateCards.length > 0
   const hasVisibleParentMainCreditorCards = parentMainCreditorCards.length > 0
   const summaryTrendLabel =
@@ -3194,191 +2609,30 @@ export function ChallengeEntityAnalysisPage({
                 ? { minHeight: lineItemsHeightRef.current.height }
                 : undefined}
             >
-            {lineItemsFallback ?? (
-            <div className="space-y-3">
-              <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME}>
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <CardTitle className="text-xl font-black tracking-tight">
-                        {treemapTitle}
-                      </CardTitle>
-                      <p className="text-sm font-medium text-muted-foreground">
-                        {showsIncomeEconomicMessage
-                          ? pageCopy.revenueWithoutEconomicCode
-                          : treemapSubtitle}
-                      </p>
-                    </div>
-                    {showsIncomeEconomicMessage ? null : (
-                      <FilteredSpendingInfo
-                        excludedItemsSummary={excludedItemsSummary ?? undefined}
-                        unit={treemapUnit}
-                        amountFilter={amountFilter}
-                        triggerVariant="icon"
-                      />
-                    )}
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
-                    {showsIncomeEconomicMessage ? (
-                      <div className="rounded-[24px] border border-dashed border-border/60 bg-muted/20 px-6 py-12 text-center text-sm font-medium text-muted-foreground">
-                        {pageCopy.revenueWithoutEconomicCode}
-                      </div>
-                    ) : (
-                      <BudgetTreemap
-                        data={treemapData}
-                        primary={activePrimary}
-                        onNodeClick={onNodeClick}
-                        onBreadcrumbClick={onBreadcrumbClick}
-                        path={breadcrumbs}
-                        normalization={displayNormalizationOptions.normalization}
-                        currency={displayNormalizationOptions.currency}
-                        inflationAdjusted={lineItemsNormalizationOptions.inflation_adjusted}
-                        realBaseYear={cpiBaseYear}
-                        excludedItemsSummary={excludedItemsSummary}
-                        amountFilter={amountFilter}
-                        onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
-                      />
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                        onClick={handleTreemapAccountCategoryToggle}
-                      >
-                        {treemapAccountCategoryCtaLabel}
-                      </Button>
-                      {isIncomeTreemap ? null : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                          onClick={handleTreemapPrimaryToggle}
-                        >
-                          {treemapPrimaryCtaLabel}
-                        </Button>
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="w-full rounded-full sm:w-9"
-                        onClick={handleTreemapControlsToggle}
-                        aria-controls={treemapSecondaryControlsId}
-                        aria-expanded={isTreemapControlsExpanded}
-                        aria-label={
-                          isTreemapControlsExpanded
-                            ? pageCopy.hideExtraOptions
-                            : pageCopy.showExtraOptions
-                        }
-                      >
-                        {isTreemapControlsExpanded ? <Minus /> : <Plus />}
-                      </Button>
-                    </div>
-                    <Collapsible
-                      open={isTreemapControlsExpanded}
-                      onOpenChange={setIsTreemapControlsExpanded}
-                    >
-                      <CollapsibleContent
-                        id={treemapSecondaryControlsId}
-                        className="space-y-2"
-                      >
-                        <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
-                          {allowPerCapita ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                              onClick={handleNormalizationToggle}
-                            >
-                              <Users className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                              {normalizationCtaLabel}
-                            </Button>
-                          ) : null}
-                          {isIncomeTreemap ? null : showTreemapResetShortcut ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                              onClick={handleResetTreemapToAllExpenses}
-                            >
-                              {pageCopy.showAllSpending}
-                            </Button>
-                          ) : allowAdministrativeExpenseShortcut ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                              onClick={handleAdministrativeExpensesShortcut}
-                            >
-                              {pageVariant === 'entities'
-                                ? pageCopy.showEntityAdministrativeSpending
-                                : pageCopy.showAdministrativeSpending}
-                            </Button>
-                          ) : null}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                            onClick={handleTreemapDepthToggle}
-                          >
-                            {treemapDepthCtaLabel}
-                          </Button>
-                          {isIncomeTreemap ? null : (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                              onClick={handleExpenseTypeToggle}
-                            >
-                              {expenseTypeCtaLabel}
-                            </Button>
-                          )}
-                          {showsResetTreemapFiltersButton ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-auto rounded-full px-4 py-2 text-sm font-semibold"
-                              onClick={handleResetTreemapFilters}
-                            >
-                              {pageCopy.resetFilters}
-                            </Button>
-                          ) : null}
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  </div>
-
-                  <ChallengeEntityGroupedLineItems
-                    accountTitle={groupedLineItemsAccountTitle}
-                    lineItems={treemapLineItems}
-                    accountCategory={treemapAccountCategory}
-                    groupBy={treemapPrimary}
-                    depth={treemapDepth}
-                    currentYear={selectedYear}
-                    normalizationOptions={lineItemsNormalizationOptions}
-                    realBaseYear={cpiBaseYear}
-                    presetSearchTerm={groupedLineItemsPresetSearchTerm}
+              {lineItemsFallback ?? (
+                <Suspense fallback={<DeferredSectionFallback bodyHeightClassName="h-[360px]" showControls />}>
+                  <BudgetDistribution
+                    state={state}
+                    onStateChange={onStateChange}
+                    lineItems={entityLineItemsQuery.data?.nodes ?? []}
+                    entity={entity}
+                    languageQuery={languageQuery}
+                    pageVariant={pageVariant}
+                    selectedReportType={selectedReportType}
+                    resetReportType={canChangeReportType ? aggregateReportType : selectedReportType}
+                    lineItemsNormalizationOptions={lineItemsNormalizationOptions}
+                    appliedCurrency={appliedCurrency}
+                    cpiBaseYear={cpiBaseYear}
+                    showAdjustedAmounts={Boolean(lineItemsNormalizationOptions.inflation_adjusted) && notAdjustedYear === null}
+                    onToggleNormalization={allowPerCapita ? handleNormalizationToggle : undefined}
+                    normalizationCtaLabel={normalizationCtaLabel}
+                    expanded={isTreemapControlsExpanded}
+                    onExpandedChange={setIsTreemapControlsExpanded}
+                    rangeSelection={rangeSelection}
                     onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
-                    exportContext={markdownExportContext}
                   />
-                </CardContent>
-              </Card>
-            </div>
-            )}
+                </Suspense>
+              )}
             </div>
 
             <DeferredSectionGate

@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type RefObject } from 'react'
 
 import { getNormalizationUnit } from '@/lib/utils'
 import type { Currency, Normalization } from '@/schemas/charts'
@@ -15,7 +15,15 @@ export type TreemapAmountFilter = Readonly<{
   onChange: (value: [number, number]) => void
 }>
 
+export type TreemapRangeSelection = Readonly<{
+  minValue: number
+  maxValue: number
+  range: [number, number]
+}>
+
 type UseTreemapAmountFilterProps = Readonly<{
+  /** The entity page keeps a reader’s selected range across switches between its views. */
+  rangeSelection?: RefObject<TreemapRangeSelection | null>
   data: readonly TreemapValueNode[]
   normalization?: Normalization
   currency?: Currency
@@ -26,6 +34,7 @@ type UseTreemapAmountFilterProps = Readonly<{
 
 export function useTreemapAmountFilter({
   data,
+  rangeSelection,
   normalization,
   currency,
   inflationAdjusted,
@@ -41,12 +50,19 @@ export function useTreemapAmountFilter({
   const [range, setRange] = useState<[number, number]>([minValue, maxValue])
 
   useEffect(() => {
-    setRange([minValue, maxValue])
-  }, [minValue, maxValue])
+    const saved = rangeSelection?.current
+    if (saved && saved.minValue === minValue && saved.maxValue === maxValue) {
+      setRange(saved.range)
+    } else {
+      if (rangeSelection) rangeSelection.current = null
+      setRange([minValue, maxValue])
+    }
+  }, [minValue, maxValue, rangeSelection])
 
   const handleChange = useCallback((nextRange: [number, number]) => {
+    if (rangeSelection) rangeSelection.current = { minValue, maxValue, range: nextRange }
     setRange(nextRange)
-  }, [])
+  }, [rangeSelection, minValue, maxValue])
 
   const amountFilter = useMemo<TreemapAmountFilter>(
     () => ({

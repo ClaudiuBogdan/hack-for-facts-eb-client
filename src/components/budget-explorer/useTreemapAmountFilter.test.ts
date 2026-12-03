@@ -1,9 +1,23 @@
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useTreemapAmountFilter } from './useTreemapAmountFilter'
+import { useTreemapAmountFilter, type TreemapRangeSelection } from './useTreemapAmountFilter'
 
 describe('useTreemapAmountFilter unit', () => {
   const data = [{ value: 10 }, { value: 20 }]
+
+  it('restores a remounted section’s selection until the value bounds change', () => {
+    const rangeSelection = { current: null as TreemapRangeSelection | null }
+    const first = renderHook(() => useTreemapAmountFilter({ data, rangeSelection }))
+    act(() => first.result.current.amountFilter.onChange([12, 18]))
+    first.unmount()
+
+    const next = renderHook(({ rows }) => useTreemapAmountFilter({ data: rows, rangeSelection }), {
+      initialProps: { rows: data },
+    })
+    expect(next.result.current.amountFilter.range).toEqual([12, 18])
+    next.rerender({ rows: [{ value: 40 }] })
+    expect(next.result.current.amountFilter.range).toEqual([next.result.current.amountFilter.minValue, 40])
+  })
 
   it('names real amounts and the API base year', () => {
     const { result } = renderHook(() =>
