@@ -134,4 +134,24 @@ describe('registerServerCatalogs', () => {
     ).not.toThrow()
     vi.stubEnv('SSR', false)
   })
+
+  it('translates in a language no render has loaded yet once its catalog is in, for a server reader with no page (a share image)', async () => {
+    vi.resetModules()
+    vi.stubEnv('SSR', true)
+    const { loadedTranslatorFor, registerServerCatalogs, translatorFor } = await import('./i18n')
+    registerServerCatalogs({
+      messages: {
+        '../locales/ro/messages.po': { messages: { form: 'Societate pe acțiuni' } },
+        '../locales/en/messages.po': { messages: { form: 'Joint-stock company' } },
+      },
+      admin: {},
+      pnrr: {},
+    })
+    const descriptor = { id: 'form', message: 'Societate pe acțiuni' }
+
+    // Only Romanian is in at start: a bare translator falls back to the source text.
+    expect(translatorFor('en')._(descriptor)).toBe('Societate pe acțiuni')
+    expect((await loadedTranslatorFor('en'))._(descriptor)).toBe('Joint-stock company')
+    vi.stubEnv('SSR', false)
+  })
 })

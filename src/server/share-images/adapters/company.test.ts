@@ -1,15 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { MessageDescriptor } from '@lingui/core'
 import { companyProfile, financialYear } from '@/features/private-companies/lib/company-profile.fixture'
-import { legalFormName } from '@/features/private-companies/lib/company-legal-forms'
 import { mockRegistryEvidence, MOCK_REGISTRY_ENVELOPE } from '@/features/private-companies/mocks/fixtures/registry'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
-import { translatorFor } from '@/lib/i18n'
 import { companyShareModel, loadCompanyShare } from './company'
 
-// The test setup stubs Lingui's runtime: a translator that tags each message with its language shows which one was asked.
-vi.mock('@/lib/i18n', () => ({
-  translatorFor: (locale: string) => ({ _: (descriptor: { readonly message?: string; readonly id?: string } | string) => `${locale}:${typeof descriptor === 'string' ? descriptor : (descriptor.message ?? descriptor.id)}` }),
-}))
+const built = vi.hoisted(() => ({ count: 0 }))
+vi.mock('@/features/private-companies/lib/company-profile-model', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/features/private-companies/lib/company-profile-model')>()
+  return {
+    ...original,
+    buildCompanyProfileModel: (...args: Parameters<typeof original.buildCompanyProfileModel>) => {
+      built.count += 1
+      return original.buildCompanyProfileModel(...args)
+    },
+  }
+})
+
+/** A translator that tags each message with the language it was asked in: shows which one the image used. */
+const tagger = (locale: string) => (descriptor: MessageDescriptor) => `${locale}:${descriptor.message ?? descriptor.id}`
+const model = (input: Omit<Parameters<typeof companyShareModel>[0], 'translate'>) => companyShareModel({ ...input, translate: tagger(input.locale) })
 
 const NB = ' '
 const SIGNAL = new AbortController().signal
@@ -43,8 +53,8 @@ function profile(overrides: Partial<PrivateCompanyProfile> = {}): PrivateCompany
 
 describe('companyShareModel: what the open company page shows, in the request\'s language', () => {
   it('states the latest filed year as the page\'s figure row does', () => {
-    const model = companyShareModel({ profile: profile(), locale: 'ro' })
-    expect(model).toMatchObject({
+    const view = model({ profile: profile(), locale: 'ro' })
+    expect(view).toMatchObject({
       section: 'Firme',
       period: '2025',
       source: 'ANAF',
@@ -52,9 +62,9 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       headline: { value: `26,00${NB}mld.${NB}lei`, label: 'cifra de afaceri în 2025' },
       series: { caption: 'Cifra de afaceri, an de an' },
     })
-    expect(model?.subtitle?.startsWith(legalFormName('SA', (descriptor) => translatorFor('ro')._(descriptor))!)).toBe(true)
-    expect(model?.series?.points).toHaveLength(7)
-    expect(model?.figures).toEqual([
+    expect(view?.subtitle?.startsWith('ro:')).toBe(true)
+    expect(view?.series?.points).toHaveLength(7)
+    expect(view?.figures).toEqual([
       { label: 'Profit net', value: `3,07${NB}mld.${NB}lei` },
       { label: 'Salariați', value: '6.701' },
       // The page's own figure: the published receipts it sums, named by its instruments, with their period.
@@ -65,29 +75,65 @@ describe('companyShareModel: what the open company page shows, in the request\'s
   it('names a loss and a zero result as the page does, with the amount unsigned', () => {
     const loss = profile({ financials: [financialYear(2025, { turnover: 48_210_330, netProfit: 0, netLoss: 7_904_115, employees: 412 })] })
     const zero = profile({ financials: [financialYear(2025, { turnover: 48_210_330, netProfit: 0, netLoss: 0, employees: 412 })] })
-    expect(companyShareModel({ profile: loss, locale: 'ro' })?.figures[0]).toEqual({ label: 'Pierdere netă', value: `7,90${NB}mil.${NB}lei` })
-    expect(companyShareModel({ profile: zero, locale: 'ro' })?.figures[0]).toEqual({ label: 'Rezultat net', value: `0${NB}lei` })
+    expect(model({ profile: loss, locale: 'ro' })?.figures[0]).toEqual({ label: 'Pierdere netă', value: `7,90${NB}mil.${NB}lei` })
+    expect(model({ profile: zero, locale: 'ro' })?.figures[0]).toEqual({ label: 'Rezultat net', value: `0${NB}lei` })
   })
 
   it('serves the static image for anything the page does not open', () => {
-    const closed = (registry: PrivateCompanyProfile['registry']) => companyShareModel({ profile: profile({ registry }), locale: 'ro' })
+    const closed = (registry: PrivateCompanyProfile['registry']) => model({ profile: profile({ registry }), locale: 'ro' })
     for (const legalPersonEligibility of ['excluded', 'unresolved', null] as const) {
       expect(closed(mockRegistryEvidence({ identifier: 'J1/1/2007', legalForm: 'SA', recordedDate: null, countyCode: 'CJ', statusCodes: ['1048'], legalPersonEligibility })), String(legalPersonEligibility)).toBeNull()
     }
     expect(closed(mockRegistryEvidence({ identifier: 'J1/1/2007', legalForm: 'SA', recordedDate: null, countyCode: 'CJ', statusCodes: ['1048'] }, { ...MOCK_REGISTRY_ENVELOPE, state: 'withdrawn' } as typeof MOCK_REGISTRY_ENVELOPE))).toBeNull()
-    expect(companyShareModel({ profile: null, locale: 'ro' })).toBeNull()
+    expect(model({ profile: null, locale: 'ro' })).toBeNull()
   })
 
-  it('serves the static image without a turnover, or for an implausible span of years, without building the model', () => {
-    expect(companyShareModel({ profile: profile({ financials: [financialYear(2025, { employees: 4 })] }), locale: 'ro' })).toBeNull()
-    expect(companyShareModel({ profile: profile({ financials: [financialYear(1800, { turnover: 1 }), financialYear(2025, { turnover: 2 })] }), locale: 'ro' })).toBeNull()
+  it('serves the static image without a turnover', () => {
+    expect(model({ profile: profile({ financials: [financialYear(2025, { employees: 4 })] }), locale: 'ro' })).toBeNull()
+  })
+
+  it('serves the static image, without building the model, for any implausible span the model would walk (review of Task 5, #1)', () => {
+    const money = (year: number) => ({ totalRon: null, flowCount: 0, byFlowType: [], byYear: [{ year: 2024, flowType: 'procurement_contract' as const, totalRon: 1, count: 1 }, { year, flowType: 'procurement_contract' as const, totalRon: 1, count: 1 }] })
+    const ifrs = (fiscalYear: number) => [{ fiscalYear, publisher: 'mfp' as const, turnover: '1', netResult: null, employees: null, sourceUrl: null }]
+    built.count = 0
+    expect(model({ profile: profile({ financials: [financialYear(1800, { turnover: 1 }), financialYear(2025, { turnover: 2 })] }), locale: 'ro' })).toBeNull()
+    expect(model({ profile: profile({ publicMoney: money(10_000_000) }), locale: 'ro' })).toBeNull()
+    expect(model({ profile: profile({ ifrsFormYears: ifrs(1) }), locale: 'ro' })).toBeNull()
+    // Many rows of one year: no spread into Math.max, and no model built over them.
+    expect(model({ profile: profile({ financials: Array.from({ length: 200_000 }, () => financialYear(2025, { turnover: 2 })) }), locale: 'ro' })).toBeNull()
+    expect(built.count).toBe(0)
+  })
+
+  it('names an unnamed publisher as the page does (review of Task 5, #4)', () => {
+    const unnamed = profile({ financials: [financialYear(2025, { turnover: 48_210_330, sourceSystem: null })] })
+    expect(model({ profile: unnamed, locale: 'ro' })?.source).toBe('sursă nenumită')
+    expect(model({ profile: unnamed, locale: 'en' })?.source).toBe('unnamed source')
+  })
+
+  it('charts a year held only in the IFRS file, as the page does, instead of a gap (review of Task 5, #6)', () => {
+    const filed = profile({
+      financials: [2016, 2017, 2019].map((year) => financialYear(year, { turnover: 1_000_000 * (year - 2000) })),
+      ifrsFormYears: [{ fiscalYear: 2018, publisher: 'mfp', turnover: '18000000', netResult: null, employees: null, sourceUrl: null }],
+    })
+    expect(model({ profile: filed, locale: 'ro' })?.series?.points).toEqual([
+      { label: '2016', value: 16_000_000 },
+      { label: '2017', value: 17_000_000 },
+      { label: '2018', value: 18_000_000 },
+      { label: '2019', value: 19_000_000 },
+    ])
+  })
+
+  it('words receipts with no year as the page does in English (review of Task 5, #7)', () => {
+    const undated = profile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'procurement_contract', totalRon: 514_500, count: 7 }], byYear: [{ year: null, flowType: 'procurement_contract', totalRon: 514_500, count: 7 }] } })
+    const figures = model({ profile: undated, locale: 'en' })?.figures ?? []
+    expect(figures[figures.length - 1]?.note).toBe('no year in the source')
   })
 
   it('speaks English only when asked', () => {
-    const model = companyShareModel({ profile: profile(), locale: 'en' })
-    expect(model).toMatchObject({ section: 'Companies', headline: { value: `26.00${NB}bn${NB}RON`, label: 'turnover in 2025' } })
-    expect(model?.subtitle?.startsWith(legalFormName('SA', (descriptor) => translatorFor('en')._(descriptor))!)).toBe(true)
-    expect(model?.figures.map((figure) => figure.label)).toEqual(['Net profit', 'Employees', 'Values from contracts and direct purchases'])
+    const view = model({ profile: profile(), locale: 'en' })
+    expect(view).toMatchObject({ section: 'Companies', headline: { value: `26.00${NB}bn${NB}RON`, label: 'turnover in 2025' } })
+    expect(view?.subtitle?.startsWith('en:')).toBe(true)
+    expect(view?.figures.map((figure) => figure.label)).toEqual(['Net profit', 'Employees', 'Values from contracts and direct purchases'])
   })
 })
 
@@ -100,5 +146,18 @@ describe('loadCompanyShare: the page\'s read, gated on every request', () => {
 
   it('serves the static image when the read is from a superseded publication (the reader answers null)', async () => {
     expect(await loadCompanyShare({ params: { cui: '22202108' }, locale: 'ro', signal: SIGNAL }, async () => null)).toBeNull()
+  })
+
+  it('serves the static image, reading nothing, when the companies data are mocked (review of Task 5, #2)', async () => {
+    const read = vi.fn(async () => profile())
+    expect(await loadCompanyShare({ params: { cui: '22202108' }, locale: 'ro', signal: SIGNAL }, read, { isMock: () => true })).toBeNull()
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('names the legal form with a translator whose catalogs are loaded for the request language (review of Task 5, #3)', async () => {
+    const translator = vi.fn(async (locale: string) => tagger(locale))
+    const view = await loadCompanyShare({ params: { cui: '22202108' }, locale: 'en', signal: SIGNAL }, async () => profile(), { isMock: () => false, translator })
+    expect(translator).toHaveBeenCalledWith('en')
+    expect(view?.subtitle?.startsWith('en:')).toBe(true)
   })
 })

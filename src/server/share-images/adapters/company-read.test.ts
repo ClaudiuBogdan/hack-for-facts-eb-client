@@ -13,7 +13,8 @@ vi.mock('@/features/procurement/api/procurement-da-release-status', () => ({
   seededUnder: vi.fn(async (read: () => Promise<object>) => ({ ...(await read()), disclosure: 'on:2026-12-01:d6:2026-12-01', disclosureReadAt: 0 })),
 }))
 vi.mock('@/features/procurement/lib/disclosure-seed', () => ({
-  isSeedCurrent: vi.fn(() => state.current),
+  // Current only for the stamped read: the profile under the publication it was read with.
+  isSeedCurrent: vi.fn((read: { readonly disclosure?: string; readonly profile?: { readonly cui?: string } }) => state.current && read.disclosure === 'on:2026-12-01:d6:2026-12-01' && typeof read.profile?.cui === 'string'),
 }))
 
 const { readCompanyForShare } = await import('./company')

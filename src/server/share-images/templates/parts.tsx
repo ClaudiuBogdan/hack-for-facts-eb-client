@@ -220,7 +220,9 @@ export function Figures({ theme, figures }: { readonly theme: ShareTheme; readon
       {shown.map((figure, index) => (
         <div key={figure.label} style={{ display: 'flex', flexDirection: 'column', width: `${100 / shown.length}%`, paddingRight: 20, paddingLeft: index === 0 ? 0 : 4 }}>
           {figure.wrap ? (
-            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{figure.label}</Text>
+            // Two lines at most: a longer label is cut with a visible ellipsis (a tenth left for where words wrap), never
+            // hidden by the overflow alone.
+            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{clip(figure.label, Math.floor(2 * labelChars * 0.9))}</Text>
           ) : (
             <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, labelChars)}</Text>
           )}

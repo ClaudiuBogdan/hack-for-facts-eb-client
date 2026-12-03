@@ -333,3 +333,15 @@ export function translatorFor(locale: string, pathname?: string): I18n {
   translator.activate(locale)
   return translator
 }
+
+/**
+ * `translatorFor`, once the locale's catalogs are loaded: for a server reader
+ * with no page render behind it (a share image), where no root loaded them.
+ * At start the server holds only the default language's catalog.
+ */
+export async function loadedTranslatorFor(locale: string, pathname?: string): Promise<I18n> {
+  await Promise.all(
+    getCatalogNamesForPathname(pathname).map((catalogName) => ensureCatalogLoaded(locale, catalogName)),
+  )
+  return translatorFor(locale, pathname)
+}

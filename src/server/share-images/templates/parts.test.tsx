@@ -146,6 +146,18 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     expect(titleRun(name).text).toBe(name)
   })
 
+  it('cuts a wrapped label that needs more than two lines with a visible ellipsis, never silently (review of Task 5, #5)', () => {
+    const label = 'Valori din contracte, achiziții directe, plăți PNRR, subcontracte PNRR și plăți din buget'
+    const texts = runs({ ...BASE, figures: [{ label: 'Profit net', value: '1' }, { label: 'Salariați', value: '2' }, { label, value: '3', wrap: true }] }).map((run) => run.text)
+    const shown = texts.find((text) => text.startsWith('Valori din'))!
+    expect(shown.endsWith('…')).toBe(true)
+    // Two lines of a third of the 838px row, at 23px (about 0.48 em a character).
+    expect(shown.length).toBeLessThanOrEqual(2 * Math.floor((838 / 3 - 24) / (23 * 0.48)))
+    // A label that fits two lines stays whole.
+    const whole = 'Valori din contracte și achiziții directe'
+    expect(runs({ ...BASE, figures: [{ label: 'A', value: '1' }, { label: 'B', value: '2' }, { label: whole, value: '3', wrap: true }] }).map((run) => run.text)).toContain(whole)
+  })
+
   it('never cuts a figure note: it may take two lines', () => {
     const note = '+15% față de aceleași luni din 2025'
     const texts = runs({ ...BASE, figures: [{ label: 'Venituri', value: '1', note }, { label: 'Dobânzi', value: '2' }, { label: 'Deficit', value: '3' }] }).map((run) => run.text)
