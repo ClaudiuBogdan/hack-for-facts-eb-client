@@ -31,11 +31,11 @@ export function formatDay(value: string | null, locale: PageLocale): string | nu
 export type Tone = 'active' | 'warning' | 'struck-off' | 'unknown' | 'done' | 'running' | 'early'
 
 export const TONE_CLASS: Readonly<Record<Tone, string>> = {
-  active: 'bg-emerald-500',
-  done: 'bg-emerald-500',
-  running: 'bg-sky-500',
-  early: 'bg-amber-500',
-  warning: 'bg-amber-500',
+  active: 'bg-status-live-fg',
+  done: 'bg-status-live-fg',
+  running: 'bg-chart-1',
+  early: 'bg-status-partial-fg',
+  warning: 'bg-status-partial-fg',
   'struck-off': 'bg-destructive',
   unknown: 'bg-muted-foreground/40',
 }

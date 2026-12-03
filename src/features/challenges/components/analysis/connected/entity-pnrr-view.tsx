@@ -213,7 +213,7 @@ function ProjectRow({ project, locale }: { readonly project: PnrrLiveProject; re
         >
           {physical !== null ? (
             <span
-              className={cn('absolute inset-y-0 left-0 rounded-full', physical >= 1 ? 'bg-emerald-500' : 'bg-foreground/70')}
+              className={cn('absolute inset-y-0 left-0 rounded-full', physical >= 1 ? 'bg-status-live-fg' : 'bg-foreground/70')}
               style={{ width: `${Math.min(100, Math.max(0, physical * 100)).toFixed(1)}%` }}
             />
           ) : null}
