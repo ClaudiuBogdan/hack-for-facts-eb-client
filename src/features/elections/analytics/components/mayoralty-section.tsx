@@ -1,0 +1,161 @@
+import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
+import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
+import { t } from '@lingui/core/macro'
+import { Link } from '@tanstack/react-router'
+import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
+import { DEFAULT_MAYORALTY_PAIR, MAYORALTY_PAIRS, type MayoraltyPair } from '@/schemas/elections-search'
+import { useMapGeometry, useMayoralties } from '../hooks/use-elections-analytics'
+import { useAnalyticsFormat } from '../lib/analytics-format'
+import { lineLabel } from '../lib/lines'
+import { SHADES, SHADE_SWATCHES } from '../lib/map-shades'
+import { keptShare, mayorFlows, type MayoraltyComparison, type MayoraltyPlace, type MayoraltyStatus } from '../lib/mayoralties'
+import { shadeOf } from '../lib/party-map'
+import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
+
+const STATUS = {
+  kept: { fill: 'fill-choropleth-5', swatch: 'bg-choropleth-5', label: () => t`Păstrată` },
+  changed: { fill: 'fill-amber-500', swatch: 'bg-amber-500', label: () => t`Schimbată` },
+  incomparable: { fill: 'fill-muted-foreground/40', swatch: 'bg-muted-foreground/40', label: () => t`Necomparabil` },
+  missing: { fill: '', swatch: 'border border-dashed border-muted-foreground', label: () => t`Lipsă` },
+} as const
+const statusKeys = Object.keys(STATUS) as MayoraltyStatus[]
+const yearLabel = (pair: MayoraltyPair) => pair.replace('-', ' → ')
+
+function PairPicker({ pair, onPair }: { readonly pair: MayoraltyPair; readonly onPair: (pair: MayoraltyPair) => void }) {
+  const options = pair.includes('2020') ? [...MAYORALTY_PAIRS, pair] : MAYORALTY_PAIRS
+  return (
+    <label className="flex flex-col items-start gap-1 text-sm">
+      {t`Alegerile comparate`}
+      <select className="h-11 rounded-md border bg-background px-2 text-base sm:text-sm" value={pair} onChange={(event) => onPair(event.target.value as MayoraltyPair)}>
+        {options.map((key) => <option key={key} value={key}>{yearLabel(key)}</option>)}
+      </select>
+    </label>
+  )
+}
+
+function Flows({ data }: { readonly data: MayoraltyComparison }) {
+  const { n } = useAnalyticsFormat()
+  const labels = new Map<string, string>([['ind', lineLabel('ind')], ['other', t`Alte`]])
+  for (const { before, after } of data.places) {
+    for (const winner of [before, after]) if (winner?.key && !labels.has(winner.key)) labels.set(winner.key, winner.label)
+  }
+  const rows = mayorFlows(data.places).map(({ from, to, status, count }) => ({
+    key: JSON.stringify([from, to, status]), name: `${labels.get(from)} → ${labels.get(to)}`, cells: [STATUS[status].label(), n(count)],
+  }))
+  rows.push({ key: 'missing', name: '—', cells: [STATUS.missing.label(), n(data.totals.missing)] })
+  return (
+    <>
+      <p className="max-w-prose text-sm">{t`Sunt numărate primăriile. Cele șase linii politice care apar cel mai des la cele două capete ale comparației sunt numite separat. Restul intră la „Alte”.`}</p>
+      <MapTable open summary={t`Fluxuri între alegeri`} caption={t`Numărul de primării pentru fiecare trecere`} columns={[t`De la → la`, t`Situație`, t`Primării`]} rows={rows} />
+    </>
+  )
+}
+
+function winnerLabel(winner: MayoraltyPlace['before']): string {
+  if (!winner) return '—'
+  return winner.key === 'ind' ? `${lineLabel('ind')} · ${winner.label}` : winner.label
+}
+
+function LocalMap({ data, geometry, county, pair }: {
+  readonly data: MayoraltyComparison; readonly geometry: UatMapGeometry | undefined; readonly county: string; readonly pair: MayoraltyPair
+}) {
+  const cells = new Map<string, MapCell>()
+  const mapped = new Set(geometry?.siruta)
+  const rows = [...data.places].sort((a, b) => a.name.localeCompare(b.name, 'ro')).map((place) => {
+    const status = STATUS[place.status]
+    if (place.status !== 'missing') cells.set(place.siruta, { className: status.fill, label: `${place.name}: ${status.label()}` })
+    return {
+      key: place.siruta,
+      name: place.unmatched || !mapped.has(place.siruta) ? place.name : <Link to="/alegeri/loc/$siruta" params={{ siruta: place.siruta }} className="underline underline-offset-2">{place.name}</Link>,
+      cells: [winnerLabel(place.before), winnerLabel(place.after), place.annulled ? t`${status.label()} · scrutin anulat` : status.label()],
+    }
+  })
+  const title = t`Primăriile din ${countyName(county)}, ${yearLabel(pair)}`
+  return (
+    <>
+      {county !== 'B' && geometry && <CountyPlacesShapes geometry={geometry} county={county} cells={cells} label={title} />}
+      {county !== 'B' && geometry && <MapLegend steps={statusKeys.map((key) => ({ swatch: STATUS[key].swatch, text: STATUS[key].label() }))} />}
+      {county === 'B' && <p className="text-sm">{t`Sectoarele Bucureștiului apar în tabel.`}</p>}
+      <MapTable open={!geometry || county === 'B'} summary={t`Toate localitățile`} caption={title} columns={[t`Localitate`, ...pair.split('-').map((year) => t`Linia câștigătoare în ${year}`), t`Situație`]} rows={rows} />
+    </>
+  )
+}
+
+function NationalMap({ data, geometry, onCounty }: {
+  readonly data: MayoraltyComparison; readonly geometry: CountyShapes | undefined; readonly onCounty: (code: string) => void
+}) {
+  const { pct, n } = useAnalyticsFormat()
+  const cells = new Map<string, MapCell>()
+  const shares = [...data.counties.values()].map(keptShare).filter((share) => share !== null)
+  const steps = shares.length ? shareSteps(shares, pct) : null
+  const codes = geometry ? countyCodes(geometry) : [...data.counties.keys()].sort((a, b) => countyName(a).localeCompare(countyName(b), 'ro'))
+  const rows = codes.map((code) => {
+    const counts = data.counties.get(code)
+    const share = keptShare(counts)
+    const name = countyName(code)
+    const shareLabel = share !== null ? pct(share) : counts?.incomparable ? t`fără primării comparabile` : t`nu e în date`
+    if (counts) cells.set(code, { className: share !== null && steps ? SHADES[shadeOf(share, steps.edges)] : undefined, label: `${name}: ${shareLabel}` })
+    return { key: code, name, cells: [shareLabel, ...statusKeys.map((key) => counts ? n(counts[key]) : '—')] }
+  })
+  const caption = t`Ponderea primăriilor păstrate dintre cele comparabile`
+  const legend = shares.length && shares.every((share) => share === shares[0])
+    ? [{ swatch: SHADE_SWATCHES[4], text: pct(shares[0]) }]
+    : steps?.legend ?? []
+  return (
+    <>
+      <p className="text-sm">{caption}</p>
+      {geometry && <CountyShapesMap geometry={geometry} cells={cells} onChoose={onCounty} label={caption} />}
+      <MapLegend steps={legend} extra={[t`Punctat: fără primării comparabile sau fără date.`]} />
+      <MapTable open={!geometry} summary={t`Toate județele`} caption={caption} columns={[t`Județ`, t`Pondere păstrată`, ...statusKeys.map((key) => STATUS[key].label())]} rows={rows} />
+    </>
+  )
+}
+
+function MayoraltyMap({ data, county, pair, localities, onCounty }: {
+  readonly data: MayoraltyComparison; readonly county: string | undefined; readonly pair: MayoraltyPair; readonly localities: boolean; readonly onCounty: (code: string) => void
+}) {
+  const showGeometry = Boolean(county) && county !== 'B' && localities
+  const geometry = useMapGeometry(showGeometry)
+  const counties = useCountyShapes({ enabled: !county })
+  const state = stateOf(county ? (showGeometry ? [geometry] : []) : [counties], t`Nu am putut citi harta.`)
+  return (
+    <>
+      {state}
+      {county && county !== 'B' && !localities && <button className="min-h-11 rounded-md border px-3 text-sm" onClick={() => onCounty(county)}>{t`Localități`}</button>}
+      {county ? <LocalMap data={data} geometry={showGeometry ? geometry.data : undefined} county={county} pair={pair} /> : <NationalMap data={data} geometry={counties.data} onCounty={onCounty} />}
+    </>
+  )
+}
+
+export function MayoraltySection({ section, county, localities, pair = DEFAULT_MAYORALTY_PAIR, onPair, onCounty }: {
+  readonly section: 'primarii' | 'fluxuri'; readonly localities: boolean; readonly county: string | undefined; readonly pair: MayoraltyPair | undefined
+  readonly onPair: (pair: MayoraltyPair) => void; readonly onCounty: (code: string) => void
+}) {
+  const query = useMayoralties(pair, county)
+  const { n } = useAnalyticsFormat()
+  const { data } = query
+  const unavailable = pair.includes('2020')
+  const state = unavailable ? <p>{t`Încă nu e în date`}</p> : stateOf([query], t`Nu am putut citi rezultatele pentru primării.`)
+  const annulled = data?.places.filter((place) => place.annulled).length ?? 0
+  return (
+    <div className="space-y-4">
+      <PairPicker pair={pair} onPair={onPair} />
+      {pair === '2016-2024' && <div className="space-y-1 text-sm">
+        <p>{t`Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024.`}</p>
+        <p>{t`Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”.`}</p>
+      </div>}
+      {state}
+      {!state && data && <>
+        {section === 'primarii' ? <>
+          <dl className="flex flex-wrap gap-x-6 gap-y-2">
+            {statusKeys.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{STATUS[key].label()}</dt><dd className="text-xl tabular-nums">{n(data.totals[key])}</dd></div>)}
+          </dl>
+          <MayoraltyMap data={data} county={county} pair={pair} localities={localities} onCounty={onCounty} />
+        </> : <Flows data={data} />}
+        {data.unmatched > 0 && <p className="text-sm">{t`Localități istorice fără corespondent în registrul actual, incluse la „Lipsă”: ${n(data.unmatched)}.`}</p>}
+        {annulled > 0 && <p className="text-sm">{t`Localități cu scrutin anulat în această comparație: ${n(annulled)}.`}</p>}
+      </>}
+    </div>
+  )
+}

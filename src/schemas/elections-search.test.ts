@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_MAP_BALLOTS, ELECTIONS_REFERENDUMS, parseElectionsAnalyticsSearch } from './elections-search'
 
 describe('parseElectionsAnalyticsSearch, the Hartă keys', () => {
+  it('accepts only ranked Diferențe editions and ignores a malformed JSON year', () => {
+    const year = (an: unknown) => parseElectionsAnalyticsSearch({ tip: 'harta', dupa: 'diferente', an }).an
+    expect(year({ toString: '2024' })).toBeUndefined()
+    expect([2024, '2012', '2004a', '2004b', 2016, '2020'].map(year)).toEqual([2024, 2012, '2004a', '2004b', undefined, undefined])
+  })
+
   it('reads the older elections and a candidate’s place', () => {
     expect(parseElectionsAnalyticsSearch({ tip: 'harta', alegere: 'cj2016', candidat: '3' })).toMatchObject({ alegere: 'cj2016', candidat: 3 })
     expect(parseElectionsAnalyticsSearch({ tip: 'harta', alegere: 'p2025a', candidat: 2 })).toMatchObject({ alegere: 'p2025a', candidat: 2 })
@@ -20,8 +26,9 @@ describe('parseElectionsAnalyticsSearch, the Hartă keys', () => {
 
   it('lists every election the Putere map switches between, once', () => {
     expect(ELECTIONS_MAP_BALLOTS).toEqual([
-      'c2024', 'c2020', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004', 'lc2024',
-      'p2025b', 'p2025a', 'p2024a', 'p2019b', 'p2019a', 'p2014b', 'p2014a', 'p2000b',
+      'c2024', 'c2020', 'c2012', 'eu2024', 'eu2019', 'eu2014', 'eu2009', 'eu2007', 'cj2024', 'cj2020', 'cj2016', 'cj2012', 'cj2004', 'lc2024', 'lc2020', 'lc2016', 'lc2012', 'lc2004', 's2024', 's2020', 'm2024', 'm2020', 'm2016', 'm2012', 'm2004b', 'm2004a',
+      'p2025b', 'p2025a', 'p2024a', 'p2019b', 'p2019a', 'p2014b', 'p2014a', 'p2000b', 'p2000a',
+  'r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003',
     ])
   })
 })
@@ -58,4 +65,24 @@ describe('parseElectionsAnalyticsSearch, the Curse year', () => {
     expect(elsewhere).toHaveProperty('an')
     expect(elsewhere.an).toBeUndefined()
   })
+})
+
+it('validates the shared mayoralty pair on Hartă, including links asking for the unavailable 2020 election', () => {
+  const pair = (pereche?: string) => parseElectionsAnalyticsSearch({ tip: 'harta', pereche }).pereche
+  // The page applies the default; the search stays as the link wrote it, so a bare link is not redirected.
+  expect(pair()).toBeUndefined()
+  expect(pair('2004-2012')).toBe('2004-2012')
+  expect(pair('2016-2024')).toBe('2016-2024')
+  expect(pair('2020-2024')).toBe('2020-2024')
+  expect(pair('2016-2020')).toBe('2016-2020')
+  expect(pair('1990-2024')).toBeUndefined()
+  expect(parseElectionsAnalyticsSearch({ tip: 'curse', pereche: '2004-2012' }).pereche).toBeUndefined()
+})
+
+it('accepts explicit locality modes, keeping bare and unrelated addresses free of defaults', () => {
+  expect(parseElectionsAnalyticsSearch({ tip: 'harta', nivel: 'localitati', scrutin: 'r2009b', alegere: 's2020' }))
+    .toMatchObject({ nivel: 'localitati', scrutin: 'r2009b', alegere: 's2020' })
+  for (const search of [{}, { tip: 'curse', nivel: 'localitati' }, { tip: 'harta', nivel: 'invalid' }]) {
+    expect(parseElectionsAnalyticsSearch(search).nivel).toBeUndefined()
+  }
 })

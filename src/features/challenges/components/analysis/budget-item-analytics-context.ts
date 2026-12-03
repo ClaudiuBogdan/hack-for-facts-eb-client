@@ -9,9 +9,6 @@ import {
   defaultCommitmentsPeriodStartYear,
   defaultExecutionPeriodStartYear,
 } from '@/schemas/charts'
-import {
-  DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES,
-} from '@/lib/analytics-defaults'
 import type { ReportPeriodInput, GqlReportType } from '@/schemas/reporting'
 import {
   makeTrendPeriod,
@@ -282,10 +279,8 @@ function buildBaseCommitmentsFilter(
     ...(normalizedEconomicCode
       ? { economic_prefixes: [normalizedEconomicCode] }
       : {}),
-    exclude: {
-      economic_prefixes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES],
-    },
-    exclude_transfers: true,
+    // Commitment totals include transfers (BUD-1WE7, 2 Dec 2026).
+    exclude_transfers: false,
   }
 }
 

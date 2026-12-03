@@ -5,9 +5,15 @@ on:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      staging_sentry_digest:
+        description: Upload Sentry maps for this exact Chronos dev image digest
+        type: string
+        required: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ inputs.staging_sentry_digest && '-sentry-upload' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
@@ -16,7 +22,7 @@ env:
 jobs:
   typecheck:
     name: Type Check and Lint
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -46,7 +52,7 @@ jobs:
 
   unit-tests:
     name: Unit Tests (${{ matrix.shard }}/${{ matrix.total_shards }})
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -71,13 +77,17 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Test Sentry Asset Identity
+        if: matrix.shard == 1
+        run: node --test scripts/sentry-asset-identity.test.mjs
+
       - name: Run Vitest
         run: yarn test --shard=${{ matrix.shard }}/${{ matrix.total_shards }} --maxWorkers=75%
 
   # Integration gates dev deployment; keep this sharded to stay under job timeouts.
   integration-tests:
     name: Integration Tests (${{ matrix.shard }}/${{ matrix.total_shards }})
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
     # Shard 4 runs about 11 minutes of specs after 3–4 minutes of setup; 15 cancelled it on slow runners.
     timeout-minutes: 25
@@ -145,7 +155,7 @@ jobs:
 
   build:
     name: Build
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -182,7 +192,7 @@ jobs:
 
   validate-learning-content:
     name: Validate Learning Content
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -214,7 +224,7 @@ jobs:
 
   validate-challenge-content:
     name: Validate Challenge Content
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && !inputs.staging_sentry_digest
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -237,10 +247,10 @@ jobs:
         run: yarn challenge:validate
 
   deploy-dev:
-    name: Deploy Dev
+    name: Publish Website Image
     runs-on: ubuntu-latest
     environment: development
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/dev') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.staging_sentry_digest)
     needs: [typecheck, unit-tests, integration-tests, build, validate-learning-content, validate-challenge-content]
     permissions:
       contents: write
@@ -250,6 +260,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          persist-credentials: ${{ github.event_name == 'push' }}
 
       - name: Get Griffin credentials from Bitwarden
         uses: bitwarden/sm-action@v1
@@ -282,6 +293,7 @@ jobs:
           digest=$(awk -v tag="$GITHUB_SHA:" '$1 == tag && $2 == "digest:" {print $3}' "$RUNNER_TEMP/image-push.log")
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "Invalid promoted digest" >&2; exit 1; }
           export RELEASE_IMAGE="$IMAGE_REPOSITORY:$GITHUB_SHA@$digest"
+          printf 'Image: `%s`\n' "$RELEASE_IMAGE" >> "$GITHUB_STEP_SUMMARY"
           yq -i '.spec.template.metadata.annotations."image-sha" = strenv(GITHUB_SHA) |
                  .spec.template.spec.containers[0].image = strenv(RELEASE_IMAGE)' k8s/components/chronos-image/pin.yaml
           for environment in chronos-dev chronos-prod; do
@@ -293,6 +305,7 @@ jobs:
           done
 
       - name: Commit and Push Changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -303,19 +316,21 @@ jobs:
           git push origin dev
 
   deploy-prod:
-    name: Deploy Prod
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Upload Staging Sentry Maps' || 'Deploy Prod' }}
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'development' || 'production' }}
     permissions:
       contents: read
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && inputs.staging_sentry_digest)
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Resolve Promoted Client Image
+      - name: Resolve Pinned Client Image
         id: promoted-image
+        env:
+          STAGING_SENTRY_DIGEST: ${{ inputs.staging_sentry_digest }}
         run: |
           pin=k8s/components/chronos-image/pin.yaml
           image=$(yq -er '.spec.template.spec.containers[0].image' "$pin")
@@ -323,9 +338,14 @@ jobs:
           [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid promoted tag" >&2; exit 1; }
           prefix="harbor.musclecode.io/transparenta-eu-services/hack-for-facts-eb-client:$tag@sha256:"
           [[ "$image" == "$prefix"* && "${image#"$prefix"}" =~ ^[0-9a-f]{64}$ ]] || { echo "Invalid promoted image" >&2; exit 1; }
+          if [[ -n "$STAGING_SENTRY_DIGEST" ]]; then
+            [[ "$GITHUB_REF" == "refs/heads/dev" && "$STAGING_SENTRY_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "${image##*@}" == "$STAGING_SENTRY_DIGEST" ]] ||
+              { echo "Requested staging digest differs from the dev image pin" >&2; exit 1; }
+          fi
           echo "registry=harbor.musclecode.io" >> "$GITHUB_OUTPUT"
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          printf 'Image: `%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Get Griffin credentials from Bitwarden
         if: steps.promoted-image.outputs.registry == 'harbor.musclecode.io'
@@ -333,8 +353,8 @@ jobs:
         with:
           access_token: ${{ secrets.BW_ACCESS_TOKEN }}
           secrets: |
-            ${{ vars.GRIFFIN_HARBOR_PULL_USERNAME_ID }} > DOCKER_USERNAME
-            ${{ vars.GRIFFIN_HARBOR_PULL_PASSWORD_ID }} > DOCKER_PASSWORD
+            ${{ github.ref == 'refs/heads/dev' && 'efcac3c2-9652-4491-aef7-b5130096c848' || vars.GRIFFIN_HARBOR_PULL_USERNAME_ID }} > DOCKER_USERNAME
+            ${{ github.ref == 'refs/heads/dev' && '54333f33-7c4e-4cd8-9fc9-b5130096c9bd' || vars.GRIFFIN_HARBOR_PULL_PASSWORD_ID }} > DOCKER_PASSWORD
 
       - name: Login to Docker Registry
         uses: docker/login-action@v3
@@ -350,8 +370,9 @@ jobs:
           docker pull "$IMAGE"
           container_id="$(docker create "$IMAGE")"
           trap 'docker rm -f "${container_id}" >/dev/null 2>&1 || true' EXIT
-          rm -rf ./sentry-artifacts
+          rm -rf ./sentry-artifacts ./sentry-served-assets
           docker cp "${container_id}:/app/sentry-artifacts" ./sentry-artifacts
+          docker cp "${container_id}:/app/.output/public/assets" ./sentry-served-assets
           test -d ./sentry-artifacts/assets
 
       - name: Setup Node.js (Sentry Upload)
@@ -369,9 +390,9 @@ jobs:
 
       - name: Validate Extracted Sentry Assets
         run: |
-          node scripts/validate-sentry-debug-ids.mjs ./sentry-artifacts/assets
+          node scripts/validate-sentry-debug-ids.mjs ./sentry-artifacts/assets ./sentry-served-assets
 
-      - name: Upload Sentry Sourcemaps (Prod)
+      - name: Upload Private Sentry Sourcemaps
         env:
           SENTRY_ORG: ${{ vars.SENTRY_ORG || secrets.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || secrets.SENTRY_PROJECT }}
@@ -384,6 +405,7 @@ jobs:
             --auth-token "$SENTRY_AUTH_TOKEN" \
             --release "$SENTRY_RELEASE" \
             --url-prefix "~/assets" \
+            --debug-id-reference \
             --validate \
             --strict \
             --wait \

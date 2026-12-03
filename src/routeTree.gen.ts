@@ -58,6 +58,7 @@ import { Route as CompaniesIndexRouteImport } from './routes/companies.index'
 import { Route as CompaniesCuiRouteImport } from './routes/companies.$cui'
 import { Route as CompaniesAnalyticsRouteImport } from './routes/companies.analytics'
 import { Route as CompaniesSearchRouteImport } from './routes/companies.search'
+import { Route as ConnectMcpRouteImport } from './routes/connect/mcp'
 import { Route as DevelopmentIndexRouteImport } from './routes/development.index'
 import { Route as DevelopmentSplatRouteImport } from './routes/development.$'
 import { Route as EntitiesIndexRouteImport } from './routes/entities/index'
@@ -482,6 +483,11 @@ const CompaniesAnalyticsRoute = CompaniesAnalyticsRouteImport.update({
 const CompaniesSearchRoute = CompaniesSearchRouteImport.update({
   id: '/companies/search',
   path: '/companies/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectMcpRoute = ConnectMcpRouteImport.update({
+  id: '/connect/mcp',
+  path: '/connect/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevelopmentIndexRoute = DevelopmentIndexRouteImport.update({
@@ -1662,6 +1668,7 @@ export interface FileRoutesByFullPath {
   '/companies/$cui': typeof CompaniesCuiRouteWithChildren
   '/companies/analytics': typeof CompaniesAnalyticsRoute
   '/companies/search': typeof CompaniesSearchRoute
+  '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
@@ -1857,6 +1864,7 @@ export interface FileRoutesByTo {
   '/companies/$cui': typeof CompaniesCuiRouteWithChildren
   '/companies/analytics': typeof CompaniesAnalyticsRoute
   '/companies/search': typeof CompaniesSearchRoute
+  '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
@@ -2060,6 +2068,7 @@ export interface FileRoutesById {
   '/companies/$cui': typeof CompaniesCuiRouteWithChildren
   '/companies/analytics': typeof CompaniesAnalyticsRoute
   '/companies/search': typeof CompaniesSearchRoute
+  '/connect/mcp': typeof ConnectMcpRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
@@ -2269,6 +2278,7 @@ export interface FileRouteTypes {
     | '/companies/$cui'
     | '/companies/analytics'
     | '/companies/search'
+    | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
     | '/intreprinderi-publice/$cui'
@@ -2464,6 +2474,7 @@ export interface FileRouteTypes {
     | '/companies/$cui'
     | '/companies/analytics'
     | '/companies/search'
+    | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
     | '/intreprinderi-publice/$cui'
@@ -2666,6 +2677,7 @@ export interface FileRouteTypes {
     | '/companies/$cui'
     | '/companies/analytics'
     | '/companies/search'
+    | '/connect/mcp'
     | '/development/$'
     | '/entities/$cui'
     | '/intreprinderi-publice/$cui'
@@ -2869,6 +2881,7 @@ export interface RootRouteChildren {
   CompaniesCuiRoute: typeof CompaniesCuiRouteWithChildren
   CompaniesAnalyticsRoute: typeof CompaniesAnalyticsRoute
   CompaniesSearchRoute: typeof CompaniesSearchRoute
+  ConnectMcpRoute: typeof ConnectMcpRoute
   IntreprinderiPubliceCuiRoute: typeof IntreprinderiPubliceCuiRoute
   JustitieSplatRoute: typeof JustitieSplatRoute
   LegislationAnalyticsRoute: typeof LegislationAnalyticsRoute
@@ -3285,6 +3298,13 @@ declare module '@tanstack/react-router' {
       path: '/companies/search'
       fullPath: '/companies/search'
       preLoaderRoute: typeof CompaniesSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/mcp': {
+      id: '/connect/mcp'
+      path: '/connect/mcp'
+      fullPath: '/connect/mcp'
+      preLoaderRoute: typeof ConnectMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/development/': {
@@ -4889,6 +4909,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompaniesCuiRoute: CompaniesCuiRouteWithChildren,
   CompaniesAnalyticsRoute: CompaniesAnalyticsRoute,
   CompaniesSearchRoute: CompaniesSearchRoute,
+  ConnectMcpRoute: ConnectMcpRoute,
   IntreprinderiPubliceCuiRoute: IntreprinderiPubliceCuiRoute,
   JustitieSplatRoute: JustitieSplatRoute,
   LegislationAnalyticsRoute: LegislationAnalyticsRoute,

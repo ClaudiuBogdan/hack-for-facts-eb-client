@@ -1,21 +1,20 @@
+import { electionUatTableSchema, mayorTableSchema, type MayorTable } from '@/schemas/election-uat-table'
+import type { MayoraltyPair } from '@/schemas/elections-search'
+import { compareMayoralties, mayoraltyEditions } from '../lib/mayoralties'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import {
   chamberCountiesResponseSchema,
   presidentCountiesResponseSchema,
   referendumCountiesResponseSchema,
   referendumsResponseSchema,
-  chamberPlacesResponseSchema,
   scopeCountiesResponseSchema,
-  type ChamberPlacesResponse,
   countyCouncilResponseSchema,
   countyMayorRacesResponseSchema,
   localMandatesResponseSchema,
   partyHistoryResponseSchema,
   partyResultsResponseSchema,
-  placeTurnoutResponseSchema,
   presidentResponseSchema,
   type CountyMayorRacesResponse,
-  type PlaceTurnoutResponse,
   type ReferendumsResponse,
 } from '@/schemas/elections-results'
 import { ELECTIONS_REFERENDUMS, type ElectionsReferendumKey } from '@/schemas/elections-search'
@@ -24,8 +23,8 @@ import {
   TURNOUT_DAY_SPECS,
   countyTurnoutResponseSchema,
   turnoutDaysResponseSchema,
-  countyPlacesOf,
   countyTurnoutOf,
+  tableTurnoutOf,
   turnoutDaysOf,
   type CountyPlaces,
   type CountyTurnout,
@@ -39,17 +38,16 @@ import { countyRacesOf, type CountyRaces } from '../lib/races'
 import {
   MAP_BALLOT_OCCURRENCE,
   chamberCountiesOf,
-  chamberPlacesOf,
   isChamberBallot,
   isCountyCouncilBallot,
   presidentMapOf,
   scopeCountiesOf,
   type MapCounties,
   type PartyBallot,
-  type PlaceLines,
   type PresidentBallot,
   type PresidentMap,
 } from '../lib/party-map'
+import { ballotOffice } from '../lib/map-ballots'
 import { REFERENDUM_QUESTIONS, referendumContestKey, referendumCountiesOf, referendumOffice } from '../lib/referendums'
 
 /**
@@ -158,17 +156,6 @@ export const COUNTY_TURNOUT_QUERY = /* GraphQL */ `
   }
 `
 
-const PLACES = (alias: string, occurrence: string) =>
-  `${alias}: electionResultScopes(occurrenceKey: "${occurrence}", office: "chamber", scopeType: uat, contestKey: $${alias}Contest, page: $page, pageSize: 100) { total hasMore items { place { sirutaCode name } ${TURNOUT} } }`
-
-/** One county's localities at the Chamber, 2020 and 2024, from its own contests: a page of each per request. */
-export const PLACE_TURNOUT_QUERY = /* GraphQL */ `
-  query ElectionsPlaceTurnout($c2020Contest: ID!, $c2024Contest: ID!, $page: Int) {
-    ${PLACES('c2020', PARLIAMENT_2020)}
-    ${PLACES('c2024', PARLIAMENT_2024)}
-  }
-`
-
 const RACE_SIDE = 'votes competitor { kind actorKey label }'
 
 export const COUNTY_MAYOR_RACES_QUERY = /* GraphQL */ `
@@ -263,44 +250,10 @@ export async function fetchCountyTurnout(signal?: AbortSignal): Promise<CountyTu
   return countyTurnoutOf(parsed)
 }
 
-/**
- * Each year's pages add up to one list: the same total on every page, every locality once. A year that finished
- * early answers its later pages empty, which still adds up.
- */
-export function assertWholePlaces(pages: readonly PlaceTurnoutResponse[], county: string): void {
-  for (const year of ['c2020', 'c2024'] as const) {
-    const items = pages.flatMap((page) => page[year].items)
-    const total = pages[0]?.[year].total ?? 0
-    const places = new Set(items.map((item) => item.place.sirutaCode ?? item.place.name))
-    if (items.length !== total || places.size !== items.length || pages.some((page) => page[year].total !== total)) {
-      throw new Error(`The localities of county ${county} changed while they were read (${year}: ${items.length} of ${total})`)
-    }
-  }
-}
-
-/** The most pages one county's localities take at 100 a page (Suceava, the largest, has 114). */
-const MAX_PLACE_PAGES = 3
-
-/**
- * One county's localities at the Chamber, 2020 and 2024, read one page after another (never fanned out). A county
- * with more pages than this, or pages that do not add up to their total, is a read that failed.
- */
 export async function fetchPlaceTurnout(county: string, signal?: AbortSignal): Promise<CountyPlaces> {
-  const pages: PlaceTurnoutResponse[] = []
-  for (let page = 1; page <= MAX_PLACE_PAGES; page += 1) {
-    const data = await graphqlQuery<unknown>(
-      PLACE_TURNOUT_QUERY,
-      { c2020Contest: `${PARLIAMENT_2020}:chamber:county:${county}`, c2024Contest: `${PARLIAMENT_2024}:chamber:county:${county}`, page },
-      { operationName: 'ElectionsPlaceTurnout', signal, auth: 'none' },
-    )
-    const parsed = placeTurnoutResponseSchema.parse(data)
-    pages.push(parsed)
-    if (!parsed.c2020.hasMore && !parsed.c2024.hasMore) {
-      assertWholePlaces(pages, county)
-      return countyPlacesOf(pages)
-    }
-  }
-  throw new Error(`More than ${MAX_PLACE_PAGES} pages of localities in county ${county}`)
+  const [before, after] = await fetchUatTables({ dates: [PARLIAMENT_2020, PARLIAMENT_2024], office: 'chamber', county, actorKeys: [], signal,
+    operation: 'ElectionsPlaceTurnout', schema: electionUatTableSchema })
+  return tableTurnoutOf(before, after)
 }
 
 /** The map's tallies: no issue codes, which the map does not use (the Chamber by county is about 250 KB without them). */
@@ -357,15 +310,6 @@ export const SCOPE_COUNTIES_QUERY = /* GraphQL */ `
   }
 `
 
-/** A county's localities at the Chamber 2024, a page at a time. */
-export const CHAMBER_PLACES_QUERY = /* GraphQL */ `
-  query ElectionsChamberPlaces($occurrenceKey: ID!, $contestKey: ID!, $page: Int) {
-    places: electionResultScopes(occurrenceKey: $occurrenceKey, office: "chamber", scopeType: uat, contestKey: $contestKey, page: $page, pageSize: 100) {
-      total hasMore items { place { sirutaCode name } tallies { ${MAP_TALLY} } }
-    }
-  }
-`
-
 /** One election's votes by county, folded into party lines. */
 export async function fetchMapCounties(ballot: PartyBallot, signal?: AbortSignal): Promise<MapCounties> {
   const occurrence = MAP_BALLOT_OCCURRENCE[ballot]
@@ -382,8 +326,8 @@ export async function fetchMapCounties(ballot: PartyBallot, signal?: AbortSignal
     return chamberCountiesOf(ballot, parsed)
   }
   const variables =
-    ballot === 'lc2024'
-      ? { occurrenceKey: occurrence, office: 'local_council' }
+    !ballot.startsWith('eu')
+      ? { occurrenceKey: occurrence, office: ballotOffice(ballot) }
       : { occurrenceKey: occurrence, office: 'european_parliament', contestKey: `${occurrence}:european_parliament:national` }
   const data = await graphqlQuery<unknown>(SCOPE_COUNTIES_QUERY, variables, { operationName: 'ElectionsScopeCounties', signal, auth: 'none' })
   const parsed = scopeCountiesResponseSchema.parse(data)
@@ -442,33 +386,6 @@ export async function fetchPresidentMap(ballot: PresidentBallot, signal?: AbortS
   return presidentMapOf(ballot, parsed)
 }
 
-/**
- * One county's localities at the Chamber 2024, one page after another (never fanned out). The pages must add up to
- * the first page's total, each locality once, or the read fails and is tried again.
- */
-export async function fetchChamberPlaces(county: string, signal?: AbortSignal): Promise<readonly PlaceLines[]> {
-  const pages: ChamberPlacesResponse[] = []
-  for (let page = 1; page <= MAX_PLACE_PAGES; page += 1) {
-    const data = await graphqlQuery<unknown>(
-      CHAMBER_PLACES_QUERY,
-      { occurrenceKey: PARLIAMENT_2024, contestKey: `${PARLIAMENT_2024}:chamber:county:${county}`, page },
-      { operationName: 'ElectionsChamberPlaces', signal, auth: 'none' },
-    )
-    const parsed = chamberPlacesResponseSchema.parse(data)
-    pages.push(parsed)
-    if (!parsed.places.hasMore) {
-      const items = pages.flatMap((each) => each.places.items)
-      const total = pages[0]?.places.total ?? 0
-      const codes = new Set(items.map((item) => item.place.sirutaCode ?? item.place.name))
-      if (items.length !== total || codes.size !== items.length || pages.some((each) => each.places.total !== total)) {
-        throw new Error(`The localities of county ${county} changed while they were read (${items.length} of ${total})`)
-      }
-      return chamberPlacesOf(pages)
-    }
-  }
-  throw new Error(`More than ${MAX_PLACE_PAGES} pages of localities in county ${county}`)
-}
-
 /** One county's council, read from its own contest: the county aggregate serves nothing for this office. */
 export async function fetchCountyCouncil(county: string, signal?: AbortSignal): Promise<PhasePair> {
   const capital = county === 'B'
@@ -508,4 +425,87 @@ export async function fetchPresident2025(signal?: AbortSignal): Promise<Presiden
     throw new Error(`The president's county read is not whole (${parsed.counties.items.length} of ${parsed.counties.total})`)
   }
   return president2025Of(parsed)
+}
+
+const MAYOR_QUALITY = 'column status completeness finality coverageState issues'
+const MAYOR_COLUMNS = `publicationId occurrenceKey office requestedCountyCode unmatched { count placeKeys }
+  siruta name countyCode leader tied awarded competitors { kind actorKey label }
+  qualityDefaults { ${MAYOR_QUALITY} } qualityExceptions { placeIndex quality { ${MAYOR_QUALITY} } }`
+
+type UatRead<T extends MayorTable> = {
+  readonly dates: readonly string[]
+  readonly office: string
+  readonly county?: string
+  readonly actorKeys?: readonly string[]
+  readonly signal?: AbortSignal
+  readonly operation: string
+  readonly schema: { parse(value: unknown): T }
+}
+
+// The stacked Hartă sections can mount together. Share one browser queue with the CL3 comparisons,
+// without coupling requests from different SSR readers or retaining any resolved table.
+let previousUatRead: Promise<void> | undefined
+
+function readUatOperation(read: () => Promise<Record<string, unknown>>) {
+  if (typeof window === 'undefined') return read()
+  const pending = previousUatRead ? previousUatRead.then(read) : read()
+  previousUatRead = pending.then(() => undefined, () => undefined)
+  return pending
+}
+
+async function fetchUatTables<T extends MayorTable>({ dates, office, county, actorKeys, signal, operation, schema }: UatRead<T>): Promise<T[]> {
+  if (dates.length > 4) throw new Error('Too many UAT table aliases in one operation')
+  const variables: Record<string, string | readonly string[] | null> = { county: county ?? null }
+  const parameters = ['$county: String']
+  let args = 'office: "mayor", countyCode: $county'
+  let columns = MAYOR_COLUMNS
+  if (actorKeys) {
+    if (actorKeys.length > 12) throw new Error('Too many actor columns')
+    variables.office = office
+    variables.actors = actorKeys
+    parameters.push('$office: String!', '$actors: [String!]')
+    args = 'office: $office, countyCode: $county, actorKeys: $actors'
+    columns += ' registered voted valid reportedVotes participationPercent runnerUp leaderVotes runnerUpVotes marginVotes marginPoints competitorCount actorVotes { actorKey votes share } optionVotes { label votes share }'
+  }
+  const fields = dates.map((date, i) => {
+    variables[`day${i}`] = date
+    parameters.push(`$day${i}: ID!`)
+    return `d${i}: electionUatTable(occurrenceKey: $day${i}, ${args}) { ${columns} }`
+  })
+  const query = `query ${operation}(${parameters.join(', ')}) { ${fields.join('\n')} }`
+  const data = await readUatOperation(() => {
+    signal?.throwIfAborted()
+    return graphqlQuery<Record<string, unknown>>(query, variables, { operationName: operation, signal, auth: 'none' })
+  })
+  return dates.map((date, i) => {
+    const table = schema.parse(data[`d${i}`])
+    if (table.occurrenceKey !== date || table.office !== office || table.requestedCountyCode !== (county ?? null)
+      || (county !== undefined && table.countyCode.some((code) => code !== county))) throw new Error('Unexpected UAT table scope')
+    return table
+  })
+}
+
+async function fetchMayoraltyEdition(dates: readonly string[], county: string | undefined, signal?: AbortSignal) {
+  const edition = await fetchUatTables({ dates, office: 'mayor', county, signal, operation: 'ElectionsMayoralties', schema: mayorTableSchema })
+  if (new Set(edition.map((table) => table.publicationId)).size !== 1) throw new Error('Mayoralty publication changed during the read')
+  return edition
+}
+
+export type UatSelection = { readonly occurrence: string; readonly office: string; readonly county?: string; readonly actorKeys: readonly string[] }
+
+export async function fetchLocalityTable({ occurrence, office, county, actorKeys }: UatSelection, signal?: AbortSignal) {
+  const [table] = await fetchUatTables({ dates: [occurrence], office, county, actorKeys, signal, operation: 'ElectionsLocalityMap', schema: electionUatTableSchema })
+  if (table.actorVotes.length !== actorKeys.length || !actorKeys.every((key) => table.actorVotes.some((column) => column.actorKey === key))) {
+    throw new Error('Unexpected UAT actor columns')
+  }
+  return table
+}
+
+/** One edition per operation (two to four ballot dates). Both sections share the completed comparison. */
+export async function fetchMayoralties(pair: MayoraltyPair, county: string | undefined, signal?: AbortSignal) {
+  const [before, after] = mayoraltyEditions(pair)
+  if (!before || !after) return null
+  const earlier = await fetchMayoraltyEdition(before, county, signal)
+  const later = await fetchMayoraltyEdition(after, county, signal)
+  return compareMayoralties(earlier, later)
 }

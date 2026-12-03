@@ -6,7 +6,6 @@ import {
   getUserNotifications,
   createNotification,
   updateNotification,
-  unsubscribeNotification,
 } from '@/features/notifications/api/notifications';
 import type { Notification } from '@/features/notifications/types';
 import { useAuthOwner } from '@/lib/auth';
@@ -51,7 +50,7 @@ export function mapNotificationToAlert(entry: Notification): Alert {
   return alert;
 }
 
-function buildAlertConfigPayload(alert: Alert): Record<string, unknown> {
+export function buildAlertConfigPayload(alert: Alert): Record<string, unknown> {
   const base = {
     id: alert.id,
     title: alert.title,
@@ -63,7 +62,8 @@ function buildAlertConfigPayload(alert: Alert): Record<string, unknown> {
     return { ...base, datasetId: alert.datasetId };
   }
 
-  // Default to analytics
+  // Default to analytics. The "exclude transfers" option is saved as set; the server's alert
+  // evaluator turns it into the transfer prefixes (BUD-1WE7).
   return { ...base, filter: alert.filter };
 }
 
@@ -151,14 +151,35 @@ export function useSaveAlertMutation() {
       const config = buildAlertConfigPayload(alert);
       const existing = await findAlert(alert.id, owner);
       if (existing) {
-        if (alert.isActive) return updateNotification(existing.id, { isActive: true, config }, owner);
-        return existing.isActive ? unsubscribeNotification(existing.id, owner) : existing;
+        // Saving keeps the edited filter for a paused alert too (it was dropped before).
+        return updateNotification(existing.id, { isActive: alert.isActive !== false, config }, owner);
       }
       return createNotification({
         entityCui: null,
         notificationType: alert.seriesType === 'static' ? 'alert_series_static' : 'alert_series_analytics',
         config: { ...config, id: undefined },
       }, owner);
+    },
+    onSuccess: (notification, owner) => {
+      const keys = alertsKeys(owner);
+      const saved = mapNotificationToAlert(notification);
+      if (saved.id) queryClient.setQueryData(keys.detail(saved.id), saved);
+      void queryClient.invalidateQueries({ queryKey: keys.all });
+      toast.success(t`Alert saved successfully`);
+    },
+    errorMessage: () => t`Failed to save alert`,
+  });
+}
+
+/** The alerts list's pause/resume switch: changes only the active state, never the stored config. */
+export function useToggleAlertMutation() {
+  const queryClient = useQueryClient();
+  return useAlertMutation({
+    operation: 'toggle',
+    write: async (alert: Alert, owner) => {
+      const existing = await findAlert(alert.id, owner);
+      if (!existing) throw new Error('Alert not found');
+      return updateNotification(existing.id, { isActive: alert.isActive !== false }, owner);
     },
     onSuccess: (notification, owner) => {
       const keys = alertsKeys(owner);

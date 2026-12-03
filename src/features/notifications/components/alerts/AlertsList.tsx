@@ -6,14 +6,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, BarChart3 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
-import { useAlertsList, useSaveAlertMutation, useDeleteAlertMutation } from '@/features/alerts/hooks/useAlertsApi';
+import { useAlertsList, useToggleAlertMutation, useDeleteAlertMutation } from '@/features/alerts/hooks/useAlertsApi';
 import { AlertCard } from './AlertCard';
 import { AlertPreviewModal } from './AlertPreviewModal';
 
 export function AlertsList() {
   const navigate = useNavigate();
   const alertsQuery = useAlertsList();
-  const toggleAlertMutation = useSaveAlertMutation();
+  const toggleAlertMutation = useToggleAlertMutation();
   const deleteAlertMutation = useDeleteAlertMutation();
   const [previewAlertId, setPreviewAlertId] = useState<string | null>(null);
 

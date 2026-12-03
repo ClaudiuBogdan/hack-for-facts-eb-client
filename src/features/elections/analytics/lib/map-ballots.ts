@@ -1,6 +1,7 @@
+import { REFERENDUM_QUESTIONS } from './referendum-questions'
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
-import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey } from '@/schemas/elections-search'
+import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey, type ElectionsAnalyticsSearch } from '@/schemas/elections-search'
 
 /**
  * The elections the Putere map switches between (`ELECTIONS_MAP_BALLOTS`, the one list): every election the API
@@ -16,7 +17,9 @@ export type CountyCouncilBallot = Extract<MapBallot, `cj${string}`>
 /** The presidential rounds: a read of their own (`PresidentMap`), by candidate rather than by party line. */
 export type PresidentBallot = Extract<MapBallot, `p${string}`>
 /** The elections drawn by party line. */
-export type PartyBallot = Exclude<MapBallot, PresidentBallot>
+export type ReferendumBallot = Extract<MapBallot, `r${string}`>
+export const isReferendumBallot = (ballot: MapBallot): ballot is ReferendumBallot => ballot.startsWith('r')
+export type PartyBallot = Exclude<MapBallot, PresidentBallot | ReferendumBallot>
 export const DEFAULT_MAP_BALLOT: MapBallot = 'c2024'
 
 export const isChamberBallot = (ballot: MapBallot): ballot is ChamberBallot => ballot === 'c2012' || ballot === 'c2020' || ballot === 'c2024'
@@ -24,20 +27,25 @@ export const isCountyCouncilBallot = (ballot: MapBallot): ballot is CountyCounci
 export const isPresidentBallot = (ballot: MapBallot): ballot is PresidentBallot => ballot.startsWith('p')
 
 /** The kinds of election, in the picker's order: the Chamber, European, county councils, local councils, president. */
-export type MapKind = 'c' | 'eu' | 'cj' | 'lc' | 'p'
-export const MAP_KINDS: readonly MapKind[] = ['c', 'eu', 'cj', 'lc', 'p']
+export type MapKind = 'c' | 's' | 'eu' | 'cj' | 'lc' | 'm' | 'p' | 'r'
+export const MAP_KINDS: readonly MapKind[] = ['c', 's', 'eu', 'cj', 'lc', 'm', 'p', 'r']
 
-export const mapKindOf = (ballot: MapBallot): MapKind => (ballot.startsWith('eu') ? 'eu' : ballot.startsWith('cj') ? 'cj' : ballot.startsWith('lc') ? 'lc' : ballot.startsWith('p') ? 'p' : 'c')
+/** Every validated key begins with its kind, followed by its four-digit year. */
+export const mapKindOf = (ballot: MapBallot): MapKind => ballot.slice(0, ballot.search(/\d/u)) as MapKind
 
 /** A kind's elections, newest first (the list's own order). */
 export const ballotsOfKind = (kind: MapKind): readonly MapBallot[] => ELECTIONS_MAP_BALLOTS.filter((ballot) => mapKindOf(ballot) === kind)
 
-export const mapKindLabel = (kind: MapKind): string =>
-  // Its own context: the bare „Camera” elsewhere (parliament) keeps the Romanian word in English.
-  kind === 'c' ? t({ message: 'Camera', context: 'Chamber of Deputies, election kind' }) : kind === 'eu' ? t`Europarlamentare` : kind === 'cj' ? t`Consilii județene` : kind === 'lc' ? t`Consilii locale` : t`Președinte`
+export function mapKindLabel(kind: MapKind): string {
+  return {
+    c: t({ message: 'Camera', context: 'Chamber of Deputies, election kind' }),
+    s: t`Senat`, eu: t`Europarlamentare`, cj: t`Consilii județene`, lc: t`Consilii locale`,
+    m: t`Primari`, p: t`Președinte`, r: t`Referendumuri`,
+  }[kind]
+}
 
 /** Each election's ballot day. */
-export const MAP_BALLOT_OCCURRENCE: Readonly<Record<MapBallot, string>> = {
+export const MAP_BALLOT_OCCURRENCE: Readonly<Record<Exclude<MapBallot, ReferendumBallot>, string>> = {
   c2012: 'ro:parliamentary:2012:2012-12-09',
   c2020: 'ro:parliamentary:2020:2020-12-06',
   c2024: 'ro:parliamentary:2024:2024-12-01',
@@ -52,6 +60,19 @@ export const MAP_BALLOT_OCCURRENCE: Readonly<Record<MapBallot, string>> = {
   cj2020: 'ro:local:2020:2020-09-27',
   cj2024: 'ro:local:2024:2024-06-09',
   lc2024: 'ro:local:2024:2024-06-09',
+  p2000a: 'ro:presidential:2000:2000-11-26',
+  s2020: 'ro:parliamentary:2020:2020-12-06',
+  s2024: 'ro:parliamentary:2024:2024-12-01',
+  m2004a: 'ro:local:2004:2004-06-06',
+  m2004b: 'ro:local:2004:2004-06-20',
+  lc2004: 'ro:local:2004:2004-06-06',
+  lc2012: 'ro:local:2012:2012-06-10',
+  lc2016: 'ro:local:2016:2016-06-05',
+  lc2020: 'ro:local:2020:2020-09-27',
+  m2012: 'ro:local:2012:2012-06-10',
+  m2016: 'ro:local:2016:2016-06-05',
+  m2020: 'ro:local:2020:2020-09-27',
+  m2024: 'ro:local:2024:2024-06-09',
   p2000b: 'ro:presidential:2000:2000-12-10',
   p2014a: 'ro:presidential:2014:2014-11-02',
   p2014b: 'ro:presidential:2014:2014-11-16',
@@ -65,7 +86,8 @@ export const MAP_BALLOT_OCCURRENCE: Readonly<Record<MapBallot, string>> = {
 /** The annulled round (owner, 29 November 2026: shown, marked annulled). */
 export const isAnnulledBallot = (ballot: MapBallot): boolean => ballot === 'p2024a'
 
-const yearOf = (ballot: MapBallot) => MAP_BALLOT_OCCURRENCE[ballot].slice(-10, -6)
+export const ballotOccurrence = (ballot: MapBallot) => isReferendumBallot(ballot) ? REFERENDUM_QUESTIONS[ballot].occurrence : MAP_BALLOT_OCCURRENCE[ballot]
+const yearOf = (ballot: MapBallot) => ballotOccurrence(ballot).slice(-10, -6)
 const roundOf = (ballot: PresidentBallot) => (ballot.endsWith('a') ? '1' : '2')
 
 export const mapBallotMessage = (ballot: MapBallot) => {
@@ -75,6 +97,15 @@ export const mapBallotMessage = (ballot: MapBallot) => {
     return isAnnulledBallot(ballot) ? msg`Președinte ${year}, turul ${round} (anulat)` : msg`Președinte ${year}, turul ${round}`
   }
   const kind = mapKindOf(ballot)
+  if (isReferendumBallot(ballot)) {
+    const { day, question } = REFERENDUM_QUESTIONS[ballot]
+    return msg`Referendum · ${day} · întrebarea ${question.slice(1)}`
+  }
+  if (kind === 's') return msg`Senat ${year}`
+  if (kind === 'm') {
+    if (ballot === 'm2004a' || ballot === 'm2004b') return msg`Primari ${year}, turul ${ballot.endsWith('a') ? '1' : '2'}`
+    return msg`Primari ${year}`
+  }
   return kind === 'c' ? msg`Camera ${year}` : kind === 'cj' ? msg`Consilii județene ${year}` : kind === 'lc' ? msg`Consilii locale ${year}` : msg`Europarlamentare ${year}`
 }
 
@@ -83,7 +114,36 @@ export const mapBallotLabel = (ballot: MapBallot): string => i18n._(mapBallotMes
 /** An election's chip on the year row: its year, a presidential round's round, the annulled one marked. */
 export const mapBallotChip = (ballot: MapBallot): string => {
   const year = yearOf(ballot)
+  if (isReferendumBallot(ballot)) {
+    const { day, question } = REFERENDUM_QUESTIONS[ballot]
+    return t`${day} · întrebarea ${question.slice(1)}`
+  }
+  if (ballot === 'm2004a' || ballot === 'm2004b') return t`${year} · t${ballot.endsWith('a') ? '1' : '2'}`
   if (!isPresidentBallot(ballot)) return year
   const round = roundOf(ballot)
   return isAnnulledBallot(ballot) ? t`${year} · t${round} · tur anulat` : t`${year} · t${round}`
+}
+
+const OFFICES = { c: 'chamber', s: 'senate', m: 'mayor', lc: 'local_council', cj: 'county_council', eu: 'european_parliament', p: 'president' } as const
+
+export function ballotOffice(ballot: MapBallot): string {
+  const kind = mapKindOf(ballot)
+  return kind === 'r' ? `referendum:${REFERENDUM_QUESTIONS[ballot as ReferendumBallot].question}` : OFFICES[kind]
+}
+
+export const hasLocalities = (ballot: MapBallot) => ballot !== 'c2012' && !isCountyCouncilBallot(ballot)
+
+export function localityTurnoutBallot(scrutin?: MapBallot) {
+  return scrutin && hasLocalities(scrutin) ? scrutin : 'p2025b'
+}
+
+export function hartaFocusBallot(search: Pick<ElectionsAnalyticsSearch, 'alegere' | 'dupa' | 'nivel' | 'scrutin' | 'an'>): MapBallot {
+  if (search.nivel === 'localitati') {
+    if (search.dupa === 'prezenta') return localityTurnoutBallot(search.scrutin)
+    if (search.dupa === 'diferente') {
+      if (search.an === '2004a' || search.an === '2004b') return `m${search.an}`
+      return search.an === 2012 ? 'm2012' : 'm2024'
+    }
+  }
+  return search.alegere ?? DEFAULT_MAP_BALLOT
 }

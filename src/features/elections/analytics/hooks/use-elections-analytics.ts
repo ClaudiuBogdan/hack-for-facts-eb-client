@@ -3,8 +3,8 @@ import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
-import type { ElectionsCurseYear, ElectionsReferendumKey } from '@/schemas/elections-search'
+import { fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { ElectionsCurseYear, ElectionsReferendumKey, MayoraltyPair } from '@/schemas/elections-search'
 import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
@@ -152,12 +152,11 @@ export function usePresidentMap(ballot: PresidentBallot | undefined) {
   })
 }
 
-/** One county's localities at the Chamber 2024, by party line; idle without a county. */
-export function useChamberPlaces(county: string | undefined) {
+export function useLocalityTable(selection: UatSelection | undefined) {
   return useQuery({
-    queryKey: electionsAnalyticsKeys.chamberPlaces(county ?? ''),
-    queryFn: ({ signal }) => fetchChamberPlaces(county ?? '', signal),
-    enabled: county !== undefined,
+    queryKey: [...electionsAnalyticsKeys.all, 'locality-table', selection ?? null],
+    queryFn: ({ signal }) => fetchLocalityTable(selection!, signal),
+    enabled: selection !== undefined,
     staleTime: STALE_TIME,
   })
 }
@@ -182,6 +181,16 @@ export function useCountyCouncil(county: string | undefined) {
     queryKey: electionsAnalyticsKeys.countyCouncil(LOCAL_2024, county ?? ''),
     queryFn: ({ signal }) => fetchCountyCouncil(county ?? '', signal),
     enabled: county !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** Browser read shared by Primării and Fluxuri. Unsupported 2020 pairs have no queries. */
+export function useMayoralties(pair: MayoraltyPair, county: string | undefined) {
+  return useQuery({
+    queryKey: [...electionsAnalyticsKeys.all, 'mayoralties', pair, county ?? null],
+    queryFn: ({ signal }) => fetchMayoralties(pair, county, signal),
+    enabled: !pair.includes('2020'),
     staleTime: STALE_TIME,
   })
 }

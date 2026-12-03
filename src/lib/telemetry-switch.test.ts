@@ -83,7 +83,16 @@ describe('telemetry off (TEL-001)', () => {
       expect(transport).toBeDefined()
       if (!transport) throw new Error('Sentry transport was not configured')
       const id = 'a'.repeat(32)
-      const envelope: import('@sentry/core').EventEnvelope = [{ event_id: id, sent_at: new Date().toISOString() }, [[{ type: 'event' }, { event_id: id }]]]
+      const envelope: import('@sentry/core').EventEnvelope = [
+        { event_id: id, sent_at: new Date().toISOString() },
+        [[{ type: 'event' }, {
+          event_id: id,
+          exception: { values: [{
+            type: 'Error',
+            stacktrace: { frames: [{ filename: `${window.location.origin}/assets/entry-A1b2c3d4.js`, lineno: 1, colno: 1 }] },
+          }] },
+        }]],
+      ]
       await transport.send(envelope)
       const underlying = sentryMock.makeFetchTransport.mock.results[0]?.value
       expect(underlying?.send).toHaveBeenCalledOnce()

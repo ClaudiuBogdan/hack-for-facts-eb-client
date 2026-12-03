@@ -1,0 +1,122 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Transparenta.eu public discovery API",
+    "version": "1.0.0",
+    "description": "Sitemap and readiness operations for discovering public pages. Use the MCP endpoint or GraphQL to query public datasets."
+  },
+  "servers": [{ "url": "https://api.transparenta.eu" }],
+  "paths": {
+    "/api/v1/sitemap": {
+      "get": {
+        "operationId": "getSitemapManifest",
+        "summary": "List published sitemap types and part counts",
+        "responses": {
+          "200": {
+            "description": "Sitemap manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["types"],
+                  "properties": {
+                    "types": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/SitemapType" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/SitemapUnavailable" }
+        }
+      }
+    },
+    "/api/v1/sitemap/{type}": {
+      "get": {
+        "operationId": "getSitemapPart",
+        "summary": "Read the public identifiers in one published sitemap part",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "A type listed by the sitemap manifest.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published part",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SitemapType" },
+                    {
+                      "type": "object",
+                      "required": ["part", "keys"],
+                      "properties": {
+                        "part": { "type": "integer", "minimum": 1 },
+                        "keys": { "type": "array", "items": { "type": "string" } }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": { "description": "Unknown sitemap type or part" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/SitemapUnavailable" }
+        }
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Check API readiness",
+        "responses": {
+          "200": {
+            "description": "API is ready",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["ready"],
+                  "properties": { "ready": { "const": true } }
+                }
+              }
+            }
+          },
+          "503": { "description": "API is temporarily unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SitemapType": {
+        "type": "object",
+        "required": ["type", "parts", "total"],
+        "properties": {
+          "type": { "type": "string" },
+          "parts": { "type": "integer", "minimum": 1 },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "responses": {
+      "RateLimited": { "description": "Sitemap request limit reached. Retry after the interval in the Retry-After header." },
+      "SitemapUnavailable": { "description": "Sitemap snapshot is temporarily unavailable. Retry after the interval in the Retry-After header." }
+    }
+  }
+}

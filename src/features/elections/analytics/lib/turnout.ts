@@ -1,3 +1,4 @@
+import type { ElectionUatTable } from '@/schemas/election-uat-table'
 import { t } from '@lingui/core/macro'
 import { z } from 'zod'
 import { countyTurnoutSchema, turnoutSchema, turnoutScopesSchema, type CountyTurnoutResponse, type PlaceTurnoutResponse, type TurnoutDaysResponse, type turnoutRowSchema } from '@/schemas/elections-results'
@@ -211,6 +212,24 @@ export function countyPlacesOf(pages: readonly PlaceTurnoutResponse[]): CountyPl
     notes: notesOfAll(pages.flatMap((page) => [...page.c2020.items, ...page.c2024.items])),
     unchecked: pages.some((page) => uncheckedOf(page.c2020.items) || uncheckedOf(page.c2024.items)),
   }
+}
+
+/** Preserve the per-column quality override when reducing a table to the existing turnout figures. */
+export function tableTurnoutOf(before: ElectionUatTable, after: ElectionUatTable): CountyPlaces {
+  function scopes(table: ElectionUatTable) {
+    const defaults = new Map(table.qualityDefaults.map((q) => [q.column, q]))
+    const overrides = new Map(table.qualityExceptions.map(({ placeIndex, quality }) => [`${placeIndex}:${quality.column}`, quality]))
+    return { total: table.siruta.length, hasMore: false, items: table.siruta.map((sirutaCode, i) => ({
+      place: { sirutaCode, name: table.name[i] },
+      participation: { percent: table.participationPercent[i] },
+      turnout: (['registered', 'voted'] as const).flatMap((measure) => {
+        const value = table[measure][i]
+        const quality = overrides.get(`${i}:${measure}`) ?? defaults.get(measure)
+        return value == null ? [] : [{ measure, value, status: quality?.status ?? 'UNCHECKED', issues: quality?.issues ?? [], includesDiaspora: null }]
+      }),
+    })) }
+  }
+  return countyPlacesOf([{ c2020: scopes(before), c2024: scopes(after) }])
 }
 
 export const RATE_BIN = 0.05

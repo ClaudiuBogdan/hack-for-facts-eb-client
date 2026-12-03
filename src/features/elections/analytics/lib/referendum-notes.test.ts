@@ -3,7 +3,7 @@ import { referendumNotes } from './referendum-notes'
 import type { ReferendumCounty, ReferendumDay } from './referendums'
 
 const question = (verified: boolean) => ({ key: 'r2018' as const, wording: 'Q?', yes: 0.9, no: 0.1, voted: 10, registered: 20, notes: [], verified })
-const county = (code: string, verified = true): ReferendumCounty => ({ code, yes: 0.9, rate: null, voted: 1, registered: 2, notes: [], verified })
+const county = (code: string, verified = true): ReferendumCounty => ({ code, yes: 0.9, no: 0.1, rate: null, voted: 1, registered: 2, notes: [], verified })
 
 describe('referendumNotes', () => {
   it('alerts on figures not verified and counties not served', () => {

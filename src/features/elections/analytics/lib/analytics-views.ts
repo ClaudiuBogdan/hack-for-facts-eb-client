@@ -1,3 +1,4 @@
+import { isReferendumBallot } from './map-ballots'
 import { t } from '@lingui/core/macro'
 import { Flag, Landmark, ListChecks, Map as MapIcon, Users, Vote, type LucideIcon } from 'lucide-react'
 import { ELECTIONS_ANALYTICS_VIEW_ORDER, ELECTIONS_ANALYTICS_VIEWS, type ElectionsAnalyticsView, type ElectionsMapBallotKey } from '@/schemas/elections-search'
@@ -39,10 +40,10 @@ function namesOf(view: ElectionsAnalyticsView): Readonly<Record<string, Named>> 
       return {
         putere: { label: t`Putere`, state: 'drawn', ...putereText() },
         schimbare: { label: t`Schimbare`, title: t`Cât a câștigat sau a pierdut un partid, la Cameră, 2020–2024`, state: 'drawn', note: t`Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ.` },
-        primarii: { label: t`Primării`, state: 'waits', note: t`Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date.` },
-        fluxuri: { label: t`Fluxuri`, state: 'waits', note: t`Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate.` },
-        prezenta: { label: t`Prezență`, title: t`Cum s-a schimbat prezența între cele două tururi din 2025`, state: 'drawn', note: t`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.` },
-        diferente: { label: t`Diferențe`, title: t`Diferența dintre primii doi la primărie, în localitățile unui județ`, state: 'drawn', note: t`Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat.` },
+        primarii: { label: t`Primării`, state: 'drawn', note: '' },
+        fluxuri: { label: t`Fluxuri`, state: 'drawn', note: '' },
+        prezenta: { label: t`Prezență`, title: t`Prezența pe județe și localități`, state: 'drawn', note: t`Din ratele date de API pe județe, pe aceeași bază în ambele tururi.` },
+        diferente: { label: t`Diferențe`, title: t`Diferența dintre primii doi la primărie`, state: 'drawn', note: t`Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat.` },
       }
     case 'prezenta':
       return {
@@ -84,6 +85,7 @@ const HEAD: Readonly<Record<ElectionsAnalyticsView, () => Pick<ViewSpec, 'label'
  */
 export function putereText(ballot: ElectionsMapBallotKey = 'c2024'): { readonly title: string; readonly note: string } {
   const shown = mapBallotLabel(ballot)
+  if (isReferendumBallot(ballot)) return { title: t`Cum au răspuns alegătorii la referendum`, note: '' }
   if (isPresidentBallot(ballot)) return { title: t`Unde e puternic un candidat`, note: t`Ponderea voturilor pentru candidat în fiecare județ, la ${shown}.` }
   if (ballot === 'c2024') return { title: t`Unde e puternic un partid`, note: t`Ponderea voturilor pentru partid la Camera 2024, pe județe și pe localitățile județului ales.` }
   return { title: t`Unde e puternic un partid`, note: t`Ponderea voturilor pentru partid în fiecare județ, la ${shown}.` }

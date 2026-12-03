@@ -37515,8 +37515,8 @@ msgid "Nominal lei, or the reported average number of employees. The unit comes 
 msgstr "Nominal lei, or the reported average number of employees. The unit comes from the source and cannot be relabelled."
 
 #: src/components/commitments/IntervalTable.tsx:80
-msgid "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
-msgstr "Nominal RON, excluding transfers. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgid "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
+msgstr "Nominal RON, transfers included. Each row keeps its full reported interval. Overlapping intervals must not be added together."
 
 #: src/components/budget-explorer/FilteredSpendingInfo.tsx:95
 msgid "Non-direct spending"
@@ -58779,11 +58779,6 @@ msgid "{0}: nu e în date"
 msgstr "{0}: not in the data"
 
 #. placeholder {0}: lineLabel(line)
-#: src/features/elections/analytics/components/harta-view.tsx:234
-msgid "{name}, pe localități: {0}, Camera 2024"
-msgstr "{name}, by locality: {0}, Chamber 2024"
-
-#. placeholder {0}: lineLabel(line)
 #: src/features/elections/analytics/components/harta-view.tsx:297
 msgid "{name}: {0} doar în 2020"
 msgstr "{name}: {0} only in 2020"
@@ -58801,10 +58796,6 @@ msgstr "{name}: {0} new in 2024"
 #: src/features/elections/analytics/components/harta-maps.tsx:76
 msgid "{name}: nu e în date"
 msgstr "{name}: not in the data"
-
-#: src/features/elections/analytics/components/harta-view.tsx:210
-msgid "{name}: rezultatele vin pe unități care nu au contur separat pe hartă (sectoarele); cifrele lor sunt în tabel."
-msgstr "{name}: the results come by units without an outline of their own on the map (the sectors); their figures are in the table."
 
 #: src/features/elections/analytics/components/harta-view.tsx:421
 msgid "10–20 puncte"
@@ -58826,10 +58817,6 @@ msgstr "5–10 points"
 msgid "albastru: au venit mai mulți în turul 2"
 msgstr "blue: more came in the second round"
 
-#: src/features/elections/analytics/components/harta-view.tsx:202
-msgid "Alege un județ pe hartă ca să-i vezi localitățile."
-msgstr "Choose a county on the map to see its localities."
-
 #: src/features/elections/analytics/components/harta-view.tsx:143
 msgid "Alegerea"
 msgstr "Election"
@@ -58837,10 +58824,6 @@ msgstr "Election"
 #: src/features/elections/analytics/components/harta-view.tsx:311
 msgid "Camera 2020 și 2024"
 msgstr "Chamber 2020 and 2024"
-
-#: src/features/elections/analytics/lib/harta-notes.ts:33
-msgid "Camera 2024, {county}: cifrele din {unchecked} localități nu sunt încă toate verificate de platformă."
-msgstr "Chamber 2024, {county}: the figures of {unchecked} localities are not all verified by the platform yet."
 
 #: src/features/elections/analytics/lib/harta-notes.ts:43
 msgid "Camera, pe județe: cele 42 de circumscripții din țară; circumscripția din străinătate nu e pe hartă."
@@ -58858,30 +58841,9 @@ msgstr "amber: lost; blue: gained"
 msgid "Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
 msgstr "The 2016 / 2020 / 2024 mayoralty ranking waits for the API to name the elected mayor in each locality; the 2016 and 2020 local elections are already in the data."
 
-#: src/features/elections/analytics/lib/analytics-views.ts:43
-msgid "Cum s-a schimbat prezența între cele două tururi din 2025"
-msgstr "How turnout changed between the two rounds of 2025"
-
-#: src/features/elections/analytics/components/harta-view.tsx:404
-msgid "Cursele se citesc județ cu județ: alege un județ pe hartă sau din întrebare."
-msgstr "Races are read one county at a time: choose a county on the map or in the question."
-
 #: src/features/elections/analytics/components/harta-view.tsx:441
 msgid "Diferența"
 msgstr "Gap"
-
-#: src/features/elections/analytics/components/harta-view.tsx:431
-#: src/features/elections/analytics/components/harta-view.tsx:440
-msgid "Diferența dintre primii doi la primărie, 2024, în localitățile din {name}"
-msgstr "Gap between the top two for mayor, 2024, in the localities of {name}"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:44
-msgid "Diferența dintre primii doi la primărie, în localitățile unui județ"
-msgstr "Gap between the top two for mayor, in a county's localities"
-
-#: src/features/elections/analytics/components/harta-view.tsx:391
-msgid "diferența nu e în date"
-msgstr "gap not in the data"
 
 #: src/features/elections/analytics/lib/harta-notes.ts:47
 msgid "Diferențe: diferența dintre primii doi o calculează API-ul din voturile numărate; primul la voturi nu e numit „ales\"."
@@ -58890,10 +58852,6 @@ msgstr "Gaps: the API computes the gap between the top two from the counted vote
 #: src/features/elections/analytics/lib/analytics-views.ts:43
 msgid "Din ratele date de API pe județe, pe aceeași bază în ambele tururi."
 msgstr "From the county rates the API gives, on the same base in both rounds."
-
-#: src/features/elections/analytics/components/harta-view.tsx:444
-msgid "fără cursă în date"
-msgstr "no race in the data"
 
 #: src/features/procurement/components/supplier/supplier-bands.tsx:143
 msgid "fără licitație"
@@ -58908,10 +58866,6 @@ msgstr "no list"
 msgid "fără schimbare (0,0 pp)"
 msgstr "no change (0.0 pp)"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:42
-msgid "Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate."
-msgstr "Flows between parties wait for the same data: the elected mayor in each locality."
-
 #: src/features/elections/analytics/components/harta-view.tsx:432
 msgid "gri: un singur candidat sau diferența nu e în date"
 msgstr "grey: a single candidate or the gap is not in the data"
@@ -58920,14 +58874,6 @@ msgstr "grey: a single candidate or the gap is not in the data"
 msgid "Listele legate de partide de Transparenta.eu: „Alianța USR PLUS\" (2020) la USR, „Alianța AUR\" (europarlamentare 2024) la AUR."
 msgstr "Lists linked to parties by Transparenta.eu: \"Alianța USR PLUS\" (2020) with USR, \"Alianța AUR\" (European 2024) with AUR."
 
-#: src/features/elections/analytics/components/harta-view.tsx:199
-msgid "Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ."
-msgstr "A county's localities show only for the Chamber 2024: for the other elections the API does not give them by county."
-
-#: src/features/elections/analytics/lib/harta-notes.ts:44
-msgid "Localitățile unui județ: doar la Camera 2024; la celelalte alegeri, API-ul nu le dă pe județ. Bucureștiul are un singur contur, deci sectoarele lui sunt doar în tabel."
-msgstr "A county's localities: only for the Chamber 2024; for the other elections the API does not give them by county. Bucharest has a single outline, so its sectors are in the table only."
-
 #: src/features/elections/analytics/components/harta-view.tsx:287
 msgid "Niciun partid în date."
 msgstr "No party in the data."
@@ -58935,10 +58881,6 @@ msgstr "No party in the data."
 #: src/features/elections/analytics/components/harta-view.tsx:166
 msgid "Niciun partid în datele acestei alegeri."
 msgstr "No party in this election's data."
-
-#: src/features/elections/analytics/components/harta-view.tsx:408
-msgid "Nu am putut citi cursele județului."
-msgstr "We couldn't read the county's races."
 
 #: src/features/elections/analytics/components/harta-view.tsx:153
 #: src/features/elections/analytics/components/harta-view.tsx:283
@@ -58959,10 +58901,6 @@ msgstr "Party"
 msgid "Pașii hărții: cinci pași egali între cel mai mic și cel mai mare județ (sau localitate) de pe hartă."
 msgstr "The map's steps: five equal steps between the lowest and the highest county (or locality) on the map."
 
-#: src/features/elections/analytics/components/harta-view.tsx:238
-msgid "pașii: doar localitățile din {name}"
-msgstr "steps: the localities of {name} only"
-
 #: src/features/elections/analytics/components/harta-view.tsx:369
 msgid "Prezența la prezidențiale 2025, turul 1 și turul 2, pe județe"
 msgstr "Turnout at the 2025 presidential election, first and second round, by county"
@@ -58975,22 +58913,9 @@ msgstr "Presidential turnout, second round against first round, 2025, by county"
 msgid "Prezența pe județe la prezidențialele din 2025 nu e încă toată verificată de platformă."
 msgstr "County turnout at the 2025 presidential election is not all verified by the platform yet."
 
-#: src/features/elections/analytics/lib/harta-notes.ts:46
-msgid "Prezența: ratele date de API pe județe, nicio rată calculată din cifre."
-msgstr "Turnout: the county rates the API gives; no rate computed from the counts."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:41
-msgid "Primăriile păstrate sau schimbate așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."
-msgstr "Mayoralties kept or changed wait for the API to name the elected mayor in each locality; the 2016 and 2020 local elections are already in the data."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:44
 msgid "Primul la voturi nu este un mandat: diferența e numărătoarea, nu rezultatul validat."
 msgstr "The most voted is not a mandate: the gap is the count, not the validated result."
-
-#. placeholder {0}: format.n(without)
-#: src/features/elections/analytics/components/harta-view.tsx:432
-msgid "punctat: fără cursă în date ({0})"
-msgstr "dashed: no race in the data ({0})"
 
 #: src/features/elections/analytics/components/harta-view.tsx:187
 #: src/features/elections/analytics/components/harta-view.tsx:238
@@ -59007,19 +58932,11 @@ msgstr "dashed: rate not in the data"
 msgid "sub 5 puncte"
 msgstr "under 5 points"
 
-#: src/features/elections/analytics/components/harta-view.tsx:439
-msgid "Toate cursele din {name}"
-msgstr "All races in {name}"
-
 #: src/features/elections/analytics/components/harta-view.tsx:190
 #: src/features/elections/analytics/components/harta-view.tsx:317
 #: src/features/elections/analytics/components/harta-view.tsx:368
 msgid "Toate județele"
 msgstr "All counties"
-
-#: src/features/elections/analytics/components/harta-view.tsx:245
-msgid "Toate localitățile din {name}"
-msgstr "All localities in {name}"
 
 #: src/features/elections/analytics/components/harta-view.tsx:370
 msgid "Turul 1"
@@ -60153,10 +60070,6 @@ msgstr "{missing} counties are not in the chosen referendum's data; they are das
 msgid "{name}: {value}"
 msgstr "{name}: {value}"
 
-#: src/features/elections/analytics/components/referendum-view.tsx:223
-msgid "{name}: Da {value}"
-msgstr "{name}: Yes {value}"
-
 #: src/features/elections/analytics/components/referendum-view.tsx:89
 msgid "{year} · întrebarea {n}"
 msgstr "{year} · question {n}"
@@ -60205,10 +60118,6 @@ msgstr "The nationwide figures are not in the data."
 #: src/features/elections/analytics/components/referendum-view.tsx:130
 msgid "Da {yes}"
 msgstr "Yes {yes}"
-
-#: src/features/elections/analytics/components/referendum-view.tsx:232
-msgid "gri: „Da” nu e în date"
-msgstr "grey: „Yes” is not in the data"
 
 #: src/features/elections/analytics/components/referendum-view.tsx:321
 msgid "gri: rata nu e în date"
@@ -60271,11 +60180,6 @@ msgstr "Each answer's share of the valid votes, as the API gives it; the validit
 #: src/features/elections/analytics/lib/analytics-views.ts:64
 msgid "Partea răspunsului „Da” din voturile valabile ale fiecărui județ."
 msgstr "The share of „Yes” in each county's valid votes."
-
-#. placeholder {0}: chipOf(question)
-#: src/features/elections/analytics/components/referendum-view.tsx:225
-msgid "Partea răspunsului „Da”, {0}, pe județe"
-msgstr "The share of „Yes”, {0}, by county"
 
 #: src/features/elections/analytics/lib/referendum-notes.ts:23
 msgid "Pe județe, rata apare doar unde o dă API-ul (2003, 2007, 2012, 2018); la 2009 și 2019, tabelul arată cifrele."
@@ -60418,12 +60322,6 @@ msgstr "— seats"
 msgid "{0}, {1}: ponderea voturilor, pe județe"
 msgstr "{0}, {1}: share of the vote, by county"
 
-#. placeholder {0}: lineLabel(line)
-#: src/features/elections/analytics/components/harta-view.tsx:319
-#: src/features/elections/analytics/components/harta-view.tsx:328
-msgid "{0}, Camera 2024: ponderea voturilor, în localitățile din {name}"
-msgstr "{0}, Chamber 2024: share of the vote, in the localities of {name}"
-
 #. placeholder {0}: mapBallotLabel(map.ballot)
 #: src/features/elections/analytics/lib/harta-notes.ts:30
 msgid "{0}: în selector, opțiunile fără total național urmează după cele cu total național, în ordinea dată de suma voturilor din județele disponibile."
@@ -60479,10 +60377,6 @@ msgstr "grey: no share for the candidate"
 #: src/routes/alegeri/analize.tsx:34
 msgid "Hartă · {ballot} — Transparenta.eu"
 msgstr "Map · {ballot} — Transparenta.eu"
-
-#: src/routes/alegeri/analize.tsx:35
-msgid "Harta voturilor pe județe la {ballot}, cu ponderea voturilor pentru fiecare partid sau candidat."
-msgstr "The map of the vote by county at {ballot}, with each party's or candidate's share of the vote."
 
 #: src/features/elections/analytics/lib/curse-notes.ts:30
 msgid "Independenții și partidele din afara liniilor numite apar cu numele de pe buletin."
@@ -60988,6 +60882,127 @@ msgstr "{year} is not adjusted for inflation: the {year} price index is not publ
 msgid "Arată valori nominale, cu {leftOutYears}"
 msgstr "Show nominal values, with {leftOutYears}"
 
+#: src/components/filters/TransferExclusionToggle.tsx:16
+msgid "Transfers"
+msgstr "Transfers"
+
+#: src/components/filters/TransferExclusionToggle.tsx:30
+msgid "Include transfers"
+msgstr "Include transfers"
+
+#: src/components/filters/TransferExclusionToggle.tsx:33
+msgid "Exclude transfers"
+msgstr "Exclude transfers"
+
+#. placeholder {0}: status.label()
+#: src/features/elections/analytics/components/mayoralty-section.tsx:68
+msgid "{0} · scrutin anulat"
+msgstr "{0} · ballot annulled"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:27
+msgid "Alegerile comparate"
+msgstr "Elections compared"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:37
+msgid "Alte"
+msgstr "Other"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:48
+msgid "De la → la"
+msgstr "From → to"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:94
+msgid "fără primării comparabile"
+msgstr "no comparable mayoralties"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:48
+msgid "Fluxuri între alegeri"
+msgstr "Flows between elections"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:77
+msgid "Linia câștigătoare în {year}"
+msgstr "Winning line in {year}"
+
+#. placeholder {0}: n(annulled)
+#: src/features/elections/analytics/components/mayoralty-section.tsx:151
+msgid "Localități cu scrutin anulat în această comparație: {0}."
+msgstr "Localities with an annulled ballot in this comparison: {0}."
+
+#. placeholder {0}: n(data.unmatched)
+#: src/features/elections/analytics/components/mayoralty-section.tsx:150
+msgid "Localități istorice fără corespondent în registrul actual, incluse la „Lipsă”: {0}."
+msgstr "Historical localities with no match in today's register, counted under “Missing”: {0}."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:54
+msgid "Localitățile istorice fără județ sunt numărate numai în totalul național."
+msgstr "Historical localities without a county are counted only in the national total."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:17
+msgid "Necomparabil"
+msgstr "Not comparable"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:133
+msgid "Nu am putut citi rezultatele pentru primării."
+msgstr "We couldn't read the mayoralty results."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:48
+msgid "Numărul de primării pentru fiecare trecere"
+msgstr "Number of mayoralties for each change"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:15
+msgid "Păstrată"
+msgstr "Kept"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:140
+msgid "Pentru 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”."
+msgstr "For 2024 we use “first by votes — elected under the single-round rule (derived from votes)”."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:52
+msgid "Pentru primării și fluxuri folosim ultimul mandat declarat pentru fiecare localitate în 2004, 2012 și 2016. În 2024 folosim „primul la voturi — ales după regula turului unic (derivat din voturi)”, la data scrutinului decisiv, numai dacă rezultatul este final și fără egalitate. Un scrutin anulat nu acordă primăria."
+msgstr "For mayoralties and flows we use the last declared mandate for each locality in 2004, 2012 and 2016. For 2024 we use “first by votes — elected under the single-round rule (derived from votes)”, on the date of the deciding ballot, only if the result is final and untied. An annulled ballot awards no mayoralty."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:107
+msgid "Pondere păstrată"
+msgstr "Share kept"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:98
+msgid "Ponderea primăriilor păstrate dintre cele comparabile"
+msgstr "Share of comparable mayoralties that were kept"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:139
+msgid "Primarii din 2020 nu sunt încă în date. Comparația trece de la 2016 la 2024."
+msgstr "The 2020 mayors are not in the data yet. The comparison goes from 2016 to 2024."
+
+#. placeholder {0}: countyName(county)
+#. placeholder {1}: yearLabel(pair)
+#: src/features/elections/analytics/components/mayoralty-section.tsx:71
+msgid "Primăriile din {0}, {1}"
+msgstr "Mayoralties in {0}, {1}"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:106
+msgid "Punctat: fără primării comparabile sau fără date."
+msgstr "Dotted: no comparable mayoralties or no data."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:16
+msgid "Schimbată"
+msgstr "Changed"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:76
+msgid "Sectoarele Bucureștiului apar în tabel."
+msgstr "Bucharest's sectors appear in the table."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:77
+msgid "Situație"
+msgstr "Status"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:47
+msgid "Sunt numărate primăriile. Cele șase linii politice care apar cel mai des la cele două capete ale comparației sunt numite separat. Restul intră la „Alte”."
+msgstr "Mayoralties are counted. The six political lines that appear most often at the two ends of the comparison are named separately. The rest go under “Other”."
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:77
+msgid "Toate localitățile"
+msgstr "All localities"
+
 #: src/features/ngos/organization/components/ngo-profile-head.tsx:122
 msgid "{category} din {where}."
 msgstr "{category} in {where}."
@@ -61157,3 +61172,165 @@ msgstr "Revenue to verify"
 #: src/features/ngos/organization/components/ngo-years-chart.tsx:184
 msgid "Venituri și rezultat pe an"
 msgstr "Revenue and result by year"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "A mayoralty is kept when the winning lines share at least one political family, in the reading Transparenta.eu uses for Parties. An alliance continues the family of each member party, and families continue through renames and mergers. Alliances without documented membership and changes between two independents are not comparable. The share is computed from the kept and changed mayoralties."
+
+#. placeholder {0}: candidate.label
+#. placeholder {0}: lineLabel(line)
+#. placeholder {1}: mapBallotLabel(ballot)
+#: src/features/elections/analytics/components/harta-view.tsx:185
+#: src/features/elections/analytics/components/harta-view.tsx:267
+msgid "{0}, {1} · localități"
+msgstr "{0}, {1} · localities"
+
+#. placeholder {0}: question.slice(1)
+#: src/features/elections/analytics/lib/map-ballots.ts:119
+msgid "{day} · întrebarea {0}"
+msgstr "{day} · question {0}"
+
+#. placeholder {0}: mapBallotLabel(ballot)
+#: src/features/elections/analytics/components/harta-view.tsx:431
+msgid "{label}, {0} · localități"
+msgstr "{label}, {0} · localities"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:220
+msgid "{name}: {label} {value}"
+msgstr "{name}: {label} {value}"
+
+#. placeholder {0}: ballot.endsWith('a') ? '1' : '2'
+#: src/features/elections/analytics/lib/map-ballots.ts:121
+msgid "{year} · t{0}"
+msgstr "{year} · r{0}"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:30
+msgid "Arată mai multe localități"
+msgstr "Show more localities"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:467
+#: src/features/elections/analytics/lib/analytics-views.ts:88
+msgid "Cum au răspuns alegătorii la referendum"
+msgstr "How voters answered the referendum"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:466
+#: src/features/elections/analytics/lib/analytics-views.ts:46
+msgid "Diferența dintre primii doi la primărie"
+msgstr "The gap between the top two in the mayoral race"
+
+#. placeholder {0}: curseYearLabel(local.year)
+#: src/features/elections/analytics/components/harta-view.tsx:457
+msgid "Diferența dintre primii doi la primărie · {0}"
+msgstr "The gap between the top two in the mayoral race · {0}"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:57
+msgid "Diferența în voturi"
+msgstr "Gap in votes"
+
+#: src/features/elections/analytics/components/referendum-view.tsx:232
+msgid "gri: „{label}” nu e în date"
+msgstr "grey: “{label}” is not in the data"
+
+#: src/routes/alegeri/analize.tsx:35
+msgid "Hărți și tabele electorale pentru {ballot}, pe județe și localități."
+msgstr "Election maps and tables for {ballot}, by county and locality."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:38
+msgid "Lista selectată nu are o cheie publică de partid pentru această alegere. Ponderea este disponibilă numai pe județe."
+msgstr "The selected list has no public party key at this election. Its share is available by county only."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:52
+msgid "Listele fără cheie de partid rămân pe județe. Pentru un candidat fără cheie folosim voturile publicate când apare între primii doi în localitate. Sectoarele Bucureștiului apar în tabel."
+msgstr "Lists without a party key stay at county level. For a candidate without a key we use the published votes where they are among the top two in the locality. Bucharest's sectors appear in the table."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:37
+msgid "Localități istorice fără corespondent pe harta actuală: {unmatched}."
+msgstr "Historical localities with no match on today's map: {unmatched}."
+
+#: src/features/elections/analytics/components/harta-view.tsx:113
+msgid "Nivel geografic"
+msgstr "Geographic level"
+
+#. placeholder {0}: chipOf(question)
+#: src/features/elections/analytics/components/referendum-view.tsx:222
+msgid "Partea răspunsului „{label}”, {0}, pe județe"
+msgstr "Share of the answer “{label}”, {0}, by county"
+
+#. placeholder {0}: mapBallotLabel(local.day)
+#: src/features/elections/analytics/components/harta-view.tsx:444
+msgid "Prezență · {0}"
+msgstr "Turnout · {0}"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:57
+msgid "Prezența pe hartă folosește numai ratele publicate. Tabelul păstrează și numărul celor care au votat și al celor înscriși."
+msgstr "Turnout on the map uses only published rates. The table also keeps the number who voted and the number registered."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:45
+msgid "Prezența pe județe și localități"
+msgstr "Turnout by county and locality"
+
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:465
+msgid "Prezența pe localități"
+msgstr "Turnout by locality"
+
+#: src/features/elections/analytics/lib/map-ballots.ts:107
+msgid "Primari {year}"
+msgstr "Mayors {year}"
+
+#. placeholder {0}: ballot.endsWith('a') ? '1' : '2'
+#: src/features/elections/analytics/lib/map-ballots.ts:106
+msgid "Primari {year}, turul {0}"
+msgstr "Mayors {year}, round {0}"
+
+#. placeholder {0}: question.slice(1)
+#: src/features/elections/analytics/lib/map-ballots.ts:102
+msgid "Referendum · {day} · întrebarea {0}"
+msgstr "Referendum · {day} · question {0}"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:66
+msgid "scrutin anulat"
+msgstr "ballot annulled"
+
+#: src/features/elections/analytics/lib/map-ballots.ts:104
+msgid "Senat {year}"
+msgstr "Senate {year}"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:40
+msgid "Unele cifre pe localități sunt neverificate sau au defecte cunoscute."
+msgstr "Some locality figures are unchecked or have known defects."
+
+#: src/routes/connect/mcp.tsx:37
+msgid "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+msgstr "Add a remote MCP server in your client and paste the URL above. The transport is Streamable HTTP."
+
+#: src/routes/connect/mcp.tsx:52
+msgid "API guide"
+msgstr "API guide"
+
+#: src/routes/connect/mcp.tsx:48
+msgid "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+msgstr "Compare Bucharest's spending in 2023 and 2024. Include the reporting period, currency and source link for each figure."
+
+#: src/routes/connect/mcp.tsx:35
+msgid "Connect a client"
+msgstr "Connect a client"
+
+#: src/routes/connect/mcp.tsx:24
+msgid "Connect to Transparenta MCP"
+msgstr "Connect to Transparenta MCP"
+
+#: src/routes/connect/mcp.tsx:39
+msgid "For VS Code, use this MCP configuration."
+msgstr "For VS Code, use this MCP configuration."
+
+#: src/routes/connect/mcp.tsx:51
+msgid "MCP server card"
+msgstr "MCP server card"
+
+#: src/routes/connect/mcp.tsx:46
+msgid "Try a public-data question"
+msgstr "Try a public-data question"
+
+#: src/routes/connect/mcp.tsx:27
+msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+msgstr "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."

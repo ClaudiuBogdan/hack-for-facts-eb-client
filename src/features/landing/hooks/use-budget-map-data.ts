@@ -97,13 +97,21 @@ export function prefetchBudgetMap(queryClient: QueryClient, loadRenderer: () => 
     const handle = setTimeout(run, 1500)
     return () => clearTimeout(handle)
   }
-  if (document.readyState === 'complete') return whenIdle()
   let cancel = () => {}
   const onLoad = () => {
     cancel = whenIdle()
   }
-  window.addEventListener('load', onLoad, { once: true })
+  const onScroll = () => {
+    if (document.readyState === 'complete') onLoad()
+    else window.addEventListener('load', onLoad, { once: true })
+  }
+  // On a wide screen the map can start inside the prefetch margin while
+  // still several sections below the reader. A restored scroll has already
+  // crossed this gate. A map in view mounts independently of prefetch.
+  if (window.scrollY > 0) onScroll()
+  else window.addEventListener('scroll', onScroll, { once: true, passive: true })
   return () => {
+    window.removeEventListener('scroll', onScroll)
     window.removeEventListener('load', onLoad)
     cancel()
   }

@@ -1,9 +1,10 @@
+import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import type { ElectionsReferendumKey } from '@/schemas/elections-search'
-import { useAllElectionEvents, useMapGeometry, useReferendumCounties, useReferendums } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useReferendumCounties, useReferendums } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { NOT_SHADED, SHADES } from '../lib/map-shades'
 import { shadeOf } from '../lib/party-map'
@@ -205,31 +206,37 @@ function shareCellsOf(counties: readonly ReferendumCounty[], value: (county: Ref
 }
 
 /** Hartă: the share of „Da” by county for one question. */
-function YesMap({ question }: { readonly question: ElectionsReferendumKey }) {
+export function ReferendumAnswerMap({ question, answer = 'da' }: { readonly question: ElectionsReferendumKey; readonly answer?: 'da' | 'nu' }) {
   const format = useAnalyticsFormat()
   const read = useReferendumCounties(question)
-  const geometry = useMapGeometry()
+  const geometry = useCountyShapes({ enabled: true })
   const pct = (value: number) => format.pct(value)
   const state = stateOf([read, geometry], t`Nu am putut citi harta.`)
   if (state || !read.data || !geometry.data) {
     return <div className="space-y-6">{state}</div>
   }
-  const { cells, legend } = shareCellsOf(read.data.counties, (county) => county.yes, (name, value) => t`${name}: Da ${value}`, pct)
+  const valueOf = (county: ReferendumCounty) => answer === 'da' ? county.yes : county.no
+  const label = answer === 'da' ? t`Da` : t`Nu`
+  const { cells, legend } = shareCellsOf(read.data.counties, valueOf, (name, value) => t`${name}: ${label} ${value}`, pct)
   const served = new Map(read.data.counties.map((county) => [county.code, county]))
-  const title = t`Partea răspunsului „Da”, ${chipOf(question)}, pe județe`
-  const rows = countyCodes(geometry.data).sort((a, b) => (served.get(b)?.yes ?? -1) - (served.get(a)?.yes ?? -1))
+  const title = t`Partea răspunsului „${label}”, ${chipOf(question)}, pe județe`
+  const share = (code: string) => {
+    const county = served.get(code)
+    return county ? valueOf(county) : null
+  }
+  const rows = countyCodes(geometry.data).sort((a, b) => (share(b) ?? -1) - (share(a) ?? -1))
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         <CountyShapesMap geometry={geometry.data} cells={cells} label={title} />
-        <MapLegend steps={legend} extra={[t`gri: „Da” nu e în date`, t`punctat: nu e în date`]} />
+        <MapLegend steps={legend} extra={[t`gri: „${label}” nu e în date`, t`punctat: nu e în date`]} />
       </div>
       <MapTable
         summary={t`Toate județele`}
         caption={title}
-        columns={[t`Județ`, t`Da`]}
+        columns={[t`Județ`, label]}
         rows={rows.map((code) => {
-          const yes = served.get(code)?.yes
+          const yes = share(code)
           return { key: code, name: countyName(code), cells: [yes === undefined || yes === null ? t`nu e în date` : pct(yes)] }
         })}
       />
@@ -245,7 +252,7 @@ function Turnout({ question }: { readonly question: ElectionsReferendumKey }) {
   const format = useAnalyticsFormat()
   const national = useReferendums()
   const read = useReferendumCounties(question)
-  const geometry = useMapGeometry()
+  const geometry = useCountyShapes({ enabled: true })
   const validity = useValidity()
   // The picker is above the map: a page opened on the turnout still names the question it shows.
   const shown = chipOf(question)
@@ -350,6 +357,6 @@ export function ReferendumPicker({ referendum, onReferendum }: { readonly refere
 export function ReferendumSection({ section, referendum }: { readonly section: string; readonly referendum: ElectionsReferendumKey | undefined }) {
   if (section === 'rezultate') return <Results />
   const question = questionOf(referendum)
-  if (section === 'harta') return <YesMap question={question} />
+  if (section === 'harta') return <ReferendumAnswerMap question={question} />
   return <Turnout question={question} />
 }

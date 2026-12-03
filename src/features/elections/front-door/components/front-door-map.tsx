@@ -1,3 +1,4 @@
+import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -6,7 +7,7 @@ import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { HomeBand } from '@/features/procurement/components/home/home-section-nav'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { CountyShapesMap, MapLegend, MapTable } from '../../analytics/components/harta-maps'
-import { useCountyTurnout, useLocalMandates, useMapCounties, useMapGeometry, usePresident2025 } from '../../analytics/hooks/use-elections-analytics'
+import { useCountyTurnout, useLocalMandates, useMapCounties, usePresident2025 } from '../../analytics/hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
 import type { LocalMandates } from '../../analytics/lib/mandates'
 import { analyticsSearch } from '../lib/front-door'
@@ -24,7 +25,7 @@ export function MapBand({ initialMandates }: { readonly initialMandates?: LocalM
   const format = useAnalyticsFormat()
   const [mode, setMode] = useState<MapMode>('primarii')
   const { ref, inView } = useInView({ rootMargin: NEAR, triggerOnce: true })
-  const geometry = useMapGeometry(inView)
+  const geometry = useCountyShapes({ enabled: inView })
   const mandates = useLocalMandates(initialMandates)
   const president = usePresident2025(inView && mode === 'presedinte')
   const turnout = useCountyTurnout(inView && mode === 'prezenta')

@@ -104,7 +104,7 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.getByText('București: mandatele nu sunt încă în date.')).toBeVisible()
   })
 
-  test('another view lists all its sections, the ones still waiting saying what for', async ({ page }) => {
+  test('Hartă lists all six sections and updates both mayoralty tables when the pair changes', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
 
@@ -113,7 +113,23 @@ test.describe('Elections analysis — the server render', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în toată țara · Camera 2024')
     await expect(page.getByRole('navigation', { name: 'Secțiunile vederii' }).getByRole('link')).toHaveCount(6)
     await expect(page.getByText('În curând')).toHaveCount(0)
-    await expect(page.getByText('Încă nu e în date')).toHaveCount(2)
+    const mayors = page.locator('#harta-primarii')
+    const flows = page.locator('#harta-fluxuri')
+    const flowCells = (name: string) => flows.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) }).getByRole('cell')
+    const cluj = mayors.locator('tbody tr').filter({ has: page.getByText('Cluj', { exact: true }) })
+    await expect(cluj.locator('td')).toHaveText([/100,0\s%/u, '1', '0', '0', '0'])
+    await expect(flowCells('Partidul Exemplu A → Partidul Exemplu A')).toHaveText(['Păstrată', '1'])
+    await expect(flowCells('Partidul Exemplu B → Partidul Exemplu B')).toHaveText(['Păstrată', '1'])
+    await expect(flowCells('—')).toHaveText(['Lipsă', '0'])
+
+    await flows.getByRole('combobox', { name: 'Alegerile comparate' }).selectOption('2016-2024')
+    await expect(page).toHaveURL(/pereche=2016-2024/u)
+    await expect(mayors.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2016-2024')
+    await expect(cluj.locator('td')).toHaveText([/^0,0\s%$/u, '0', '1', '0', '0'])
+    await expect(flowCells('Partidul Exemplu A → Partidul Exemplu B')).toHaveText(['Schimbată', '1'])
+    await expect(flowCells('Partidul Exemplu B → Partidul Exemplu B')).toHaveText(['Păstrată', '1'])
+    await expect(flowCells('—')).toHaveText(['Lipsă', '0'])
+    await expect(flows.getByRole('rowheader', { name: 'Partidul Exemplu A → Partidul Exemplu A' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Cifre-cheie' })).toHaveCount(0)
   })
 })
@@ -205,7 +221,7 @@ test.describe('Elections analysis — the Prezență view', () => {
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2014, turul 2"] li')).toHaveCount(42)
     // Every locality stays, as a row of counts; no rate ranking without served rates.
     await expect(page.locator('#prezenta-localitati table tbody tr')).toHaveCount(81)
-    await expect(page.locator('#prezenta-localitati tbody tr', { hasText: 'MUNICIPIUL CLUJ-NAPOCA' })).toContainText(/156\.743\s*281\.339/u)
+    await expect(page.locator('#prezenta-localitati tbody tr', { hasText: 'Localitatea Exemplu' })).toContainText(/60\s*100/u)
     await expect(page.locator('#prezenta-localitati [role="img"]')).toHaveCount(0)
     await expect(page.locator('#prezenta-strainatate')).toContainText('Prezidențiale 2025, turul 2')
     await expect(page.locator('#prezenta-tip')).toContainText('API-ul nu dă rate pe localitățile acestui județ')
@@ -233,11 +249,15 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page.locator('#harta-schimbare svg path[data-county]')).toHaveCount(42)
     await expect(page.locator('#harta-schimbare path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD [−+-]?\d+,\d\spp · ponderi din voturile raportate$/u)
     await expect(page.locator('#harta-prezenta path[data-county="CJ"] title')).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
+    const mayorRows = page.locator('#harta-primarii tbody tr')
+    await expect(mayorRows).toHaveCount(1)
+    await expect(mayorRows.locator('th')).toHaveText('Localitatea Exemplu')
+    await expect(mayorRows.locator('td')).toHaveText(['Partidul Exemplu A', 'Partidul Exemplu A', 'Păstrată'])
     // Diferențe: Cluj's localities from its mayor races.
     await expect(page.locator('#harta-diferente svg path[data-siruta]')).toHaveCount(81)
     await expect(page.getByText('Nu am putut citi', { exact: false })).toHaveCount(0)
     expect(reads.filter((operation) => operation === 'ElectionsChamberCounties')).toHaveLength(2)
-    expect(reads.filter((operation) => operation === 'ElectionsChamberPlaces')).toHaveLength(1)
+    expect(reads.filter((operation) => operation === 'ElectionsLocalityMap')).toHaveLength(2)
     expect(reads).not.toContain('ElectionsLocalMandates')
   })
 

@@ -21,7 +21,7 @@ const readerCase = (value: string): string =>
 export const placeName = (name: string): string => (isAllCapitals(name) ? readerCase(name) : name)
 
 /** The party acronyms a ballot name keeps in capitals, also joined by a hyphen or a plus („PNL-PD", „PSD+PNL"). */
-const PARTY_ACRONYMS = new Set([
+export const PARTY_ACRONYMS: ReadonlySet<string> = new Set([
   'psd', 'pnl', 'pd', 'pdl', 'udmr', 'rmdsz', 'usl', 'unpr', 'pc', 'prm', 'pntcd', 'pnțcd', 'cd', 'pur', 'ppdd', 'alde', 'pmp', 'usr', 'aur', 'per', 'psm',
   'pdsr', 'cdr', 'fsn', 'fdsn', 'punr', 'pdar', 'apr', 'usd', 'acl', 'acd', 'ard', 'pro', 'ari',
 ])

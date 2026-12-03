@@ -5,13 +5,29 @@ import type {
   CommitmentsFilterInput,
   CommitmentsQuarterlySummary,
 } from '@/schemas/commitments'
+import type { ReportPeriodInput } from '@/schemas/reporting'
 import {
+  buildCommitmentsFilter,
   buildPaidAggregatedInputs,
   combineCommitmentsAggregatedNodes,
   extractSummaryValues,
 } from './commitments'
 
 describe('commitments api helpers', () => {
+  describe('buildCommitmentsFilter', () => {
+    const reportPeriod: ReportPeriodInput = { type: 'YEAR', selection: { dates: ['2025'] } }
+
+    it('includes transfers by default (BUD-1WE7)', () => {
+      expect(buildCommitmentsFilter({ reportPeriod, cui: '4266669' }).exclude_transfers).toBe(false)
+    })
+
+    it('keeps an explicit request to exclude transfers', () => {
+      expect(
+        buildCommitmentsFilter({ reportPeriod, cui: '4266669', excludeTransfers: true }).exclude_transfers,
+      ).toBe(true)
+    })
+  })
+
   describe('extractSummaryValues', () => {
     it('uses credite_angajament (not authority) for committed totals in quarterly/annual summaries', () => {
       const quarterlyNode = {

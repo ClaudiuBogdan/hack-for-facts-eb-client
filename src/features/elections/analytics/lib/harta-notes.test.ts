@@ -28,5 +28,11 @@ describe('hartaNotes, the older elections', () => {
     const facts = hartaNotes({ maps: [] }).facts.join(' ')
     expect(facts).toContain('Consiliile județene')
     expect(facts).toContain('Președinte')
+    expect(facts).toContain('Localitățile istorice fără județ sunt numărate numai în totalul național.')
   })
+})
+
+it('counts each unmatched historical place once across the visible tables', () => {
+  const values = { unmatched: { count: 2, placeKeys: ['uat:100', 'uat:200'] }, qualityDefaults: [], qualityExceptions: [] }
+  expect(hartaNotes({ maps: [], tables: [values, values] }).alerts).toContain('Localități istorice fără corespondent pe harta actuală: 2.')
 })

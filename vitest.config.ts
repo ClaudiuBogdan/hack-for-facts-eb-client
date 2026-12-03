@@ -16,7 +16,7 @@ export default defineConfig({
   plugins: [
     shareImageWorkerPlugin(),
     createChallengeStepSectionsPlugin(),
-    lingui(),
+    lingui({ configPath: "lingui.runtime.config.ts" }),
     react(),
   ],
   test: {

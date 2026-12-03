@@ -117,6 +117,7 @@ export type ReferendumCounty = {
   readonly code: string
   /** The API's share of „Da” in the county (0–1). */
   readonly yes: number | null
+  readonly no: number | null
   /** The rate the API serves for the county (0–1); `null` where it serves none (never computed). */
   readonly rate: number | null
   readonly voted: number | null
@@ -134,6 +135,7 @@ export function referendumCountiesOf(raw: ReferendumCountiesResponse): { readonl
           {
             code: item.place.countyCode,
             yes: optionShare(item.tallies, 'DA'),
+            no: optionShare(item.tallies, 'NU'),
             rate: item.participation?.percent ? Number(item.participation.percent) / 100 : null,
             voted: countOf(item.turnout, 'voted'),
             registered: countOf(item.turnout, 'registered'),
