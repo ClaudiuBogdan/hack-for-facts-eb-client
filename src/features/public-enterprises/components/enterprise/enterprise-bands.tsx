@@ -78,7 +78,9 @@ export function ControlBand({
           ))}
         </ul>
         {/* The portfolio pages still list each authority's enterprises (the link under it): only this page's live lists are missing. */}
-        {read.authorities === null ? <BandNote>{t`Fișele autorităților nu s-au putut citi acum: tipul lor și celelalte întreprinderi pe care le au lipsesc de aici.`}</BandNote> : null}
+        {read.authorities === null ? (
+          <BandNote>{t`Fișele autorităților nu s-au putut citi acum: tipul lor și celelalte întreprinderi pe care le au lipsesc de aici.`}</BandNote>
+        ) : null}
       </BandColumns>
     </HomeBand>
   )
@@ -119,7 +121,15 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
   const suppliers = profile.directSuppliers
     ? {
         rankedBy: profile.directSuppliers.rankedBy,
-        rows: profile.directSuppliers.rows.map((row) => ({ key: row.cui, label: daRowName(row), count: row.count, value: row.value, share: row.share, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })),
+        rows: profile.directSuppliers.rows.map((row) => ({
+          key: row.cui,
+          label: daRowName(row),
+          count: row.count,
+          value: row.value,
+          share: row.share,
+          displayKind: row.displayKind ?? null,
+          displayName: row.displayName ?? null,
+        })),
       }
     : null
   const period = periodText(profile.period)
@@ -264,15 +274,7 @@ export function AmepipBand({ tables, down, locale }: { readonly tables: Indicato
 
 // ─────────────────────────────────────────────────────────── status ──
 
-export function StatusBand({
-  read,
-  company,
-  locale,
-}: {
-  readonly read: PublicEnterpriseRead
-  readonly company: ReadState<CompanyProfileModel | null>
-  readonly locale: string
-}) {
+export function StatusBand({ read, company, locale }: { readonly read: PublicEnterpriseRead; readonly company: ReadState<CompanyProfileModel | null>; readonly locale: string }) {
   const model = company.status === 'ready' ? company.value : null
   const state = company.status === 'ready' ? (company.value ? 'ready' : 'none') : 'unread'
   // No lede: the head's chips name each status, and the table beside the title gives them with their dates.

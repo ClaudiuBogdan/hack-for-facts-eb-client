@@ -131,7 +131,7 @@ test.describe('Public enterprise page — the server render', () => {
     expect(kept.kept).toBe(2)
   })
 
-  test('its links leave for the authority’s budget, the company page and the procurement page', async ({ page }) => {
+  test('its links leave for the authority’s budget, the company page, the procurement page and its payers', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
     // Each link needs its read: on a partial render, the one that failed is the browser's to read again.
@@ -141,6 +141,8 @@ test.describe('Public enterprise page — the server render', () => {
     await expect(page.locator('section#control a[href^="/public-enterprises/"]').first()).toBeVisible()
     await expect(page.locator('a[href="/companies/789401"]').first()).toBeVisible()
     await expect(page.locator('section#achizitii a[href="/procurement/institutions/789401"]')).toBeVisible()
+    // What it receives: once the supplier slice answers, its payers link to their procurement pages.
+    await expect(page.locator('section#bani-publici a[href^="/procurement/institutions/"]').first()).toBeVisible()
   })
 
   test('on a phone, the page and its bar fit the screen', async ({ page }) => {

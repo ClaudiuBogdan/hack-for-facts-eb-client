@@ -39,8 +39,6 @@ import { Caption, TEXT_LINK } from './enterprise-links'
 
 export const LIST = 'divide-y divide-border/70 border-y border-border/70'
 
-
-
 // ──────────────────────────────────────────────────────────── links ──
 
 // The way back and the links that leave live in a light file, so a route's eager not-found page can use them.
@@ -78,7 +76,15 @@ function registryChipText(model: CompanyProfileModel): string {
  * business", the trade registry (when the company record was read) and
  * ANAF's inactive taxpayers.
  */
-export function StatusChips({ read, model, company }: { readonly read: PublicEnterpriseRead; readonly model: CompanyProfileModel | null; readonly company: 'ready' | 'none' | 'unread' }) {
+export function StatusChips({
+  read,
+  model,
+  company,
+}: {
+  readonly read: PublicEnterpriseRead
+  readonly model: CompanyProfileModel | null
+  readonly company: 'ready' | 'none' | 'unread'
+}) {
   const list = s1001State(read.profile)
   const years = amepipYears(read.profile)
   const last = years[years.length - 1] ?? null
@@ -99,7 +105,9 @@ export function StatusChips({ read, model, company }: { readonly read: PublicEnt
       ) : null}
       {model ? <Chip tone={TONE[model.status.kind]}>{t`Registrul comerțului: ${registryChipText(model)}`}</Chip> : null}
       {company === 'none' ? <Chip tone="bg-muted-foreground">{t`Fără fișă de firmă`}</Chip> : null}
-      {model?.profile.fiscal.inactive ? <li className="inline-flex items-center border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive">{t`Inactivă fiscal la ANAF`}</li> : null}
+      {model?.profile.fiscal.inactive ? (
+        <li className="inline-flex items-center border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive">{t`Inactivă fiscal la ANAF`}</li>
+      ) : null}
     </ul>
   )
 }
@@ -199,7 +207,12 @@ export function PeerList({ row, limit = 8 }: { readonly row: ControlRow; readonl
           <ul className="mt-1 flex flex-wrap gap-x-4 text-sm sm:mt-2 sm:gap-y-1.5">
             {shown.map((peer) => (
               <li key={peer.cui}>
-                <Link to="/public-enterprises/$cui" params={{ cui: peer.cui }} preload="intent" className={cn(TEXT_LINK, 'inline-flex min-h-11 items-center text-foreground sm:min-h-0')}>
+                <Link
+                  to="/public-enterprises/$cui"
+                  params={{ cui: peer.cui }}
+                  preload="intent"
+                  className={cn(TEXT_LINK, 'inline-flex min-h-11 items-center text-foreground sm:min-h-0')}
+                >
                   {peer.name ? displayName(peer.name) : <span className="text-muted-foreground">{t`Întreprinderea cu CUI ${peer.cui}`}</span>}
                 </Link>
               </li>

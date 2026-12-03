@@ -77,7 +77,11 @@ export function EnterpriseHero({
           </div>
           <h1
             id="enterprise-title"
-            className={cn('mt-4 font-extrabold leading-[0.95] tracking-tighter [overflow-wrap:anywhere]', named ? 'text-foreground' : 'text-muted-foreground', HEADING[nameLength(name)])}
+            className={cn(
+              'mt-4 font-extrabold leading-[0.95] tracking-tighter [overflow-wrap:anywhere]',
+              named ? 'text-foreground' : 'text-muted-foreground',
+              HEADING[nameLength(name)],
+            )}
           >
             {name}
           </h1>

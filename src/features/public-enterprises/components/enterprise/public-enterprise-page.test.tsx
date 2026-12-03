@@ -22,9 +22,24 @@ vi.mock('@/features/procurement/hooks/use-procurement-data', async (importOrigin
   ...(await importOriginal<typeof import('@/features/procurement/hooks/use-procurement-data')>()),
   useProcurementSupplierSlice: () => slice.current,
 }))
+// SEAP's cutoff, read by the money band's coverage line: stubbed, so no test leaves a read of the API running.
+vi.mock('@/features/private-companies/hooks/use-seap-cutoff', () => ({ useSeapCutoff: () => ({ data: { direct: '2026-05', contract: '2026-04', build: 'test' } }) }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, params, hash, preload: _preload, ...props }: { readonly children: ReactNode; readonly to: string; readonly params?: Readonly<Record<string, string>>; readonly hash?: string; readonly preload?: string }) => (
+  Link: ({
+    children,
+    to,
+    params,
+    hash,
+    preload: _preload,
+    ...props
+  }: {
+    readonly children: ReactNode
+    readonly to: string
+    readonly params?: Readonly<Record<string, string>>
+    readonly hash?: string
+    readonly preload?: string
+  }) => (
     <a href={`${params?.cui ? to.replace('$cui', params.cui) : to}${hash ? `#${hash}` : ''}`} {...props}>
       {children}
     </a>
@@ -35,7 +50,10 @@ vi.mock('@lingui/react/macro', async (importOriginal) => {
   return {
     ...actual,
     useLingui: () => ({
-      i18n: { locale: 'ro', _: (message: string | { readonly id: string; readonly message?: string }) => (typeof message === 'string' ? message : (message.message ?? message.id)) },
+      i18n: {
+        locale: 'ro',
+        _: (message: string | { readonly id: string; readonly message?: string }) => (typeof message === 'string' ? message : (message.message ?? message.id)),
+      },
     }),
   }
 })
@@ -48,7 +66,10 @@ const BUYER = buyerProfile({
   period: recentPeriod('2026-05'),
   categories: { contract: [] },
   // DA-009: direct-purchase firms are named by the gated names on their own buckets.
-  directSuppliers: { rankedBy: 'value', rows: SEVEN.map((rank) => ({ cui: `100${rank}`, count: rank, value: rank * 10_000, share: rank / 28, displayKind: 'company', displayName: `Firma ${rank} SRL` })) },
+  directSuppliers: {
+    rankedBy: 'value',
+    rows: SEVEN.map((rank) => ({ cui: `100${rank}`, count: rank, value: rank * 10_000, share: rank / 28, displayKind: 'company', displayName: `Firma ${rank} SRL` })),
+  },
 })
 const SEVEN_CATEGORIES = SEVEN.map((rank, index) => ({ category: READER_CATEGORIES[index]!, value: rank * 100_000, count: rank, share: rank / 28 }))
 const ready = <T,>(value: T) => ({ status: 'ready', value }) as const
@@ -70,14 +91,19 @@ describe('PublicEnterprisePage', () => {
   it('names the enterprise, says who controls it, and gives each source’s status its own chip', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tursib SA')
-    expect(screen.getByText(/Consiliul Local Sibiu o controlează, după lista ANAF a întreprinderilor publice\. Anunțurile de selecție AMEPIP numesc altă autoritate/u)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Consiliul Local Sibiu o controlează, după lista ANAF a întreprinderilor publice\. Anunțurile de selecție AMEPIP numesc altă autoritate/u),
+    ).toBeInTheDocument()
     expect(screen.getByText('Lista ANAF: activă')).toBeInTheDocument()
     expect(screen.getByText('Registrul comerțului: în funcțiune')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /Pagina firmei/u })[0]).toHaveAttribute('href', '/companies/789401')
   })
 
   it('shows the company page’s figures, then what it bought directly in twelve months, fourth', () => {
-    const financials = [financialYear(2024, { turnover: 70_000_000, netProfit: 800_000, employees: 360 }), financialYear(2025, { turnover: 53_800_000, netProfit: 2_100_000, employees: 390 })]
+    const financials = [
+      financialYear(2024, { turnover: 70_000_000, netProfit: 800_000, employees: 360 }),
+      financialYear(2025, { turnover: 53_800_000, netProfit: 2_100_000, employees: 390 }),
+    ]
     renderPage({ company: ready(companyProfile({ cui: '789401', legalName: 'TURSIB SA', financials })) })
     const figures = screen.getByRole('region', { name: 'Cifre-cheie' })
     const text = figures.textContent ?? ''
@@ -92,7 +118,11 @@ describe('PublicEnterprisePage', () => {
   it('lays the bands out in the owner’s order, the pinned bar naming them', () => {
     renderPage()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#afacerea', '#bani-publici', '#achizitii', '#conducere', '#control', '#surse'])
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['#afacerea', '#bani-publici', '#achizitii', '#conducere', '#control', '#surse'])
     const ids = [...document.querySelectorAll('section[id]')].map((section) => section.id)
     expect(ids).toEqual(['afacerea', 'bani-publici', 'achizitii', 'conducere', 'control', 'surse'])
   })
@@ -132,15 +162,24 @@ describe('PublicEnterprisePage', () => {
     renderPage()
     await within(band('achizitii')).findByText(/Drumuri, poduri/u)
     fireEvent.click(within(band('conducere')).getByRole('button', { name: /Toate valorile AMEPIP, pe ani/u }))
-    for (const id of ['conducere', 'control', 'surse']) expect([...band(id).querySelectorAll('.uppercase, .font-mono:not(td *):not(th *)')].map((node) => `${id}: ${node.textContent}`)).toEqual([])
+    for (const id of ['conducere', 'control', 'surse'])
+      expect([...band(id).querySelectorAll('.uppercase, .font-mono:not(td *):not(th *)')].map((node) => `${id}: ${node.textContent}`)).toEqual([])
     // The purchase lists are procurement's shared rows, as on its own pages; the band's captions are its own.
-    expect(within(band('achizitii')).getByText(/^Ce cumpără direct,/u).closest('.uppercase')).toBeNull()
+    expect(
+      within(band('achizitii'))
+        .getByText(/^Ce cumpără direct,/u)
+        .closest('.uppercase'),
+    ).toBeNull()
   })
 
   it('leads on to the company page’s activities and registry', () => {
     renderPage()
     const onward = screen.getByRole('navigation', { name: 'Pe pagina firmei' })
-    expect(within(onward).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/companies/789401#activitati', '/companies/789401#registru'])
+    expect(
+      within(onward)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/companies/789401#activitati', '/companies/789401#registru'])
   })
 
   it('leads nowhere onward with no company record', () => {
@@ -180,7 +219,11 @@ describe('PublicEnterprisePage', () => {
     expect(directCategories).toHaveBeenCalledWith('789401', BUYER.period, expect.anything())
     const [categories, firms] = within(money).getAllByRole('list').slice(0, 2)
     expect(within(categories!).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(firms!).getAllByRole('listitem').map((item) => item.textContent?.match(/Firma \d/u)?.[0])).toEqual(['Firma 7', 'Firma 6', 'Firma 5', 'Firma 4', 'Firma 3'])
+    expect(
+      within(firms!)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.match(/Firma \d/u)?.[0]),
+    ).toEqual(['Firma 7', 'Firma 6', 'Firma 5', 'Firma 4', 'Firma 3'])
     expect(within(money).queryByText(/Firma 2 SRL/u)).toBeNull()
     // A company the API names links to its procurement page (PROC-KR9T: only such a supplier does).
     expect(within(firms!).getAllByRole('link')).toHaveLength(5)
@@ -216,7 +259,10 @@ describe('PublicEnterprisePage', () => {
   it('switches between contract awards and direct purchases on this page', () => {
     slice.current = {
       data: companyProcurement({
-        contracts: rawWinnerAwards({ summary: { recordCount: 3, valuedCount: 3 }, rows: [{ ...rawRow({ title: 'Servicii de transport' }), buyer: { fiscalCode: '3409370', displayKind: 'authority', name: 'MUNICIPIUL DOROHOI' } }] }),
+        contracts: rawWinnerAwards({
+          summary: { recordCount: 3, valuedCount: 3 },
+          rows: [{ ...rawRow({ title: 'Servicii de transport' }), buyer: { fiscalCode: '3409370', displayKind: 'authority', name: 'MUNICIPIUL DOROHOI' } }],
+        }),
         directAcquisition: grainAnalytics('direct_acquisition', {
           records: 29,
           months: ['2019-07', '2026-04'],
@@ -231,8 +277,9 @@ describe('PublicEnterprisePage', () => {
     const toggle = within(band('bani-publici')).getByRole('radiogroup', { name: 'Înregistrările SEAP' })
     fireEvent.click(within(toggle).getByRole('radio', { name: 'Achiziții directe' }))
     expect(within(band('bani-publici')).getByRole('link', { name: /SPITALUL MUNICIPAL DOROHOI/u })).toBeInTheDocument()
+    // The coverage line reads SEAP's cutoff, stubbed here: no read of the API is left running behind the test.
+    expect(within(band('bani-publici')).getByText(/Date SEAP până în mai 2026\./u)).toBeInTheDocument()
   })
-
 
   it('opens AMEPIP on the newest form’s board answers, every value one click away', () => {
     renderPage()
@@ -265,10 +312,11 @@ describe('PublicEnterprisePage', () => {
     expect(within(band('conducere')).getByText('Indicatorii AMEPIP nu s-au putut citi acum.')).toBeInTheDocument()
     expect(within(band('control')).getByText(/Fișele autorităților nu s-au putut citi acum/u)).toBeInTheDocument()
     // The live lists failed, but the snapshot holds both authorities' portfolios: each still linked, its size unknown here.
-    expect(within(band('control')).getAllByRole('link', { name: /Toate întreprinderile autorității/u }).map((link) => link.getAttribute('href'))).toEqual([
-      '/public-enterprises/authorities/4270740',
-      '/public-enterprises/authorities/45699112',
-    ])
+    expect(
+      within(band('control'))
+        .getAllByRole('link', { name: /Toate întreprinderile autorității/u })
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/public-enterprises/authorities/4270740', '/public-enterprises/authorities/45699112'])
     fireEvent.click(within(band('bani-publici')).getByRole('button', { name: 'Încearcă din nou' }))
     expect(retry).toHaveBeenCalled()
   })
@@ -283,7 +331,13 @@ describe('PublicEnterprisePage', () => {
 
   it('says a register the API reports unavailable is unread, never empty', () => {
     const sources = TURSIB_PROFILE.sources.map((source) => (source.family === 'amepip' ? { ...source, laneStatus: 'unavailable' } : source))
-    renderPage({ read: enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources, registryObservations: TURSIB_PROFILE.registryObservations.filter((row) => row.sourceFamily === 's1001') }, indicators: [], partial: true }) })
+    renderPage({
+      read: enterpriseReadFixture({
+        profile: { ...TURSIB_PROFILE, sources, registryObservations: TURSIB_PROFILE.registryObservations.filter((row) => row.sourceFamily === 's1001') },
+        indicators: [],
+        partial: true,
+      }),
+    })
     expect(within(band('conducere')).getByText('Registrul AMEPIP nu e încărcat acum.')).toBeInTheDocument()
     expect(within(band('surse')).getByText('registrul nu e încărcat acum')).toBeInTheDocument()
   })
@@ -328,13 +382,46 @@ describe('PublicEnterprisePage', () => {
 
   it('says why the AMEPIP band has no answers to show', () => {
     const formOnly = TURSIB_PROFILE
-    const indicators = enterpriseReadFixture().indicators!.filter((cell) => cell.sourceSheet === 'Indicatori formular' && !['W_TE', 'GC_MEET', 'GC_IND', 'GC_GEI', 'GC_BEN', 'FIN-DP'].includes(cell.kpiCode ?? ''))
-    renderPage({ read: enterpriseReadFixture({ profile: formOnly, indicators: [...indicators, ...enterpriseReadFixture().indicators!.filter((cell) => cell.kpiCode === 'FIN-RCC'), { ...indicators[0]!, kpiCode: 'GC_PART', indicatorKey: 'GC_PART-2024', indicatorName: 'Rata de participare', measureUnit: '%', year: 2024, rawValue: '100', numericValue: '100', valueKind: 'number' }] }) })
+    const indicators = enterpriseReadFixture().indicators!.filter(
+      (cell) => cell.sourceSheet === 'Indicatori formular' && !['W_TE', 'GC_MEET', 'GC_IND', 'GC_GEI', 'GC_BEN', 'FIN-DP'].includes(cell.kpiCode ?? ''),
+    )
+    renderPage({
+      read: enterpriseReadFixture({
+        profile: formOnly,
+        indicators: [
+          ...indicators,
+          ...enterpriseReadFixture().indicators!.filter((cell) => cell.kpiCode === 'FIN-RCC'),
+          {
+            ...indicators[0]!,
+            kpiCode: 'GC_PART',
+            indicatorKey: 'GC_PART-2024',
+            indicatorName: 'Rata de participare',
+            measureUnit: '%',
+            year: 2024,
+            rawValue: '100',
+            numericValue: '100',
+            valueKind: 'number',
+          },
+        ],
+      }),
+    })
     expect(within(band('conducere')).getByText('În formularul pe 2024, rândurile despre consiliu, oameni și dividende sunt goale.')).toBeInTheDocument()
   })
 
   it('names a nameless peer by its CUI only as a CUI, muted', () => {
-    const authorities = { ...enterpriseReadFixture().authorities!, '4270740': { ...enterpriseReadFixture().authorities!['4270740']!, peers: { total: 2, items: [{ cui: '789401', organization: null }, { cui: '1558391', organization: { name: '1558391' } }] } } }
+    const authorities = {
+      ...enterpriseReadFixture().authorities!,
+      '4270740': {
+        ...enterpriseReadFixture().authorities!['4270740']!,
+        peers: {
+          total: 2,
+          items: [
+            { cui: '789401', organization: null },
+            { cui: '1558391', organization: { name: '1558391' } },
+          ],
+        },
+      },
+    }
     renderPage({ read: enterpriseReadFixture({ authorities }) })
     expect(within(band('control')).getByRole('link', { name: 'Întreprinderea cu CUI 1558391' })).toHaveAttribute('href', '/public-enterprises/1558391')
   })
@@ -365,6 +452,10 @@ describe('PublicEnterprisePage', () => {
     expect(band('control')).toBeNull()
     expect(band('afacerea')).toBeNull()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#achizitii', '#conducere', '#surse'])
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['#achizitii', '#conducere', '#surse'])
   })
 })

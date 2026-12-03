@@ -56,8 +56,12 @@ function figuresOf(rows: readonly PortfolioRow[], year: number, seapSpan: Author
   )
   const facts: HubFact[] = [
     { key: 'filed', value: figures.filed, digits: 0, label: t`Cu bilanț pe ${year}`, note: t`din ${total}`, link: toTable },
-    ...(netReported > 0 ? [{ key: 'loss', value: figures.loss, digits: 0, label: t`Pe pierdere în ${year}`, note: t`din ${netReported} cu rezultat raportat`, link: toTable }] : []),
-    ...(figures.buyers > 0 || figures.buyersUnknown < total ? [{ key: 'buyers', value: figures.buyers, digits: 0, label: t`Cumpără prin SEAP`, note: seapNote(figures.buyersUnknown), link: toTable }] : []),
+    ...(netReported > 0
+      ? [{ key: 'loss', value: figures.loss, digits: 0, label: t`Pe pierdere în ${year}`, note: t`din ${netReported} cu rezultat raportat`, link: toTable }]
+      : []),
+    ...(figures.buyers > 0 || figures.buyersUnknown < total
+      ? [{ key: 'buyers', value: figures.buyers, digits: 0, label: t`Cumpără prin SEAP`, note: seapNote(figures.buyersUnknown), link: toTable }]
+      : []),
     ...(figures.directSellers > 0 || figures.directSellersUnknown < total
       ? [{ key: 'sellers', value: figures.directSellers, digits: 0, label: t`Vând prin achiziții directe`, note: seapNote(figures.directSellersUnknown), link: toTable }]
       : []),
@@ -101,15 +105,7 @@ export function AuthorityPortfolioPage({
           </RuledFrame>
         </section>
       ) : null}
-      <EnterprisesBand
-        rows={rows}
-        year={portfolio.financialYear}
-        authorityCui={portfolio.authority.cui}
-        down={down}
-        search={search}
-        onSearch={onSearch}
-        locale={locale}
-      />
+      <EnterprisesBand rows={rows} year={portfolio.financialYear} authorityCui={portfolio.authority.cui} down={down} search={search} onSearch={onSearch} locale={locale} />
       {bands.includes('surse') ? <SourcesBand parts={parts} locale={locale} /> : null}
       {bands.includes('domenii') ? <PlacesBand rows={rows} locale={locale} /> : null}
     </div>

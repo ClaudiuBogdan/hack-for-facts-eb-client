@@ -44,7 +44,9 @@ describe('the enterprise page’s sentences', () => {
   it('says in the control band only that the sources agree: a disagreement is the head’s, said once', () => {
     expect(controlLede(ROWS)).toBeNull()
     expect(controlLede(ROWS.filter((row) => row.source === 's1001'))).toBeNull()
-    const same = controlRows(enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, authorityEdges: TURSIB_PROFILE.authorityEdges.map((edge) => ({ ...edge, authorityCui: '4270740' })) } }))
+    const same = controlRows(
+      enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, authorityEdges: TURSIB_PROFILE.authorityEdges.map((edge) => ({ ...edge, authorityCui: '4270740' })) } }),
+    )
     expect(controlLede(same)).toBe('Lista ANAF și anunțurile de selecție AMEPIP numesc aceeași autoritate.')
   })
 
@@ -114,14 +116,24 @@ describe('the enterprise page’s sentences', () => {
 
   it('says a list the API reports unavailable is unread, never that the enterprise is not on it', () => {
     const down = (family: string) => TURSIB_PROFILE.sources.map((source) => (source.family === family ? { ...source, laneStatus: 'unavailable' } : source))
-    const aptOnly = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources: down('s1001'), authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') } })
+    const aptOnly = enterpriseReadFixture({
+      profile: { ...TURSIB_PROFILE, sources: down('s1001'), authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') },
+    })
     expect(controlSentence(aptOnly, controlRows(aptOnly))).toMatch(/; lista ANAF nu e încărcată acum\.$/u)
     const none = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources: down('json_apt'), authorityEdges: [] } })
     // One lane down is said for that lane: ANAF's list is loaded and holds it.
     expect(controlSentence(none, [])).toBe('E în lista ANAF, care nu-i numește autoritatea; anunțurile de selecție AMEPIP nu sunt încărcate acum.')
-    const both = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources: TURSIB_PROFILE.sources.map((source) => (source.family === 'amepip' ? source : { ...source, laneStatus: 'unavailable' })), authorityEdges: [] } })
+    const both = enterpriseReadFixture({
+      profile: {
+        ...TURSIB_PROFILE,
+        sources: TURSIB_PROFILE.sources.map((source) => (source.family === 'amepip' ? source : { ...source, laneStatus: 'unavailable' })),
+        authorityEdges: [],
+      },
+    })
     expect(controlSentence(both, [])).toBe('Listele care îi numesc autoritatea nu sunt încărcate acum.')
-    const notListed = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, registryObservations: [], authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') } })
+    const notListed = enterpriseReadFixture({
+      profile: { ...TURSIB_PROFILE, registryObservations: [], authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') },
+    })
     expect(controlSentence(notListed, controlRows(notListed))).toMatch(/; nu e în lista ANAF\.$/u)
     expect(pageCaveats(none, [], null)).toContain('Nu sunt încărcate acum: anunțurile de selecție AMEPIP. Pagina nu spune nimic din ele.')
   })
@@ -150,7 +162,9 @@ describe('the enterprise page’s sentences', () => {
 
   it('says what it bought in the last twelve months, as the institution page does', () => {
     // Money keeps its unit on the line with a no-break space.
-    expect(spendingLede(buyer()).replace(/\u00a0/gu, ' ')).toBe('În ultimele 12 luni (iunie 2025 – mai 2026) a făcut 1.490 de achiziții directe, de 2,1 mil. lei fără TVA, și a atribuit 10 contracte.')
+    expect(spendingLede(buyer()).replace(/\u00a0/gu, ' ')).toBe(
+      'În ultimele 12 luni (iunie 2025 – mai 2026) a făcut 1.490 de achiziții directe, de 2,1 mil. lei fără TVA, și a atribuit 10 contracte.',
+    )
     expect(spendingLede(buyer({ direct: { count: 0, valued: 0, value: null, suppliers: 0 }, awards: { count: 0, valued: 0, value: null, suppliers: 0 } }))).toBe(
       'În ultimele 12 luni (iunie 2025 – mai 2026) nu are achiziții publicate în SEAP.',
     )
@@ -191,4 +205,3 @@ describe('the enterprise page’s sentences', () => {
     ])
   })
 })
-

@@ -158,7 +158,7 @@ function NameCell({ row, listKey }: { readonly row: PortfolioRow; readonly listK
   return (
     <div className="min-w-0">
       <EnterpriseLink cui={row.enterprise.cui} name={row.enterprise.name} className="text-sm font-medium text-foreground" />
-      <Caption className="mt-1 block normal-case tracking-normal text-muted-foreground">
+      <Caption className="mt-1 block text-muted-foreground">
         {/* The list's word has a column from `md` up; on a phone it rides with the caption. */}
         <span className="md:hidden">
           <ListWord listKey={listKey} />
@@ -219,7 +219,11 @@ function SortHeader({
   const ascending = sort === 'nume' || sort === 'rezultat'
   const Icon = ascending ? ArrowUp : ArrowDown
   return (
-    <th scope="col" aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined} className={cn('py-2 align-bottom font-normal', align === 'right' ? 'text-right' : 'text-left', className)}>
+    <th
+      scope="col"
+      aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}
+      className={cn('py-2 align-bottom font-normal', align === 'right' ? 'text-right' : 'text-left', className)}
+    >
       <button
         type="button"
         onClick={() => onSort(sort)}

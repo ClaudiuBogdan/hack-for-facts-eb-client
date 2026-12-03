@@ -14,13 +14,13 @@ function Line({ className }: { readonly className?: string }) {
 /**
  * The enterprise page while its reads answer, in the page's own frame: the
  * way back, the name and the sentence as lines, the pinned bar, the figures'
- * room. The bar names the bands nearly every enterprise has; „Control" joins
- * it when the page knows an authority, a change along the bar, never in its
+ * room. The bar names every band: nearly every enterprise has them all, and the
+ * rare one without an authority loses „Control" along the bar, never in its
  * height. It imports no data and none of the page's code, so the route's
  * eager file stays light.
  */
 export function PublicEnterprisePending() {
-  const sections = ENTERPRISE_SECTIONS.filter((section) => section.id !== 'control').map((section) => ({ id: section.id, label: section.label(), icon: section.icon }))
+  const sections = ENTERPRISE_SECTIONS.map((section) => ({ id: section.id, label: section.label(), icon: section.icon }))
   return (
     <div className="relative w-full overflow-x-clip bg-background" aria-busy="true">
       <section className="border-b">

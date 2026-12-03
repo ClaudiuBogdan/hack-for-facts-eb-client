@@ -12,9 +12,9 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 describe('PublicEnterprisePending', () => {
-  it('pends with the page’s bar, its bands named as they will be', () => {
+  it('pends with the page’s bar, its bands named as they will be, Control included (nearly every enterprise has an authority)', () => {
     render(<PublicEnterprisePending />)
-    for (const label of ['Afacerea', 'Bani publici', 'Achiziții', 'Conducere', 'Surse']) expect(screen.getByText(label)).toBeInTheDocument()
+    for (const label of ['Afacerea', 'Bani publici', 'Achiziții', 'Conducere', 'Control', 'Surse']) expect(screen.getByText(label)).toBeInTheDocument()
   })
 
   it('says the way back in plain text', () => {

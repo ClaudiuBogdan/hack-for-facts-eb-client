@@ -49,7 +49,17 @@ function SourcesPanel({ portfolio, rows, locale }: { readonly portfolio: Authori
  * word on its enterprises. What a reader must know before trusting a figure
  * sits behind one marker.
  */
-export function AuthorityHero({ portfolio, name, rows, locale }: { readonly portfolio: AuthorityPortfolio; readonly name: string; readonly rows: readonly PortfolioRow[]; readonly locale: string }) {
+export function AuthorityHero({
+  portfolio,
+  name,
+  rows,
+  locale,
+}: {
+  readonly portfolio: AuthorityPortfolio
+  readonly name: string
+  readonly rows: readonly PortfolioRow[]
+  readonly locale: string
+}) {
   const { authority } = portfolio
   const note = nameSourceNote(authority)
   return (
@@ -65,11 +75,15 @@ export function AuthorityHero({ portfolio, name, rows, locale }: { readonly port
             </div>
             <h1
               id="authority-title"
-              className={cn('mt-4 font-extrabold leading-[0.95] tracking-tighter [overflow-wrap:anywhere]', authority.name ? 'text-foreground' : 'text-muted-foreground', HEADING[nameLength(name)])}
+              className={cn(
+                'mt-4 font-extrabold leading-[0.95] tracking-tighter [overflow-wrap:anywhere]',
+                authority.name ? 'text-foreground' : 'text-muted-foreground',
+                HEADING[nameLength(name)],
+              )}
             >
               {name}
             </h1>
-            {note ? <Caption className="mt-2 block normal-case tracking-normal text-muted-foreground">{note}</Caption> : null}
+            {note ? <Caption className="mt-2 block text-muted-foreground">{note}</Caption> : null}
             <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted-foreground sm:text-lg">{headSentence(portfolio, rows, locale)}</p>
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
               <CopyCui cui={authority.cui} />
@@ -81,7 +95,7 @@ export function AuthorityHero({ portfolio, name, rows, locale }: { readonly port
                 <span className="text-sm text-muted-foreground">{t`Fără fișă în buget`}</span>
               )}
             </div>
-            <Caption className="mt-6 block max-w-[70ch] normal-case leading-relaxed tracking-normal text-muted-foreground/80">{portfolioSourceLine(portfolio, locale)}</Caption>
+            <Caption className="mt-6 block max-w-[70ch] text-muted-foreground/80">{portfolioSourceLine(portfolio, locale)}</Caption>
           </div>
           <div className="min-w-0 lg:col-span-5">
             <SourcesPanel portfolio={portfolio} rows={rows} locale={locale} />

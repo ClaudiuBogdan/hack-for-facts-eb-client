@@ -55,7 +55,7 @@ export function EnterprisesBand({
     <HomeBand id="intreprinderi" labelledBy="authority-enterprises-title">
       <HubSectionHead
         titleId="authority-enterprises-title"
-       
+
         title={t`Toate întreprinderile`}
         lede={t`Cuvântul listei ANAF, apoi cifrele admise din bilanțurile pe ${year}. Ce spun celelalte surse, când nu e „în funcțiune”, stă sub nume.`}
       />

@@ -235,7 +235,8 @@ export function spendingLede(profile: BuyerProfile): string {
     if (awards === null) return t`${bought}; contractele atribuite nu s-au putut citi acum.`
     return signed ? t`${bought}, și a semnat ${signed}.` : `${bought}.`
   }
-  if (direct === null) return awarded ? t`În ${period} a atribuit ${awarded}; achizițiile directe nu s-au putut citi acum.` : t`Achizițiile directe din ${period} nu s-au putut citi acum.`
+  if (direct === null)
+    return awarded ? t`În ${period} a atribuit ${awarded}; achizițiile directe nu s-au putut citi acum.` : t`Achizițiile directe din ${period} nu s-au putut citi acum.`
   if (awarded) return t`În ${period} a atribuit ${awarded}.`
   if (signed) return awards === null ? t`În ${period} a semnat ${signed}; contractele atribuite nu s-au putut citi acum.` : t`În ${period} a semnat ${signed}.`
   if (awards === null) return t`În ${period} nu are achiziții directe publicate în SEAP; contractele atribuite nu s-au putut citi acum.`
