@@ -61339,3 +61339,15 @@ msgstr "Încearcă o întrebare despre datele publice"
 #: src/routes/connect/mcp.tsx:27
 msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
 msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții și alte registre publice din România. Serverul este public și permite doar citirea datelor."
+
+#: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:286
+msgid "Activitățile firmei"
+msgstr "Activitățile firmei"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:284
+msgid "Pe pagina firmei"
+msgstr "Pe pagina firmei"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-links.tsx:51
+msgid "Unde se află"
+msgstr "Unde se află"
