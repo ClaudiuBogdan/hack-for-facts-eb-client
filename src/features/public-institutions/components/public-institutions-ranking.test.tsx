@@ -26,7 +26,12 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { readonly children: ReactNode }) => <a href="/entities">{children}</a>,
+  // The search a row's link writes, from an address that carries the language and the ranking's own keys.
+  Link: ({ children, className, search }: { readonly children: ReactNode; readonly className?: string; readonly search?: unknown }) => (
+    <a href="/entities" className={className} data-search={JSON.stringify(typeof search === 'function' ? search({ lang: 'en', page: 3, filter: {} }) : search)}>
+      {children}
+    </a>
+  ),
 }))
 
 vi.mock('@/lib/api/entity-analytics', async (importOriginal) => ({
@@ -170,5 +175,26 @@ describe('PublicInstitutionsRanking, past the first page', () => {
     expect(await screen.findByRole('button', { name: 'Autentifică-te din nou pentru a vedea mai mult' })).toBeInTheDocument()
     expect(screen.queryByText(/Fișierul nu a putut fi făcut/u)).not.toBeInTheDocument()
     expect(exportRead.fn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ limit: 500, offset: 0, forExport: true }))
+  })
+})
+
+describe('PublicInstitutionsRanking, the institution names', () => {
+  it('are links that read as links at rest, with the keyboard focus ring, and one name each', () => {
+    render(<PublicInstitutionsRanking page={state({ total: 3 })} />)
+    const link = screen.getByRole('link', { name: 'Instituția 1' })
+    // A quiet underline at rest (not only on hover), the design system's focus ring, the clamp kept for a phone.
+    expect(link.className).toMatch(/(^|\s)underline(\s|$)/u)
+    expect(link.className).toContain('focus-visible:ring-2')
+    expect(link.className).toContain('focus-visible:ring-ring')
+    expect(link.className).toContain('line-clamp-2')
+    expect(screen.getAllByText('Instituția 1')).toHaveLength(1)
+    // The ranking's head is still a table header row, the names still in their cells.
+    expect(screen.getByRole('columnheader', { name: 'Instituția' })).toBeInTheDocument()
+    expect(link.closest('td')).not.toBeNull()
+  })
+
+  it('keep the language and leave the ranking’s own keys behind (a span of years opens the institution’s default year)', () => {
+    render(<PublicInstitutionsRanking page={state({ total: 3 })} />)
+    expect(JSON.parse(screen.getByRole('link', { name: 'Instituția 1' }).getAttribute('data-search') ?? 'null')).toEqual({ lang: 'en' })
   })
 })

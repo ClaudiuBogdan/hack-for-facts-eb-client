@@ -25,7 +25,8 @@ function PublicInstitutionsRoutePage() {
   const address = useMemo<EntityAnalyticsAddress>(() => ({ search, change }), [search, change])
   return (
     <EntityAnalyticsAddressContext value={address}>
-      <PublicInstitutionsPage preferences={publicInstitutionsPreferences} />
+      {/* WebMCP tools for browser agents, where the browser offers them: on this address only. */}
+      <PublicInstitutionsPage preferences={publicInstitutionsPreferences} agentTools />
     </EntityAnalyticsAddressContext>
   )
 }

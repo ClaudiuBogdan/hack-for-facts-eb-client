@@ -39,7 +39,7 @@ There are three kinds of agent, and a page serves all three:
 | C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
-| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/legal/agent/legislation-webmcp-tools.ts`, `src/features/procurement/agent/` |
+| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/public-institutions/agent/`, `src/features/legal/agent/legislation-webmcp-tools.ts`, `src/features/procurement/agent/` |
 | C12 a11y | No serious or critical axe violation in `<main>`, beyond the carve-outs (contrast SEO-027, nested accordion SEO-028). | the integration spec |
 | C13 privacy | Head, JSON-LD, markdown and tool outputs carry only what the page prints. | tests in each renderer |
 | C14 cost | No browser read repeats data the server sent. TTFB within +10% and HTML within +15% of the baseline on a production build. | measured on the build behind `scripts/delay-graphql-proxy.mjs` |
@@ -123,6 +123,12 @@ buildRouteHead({
   - on a tab without budget details (INS), the population comes from the identity read the
     header shows, with that read's year; the page address names the tab, and the markdown
     address is `null` off the budget view.
+- **Public Institutions** (`src/features/public-institutions/agent/`).
+  - `get_institutions_ranking` reads the on-screen selection and its reporting coverage. It returns up to
+    25 rows from the first public page, using the existing ranking query.
+  - `set_institutions_view` changes the visible ranking and returns its first-page address. Row links
+    open the institution's budget page, carrying the year and measure where supported. The budget page
+    reports its own amounts.
 - **Legislation** (`src/features/legal/agent/`; webmcp-law-05, 3 Dec 2026):
   - `/legislation/search`: `search_legislation` writes `q` and every filter key as the page's form and
     panel do (a new history entry); `get_legislation_results` reads the page's own search and resolver
