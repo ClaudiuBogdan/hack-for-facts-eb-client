@@ -10,6 +10,16 @@ describe('entity population badge', () => {
     expect(screen.getByText(/Provisional/)).toBeInTheDocument();
     expect(screen.getByRole('link', {name:'INS source'})).toHaveAttribute('href', entity.annualPopulation.metadata.sourceUrl);
   });
+  it('opens an INS POP107D source on our dataset page, in the same tab; another source keeps a new tab', () => {
+    const pop107d = { ...entity, annualPopulation: { ...entity.annualPopulation, metadata: { ...entity.annualPopulation.metadata, sourceUrl: 'http://statistici.insse.ro:8077/tempo-ins/matrix/POP107D?lang=ro' } } };
+    const { unmount } = render(<EntityPopulationBadge entity={pop107d} locale="en" />);
+    const internal = screen.getByRole('link', {name:'INS source'});
+    expect(internal).toHaveAttribute('href', '/ins/seturi/POP107D');
+    expect(internal).not.toHaveAttribute('target');
+    unmount();
+    render(<EntityPopulationBadge entity={entity} locale="en" />);
+    expect(screen.getByRole('link', {name:'INS source'})).toHaveAttribute('target', '_blank');
+  });
   it.each([false,true])('does not show a borrowed or absent denominator (%s)', (executive) => {
     const {container} = render(<EntityPopulationBadge entity={{...entity,is_territorial_executive:executive,uat:{population:executive ? null : 259084}}} locale="en" />);
     expect(container).toBeEmptyDOMElement();

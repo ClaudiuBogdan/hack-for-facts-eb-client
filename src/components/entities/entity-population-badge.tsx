@@ -2,6 +2,7 @@ import { Plural, Trans } from '@lingui/react/macro';
 import { Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { supportsEntityPopulation } from '@/lib/entity-population';
+import { populationSourceLink } from '@/lib/population-methodology';
 import type { EntityDetailsData } from '@/lib/api/entities';
 
 /** Same selected-year value as per-capita; source age stays visible when carried. */
@@ -13,6 +14,7 @@ export function EntityPopulationBadge({ entity, locale }: {
   if (!supportsEntityPopulation(entity)) return null;
   const value = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'ro-RO').format(entity.uat.population);
   const metadata = annual?.metadata;
+  const source = metadata?.sourceUrl ? populationSourceLink(metadata.sourceUrl) : null;
   const sourceYear = metadata?.sourceYearMin === metadata?.sourceYearMax
     ? metadata?.sourceYearMin
     : `${metadata?.sourceYearMin}–${metadata?.sourceYearMax}`;
@@ -26,8 +28,8 @@ export function EntityPopulationBadge({ entity, locale }: {
         <span className="text-xs text-muted-foreground">
           {metadata.carriedCount > 0 && <><Trans>Population from {sourceYear} · up to <Plural value={metadata.maxCarryAge} one="# year old" other="# years old" /></Trans>{' · '}</>}
           {metadata.provisionalCount > 0 && <><Trans>Provisional</Trans>{' · '}</>}
-          {metadata.sourceUrl ? (
-            <a href={metadata.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground"><Trans>INS source</Trans></a>
+          {source ? (
+            <a href={source.href} {...(source.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="underline underline-offset-2 hover:text-foreground"><Trans>INS source</Trans></a>
           ) : <Trans>INS · sum of local populations</Trans>}
         </span>
       )}
