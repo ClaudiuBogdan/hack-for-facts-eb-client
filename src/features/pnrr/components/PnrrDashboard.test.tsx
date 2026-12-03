@@ -403,7 +403,7 @@ describe("PnrrDashboard", () => {
     expect(screen.queryByText("ORDS payments capture")).not.toBeInTheDocument();
   });
 
-  it("reads only the open tab's part, and the overview for the header", () => {
+  it("reads only the open tab's part, and the overview for the header", async () => {
     vi.mocked(usePnrrFilterState).mockReturnValue(withView("projects"));
     vi.mocked(usePnrrProjectPage).mockReturnValue(
       queryResult({
@@ -428,8 +428,8 @@ describe("PnrrDashboard", () => {
     expect(lastEnabled(usePnrrAnomalyModel)).toBe(false);
     expect(lastEnabled(usePnrrMapModel)).toBe(false);
     expect(lastEnabled(usePnrrFilterFacets)).toBe(false);
-    expect(screen.getByTestId("pnrr-projects")).toHaveTextContent("12");
-    expect(screen.getByTestId("pnrr-projects")).toHaveAttribute(
+    expect(await screen.findByTestId("pnrr-projects")).toHaveTextContent("12");
+    expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute(
       "data-pending",
       "true",
     );
@@ -437,7 +437,7 @@ describe("PnrrDashboard", () => {
 
   it.each(["map", "beneficiaries", "anomalies"] as const)(
     "renders the %s tab from its own part",
-    (view) => {
+    async (view) => {
       vi.mocked(usePnrrFilterState).mockReturnValue(withView(view));
       const part =
         view === "map"
@@ -459,7 +459,7 @@ describe("PnrrDashboard", () => {
       render(<PnrrDashboard />);
 
       expect(lastEnabled(part)).toBe(true);
-      expect(screen.getByTestId(`pnrr-${view}`)).toBeInTheDocument();
+      expect(await screen.findByTestId(`pnrr-${view}`)).toBeInTheDocument();
     },
   );
 
@@ -653,7 +653,7 @@ describe("PnrrDashboard", () => {
         ]
       )[0].page;
 
-    it("reads page 1 for an anonymous visitor whose address asks for page 3, and gates the pager", () => {
+    it("reads page 1 for an anonymous visitor whose address asks for page 3, and gates the pager", async () => {
       auth.value = visitor(true, false);
       vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
       vi.mocked(usePnrrProjectPage).mockReturnValue(threePages());
@@ -661,11 +661,11 @@ describe("PnrrDashboard", () => {
       render(<PnrrDashboard />);
 
       expect(readPage()).toBe(1);
-      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-gate", "sign-in");
-      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-held", "true");
+      expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-gate", "sign-in");
+      expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-held", "true");
     });
 
-    it("reads page 1, the pager held, until the visitor is known", () => {
+    it("reads page 1, the pager held, until the visitor is known", async () => {
       auth.value = visitor(false, false);
       vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
       vi.mocked(usePnrrProjectPage).mockReturnValue(threePages());
@@ -673,10 +673,10 @@ describe("PnrrDashboard", () => {
       render(<PnrrDashboard />);
 
       expect(readPage()).toBe(1);
-      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-gate", "pending");
+      expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-gate", "pending");
     });
 
-    it("reads the page asked for once the visitor is signed in", () => {
+    it("reads the page asked for once the visitor is signed in", async () => {
       auth.value = visitor(true, true);
       vi.mocked(usePnrrFilterState).mockReturnValue(projectsOnPage(3));
       vi.mocked(usePnrrProjectPage).mockReturnValue(threePages());
@@ -684,8 +684,8 @@ describe("PnrrDashboard", () => {
       render(<PnrrDashboard />);
 
       expect(readPage()).toBe(3);
-      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-gate", "open");
-      expect(screen.getByTestId("pnrr-projects")).toHaveAttribute("data-held", "false");
+      expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-gate", "open");
+      expect(await screen.findByTestId("pnrr-projects")).toHaveAttribute("data-held", "false");
     });
 
     it("shows the sign-in control, not a failure to retry, for a later page the server refused", () => {
