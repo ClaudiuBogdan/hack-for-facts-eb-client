@@ -17,7 +17,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
 import { controlGroups, controlRows, indicatorTables, isLaneDown } from '../../lib/enterprise-model'
 import { enterpriseName } from '../../lib/enterprise-seo'
-import { AmepipBand, BusinessBand, ControlBand, MoneyBand, StatusBand, type ReadState } from './enterprise-bands'
+import { AmepipBand, BusinessBand, ControlBand, MoneyBand, ReceivedBand, StatusBand, type ReadState } from './enterprise-bands'
 import { EnterpriseHero } from './enterprise-hero'
 import { ENTERPRISE_SECTIONS, enterpriseSections } from './enterprise-sections'
 
@@ -36,7 +36,7 @@ import { ENTERPRISE_SECTIONS, enterpriseSections } from './enterprise-sections'
 
 /** The figures: the company page's own (admitted values only), leading to the business band here, then what it bought in twelve months. */
 function figuresOf(model: CompanyProfileModel | null, buyer: BuyerProfile | null): readonly HubFact[] {
-  const company = model ? companyFigures(model, { business: 'afacerea', money: 'bani' }).filter((fact) => fact.key !== 'public') : []
+  const company = model ? companyFigures(model, { business: 'afacerea', money: 'bani-publici' }).filter((fact) => fact.key !== 'public') : []
   const value = buyer?.direct.value ?? null
   const spent: HubFact[] =
     buyer && value !== null && value > 0
@@ -47,7 +47,7 @@ function figuresOf(model: CompanyProfileModel | null, buyer: BuyerProfile | null
             label: t`Achiziții directe, ${periodText(buyer.period)}`,
             note: t`fără TVA`,
             link: (label, className) => (
-              <a href="#bani" className={className}>
+              <a href="#achizitii" className={className}>
                 {label}
               </a>
             ),
@@ -103,7 +103,8 @@ export function PublicEnterprisePage({
         </section>
       ) : null}
       <BusinessBand company={companyState} />
-      <MoneyBand cui={read.cui} buyer={buyer} company={companyState} />
+      <ReceivedBand cui={read.cui} company={companyState} />
+      <MoneyBand cui={read.cui} buyer={buyer} />
       <AmepipBand tables={tables} down={isLaneDown(read.profile, 'amepip')} locale={locale} />
       {groups.length > 0 ? <ControlBand read={read} rows={rows} groups={groups} locale={locale} /> : null}
       <StatusBand read={read} company={companyState} locale={locale} />

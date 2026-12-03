@@ -7,6 +7,10 @@ import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { yearRanges } from '@/features/private-companies/lib/company-profile-format'
 import { CompanyBusinessBand } from '@/features/private-companies/components/profile/company-business-band'
+import { CompanyMoneyBand, type ProcurementState } from '@/features/private-companies/components/profile/company-money-band'
+import { effectiveGrain, paymentGrainsOf, toCompanyProcurementRead } from '@/features/private-companies/lib/company-procurement-read'
+import { useProcurementSupplierSlice } from '@/features/procurement/hooks/use-procurement-data'
+import type { CompanyPaymentGrain } from '@/schemas/private-company'
 import { ProfileBand } from '@/features/private-companies/components/profile/company-profile-band'
 import type { CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import { HomeBand } from '@/features/procurement/components/home/home-chrome'
@@ -19,7 +23,7 @@ import { HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/
 import { cn } from '@/lib/utils'
 import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
 import { boardPanel, type ControlGroup, type ControlRow, type IndicatorTables } from '../../lib/enterprise-model'
-import { controlLede, sellerLede, spendingLede } from '../../lib/enterprise-text'
+import { controlLede, spendingLede } from '../../lib/enterprise-text'
 import { BandColumns, BandNote } from '../hub/hub-parts'
 import { ControlList, IndicatorFacts, IndicatorTableView, OutLink, PeerList, StatusTable } from './enterprise-parts'
 
@@ -82,24 +86,6 @@ export function ControlBand({
 }
 
 // ──────────────────────────────────────────────────────────── money ──
-
-/** What it sells to institutions, from the company page's own figure, with the way to its detail. */
-function Seller({ cui, company }: { readonly cui: string; readonly company: ReadState<CompanyProfileModel | null> }) {
-  if (company.status === 'pending') return <HubPending rows={1} />
-  if (company.status === 'failed') return <HubLoadError onRetry={company.retry} />
-  const model = company.value
-  if (!model) return <p className="text-sm text-muted-foreground">{t`Fără fișă de firmă: nu se știe ce a vândut instituțiilor.`}</p>
-  const summary = sellerLede(model)
-  if (model.money.receivedCount === 0) return <p className="text-sm text-muted-foreground">{summary}</p>
-  return (
-    <div>
-      <p className="text-sm leading-relaxed text-foreground">{summary}</p>
-      <OutLink page="company" cui={cui} hash="bani-publici" className="mt-2">
-        {t`Toate înregistrările, pe pagina firmei`}
-      </OutLink>
-    </div>
-  )
-}
 
 /** What it bought in the last twelve months: categories and firms by value, as the procurement page ranks them. */
 function Buying({ cui, profile }: { readonly cui: string; readonly profile: BuyerProfile }) {
@@ -175,36 +161,46 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
 }
 
 /**
- * The public money: what it buys as a contracting authority, in the
- * procurement institution page's own read and words (the last twelve months,
- * direct purchases by value, without VAT), and what it sells to institutions,
- * in the company page's.
+ * What it receives: the company page's own band (SEAP contracts and direct
+ * purchases as a supplier, PNRR commitments, by year), its sums from the
+ * profile the page renders on the server, who pays and the newest records
+ * read after the page. The SEAP grain shown is this page's own state: the
+ * enterprise page's address keeps no company page key.
  */
-export function MoneyBand({
-  cui,
-  buyer,
-  company,
-}: {
-  readonly cui: string
-  readonly buyer: ReadState<BuyerProfile>
-  readonly company: ReadState<CompanyProfileModel | null>
-}) {
+export function ReceivedBand({ cui, company }: { readonly cui: string; readonly company: ReadState<CompanyProfileModel | null> }) {
+  if (company.status === 'ready') return company.value ? <Received cui={cui} model={company.value} /> : null
   return (
-    <HomeBand id="bani" labelledBy="enterprise-money-title">
-      <HubSectionHead
-        titleId="enterprise-money-title"
-       
-        title={t`Banii publici`}
-        lede={buyer.status === 'ready' ? spendingLede(buyer.value) : null}
-      />
+    <ProfileBand id="bani-publici" titleId="enterprise-received-title">
+      <HubSectionHead titleId="enterprise-received-title" title={t`Contracte, achiziții și PNRR`} />
+      <div className="mt-8">{company.status === 'pending' ? <HubPending rows={5} /> : <HubLoadError onRetry={company.retry} />}</div>
+    </ProfileBand>
+  )
+}
+
+function Received({ cui, model }: { readonly cui: string; readonly model: CompanyProfileModel }) {
+  const slice = useProcurementSupplierSlice(cui)
+  const [chosen, setChosen] = useState<CompanyPaymentGrain | undefined>(undefined)
+  const read = slice.data ? toCompanyProcurementRead(slice.data) : null
+  const grains = read ? paymentGrainsOf(read) : []
+  const procurement: ProcurementState = read
+    ? { status: 'ready', read, grains, grain: effectiveGrain(grains, chosen), retry: () => void slice.refetch() }
+    : slice.isError
+      ? { status: 'failed', retry: () => void slice.refetch() }
+      : { status: 'pending' }
+  return <CompanyMoneyBand model={model} procurement={procurement} onGrain={setChosen} />
+}
+
+/**
+ * What it buys as a contracting authority, in the procurement institution
+ * page's own read and words (the last twelve months, direct purchases by
+ * value, without VAT).
+ */
+export function MoneyBand({ cui, buyer }: { readonly cui: string; readonly buyer: ReadState<BuyerProfile> }) {
+  return (
+    <HomeBand id="achizitii" labelledBy="enterprise-money-title">
+      <HubSectionHead titleId="enterprise-money-title" title={t`Ce cumpără`} lede={buyer.status === 'ready' ? spendingLede(buyer.value) : null} />
       <div className="mt-8">
         {buyer.status === 'pending' ? <HubPending rows={5} /> : buyer.status === 'failed' ? <HubLoadError onRetry={buyer.retry} /> : <Buying cui={cui} profile={buyer.value} />}
-      </div>
-      <div className="mt-10 grid grid-cols-1 gap-3 border-y border-border/70 py-5 lg:grid-cols-12 lg:gap-8">
-        <MonoLabel className="text-muted-foreground lg:col-span-4">{t`Vinde instituțiilor`}</MonoLabel>
-        <div className="min-w-0 lg:col-span-8">
-          <Seller cui={cui} company={company} />
-        </div>
       </div>
     </HomeBand>
   )

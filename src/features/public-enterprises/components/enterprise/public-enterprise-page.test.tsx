@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { createTestQueryClient, fireEvent, render, screen, within } from '@/test/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { companyProfile, financialYear } from '@/features/private-companies/lib/company-profile.fixture'
+import { authorityRow, categoryRow, companyProfile, companyProcurement, financialYear, grainAnalytics } from '@/features/private-companies/lib/company-profile.fixture'
+import type { CompanyProcurement } from '@/features/procurement/api/procurement-company-read'
+import { rawRow, rawWinnerAwards } from '@/features/procurement/lib/contract-award.fixture'
 import { buyerProfile } from '@/features/procurement/lib/buyer.fixture'
 import { READER_CATEGORIES } from '@/features/procurement/lib/home-categories'
 import { recentPeriod } from '@/features/procurement/lib/profile-period.fixture'
@@ -13,6 +15,12 @@ const directCategories = vi.hoisted(() => vi.fn())
 vi.mock('@/features/procurement/api/procurement-buyer-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/procurement/api/procurement-buyer-api')>()),
   fetchProcurementBuyerDirectCategories: (...args: unknown[]) => directCategories(...args),
+}))
+// The supplier slice (who pays it, for what) is the money band's own read, after the page: each test says where it stands.
+const slice = vi.hoisted(() => ({ current: { data: undefined as CompanyProcurement | undefined, isError: false, refetch: vi.fn() } }))
+vi.mock('@/features/procurement/hooks/use-procurement-data', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/procurement/hooks/use-procurement-data')>()),
+  useProcurementSupplierSlice: () => slice.current,
 }))
 vi.mock('@/lib/utils', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/utils')>()), getUserLocale: () => 'ro' }))
 vi.mock('@tanstack/react-router', () => ({
@@ -54,6 +62,7 @@ function renderPage(overrides: Partial<Parameters<typeof PublicEnterprisePage>[0
 
 describe('PublicEnterprisePage', () => {
   beforeEach(() => {
+    slice.current = { data: undefined, isError: false, refetch: vi.fn() }
     directCategories.mockReset()
     directCategories.mockResolvedValue(SEVEN_CATEGORIES)
   })
@@ -83,9 +92,9 @@ describe('PublicEnterprisePage', () => {
   it('lays the bands out in the owner’s order, the pinned bar naming them', () => {
     renderPage()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#afacerea', '#bani', '#conducere', '#control', '#surse'])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#afacerea', '#bani-publici', '#achizitii', '#conducere', '#control', '#surse'])
     const ids = [...document.querySelectorAll('section[id]')].map((section) => section.id)
-    expect(ids).toEqual(['afacerea', 'bani', 'conducere', 'control', 'surse'])
+    expect(ids).toEqual(['afacerea', 'bani-publici', 'achizitii', 'conducere', 'control', 'surse'])
   })
 
   it('keeps the head to words: no chart beside it', () => {
@@ -144,7 +153,7 @@ describe('PublicEnterprisePage', () => {
 
   it('says what it bought in twelve months, five categories and five firms, the rest on the procurement page', async () => {
     renderPage()
-    const money = band('bani')
+    const money = band('achizitii')
     expect(within(money).getByText(/a făcut 293 de achiziții directe/u)).toBeInTheDocument()
     // Read for the profile's own period, once the band is shown.
     expect(await within(money).findByText(/Drumuri, poduri/u)).toBeInTheDocument()
@@ -156,29 +165,54 @@ describe('PublicEnterprisePage', () => {
     // A company the API names links to its procurement page (PROC-KR9T: only such a supplier does).
     expect(within(firms!).getAllByRole('link')).toHaveLength(5)
     expect(within(money).getByRole('link', { name: /Toate achizițiile, pe pagina de achiziții/u })).toHaveAttribute('href', '/procurement/institutions/789401')
-    expect(within(money).getByText('Sursele consultate nu au înregistrări pentru această firmă.')).toBeInTheDocument()
   })
 
-  it('shows contract awards and payments independently in the seller summary', () => {
+  it('shows what it receives from the profile, PNRR included, before the SEAP names arrive', () => {
     const publicMoney = {
       totalRon: null,
       flowCount: 0,
       byFlowType: [
         { flowType: 'procurement_contract', totalRon: 180_000, count: 1 },
         { flowType: 'direct_acquisition', totalRon: 60_000, count: 2 },
-        { flowType: 'pnrr_payment', totalRon: 90_000, count: 1 },
+        { flowType: 'pnrr_commitment', totalRon: 90_000, count: 1 },
       ],
       byYear: [],
     }
     renderPage({ company: ready(companyProfile({ cui: '789401', legalName: 'TURSIB SA', publicMoney })) })
-    const money = band('bani')
-
-    const summary = within(money).getByText(/Contracte de achiziție publică: valoare atribuită de 180\.000\slei/u)
-    expect(summary).toHaveTextContent(/Achiziții directe: valoare atribuită de 60\.000\slei/u)
-    expect(summary).toHaveTextContent(/Plăți PNRR: 90\.000\slei/u)
-    expect(within(money).getByRole('link', { name: /Toate înregistrările, pe pagina firmei/u }))
-      .toHaveAttribute('href', '/companies/789401#bani-publici')
+    const money = band('bani-publici')
+    expect(within(money).getByRole('heading', { name: 'Contracte, achiziții și PNRR' })).toBeInTheDocument()
+    expect(money.textContent).toMatch(/PNRR/u)
+    expect(money.textContent).toMatch(/180\.000/u)
   })
+
+  it('keeps what it receives standing when the SEAP names fail, and reads them again on request', () => {
+    const refetch = vi.fn()
+    slice.current = { data: undefined, isError: true, refetch }
+    renderPage()
+    fireEvent.click(within(band('bani-publici')).getByRole('button', { name: 'Încearcă din nou' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('switches between contract awards and direct purchases on this page', () => {
+    slice.current = {
+      data: companyProcurement({
+        contracts: rawWinnerAwards({ summary: { recordCount: 3, valuedCount: 3 }, rows: [{ ...rawRow({ title: 'Servicii de transport' }), buyer: { fiscalCode: '3409370', displayKind: 'authority', name: 'MUNICIPIUL DOROHOI' } }] }),
+        directAcquisition: grainAnalytics('direct_acquisition', {
+          records: 29,
+          months: ['2019-07', '2026-04'],
+          authorities: [authorityRow('4540712', 'SPITALUL MUNICIPAL DOROHOI', 1, '262349.00')],
+          categories: [categoryRow('45', 'Lucrări de construcții', 29, '1.0000')],
+        }),
+      }),
+      isError: false,
+      refetch: vi.fn(),
+    }
+    renderPage()
+    const toggle = within(band('bani-publici')).getByRole('radiogroup', { name: 'Înregistrările SEAP' })
+    fireEvent.click(within(toggle).getByRole('radio', { name: 'Achiziții directe' }))
+    expect(within(band('bani-publici')).getByRole('link', { name: /SPITALUL MUNICIPAL DOROHOI/u })).toBeInTheDocument()
+  })
+
 
   it('opens AMEPIP on the newest form’s board answers, every value one click away', () => {
     renderPage()
@@ -215,13 +249,13 @@ describe('PublicEnterprisePage', () => {
       '/public-enterprises/authorities/4270740',
       '/public-enterprises/authorities/45699112',
     ])
-    fireEvent.click(within(band('bani')).getByRole('button', { name: 'Încearcă din nou' }))
+    fireEvent.click(within(band('bani-publici')).getByRole('button', { name: 'Încearcă din nou' }))
     expect(retry).toHaveBeenCalled()
   })
 
   it('never draws the purchase lists when the purchases were not read', () => {
     renderPage({ buyer: ready({ ...BUYER, direct: { count: null, valued: null, value: null, suppliers: null } }) })
-    const money = band('bani')
+    const money = band('achizitii')
     expect(within(money).getByText(/achizițiile directe nu s-au putut citi acum/u)).toBeInTheDocument()
     expect(within(money).queryByText(/Nicio achiziție directă/u)).toBeNull()
     expect(within(money).getByRole('link', { name: /Achizițiile, pe pagina de achiziții/u })).toHaveAttribute('href', '/procurement/institutions/789401')
@@ -249,13 +283,13 @@ describe('PublicEnterprisePage', () => {
   it('says „no direct purchase" once, in the lede, and never reads an empty breakdown as none', async () => {
     const none = { count: 0, valued: 0, value: null, suppliers: 0 }
     renderPage({ buyer: ready({ ...BUYER, direct: none }) })
-    expect(within(band('bani')).queryByText(/Nicio achiziție directă/u)).toBeNull()
-    expect(within(band('bani')).getByRole('link', { name: /Achizițiile, pe pagina de achiziții/u })).toBeInTheDocument()
+    expect(within(band('achizitii')).queryByText(/Nicio achiziție directă/u)).toBeNull()
+    expect(within(band('achizitii')).getByRole('link', { name: /Achizițiile, pe pagina de achiziții/u })).toBeInTheDocument()
     // No direct purchase: no categories to read.
     expect(directCategories).not.toHaveBeenCalled()
     directCategories.mockResolvedValue([])
     renderPage({ buyer: ready({ ...BUYER, directSuppliers: { rankedBy: 'value', rows: [] } }) })
-    const money = document.querySelectorAll('section#bani')[1] as HTMLElement
+    const money = document.querySelectorAll('section#achizitii')[1] as HTMLElement
     expect(await within(money).findByText('Categoriile achizițiilor nu s-au putut citi acum.')).toBeInTheDocument()
     expect(within(money).getByText('Firmele de la care a cumpărat nu s-au putut citi acum.')).toBeInTheDocument()
   })
@@ -264,7 +298,7 @@ describe('PublicEnterprisePage', () => {
     let fail: (error: Error) => void = () => undefined
     directCategories.mockImplementation(() => new Promise((_resolve, reject) => (fail = reject)))
     renderPage()
-    const money = band('bani')
+    const money = band('achizitii')
     // On their way: neither rows nor „not read", and the firms stand.
     expect(within(money).queryByText('Categoriile achizițiilor nu s-au putut citi acum.')).toBeNull()
     expect(within(money).getByText(/Firma 7 SRL/u)).toBeInTheDocument()
@@ -311,6 +345,6 @@ describe('PublicEnterprisePage', () => {
     expect(band('control')).toBeNull()
     expect(band('afacerea')).toBeNull()
     const nav = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#conducere', '#surse'])
+    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#achizitii', '#conducere', '#surse'])
   })
 })
