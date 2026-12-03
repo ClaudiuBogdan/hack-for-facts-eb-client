@@ -1,6 +1,6 @@
 import { useIssueDescriptions } from '../../hooks/use-issue-descriptions'
 import { hartaFocusBallot, isReferendumBallot } from '../lib/map-ballots'
-import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
@@ -272,7 +272,7 @@ function Bar({
                         partid: map ? search.partid : undefined,
                         candidat: map ? search.candidat : undefined,
                         referendum: item.key === 'referendum' ? search.referendum : undefined,
-                        an: item.key === 'curse' ? search.an : undefined,
+                        an: item.key === 'curse' || (map && current) ? search.an : undefined,
                       })) as never
                     }
                     resetScroll={false}
@@ -390,7 +390,7 @@ function SectionBody({
     ) : view === 'prezenta' ? (
       <PrezentaSection section={section.key} judet={judet} onJudet={onJudet} />
     ) : view === 'harta' ? (
-      <HartaSection section={section.key} judet={judet} choice={choice} local={local} onChoice={onChoice} onJudet={onJudet} />
+      <HartaSection section={section.key} judet={judet} choice={choice} local={local} onChoice={onChoice} />
     ) : view === 'referendum' ? (
       <ReferendumSection section={section.key} referendum={referendum} />
     ) : null
@@ -484,7 +484,7 @@ export function ElectionsAnalyticsPage({
 
   // A shared address names its section: the page opens on it, once the sections are laid out.
   const { dupa } = search
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (dupa) scrollToSection(sectionId(view, dupa))
   }, [view, dupa])
   // The same section again: the address doesn't change, so the page scrolls here.
@@ -533,7 +533,7 @@ export function ElectionsAnalyticsPage({
             ) : null}
             <section id={id} className="scroll-mt-28 border-b" aria-labelledby={`${id}-titlu`}>
               <RuledFrame className="py-12 sm:py-16">
-                <h2 id={`${id}-titlu`} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                <h2 id={`${id}-titlu`} tabIndex={harta && (section.key === 'putere' || section.key === 'primarii') ? -1 : undefined} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                   {section.title}
                 </h2>
                 <div className="mt-8">

@@ -161,6 +161,60 @@ describe('HubCountyBand', () => {
     expect(tooltip()).toBeNull()
   })
 
+  it.each([false, true])('shares one transient reading between pointer and visible keyboard focus (pinned %s)', (pinned) => {
+    render(<Band />)
+    const capital = countyLink(/București/)
+    const vl = countyLink(/Vâlcea/)
+    const cl = countyLink(/Călărași/)
+    const row = (name: RegExp) => screen.getAllByRole('link', { name }).find((link) => link.closest('li'))!
+    const marker = () => legend().querySelector<HTMLElement>('.bg-foreground')?.style.left
+    if (pinned) {
+      fireEvent.pointerDown(capital, { pointerType: 'touch' })
+      fireEvent.click(capital, { detail: 1 })
+    }
+    fireEvent.pointerEnter(vl, { pointerType: 'mouse' })
+    expect(tooltip()).toHaveTextContent('Vâlcea')
+    const hoveredMarker = marker()
+    const matches = vi.spyOn(cl, 'matches')
+    matches.mockImplementation((selector) => selector === ':focus-visible')
+    fireEvent.focus(cl)
+    expect(tooltip()).toHaveTextContent('Călărași')
+    expect(map().querySelector('path.stroke-foreground')).toHaveAttribute('d', cl.querySelector('path')!.getAttribute('d'))
+    expect(row(/Călărași/)).toHaveClass('bg-muted/50')
+    expect(row(/Vâlcea/)).not.toHaveClass('bg-muted/50')
+    expect(marker()).toBeDefined()
+    expect(marker()).not.toBe(hoveredMarker)
+    fireEvent.pointerLeave(vl, { pointerType: 'mouse' })
+    if (pinned) {
+      expect(tooltip()).toHaveAttribute('data-county-tooltip', 'pinned')
+      expect(tooltip()).toHaveTextContent('București')
+    } else {
+      expect(tooltip()).toBeNull()
+      expect(marker()).toBeUndefined()
+    }
+    fireEvent.blur(cl)
+    fireEvent.pointerEnter(vl, { pointerType: 'mouse' })
+    matches.mockReturnValue(false)
+    fireEvent.focus(cl)
+    expect(tooltip()).toHaveTextContent('Vâlcea')
+    matches.mockRestore()
+  })
+
+  it.each([true, false])('keeps the pointer reading above a new touch pin (linked %s)', (linked) => {
+    render(<HubCountyBand layer={LIFE} definition={bandOf(LIFE_DEFINITION, LIFE)} countyLink={linked ? undefined : null} />)
+    const role = linked ? 'link' : 'img'
+    const vl = within(map()).getByRole(role, { name: /Vâlcea/ })
+    const capital = within(map()).getByRole(role, { name: /București/ })
+    fireEvent.pointerEnter(vl, { pointerType: 'mouse' })
+    fireEvent.pointerDown(capital, { pointerType: 'touch' })
+    fireEvent.click(capital, { detail: 1 })
+    expect(tooltip()).toHaveTextContent('Vâlcea')
+    expect(tooltip()).toHaveAttribute('data-county-tooltip', 'hover')
+    fireEvent.pointerLeave(vl, { pointerType: 'mouse' })
+    expect(tooltip()).toHaveTextContent('București')
+    expect(tooltip()).toHaveAttribute('data-county-tooltip', 'pinned')
+  })
+
   it('says what a county opens where it is not the county’s data: in its name, the hover tooltip and the held link', () => {
     const open = 'Toate înregistrările din județ, din toți anii'
     render(<HubCountyBand layer={LIFE} definition={{ ...bandOf(LIFE_DEFINITION, LIFE), open }} />)
@@ -174,6 +228,38 @@ describe('HubCountyBand', () => {
     expect(within(tooltip()!).getByRole('link', { name: new RegExp(open) })).toBeInTheDocument()
     // The ranked list's rows say it too.
     expect(screen.getAllByRole('link', { name: /Vâlcea/ }).filter((link) => link.closest('[data-county-map]') === null)[0]).toHaveAccessibleName(expect.stringContaining(open))
+  })
+
+  it('shows a small county’s fitted code while held and keeps its map and reading links identical', () => {
+    render(<Band />)
+    const capital = countyLink(/București/)
+    expect(within(map()).queryByText('B')).toBeNull()
+    fireEvent.pointerDown(capital, { pointerType: 'touch' })
+    expect(fireEvent.click(capital, { detail: 1 })).toBe(false)
+    expect(within(map()).getByText('B')).toHaveClass('font-bold')
+    expect(within(tooltip()!).getByRole('link')).toHaveAttribute('href', capital.getAttribute('href'))
+    expect(fireEvent.click(capital, { detail: 1 })).toBe(true)
+  })
+
+  it('returns focus from the pinned reading link to its county on Escape', () => {
+    render(<Band />)
+    const capital = countyLink(/București/)
+    fireEvent.pointerDown(capital, { pointerType: 'touch' })
+    fireEvent.click(capital, { detail: 1 })
+    const link = within(tooltip()!).getByRole('link')
+    link.focus()
+    fireEvent.keyDown(link, { key: 'Escape' })
+    expect(tooltip()).toBeNull()
+    expect(document.activeElement).toBe(capital)
+  })
+
+  it('activates the existing SVG link on Space even though an SVG anchor has no HTML click method', () => {
+    render(<Band />)
+    const link = countyLink(/Vâlcea/)
+    const visit = vi.fn((event: Event) => event.preventDefault())
+    link.addEventListener('click', visit)
+    fireEvent.keyDown(link, { key: ' ' })
+    expect(visit).toHaveBeenCalledOnce()
   })
 
   it('holds a county on the first tap, with its link, and opens it on the second', () => {
@@ -235,7 +321,10 @@ describe('HubCountyBand', () => {
   it('hatches a county with no value and names it when pointed at; hides a code its county has no room for', () => {
     const { container } = render(<Band />)
     // The one hatched county: Satu Mare, which the read returned no value for.
-    const hatched = [...container.querySelectorAll('svg[data-county-map] path[fill="url(#hub-county-no-data)"]')]
+    const pattern = container.querySelector('[data-county-map] pattern')!
+    const hatched = [...container.querySelectorAll(`svg[data-county-map] path[fill="url(#${pattern.id})"]`)]
+    expect(pattern.id).toBe('hub-county-no-data')
+    expect(countyLink(/Vâlcea/)).not.toHaveAttribute('tabindex')
     expect(hatched).toHaveLength(1)
     fireEvent.pointerEnter(hatched[0]!.parentElement!, { pointerType: 'mouse' })
     expect(tooltip()).toHaveTextContent('Județul Satu Mare')
@@ -373,6 +462,16 @@ describe('CountyMap as a picker', () => {
     expect(within(figure).getByText('Durata medie a vieții, 2025 · ani')).toBeInTheDocument()
     // 77,45 is 54% of the way through the first step (74,82 to 79,68): 10,8% along.
     expect(Number.parseFloat(within(figure).getByText('RO').style.left)).toBeCloseTo(10.82, 1)
+  })
+
+  it('keeps the INS comparison keyboard control when a full selection blocks adding', () => {
+    render(<Picker canAdd={false} />)
+    const capital = screen.getByRole('checkbox', { name: /București/ })
+    fireEvent.keyDown(capital, { key: 'Enter' })
+    expect(capital).toHaveAttribute('aria-checked', 'false')
+    const selected = screen.getByRole('checkbox', { name: /Vâlcea/ })
+    fireEvent.keyDown(selected, { key: ' ' })
+    expect(selected).toHaveAttribute('aria-checked', 'false')
   })
 
   it('takes a county out of a full selection but adds none to it', () => {

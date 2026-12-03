@@ -221,7 +221,7 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
     partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
     candidat: map ? placeOf(raw.candidat) : undefined,
     referendum: tip === 'referendum' ? oneOf(REFERENDUM_ADDRESS, raw.referendum) : undefined,
-    an: tip === 'curse' || (map && dupa === 'diferente' && (year === 2024 || year === 2012 || year === '2004b' || year === '2004a')) ? year : undefined,
+    an: tip === 'curse' || (map && (year === 2024 || year === 2012 || year === '2004b' || year === '2004a')) ? year : undefined,
   }
 }
 

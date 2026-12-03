@@ -61304,6 +61304,50 @@ msgstr "Încearcă o întrebare despre datele publice"
 msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
 msgstr "Folosește un client MCP pentru a consulta bugete publice, achiziții și alte registre publice din România. Serverul este public și permite doar citirea datelor."
 
+#: src/features/elections/analytics/components/harta-view.tsx:435
+msgid "{name}: rata nu e în date"
+msgstr "{name}: rata nu e în date"
+
+#: src/features/elections/analytics/components/harta-county-map.tsx:66
+msgid "Această măsură este disponibilă numai pe județe."
+msgstr "Această măsură este disponibilă numai pe județe."
+
+#. placeholder {0}: voted === null ? '—' : n(voted)
+#: src/features/elections/analytics/components/harta-shared.tsx:57
+msgid "Au votat: {0}"
+msgstr "Au votat: {0}"
+
+#: src/features/elections/analytics/components/harta-shared.tsx:52
+#: src/features/elections/analytics/components/referendum-view.tsx:240
+msgid "Cifre neverificate integral"
+msgstr "Cifre neverificate integral"
+
+#. placeholder {0}: registered === null ? '—' : n(registered)
+#: src/features/elections/analytics/components/harta-shared.tsx:57
+msgid "Înscriși pe liste: {0}"
+msgstr "Înscriși pe liste: {0}"
+
+#. placeholder {0}: ranks.size
+#: src/features/elections/analytics/components/harta-county-map.tsx:65
+msgid "locul {rank} din {0}"
+msgstr "locul {rank} din {0}"
+
+#: src/features/elections/analytics/components/harta-shared.tsx:49
+#: src/features/elections/analytics/components/harta-view.tsx:364
+#: src/features/elections/analytics/components/referendum-view.tsx:237
+msgid "Pondere publicată"
+msgstr "Pondere publicată"
+
+#. placeholder {0}: n(whole)
+#: src/features/elections/analytics/components/harta-shared.tsx:51
+msgid "Total voturi raportate: {0}"
+msgstr "Total voturi raportate: {0}"
+
+#. placeholder {0}: n(votes)
+#: src/features/elections/analytics/components/harta-shared.tsx:50
+msgid "Voturi: {0}"
+msgstr "Voturi: {0}"
+
 #: src/features/elections/analytics/lib/analytics-views.ts:51
 msgid "Alege un județ ca să-i vezi localitățile."
 msgstr "Alege un județ ca să-i vezi localitățile."

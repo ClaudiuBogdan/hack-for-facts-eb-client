@@ -232,6 +232,55 @@ test.describe('Elections analysis — the Prezență view', () => {
 })
 
 test.describe('Elections analysis — the Hartă view', () => {
+  test('keeps the selected year on a keyboard drill and returns focus to the county on Back', async ({ page }) => {
+    await page.goto(`${ROUTE}?tip=harta&dupa=diferente&an=2012&nivel=judete`)
+    await waitForPageReady(page)
+    const panel = page.locator('#harta-putere')
+    await panel.scrollIntoViewIfNeeded()
+    const county = panel.getByRole('button', { name: /^Cluj:/u })
+    await county.press('Enter')
+    await expect(panel.getByRole('heading', { level: 2 })).toBeFocused()
+    expect(params(page)).toMatchObject({ tip: 'harta', dupa: 'putere', judet: 'CJ', nivel: 'localitati', an: '2012' })
+    await page.goBack()
+    await expect(county).toBeFocused()
+  })
+
+  test('resolves both sides of the capital border and ignores a drag within Cluj before a stationary click', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto(`${ROUTE}?tip=harta&nivel=judete`)
+    await waitForPageReady(page)
+    await page.locator('#harta-putere').scrollIntoViewIfNeeded()
+    const map = page.locator('#harta-putere svg[data-county-map]')
+    await map.scrollIntoViewIfNeeded()
+    // The shapes load as the map nears the screen: read the points only once the counties are drawn.
+    await expect(map.getByRole('button', { name: /^București:/u })).toBeVisible()
+    // Screen points for map coordinates: one each side of the capital's border with Ilfov, and one inside Cluj.
+    const screen = async (x: number, y: number) =>
+      map.evaluate((svg, [px, py]) => {
+        const point = new DOMPoint(px, py).matrixTransform((svg as SVGSVGElement).getScreenCTM()!)
+        return { x: point.x, y: point.y }
+      }, [x, y] as const)
+    // The pointer on each side of the capital's border reads that county (behaviour, not the DOM under the point; a
+    // hover reads no localities, so the replay needs no locality fixtures for the capital or Ilfov).
+    const tooltip = page.locator('#harta-putere [data-county-tooltip] p').first()
+    for (const [x, y, name] of [[395.5, 373.9, 'București'], [395.5, 382.9, 'Ilfov']] as const) {
+      const point = await screen(x, y)
+      await page.mouse.move(point.x, point.y)
+      await expect(tooltip).toHaveText(new RegExp(`^${name}:`, 'u'))
+    }
+    await expect(map.getByRole('button', { name: /^Cluj:/u })).toBeVisible()
+    const points = await screen(232.3, 145.5)
+    await page.mouse.move(points.x, points.y)
+    await page.mouse.down()
+    await page.mouse.move(points.x + 9, points.y)
+    await page.mouse.move(points.x, points.y)
+    await page.mouse.up()
+    await expect(map.getByRole('button', { name: /^Cluj:/u })).toBeVisible()
+    expect(params(page).judet).toBeUndefined()
+    await page.mouse.click(points.x, points.y)
+    await expect(page).toHaveURL(/judet=CJ/u)
+  })
+
   test('maps a party by county and a county’s localities, the Chamber change, the turnout change and the mayor gaps', async ({ page }) => {
     const reads: string[] = []
     page.on('request', (request) => {
@@ -242,14 +291,19 @@ test.describe('Elections analysis — the Hartă view', () => {
     await waitForPageReady(page)
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Unde e puternic fiecare partid, în județul Cluj · Camera 2024')
+    // The projected shapes load as the map approaches the viewport.
+    await page.locator('#harta-putere').scrollIntoViewIfNeeded()
     // Putere: the Chamber 2024's most voted party by county, then Cluj's localities.
-    await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
-    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
+    await expect(page.locator('#harta-putere [data-county-map] [tabindex="0"]')).toHaveCount(42)
+    await page.locator('#harta-putere [data-county-map]').getByLabel(/^Cluj:/u).focus()
+    await expect(page.locator('#harta-putere [data-county-tooltip] p').first()).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
     await expect(page.locator('#harta-putere svg path[data-siruta]')).toHaveCount(81)
     // Schimbare and Prezență: change maps by county; the turnout one from the rates the API serves.
-    await expect(page.locator('#harta-schimbare svg path[data-county]')).toHaveCount(42)
-    await expect(page.locator('#harta-schimbare path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD [−+-]?\d+,\d\spp · ponderi din voturile raportate$/u)
-    await expect(page.locator('#harta-prezenta path[data-county="CJ"] title')).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
+    await expect(page.locator('#harta-schimbare [data-county-map]').getByRole('img')).toHaveCount(42)
+    await page.locator('#harta-schimbare [data-county-map]').getByLabel(/^Cluj:/u).focus()
+    await expect(page.locator('#harta-schimbare [data-county-tooltip] p').first()).toHaveText(/^Cluj: PSD [−+-]?\d+,\d\spp · ponderi din voturile raportate$/u)
+    await page.locator('#harta-prezenta [data-county-map]').getByLabel(/^Cluj:/u).focus()
+    await expect(page.locator('#harta-prezenta [data-county-tooltip] p').first()).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
     const mayorRows = page.locator('#harta-primarii tbody tr')
     await expect(mayorRows).toHaveCount(1)
     await expect(mayorRows.locator('th')).toHaveText('Localitatea Exemplu')
@@ -265,15 +319,17 @@ test.describe('Elections analysis — the Hartă view', () => {
   test('maps the older elections: a county-council year, and a presidential round by candidate, named in the browser only', async ({ page }) => {
     await page.goto(`${ROUTE}?tip=harta&alegere=cj2016`)
     await waitForPageReady(page)
-    await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
-    await expect(page.locator('#harta-putere path[data-county="CJ"] title')).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
+    await page.locator('#harta-putere').scrollIntoViewIfNeeded()
+    await expect(page.locator('#harta-putere [data-county-map] [tabindex="0"]')).toHaveCount(42)
+    await page.locator('#harta-putere [data-county-map]').getByLabel(/^Cluj:/u).focus()
+    await expect(page.locator('#harta-putere [data-county-tooltip] p').first()).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
 
     // A kind opens its newest election, and the address loses the candidate's place.
     await page.locator('#harta-putere').getByRole('radio', { name: 'Președinte' }).click()
     await expect(page).toHaveURL(/alegere=p2025b/u)
     expect(params(page).candidat).toBeUndefined()
     await expect(page.locator('#harta-putere').getByRole('combobox', { name: 'Candidatul' }).locator('option')).toHaveCount(2)
-    await expect(page.locator('#harta-putere svg path[data-county]')).toHaveCount(42)
+    await expect(page.locator('#harta-putere [data-county-map] [tabindex="0"]')).toHaveCount(42)
 
     // The server's HTML for a presidential round names nobody, and a candidate's place is read as written (no 307).
     const NAMES = /nicu[sș]or|simion|ponta|lasconi|antonescu|georgescu|~independent/iu
