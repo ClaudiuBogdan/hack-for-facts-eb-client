@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { browserLocaleFor, dynamicActivate } from './i18n'
+import { browserLocaleFor, dynamicActivate, resolveLocale } from './i18n'
 
 // The test build's Lingui is a writable stand-in; the real one's locale is read-only.
 const lingui = i18n as { locale: string }
@@ -87,13 +87,23 @@ describe('browserLocaleFor', () => {
     localStorage.removeItem('user-locale')
   })
 
-  it('reads the address first, then the cookie, then storage, as the root route does', () => {
+  it('reads the language from the address only, never from the cookie or storage (owner, 3 Dec 2026)', () => {
     localStorage.setItem('user-locale', 'en')
-    expect(browserLocaleFor({ pathname: '/ins' })).toBe('en')
-    document.cookie = 'user-locale=ro; path=/'
+    document.cookie = 'user-locale=en; path=/'
     expect(browserLocaleFor({ pathname: '/ins' })).toBe('ro')
+    expect(resolveLocale({ pathname: '/ins', searchStr: '' })).toBe('ro')
     expect(browserLocaleFor({ pathname: '/en/learning' })).toBe('en')
     expect(browserLocaleFor({ pathname: '/ins', searchStr: '?lang=en' })).toBe('en')
+    expect(browserLocaleFor({ pathname: '/ins', searchStr: '?lang=ro' })).toBe('ro')
+  })
+
+  it('reads one language from the address, the same on the server and in the browser (language review, #2 and #3)', () => {
+    // A repeated `lang` names no language: the router hands the server an array, the browser's raw query its first value.
+    expect(resolveLocale({ pathname: '/', searchStr: '?lang=en&lang=ro' })).toBe('ro')
+    expect(resolveLocale({ pathname: '/', searchStr: '?lang=%5B%22en%22%2C%22ro%22%5D' })).toBe('ro')
+    // A learning page's language is its path's, as its course reads it.
+    expect(resolveLocale({ pathname: '/ro/learning/budget-basics', searchStr: '?lang=en' })).toBe('ro')
+    expect(resolveLocale({ pathname: '/en/learning/budget-basics', searchStr: '?lang=ro' })).toBe('en')
   })
 
   it('falls back to Romanian with nothing saved', () => {

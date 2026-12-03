@@ -123,15 +123,37 @@ export function setPreferenceCookie(name: string, value: string, { session = fal
   document.cookie = cookieParts.join('; ');
 }
 
+/**
+ * Deletes a language preference saved before the address alone decided the language (owner, 3 Dec 2026): the
+ * `user-locale` cookie and storage key are never read again, and a cookie left behind would only keep the page off
+ * the shared cache.
+ */
+const LOCALE_PREFERENCE_KEY = 'user-locale'
+
+export function forgetStoredLocale(): void {
+  if (typeof document === 'undefined') return
+  if (readCookieValue(LOCALE_PREFERENCE_KEY) !== null) {
+    document.cookie = `${LOCALE_PREFERENCE_KEY}=; Path=/; Max-Age=0; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`
+  }
+  try {
+    window.localStorage.removeItem(LOCALE_PREFERENCE_KEY)
+  } catch {
+    // Storage may be unavailable (private mode): nothing was kept there.
+  }
+}
+
 /** Remove older explicit defaults once the browser can reproduce the same preference without a cookie. */
 export function removeDefaultPreferenceCookies(): void {
   if (typeof document === 'undefined') return;
+  // The language is the address's alone (owner, 3 Dec 2026): a saved one is forgotten, whatever it says.
+  forgetStoredLocale();
   const cookies = document.cookie;
   if (!cookies) return;
   for (const [name, value] of Object.entries(preferences)) {
+    if (name === LOCALE_PREFERENCE_KEY) continue;
     if (readCookieValue(name, cookies) !== value) continue;
-    // Locale and theme cookies win over a conflicting localStorage preference. Keep that choice across reloads.
-    if (name === 'user-locale' || name === 'ui-theme') {
+    // The theme cookie wins over a conflicting localStorage preference. Keep that choice across reloads.
+    if (name === 'ui-theme') {
       try {
         const stored = window.localStorage.getItem(name);
         if (stored !== null && stored !== value) window.localStorage.setItem(name, value);

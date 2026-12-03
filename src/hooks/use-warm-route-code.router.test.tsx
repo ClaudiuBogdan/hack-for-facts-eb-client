@@ -166,7 +166,11 @@ describe('a warm-up that failed, on a real router', () => {
 })
 
 describe('the router’s own preloads', () => {
+  // The test build's Lingui is English, and the address alone decides the language (owner, 3 Dec 2026): a link in
+  // the page's language names it.
   const series = { to: '/ins/seturi/$cod', params: { cod: 'POP107D' } } as const
+  const inEnglish = <R extends { preloadRoute: (options: never) => unknown }>(_router: R) =>
+    ({ ...series, search: { lang: 'en' } }) as unknown as Parameters<R['preloadRoute']>[0]
 
   beforeEach(() => {
     reload.mockReset()
@@ -174,8 +178,6 @@ describe('the router’s own preloads', () => {
       configurable: true,
       value: { href: 'http://localhost:3000/', origin: 'http://localhost:3000', reload },
     })
-    // The saved preference the page was opened in: the test build's Lingui is English.
-    document.cookie = 'user-locale=en; path=/'
   })
   afterEach(() => {
     Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
@@ -186,7 +188,7 @@ describe('the router’s own preloads', () => {
     const { router } = renderRouter([chunkFailure])
     quietRoutePreloads(router)
     await screen.findByText('acasă')
-    await act(() => router.preloadRoute(series))
+    await act(() => router.preloadRoute(inEnglish(router)))
     expect(reload).not.toHaveBeenCalled()
 
     reloadIfCodeFailed(router, '/')
@@ -199,7 +201,7 @@ describe('the router’s own preloads', () => {
     const { router, lazyFn } = renderRouter([seriesPage])
     quietRoutePreloads(router)
     await screen.findByText('acasă')
-    await act(() => router.preloadRoute(series))
+    await act(() => router.preloadRoute(inEnglish(router)))
     expect(lazyFn).toHaveBeenCalled()
     reloadIfCodeFailed(router, '/ins/seturi/POP107D')
     expect(reload).not.toHaveBeenCalled()
@@ -216,10 +218,9 @@ describe('the router’s own preloads', () => {
     expect(lazyFn).not.toHaveBeenCalled()
   })
 
-  it('does not preload a link without a language when the saved preference would switch the page’s', async () => {
-    // Opened in English by the address, but the cookie says Romanian: the
-    // root would activate Romanian for a link that does not name a language.
-    document.cookie = 'user-locale=ro; path=/'
+  it('does not preload a link without a language from an English page, whatever the cookie says: it is a Romanian page', async () => {
+    // The address alone decides (owner, 3 Dec 2026): a stale English cookie changes nothing.
+    document.cookie = 'user-locale=en; path=/'
     const { router, lazyFn } = renderRouter([seriesPage])
     quietRoutePreloads(router)
     await screen.findByText('acasă')
@@ -232,7 +233,7 @@ describe('the router’s own preloads', () => {
     const { router } = renderRouter([seriesPage], { loader })
     quietRoutePreloads(router)
     await screen.findByText('acasă')
-    await act(() => router.preloadRoute(series))
+    await act(() => router.preloadRoute(inEnglish(router)))
     expect(loader).toHaveBeenCalled()
     expect(reload).not.toHaveBeenCalled()
     reloadIfCodeFailed(router, '/ins/seturi/POP107D')

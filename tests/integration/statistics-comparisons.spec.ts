@@ -249,22 +249,16 @@ for (const language of ['en', 'ro'] as const)
   for (const width of [390, 1440]) {
     test.describe(`${language} ${width} native comparisons`, () => {
       test.use({ viewport: { width, height: 900 } })
-      test.beforeEach(async ({ context, page, baseURL }) => {
-        await context.addCookies([
-          { name: 'user-locale', value: language, url: baseURL! },
-        ])
-        await page.addInitScript(
-          (value) => localStorage.setItem('user-locale', value),
-          language,
-        )
-      })
+      // The address alone decides the language (owner, 3 Dec 2026): each link names it.
+      const inLanguage = (href: string) => (language === 'en' ? `${href}&lang=en` : href)
       test('uses complete paired source pages and preserves gaps/statuses/period selection', async ({
         page,
       }, testInfo) => {
         const calls = await mock(page)
-        await page.goto(link())
+        await page.goto(inLanguage(link()))
         // The standings answer first: the window's end, and a gap stays a gap.
-        const standings = page.getByRole('list', { name: /Rezultatul comparației|Comparison result/ })
+        // In the language the address names, and only that one (language review, #6).
+        const standings = page.getByRole('list', { name: language === 'en' ? 'Comparison result' : 'Rezultatul comparației' })
         await expect(standings).toContainText(/123[.,]45/, { timeout: 15000 })
         await expect(standings.getByRole('listitem').filter({ hasText: /municipiu|municipality/ })).toContainText('—')
         // Every value, verbatim with its INS flag, is one disclosure away.
@@ -304,7 +298,7 @@ for (const language of ['en', 'ro'] as const)
         page,
       }) => {
         const calls = await mock(page)
-        await page.goto(link({ clasificari: ['SEX:TOTAL'] }))
+        await page.goto(inLanguage(link({ clasificari: ['SEX:TOTAL'] })))
         // The address keeps the intent; the alert only names what to fix.
         const invalid =
           /Selecția din adresă nu este validă|The selection in the address is not valid/
@@ -331,7 +325,7 @@ for (const language of ['en', 'ro'] as const)
       }) => {
         await mock(page, { ambiguous: true })
         // 2023 is a year no row has: it stays the window's end, not the latest.
-        await page.goto(link({ perioada: '2023' }))
+        await page.goto(inLanguage(link({ perioada: '2023' })))
         await expect(
           page
             .getByRole('listitem')

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// The built server renders pages from the reader's cookies: `user-locale=en`
-// gives an English page, no cookie the Romanian default. A Nitro route cache
-// broke it on /, /map and /entity-analytics, because ocache strips the headers
-// it varies on from the request it renders (nitro.config.ts, CACHE-001).
+// The built server renders pages from the reader's cookies: `ui-theme=dark`
+// gives a dark page, no cookie the light default. A Nitro route cache broke
+// that on /, /map and /entity-analytics, because ocache strips the headers it
+// varies on from the request it renders (nitro.config.ts, CACHE-001).
+// The language is the address's alone (owner, 3 Dec 2026): `?lang=en` gives an
+// English page, and a `user-locale=en` cookie on a bare address a Romanian one.
 //   node scripts/check-built-cookie-render.mjs [.output]
 
 import { spawn } from "node:child_process";
@@ -13,8 +15,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 const outputDir = process.argv[2] ?? ".output";
 const PATHS = ["/", "/map", "/entity-analytics", "/public-institutions"];
 const CASES = [
-  { cookie: "user-locale=en", lang: "en" },
-  { cookie: null, lang: "ro" },
+  { query: "?lang=en", cookie: null, lang: "en", theme: "light" },
+  { query: "", cookie: "user-locale=en", lang: "ro", theme: "light" },
+  { query: "", cookie: "ui-theme=dark", lang: "ro", theme: "dark" },
+  { query: "", cookie: null, lang: "ro", theme: "light" },
 ];
 
 function freePort() {
@@ -41,13 +45,18 @@ async function waitUntilAnswering(base, server) {
   throw new Error("The server did not answer within a minute.");
 }
 
-async function langOf(base, path, cookie) {
+async function documentOf(base, path, cookie) {
   const response = await fetch(`${base}${path}`, {
     headers: cookie ? { cookie } : {},
     signal: AbortSignal.timeout(90_000),
   });
   const html = await response.text();
-  return { status: response.status, lang: html.match(/<html[^>]*\blang="([^"]*)"/)?.[1] ?? null };
+  const root = html.match(/<html[^>]*>/)?.[0] ?? "";
+  return {
+    status: response.status,
+    lang: root.match(/\blang="([^"]*)"/)?.[1] ?? null,
+    theme: root.match(/\bclass="([^"]*)"/)?.[1] ?? null,
+  };
 }
 
 const port = await freePort();
@@ -61,11 +70,11 @@ const failures = [];
 try {
   await waitUntilAnswering(base, server);
   for (const path of PATHS) {
-    for (const { cookie, lang } of CASES) {
-      const answer = await langOf(base, path, cookie);
-      const said = `${path} with ${cookie ?? "no cookie"}: HTTP ${answer.status}, lang="${answer.lang}"`;
-      if (answer.lang === lang) console.log(`ok  ${said}`);
-      else failures.push(`${said}, expected lang="${lang}"`);
+    for (const { query, cookie, lang, theme } of CASES) {
+      const answer = await documentOf(base, path + query, cookie);
+      const said = `${path}${query} with ${cookie ?? "no cookie"}: HTTP ${answer.status}, lang="${answer.lang}", class="${answer.theme}"`;
+      if (answer.lang === lang && answer.theme === theme) console.log(`ok  ${said}`);
+      else failures.push(`${said}, expected lang="${lang}", class="${theme}"`);
     }
   }
   // The national budget page renders from the reader's cookies: no shared cache may keep it. Its share image

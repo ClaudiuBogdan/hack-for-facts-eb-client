@@ -10,10 +10,8 @@ import interLatinFont from "@/assets/fonts/inter-latin.woff2?url";
 import { env, getRuntimeConfigBootstrapScript, getSiteUrl } from "@/config/env";
 import {
   DEFAULT_LOCALE,
-  LOCALE_COOKIE_NAME,
   dynamicActivate,
-  readBrowserLocaleCookie,
-  readBrowserStoredLocale,
+  normalizeLocale,
   resolveLocale,
 } from "@/lib/i18n";
 import { AppShell } from "@/components/app/app-shell";
@@ -40,16 +38,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   ssr: true,
   headers: () => createNoStoreHeaders(),
   head: getGlobalHead,
-  beforeLoad: async ({ location }) => {
-    // Read locale from cookie/storage
-    const cookieLocale = await readLocaleCookie();
-    const storedLocale = readBrowserStoredLocale();
-    const locale = resolveLocale({
-      pathname: location.pathname,
-      searchStr: location.searchStr,
-      cookieLocale,
-      storedLocale,
-    });
+  beforeLoad: async ({ location, cause, preload }) => {
+    // The address alone decides the language (owner, 3 Dec 2026): never a cookie or storage.
+    const locale = resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
+    // A client navigation into the other language (an English page's plain link) loads a full document, as the
+    // toggle does: some components do not re-translate in place. Only a navigation after the first load (the root
+    // match stays); a first load, on the server or in the browser, activates the address's language. A hover
+    // preload never gets here for such a link (`switchesLanguage` in route-code-warmup).
+    if (cause === "stay" && !preload) {
+      const active = normalizeLocale(i18n.locale);
+      if (active !== null && active !== locale) return loadAsDocument(location.href);
+    }
     await dynamicActivate(locale, { pathname: location.pathname });
 
     // Read theme from cookie for SSR (prevents FOUC)
@@ -224,13 +223,16 @@ function getGlobalHead() {
   };
 }
 
-// In the browser, the same reading `browserLocaleFor` makes (lib/i18n): a
-// hover's preload runs this `beforeLoad` too, and is skipped when it would
-// switch the page's language.
-async function readLocaleCookie(): Promise<string | null> {
-  const requestCookieValue = await readRequestCookie(LOCALE_COOKIE_NAME);
-  if (requestCookieValue !== null) return requestCookieValue;
-  return readBrowserLocaleCookie();
+/**
+ * Loads `href` as a full document and never settles, so the client navigation stops here. When the router has
+ * already put `href` in the address bar, a reload: replacing the address with itself plus a fragment would be a
+ * same-document navigation and keep the old page on screen (language review, #1).
+ */
+function loadAsDocument(href: string): Promise<never> {
+  const here = window.location.pathname + window.location.search + window.location.hash;
+  if (here === href) window.location.reload();
+  else window.location.assign(href);
+  return new Promise<never>(() => {});
 }
 
 async function readThemeCookie(): Promise<string | null> {
