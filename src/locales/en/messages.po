@@ -61035,10 +61035,6 @@ msgstr "We couldn't read the mayoralty results."
 msgid "Numărul de primării pentru fiecare trecere"
 msgstr "Number of mayoralties for each change"
 
-#: src/features/elections/analytics/lib/harta-notes.ts:53
-msgid "O primărie este păstrată când linia politică este aceeași la ambele alegeri. Alianțele fără o linie clară și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
-msgstr "A mayoralty is kept when the political line is the same at both elections. Alliances without a clear line and changes between two independents are not comparable. The share is computed from the kept and changed mayoralties."
-
 #: src/features/elections/analytics/components/mayoralty-section.tsx:15
 msgid "Păstrată"
 msgstr "Kept"
@@ -61262,3 +61258,7 @@ msgstr "Revenue to verify"
 #: src/features/ngos/organization/components/ngo-years-chart.tsx:184
 msgid "Venituri și rezultat pe an"
 msgstr "Revenue and result by year"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "A mayoralty is kept when the winning lines share at least one political family, in the reading Transparenta.eu uses for Parties. An alliance continues the family of each member party, and families continue through renames and mergers. Alliances without documented membership and changes between two independents are not comparable. The share is computed from the kept and changed mayoralties."

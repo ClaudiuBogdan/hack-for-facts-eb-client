@@ -61040,10 +61040,6 @@ msgstr "Nu am putut citi rezultatele pentru primării."
 msgid "Numărul de primării pentru fiecare trecere"
 msgstr "Numărul de primării pentru fiecare trecere"
 
-#: src/features/elections/analytics/lib/harta-notes.ts:53
-msgid "O primărie este păstrată când linia politică este aceeași la ambele alegeri. Alianțele fără o linie clară și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
-msgstr "O primărie este păstrată când linia politică este aceeași la ambele alegeri. Alianțele fără o linie clară și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
-
 #: src/features/elections/analytics/components/mayoralty-section.tsx:15
 msgid "Păstrată"
 msgstr "Păstrată"
@@ -61267,3 +61263,7 @@ msgstr "Venituri de verificat"
 #: src/features/ngos/organization/components/ngo-years-chart.tsx:184
 msgid "Venituri și rezultat pe an"
 msgstr "Venituri și rezultat pe an"
+
+#: src/features/elections/analytics/lib/harta-notes.ts:53
+msgid "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
+msgstr "O primărie este păstrată dacă liniile câștigătoare au cel puțin o familie politică în comun, în interpretarea folosită de Transparenta.eu la Partide. O alianță continuă familia fiecărui partid membru, iar familiile se păstrează la schimbări de nume și fuziuni. Alianțele fără apartenență documentată și trecerile între doi independenți sunt necomparabile. Ponderea se calculează din primăriile păstrate și cele schimbate."
