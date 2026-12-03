@@ -1,0 +1,275 @@
+import { describe, expect, it, vi } from 'vitest'
+import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
+import { analyticsSearchOf, queryOf, recordsViewOf, type AnalyticsSearch } from '../lib/analytics-model'
+import { RECORD_ID } from '../lib/contract-award.fixture'
+import {
+  buildProcurementAnalyticsTools,
+  ProcurementRecordsInput,
+  recordsSearchOf,
+  type ProcurementAnalyticsToolsContext,
+  type RecordsPageRead,
+} from './procurement-analytics-webmcp-tools'
+import { CEILING_AWARD, CLOSED_WITHHELD_PURCHASE, CORRECTED_PURCHASE, recordRow, recordsPage, STANDALONE_AWARD, WITHHELD_ROW } from './procurement-webmcp.fixture'
+import { buildProcurementRecordTools, type ProcurementRecordToolsContext } from './procurement-webmcp-tools'
+
+/**
+ * The Procurement WebMCP tools (contract C11; webmcp-procurement-07): select a records list on `/procurement/analytics`
+ * and read its first page as the page holds it; read the record a record page shows. Withheld suppliers stay withheld,
+ * and every amount keeps its basis.
+ */
+
+const SITE = 'https://transparenta.eu'
+const DIRECTIVES = /\b(you|should|must|always|never call|first use|call this)\b/iu
+
+const run = (tools: readonly WebMcpTool[], name: string, input: Record<string, unknown> = {}) =>
+  tools.find((tool) => tool.name === name)?.execute(input, { signal: new AbortController().signal }) as Promise<Record<string, unknown>>
+
+function analyticsContext(strings: AnalyticsSearch, overrides: Partial<ProcurementAnalyticsToolsContext> = {}): ProcurementAnalyticsToolsContext {
+  const query = queryOf(strings)
+  return {
+    siteUrl: SITE,
+    locale: 'ro',
+    addressLang: null,
+    readHref: () => '/procurement/analytics?dupa=inregistrari',
+    strings,
+    query,
+    view: recordsViewOf(strings, query),
+    period: { from: '2024-01', to: '2024-12', throughCutoff: false, replaced: false, previous: { from: '2023-01', to: '2023-12' } },
+    dataThrough: '2026-10',
+    contractFloor: '2021-01-01',
+    cutoffFailed: false,
+    readFirstPage: () => ({ status: 'pending' }),
+    navigate: vi.fn(async () => '/procurement/analytics?dupa=inregistrari'),
+    ...overrides,
+  }
+}
+
+const ready = (rows = [recordRow(), WITHHELD_ROW], overrides = {}): RecordsPageRead => ({ status: 'ready', data: recordsPage(rows, overrides), fetching: false })
+
+function recordContext(state: Pick<ProcurementRecordToolsContext, 'kind' | 'read'> & Partial<ProcurementRecordToolsContext>): ProcurementRecordToolsContext {
+  return { siteUrl: SITE, locale: 'ro', addressLang: null, id: 'x', ...state } as ProcurementRecordToolsContext
+}
+
+describe('the tools themselves', () => {
+  it('offers a page action and two readers, with short names and descriptions of their own behavior only', () => {
+    const analytics = buildProcurementAnalyticsTools(analyticsContext({}))
+    const record = buildProcurementRecordTools(recordContext({ kind: 'contract-award', read: { status: 'loading' } }))
+    expect(analytics.map((tool) => tool.name)).toEqual(['select_procurement_records', 'get_procurement_records'])
+    expect(record.map((tool) => tool.name)).toEqual(['get_procurement_record'])
+    for (const tool of [...analytics, ...record]) {
+      expect(isValidToolName(tool.name)).toBe(true)
+      expect(tool.name.length).toBeLessThanOrEqual(30)
+      expect(tool.description.length).toBeLessThanOrEqual(500)
+      expect(tool.description).not.toMatch(DIRECTIVES)
+      expect(tool.title).toBeTruthy()
+    }
+    // The action changes the page: no read-only hint. The readers carry SEAP's own names.
+    expect(analytics[0]?.annotations).toBeUndefined()
+    expect(analytics[1]?.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true })
+    expect(record[0]?.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true })
+  })
+})
+
+describe('select_procurement_records', () => {
+  it('writes the page’s own address: the population, the parties, the period, the records list on its first page', () => {
+    expect(recordsSearchOf({ type: 'contract-awards', supplierCui: 'RO14837428', year: 2024 })).toEqual({ tip: 'contracte', perioada: 2024, furnizor: 14837428, dupa: 'inregistrari' })
+    expect(recordsSearchOf({ type: 'direct-purchases', buyerCui: '4305857', fromMonth: '2025-01', toMonth: '2025-06', order: 'newest' })).toEqual({
+      perioada: '2025-01..2025-06',
+      cumparator: 4305857,
+      dupa: 'inregistrari',
+      ordine: 'data',
+    })
+    // The page reads the address back as the same question, grouped as its records.
+    const search = recordsSearchOf({ type: 'framework-agreements', buyerCui: '4305857', supplierCui: '14837428' })
+    const query = queryOf(analyticsSearchOf(search))
+    expect(query).toMatchObject({ tip: 'acorduri', dupa: { axis: 'inregistrari' }, filters: { cumparator: { values: ['4305857'] }, furnizor: { values: ['14837428'] } } })
+    expect(recordsViewOf(analyticsSearchOf(search), query)).toEqual({ sort: 'date_desc', page: 1 })
+  })
+
+  it('moves the page through its router and returns the new address', async () => {
+    const navigate = vi.fn(async () => '/procurement/analytics?tip=contracte&perioada=2024&furnizor=14837428&dupa=inregistrari')
+    const out = await run(buildProcurementAnalyticsTools(analyticsContext({}, { navigate })), 'select_procurement_records', { type: 'contract-awards', supplierCui: '14837428', year: 2024 })
+    expect(navigate).toHaveBeenCalledWith({ tip: 'contracte', perioada: 2024, furnizor: 14837428, dupa: 'inregistrari' })
+    expect(out).toEqual({ status: 'navigated', url: `${SITE}/procurement/analytics?tip=contracte&perioada=2024&furnizor=14837428&dupa=inregistrari`, type: 'contract-awards' })
+  })
+
+  it('refuses an input it cannot use, naming the field, and moves nothing', async () => {
+    const navigate = vi.fn(async () => '')
+    const tools = buildProcurementAnalyticsTools(analyticsContext({}, { navigate }))
+    await expect(run(tools, 'select_procurement_records', { type: 'framework-agreements', order: 'value' })).rejects.toThrow(/order value is not offered/u)
+    await expect(run(tools, 'select_procurement_records', { type: 'contract-awards', fromMonth: '2024-01' })).rejects.toThrow(/fromMonth give both/u)
+    await expect(run(tools, 'select_procurement_records', { type: 'contract-awards', year: 2024, fromMonth: '2024-01', toMonth: '2024-02' })).rejects.toThrow(/year give a year/u)
+    await expect(run(tools, 'select_procurement_records', { type: 'contract-awards', buyerCui: 'Primăria Cluj' })).rejects.toThrow(/buyerCui must be a fiscal code/u)
+    await expect(run(tools, 'select_procurement_records', { type: 'contract-awards', cpv: '45' })).rejects.toThrow(/Invalid input/u)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(ProcurementRecordsInput.safeParse({ type: 'direct-purchases', fromMonth: '2006-12', toMonth: '2007-02' }).success).toBe(false)
+  })
+})
+
+describe('get_procurement_records', () => {
+  const RECORDS = { dupa: 'inregistrari', perioada: '2024' }
+
+  it('reads only the records list: a grouped answer, a later page and a failed cutoff read no rows', async () => {
+    const readFirstPage = vi.fn(() => ready())
+    expect(await run(buildProcurementAnalyticsTools(analyticsContext({}, { readFirstPage })), 'get_procurement_records')).toMatchObject({ status: 'not-records-view', groupedBy: 'categorie' })
+    // A later page is a signed-in reader's: never read, whatever the page holds.
+    expect(await run(buildProcurementAnalyticsTools(analyticsContext({ ...RECORDS, pagina: '2' }, { readFirstPage })), 'get_procurement_records')).toMatchObject({ status: 'later-page-not-returned', page: 2 })
+    expect(await run(buildProcurementAnalyticsTools(analyticsContext(RECORDS, { readFirstPage, cutoffFailed: true })), 'get_procurement_records')).toMatchObject({ status: 'error' })
+    expect(readFirstPage).not.toHaveBeenCalled()
+  })
+
+  it('says loading, error and abstained apart, with no rows', async () => {
+    const out = async (read: RecordsPageRead) => run(buildProcurementAnalyticsTools(analyticsContext(RECORDS, { readFirstPage: () => read })), 'get_procurement_records')
+    expect(await out({ status: 'pending' })).toMatchObject({ status: 'loading' })
+    expect(await out({ status: 'error' })).toMatchObject({ status: 'error' })
+    expect(await out({ status: 'ready', data: recordsPage([], { abstained: true, total: null }), fetching: false })).toMatchObject({ status: 'abstained' })
+    for (const read of [{ status: 'pending' }, { status: 'error' }] as const) expect(await out(read)).not.toHaveProperty('rows')
+  })
+
+  it('lists the first page as the list shows it: a withheld supplier with no name or code, values with their basis', async () => {
+    const out = await run(buildProcurementAnalyticsTools(analyticsContext(RECORDS, { readFirstPage: () => ready([recordRow(), WITHHELD_ROW], { total: 120 }) })), 'get_procurement_records')
+    expect(out).toMatchObject({
+      status: 'ready',
+      outcome: 'records',
+      question: { type: 'direct-purchases', period: { from: '2024-01', to: '2024-12' }, order: 'value', otherFilters: [], unreadParams: [] },
+      source: { name: 'SEAP', dataThrough: '2026-10', contractFloor: null },
+      valueBasis: 'counted-direct-purchase-value-ron-excluding-vat',
+      totalRecords: 120,
+      laterPages: 'sign-in-required',
+      refreshing: false,
+      caveats: [],
+    })
+    expect(out['rows']).toEqual([
+      {
+        recordId: 'b'.repeat(64),
+        url: `${SITE}/procurement/direct-acquisitions/${'b'.repeat(64)}`,
+        detailsPending: false,
+        title: 'Aranjamente florale',
+        buyer: 'Banca Nationala a Romaniei',
+        supplier: { name: 'FLORARIA IRIS SRL', withheld: false },
+        date: '2025-06-02',
+        valueRon: 12500,
+      },
+      expect.objectContaining({ recordId: 'c'.repeat(64), supplier: { name: null, withheld: true }, valueRon: 900 }),
+    ])
+    // No code is said for any supplier: the list prints none.
+    expect(JSON.stringify(out)).not.toContain('14837428')
+  })
+
+  it('returns at most 25 rows, and says when there are no later pages', async () => {
+    const rows = Array.from({ length: 30 }, (_, index) => recordRow({ id: `r${index}`, href: `/procurement/direct-acquisitions/r${index}` }))
+    const out = await run(buildProcurementAnalyticsTools(analyticsContext(RECORDS, { readFirstPage: () => ready(rows, { total: 25 }) })), 'get_procurement_records')
+    expect((out['rows'] as unknown[]).length).toBe(25)
+    expect(out['laterPages']).toBe('none')
+  })
+
+  it('lists no amount for a framework agreement (a ceiling is not spend), and says a consortium is listed once per member', async () => {
+    const strings = { tip: 'acorduri', furnizor: '14837428', dupa: 'inregistrari' }
+    const row = recordRow({ id: RECORD_ID, href: null, value: 9_000_000, supplier: { cui: '14837428', name: 'CONSTRUCT TEST SRL', displayKind: 'company' } })
+    const out = await run(buildProcurementAnalyticsTools(analyticsContext(strings, { readFirstPage: () => ready([row]) })), 'get_procurement_records')
+    expect(out).toMatchObject({ valueBasis: 'none-listed-framework-ceiling-is-not-spend', caveats: ['consortium-listed-once-per-member-value-once'], question: { type: 'framework-agreements', order: 'newest', supplierCui: '14837428' } })
+    expect(out['rows']).toEqual([expect.objectContaining({ recordId: RECORD_ID, url: null, valueRon: null })])
+  })
+
+  it('never reads an empty list under a supplier as „none": a withheld code matches no record', async () => {
+    const out = await run(buildProcurementAnalyticsTools(analyticsContext({ ...RECORDS, furnizor: '99999999' }, { readFirstPage: () => ready([], { total: 0 }) })), 'get_procurement_records')
+    expect(out).toMatchObject({ status: 'ready', outcome: 'none-listed', rows: [], caveats: ['supplier-scope-empty-may-be-withheld'] })
+  })
+
+  it('says a refreshing list, a period after the data, an order the API withheld, and keeps the address’s language', async () => {
+    const out = await run(
+      buildProcurementAnalyticsTools(
+        analyticsContext(RECORDS, {
+          addressLang: 'ro',
+          locale: 'en',
+          period: { from: '2025-11', to: '2026-10', throughCutoff: true, replaced: true, previous: { from: '2024-11', to: '2025-10' } },
+          readFirstPage: () => ({ status: 'ready', data: recordsPage([recordRow()], { valueOrderWithheld: true }), fetching: true }),
+        }),
+      ),
+      'get_procurement_records',
+    )
+    expect(out).toMatchObject({ refreshing: true, caveats: ['value-order-withheld-newest-first', 'period-after-data-recent-months-shown'], question: { period: { replacedWithRecentMonths: true } } })
+    expect((out['rows'] as { url: string }[])[0]?.url).toBe(`${SITE}/procurement/direct-acquisitions/${'b'.repeat(64)}?lang=ro`)
+  })
+
+  it('names the address values the page could not use, and the filters a selection would turn off', async () => {
+    const out = await run(buildProcurementAnalyticsTools(analyticsContext({ ...RECORDS, cpv: '45', judet: 'ZZZ' }, { readFirstPage: () => ready() })), 'get_procurement_records')
+    expect(out['question']).toMatchObject({ otherFilters: ['cpv'], unreadParams: [{ param: 'judet', value: 'ZZZ' }] })
+  })
+})
+
+describe('get_procurement_record', () => {
+  it('reads a standalone award: its awarded value with VAT as stated, never a payment, and its SEAP notice', async () => {
+    const out = await run(buildProcurementRecordTools(recordContext({ kind: 'contract-award', id: RECORD_ID, read: { status: 'ready', award: STANDALONE_AWARD } })), 'get_procurement_record')
+    expect(out).toMatchObject({
+      status: 'ready',
+      type: 'contract-award',
+      recordId: RECORD_ID,
+      url: `${SITE}/procurement/contract-awards/${RECORD_ID}`,
+      contractKind: 'standalone',
+      title: 'Reabilitare școala gimnazială nr. 2',
+      cpvCode: '45214200-2',
+      buyer: { kind: 'institution', label: 'ORAȘUL OTOPENI', cui: null, url: `${SITE}/procurement/institutions/4364446` },
+      winners: [{ kind: 'company', label: 'CONSTRUCT TEST SRL', cui: null, url: `${SITE}/procurement/suppliers/14837428` }],
+      consortium: false,
+      awardDate: '2024-03-08',
+      noticeNumber: 'CAN1123456',
+      amount: { basis: 'awarded-value', valueRon: 1250000.5, publishedCurrency: 'RON', vat: 'not-stated', inTotals: true, isPayment: false },
+      latestPriceChange: null,
+      lots: { total: 1, truncated: false, rows: [{ estimatedValue: 1300000, currency: 'RON' }] },
+      source: { name: 'SEAP', url: 'https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234', dataAsOf: '2026-11-25T01:00:00Z' },
+    })
+  })
+
+  it('reads a framework agreement’s amount as its ceiling, a consortium’s whole, and a masked winner by the label the page prints', async () => {
+    const out = await run(buildProcurementRecordTools(recordContext({ kind: 'contract-award', read: { status: 'ready', award: CEILING_AWARD } })), 'get_procurement_record')
+    expect(out).toMatchObject({
+      contractKind: 'framework-agreement',
+      consortium: true,
+      amount: { basis: 'framework-ceiling', valueRon: 9000000, vat: 'excluded', wholeContractOfConsortium: true, isPayment: false },
+      winners: [
+        { kind: 'company', label: 'CONSTRUCT TEST SRL' },
+        { kind: 'masked-person', label: 'Ion P*** PFA (CUI 30111222)', cui: '30111222', url: null },
+      ],
+    })
+  })
+
+  it('reads a counted purchase at its correction, with the portal’s reported value apart', async () => {
+    const out = await run(buildProcurementRecordTools(recordContext({ kind: 'direct-purchase', read: { status: 'ready', purchase: CORRECTED_PURCHASE } })), 'get_procurement_record')
+    expect(out).toMatchObject({
+      type: 'direct-purchase',
+      seapCode: 'DA37709621',
+      isPurchase: true,
+      titleIsCategoryLabel: true,
+      amount: { basis: 'corrected-value-ron-excluding-vat', valueRon: 3150, reportedValueRon: 3150000, inTotals: true, rule: 'quantity_unit_mix', isPayment: false },
+      source: { kind: 'page', url: 'https://e-licitatie.ro/pub/direct-acquisition/view/120000001' },
+    })
+  })
+
+  it('reads a closed record: no purchase, its reported offer out of totals, its natural-person supplier withheld', async () => {
+    const out = await run(buildProcurementRecordTools(recordContext({ kind: 'direct-purchase', read: { status: 'ready', purchase: CLOSED_WITHHELD_PURCHASE } })), 'get_procurement_record')
+    expect(out).toMatchObject({
+      status: 'ready',
+      outcome: 'refused',
+      isPurchase: false,
+      buyer: { cui: '361684', withheld: null },
+      supplier: { name: null, cui: null, withheld: 'natural-person' },
+      amount: { basis: 'reported-value-not-counted', valueRon: null, reportedValueRon: 40000, inTotals: false, notCountedReason: 'not_accepted', isPayment: false },
+    })
+  })
+
+  it('says a record not found, not published yet, not served now or loading, with nothing else', async () => {
+    const award = (read: ProcurementRecordToolsContext['read']) => run(buildProcurementRecordTools(recordContext({ kind: 'contract-award', id: RECORD_ID, read } as ProcurementRecordToolsContext)), 'get_procurement_record')
+    expect(await award({ status: 'not-found' })).toEqual({ status: 'not-found', type: 'contract-award', recordId: RECORD_ID })
+    expect(await award({ status: 'not-published-yet', floor: '2021-01-01' })).toEqual({ status: 'not-published-yet', type: 'contract-award', recordId: RECORD_ID, publishedFrom: '2021-01-01' })
+    expect(await award({ status: 'unavailable-now' })).toEqual({ status: 'unavailable-now', type: 'contract-award', recordId: RECORD_ID })
+    expect(await run(buildProcurementRecordTools(recordContext({ kind: 'direct-purchase', id: 'd', read: { status: 'loading' } })), 'get_procurement_record')).toEqual({ status: 'loading', type: 'direct-purchase', recordId: 'd' })
+  })
+
+  it('keeps the address’s language on its links, an English reader’s otherwise', async () => {
+    const out = await run(buildProcurementRecordTools(recordContext({ kind: 'contract-award', addressLang: 'ro', locale: 'en', read: { status: 'ready', award: STANDALONE_AWARD } })), 'get_procurement_record')
+    expect(out['url']).toBe(`${SITE}/procurement/contract-awards/${RECORD_ID}?lang=ro`)
+    const english = await run(buildProcurementRecordTools(recordContext({ kind: 'direct-purchase', locale: 'en', read: { status: 'ready', purchase: CORRECTED_PURCHASE } })), 'get_procurement_record')
+    expect(english['url']).toBe(`${SITE}/procurement/direct-acquisitions/${'a'.repeat(64)}?lang=en`)
+  })
+})

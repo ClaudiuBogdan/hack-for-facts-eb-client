@@ -58,6 +58,22 @@ This guide documents how to access major resources and parameters programmatical
   - Example inputs: `search_legislation {"q": "Legea 98/2016"}`; `search_legislation {"status": "in-vigoare", "types": ["lege"], "yearFrom": 2015, "yearTo": 2020}`
   - Example task: "On transparenta.eu, find Legea nr. 98/2016, open the edition the site shows, and quote article 2 with a link to that edition." A good answer names the act at `/legislation/acts/72159`, the edition by its kind and date (and as an unofficial consolidation when it is one), quotes the words the page shows, and links with `doc` and `nod`.
 
+## Procurement
+
+Open `/procurement/analytics` with `dupa=inregistrari` for the records list. Use `tip=directe`, `tip=contracte` or `tip=acorduri` for direct purchases, standalone awards or framework agreements. Set the buyer's fiscal code with `cumparator`, the supplier's with `furnizor`, and the period with `perioada` (a year or a range such as `2024-01..2024-06`). Use `ordine=data` for newest first or `ordine=valoare` for largest first where amounts are listed.
+
+### Browser tools
+
+- `select_procurement_records` changes the visible list and opens page one. Pass `type` as `direct-purchases`, `contract-awards` or `framework-agreements`. Optional inputs are `buyerCui`, `supplierCui`, `year` or the pair `fromMonth` and `toMonth` in YYYY-MM format, and `order` as `value` or `newest`. Omitted filters are cleared. Framework agreements use newest first. The tool returns the new address.
+- `get_procurement_records` returns the first public page with up to 25 records, including the scope, period, data cutoff and amount basis. It gives a record URL when available and marks suppliers whose names are withheld. For later pages it returns `later-page-not-returned`.
+- `get_procurement_record` reads the visible record on `/procurement/contract-awards/{recordId}` or `/procurement/direct-acquisitions/{id}`. It gives the dates, parties, amount basis and SEAP source when available. It keeps an awarded value, a framework ceiling and a counted, corrected or excluded direct purchase value distinct. Each amount has `isPayment: false`. A consortium's award amount covers the whole contract.
+- `get_company_public_money` on `/companies/{cui}` gives the newest records with their kind and record link.
+
+### Example tasks
+
+- “Find the largest direct purchase listed for the institution with CUI 4305857 in 2025 and give its SEAP source.” The list input is `{"type":"direct-purchases","buyerCui":"4305857","year":2025}`. A complete answer opens the record and cites its date, outcome, counted value in lei excluding VAT, and source. Report a withheld supplier as such.
+- “Open a linked SEAP contract from the latest public-money records on this company page and explain what the amount measures.” A complete answer cites the record and source, gives the amount and its basis, and distinguishes an award from a ceiling. Payment requires separate evidence.
+
 ## Data Formats
 - JSON & CSV exports are exposed by the backend API; client links use the same filters encoded in URLs. Use the parameters above and refer to the `/ai/*.json` schema files for valid ranges and enum values.
 

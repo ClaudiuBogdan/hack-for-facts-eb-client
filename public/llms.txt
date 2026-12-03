@@ -22,6 +22,7 @@ How to use the site:
 ## Public procurement
 
 - [Public procurement](https://transparenta.eu/procurement): contracts, direct purchases, procedures, suppliers and contracting institutions, from SEAP / e-licitatie.ro.
+- [Procurement analysis](https://transparenta.eu/procurement/analytics) lists SEAP records by buyer, supplier and period. WebMCP supports selecting the list, reading its first public page and inspecting an award or direct purchase on its detail page. [Procurement agent guide](https://transparenta.eu/api-guide.md#procurement)
 
 ## Companies, NGOs and public enterprises
 
