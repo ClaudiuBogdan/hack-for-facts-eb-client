@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
@@ -81,11 +82,14 @@ export function buildPrivateCompanyRouteHead({
   locale,
   siteUrl,
   search,
+  imageLang,
 }: {
   readonly seo: CompanySeoSnapshot
   readonly locale: SeoLocale
   readonly siteUrl: string
   readonly search: PrivateCompanySearchState
+  /** The share image's language: English only when the page's URL says so (`shareImageLang`). */
+  readonly imageLang?: 'en'
 }) {
   const translator = translatorFor(locale)
   const path = `/companies/${seo.cui}`
@@ -143,5 +147,9 @@ export function buildPrivateCompanyRouteHead({
       ]
     : []
 
-  return buildRouteHead({ siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true })
+  return buildRouteHead({
+    siteUrl, path, locale, title, description, indexable, jsonLd, markdownAlternate: true,
+    // English only when the page's URL says so, never by the request's language (owner, 3 Dec 2026).
+    image: { url: `${siteUrl}${path}/share-image.png?${imageLang ? `lang=${imageLang}&` : ''}iv=${SHARE_IMAGE_VERSIONS.company}`, alt: title, width: 1200, height: 630 },
+  })
 }

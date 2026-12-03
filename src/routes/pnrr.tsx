@@ -8,6 +8,7 @@ import { DEFAULT_LOCALE, normalizeLocale, translatorFor } from '@/lib/i18n'
 import type { PnrrDashboardRouteLoaderData } from '@/features/pnrr/lib/pnrr-dashboard-route-loader'
 import { normalizePnrrSeoSnapshotSearch } from '@/features/pnrr/seo/pnrr-seo'
 import { buildPnrrLiveRouteHead } from '@/features/pnrr/seo/pnrr-live-seo'
+import { shareImageLang } from '@/lib/share-image-version'
 
 export type PnrrRouteLoaderData = PnrrDashboardRouteLoaderData
 
@@ -58,6 +59,8 @@ export const Route = createFileRoute('/pnrr')({
       facts: loaderData?.head ?? null,
       locale,
       translator: translatorFor(locale, '/pnrr'),
+      imageLang: shareImageLang(match.search),
+      search: match.search as Partial<PnrrSearchState>,
     })
   },
   loader: async ({ context, deps }): Promise<PnrrRouteLoaderData> => {

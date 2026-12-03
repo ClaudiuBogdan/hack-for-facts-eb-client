@@ -41,7 +41,7 @@ describe("buildPnrrLiveRouteHead", () => {
     });
 
     expect(metaContent(head, "og:image")).toBe(
-      `${SITE}/pnrr/share-image.png?release=pnrr-release-v1%3Amipe-20261015T000000Z`,
+      `${SITE}/pnrr/share-image.png?release=pnrr-release-v1%3Amipe-20261015T000000Z&iv=2`,
     );
     expect(metaContent(head, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head, "og:locale")).toBe("ro_RO");
@@ -52,6 +52,22 @@ describe("buildPnrrLiveRouteHead", () => {
         "21710 projects as reported by MIPE in the active release.",
     });
     expect(JSON.stringify(dataset(head))).not.toContain("2026-11-13");
+  });
+
+  it("names an English card only for an English page URL, never for a cookie (owner, 3 Dec 2026)", () => {
+    const image = (imageLang?: "en") => new URL(metaContent(buildPnrrLiveRouteHead({ facts, locale: "en", translator, siteUrl: SITE, imageLang }), "og:image") ?? "");
+    expect(image().searchParams.has("lang")).toBe(false);
+    expect(image("en").searchParams.get("lang")).toBe("en");
+    expect(image("en").searchParams.get("iv")).toBe("2");
+  });
+
+  it("names the share card only on the unfiltered overview, whose figures it shows (final review, #2)", () => {
+    const image = (search: Record<string, unknown>) => metaContent(buildPnrrLiveRouteHead({ facts, locale: "ro", translator, siteUrl: SITE, search }), "og:image");
+    expect(image({})).toContain("/pnrr/share-image.png?");
+    expect(image({ view: "overview" })).toContain("/pnrr/share-image.png?");
+    expect(image({ components: ["C4"] })).toBeUndefined();
+    expect(image({ counties: ["Cluj"] })).toBeUndefined();
+    expect(image({ view: "projects" })).toBeUndefined();
   });
 
   it("shows no share card or release facts when no release was read", () => {

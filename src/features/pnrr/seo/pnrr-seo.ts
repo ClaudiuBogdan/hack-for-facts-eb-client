@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { getSiteUrl } from '@/config/env'
 import { cleanPnrrSearch, type PnrrSearchState } from '@/schemas/pnrr'
 import type { SupportedLocale } from '@/lib/i18n'
@@ -243,6 +244,7 @@ function appendSearchValue(
 }
 
 export function buildPnrrShareImageUrl(params: {
+  readonly locale?: SupportedLocale
   readonly siteUrl?: string
   readonly search?: Partial<PnrrSearchState>
 }): string {
@@ -273,6 +275,8 @@ export function buildPnrrShareImageUrl(params: {
   appendSearchValue(query, 'beneficiaryTypes', search.beneficiaryTypes)
   appendSearchValue(query, 'includeNational', search.includeNational)
   query.set('v', PNRR_SHARE_IMAGE_VERSION)
+  if (params.locale === 'en') query.set('lang', 'en')
+  query.set('iv', String(SHARE_IMAGE_VERSIONS.pnrr))
 
   const suffix = query.size > 0 ? `?${query.toString()}` : ''
   return `${siteUrl}${PNRR_SHARE_IMAGE_PATH}${suffix}`
@@ -291,6 +295,7 @@ export function buildPnrrRouteHead(params: {
   const image = buildPnrrShareImageUrl({
     siteUrl,
     search: params.search,
+    locale,
   })
   const snapshot = params.snapshot ?? null
   const keywords = copy.keywords

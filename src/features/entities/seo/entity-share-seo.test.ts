@@ -56,18 +56,20 @@ function headFor(params: {
   readonly showsBudget?: boolean
   readonly routeId?: 'entities' | 'primarie'
   readonly now?: Date
+  /** The page URL's own `lang`. */
+  readonly urlLang?: string
 }) {
   return buildEntityRouteHead({
     contract: resolveEntityPageRouteHeadContract({
       routeId: params.routeId ?? 'entities',
       cui: params.cui ?? params.snapshot?.cui ?? '4267117',
       requestOrigin: 'https://transparenta.eu',
-      localeSearchContext: {},
+      localeSearchContext: params.urlLang === undefined ? {} : { lang: params.urlLang },
       seoSnapshot: params.snapshot,
     }),
     locale: params.locale ?? 'ro',
     isStateVariant: params.isStateVariant ?? false,
-    showsBudget: params.showsBudget,
+    showsBudget: params.showsBudget ?? true,
     now: params.now ?? new Date('2026-11-28T12:00:00Z'),
   })
 }
@@ -168,6 +170,12 @@ describe('buildEntityRouteHead', () => {
     expect(description).not.toContain('fără date')
   })
 
+  it('advertises no budget share image on a view that shows other data (engine review #3)', () => {
+    const head = headFor({ snapshot: BUCHAREST, showsBudget: false })
+
+    expect(metaContent(head.meta, { property: 'og:image' }) ?? '').not.toContain('/share-image.png')
+  })
+
   it('says the year has no budget data when the page shows none, never implying figures', () => {
     const description = metaContent(
       headFor({
@@ -213,6 +221,15 @@ describe('buildEntityRouteHead', () => {
     expect(translatorFor).toHaveBeenLastCalledWith('en')
     expect(head.links[0]).toEqual({ rel: 'canonical', href: 'https://transparenta.eu/entities/4267117?lang=en' })
     expect(metaContent(head.meta, { property: 'og:locale' })).toBe('en_US')
+  })
+
+  it('names an English image only for an English page URL, never for a cookie (owner, 3 Dec 2026)', () => {
+    const image = (urlLang?: string) => new URL(metaContent(headFor({ snapshot: BUCHAREST, locale: 'en', urlLang }).meta, { property: 'og:image' }) ?? '')
+    expect(image().searchParams.has('lang')).toBe(false)
+    expect(image('en').searchParams.get('lang')).toBe('en')
+    // The page's view stays in the image's query, versioned.
+    expect(image('en').searchParams.get('year')).toBe('2025')
+    expect(image('en').searchParams.get('iv')).toBe('2')
   })
 
   it('keeps view-state variants out of the index, with no canonical, og:url or alternates (D1)', () => {
