@@ -244,6 +244,16 @@ describe('normalizeAnalyticsFilter', () => {
 // prepareFilterForServer
 // ============================================================================
 describe('prepareFilterForServer', () => {
+  it('sends no transfer exclusion by default and the category prefixes when the option is on (BUD-1WE7)', () => {
+    const base = { account_category: 'ch' as const, report_type: 'Executie bugetara agregata la nivel de ordonator principal' as const }
+    const plain = prepareFilterForServer(base)
+    expect(plain.exclude).toBeUndefined()
+    expect(plain).not.toHaveProperty('exclude_transfers')
+    const excluded = prepareFilterForServer({ ...base, exclude_transfers: true, exclude: { economic_prefixes: ['20.30'] } })
+    expect(excluded.exclude?.economic_prefixes).toEqual(['20.30', '51.01', '51.02'])
+    expect(excluded).not.toHaveProperty('exclude_transfers')
+  })
+
   it('should normalize the filter', () => {
     const filter = {} as AnalyticsFilterType
 

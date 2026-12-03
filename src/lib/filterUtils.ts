@@ -7,6 +7,7 @@ import {
   type CommitmentsReportType,
 } from '@/schemas/charts'
 import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES, DEFAULT_INCOME_EXCLUDE_FUNCTIONAL_PREFIXES } from './analytics-defaults'
+import { effectiveTransferExclusion } from './transfer-exclusion'
 import type { ReportPeriodInput, PeriodDate } from '@/schemas/reporting'
 import type { CommitmentsFilterInput } from '@/schemas/commitments'
 import { toReportGqlType } from '@/schemas/reporting'
@@ -82,7 +83,8 @@ export function normalizeAnalyticsFilter(filter: AnalyticsFilterType, fallback?:
 
 // Prepare a filter object for GraphQL server variables
 export function prepareFilterForServer(filter: AnalyticsFilterType, fallback?: { period?: ReportPeriodInput }): AnalyticsFilterType {
-  const normalized = normalizeAnalyticsFilter(filter, fallback)
+  // The "exclude transfers" option becomes the category's transfer prefixes here, at request time.
+  const normalized = normalizeAnalyticsFilter(effectiveTransferExclusion(filter, 'execution'), fallback)
   // Allowlist of fields accepted by AnalyticsFilterInput on the server
   const allowedKeys = new Set<keyof AnalyticsFilterType | string>([
     'account_category',
@@ -191,7 +193,7 @@ export function prepareCommitmentsFilterForServer(
   filter: CommitmentsFilterType,
   fallback?: { period?: ReportPeriodInput }
 ): CommitmentsFilterInput {
-  const normalized = normalizeCommitmentsFilter(filter, fallback)
+  const normalized = normalizeCommitmentsFilter(effectiveTransferExclusion(filter, 'commitments'), fallback)
   const allowedKeys = new Set<keyof CommitmentsFilterType | string>([
     'report_period',
     'report_type',

@@ -72,7 +72,7 @@ import { RadioGroupButtons } from "@/components/ui/radio-group-buttons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { TransferExclusionToggle } from "@/components/filters/TransferExclusionToggle";
-import { isTransferExclusionOn, withAccountCategory, withTransferExclusion, type TransferSeriesShape } from "@/lib/transfer-exclusion";
+import { isTransferExclusionOn, withTransferExclusion } from "@/lib/transfer-exclusion";
 import { useUserCurrency } from "@/lib/hooks/useUserCurrency";
 import { useUserInflationAdjusted } from "@/lib/hooks/useUserInflationAdjusted";
 import { isMetricAvailableForPeriod } from "@/schemas/commitments";
@@ -92,14 +92,11 @@ interface SeriesFilterProps {
   seriesId?: string;
   className?: string;
   adapter?: SeriesFilterAdapter;
-  /** The Transfers option needs the series-level record of the prefixes it added; editors that keep only the filter turn it off. */
-  showTransferToggle?: boolean;
 }
 
 interface SeriesFilterInternalProps {
   adapter: SeriesFilterAdapter;
   className?: string;
-  showTransferToggle: boolean;
 }
 
 type FilterValue = string | number | boolean | undefined;
@@ -158,12 +155,12 @@ function buildSeriesFilterInitializationPatch(
   return Object.keys(patch).length > 0 ? (patch as Partial<FilterSeries["filter"]>) : null;
 }
 
-export function SeriesFilter({ seriesId, className, adapter, showTransferToggle = true }: Readonly<SeriesFilterProps>) {
+export function SeriesFilter({ seriesId, className, adapter }: Readonly<SeriesFilterProps>) {
   if (adapter) {
     if (!adapter.series) {
       return null;
     }
-    return <SeriesFilterInternal adapter={adapter} className={className} showTransferToggle={showTransferToggle} />;
+    return <SeriesFilterInternal adapter={adapter} className={className} />;
   }
 
   if (!seriesId) {
@@ -203,10 +200,10 @@ function SeriesFilterWithChart({ seriesId, className }: Readonly<{ seriesId: str
     return null;
   }
 
-  return <SeriesFilterInternal adapter={adapter} className={className} showTransferToggle />;
+  return <SeriesFilterInternal adapter={adapter} className={className} />;
 }
 
-function SeriesFilterInternal({ adapter, className, showTransferToggle }: Readonly<SeriesFilterInternalProps>) {
+function SeriesFilterInternal({ adapter, className }: Readonly<SeriesFilterInternalProps>) {
   const applyChanges = adapter.applyChanges;
   const series = adapter.series;
   const [userCurrency] = useUserCurrency();
@@ -318,25 +315,7 @@ function SeriesFilterInternal({ adapter, className, showTransferToggle }: Readon
   const selectedAccountTypeOption: OptionItem = !isCommitmentsSeries && filter.account_category
     ? { id: filter.account_category, label: accountCategoryLabelsStore.map(filter.account_category) }
     : { id: "ch", label: accountCategoryLabelsStore.map("ch") };
-  // Switching revenues/expenses moves an active transfer exclusion to the new category.
-  const applyTransferSeries = (draft: { filter: unknown }, next: TransferSeriesShape) => {
-    const target = draft as unknown as Record<string, unknown>;
-    target.filter = next.filter;
-    if (next.transferExclusionAdded) target.transferExclusionAdded = next.transferExclusionAdded;
-    else delete target.transferExclusionAdded;
-  };
-  const setSelectedAccountTypeOption = (value: FilterValue) =>
-    applyChanges((draft) => {
-      // Without the Transfers option (alerts keep only the filter) the category changes alone.
-      if (!showTransferToggle) {
-        (draft.filter as Record<string, unknown>).account_category = value ? value : undefined;
-        return;
-      }
-      applyTransferSeries(
-        draft,
-        withAccountCategory(draft as unknown as TransferSeriesShape, value ? String(value) : undefined),
-      );
-    });
+  const setSelectedAccountTypeOption = createValueUpdater("account_category", (value) => (value ? value : undefined));
 
   const selectedEntityTypeOptions: OptionItem[] =
     filter.entity_types?.map((id: string) => ({ id, label: entityTypeLabelsStore.map(id) })) ?? [];
@@ -719,25 +698,17 @@ function SeriesFilterInternal({ adapter, className, showTransferToggle }: Readon
         </div>
       </CardHeader>
       <CardContent className="flex flex-col p-0 overflow-y-auto">
-        {showTransferToggle && (
         <div className="px-6 py-4 border-b">
           <TransferExclusionToggle
-            excluded={isTransferExclusionOn(filter, isCommitmentsSeries ? "commitments" : "execution")}
+            excluded={isTransferExclusionOn(filter)}
             onChange={(excluded) =>
               applyChanges((draft) => {
-                applyTransferSeries(
-                  draft,
-                  withTransferExclusion(
-                    draft as unknown as TransferSeriesShape,
-                    draft.type === "commitments-analytics" ? "commitments" : "execution",
-                    excluded,
-                  ),
-                );
+                // A flag only: the user's exclusion lists are never written; requests apply it.
+                draft.filter = withTransferExclusion(draft.filter, excluded) as typeof draft.filter;
               })
             }
           />
         </div>
-        )}
         {!isCommitmentsSeries && (
           <FilterRadioContainer
             title={t`Revenues/Expenses`}

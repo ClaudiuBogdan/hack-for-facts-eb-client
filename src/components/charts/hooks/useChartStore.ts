@@ -172,8 +172,7 @@ export function useChartStore() {
   const updateSeries = useCallback((seriesId: string, updates: Partial<Series> | ((prevSeries: Series) => Series)) => {
     updateChart((prev) => ({
       ...prev,
-      // A function update's result replaces the series, so a key it deletes stays deleted.
-      series: prev?.series.map(s => s.id === seriesId ? (typeof updates === 'function' ? produce(s, (draft) => updates(draft)) : { ...s, ...updates }) : s) as Series[],
+      series: prev?.series.map(s => s.id === seriesId ? { ...s, ...(typeof updates === 'function' ? produce(s, (draft) => updates(draft)) : updates) } : s) as Series[],
     }));
   }, [updateChart]);
 

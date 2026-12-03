@@ -64,6 +64,39 @@ describe('fetchGroupedSeriesData', () => {
     vi.stubGlobal('fetch', fetchMock);
   });
 
+  it('applies the exclude-transfers option per series only when it is on (BUD-1WE7)', async () => {
+    const plain = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    const excluded = {
+      ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'),
+      id: 'excluded',
+    } as typeof plain;
+    (excluded as unknown as { filter: Record<string, unknown> }).filter = {
+      ...(plain as unknown as { filter: Record<string, unknown> }).filter,
+      exclude_transfers: true,
+    };
+    const commitments = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+    (commitments as unknown as { filter: Record<string, unknown> }).filter = {
+      ...(commitments as unknown as { filter: Record<string, unknown> }).filter,
+      exclude_transfers: true,
+    };
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      text: vi.fn().mockResolvedValue(JSON.stringify({ ok: true, data: createGroupedData(plain.id) })),
+    } satisfies Partial<Response>);
+
+    await fetchGroupedSeriesData({ granularity: 'UAT', series: [plain, excluded, commitments] } as never).catch(() => undefined);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { series: { filter: Record<string, unknown> }[] };
+    expect(body.series[0]!.filter.exclude).toBeUndefined();
+    expect(body.series[0]!.filter).not.toHaveProperty('exclude_transfers');
+    expect(body.series[1]!.filter.exclude).toEqual({ economic_prefixes: ['51.01', '51.02'] });
+    expect(body.series[1]!.filter).not.toHaveProperty('exclude_transfers');
+    expect(body.series[2]!.filter.exclude_transfers).toBe(true);
+  });
+
   it('posts public grouped-series data and unwraps the success envelope', async () => {
 
     const request = createSeriesRequest();

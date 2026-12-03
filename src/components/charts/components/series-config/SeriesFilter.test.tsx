@@ -294,14 +294,10 @@ describe('SeriesFilter', () => {
       expect(include).toHaveAttribute('data-state', 'on')
       fireEvent.click(screen.getByRole('radio', { name: 'Exclude transfers' }))
 
-      expect(applyTo(adapter, series).filter.exclude).toEqual({ economic_prefixes: ['51.01', '51.02'] })
-    })
-
-    it('hides the option where the editor keeps only the filter (alerts)', () => {
-      const series = createMockSeries({ filter: { account_category: 'ch', exclude: { economic_prefixes: ['51.01'] } } as never })
-      const adapter = createMockAdapter(series)
-      render(<SeriesFilter adapter={adapter} showTransferToggle={false} />)
-      expect(screen.queryByTestId('transfer-exclusion-toggle')).toBeNull()
+      const next = applyTo(adapter, series).filter
+      // A flag only: the exclusion lists stay untouched; requests apply the prefixes.
+      expect(next.exclude_transfers).toBe(true)
+      expect(next.exclude).toBeUndefined()
     })
 
     it('sends exclude_transfers for a commitments series', () => {
