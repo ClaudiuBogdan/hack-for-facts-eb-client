@@ -41,7 +41,7 @@ describe("buildPnrrLiveRouteHead", () => {
     });
 
     expect(metaContent(head, "og:image")).toBe(
-      `${SITE}/pnrr/share-image.png?release=pnrr-release-v1%3Amipe-20261015T000000Z&iv=1`,
+      `${SITE}/pnrr/share-image.png?release=pnrr-release-v1%3Amipe-20261015T000000Z&iv=2`,
     );
     expect(metaContent(head, "twitter:card")).toBe("summary_large_image");
     expect(metaContent(head, "og:locale")).toBe("ro_RO");

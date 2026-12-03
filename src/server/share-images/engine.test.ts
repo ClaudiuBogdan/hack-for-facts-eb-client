@@ -33,7 +33,7 @@ describe('privacy before rasterisation', () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
       'national-budget': { ...data, spendingNote: withheld },
       entity: { section: 'Test', period: '2025', source: 'Test', title: withheld, headline: { value: '1 lei', label: 'Test' }, figures: [] },
-      pnrr: { badge: 'Test', title: 'Test', subtitle: withheld, updatedLabel: '', metrics: [], footer: [] },
+      pnrr: { section: 'PNRR', period: '2026', source: 'Test', title: 'Test', subtitle: withheld, headline: { value: '1 EUR', label: 'Test' }, figures: [] },
       company: { name: withheld, descriptor: 'test', year: 2025, publisher: 'test', turnover: '1 leu', turnoverSeries: [], employees: null, netResult: null, publicContracts: null },
     }
     const pool = new ShareWorkerPool()

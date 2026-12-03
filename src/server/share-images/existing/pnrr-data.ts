@@ -6,36 +6,13 @@ import {
 } from '@/features/pnrr/hooks/use-pnrr-live-data'
 import { createLogger } from '@/lib/logger'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
-import {
-  PNRR_RELEASE_LANES,
-  type PnrrLiveOverview,
-  type PnrrLiveRelease,
-} from '@/schemas/pnrr-live'
+import { type PnrrLiveOverview, type PnrrLiveRelease } from '@/schemas/pnrr-live'
+import type { ProfileShareModel } from '../templates/profile'
+import { shortMoney, wholeNumber } from '../templates/format'
 
 export const PNRR_SHARE_IMAGE_DEADLINE_MS = 2_000
 
 const logger = createLogger('pnrr-share-image')
-
-type ShareMetric = {
-  readonly label: string
-  readonly value: string
-  readonly color: string
-}
-
-type ShareFooterItem = {
-  readonly label: string
-  readonly value: string
-  readonly accent: string
-}
-
-export type PnrrShareImageViewModel = {
-  readonly title: string
-  readonly subtitle: string
-  readonly badge: string
-  readonly updatedLabel: string
-  readonly metrics: readonly ShareMetric[]
-  readonly footer: readonly ShareFooterItem[]
-}
 
 /** The active release and its overview, both from the same release. */
 export type PnrrShareImageFacts = {
@@ -43,93 +20,62 @@ export type PnrrShareImageFacts = {
   readonly overview: PnrrLiveOverview
 }
 
-function normalizeRomanianCompactUnit(value: string): string {
-  return value.replace(/[\s\u00A0\u202F]K$/, ' mii')
+const TEXT = {
+  ro: {
+    source: 'MIPE, indicatori naționali',
+    title: 'Planul Național de Redresare și Reziliență',
+    allocation: 'alocarea planului',
+    received: 'Sume primite de la UE',
+    paid: 'Sume plătite',
+    indicator: 'indicator național MIPE',
+    projects: 'Proiecte',
+    completed: (count: string) => `${count} marcate finalizate`,
+  },
+  en: {
+    source: 'MIPE, national indicators',
+    title: 'National Recovery and Resilience Plan',
+    allocation: 'plan allocation',
+    received: 'EU receipts',
+    paid: 'Paid',
+    indicator: 'MIPE national indicator',
+    projects: 'Projects',
+    completed: (count: string) => `${count} marked completed`,
+  },
+} as const
+
+/** The MIPE snapshot's date as the reader writes it: „15 oct. 2026", „15 Oct 2026"; null when the release has none. */
+function snapshotText(date: string | null, locale: ShareImageLocale): string | null {
+  const match = date?.match(/^(\d{4})-(\d{2})-(\d{2})/u)
+  if (!match) return null
+  const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(day)
 }
 
-function compact(value: number, locale: ShareImageLocale, digits: number): string {
-  const result = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', {
-    notation: 'compact', maximumFractionDigits: digits,
-  }).format(value)
-  return locale === 'ro' ? normalizeRomanianCompactUnit(result) : result
-}
+const euros = (amount: string, locale: ShareImageLocale): string => shortMoney(Number(amount), locale, { currency: 'EUR' })
 
-const UNAVAILABLE = '—'
-
-/** A source amount (exact decimal string) as a compact figure; null stays unavailable. */
-function formatSourceAmount(amount: string | null, currency: 'RON' | 'EUR', locale: ShareImageLocale): string {
-  if (amount === null) return UNAVAILABLE
-  const value = Number(amount)
-  return Number.isFinite(value) ? `${compact(value, locale, 2)} ${currency === 'EUR' ? '€' : 'RON'}` : UNAVAILABLE
-}
-
-/** A lane's own date as dd.mm.yyyy, read from its calendar part (no time zone shift). */
-function formatLaneDate(release: PnrrLiveRelease, lane: string): string {
-  const asOf = release.lanes.find((candidate) => candidate.lane === lane)?.asOf
-  const match = asOf?.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  return match ? `${match[3]}.${match[2]}.${match[1]}` : UNAVAILABLE
-}
-
-const MAX_RELEASE_LABEL_LENGTH = 48
-
-export function buildPnrrShareImageViewModel(
-  facts: PnrrShareImageFacts | null,
-  locale: ShareImageLocale = 'ro',
-): PnrrShareImageViewModel {
-  const en = locale === 'en'
-  const base = {
-    title: en ? 'Romania’s recovery plan' : 'PNRR Romania',
-    badge: 'Transparenta.eu',
-  }
-
-  if (!facts) {
-    return {
-      ...base,
-      subtitle: en ? 'Data currently unavailable' : 'Date indisponibile momentan',
-      updatedLabel: en ? 'No active release' : 'Fara publicare activa',
-      metrics: [
-        { label: en ? 'Allocation' : 'Alocare', value: UNAVAILABLE, color: '#2563eb' },
-        { label: en ? 'Projects' : 'Proiecte', value: UNAVAILABLE, color: '#047857' },
-      ],
-      footer: [],
-    }
-  }
-
-  const { release, overview } = facts
-  const { program, beneficiaryPayments } = overview
-  const paymentsWithheld =
-    beneficiaryPayments.count === null || beneficiaryPayments.netRon.amount === null
-  const ordsDate = formatLaneDate(release, PNRR_RELEASE_LANES.ordsPaymentsCapture)
-  const releaseLabel = `${en ? 'Release' : 'Versiune'} ${release.releaseId}`
-
+/**
+ * The PNRR image's model: the live overview's own figures, each standing alone with the page's label (the page never
+ * adds or compares allocation, receipts and payments; the owner approved this redraw, round 10). A withheld figure is
+ * left out; no allocation, or no facts, is the static image. The release id is never shown.
+ */
+export function pnrrShareModel({ facts, locale }: { readonly facts: PnrrShareImageFacts | null; readonly locale: ShareImageLocale }): ProfileShareModel | null {
+  const program = facts?.overview.program
+  const allocation = program?.allocationEur.amount
+  if (!facts || !program || !allocation) return null
+  const text = TEXT[locale]
+  const period = snapshotText(program.snapshotDate, locale)
+  const received = program.receivedEur.amount
+  const paid = program.paidEur.amount
   return {
-    ...base,
-    subtitle: en ? 'National indicators reported by MIPE' : 'Indicatori nationali raportati de MIPE',
-    updatedLabel:
-      releaseLabel.length > MAX_RELEASE_LABEL_LENGTH
-        ? `${releaseLabel.slice(0, MAX_RELEASE_LABEL_LENGTH - 1)}…`
-        : releaseLabel,
-    metrics: [
-      { label: en ? 'Allocation' : 'Alocare', value: formatSourceAmount(program.allocationEur.amount, 'EUR', locale), color: '#2563eb' },
-      { label: en ? 'Received from EU' : 'Incasat UE', value: formatSourceAmount(program.receivedEur.amount, 'EUR', locale), color: '#7c3aed' },
-      { label: en ? 'Paid' : 'Platit', value: formatSourceAmount(program.paidEur.amount, 'EUR', locale), color: '#dc2626' },
-      {
-        label: en ? 'Projects' : 'Proiecte',
-        value: program.projectCount === null ? UNAVAILABLE : compact(program.projectCount, locale, 1),
-        color: '#047857',
-      },
-    ],
-    footer: [
-      {
-        label: en ? 'MIPE project snapshot' : 'Situatie proiecte MIPE',
-        value: formatLaneDate(release, PNRR_RELEASE_LANES.mipeProjects),
-        accent: '#2563eb',
-      },
-      {
-        label: en ? 'ORDS payment snapshot' : 'Captura plati ORDS',
-        value: paymentsWithheld ? `${ordsDate} · ${en ? 'payments unavailable' : 'plati indisponibile'}` : ordsDate,
-        accent: '#16a34a',
-      },
+    section: 'PNRR',
+    period: period ?? '',
+    source: text.source,
+    title: text.title,
+    headline: { value: euros(allocation, locale), label: text.allocation },
+    figures: [
+      ...(received ? [{ label: text.received, value: euros(received, locale), note: text.indicator }] : []),
+      ...(paid ? [{ label: text.paid, value: euros(paid, locale), note: text.indicator }] : []),
+      ...(program.projectCount === null ? [] : [{ label: text.projects, value: wholeNumber(program.projectCount, locale), note: text.completed(wholeNumber(facts.overview.delivery.completedCount, locale)) }]),
     ],
   }
 }
@@ -155,7 +101,7 @@ export async function readPnrrShareImageFacts(
 
 export async function loadPnrrCard({ params, locale, signal }: {
   readonly params: { readonly release: string | null }; readonly locale: ShareImageLocale; readonly signal: AbortSignal
-}, readFacts?: () => Promise<PnrrShareImageFacts | null>) {
+}, readFacts?: () => Promise<PnrrShareImageFacts | null>): Promise<ProfileShareModel | null> {
   const facts = await (readFacts ? readFacts() : readPnrrShareImageFacts(undefined, signal))
-  return facts && (params.release === null || params.release === facts.release.releaseId) ? buildPnrrShareImageViewModel(facts, locale) : null
+  return facts && (params.release === null || params.release === facts.release.releaseId) ? pnrrShareModel({ facts, locale }) : null
 }

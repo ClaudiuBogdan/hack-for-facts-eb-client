@@ -4,7 +4,6 @@ import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { pnrrOverviewSchema, type PnrrLiveRelease } from '@/schemas/pnrr-live'
 import {
   buildPnrrShareImageResponseHeaders,
-  buildPnrrShareImageViewModel,
   handlePnrrShareImageRequest,
   readPnrrShareImageFacts,
   type PnrrShareImageFacts,
@@ -88,43 +87,14 @@ function makeOverview(releaseId = RELEASE_ID) {
   })
 }
 
-const makeFacts = (releaseId = RELEASE_ID): PnrrShareImageFacts => ({
-  release: makeRelease(releaseId),
-  overview: makeOverview(releaseId),
-})
+const makeFacts = (releaseId = RELEASE_ID, projectCount?: number): PnrrShareImageFacts => {
+  const overview = makeOverview(releaseId)
+  // The image's model carries no release id: releases with the same visible figures share one rendering (the engine
+  // keys it by the model). A test that needs its own rendering gives its facts their own project count.
+  return { release: makeRelease(releaseId), overview: projectCount === undefined ? overview : { ...overview, program: { ...overview.program, projectCount } } }
+}
 
-describe('buildPnrrShareImageViewModel', () => {
-  it('draws the publisher-reported MIPE national indicators of the active release', () => {
-    const viewModel = buildPnrrShareImageViewModel(makeFacts())
-
-    expect(viewModel.title).toBe('PNRR Romania')
-    expect(viewModel.subtitle).toBe('Indicatori nationali raportati de MIPE')
-    expect(viewModel.updatedLabel).toBe(`Versiune ${RELEASE_ID}`)
-    expect(viewModel.metrics).toEqual([
-      { label: 'Alocare', value: '21,41 mld. €', color: expect.any(String) },
-      { label: 'Incasat UE', value: '10,1 mld. €', color: expect.any(String) },
-      { label: 'Platit', value: '—', color: expect.any(String) },
-      { label: 'Proiecte', value: '21,7 mii', color: expect.any(String) },
-    ])
-  })
-
-  it('keeps the MIPE snapshot and the ORDS capture dates apart, with payments withheld', () => {
-    const viewModel = buildPnrrShareImageViewModel(makeFacts())
-
-    expect(viewModel.footer.map(({ label, value }) => ({ label, value }))).toEqual([
-      { label: 'Situatie proiecte MIPE', value: '15.10.2026' },
-      { label: 'Captura plati ORDS', value: '13.11.2026 · plati indisponibile' },
-    ])
-  })
-
-  it('draws a card without figures when no release could be read', () => {
-    const viewModel = buildPnrrShareImageViewModel(null)
-
-    expect(viewModel.subtitle).toBe('Date indisponibile momentan')
-    expect(viewModel.metrics.every((metric) => metric.value === '—')).toBe(true)
-    expect(viewModel.footer).toEqual([])
-  })
-})
+// The image's model (pnrrShareModel) is tested in src/server/share-images/templates/pnrr.test.tsx.
 
 function answerGraphql({
   release = () => ({ pnrrCurrentRelease: makeRelease() }),
@@ -239,9 +209,7 @@ describe('handlePnrrShareImageRequest', () => {
     expect(second.status).toBe(200)
     expect(first.headers.get('cache-control')).toContain('max-age=3600')
     expect(render).toHaveBeenCalledTimes(1)
-    expect(render.mock.calls[0]?.[0].data).toMatchObject({
-      subtitle: 'Indicatori nationali raportati de MIPE',
-    })
+    expect(render.mock.calls[0]?.[0].data).toMatchObject({ title: 'Planul Național de Redresare și Reziliență' })
   })
 
   it('does not put the new release under an older share URL', async () => {
@@ -274,7 +242,7 @@ describe('handlePnrrShareImageRequest', () => {
     const response = await handlePnrrShareImageRequest(
       new Request('https://transparenta.eu/pnrr/share-image.png'),
       {
-        readFacts: async () => makeFacts('pnrr-release-v1:render-fails'),
+        readFacts: async () => makeFacts('pnrr-release-v1:render-fails', 11111),
       },
     )
 
@@ -297,7 +265,7 @@ describe('buildPnrrShareImageResponseHeaders', () => {
 })
 
 it('uses Romanian despite an English cookie and Accept-Language, and English only for lang=en', async () => {
-  const readFacts = async () => makeFacts('pnrr-release-v1:language-fixture')
+  const readFacts = async () => makeFacts('pnrr-release-v1:language-fixture', 22222)
   const url = 'https://example.test/pnrr/share-image.png'
   const headers = { Cookie: 'user-locale=en', 'Accept-Language': 'en-GB,en;q=0.9' }
   const draw = vi.spyOn(ShareWorkerPool.prototype, 'run')
@@ -310,8 +278,8 @@ it('uses Romanian despite an English cookie and Accept-Language, and English onl
     expect(bytes.equals(Buffer.from(await explicitRo.arrayBuffer()))).toBe(true)
     expect(bytes.equals(Buffer.from(await explicitEn.arrayBuffer()))).toBe(false)
     expect(draw.mock.calls.map(([job]) => job.locale)).toEqual(['ro', 'en'])
-    expect(draw.mock.calls[0][0].data).toMatchObject({ subtitle: 'Indicatori nationali raportati de MIPE' })
-    expect(draw.mock.calls[1][0].data).toMatchObject({ subtitle: 'National indicators reported by MIPE' })
+    expect(draw.mock.calls[0][0].data).toMatchObject({ title: 'Planul Național de Redresare și Reziliență' })
+    expect(draw.mock.calls[1][0].data).toMatchObject({ title: 'National Recovery and Resilience Plan' })
   } finally {
     draw.mockRestore()
   }
