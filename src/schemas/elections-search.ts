@@ -158,7 +158,13 @@ export type ElectionsCurseYear = (typeof ELECTIONS_CURSE_YEARS)[number]
 /** The questions the address can name: 1991 is served nationally only, so no map or county turnout opens on it. */
 const REFERENDUM_ADDRESS: readonly ElectionsReferendumKey[] = ['r2019a', 'r2019b', 'r2018', 'r2012', 'r2009a', 'r2009b', 'r2007b', 'r2007a', 'r2003']
 
+export const MAYORALTY_PAIRS = ['2004-2012', '2012-2016', '2016-2024'] as const
+const UNAVAILABLE_PAIRS = ['2004-2020', '2012-2020', '2016-2020', '2020-2024'] as const
+export type MayoraltyPair = (typeof MAYORALTY_PAIRS)[number] | (typeof UNAVAILABLE_PAIRS)[number]
+export const DEFAULT_MAYORALTY_PAIR = '2012-2016'
+
 export type ElectionsAnalyticsSearch = {
+  readonly pereche: MayoraltyPair | undefined
   readonly tip: ElectionsAnalyticsView | undefined
   readonly dupa: string | undefined
   readonly judet: string | undefined
@@ -199,6 +205,8 @@ export function parseElectionsAnalyticsSearch(search: unknown): ElectionsAnalyti
     tip,
     dupa,
     judet,
+    // No default here: a default written into the search would redirect every bare Hartă link (the page applies it).
+    pereche: map ? (oneOf(MAYORALTY_PAIRS, raw.pereche) ?? oneOf(UNAVAILABLE_PAIRS, raw.pereche)) : undefined,
     alegere: map ? oneOf(ELECTIONS_MAP_BALLOTS, raw.alegere) : undefined,
     partid: map ? oneOf(ELECTIONS_MAP_PARTIES, raw.partid) : undefined,
     candidat: map ? placeOf(raw.candidat) : undefined,

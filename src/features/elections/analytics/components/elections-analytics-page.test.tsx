@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { renderToString } from 'react-dom/server'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useMayoralties } from '../hooks/use-elections-analytics'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient, fireEvent, render, screen, waitFor, within } from '@/test/test-utils'
 import {
@@ -21,7 +24,8 @@ import { countyRacesOf } from '../lib/races'
 import type { Line } from '../lib/lines'
 import type { MapCounties, PlaceLines, PresidentMap } from '../lib/party-map'
 
-const { fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+const { fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchElectionEvents, fetchReferendums, fetchReferendumCounties } = vi.hoisted(() => ({
+  fetchMayoralties: vi.fn(),
   fetchReferendums: vi.fn(),
   fetchReferendumCounties: vi.fn(),
   fetchPartyHistory: vi.fn(),
@@ -42,12 +46,14 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     to,
+    params,
     search,
     className,
     onClick,
     ...rest
   }: {
     readonly children: ReactNode
+    readonly params?: { readonly siruta?: string }
     readonly to: string
     readonly search?: unknown
     readonly className?: string
@@ -55,7 +61,7 @@ vi.mock('@tanstack/react-router', () => ({
     readonly 'aria-current'?: 'location' | 'page'
   }) => (
     <a
-      href={to}
+      href={params?.siruta ? to.replace('$siruta', params.siruta) : to}
       className={className}
       aria-current={rest['aria-current']}
       // The address the link writes, from an empty one: what a test can read of a search function.
@@ -71,7 +77,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
 }))
-vi.mock('../api/elections-analytics-api', () => ({ fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchReferendums, fetchReferendumCounties }))
+vi.mock('../api/elections-analytics-api', () => ({ fetchMayoralties, fetchLocalMandates, fetchCountyCouncil, fetchCountyMayorRaces, fetchPartyResults, fetchPartyHistory, fetchTurnoutDays, fetchCountyTurnout, fetchPlaceTurnout, fetchMapCounties, fetchPresidentMap, fetchChamberPlaces, fetchReferendums, fetchReferendumCounties }))
 // The analysis page reads every event in one page; the same mock answers it.
 vi.mock('../../api/elections-catalog-api', () => ({ fetchElectionEvents, fetchElectionEventsPage: (_page: number, _size: number, signal?: AbortSignal) => fetchElectionEvents({}, signal) }))
 
@@ -147,7 +153,7 @@ const REFERENDUM_EVENTS = {
   total: 2,
   hasMore: false,
 }
-const BARE: ElectionsAnalyticsSearch = { tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined, referendum: undefined, an: undefined }
+const BARE: ElectionsAnalyticsSearch = { pereche: undefined, tip: undefined, dupa: undefined, judet: undefined, alegere: undefined, partid: undefined, candidat: undefined, referendum: undefined, an: undefined }
 const onSearchChange = vi.fn()
 
 function renderPage(search: Partial<ElectionsAnalyticsSearch> = {}, initial: typeof MANDATES | null = MANDATES) {
@@ -159,6 +165,10 @@ function renderPage(search: Partial<ElectionsAnalyticsSearch> = {}, initial: typ
 const sectionTitles = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
 
 beforeEach(() => {
+  fetchMayoralties.mockReset().mockResolvedValue({
+    places: [{ siruta: '54975', name: 'Loc Exemplu', county: 'CJ', before: { key: 'psd', label: 'PSD' }, after: { key: 'psd', label: 'PSD' }, status: 'kept', annulled: false }],
+    totals: { kept: 1, changed: 0, incomparable: 0, missing: 0 }, counties: new Map([['CJ', { kept: 1, changed: 0, incomparable: 0, missing: 0 }]]), unmatched: 0,
+  })
   fetchLocalMandates.mockReset()
   fetchCountyCouncil.mockReset()
   fetchCountyMayorRaces.mockReset()
@@ -673,7 +683,7 @@ describe('the Hartă view', () => {
     expect(section('schimbare').querySelector('table')).toHaveTextContent('0 voturi')
   })
 
-  it('draws four sections, says what the other two wait for, and asks the county in its question', () => {
+  it('draws all six sections and shares one paired read between the mayoralty map and flows', async () => {
     renderPage({ tip: 'harta', judet: 'CJ' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Unde e puternic fiecare partid, în județul Cluj · Camera 2024')
     expect(sectionTitles()).toEqual([
@@ -684,9 +694,90 @@ describe('the Hartă view', () => {
       'Cum s-a schimbat prezența între cele două tururi din 2025',
       'Diferența dintre primii doi la primărie, în localitățile unui județ',
     ])
-    expect(screen.getAllByText('Încă nu e în date')).toHaveLength(2)
-    expect(within(section('primarii')).getByText(/primarul ales în fiecare localitate/u)).toBeInTheDocument()
+    const mayors = within(section('primarii'))
+    expect(await mayors.findByRole('link', { name: 'Loc Exemplu' })).toHaveAttribute('href', '/alegeri/loc/54975')
+    await waitFor(() => expect(titleOf(section('primarii'), 'path[data-siruta="54975"]')).toContain('Păstrată'))
+    expect(fetchMayoralties).toHaveBeenCalledTimes(1)
+    expect(fetchMayoralties).toHaveBeenCalledWith('2012-2016', 'CJ', expect.any(AbortSignal))
+    const flows = within(section('fluxuri'))
+    expect(await flows.findByText('PSD → PSD')).toBeInTheDocument()
+    fireEvent.change(flows.getByRole('combobox'), { target: { value: '2016-2024' } })
+    expect(onSearchChange).toHaveBeenLastCalledWith(expect.objectContaining({ pereche: '2016-2024', judet: 'CJ' }))
     expect(screen.queryByRole('region', { name: 'Cifre-cheie' })).not.toBeInTheDocument()
+  })
+
+  it('uses the same enabled query on first render with and without a browser, without prefetching', () => {
+    function Probe() {
+      const query = useMayoralties('2012-2016', undefined)
+      return String(query.isEnabled)
+    }
+    const tree = <QueryClientProvider client={createTestQueryClient()}><Probe /></QueryClientProvider>
+    expect(renderToString(tree)).toBe('true')
+    vi.stubGlobal('window', undefined)
+    try {
+      expect(renderToString(tree)).toBe('true')
+      expect(fetchMayoralties).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('lists an unmatched historical code as missing without a place link', async () => {
+    const counts = { kept: 0, changed: 0, incomparable: 0, missing: 1 }
+    fetchMayoralties.mockResolvedValue({
+      places: [{ siruta: '90', name: '90', county: 'CJ', before: null, after: null, status: 'missing', annulled: false, unmatched: true }],
+      totals: counts, counties: new Map([['CJ', counts]]), unmatched: 1,
+    })
+    renderPage({ tip: 'harta', judet: 'CJ' })
+    const heading = await within(section('primarii')).findByRole('rowheader', { name: '90' })
+    expect(heading.closest('tr')).toHaveTextContent('Lipsă')
+    expect(within(heading).queryByRole('link')).toBeNull()
+  })
+
+  it('uses the open sector table for Bucharest mayoralties without drawing a citywide ordinary mayor', async () => {
+    const sectors = ['179141', '179150', '179169', '179178', '179187', '179196']
+    const counts = { kept: 0, changed: 0, incomparable: 0, missing: 6 }
+    fetchMayoralties.mockResolvedValue({
+      places: sectors.map((siruta, i) => ({ siruta, name: `Sectorul ${i + 1}`, county: 'B', before: null, after: null, status: 'missing', annulled: false, unmatched: false })),
+      totals: counts, counties: new Map([['B', counts]]), unmatched: 0,
+    })
+    renderPage({ tip: 'harta', judet: 'B' })
+    const table = await within(section('primarii')).findByRole('table')
+    expect(within(table).getAllByRole('rowheader').map((header) => header.textContent)).toEqual(sectors.map((_, i) => `Sectorul ${i + 1}`))
+    expect(table.closest('details')).toHaveAttribute('open')
+    expect(section('primarii').querySelector('[data-siruta="179132"]')).toBeNull()
+  })
+
+  it('distinguishes counties without comparable results from absent counties in outlines and table cells', async () => {
+    const counts = { kept: 0, changed: 0, incomparable: 1, missing: 0 }
+    const missing = { ...counts, incomparable: 0, missing: 2 }
+    fetchMayoralties.mockResolvedValue({ places: [], totals: { ...counts, missing: 2 }, counties: new Map([['CJ', counts], ['AR', missing]]), unmatched: 0 })
+    renderPage({ tip: 'harta' })
+    const map = section('primarii')
+    await within(map).findByRole('img')
+    expect(titleOf(map, '[data-county="CJ"]')).toBe('Cluj: fără primării comparabile')
+    expect(titleOf(map, '[data-county="AR"]')).toBe('Arad: nu e în date')
+    expect(titleOf(map, '[data-county="AB"]')).toBe('Alba: nu e în date')
+    const table = within(map).getByRole('table')
+    for (const [county, label] of [['Cluj', 'fără primării comparabile'], ['Alba', 'nu e în date'], ['Arad', 'nu e în date']]) {
+      expect(within(table).getByRole('rowheader', { name: county }).closest('tr')?.cells[1]).toHaveTextContent(label)
+    }
+  })
+
+  it('labels the 2024 rule on both comparisons and lists a county share nationally', async () => {
+    renderPage({ tip: 'harta', pereche: '2016-2024' })
+    const mayors = within(section('primarii'))
+    expect(await mayors.findByRole('img')).toBeInTheDocument()
+    expect(titleOf(section('primarii'), 'path[data-county="CJ"]')).toContain('100.0%')
+    for (const key of ['primarii', 'fluxuri']) {
+      expect(within(section(key)).getByText(/primul la voturi — ales după regula turului unic \(derivat din voturi\)/u)).toBeInTheDocument()
+    }
+  })
+
+  it('answers a link asking for 2020 without fetching a mayoralty comparison', () => {
+    renderPage({ tip: 'harta', pereche: '2020-2024' })
+    for (const key of ['primarii', 'fluxuri']) expect(within(section(key)).getByText('Încă nu e în date')).toBeInTheDocument()
+    expect(fetchMayoralties).not.toHaveBeenCalled()
   })
 
   it('maps the most voted party by county on the Chamber 2024 first, and writes a chosen party or county to the address', async () => {

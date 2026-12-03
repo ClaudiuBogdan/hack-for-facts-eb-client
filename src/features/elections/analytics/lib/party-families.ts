@@ -43,6 +43,11 @@ export const FAMILIES: readonly Family[] = ['psd', 'pnl', 'pd', 'cdr', 'pld']
 /** The family's form at an election, if it had one there. */
 export const familyForm = (office: FamilyOffice, family: Family, year: string): Line | undefined => (office === 'parliament' ? PARLIAMENT : EUROPEAN)[family][year]
 
+/** Families documented for this ballot line across the two series. A merger's date matters when comparing local ballots. */
+export function familiesOfForm(line: Line): readonly Family[] {
+  return FAMILIES.filter((family) => Object.values(PARLIAMENT[family]).includes(line) || Object.values(EUROPEAN[family]).includes(line))
+}
+
 /** A join between two consecutive elections: a family's form changed from one line to another. */
 export type FamilyJoin = { readonly family: Family; readonly from: { readonly year: string; readonly line: Line }; readonly to: { readonly year: string; readonly line: Line } }
 

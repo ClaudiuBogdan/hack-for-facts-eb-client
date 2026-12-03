@@ -3,8 +3,8 @@ import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
-import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
-import type { ElectionsCurseYear, ElectionsReferendumKey } from '@/schemas/elections-search'
+import { fetchChamberPlaces, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
+import type { ElectionsCurseYear, ElectionsReferendumKey, MayoraltyPair } from '@/schemas/elections-search'
 import { CURSE_YEAR_OCCURRENCE, isRankedYear } from '../lib/races'
 import type { PartyBallot, PresidentBallot } from '../lib/party-map'
 import { fetchElectionEventsPage } from '../../api/elections-catalog-api'
@@ -182,6 +182,16 @@ export function useCountyCouncil(county: string | undefined) {
     queryKey: electionsAnalyticsKeys.countyCouncil(LOCAL_2024, county ?? ''),
     queryFn: ({ signal }) => fetchCountyCouncil(county ?? '', signal),
     enabled: county !== undefined,
+    staleTime: STALE_TIME,
+  })
+}
+
+/** Browser read shared by Primării and Fluxuri. Unsupported 2020 pairs have no queries. */
+export function useMayoralties(pair: MayoraltyPair, county: string | undefined) {
+  return useQuery({
+    queryKey: [...electionsAnalyticsKeys.all, 'mayoralties', pair, county ?? null],
+    queryFn: ({ signal }) => fetchMayoralties(pair, county, signal),
+    enabled: !pair.includes('2020'),
     staleTime: STALE_TIME,
   })
 }
