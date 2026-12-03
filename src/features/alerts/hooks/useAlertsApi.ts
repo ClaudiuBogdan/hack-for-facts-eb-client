@@ -6,7 +6,6 @@ import {
   getUserNotifications,
   createNotification,
   updateNotification,
-  unsubscribeNotification,
 } from '@/features/notifications/api/notifications';
 import type { Notification } from '@/features/notifications/types';
 import { useAuthOwner } from '@/lib/auth';
@@ -152,8 +151,8 @@ export function useSaveAlertMutation() {
       const config = buildAlertConfigPayload(alert);
       const existing = await findAlert(alert.id, owner);
       if (existing) {
-        if (alert.isActive) return updateNotification(existing.id, { isActive: true, config }, owner);
-        return existing.isActive ? unsubscribeNotification(existing.id, owner) : existing;
+        // Saving keeps the edited filter for a paused alert too (it was dropped before).
+        return updateNotification(existing.id, { isActive: alert.isActive !== false, config }, owner);
       }
       return createNotification({
         entityCui: null,

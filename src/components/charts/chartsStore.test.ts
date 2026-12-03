@@ -204,6 +204,18 @@ describe('chartsStore', () => {
       expect(saved[0].id).toBe('new-chart')
     })
 
+    it('keeps the exclude-transfers option of both series kinds through save and load (BUD-1WE7)', () => {
+      const store = getChartsStore()
+      const series = [
+        { id: 'a', type: 'line-items-aggregated-yearly', enabled: true, label: 'A', unit: '', filter: { account_category: 'ch', exclude_transfers: true }, config: { showDataLabels: false, color: '#000000' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        { id: 'b', type: 'commitments-analytics', enabled: true, label: 'B', unit: '', metric: 'CREDITE_ANGAJAMENT', filter: { report_type: 'DETAILED', exclude_transfers: true }, config: { showDataLabels: false, color: '#000000' }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+      ] as unknown as Chart['series']
+      store.saveChartToLocalStorage(createMockChart('transfers', { series }))
+
+      const loaded = store.loadSavedCharts().find((chart) => chart.id === 'transfers')
+      expect(loaded?.series.map((s) => (s as { filter: { exclude_transfers?: boolean } }).filter.exclude_transfers)).toEqual([true, true])
+    })
+
     it('should not duplicate existing chart', () => {
       const existing = createMockStoredChart('existing')
       mockStorage['saved-charts'] = JSON.stringify([existing])
