@@ -61411,3 +61411,279 @@ msgstr "Where it is"
 msgid "CAEN fiscal {division} (denumiri diferite)"
 msgstr "Fiscal CAEN {division} (names differ)"
 
+#. placeholder {0}: project.contractNumber
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:194
+msgid "· contract {0}"
+msgstr "· contract {0}"
+
+#. placeholder {0}: enterpriseCount(model.rows.length, locale)
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:96
+msgid "{0} sub {authority}, același CUI ca instituția."
+msgstr "{0} under {authority}, the same CUI as the institution."
+
+#: src/features/challenges/components/analysis/connected/entity-connected-parts.tsx:97
+msgid "{what}: nu s-a putut citi acum."
+msgstr "{what}: could not be read right now."
+
+#. placeholder {0}: formatCount(figures.buyers, locale)
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:49
+msgid "≥ {0}"
+msgstr "≥ {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:81
+msgid "≥ {lei}"
+msgstr "≥ {lei}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:120
+msgid "Analiza completă"
+msgstr "Full analysis"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:108
+msgid "ca beneficiar"
+msgstr "as beneficiary"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:77
+msgid "Cele mai mari proiecte, după valoare"
+msgstr "The largest projects, by value"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:146
+msgid "Cifra de afaceri și rezultatul net pe {year}"
+msgstr "Turnover and net result for {year}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:156
+msgid "Contractul {contract}"
+msgstr "Contract {contract}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:41
+msgid "cu bilanț pe {year}"
+msgstr "with a statement for {year}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:50
+msgid "cumpără prin SEAP"
+msgstr "buy through SEAP"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:20
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:84
+msgid "Datele MIPE din {asOf}."
+msgstr "MIPE data of {asOf}."
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:60
+msgid "de proiecte"
+msgstr "projects"
+
+#. placeholder {0}: formatCount(figures.netReported, locale)
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:43
+msgid "din {0} cu rezultat raportat"
+msgstr "of {0} with a reported result"
+
+#. placeholder {0}: formatCount(paid.count, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:130
+msgid "din {0} plăți observate"
+msgstr "from {0} recorded payments"
+
+#. placeholder {0}: formatCount(model.value.covered, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:40
+msgid "din {0} proiecte cu valoare"
+msgstr "from {0} projects with a value"
+
+#. placeholder {0}: formatCount(rows.length, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:167
+msgid "Dintre primele {0} proiecte citite."
+msgstr "Among the first {0} projects read."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:128
+msgid "ediția curentă a datelor PNRR nu publică plățile"
+msgstr "the current PNRR data release does not publish payments"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:71
+msgid "Fără stare"
+msgstr "No status"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:112
+msgid "Fiecare cifră e a întreprinderii ei; nu le adunăm."
+msgstr "Each figure belongs to its enterprise; we do not add them up."
+
+#. placeholder {0}: formatPercent(model.financial.mean, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:46
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:142
+msgid "financiar: {0}"
+msgstr "financial: {0}"
+
+#. placeholder {0}: physical === null ? '—' : formatPercent(physical, locale)
+#. placeholder {1}: financial === null ? '—' : formatPercent(financial, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:218
+msgid "fizic {0} · financiar {1}"
+msgstr "physical {0} · financial {1}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:79
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:52
+msgid "Înapoi la execuția bugetară"
+msgstr "Back to the budget execution"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:21
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:112
+msgid "Instantaneul din {snapshot}."
+msgstr "Snapshot of {snapshot}."
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:77
+msgid "Instituția nu apare ca autoritate a vreunei întreprinderi publice."
+msgstr "The institution is not listed as the authority of any public enterprise."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:50
+msgid "Instituția nu apare ca beneficiar al vreunui proiect PNRR în ediția curentă."
+msgstr "The institution is not listed as the beneficiary of any PNRR project in the current release."
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:20
+msgid "Întreprinderile pe care instituția le controlează, după lista ANAF și anunțurile AMEPIP."
+msgstr "The enterprises the institution controls, according to ANAF’s list and AMEPIP’s notices."
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:69
+msgid "Întreprinderile publice"
+msgstr "The public enterprises"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:107
+msgid "Întreprinderile, după cifra de afaceri"
+msgstr "The enterprises, by turnover"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:80
+msgid "Lista proiectelor"
+msgstr "The project list"
+
+#. placeholder {0}: formatCount(model.physical.covered, locale)
+#. placeholder {1}: projectsPhrase(model.projectCount, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:141
+msgid "media a {0} din {1}"
+msgstr "the mean of {0} of {1}"
+
+#. placeholder {0}: projectsPhrase(model.projectCount, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:140
+msgid "media celor {0}"
+msgstr "the mean of the {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:122
+msgid "nepublicat"
+msgstr "not published"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:44
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:135
+msgid "neraportat"
+msgstr "not reported"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:122
+msgid "nicio plată raportată"
+msgstr "no payment reported"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:43
+msgid "pe pierdere în {year}"
+msgstr "at a loss in {year}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:125
+msgid "Plătit"
+msgstr "Paid"
+
+#. placeholder {0}: formatPercent(physical, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:208
+msgid "Progres fizic {0}"
+msgstr "Physical progress {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:45
+msgid "progres fizic mediu"
+msgstr "mean physical progress"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:136
+msgid "Progres fizic mediu"
+msgstr "Mean physical progress"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:208
+msgid "Progres fizic neraportat"
+msgstr "Physical progress not reported"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:84
+msgid "Progresul e cel raportat de MIPE pentru fiecare proiect."
+msgstr "Progress is as MIPE reports it for each project."
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:58
+msgid "proiect"
+msgstr "project"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:156
+msgid "Proiect fără titlu în sursă"
+msgstr "Project with no title in the source"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:60
+msgid "proiecte"
+msgstr "projects"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:108
+msgid "Proiecte"
+msgstr "Projects"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:25
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:70
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:71
+msgid "Proiectele după stare"
+msgstr "Projects by status"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:66
+msgid "Proiectele în care e beneficiar, după datele MIPE."
+msgstr "The projects it is a beneficiary of, according to MIPE data."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:66
+msgid "Proiectele în care instituția e beneficiar, după datele MIPE din {asOf}."
+msgstr "The projects the institution is a beneficiary of, according to MIPE data of {asOf}."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:19
+msgid "Proiectele în care instituția e beneficiar, după datele MIPE."
+msgstr "The projects the institution is a beneficiary of, according to MIPE data."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:43
+msgid "Proiectele PNRR"
+msgstr "The PNRR projects"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:38
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:44
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:111
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:122
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:135
+msgid "se citește…"
+msgstr "reading…"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:26
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:100
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:101
+msgid "Starea în lista ANAF"
+msgstr "Status in ANAF’s list"
+
+#. placeholder {0}: formatCount(covered, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:28
+msgid "suma a {0} din {all}, cele cu valoare raportată"
+msgstr "the sum of {0} of {all}, those with a reported value"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:28
+msgid "suma celor {all}, cum le raportează MIPE"
+msgstr "the sum of the {all}, as MIPE reports them"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:92
+msgid "Toate proiectele"
+msgstr "All projects"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:112
+msgid "Valoarea raportată"
+msgstr "Reported value"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:39
+msgid "valoarea raportată a proiectelor"
+msgstr "reported value of the projects"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:24
+msgid "Valorile proiectelor"
+msgstr "The projects’ values"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:22
+msgid "Vezi întreprinderile"
+msgstr "See the enterprises"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:21
+msgid "Vezi proiectele"
+msgstr "See the projects"
+

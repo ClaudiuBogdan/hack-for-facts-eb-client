@@ -44,6 +44,8 @@ const CHALLENGE_VIEW_BY_LEGACY_ENTITY_VIEW: Record<string, ChallengeEntityAnalys
   commitments: 'commitments',
   ins: 'ins',
   'ins-stats': 'ins',
+  'public-enterprises': 'public-enterprises',
+  pnrr: 'pnrr',
   profile: 'profile',
 }
 
