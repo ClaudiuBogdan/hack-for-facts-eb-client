@@ -29,7 +29,7 @@ const TEXT = {
     revenue: 'Încasări',
     deficit: 'Deficit bugetar (cash)',
     surplus: 'Excedent bugetar (cash)',
-    gdp: (share: string) => `${share} din PIB`,
+    gdp: (share: string) => `${share}\u00a0din\u00a0PIB`,
     interest: 'Dobânzi la datorie',
   },
   en: {
@@ -40,7 +40,7 @@ const TEXT = {
     revenue: 'Revenue',
     deficit: 'Cash budget deficit',
     surplus: 'Cash budget surplus',
-    gdp: (share: string) => `${share} of GDP`,
+    gdp: (share: string) => `${share}\u00a0of\u00a0GDP`,
     interest: 'Interest on debt',
   },
 } as const

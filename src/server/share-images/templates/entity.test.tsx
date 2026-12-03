@@ -49,10 +49,14 @@ describe('entityShareModel: the page\'s selected view, nothing more', () => {
     })
   })
 
-  it('keeps per-capita values as read, labelled per resident, never divided again', () => {
+  it('keeps per-capita values as read, every figure labelled per resident, never divided again', () => {
     const view = model({ totalExpenses: 7214.6, totalIncome: 8163.7, budgetBalance: 949.1 }, { normalization: 'per_capita' })
     expect(view?.headline).toEqual({ value: `7.215${NB}lei`, label: 'cheltuieli pe locuitor în 2025' })
-    expect(view?.figures[0]).toEqual({ label: 'Venituri', value: `8.164${NB}lei` })
+    expect(view?.figures).toEqual([{ label: 'Venituri pe locuitor', value: `8.164${NB}lei` }, { label: 'Sold pe locuitor', value: `+949${NB}lei` }])
+  })
+
+  it('keeps the decimals of a small per-capita amount instead of writing −0', () => {
+    expect(model({ totalExpenses: 12.6, totalIncome: 12.2, budgetBalance: -0.4 }, { normalization: 'per_capita' })?.figures[1]?.value).toBe(`−0,40${NB}lei`)
   })
 
   it('labels the euro composites as their base views', () => {
@@ -65,10 +69,23 @@ describe('entityShareModel: the page\'s selected view, nothing more', () => {
     expect(model({ totalExpenses: 470_000_000 }, { currency: 'EUR' })?.headline.value).toBe(`470,0${NB}mil.${NB}EUR`)
   })
 
-  it('shows a share of GDP as a percentage', () => {
-    const view = model({ totalExpenses: 0.1234, totalIncome: 0.1396, budgetBalance: 0.0162 }, { normalization: 'percent_gdp' })
-    expect(view?.headline).toEqual({ value: '0,12%', label: 'cheltuieli, % din PIB, în 2025' })
-    expect(view?.figures[1]).toEqual({ label: 'Venituri − cheltuieli', value: '+0,02%' })
+  it('serves the static image for a share of GDP, which the page itself redirects to totals', () => {
+    expect(model({ totalExpenses: 0.1234 }, { normalization: 'percent_gdp' })).toBeNull()
+  })
+
+  it('names months and quarters as the page does', () => {
+    expect(model({}, { period: 'MONTH', month: '03' })?.period).toBe('2025-03')
+    expect(model({}, { period: 'QUARTER', quarter: 'Q2' })?.period).toBe('2025-Q2')
+  })
+
+  it('writes Bucharest as the page does, not as a county', () => {
+    const view = model({ uat: { county_name: 'MUNICIPIUL BUCUREȘTI', population: 1_716_961 } as EntityShareSnapshotData['uat'] })
+    expect(view?.subtitle).toBe('Municipiul București · 1.716.961 locuitori')
+  })
+
+  it('leaves out a population the page marks as carried or provisional', () => {
+    const annualPopulation = { territoryId: 1, year: 2025, population: 325_408, metadata: { sourceYearMin: 2024, sourceYearMax: 2024, maxCarryAge: 1, carriedCount: 1, provisionalCount: 0, sourceUrl: 'https://example.org' } }
+    expect(model({ annualPopulation } as Partial<EntityShareSnapshotData>)?.subtitle).toBe('Județul Cluj')
   })
 
   it('marks a partial year as the page does', () => {
@@ -81,14 +98,17 @@ describe('entityShareModel: the page\'s selected view, nothing more', () => {
     expect(model({ is_territorial_executive: false })?.subtitle).toBe('Județul Cluj')
   })
 
-  it('serves the static image without spending, without a name, or for a period-growth view', () => {
+  it('serves the static image without spending or without a name', () => {
     expect(model({ totalExpenses: null })).toBeNull()
     expect(model({ name: '  ' })).toBeNull()
-    expect(model({}, { showPeriodGrowth: true })).toBeNull()
+  })
+
+  it('shows the amounts on a period-growth view, as the page does (only its trend switches to growth)', () => {
+    expect(model({}, { showPeriodGrowth: true })?.headline.value).toBe(`2,35${NB}mld.${NB}lei`)
   })
 
   it('notes an inflation-adjusted view, but not a year the price index does not reach yet', () => {
-    expect(model({}, { inflationAdjusted: true })?.headline.note).toBe('ajustat cu inflația')
+    expect(model({ cpiBaseYear: 2025 } as Partial<EntityShareSnapshotData>, { inflationAdjusted: true })?.headline.note).toBe('ajustat cu inflația, prețuri 2025')
     expect(model({ notInflationAdjustedYear: 2025 }, { inflationAdjusted: true })?.headline.note).toBeUndefined()
   })
 

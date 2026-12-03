@@ -15,7 +15,7 @@ export type ShareType = {
   readonly figureAdvance: number
 }
 
-export const INTER_TYPE: ShareType = { text: 'Inter', display: 'Inter', figure: 'Inter', displayWeight: 800, figureWeight: 800, valueWeight: 700, figureTracking: -0.022, figureAdvance: 0.56 }
+export const INTER_TYPE: ShareType = { text: 'Inter', display: 'Inter', figure: 'Inter', displayWeight: 800, figureWeight: 800, valueWeight: 700, figureTracking: -0.022, figureAdvance: 0.6 }
 
 export type ShareTheme = {
   readonly type: ShareType

@@ -29,6 +29,8 @@ export function shortMoney(amount: number, locale: ShareImageLocale, { signed = 
   const value = Math.abs(amount)
   if (value >= 1e9) return `${sign}${decimals(value / 1e9, digits ?? 2, locale)}\u00a0${unit.billion}\u00a0${word}`
   if (value >= 1e6) return `${sign}${decimals(value / 1e6, digits ?? (value >= 1e8 ? 1 : 2), locale)}\u00a0${unit.million}\u00a0${word}`
+  // A small amount (a per-resident balance of −0,40 lei) keeps two decimals rather than reading „−0 lei".
+  if (value > 0 && value < 10) return `${sign}${decimals(value, 2, locale)}\u00a0${word}`
   return `${sign}${decimals(Math.round(value), 0, locale)}\u00a0${word}`
 }
 

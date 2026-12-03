@@ -82,7 +82,8 @@ export function ShareCanvas({ chrome, children }: { readonly chrome: ShareChrome
   )
 }
 
-const TITLE_ADVANCE = 0.56
+/** Inter ExtraBold's advance with the title's tracking, measured on real renders (about 0.6); a little margin over it. */
+const TITLE_ADVANCE = 0.62
 
 /** Title size and line budget: short names large on up to two lines; long official names on three 38px lines. */
 function titleLayout(title: string): { readonly size: number; readonly lines: number } {
@@ -135,15 +136,20 @@ export function Headline({ theme, figure, size, width }: { readonly theme: Share
 /** Up to four figures in a row under a rule: label, value, an optional quiet note. */
 export function Figures({ theme, figures }: { readonly theme: ShareTheme; readonly figures: readonly Figure[] }): ReactElement {
   const shown = figures.slice(0, 4)
+  // Each column's room, less its gutter: a long value shrinks to it (down to 28px), a long label is cut to it.
+  const column = contentWidth() / Math.max(shown.length, 1) - 24
+  const valueSize = (value: string) => Math.max(28, Math.min(40, Math.floor(column / (value.length * theme.type.figureAdvance))))
+  // Labels are the templates' own lowercase words: about 0.46 em each on real renders („Deficit bugetar (cash)" 234px).
+  const labelChars = Math.floor(column / (23 * 0.5))
   return (
     <div style={{ display: 'flex', borderTop: `2px solid ${theme.rule}`, paddingTop: 18 }}>
       {shown.map((figure, index) => (
         <div key={figure.label} style={{ display: 'flex', flexDirection: 'column', width: `${100 / shown.length}%`, paddingRight: 20, paddingLeft: index === 0 ? 0 : 4 }}>
-          <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, 24)}</Text>
-          <Text style={{ fontSize: 40, fontFamily: theme.type.figure, fontWeight: theme.type.valueWeight, marginTop: 4, letterSpacing: Math.round(40 * theme.type.figureTracking * 5) / 10, whiteSpace: 'nowrap' }}>
+          <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, labelChars)}</Text>
+          <Text style={{ fontSize: valueSize(figure.value), fontFamily: theme.type.figure, fontWeight: theme.type.valueWeight, marginTop: 4, letterSpacing: Math.round(valueSize(figure.value) * theme.type.figureTracking * 5) / 10, whiteSpace: 'nowrap' }}>
             {figure.value}
           </Text>
-          {figure.note ? <Text style={{ fontSize: 22, fontWeight: 400, color: theme.quiet, marginTop: 2, whiteSpace: 'nowrap' }}>{clip(figure.note, 28)}</Text> : null}
+          {figure.note ? <Text style={{ fontSize: 22, fontWeight: 400, color: theme.quiet, marginTop: 2, whiteSpace: 'nowrap' }}>{clip(figure.note, Math.floor(column / (22 * 0.55)))}</Text> : null}
         </div>
       ))}
     </div>

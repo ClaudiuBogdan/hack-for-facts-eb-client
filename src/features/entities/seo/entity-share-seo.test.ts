@@ -67,7 +67,7 @@ function headFor(params: {
     }),
     locale: params.locale ?? 'ro',
     isStateVariant: params.isStateVariant ?? false,
-    showsBudget: params.showsBudget,
+    showsBudget: params.showsBudget ?? true,
     now: params.now ?? new Date('2026-11-28T12:00:00Z'),
   })
 }

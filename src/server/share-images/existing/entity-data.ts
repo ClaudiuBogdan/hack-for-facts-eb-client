@@ -10,7 +10,7 @@ import { isPartialYear } from '@/components/entities/partial-year'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { supportsEntityPopulation } from '@/lib/entity-population'
 import type { ProfileShareModel } from '../templates/profile'
-import { percent, shortMoney, wholeNumber, type ShareCurrency } from '../templates/format'
+import { shortMoney, wholeNumber, type ShareCurrency } from '../templates/format'
 import type { EntityPageRouteId } from '@/features/entities/page-core/types'
 
 type EntityShareQuery = URLSearchParams
@@ -128,13 +128,11 @@ const TEXT = {
     spent: {
       total: (period: string) => `cheltuieli în ${period}`,
       per_capita: (period: string) => `cheltuieli pe locuitor în ${period}`,
-      percent_gdp: (period: string) => `cheltuieli, % din PIB, în ${period}`,
     },
-    revenue: 'Venituri',
-    balance: 'Venituri − cheltuieli',
+    revenue: { total: 'Venituri', per_capita: 'Venituri pe locuitor' },
+    balance: { total: 'Venituri − cheltuieli', per_capita: 'Sold pe locuitor' },
     partial: (year: string) => `${year} (parțial)`,
-    quarter: (quarter: string, year: number) => `T${quarter} ${year}`,
-    inflation: 'ajustat cu inflația',
+    inflation: (base: number | null | undefined) => (base ? `ajustat cu inflația, prețuri ${base}` : 'ajustat cu inflația'),
   },
   en: {
     section: { entities: 'Public institutions', primarie: 'City halls' },
@@ -144,41 +142,54 @@ const TEXT = {
     spent: {
       total: (period: string) => `spent in ${period}`,
       per_capita: (period: string) => `spent per resident in ${period}`,
-      percent_gdp: (period: string) => `spent, % of GDP, in ${period}`,
     },
-    revenue: 'Revenue',
-    balance: 'Revenue − spending',
+    revenue: { total: 'Revenue', per_capita: 'Revenue per resident' },
+    balance: { total: 'Revenue − spending', per_capita: 'Balance per resident' },
     partial: (year: string) => `${year} (partial)`,
-    quarter: (quarter: string, year: number) => `Q${quarter} ${year}`,
-    inflation: 'inflation adjusted',
+    inflation: (base: number | null | undefined) => (base ? `inflation adjusted, ${base} prices` : 'inflation adjusted'),
   },
 } as const
 
 const CURRENCIES: readonly ShareCurrency[] = ['RON', 'EUR', 'USD']
 
-/** The view's unit: the euro composites are their base views in euros (the currency is already EUR). */
-function unitOf(normalization: EntityShareFilterContext['normalization']): 'total' | 'per_capita' | 'percent_gdp' {
+/**
+ * The view's unit: the euro composites are their base views in euros (the currency is already EUR). A share of GDP
+ * is no view the entity page keeps (it redirects to totals), so it has none here.
+ */
+function unitOf(normalization: EntityShareFilterContext['normalization']): 'total' | 'per_capita' | null {
   if (normalization === 'per_capita' || normalization === 'per_capita_euro') return 'per_capita'
-  return normalization === 'percent_gdp' ? 'percent_gdp' : 'total'
+  if (normalization === 'total' || normalization === 'total_euro') return 'total'
+  return null
 }
 
-/** The period as the page names it: a partial year by the page's own rule (`isPartialYear`), a month by its name. */
+/** The period as the page labels it: „2025", „2026 (parțial)" by the page's own rule (`isPartialYear`), „2025-03", „2025-Q2". */
 function periodText(context: EntityShareFilterContext, latestCompleteYear: number | null | undefined, locale: ShareLocale, now: Date): string {
-  const text = TEXT[locale]
-  if (context.period === 'MONTH') {
-    const month = Number(context.month ?? '1')
-    const name = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(context.year, month - 1, 1)))
-    return `${name} ${context.year}`
-  }
-  if (context.period === 'QUARTER') return text.quarter((context.quarter ?? 'Q1').slice(1), context.year)
+  if (context.period === 'MONTH') return `${context.year}-${context.month ?? '01'}`
+  if (context.period === 'QUARTER') return `${context.year}-${context.quarter ?? 'Q1'}`
   const year = String(context.year)
-  return isPartialYear(year, 'YEAR', now, latestCompleteYear) ? text.partial(year) : year
+  return isPartialYear(year, 'YEAR', now, latestCompleteYear) ? TEXT[locale].partial(year) : year
+}
+
+/** The territory as the page writes it: „Județul Cluj", and Bucharest as a municipality, not a county. */
+function placeText(county: string, locale: ShareLocale): string {
+  const name = formatEntityDisplayName(county, locale)
+  return /^municipiul\s/iu.test(name) ? name : TEXT[locale].county(name)
+}
+
+/** The resident population the page shows: none when the page marks it carried from an older year or provisional. */
+function shownPopulation(entity: EntityShareSnapshotData): number | null {
+  if (!supportsEntityPopulation(entity)) return null
+  const annual = entity.annualPopulation
+  if (!annual) return entity.uat.population
+  if ((annual.metadata?.carriedCount ?? 0) > 0 || (annual.metadata?.provisionalCount ?? 0) > 0) return null
+  return annual.population ?? null
 }
 
 /**
  * The entity image's model: the page's selected view and nothing more. The read's totals already carry the view's
  * normalisation and currency, so they are labelled, never recomputed. A view the image cannot state faithfully
- * (no spending, no name, period growth, an unknown currency) gets the static image: `null`.
+ * (no spending, no name, a share of GDP, an unknown currency) gets the static image: `null`. A period-growth view
+ * keeps its amounts, as the page does: only its trend switches to growth.
  */
 export function entityShareModel({ entity, context, routeId, locale, now = new Date() }: {
   readonly entity: EntityShareSnapshotData
@@ -189,18 +200,18 @@ export function entityShareModel({ entity, context, routeId, locale, now = new D
 }): ProfileShareModel | null {
   const name = entity.name?.trim()
   const currency = CURRENCIES.find((code) => code === context.currency)
-  if (!name || typeof entity.totalExpenses !== 'number' || context.showPeriodGrowth || !currency) return null
-  const text = TEXT[locale]
   const unit = unitOf(context.normalization)
-  const amount = (value: number, signed = false) =>
-    unit === 'percent_gdp' ? percent(value, locale, { signed }) : shortMoney(value, locale, { signed, currency })
+  if (!name || typeof entity.totalExpenses !== 'number' || !currency || !unit) return null
+  const text = TEXT[locale]
+  const amount = (value: number, signed = false) => shortMoney(value, locale, { signed, currency })
   const period = periodText(context, entity.latestCompleteYear, locale, now)
-  const county = entity.uat?.county_name ? text.county(entity.uat.county_name) : null
-  const people = supportsEntityPopulation(entity) ? text.people(wholeNumber(entity.uat.population, locale)) : null
-  const subtitle = [county, people].filter(Boolean).join(' · ')
+  const population = shownPopulation(entity)
+  const subtitle = [entity.uat?.county_name ? placeText(entity.uat.county_name, locale) : null, population === null ? null : text.people(wholeNumber(population, locale))]
+    .filter(Boolean)
+    .join(' · ')
   const figures = [
-    ...(typeof entity.totalIncome === 'number' ? [{ label: text.revenue, value: amount(entity.totalIncome) }] : []),
-    ...(typeof entity.budgetBalance === 'number' ? [{ label: text.balance, value: amount(entity.budgetBalance, true) }] : []),
+    ...(typeof entity.totalIncome === 'number' ? [{ label: text.revenue[unit], value: amount(entity.totalIncome) }] : []),
+    ...(typeof entity.budgetBalance === 'number' ? [{ label: text.balance[unit], value: amount(entity.budgetBalance, true) }] : []),
   ]
   // A year with no price index yet has nominal figures: never stamped as adjusted (as the page does).
   const adjusted = context.inflationAdjusted && entity.notInflationAdjustedYear == null
@@ -210,7 +221,7 @@ export function entityShareModel({ entity, context, routeId, locale, now = new D
     source: text.source,
     title: formatEntityDisplayName(name, locale),
     ...(subtitle ? { subtitle } : {}),
-    headline: { value: amount(entity.totalExpenses), label: text.spent[unit](period), ...(adjusted ? { note: text.inflation } : {}) },
+    headline: { value: amount(entity.totalExpenses), label: text.spent[unit](period), ...(adjusted ? { note: text.inflation(entity.cpiBaseYear) } : {}) },
     figures,
   }
 }

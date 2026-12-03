@@ -161,6 +161,8 @@ export type EntityShareSnapshotData = Pick<
   | "is_uat"
   | "is_territorial_executive"
   | "latestCompleteYear"
+  | "annualPopulation"
+  | "cpiBaseYear"
 >;
 
 export interface EntityRoutingSummary {

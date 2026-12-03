@@ -61,6 +61,27 @@ describe('share image parts: characterisation of rules the design already follow
   })
 })
 
+describe('share image parts: measured fits (review of Task 1, #7)', () => {
+  // Inter ExtraBold/Bold with the template's tracking averages about 0.58 em per character on real renders.
+  it('fits a long headline in the square crop at a real advance', () => {
+    const headline = runs({ ...BASE, headline: { value: '888.888\u00a0USD', label: 'x' } }).find((run) => run.text.startsWith('888.888'))
+    expect(headline!.fontSize * headline!.text.length * 0.6).toBeLessThanOrEqual(SQUARE_SAFE_WIDTH)
+  })
+
+  it('shrinks a long figure value to its column', () => {
+    const value = '888.888.888\u00a0EUR'
+    const run = runs({ ...BASE, figures: [{ label: 'A', value }, { label: 'B', value }, { label: 'C', value }] }).find((entry) => entry.text === value)
+    // Three columns share 838px, each with 24px of gutter.
+    expect(run!.fontSize * value.length * 0.6).toBeLessThanOrEqual(838 / 3 - 24)
+    expect(run!.fontSize).toBeGreaterThanOrEqual(28)
+  })
+
+  it('cuts a 120-character unbroken name to what three 38px lines hold at a real advance', () => {
+    const shown = runs({ ...BASE, title: 'X'.repeat(120) }).find((run) => run.text.startsWith('XXXX'))
+    expect(shown!.text.length).toBeLessThanOrEqual(3 * Math.floor(838 / (38 * 0.62)))
+  })
+})
+
 describe('share image parts: new rules', () => {
   it('draws no chart when every point is missing', () => {
     const points = BASE.series!.points.map((point) => ({ ...point, value: null }))

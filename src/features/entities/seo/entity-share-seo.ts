@@ -182,7 +182,7 @@ export type EntityRouteHeadInput = {
    * INS or profile the head quotes no budget figures and claims nothing about
    * a budget the view does not show. Defaults to true.
    */
-  readonly showsBudget?: boolean;
+  readonly showsBudget: boolean;
   readonly now?: Date;
 };
 
@@ -196,7 +196,7 @@ export type EntityRouteHeadInput = {
  * indexed. Variants, `/primarie/$cui` (not indexed by its route policy) and the
  * placeholder served past the SSR deadline (a 503) get `noindex,follow`.
  */
-export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget = true, now = new Date() }: EntityRouteHeadInput) {
+export function buildEntityRouteHead({ contract, locale: requestLocale, isStateVariant, showsBudget, now = new Date() }: EntityRouteHeadInput) {
   const locale: SeoLocale = (requestLocale ?? contract.localeSearchContext.lang) === "en" ? "en" : "ro";
   const translator = translatorFor(locale);
   const siteUrl = contract.requestOrigin ?? getSiteUrl();
