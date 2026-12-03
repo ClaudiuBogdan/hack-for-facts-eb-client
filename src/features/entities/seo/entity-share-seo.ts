@@ -301,7 +301,9 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
     title,
     description,
     indexable,
-    image: {
+    // The share image states the budget; a view that shows other data (contracts, INS, profile) keeps the site's
+    // generic image (engine review #3).
+    image: showsBudget ? {
       url: buildEntityShareImageUrlFromPath({
         siteUrl,
         shareImagePathname: contract.routePolicy.shareImagePathname,
@@ -310,7 +312,7 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
       alt: translator._(msg`Bugetul ${name} în ${year}: venituri, cheltuieli și sold`),
       width: SHARE_IMAGE_WIDTH,
       height: SHARE_IMAGE_HEIGHT,
-    },
+    } : undefined,
     jsonLd,
     markdownAlternate: true,
   });

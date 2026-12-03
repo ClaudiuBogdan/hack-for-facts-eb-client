@@ -1,8 +1,6 @@
 import { Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import type { Font } from 'satori'
 import { Resvg } from '@resvg/resvg-js'
-import type { CardId } from './registry'
-import { boundEntityFrameShadow } from './existing/entity-raster'
 import { readPublicAsset } from './assets'
 
 let fonts: Promise<Font[]> | undefined
@@ -45,12 +43,11 @@ export function checkedTree(element: ReactElement): ReactNode {
   return visit(element)
 }
 
-export async function drawPng(element: ReactElement, family?: CardId): Promise<Uint8Array<ArrayBuffer>> {
+export async function drawPng(element: ReactElement): Promise<Uint8Array<ArrayBuffer>> {
   const tree = checkedTree(element)
   fonts ??= loadFonts().catch(error => { fonts = undefined; throw error })
   const { default: satori } = await import('satori')
   const svg = await satori(tree, { width: 1200, height: 630, fonts: await fonts })
-  const source = family === 'entity' ? boundEntityFrameShadow(svg) : svg
-  const raster = new Resvg(source, { font: { loadSystemFonts: false } }).render()
+  const raster = new Resvg(svg, { font: { loadSystemFonts: false } }).render()
   return Uint8Array.from(raster.asPng())
 }

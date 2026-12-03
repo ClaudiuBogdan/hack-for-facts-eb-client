@@ -168,6 +168,12 @@ describe('buildEntityRouteHead', () => {
     expect(description).not.toContain('fără date')
   })
 
+  it('advertises no budget share image on a view that shows other data (engine review #3)', () => {
+    const head = headFor({ snapshot: BUCHAREST, showsBudget: false })
+
+    expect(metaContent(head.meta, { property: 'og:image' }) ?? '').not.toContain('/share-image.png')
+  })
+
   it('says the year has no budget data when the page shows none, never implying figures', () => {
     const description = metaContent(
       headFor({

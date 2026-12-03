@@ -1,4 +1,4 @@
-import { renderEntityCard } from './existing/entity'
+import { renderEntityShare } from './templates/entity'
 import { renderNationalBudgetCard } from './existing/national-budget'
 import { renderPnrrCard } from './existing/pnrr'
 import type { ShareTemplate } from './types'
@@ -20,7 +20,7 @@ const companyTemplate = {
 export const templates = {
   company: companyTemplate,
   entity: {
-    id: 'entity', version: SHARE_IMAGE_VERSIONS.entity, render: renderEntityCard,
+    id: 'entity', version: SHARE_IMAGE_VERSIONS.entity, render: renderEntityShare,
     load: async (input: Parameters<typeof loadEntityCard>[0]) => (await import('./existing/entity-data')).loadEntityCard(input),
   },
   'national-budget': {

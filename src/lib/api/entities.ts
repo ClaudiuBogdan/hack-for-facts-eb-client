@@ -158,6 +158,9 @@ export type EntityShareSnapshotData = Pick<
   | "totalExpenses"
   | "budgetBalance"
   | "notInflationAdjustedYear"
+  | "is_uat"
+  | "is_territorial_executive"
+  | "latestCompleteYear"
 >;
 
 export interface EntityRoutingSummary {

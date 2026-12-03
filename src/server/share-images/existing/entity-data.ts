@@ -1,43 +1,17 @@
 import { resolveAppliedNormalization } from '@/lib/normalization'
-import entityCategoriesEn from '@/assets/entity-categories-en.json'
-import entityCategoriesRo from '@/assets/entity-categories-ro.json'
 import type { EntityShareSnapshotData } from '@/lib/api/entities'
 import { getEntityShareSnapshot } from '@/lib/api/entities'
 import { DEFAULT_CURRENCY, DEFAULT_INFLATION_ADJUSTED, parseBooleanParam, parseCurrencyParam, resolveNormalizationSettings, type NormalizationInput } from '@/lib/globalSettings/params'
-import { defaultYearRange, DEFAULT_SELECTED_YEAR, type Currency, type Normalization } from '@/schemas/charts'
+import { defaultYearRange, DEFAULT_SELECTED_YEAR } from '@/schemas/charts'
 import { getInitialFilterState, GqlReportTypeEnum, toExecutionReportType, type GqlReportType } from '@/schemas/reporting'
 import { normalizeLocale } from '@/lib/i18n'
-import type { EntitySeoSnapshot, EntityShareFilterContext, ShareLocale } from '@/features/entities/seo/entity-share-seo'
-import { resolveEntityPageRoutePolicy } from '@/features/entities/page-core/seo/entity-page-route-policy'
+import type { EntityShareFilterContext, ShareLocale } from '@/features/entities/seo/entity-share-seo'
+import { isPartialYear } from '@/components/entities/partial-year'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
+import { supportsEntityPopulation } from '@/lib/entity-population'
+import type { ProfileShareModel } from '../templates/profile'
+import { percent, shortMoney, wholeNumber, type ShareCurrency } from '../templates/format'
 import type { EntityPageRouteId } from '@/features/entities/page-core/types'
-
-const NUMBER_LOCALE: Record<ShareLocale, string> = {
-  ro: 'ro-RO',
-  en: 'en-US',
-}
-
-const ENTITY_TYPE_LABELS = {
-  ro: entityCategoriesRo.categories,
-  en: entityCategoriesEn.categories,
-} as const
-
-type ShareKpi = {
-  readonly label: string
-  readonly value: string
-  readonly valueColor: string
-}
-
-export type EntityShareImageViewModel = {
-  readonly badge: string
-  readonly title: string
-  readonly yearLabel: string
-  readonly subtitle: string
-  readonly contextLine: string
-  readonly metaItems: readonly string[]
-  readonly kpis: readonly ShareKpi[]
-  readonly footerBrand: string
-  readonly footerLink: string
-}
 
 type EntityShareQuery = URLSearchParams
 
@@ -145,235 +119,99 @@ export function parseEntityShareFilterContext(query: EntityShareQuery): EntitySh
   }
 }
 
-function getEntityTypeLabel(entityType: string | null | undefined, locale: ShareLocale): string | undefined {
-  if (!entityType) return undefined
-  const mapped = ENTITY_TYPE_LABELS[locale][entityType as keyof typeof ENTITY_TYPE_LABELS.ro]
-  if (mapped) return mapped
-  return entityType.split('_').join(' ')
+const TEXT = {
+  ro: {
+    section: { entities: 'Instituții publice', primarie: 'Primării' },
+    source: 'Ministerul Finanțelor',
+    county: (county: string) => `Județul ${county}`,
+    people: (count: string) => `${count} locuitori`,
+    spent: {
+      total: (period: string) => `cheltuieli în ${period}`,
+      per_capita: (period: string) => `cheltuieli pe locuitor în ${period}`,
+      percent_gdp: (period: string) => `cheltuieli, % din PIB, în ${period}`,
+    },
+    revenue: 'Venituri',
+    balance: 'Venituri − cheltuieli',
+    partial: (year: string) => `${year} (parțial)`,
+    quarter: (quarter: string, year: number) => `T${quarter} ${year}`,
+    inflation: 'ajustat cu inflația',
+  },
+  en: {
+    section: { entities: 'Public institutions', primarie: 'City halls' },
+    source: 'Ministry of Finance',
+    county: (county: string) => `${county} County`,
+    people: (count: string) => `${count} residents`,
+    spent: {
+      total: (period: string) => `spent in ${period}`,
+      per_capita: (period: string) => `spent per resident in ${period}`,
+      percent_gdp: (period: string) => `spent, % of GDP, in ${period}`,
+    },
+    revenue: 'Revenue',
+    balance: 'Revenue − spending',
+    partial: (year: string) => `${year} (partial)`,
+    quarter: (quarter: string, year: number) => `Q${quarter} ${year}`,
+    inflation: 'inflation adjusted',
+  },
+} as const
+
+const CURRENCIES: readonly ShareCurrency[] = ['RON', 'EUR', 'USD']
+
+/** The view's unit: the euro composites are their base views in euros (the currency is already EUR). */
+function unitOf(normalization: EntityShareFilterContext['normalization']): 'total' | 'per_capita' | 'percent_gdp' {
+  if (normalization === 'per_capita' || normalization === 'per_capita_euro') return 'per_capita'
+  return normalization === 'percent_gdp' ? 'percent_gdp' : 'total'
 }
 
-function formatCompactNumber(value: number, locale: ShareLocale): string {
-  return new Intl.NumberFormat(NUMBER_LOCALE[locale], {
-    notation: 'compact',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(value)
-}
-
-function getNormalizationLabel(normalization: Normalization, locale: ShareLocale): string {
-  if (normalization === 'per_capita') {
-    return locale === 'en' ? 'Per capita' : 'Per capita'
-  }
-  if (normalization === 'percent_gdp') {
-    return locale === 'en' ? '% of GDP' : '% din PIB'
-  }
-  return locale === 'en' ? 'Total' : 'Total'
-}
-
-function getPeriodLabel(context: EntityShareFilterContext, locale: ShareLocale): string {
+/** The period as the page names it: a partial year by the page's own rule (`isPartialYear`), a month by its name. */
+function periodText(context: EntityShareFilterContext, latestCompleteYear: number | null | undefined, locale: ShareLocale, now: Date): string {
+  const text = TEXT[locale]
   if (context.period === 'MONTH') {
-    return locale === 'en'
-      ? `Monthly ${context.month}`
-      : `Lunar ${context.month}`
+    const month = Number(context.month ?? '1')
+    const name = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(context.year, month - 1, 1)))
+    return `${name} ${context.year}`
   }
-
-  if (context.period === 'QUARTER') {
-    return locale === 'en'
-      ? `Quarterly ${context.quarter}`
-      : `Trimestrial ${context.quarter}`
-  }
-
-  return locale === 'en' ? 'Yearly' : 'Anual'
+  if (context.period === 'QUARTER') return text.quarter((context.quarter ?? 'Q1').slice(1), context.year)
+  const year = String(context.year)
+  return isPartialYear(year, 'YEAR', now, latestCompleteYear) ? text.partial(year) : year
 }
 
-function getExecutionSubtitle(params: {
-  readonly reportType?: string | null
+/**
+ * The entity image's model: the page's selected view and nothing more. The read's totals already carry the view's
+ * normalisation and currency, so they are labelled, never recomputed. A view the image cannot state faithfully
+ * (no spending, no name, period growth, an unknown currency) gets the static image: `null`.
+ */
+export function entityShareModel({ entity, context, routeId, locale, now = new Date() }: {
+  readonly entity: EntityShareSnapshotData
+  readonly context: EntityShareFilterContext
+  readonly routeId: EntityPageRouteId
   readonly locale: ShareLocale
-}): string {
-  if (params.locale === 'en') {
-    if (params.reportType === 'DETAILED' || params.reportType === 'COMMITMENT_DETAILED') {
-      return 'Budget execution detailed'
-    }
-    if (params.reportType === 'SECONDARY_AGGREGATED' || params.reportType === 'COMMITMENT_SECONDARY_AGGREGATED') {
-      return 'Budget execution secondary'
-    }
-    return 'Budget execution aggregated'
-  }
-
-  if (params.reportType === 'DETAILED' || params.reportType === 'COMMITMENT_DETAILED') {
-    return 'Executie bugetara detaliata'
-  }
-  if (params.reportType === 'SECONDARY_AGGREGATED' || params.reportType === 'COMMITMENT_SECONDARY_AGGREGATED') {
-    return 'Executie bugetara secundara'
-  }
-  return 'Executie bugetara agregata'
-}
-
-export function resolveEntityShareLocale(params: {
-  readonly lang?: string | null
-  readonly cookieLocale?: string | null
-}): ShareLocale {
-  const queryLocale = normalizeLocale(params.lang)
-  if (queryLocale) return queryLocale
-
-  const cookieLocale = normalizeLocale(params.cookieLocale)
-  if (cookieLocale) return cookieLocale
-
-  return 'ro'
-}
-
-export function formatShareKpiValue(params: {
-  readonly value?: number | null
-  readonly normalization: Normalization
-  readonly currency: Currency
-  readonly locale: ShareLocale
-}): string {
-  if (typeof params.value !== 'number' || Number.isNaN(params.value)) {
-    return 'N/A'
-  }
-
-  if (params.normalization === 'percent_gdp') {
-    const percentValue = new Intl.NumberFormat(NUMBER_LOCALE[params.locale], {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(params.value)
-    return `${percentValue}%`
-  }
-
-  const formattedCurrency = new Intl.NumberFormat(NUMBER_LOCALE[params.locale], {
-    style: 'currency',
-    currency: params.currency,
-    notation: 'compact',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(params.value)
-
-  if (params.normalization === 'per_capita') {
-    return params.locale === 'en'
-      ? `${formattedCurrency}/capita`
-      : `${formattedCurrency}/cap de locuitor`
-  }
-
-  return formattedCurrency
-}
-
-function buildContextLine(context: EntityShareFilterContext, locale: ShareLocale): string {
-  const periodLabel = getPeriodLabel(context, locale)
-  const normalizationLabel = getNormalizationLabel(context.normalization, locale)
-  const base = `${normalizationLabel} • ${periodLabel}`
-
-  const flags: string[] = []
-  if (context.inflationAdjusted) {
-    flags.push(locale === 'en' ? 'inflation adjusted' : 'ajustat cu inflația')
-  }
-  if (context.showPeriodGrowth) {
-    flags.push(locale === 'en' ? 'period growth' : 'creștere perioadă')
-  }
-
-  if (flags.length === 0) return base
-  return `${base} • ${flags.join(' • ')}`
-}
-
-export function buildEntityShareImageViewModel(params: {
-  readonly snapshot: EntitySeoSnapshot
-  readonly locale: ShareLocale
-  readonly siteUrl: string
-  readonly routeId?: EntityPageRouteId
-}): EntityShareImageViewModel {
-  const { snapshot, locale, siteUrl } = params
-  const routePolicy = resolveEntityPageRoutePolicy({
-    routeId: params.routeId ?? 'entities',
-    cui: snapshot.cui,
-  })
-
-  const fallbackName = locale === 'en'
-    ? `Entity ${snapshot.cui}`
-    : `Entitatea ${snapshot.cui}`
-
-  const title = snapshot.name?.trim() || fallbackName
-  const badge = getEntityTypeLabel(snapshot.entityType, locale) ?? (locale === 'en' ? 'Public entity' : 'Entitate publică')
-
-  const metaItems = [
-    `CUI ${snapshot.cui}`,
-    snapshot.countyName
-      ? (locale === 'en' ? `County ${snapshot.countyName}` : `Județ ${snapshot.countyName}`)
-      : undefined,
-    typeof snapshot.population === 'number'
-      ? (locale === 'en'
-        ? `Population ${formatCompactNumber(snapshot.population, locale)}`
-        : `Populație ${formatCompactNumber(snapshot.population, locale)}`)
-      : undefined,
-  ].filter((value): value is string => Boolean(value))
-
-  const kpis: ShareKpi[] = [
-    {
-      label: locale === 'en' ? 'Income' : 'Venituri',
-      value: formatShareKpiValue({
-        value: snapshot.totalIncome,
-        normalization: snapshot.filterContext.normalization,
-        currency: snapshot.filterContext.currency,
-        locale,
-      }),
-      valueColor: '#0f172a',
-    },
-    {
-      label: locale === 'en' ? 'Expenses' : 'Cheltuieli',
-      value: formatShareKpiValue({
-        value: snapshot.totalExpenses,
-        normalization: snapshot.filterContext.normalization,
-        currency: snapshot.filterContext.currency,
-        locale,
-      }),
-      valueColor: '#0f172a',
-    },
-    {
-      label: locale === 'en' ? 'Balance' : 'Balanta',
-      value: formatShareKpiValue({
-        value: snapshot.budgetBalance,
-        normalization: snapshot.filterContext.normalization,
-        currency: snapshot.filterContext.currency,
-        locale,
-      }),
-      valueColor:
-        typeof snapshot.budgetBalance === 'number' && snapshot.budgetBalance < 0
-          ? '#dc2626'
-          : '#16a34a',
-    },
+  readonly now?: Date
+}): ProfileShareModel | null {
+  const name = entity.name?.trim()
+  const currency = CURRENCIES.find((code) => code === context.currency)
+  if (!name || typeof entity.totalExpenses !== 'number' || context.showPeriodGrowth || !currency) return null
+  const text = TEXT[locale]
+  const unit = unitOf(context.normalization)
+  const amount = (value: number, signed = false) =>
+    unit === 'percent_gdp' ? percent(value, locale, { signed }) : shortMoney(value, locale, { signed, currency })
+  const period = periodText(context, entity.latestCompleteYear, locale, now)
+  const county = entity.uat?.county_name ? text.county(entity.uat.county_name) : null
+  const people = supportsEntityPopulation(entity) ? text.people(wholeNumber(entity.uat.population, locale)) : null
+  const subtitle = [county, people].filter(Boolean).join(' · ')
+  const figures = [
+    ...(typeof entity.totalIncome === 'number' ? [{ label: text.revenue, value: amount(entity.totalIncome) }] : []),
+    ...(typeof entity.budgetBalance === 'number' ? [{ label: text.balance, value: amount(entity.budgetBalance, true) }] : []),
   ]
-
+  // A year with no price index yet has nominal figures: never stamped as adjusted (as the page does).
+  const adjusted = context.inflationAdjusted && entity.notInflationAdjustedYear == null
   return {
-    badge,
-    title,
-    yearLabel: String(snapshot.filterContext.year),
-    subtitle: getExecutionSubtitle({
-      reportType: snapshot.filterContext.reportType ?? snapshot.defaultReportType,
-      locale,
-    }),
-    contextLine: buildContextLine(snapshot.filterContext, locale),
-    metaItems,
-    kpis,
-    footerBrand: 'Transparenta.eu',
-    footerLink: `${siteUrl}${routePolicy.canonicalPathname}`,
-  }
-}
-
-function buildEntitySeoSnapshot(
-  cui: string,
-  context: EntityShareFilterContext,
-  entity: EntityShareSnapshotData,
-): EntitySeoSnapshot {
-  return {
-    cui,
-    name: entity.name,
-    entityType: entity.entity_type,
-    defaultReportType: entity.default_report_type,
-    countyName: entity.uat?.county_name,
-    population: entity.uat?.population,
-    totalIncome: entity.totalIncome,
-    totalExpenses: entity.totalExpenses,
-    budgetBalance: entity.budgetBalance,
-    // A year with no price index yet has nominal figures: never stamped „ajustat cu inflația".
-    filterContext: entity.notInflationAdjustedYear == null ? context : { ...context, inflationAdjusted: false },
+    section: text.section[routeId],
+    period,
+    source: text.source,
+    title: formatEntityDisplayName(name, locale),
+    ...(subtitle ? { subtitle } : {}),
+    headline: { value: amount(entity.totalExpenses), label: text.spent[unit](period), ...(adjusted ? { note: text.inflation } : {}) },
+    figures,
   }
 }
 
@@ -384,8 +222,8 @@ type EntityParams = {
   readonly siteUrl: string
 }
 
-export async function loadEntityCard({ params, locale, signal }: { params: EntityParams; locale: ShareLocale; signal: AbortSignal }) {
-  const { cui, context, siteUrl, routeId } = params
+export async function loadEntityCard({ params, locale, signal }: { params: EntityParams; locale: ShareLocale; signal: AbortSignal }): Promise<ProfileShareModel | null> {
+  const { cui, context, routeId } = params
   const reportPeriod = getInitialFilterState(context.period, context.year, context.month ?? '01', context.quarter ?? 'Q1')
   const entity = await getEntityShareSnapshot({
     cui, reportPeriod, reportType: toExecutionReportType(context.reportType as GqlReportType | undefined), mainCreditorCui: context.mainCreditorCui,
@@ -393,5 +231,5 @@ export async function loadEntityCard({ params, locale, signal }: { params: Entit
     show_period_growth: context.showPeriodGrowth,
   }, { signal })
   if (!entity) return null
-  return buildEntityShareImageViewModel({ snapshot: buildEntitySeoSnapshot(cui, context, entity), locale, siteUrl, routeId })
+  return entityShareModel({ entity, context, routeId, locale })
 }

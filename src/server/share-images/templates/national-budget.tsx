@@ -24,7 +24,7 @@ export type NationalBudgetShareData = {
   readonly deficitSeries: readonly BarPoint[]
 }
 
-const NBSP = ' '
+const NBSP = '\u00a0'
 
 const TEXT = {
   ro: {

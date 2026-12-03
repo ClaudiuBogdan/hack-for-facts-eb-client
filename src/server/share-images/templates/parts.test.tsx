@@ -30,10 +30,10 @@ const BASE: ProfileShareModel = {
   source: 'ANAF',
   title: 'OMV Petrom SA',
   subtitle: 'Societate pe acțiuni · Sectorul 1, București',
-  headline: { value: '30,83 mld. lei', label: 'cifra de afaceri în 2025' },
+  headline: { value: '30,83\u00a0mld.\u00a0lei', label: 'cifra de afaceri în 2025' },
   series: { caption: 'Cifra de afaceri, an de an', points: [2019, 2020, 2021, 2022, 2023, 2024, 2025].map((year, index) => ({ label: String(year), value: index + 1 })) },
   figures: [
-    { label: 'Profit net', value: '3,07 mld. lei' },
+    { label: 'Profit net', value: '3,07\u00a0mld.\u00a0lei' },
     { label: 'Salariați', value: '6.701' },
   ],
 }
@@ -45,14 +45,14 @@ describe('share image parts: characterisation of rules the design already follow
   })
 
   it('keeps the headline figure inside the centred square crop', () => {
-    const headline = runs({ ...BASE, headline: { value: '1.234.567.890 lei', label: 'x' } }).find((run) => run.text.startsWith('1.234.567.890'))
+    const headline = runs({ ...BASE, headline: { value: '1.234.567.890\u00a0lei', label: 'x' } }).find((run) => run.text.startsWith('1.234.567.890'))
     expect(headline).toBeDefined()
     expect(headline!.fontSize * headline!.text.length * 0.56).toBeLessThanOrEqual(SQUARE_SAFE_WIDTH)
   })
 
   it('writes money with no-break spaces in both languages', () => {
-    expect(shortMoney(30_828_147_506, 'ro')).toBe('30,83 mld. lei')
-    expect(shortMoney(30_828_147_506, 'en')).toBe('30.83 bn RON')
+    expect(shortMoney(30_828_147_506, 'ro')).toBe('30,83\u00a0mld.\u00a0lei')
+    expect(shortMoney(30_828_147_506, 'en')).toBe('30.83\u00a0bn\u00a0RON')
   })
 
   it('draws no chart for fewer than three points', () => {

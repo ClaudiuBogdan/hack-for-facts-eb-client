@@ -32,7 +32,7 @@ describe('privacy before rasterisation', () => {
   it('refuses long rendered numbers for every registered family in a real worker', async () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
       'national-budget': { ...data, note: withheld },
-      entity: { title: withheld, badge: 'Test', yearLabel: '2025', subtitle: '', contextLine: '', metaItems: [], kpis: [], footerBrand: '', footerLink: '' },
+      entity: { section: 'Test', period: '2025', source: 'Test', title: withheld, headline: { value: '1 lei', label: 'Test' }, figures: [] },
       pnrr: { badge: 'Test', title: 'Test', subtitle: withheld, updatedLabel: '', metrics: [], footer: [] },
       company: { name: withheld, descriptor: 'test', year: 2025, publisher: 'test', turnover: '1 leu', turnoverSeries: [], employees: null, netResult: null, publicContracts: null },
     }
