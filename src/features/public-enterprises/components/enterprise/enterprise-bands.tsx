@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChevronDown } from 'lucide-react'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { yearRanges } from '@/features/private-companies/lib/company-profile-format'
 import { CompanyBusinessBand } from '@/features/private-companies/components/profile/company-business-band'
@@ -25,7 +24,7 @@ import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
 import { boardPanel, type ControlGroup, type ControlRow, type IndicatorTables } from '../../lib/enterprise-model'
 import { controlLede, spendingLede } from '../../lib/enterprise-text'
 import { BandColumns, BandNote } from '../hub/hub-parts'
-import { ControlList, IndicatorFacts, IndicatorTableView, OutLink, PeerList, StatusTable } from './enterprise-parts'
+import { Caption, ControlList, IndicatorFacts, IndicatorTableView, OutLink, PeerList, StatusTable } from './enterprise-parts'
 
 /**
  * The enterprise page's bands, one per question, in the order the owner
@@ -128,7 +127,7 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
     <>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12" data-reveal>
         <div className="min-w-0">
-          <MonoLabel className="block text-muted-foreground">{t`Ce cumpără direct, ${period}`}</MonoLabel>
+          <Caption className="block text-muted-foreground">{t`Ce cumpără direct, ${period}`}</Caption>
           {/* Direct purchases there are (the count is positive): an empty breakdown, or a failed read, is one not read, never „none". */}
           {categories === undefined && !directCategories.isError ? (
             <HubPending className="mt-3" rows={5} />
@@ -139,7 +138,7 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
           )}
         </div>
         <div className="min-w-0">
-          <MonoLabel className="block text-muted-foreground">{t`De la cine cumpără direct, ${period}`}</MonoLabel>
+          <Caption className="block text-muted-foreground">{t`De la cine cumpără direct, ${period}`}</Caption>
           {suppliers === null ? (
             <p className="mt-3 border-y py-4 text-sm text-muted-foreground">{daSuppliersUnavailableText()}</p>
           ) : suppliers.rows.length > 0 ? (
@@ -281,6 +280,16 @@ export function StatusBand({
     <HomeBand id="surse" labelledBy="enterprise-status-title">
       <BandColumns titleId="enterprise-status-title" title={t`Ce spune fiecare sursă`} lede={null}>
         {company.status === 'pending' ? <HubPending rows={4} /> : <StatusTable read={read} model={model} company={state} locale={locale} />}
+        {model ? (
+          <nav aria-label={t`Pe pagina firmei`} className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+            <OutLink page="company" cui={read.cui} hash="activitati">
+              {t`Activitățile firmei`}
+            </OutLink>
+            <OutLink page="company" cui={read.cui} hash="registru">
+              {t`Datele din registru`}
+            </OutLink>
+          </nav>
+        ) : null}
       </BandColumns>
     </HomeBand>
   )

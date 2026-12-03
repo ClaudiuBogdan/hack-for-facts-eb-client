@@ -128,6 +128,26 @@ describe('PublicEnterprisePage', () => {
     expect(retry).toHaveBeenCalled()
   })
 
+  it('labels its own bands in plain text, no monospace capitals', async () => {
+    renderPage()
+    await within(band('achizitii')).findByText(/Drumuri, poduri/u)
+    fireEvent.click(within(band('conducere')).getByRole('button', { name: /Toate valorile AMEPIP, pe ani/u }))
+    for (const id of ['conducere', 'control', 'surse']) expect([...band(id).querySelectorAll('.uppercase, .font-mono:not(td *):not(th *)')].map((node) => `${id}: ${node.textContent}`)).toEqual([])
+    // The purchase lists are procurement's shared rows, as on its own pages; the band's captions are its own.
+    expect(within(band('achizitii')).getByText(/^Ce cumpără direct,/u).closest('.uppercase')).toBeNull()
+  })
+
+  it('leads on to the company page’s activities and registry', () => {
+    renderPage()
+    const onward = screen.getByRole('navigation', { name: 'Pe pagina firmei' })
+    expect(within(onward).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/companies/789401#activitati', '/companies/789401#registru'])
+  })
+
+  it('leads nowhere onward with no company record', () => {
+    renderPage({ company: ready(null) })
+    expect(screen.queryByRole('navigation', { name: 'Pe pagina firmei' })).toBeNull()
+  })
+
   it('numbers no band', () => {
     renderPage()
     expect(screen.queryByText(/^0\d \//u)).toBeNull()
