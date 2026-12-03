@@ -84,14 +84,18 @@ export function ShareCanvas({ chrome, children }: { readonly chrome: ShareChrome
 
 /**
  * Inter 18pt ExtraBold's advance widths, per 1,000 of the font size, read from the shipped font
- * (public/fonts/Inter/static/Inter_18pt-ExtraBold.ttf) for the characters titles use; others count as a wide 0.75.
+ * (public/fonts/Inter/static/Inter_18pt-ExtraBold.ttf) for the characters titles use; any other glyph counts as wide as „W", so a title never runs past its lines.
  */
 const EXTRABOLD_ADVANCE: Readonly<Record<string, number>> = { "0": 686, "1": 432, "2": 632, "3": 650, "4": 685, "5": 628, "6": 655, "7": 583, "8": 656, "9": 655, " ": 215, "!": 336, "\"": 567, "#": 651, "%": 1017, "&": 679, "'": 338, "(": 374, ")": 374, "*": 578, "+": 681, ",": 331, "-": 467, ".": 331, "/": 395, ":": 331, ";": 337, "?": 581, "@": 1033, "A": 763, "B": 661, "C": 740, "D": 719, "E": 612, "F": 587, "G": 749, "H": 743, "I": 282, "J": 586, "K": 731, "L": 565, "M": 936, "N": 758, "O": 767, "P": 649, "Q": 774, "R": 661, "S": 662, "T": 670, "U": 722, "V": 760, "W": 1049, "X": 751, "Y": 743, "Z": 671, "a": 583, "b": 631, "c": 589, "d": 631, "e": 594, "f": 407, "g": 633, "h": 628, "i": 278, "j": 278, "k": 587, "l": 278, "m": 921, "n": 628, "o": 613, "p": 631, "q": 631, "r": 414, "s": 566, "t": 384, "u": 628, "v": 605, "w": 859, "x": 584, "y": 607, "z": 572, "Ă": 763, "Â": 763, "Î": 282, "Ș": 662, "Ț": 670, "ă": 583, "â": 583, "î": 278, "ș": 566, "ț": 384, "Ş": 662, "Ţ": 670, "ş": 566, "ţ": 384, "–": 500, "—": 1000, "·": 331, "…": 993 }
 
 /** A text's drawn width in Inter ExtraBold at `size`, with the title's letter spacing. */
+const UNKNOWN_ADVANCE = 1050
+
+const advanceOf = (char: string, size: number, letterSpacing: number): number => ((EXTRABOLD_ADVANCE[char] ?? UNKNOWN_ADVANCE) / 1000) * size + letterSpacing
+
 export function extraBoldWidth(text: string, size: number, letterSpacing = 0): number {
   let width = 0
-  for (const char of text) width += ((EXTRABOLD_ADVANCE[char] ?? 750) / 1000) * size + letterSpacing
+  for (const char of text) width += advanceOf(char, size, letterSpacing)
   return width
 }
 
@@ -102,7 +106,7 @@ function clipToWidth(text: string, size: number, letterSpacing: number, maxWidth
   let end = 0
   let width = 0
   for (const char of text) {
-    const next = ((EXTRABOLD_ADVANCE[char] ?? 750) / 1000) * size + letterSpacing
+    const next = advanceOf(char, size, letterSpacing)
     if (width + next > room) break
     width += next
     end += char.length
@@ -110,6 +114,47 @@ function clipToWidth(text: string, size: number, letterSpacing: number, maxWidth
   const cut = text.slice(0, end)
   const space = cut.lastIndexOf(' ')
   return `${(space > end * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`
+}
+
+/** Where each line starts when the renderer wraps `text` in `width`: at spaces, and anywhere inside a token longer than a line. */
+function lineStarts(text: string, size: number, letterSpacing: number, width: number): number[] {
+  const starts = [0]
+  let lineWidth = 0
+  let index = 0
+  for (const word of text.split(' ')) {
+    const wordWidth = extraBoldWidth(word, size, letterSpacing)
+    const space = advanceOf(' ', size, letterSpacing)
+    if (index > starts[starts.length - 1]! && lineWidth + space + wordWidth <= width) {
+      lineWidth += space + wordWidth
+    } else if (wordWidth <= width) {
+      if (index > starts[starts.length - 1]!) starts.push(index)
+      lineWidth = wordWidth
+    } else {
+      // A token longer than a line breaks anywhere: on its own line(s), from where it starts.
+      if (index > starts[starts.length - 1]!) starts.push(index)
+      lineWidth = 0
+      let offset = index
+      for (const char of word) {
+        const next = advanceOf(char, size, letterSpacing)
+        if (lineWidth > 0 && lineWidth + next > width) {
+          starts.push(offset)
+          lineWidth = 0
+        }
+        lineWidth += next
+        offset += char.length
+      }
+    }
+    index += word.length + 1
+  }
+  return starts
+}
+
+/** The title as it fits `lines` lines of `width`: whole when it does, else cut on its last line with an ellipsis. */
+function fitLines(text: string, size: number, letterSpacing: number, width: number, lines: number): string {
+  const starts = lineStarts(text, size, letterSpacing, width)
+  if (starts.length <= lines) return text
+  const last = starts[lines - 1]!
+  return `${text.slice(0, last)}${clipToWidth(text.slice(last, starts[lines]!).trimEnd() + '…', size, letterSpacing, width)}`.replace(/……$/u, '…')
 }
 
 /** Title size and line budget: short names large on up to two lines; long official names on three 38px lines. */
@@ -120,10 +165,10 @@ function titleLayout(title: string): { readonly size: number; readonly lines: nu
 
 export function Title({ theme, title, subtitle }: { readonly theme: ShareTheme; readonly title: string; readonly subtitle?: string }): ReactElement {
   const { size, lines } = titleLayout(title)
-  // Cut to what the lines hold (measured, with a tenth left for where words wrap), so the ellipsis is drawn rather than
-  // hidden by overflow; long tokens break anywhere instead of running out of the panel.
+  // Cut where the lines really end (words wrapped as the renderer wraps them, with the font's advances and a little
+  // slack), so the ellipsis is drawn rather than hidden by overflow; long tokens break anywhere.
   const letterSpacing = lines === 3 ? -0.6 : -1.2
-  const shown = clipToWidth(title, size, letterSpacing, contentWidth() * lines * 0.9)
+  const shown = fitLines(title, size, letterSpacing, contentWidth() * 0.98, lines)
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <Text
@@ -182,7 +227,7 @@ export function Figures({ theme, figures }: { readonly theme: ShareTheme; readon
           <Text style={{ fontSize: valueSize(figure.value), fontFamily: theme.type.figure, fontWeight: theme.type.valueWeight, marginTop: 4, letterSpacing: Math.round(valueSize(figure.value) * theme.type.figureTracking * 5) / 10, whiteSpace: 'nowrap' }}>
             {figure.value}
           </Text>
-          {figure.note ? <Text style={{ fontSize: 22, fontWeight: 400, color: theme.quiet, marginTop: 2, whiteSpace: 'nowrap' }}>{clip(figure.note, Math.floor(column / (22 * 0.55)))}</Text> : null}
+          {figure.note ? <Text style={{ fontSize: 22, fontWeight: 400, color: theme.quiet, marginTop: 2, lineHeight: 1.15, maxHeight: Math.ceil(22 * 1.15 * 2) + 1, overflow: 'hidden' }}>{figure.note}</Text> : null}
         </div>
       ))}
     </div>

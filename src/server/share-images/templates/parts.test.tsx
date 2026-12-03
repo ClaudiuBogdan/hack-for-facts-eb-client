@@ -100,6 +100,59 @@ describe('share image parts: measured fits (review of Task 1, #7)', () => {
   })
 })
 
+describe('share image parts: where lines really break (review of Task 4, #4 and #8)', () => {
+  const buffer = readFileSync('public/fonts/Inter/static/Inter_18pt-ExtraBold.ttf')
+  const font = opentype.parse(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer)
+  /** Greedy word wrap with the font's own advances: how many lines a text takes in `width` (long tokens break anywhere). */
+  function linesOf(text: string, size: number, letterSpacing: number, width: number): number {
+    const measure = (part: string) => font.getAdvanceWidth(part, size) + part.length * letterSpacing
+    let lines = 1
+    let line = ''
+    for (const word of text.split(' ')) {
+      const next = line ? `${line} ${word}` : word
+      if (measure(next) <= width) {
+        line = next
+        continue
+      }
+      if (line) lines += 1
+      line = ''
+      for (const char of word) {
+        if (line && measure(line + char) > width) {
+          lines += 1
+          line = ''
+        }
+        line += char
+      }
+    }
+    return lines
+  }
+  /** The title's run: the first text run in the panel at a title size. */
+  const titleRun = (title: string) => runs({ ...BASE, title }).find((run) => run.fontSize >= 38 && run.text !== BASE.section && run.text !== BASE.period)!
+
+  it('cuts a title of long words where its lines really end, with an ellipsis', () => {
+    const title = Array.from({ length: 4 }, () => 'M'.repeat(14)).join(' ')
+    const shown = titleRun(title)
+    expect(shown.text.endsWith('…')).toBe(true)
+    expect(linesOf(shown.text, shown.fontSize, -0.6, 838)).toBeLessThanOrEqual(3)
+  })
+
+  it('counts a glyph missing from the advance table as wide', () => {
+    const shown = titleRun('Ŵ'.repeat(120))
+    expect(linesOf(shown.text, shown.fontSize, -0.6, 838)).toBeLessThanOrEqual(3)
+  })
+
+  it('keeps a real long company name whole when it fits its lines', () => {
+    const name = 'Societatea Națională de Transport Feroviar de Călători CFR Călători SA'
+    expect(titleRun(name).text).toBe(name)
+  })
+
+  it('never cuts a figure note: it may take two lines', () => {
+    const note = '+15% față de aceleași luni din 2025'
+    const texts = runs({ ...BASE, figures: [{ label: 'Venituri', value: '1', note }, { label: 'Dobânzi', value: '2' }, { label: 'Deficit', value: '3' }] }).map((run) => run.text)
+    expect(texts).toContain(note)
+  })
+})
+
 describe('share image parts: new rules', () => {
   it('draws no chart when every point is missing', () => {
     const points = BASE.series!.points.map((point) => ({ ...point, value: null }))

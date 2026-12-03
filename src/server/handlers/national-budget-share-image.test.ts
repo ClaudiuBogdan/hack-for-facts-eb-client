@@ -68,6 +68,7 @@ const VALUES_BY_DATE: Readonly<Record<string, Readonly<Record<string, string>>>>
     [E('goods_services')]: '90000000000',
   },
   '2026-09': {
+    [TOTAL_ITEMS.revenue]: '510000000000',
     [TOTAL_ITEMS.spending]: '600000000000',
     [TOTAL_ITEMS.balance]: '-90000000000',
     [E('social_assistance')]: '190000000000',
@@ -117,20 +118,37 @@ function gridAnswer(input: GridInput, snapshot: string) {
   }
 }
 
-function answerGraphql({ catalogRead = () => ({ budgetNationalCatalog: catalog }), observations = () => [] as unknown[] }: { readonly catalogRead?: () => unknown; readonly observations?: () => unknown[] } = {}) {
+function answerGraphql({
+  catalogRead = () => ({ budgetNationalCatalog: catalog }),
+  observations = () => [] as unknown[],
+  failGrid = () => false,
+}: {
+  readonly catalogRead?: () => unknown
+  /** The rows the observations read answers, for the months it asked. */
+  readonly observations?: (months: readonly string[]) => unknown[]
+  /** A grid read that fails. */
+  readonly failGrid?: (input: GridInput) => boolean
+} = {}) {
   vi.mocked(graphqlQuery).mockImplementation((async (
     _query: string,
     variables?: Record<string, unknown>,
-    options?: { readonly operationName?: string },
+    options?: { readonly operationName?: string; readonly signal?: AbortSignal },
   ) => {
+    // As fetch does: a read whose signal has aborted fails.
+    if (options?.signal?.aborted) throw options.signal.reason
     switch (options?.operationName) {
       case 'budgetNationalCatalog':
         return catalogRead()
-      case 'budgetNationalExecutionSeries':
-        return gridAnswer((variables as { input: GridInput }).input, String((variables as { expectedSnapshot: string }).expectedSnapshot))
-      case 'budgetExecutionObservations':
-        // The release's printed GDP shares: none in these fixtures.
-        return { budgetExecutionObservations: { snapshot: String((variables as { expectedSnapshot: string }).expectedSnapshot), pageInfo: { hasNextPage: false, endCursor: null }, edges: observations().map((node) => ({ node })) } }
+      case 'budgetNationalExecutionSeries': {
+        const input = (variables as { input: GridInput }).input
+        if (failGrid(input)) throw new Error('grid read failed')
+        return gridAnswer(input, String((variables as { expectedSnapshot: string }).expectedSnapshot))
+      }
+      case 'budgetExecutionObservations': {
+        // The release's printed GDP shares: none unless a test gives rows, and only for the months asked.
+        const months = (variables as { input: { source: { months: { selection: { dates: readonly string[] } } } } }).input.source.months.selection.dates
+        return { budgetExecutionObservations: { snapshot: String((variables as { expectedSnapshot: string }).expectedSnapshot), pageInfo: { hasNextPage: false, endCursor: null }, edges: observations(months).map((node) => ({ node })) } }
+      }
       default:
         throw new Error(`Unexpected national budget read ${options?.operationName}`)
     }
@@ -219,6 +237,10 @@ describe('nationalBudgetShareData', () => {
 
   it('serves the static image when the year has no spending', () => {
     expect(nationalBudgetShareData({ facts: makeFacts({ now: { [TOTAL_ITEMS.spending]: null } }), locale: 'ro' })).toBeNull()
+  })
+
+  it('serves the static image when the year has no revenue: the page withholds its Bilanțul (review of Task 4, #6)', () => {
+    expect(nationalBudgetShareData({ facts: makeFacts({ now: { [TOTAL_ITEMS.revenue]: null } }), locale: 'ro' })).toBeNull()
   })
 
   it('names every spending line as the page does in its source language', () => {
@@ -323,9 +345,64 @@ describe('readNationalBudgetShareFacts', () => {
       disposition: 'FACT', value: '-0.0765', unit: 'FRACTION', sourceToken: null, referenceYear: null, catalogItem: null, reportPeriod: null, executionStatus: null, finality: null,
       locator: null, labelEvidence: null, document: { url: null, sha256: 'a'.repeat(64) },
     }
-    answerGraphql({ catalogRead: () => ({ budgetNationalCatalog: withBalance }), observations: () => [row] })
+    answerGraphql({ catalogRead: () => ({ budgetNationalCatalog: withBalance }), observations: (months) => [row].filter((entry) => months.includes(entry.month)) })
 
     expect((await readNationalBudgetShareFacts(2025))?.gdpBalanceShare).toBe('-0.0765')
+  })
+
+  it('reads the GDP share for the months the year shows: a year in progress asks its last month', async () => {
+    const withBalance: BudgetNationalCatalog = {
+      ...catalog,
+      execution: { ...catalog.execution, seriesItems: [{ itemId: TOTAL_ITEMS.balance, section: 'BALANCE', sourceLabel: 'excedent(+) / deficit(-)', relatedScopeItemId: null }] },
+    }
+    const row = (month: string, value: string) => ({
+      month, input: 'BGC', section: 'BALANCE', lineItem: 'excedent(+) / deficit(-)', component: 'general_consolidated_budget', measure: 'GDP_SHARE', periodRole: 'CURRENT',
+      disposition: 'FACT', value, unit: 'FRACTION', sourceToken: null, referenceYear: null, catalogItem: null, reportPeriod: null, executionStatus: null, finality: null,
+      locator: null, labelEvidence: null, document: { url: null, sha256: 'a'.repeat(64) },
+    })
+    const rows = [row('2025-12', '-0.0765'), row('2026-09', '-0.0512')]
+    answerGraphql({ catalogRead: () => ({ budgetNationalCatalog: withBalance }), observations: (months) => rows.filter((entry) => months.includes(entry.month)) })
+
+    expect((await readNationalBudgetShareFacts(2026))?.gdpBalanceShare).toBe('-0.0512')
+  })
+
+  it('opens the default year for an unfinished year even when one of its lines reads fails (review of Task 4, #3)', async () => {
+    answerGraphql({ failGrid: (input) => input.period.selection.dates.includes('2012') && input.itemIds.includes(REVENUE_PARTS[0]!) })
+
+    const facts = await readNationalBudgetShareFacts(2012)
+
+    expect(facts?.view.year).toBe(2025)
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
+  })
+
+  it('keeps the year without its lines when only a lines read fails: the totals stand alone', async () => {
+    answerGraphql({ failGrid: (input) => input.itemIds.includes(SPENDING_PARTS[0]!) })
+
+    const facts = await readNationalBudgetShareFacts(2025)
+
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
+    expect(facts?.now[SPENDING_PARTS[0]!]).toBeUndefined()
+    expect(nationalBudgetShareData({ facts: facts!, locale: 'ro' })?.uses).toEqual([])
+  })
+
+  it('does not hold the image for a GDP read that does not answer: the share is a note (review of Task 4, #3)', async () => {
+    answerGraphql()
+    const standard = vi.mocked(graphqlQuery).getMockImplementation()!
+    vi.mocked(graphqlQuery).mockImplementation(((query: string, variables?: Record<string, unknown>, options?: { readonly operationName?: string; readonly signal?: AbortSignal }) =>
+      options?.operationName === 'budgetExecutionObservations'
+        ? new Promise((_resolve, reject) => {
+            // As fetch does: a read started after its signal aborted fails at once.
+            if (options.signal?.aborted) reject(options.signal.reason)
+            options.signal?.addEventListener('abort', () => reject(options.signal?.reason))
+          })
+        : standard(query, variables, options as never)) as typeof graphqlQuery)
+
+    // The whole read has 400 ms; the GDP read gives up well before, for the asked year and for the default year.
+    const kept = await readNationalBudgetShareFacts(2025, 400)
+    expect(kept?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
+    expect(kept?.gdpBalanceShare).toBeNull()
+    const opened = await readNationalBudgetShareFacts(2012, 400)
+    expect(opened?.view.year).toBe(2025)
   })
 
   it('keeps the year when only its GDP read fails', async () => {

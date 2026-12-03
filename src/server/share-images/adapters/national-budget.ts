@@ -79,21 +79,32 @@ const PAGE_READS: readonly (readonly string[])[] = [
   [TOTAL_ITEMS.revenue, ...REVENUE_PARTS],
 ]
 
+/** The GDP share is a note: its read gets at most this long (or a quarter of the whole read's time), never the image's. */
+const GDP_READ_DEADLINE_MS = 800
+
 /**
  * One year's lines with the page's input (the year's basis and period, the year and the same window a year earlier),
- * and the GDP shares its release prints (`gdpSharesOptions`), read side by side. The GDP read is a note: when it fails,
- * the year still stands without its share.
+ * and the GDP shares its release prints (`gdpSharesOptions`), read side by side. Only the totals read is needed: a
+ * failed lines read leaves the totals to stand alone (no 100-lei bar), and the GDP read is a note with its own short
+ * deadline. With `opensDefault`, a year whose bulletins don't finish (no spending) answers null at once, without
+ * waiting for its GDP share, so the default year can be read in the time left.
  */
-async function readYearLines(view: YearView, catalog: BudgetNationalCatalog, signal: AbortSignal | undefined): Promise<NationalBudgetShareFacts> {
+async function readYearLines(
+  view: YearView,
+  catalog: BudgetNationalCatalog,
+  signal: AbortSignal | undefined,
+  { opensDefault, gdpDeadlineMs }: { readonly opensDefault: boolean; readonly gdpDeadlineMs: number },
+): Promise<NationalBudgetShareFacts | null> {
   const snapshot = catalog.snapshots.execution
   const gridOf = (itemIds: readonly string[]) =>
     fetchExecutionGrid({ itemIds: availableHomeSeriesItems(catalog, itemIds), basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, signal)
-  const [grids, shares] = await Promise.all([
-    Promise.all(PAGE_READS.map(gridOf)),
-    fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, signal).catch(() => null),
-  ])
+  const dropGdp = new AbortController()
+  const gdpSignal = withDeadline(signal ? AbortSignal.any([signal, dropGdp.signal]) : dropGdp.signal, gdpDeadlineMs)
+  const shares = fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, gdpSignal).catch(() => null)
+  const [totals, ...lines] = PAGE_READS.map((itemIds, index) => (index === 0 ? gridOf(itemIds) : gridOf(itemIds).catch(() => null)))
+  const grids = await Promise.all([totals!, ...lines])
   const results = new Map<string, BudgetNationalSeries>()
-  for (const grid of grids) for (const result of grid.results) if (!results.has(result.item.itemId)) results.set(result.item.itemId, result)
+  for (const grid of grids) for (const result of grid?.results ?? []) if (!results.has(result.item.itemId)) results.set(result.item.itemId, result)
   const cellAt = (itemId: string, label: string): string | null => {
     const result = results.get(itemId)
     // Amounts in lei only, as the page reads them.
@@ -101,12 +112,18 @@ async function readYearLines(view: YearView, catalog: BudgetNationalCatalog, sig
     return cellsOf(result).get(label)?.exact ?? null
   }
   const itemIds = [...results.keys()]
+  const now = Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.label)]))
+  if (opensDefault && !now[TOTAL_ITEMS.spending]) {
+    dropGdp.abort()
+    return null
+  }
+  const gdp = await shares
   return {
     snapshot,
     view,
-    now: Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.label)])),
+    now,
     before: Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.previous)])),
-    gdpBalanceShare: shares ? gdpOf({ catalog, shares: shares.rows, denominators: [], year: view.year }).share(TOTAL_ITEMS.balance) : null,
+    gdpBalanceShare: gdp ? gdpOf({ catalog, shares: gdp.rows, denominators: [], year: view.year }).share(TOTAL_ITEMS.balance) : null,
   }
 }
 
@@ -127,11 +144,12 @@ export async function readNationalBudgetShareFacts(
     // As on the page: a year without its population opens the default year.
     const offered = viewOfYear(catalog, asked)
     const view = populationOf(offered.year) === null ? viewOfYear(catalog, undefined) : offered
-    const facts = await readYearLines(view, catalog, signal)
-    if (!facts.now[TOTAL_ITEMS.spending] && !view.partial && view.year !== defaultYear(catalog)) {
-      return await readYearLines(viewOfYear(catalog, undefined), catalog, signal)
-    }
-    return facts
+    const gdpDeadlineMs = Math.min(GDP_READ_DEADLINE_MS, deadlineMs / 4)
+    const opensDefault = !view.partial && view.year !== defaultYear(catalog)
+    return (
+      (await readYearLines(view, catalog, signal, { opensDefault, gdpDeadlineMs })) ??
+      (await readYearLines(viewOfYear(catalog, undefined), catalog, signal, { opensDefault: false, gdpDeadlineMs }))
+    )
   } catch (error) {
     logger.warn('National budget share image read failed', {
       error: error instanceof Error ? error.message : String(error),
@@ -208,7 +226,8 @@ function money(exact: string, lang: ShareLang): string {
 export function nationalBudgetShareData({ facts, locale }: { readonly facts: NationalBudgetShareFacts; readonly locale: ShareLang }): NationalBudgetShareData | null {
   const { view, now, before } = facts
   const spending = now[TOTAL_ITEMS.spending]
-  if (!spending) return null
+  // The page's Bilanțul stands only with both totals („Buletinul acestui an nu are totalurile."): so does the image.
+  if (!spending || !now[TOTAL_ITEMS.revenue]) return null
   const text = TEXT[locale]
   const previous = text.previous(view)
   const lei = perResident(spending, view.year)

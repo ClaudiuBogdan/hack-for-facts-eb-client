@@ -85,11 +85,11 @@ describe('nationalBudgetShareData: the page\'s Bilanțul band, in the request\'s
     expect(nationalBudgetShareData({ facts: { ...FACTS, now: { ...NOW, [TOTAL_ITEMS.spending]: null } }, locale: 'ro' })).toBeNull()
   })
 
-  it('shows no 100-lei breakdown where the page shows none: without revenue, or without its lines (review of Task 3, #1)', () => {
-    const noRevenue = { ...NOW, [TOTAL_ITEMS.revenue]: null }
+  it('shows no 100-lei breakdown where the page shows none: without its revenue lines (review of Task 3, #1)', () => {
     const noRevenueLines = { ...NOW, [REVENUE_PARTS[0]]: null, [REVENUE_PARTS[1]]: null }
-    expect(nationalBudgetShareData({ facts: { ...FACTS, now: noRevenue }, locale: 'ro' })?.uses).toEqual([])
     expect(nationalBudgetShareData({ facts: { ...FACTS, now: noRevenueLines }, locale: 'ro' })?.uses).toEqual([])
+    // Without revenue the page withholds the whole Bilanțul, and the image is the static one (review of Task 4, #6).
+    expect(nationalBudgetShareData({ facts: { ...FACTS, now: { ...NOW, [TOTAL_ITEMS.revenue]: null } }, locale: 'ro' })).toBeNull()
   })
 
   it('rounds amounts on their exact digits, as the page does (review of Task 3, #2)', () => {

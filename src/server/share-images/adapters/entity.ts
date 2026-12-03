@@ -10,7 +10,7 @@ import { isPartialYear } from '@/components/entities/partial-year'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { supportsEntityPopulation } from '@/lib/entity-population'
 import type { ProfileShareModel } from '../templates/profile'
-import { shortMoney, wholeNumber, type ShareCurrency } from '../templates/format'
+import { compactMoney, wholeNumber, type ShareCurrency } from '../templates/format'
 import type { EntityPageRouteId } from '@/features/entities/page-core/types'
 
 type EntityShareQuery = URLSearchParams
@@ -203,8 +203,8 @@ export function entityShareModel({ entity, context, routeId, locale, now = new D
   const unit = unitOf(context.normalization)
   if (!name || typeof entity.totalExpenses !== 'number' || !currency || !unit) return null
   const text = TEXT[locale]
-  // A per-resident amount under a thousand keeps its two decimals, as the page shows it.
-  const amount = (value: number, signed = false) => shortMoney(value, locale, { signed, currency, ...(unit === 'per_capita' ? { small: 1000 } : {}) })
+  // Amounts as the page's summary cards write them (`formatCurrency` compact): „7,21 mii lei", „308,79 mil. lei".
+  const amount = (value: number, signed = false) => compactMoney(value, locale, { signed, currency })
   const period = periodText(context, entity.latestCompleteYear, locale, now)
   const population = shownPopulation(entity)
   const subtitle = [entity.uat?.county_name ? placeText(entity.uat.county_name, locale) : null, population === null ? null : text.people(wholeNumber(population, locale))]

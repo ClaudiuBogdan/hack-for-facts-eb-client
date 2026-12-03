@@ -44,33 +44,40 @@ describe('entityShareModel: the page\'s selected view, nothing more', () => {
       headline: { value: `2,35${NB}mld.${NB}lei`, label: 'cheltuieli în 2025' },
       figures: [
         { label: 'Venituri', value: `2,66${NB}mld.${NB}lei` },
-        { label: 'Venituri − cheltuieli', value: `+308,8${NB}mil.${NB}lei` },
+        { label: 'Venituri − cheltuieli', value: `+308,79${NB}mil.${NB}lei` },
       ],
     })
   })
 
   it('keeps per-capita values as read, every figure labelled per resident, never divided again', () => {
     const view = model({ totalExpenses: 7214.6, totalIncome: 8163.7, budgetBalance: 949.1 }, { normalization: 'per_capita' })
-    expect(view?.headline).toEqual({ value: `7.215${NB}lei`, label: 'cheltuieli pe locuitor în 2025' })
-    expect(view?.figures).toEqual([{ label: 'Venituri pe locuitor', value: `8.164${NB}lei` }, { label: 'Sold pe locuitor', value: `+949,10${NB}lei` }])
+    // The page's compact amounts: thousands as „mii", up to two decimals (formatCurrency compact; review of Task 4, #7).
+    expect(view?.headline).toEqual({ value: `7,21${NB}mii${NB}lei`, label: 'cheltuieli pe locuitor în 2025' })
+    expect(view?.figures).toEqual([{ label: 'Venituri pe locuitor', value: `8,16${NB}mii${NB}lei` }, { label: 'Sold pe locuitor', value: `+949,1${NB}lei` }])
   })
 
-  it('keeps two decimals on a per-capita amount under a thousand, as the page does (review of Task 3, #6)', () => {
-    expect(model({ totalExpenses: 12.6, totalIncome: 12.2, budgetBalance: -0.4 }, { normalization: 'per_capita' })?.headline.value).toBe(`12,60${NB}lei`)
+  it('keeps up to two decimals on an amount under a thousand, as the page does (review of Task 3, #6)', () => {
+    expect(model({ totalExpenses: 12.6, totalIncome: 12.2, budgetBalance: -0.4 }, { normalization: 'per_capita' })?.headline.value).toBe(`12,6${NB}lei`)
   })
 
   it('keeps the decimals of a small per-capita amount instead of writing −0', () => {
-    expect(model({ totalExpenses: 12.6, totalIncome: 12.2, budgetBalance: -0.4 }, { normalization: 'per_capita' })?.figures[1]?.value).toBe(`−0,40${NB}lei`)
+    expect(model({ totalExpenses: 12.6, totalIncome: 12.2, budgetBalance: -0.4 }, { normalization: 'per_capita' })?.figures[1]?.value).toBe(`−0,4${NB}lei`)
+  })
+
+  it('writes millions and thousands with the page\'s compact precision', () => {
+    expect(model({ totalExpenses: 123_456_789 })?.headline.value).toBe(`123,46${NB}mil.${NB}lei`)
+    expect(model({ totalExpenses: 850_000 })?.headline.value).toBe(`850${NB}mii${NB}lei`)
+    expect(model({ totalExpenses: 7214.6 }, { normalization: 'per_capita' }, 'en')?.headline.value).toBe(`7.21K${NB}RON`)
   })
 
   it('labels the euro composites as their base views', () => {
     const view = model({ totalExpenses: 1450.2 }, { normalization: 'per_capita_euro', currency: 'EUR' })
-    expect(view?.headline).toEqual({ value: `1.450${NB}EUR`, label: 'cheltuieli pe locuitor în 2025' })
+    expect(view?.headline).toEqual({ value: `1,45${NB}mii${NB}EUR`, label: 'cheltuieli pe locuitor în 2025' })
     expect(model({}, { normalization: 'total_euro', currency: 'EUR' })?.headline.label).toBe('cheltuieli în 2025')
   })
 
   it('names the currency of a euro view', () => {
-    expect(model({ totalExpenses: 470_000_000 }, { currency: 'EUR' })?.headline.value).toBe(`470,0${NB}mil.${NB}EUR`)
+    expect(model({ totalExpenses: 470_000_000 }, { currency: 'EUR' })?.headline.value).toBe(`470${NB}mil.${NB}EUR`)
   })
 
   it('serves the static image for a share of GDP, which the page itself redirects to totals', () => {
