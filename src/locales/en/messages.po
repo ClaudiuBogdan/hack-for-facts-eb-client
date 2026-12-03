@@ -10613,6 +10613,10 @@ msgstr "National budget"
 msgid "Bugetare"
 msgstr "Budget"
 
+#: src/routes/index.tsx:47
+msgid "Bugete, achiziții, legislație, justiție și instituții — fiecare cifră cu sursa și perioada ei. Caută o entitate sau pornește de la domeniul care te interesează."
+msgstr "Budgets, procurement, legislation, justice and institutions — every figure with its source and period. Search for an entity or start from the area you care about."
+
 #: src/features/national-budget/home/components/person-head.tsx:189
 msgid "Bugetele"
 msgstr "Budgets"
@@ -42995,6 +42999,10 @@ msgstr "Previous section"
 msgid "Previous step"
 msgstr "Previous step"
 
+#: src/routes/index.tsx:49
+msgid "Previzualizarea platformei Transparenta.eu"
+msgstr "Transparenta.eu platform preview"
+
 #: src/features/parliament/lib/bills-filter.ts:60
 msgid "prezent"
 msgstr "prezent"
@@ -53495,6 +53503,10 @@ msgstr "Transparenta does not gather this supplier's purchases, so there is noth
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:286
 msgid "Transparenta nu poate citi acum lista de produse și condițiile acestei achiziții."
 msgstr "Transparenta cannot read this purchase's list of products and terms right now."
+
+#: src/routes/index.tsx:45
+msgid "Transparenta.eu – Date publice, pe înțeles"
+msgstr "Transparenta.eu – Public data, made clear"
 
 #: src/components/footer/support-menu.tsx:36
 msgid "Transparenta.eu – Support"

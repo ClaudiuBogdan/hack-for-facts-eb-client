@@ -77,6 +77,13 @@ try {
       else failures.push(`${said}, expected lang="${lang}", class="${theme}"`);
     }
   }
+  // The home page's head in the address's language, through the compiled catalogs (home head review, #5).
+  for (const [path, title] of [["/?lang=en", "Transparenta.eu – Public data, made clear"], ["/", "Transparenta.eu – Date publice, pe înțeles"]]) {
+    const response = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(90_000) });
+    const said = (await response.text()).match(/<title>([^<]*)<\/title>/)?.[1] ?? null;
+    if (said === title) console.log(`ok  ${path}: title "${said}"`);
+    else failures.push(`${path}: title "${said}", expected "${title}"`);
+  }
   // The national budget page renders from the reader's cookies: no shared cache may keep it. Its share image
   // depends on the address only: the same picture with a cookie or without, and no cookie set (CACHE-001).
   const page = await fetch(`${base}/national-budget`, { headers: { cookie: "user-locale=en" }, signal: AbortSignal.timeout(90_000) });
