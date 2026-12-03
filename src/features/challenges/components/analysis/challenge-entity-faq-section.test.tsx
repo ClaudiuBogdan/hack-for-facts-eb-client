@@ -84,6 +84,44 @@ describe('ChallengeEntityFaqSection', () => {
     ).toBeInTheDocument()
   })
 
+  it('says totals include transfers between institutions, in both languages', () => {
+    const { unmount } = render(<ChallengeEntityFaqSection locale="ro" inflationAdjusted={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Totalurile pot include dublări?' }))
+    expect(screen.getByText(/Totalurile includ transferurile dintre instituții/)).toBeInTheDocument()
+    expect(screen.queryByText(/eliminăm transferurile/)).not.toBeInTheDocument()
+    unmount()
+
+    render(<ChallengeEntityFaqSection locale="en" inflationAdjusted={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Can totals include double counting?' }))
+    expect(screen.getByText(/Totals include transfers between institutions/)).toBeInTheDocument()
+    expect(screen.queryByText(/remove transfers/)).not.toBeInTheDocument()
+  })
+
+  it('links the population source to our INS dataset page, in the same tab', () => {
+    render(<ChallengeEntityFaqSection locale="ro" inflationAdjusted={false} />)
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Ce populație folosiți în partea de sus a paginii și la calculele per capita?',
+      }),
+    )
+
+    const link = screen.getByRole('link', { name: 'Sursa INS' })
+    expect(link).toHaveAttribute('href', '/ins/seturi/POP107D')
+    expect(link).not.toHaveAttribute('target')
+  })
+
+  it('accepts a site path as a source but not a protocol-relative one', () => {
+    const withSource = (href: string) => ({
+      ro: { title: 'T', items: [{ id: 'a', question: 'Q', answerParagraphs: ['P'], source: { label: 'L', href } }] },
+      en: { title: 'T', items: [] },
+    })
+    const parse = (href: string) => parseChallengeEntityFaqContent(withSource(href), 'ro', { inflationAdjusted: false })
+
+    expect(parse('/ins/seturi/POP107D').items[0]?.source?.href).toBe('/ins/seturi/POP107D')
+    expect(parse('https://example.org/a').items[0]?.source?.href).toBe('https://example.org/a')
+    expect(parse('//example.org/a').items).toEqual([])
+  })
+
   it('falls back safely when faq content is malformed', () => {
     const fallbackContent = parseChallengeEntityFaqContent(
       { ro: { title: 'Broken' } },

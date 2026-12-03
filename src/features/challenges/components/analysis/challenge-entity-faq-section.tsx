@@ -6,7 +6,7 @@ import {
 } from '@/components/ui/accordion'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ChallengeLocale } from '../../types'
-import { getChallengeEntityFaqContent } from './challenge-entity-faq-content'
+import { getChallengeEntityFaqContent, isSiteSource } from './challenge-entity-faq-content'
 
 type ChallengeEntityFaqSectionProps = {
   readonly locale: ChallengeLocale
@@ -55,8 +55,7 @@ export function ChallengeEntityFaqSection({
                       <p>
                         <a
                           href={item.source.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          {...(isSiteSource(item.source.href) ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
                           className="font-medium text-foreground underline underline-offset-4"
                         >
                           {item.source.label}
