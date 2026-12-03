@@ -8,6 +8,8 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 export const Route = createFileRoute('/ong_/$')({
   beforeLoad: ({ params, location }) => {
     const rest = (params as { readonly _splat?: string })._splat ?? ''
-    throw redirect({ href: `/ngos/${rest}${location.searchStr ?? ''}`, replace: true, statusCode: 301 })
+    // This route also answers `/ong` and `/ong/` (an empty rest): those go to `/ngos` itself, never `/ngos/`, which the
+    // site would redirect once more.
+    throw redirect({ href: `${rest ? `/ngos/${rest}` : '/ngos'}${location.searchStr ?? ''}`, replace: true, statusCode: 301 })
   },
 })

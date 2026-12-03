@@ -44,4 +44,14 @@ describe('/ong, the NGOs under their Romanian name (owner, 3 December 2026)', ()
     expect(() => route.beforeLoad({ params: { _splat: 'registry/123' }, location: { searchStr: '' } })).toThrow()
     expect(redirectMock).toHaveBeenCalledWith({ href: '/ngos/registry/123', replace: true, statusCode: 301 })
   })
+
+  it('sends /ong and /ong/, which the catch-all also answers (an empty rest), to /ngos in one hop', async () => {
+    const route = await below()
+    expect(() => route.beforeLoad({ params: { _splat: '' }, location: { searchStr: '?x=1' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith({ href: '/ngos?x=1', replace: true, statusCode: 301 })
+
+    redirectMock.mockClear()
+    expect(() => route.beforeLoad({ params: {}, location: { searchStr: '' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledWith({ href: '/ngos', replace: true, statusCode: 301 })
+  })
 })
