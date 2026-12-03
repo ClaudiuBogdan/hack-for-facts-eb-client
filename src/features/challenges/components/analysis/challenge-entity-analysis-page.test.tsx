@@ -2046,6 +2046,32 @@ describe('ChallengeEntityAnalysisPage', () => {
     expect(retryRows).toHaveBeenCalledTimes(1)
     expect(retryDetails).not.toHaveBeenCalled()
     expect(budgetTreemapMock).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('challenge-grouped-line-items')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { kind: 'populated', nodes: lineItems },
+    { kind: 'empty', nodes: [] },
+  ])('renders the grouped Budget frame on a direct cold render with $kind rows', async ({ nodes }) => {
+    vi.resetModules()
+    const { ChallengeEntityAnalysisPage: ColdPage } = await import('./challenge-entity-analysis-page')
+    useEntityExecutionLineItemsMock.mockReturnValue({ data: { nodes }, isError: false, isPlaceholderData: false })
+
+    const markup = renderToString(
+      <ColdPage
+        entityCui={entityDetails.cui}
+        pageVariant="entities"
+        languageQuery="en"
+        state={DEFAULT_PAGE_STATE}
+        onStateChange={vi.fn()}
+      />,
+    )
+    const page = new DOMParser().parseFromString(markup, 'text/html')
+    const group = page.querySelector('[data-testid="challenge-grouped-line-items"]')
+    const expenseCount = nodes.filter(row => row.account_category === 'ch').length
+    expect(group?.textContent).toBe(`Grouped:Expenses:ch:fn:chapter:${expenseCount}`)
+    expect(page.body.textContent).toContain('Spending breakdown')
+    expect(page.querySelector('[data-testid="budget-treemap"]')).toBeNull()
   })
 
   it('keeps matching cached rows during background reads and distinguishes empty success', async () => {

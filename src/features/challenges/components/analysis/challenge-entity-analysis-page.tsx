@@ -8,7 +8,7 @@ import { isPartialYear } from '@/components/entities/partial-year'
 import { t } from '@lingui/core/macro'
 import { AlertTriangle, Minus, Plus, RefreshCw, ShoppingBasket, Tag, Users } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
@@ -65,6 +65,7 @@ import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analyt
 import { ChallengeEntityAnalysisLoadingShell } from './challenge-entity-analysis-loading-shell'
 import { ChallengeEntityAnalysisExplainer } from './challenge-entity-analysis-explainer'
 import { ChallengeCommitmentsExplainer } from './challenge-commitments-explainer'
+import { EntityBudgetDistribution } from './entity-budget-distribution'
 import { ChallengeEntityFaqSection } from './challenge-entity-faq-section'
 import { ChallengeEntityViewNavigator } from './challenge-entity-view-navigator'
 import { ChallengeEntityAnalysisHeader } from './challenge-entity-analysis-header'
@@ -239,10 +240,6 @@ function loadInsStatsView() {
 function loadEntityProfileView() {
   return import('@/components/entities/views/entity-profile-view')
 }
-
-// Mounted by the line-items section once its existing read succeeds. Route
-// preloads and query refetches only read data.
-const BudgetDistribution = lazy(() => import('./entity-budget-distribution').then(({ EntityBudgetDistribution }) => ({ default: EntityBudgetDistribution })))
 
 const DeferredMapAnalyticsPublicPreviewCard = lazy(() =>
   loadMapAnalyticsPublicPreviewCard().then((module) => ({
@@ -1316,12 +1313,6 @@ export function ChallengeEntityAnalysisPage({
   const isLineItemsUnavailable =
     entityLineItemsQuery.isError || entityLineItemsQuery.data === undefined || Boolean(retainedOverview)
   // The line items' amounts are nominal when their year has no price index yet (`notInflationAdjustedYear`).
-  // Keep the committed view while a cold Budget layout prepares its card and real grouped rows.
-  // Defer only layout readiness: report controls, rows and errors always use the current query.
-  const requestedLayout = activeView === 'main-info' && isLineItemsUnavailable ? 'budget-loading' : activeView
-  const preparedLayout = useDeferredValue(requestedLayout)
-  const displayedLayout = requestedLayout === 'main-info' ? preparedLayout : requestedLayout
-
   const lineItemsNormalizationOptions = useMemo<NormalizationOptions>(
     () => lineItemsNominalYear === null
       ? displayNormalizationOptions
@@ -2330,8 +2321,8 @@ export function ChallengeEntityAnalysisPage({
   ) : null
 
   const SelectedCommitmentsView = isRedesignOnlyApi ? DeferredNativeCommitmentsView : DeferredCommitmentsView
-  const renderActiveView = (layout: ChallengeEntityAnalysisView | 'budget-loading') => {
-    switch (layout) {
+  const renderActiveView = () => {
+    switch (activeView) {
       case 'contracts':
         return (
           <Suspense fallback={<EntityViewContentFallback />}>
@@ -2422,7 +2413,6 @@ export function ChallengeEntityAnalysisPage({
           </Suspense>
         )
 
-      case 'budget-loading':
       case 'main-info':
       default:
         return (
@@ -2607,15 +2597,13 @@ export function ChallengeEntityAnalysisPage({
             ) : null}
 
             <div
-              ref={layout === 'main-info' && !isLineItemsUnavailable ? measureLineItemsFrame : undefined}
-              style={layout === 'budget-loading' && lineItemsHeightRef.current?.cui === entityCui
+              ref={isLineItemsUnavailable ? undefined : measureLineItemsFrame}
+              style={isLineItemsUnavailable && lineItemsHeightRef.current?.cui === entityCui
                 ? { minHeight: lineItemsHeightRef.current.height }
                 : undefined}
             >
-              {lineItemsFallback ?? (layout === 'budget-loading' ? (
-                <DeferredSectionFallback bodyHeightClassName="h-[600px]" showControls />
-              ) : (
-                <BudgetDistribution
+              {lineItemsFallback ?? (
+                <EntityBudgetDistribution
                   state={state}
                   onStateChange={onStateChange}
                   lineItems={entityLineItemsQuery.data?.nodes ?? []}
@@ -2635,7 +2623,7 @@ export function ChallengeEntityAnalysisPage({
                   rangeSelection={rangeSelection}
                   onAnalyticsRequest={handleBudgetItemAnalyticsRequest}
                 />
-              ))}
+              )}
             </div>
 
             <DeferredSectionGate
@@ -2799,9 +2787,7 @@ export function ChallengeEntityAnalysisPage({
 
       {resolvedBelowHeader}
 
-      <Suspense fallback={displayedLayout === 'main-info' ? renderActiveView('budget-loading') : <EntityViewContentFallback />}>
-        {renderActiveView(displayedLayout)}
-      </Suspense>
+      {renderActiveView()}
 
       {isBudgetItemAnalyticsOpen &&
       selectedBudgetItemAnalyticsProps ? (
