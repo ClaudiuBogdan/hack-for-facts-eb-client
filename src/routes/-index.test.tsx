@@ -5,8 +5,9 @@ vi.mock('@tanstack/react-router', () => ({
   createLazyFileRoute: () => (options: Record<string, unknown>) => ({ ...options, options }),
 }))
 
+const site = vi.hoisted(() => ({ url: 'https://transparenta.eu' }))
 vi.mock('@/config/env', () => ({
-  getSiteUrl: () => 'https://transparenta.eu',
+  getSiteUrl: () => site.url,
 }))
 
 // The head's words in the language asked: a translator that tags each message with it.
@@ -76,6 +77,27 @@ describe('Index route', () => {
     expect(meta.get('og:url')).toBe('https://transparenta.eu/?lang=en')
     expect(head.links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/?lang=en' })
     expect(head.links).toContainEqual({ rel: 'alternate', type: 'text/markdown', href: 'https://transparenta.eu/index.md?lang=en' })
+  })
+
+  it('names the other language\'s Open Graph locale, as the shared head does (home head review, #4)', async () => {
+    const { buildHomeHead } = await import('./index')
+    const alternate = (head: ReturnType<typeof buildHomeHead>) => head.meta.find((entry) => 'property' in entry && entry.property === 'og:locale:alternate')
+    expect(alternate(buildHomeHead())).toEqual({ property: 'og:locale:alternate', content: 'en_US' })
+    expect(alternate(buildHomeHead({ locale: 'en' }))).toEqual({ property: 'og:locale:alternate', content: 'ro_RO' })
+    expect(alternate(buildHomeHead({ searchTerm: 'primaria' }))).toBeUndefined()
+  })
+
+  it('writes one slash between the site and its paths, whatever the site address ends with (home head review, #1)', async () => {
+    site.url = 'https://transparenta.eu/'
+    try {
+      const { buildHomeHead } = await import('./index')
+      const links = buildHomeHead({ locale: 'en' }).links
+      expect(links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/?lang=en' })
+      expect(links).toContainEqual({ rel: 'alternate', type: 'text/markdown', href: 'https://transparenta.eu/index.md?lang=en' })
+      expect(buildHomeHead().links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu' })
+    } finally {
+      site.url = 'https://transparenta.eu'
+    }
   })
 
   it('owns both of its keys: the budget map’s and the search a link opens', async () => {

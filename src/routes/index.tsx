@@ -40,7 +40,8 @@ export const Route = createFileRoute('/')({
  * own. In the address's language (`?lang=en`): its words, its canonical, its markdown twin and its language alternates.
  */
 export function buildHomeHead({ searchTerm, locale = 'ro' }: { readonly searchTerm?: string; readonly locale?: SeoLocale } = {}) {
-  const site = getSiteUrl()
+  // One slash between the site and its paths, as the shared head writes it (`localizedPageUrl`).
+  const site = getSiteUrl().replace(/\/+$/u, '')
   const translator = translatorFor(locale)
   const pageTitle = translator._(msg`Transparenta.eu – Date publice, pe înțeles`)
   const description = translator._(
@@ -65,6 +66,8 @@ export function buildHomeHead({ searchTerm, locale = 'ro' }: { readonly searchTe
       { property: 'og:image:height', content: '630' },
       { property: 'og:image:alt', content: imageAlt },
       { property: 'og:locale', content: english ? 'en_US' : 'ro_RO' },
+      // The other language's page, as the shared head names it; a search link is no page of its own.
+      ...(searchTerm ? [] : [{ property: 'og:locale:alternate', content: english ? 'ro_RO' : 'en_US' }]),
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: pageTitle },
       { name: 'twitter:description', content: description },
