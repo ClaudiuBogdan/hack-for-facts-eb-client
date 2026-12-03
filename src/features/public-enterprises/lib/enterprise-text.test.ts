@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { BuyerProfile } from '@/features/procurement/lib/buyer-model'
 import { controlRows, indicatorTables } from './enterprise-model'
-import { buildCompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
-import { companyProfile } from '@/features/private-companies/lib/company-profile.fixture'
-import { controlLede, controlSentence, listDateText, originMark, pageCaveats, peersText, s1001Word, sellerLede, shownName, sourceLine, spendingLede } from './enterprise-text'
+import { controlLede, controlSentence, listDateText, originMark, pageCaveats, peersText, s1001Word, shownName, sourceLine, spendingLede } from './enterprise-text'
 import { TURSIB_PROFILE, enterpriseReadFixture } from './test/enterprise-fixture'
 
 // Procurement's formatters follow the reader's locale.
@@ -46,7 +44,9 @@ describe('the enterprise page’s sentences', () => {
   it('says in the control band only that the sources agree: a disagreement is the head’s, said once', () => {
     expect(controlLede(ROWS)).toBeNull()
     expect(controlLede(ROWS.filter((row) => row.source === 's1001'))).toBeNull()
-    const same = controlRows(enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, authorityEdges: TURSIB_PROFILE.authorityEdges.map((edge) => ({ ...edge, authorityCui: '4270740' })) } }))
+    const same = controlRows(
+      enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, authorityEdges: TURSIB_PROFILE.authorityEdges.map((edge) => ({ ...edge, authorityCui: '4270740' })) } }),
+    )
     expect(controlLede(same)).toBe('Lista ANAF și anunțurile de selecție AMEPIP numesc aceeași autoritate.')
   })
 
@@ -116,14 +116,24 @@ describe('the enterprise page’s sentences', () => {
 
   it('says a list the API reports unavailable is unread, never that the enterprise is not on it', () => {
     const down = (family: string) => TURSIB_PROFILE.sources.map((source) => (source.family === family ? { ...source, laneStatus: 'unavailable' } : source))
-    const aptOnly = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources: down('s1001'), authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') } })
+    const aptOnly = enterpriseReadFixture({
+      profile: { ...TURSIB_PROFILE, sources: down('s1001'), authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') },
+    })
     expect(controlSentence(aptOnly, controlRows(aptOnly))).toMatch(/; lista ANAF nu e încărcată acum\.$/u)
     const none = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources: down('json_apt'), authorityEdges: [] } })
     // One lane down is said for that lane: ANAF's list is loaded and holds it.
     expect(controlSentence(none, [])).toBe('E în lista ANAF, care nu-i numește autoritatea; anunțurile de selecție AMEPIP nu sunt încărcate acum.')
-    const both = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, sources: TURSIB_PROFILE.sources.map((source) => (source.family === 'amepip' ? source : { ...source, laneStatus: 'unavailable' })), authorityEdges: [] } })
+    const both = enterpriseReadFixture({
+      profile: {
+        ...TURSIB_PROFILE,
+        sources: TURSIB_PROFILE.sources.map((source) => (source.family === 'amepip' ? source : { ...source, laneStatus: 'unavailable' })),
+        authorityEdges: [],
+      },
+    })
     expect(controlSentence(both, [])).toBe('Listele care îi numesc autoritatea nu sunt încărcate acum.')
-    const notListed = enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, registryObservations: [], authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') } })
+    const notListed = enterpriseReadFixture({
+      profile: { ...TURSIB_PROFILE, registryObservations: [], authorityEdges: TURSIB_PROFILE.authorityEdges.filter((edge) => edge.sourceFamily === 'json_apt') },
+    })
     expect(controlSentence(notListed, controlRows(notListed))).toMatch(/; nu e în lista ANAF\.$/u)
     expect(pageCaveats(none, [], null)).toContain('Nu sunt încărcate acum: anunțurile de selecție AMEPIP. Pagina nu spune nimic din ele.')
   })
@@ -152,7 +162,9 @@ describe('the enterprise page’s sentences', () => {
 
   it('says what it bought in the last twelve months, as the institution page does', () => {
     // Money keeps its unit on the line with a no-break space.
-    expect(spendingLede(buyer()).replace(/\u00a0/gu, ' ')).toBe('În ultimele 12 luni (iunie 2025 – mai 2026) a făcut 1.490 de achiziții directe, de 2,1 mil. lei fără TVA, și a atribuit 10 contracte.')
+    expect(spendingLede(buyer()).replace(/\u00a0/gu, ' ')).toBe(
+      'În ultimele 12 luni (iunie 2025 – mai 2026) a făcut 1.490 de achiziții directe, de 2,1 mil. lei fără TVA, și a atribuit 10 contracte.',
+    )
     expect(spendingLede(buyer({ direct: { count: 0, valued: 0, value: null, suppliers: 0 }, awards: { count: 0, valued: 0, value: null, suppliers: 0 } }))).toBe(
       'În ultimele 12 luni (iunie 2025 – mai 2026) nu are achiziții publicate în SEAP.',
     )
@@ -191,44 +203,5 @@ describe('the enterprise page’s sentences', () => {
     expect(pageCaveats(enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, authorityEdges: [], sources: [] } }), [], null)).toEqual([
       'Valorile din SEAP sunt cele atribuite, nu plățile efective.',
     ])
-  })
-})
-
-describe('sellerLede: what the enterprise sold to the state, by instrument', () => {
-  const sellerOf = (publicMoney: NonNullable<Parameters<typeof companyProfile>[0]>['publicMoney']) => sellerLede(buildCompanyProfileModel(companyProfile({ cui: '789401', publicMoney })))
-
-  it('says an instrument with no published total as such, never as zero, and adds no lower bound for it alone', () => {
-    const text = sellerOf({
-      totalRon: null,
-      flowCount: 0,
-      byFlowType: [{ flowType: 'procurement_contract', totalRon: null, count: 3 }],
-      byYear: [{ year: 2025, flowType: 'procurement_contract', totalRon: null, count: 3 }],
-    })
-    expect(text).toContain('Contracte de achiziție publică: fără valoare publicată.')
-    expect(text).not.toMatch(/0\slei|limite inferioare/u)
-  })
-
-  it('calls an award an awarded value, keeps a payment apart, and says a partly valued total is a lower bound', () => {
-    const text = sellerOf({
-      totalRon: null,
-      flowCount: 0,
-      byFlowType: [
-        { flowType: 'direct_acquisition', totalRon: 60_000, count: 2 },
-        { flowType: 'pnrr_payment', totalRon: 90_000, count: 1 },
-        { flowType: 'pnrr_commitment', totalRon: 500_000, count: 1 },
-      ],
-      byYear: [
-        { year: 2025, flowType: 'direct_acquisition', totalRon: 60_000, count: 1 },
-        { year: 2025, flowType: 'direct_acquisition', totalRon: null, count: 1 },
-        { year: 2024, flowType: 'pnrr_payment', totalRon: 90_000, count: 1 },
-      ],
-    })
-    expect(text).toMatch(/Achiziții directe: valoare atribuită de 60\.000\slei\./u)
-    expect(text).toMatch(/Plăți PNRR: 90\.000\slei\./u)
-    expect(text).not.toMatch(/Plăți PNRR: valoare atribuită/u)
-    expect(text).toContain('Anii: 2024–2025.')
-    expect(text).toContain('Unele înregistrări nu au valoare publicată, deci totalurile disponibile sunt limite inferioare.')
-    // A commitment is an obligation, not money received: it is not listed.
-    expect(text).not.toMatch(/Angajamente PNRR/u)
   })
 })

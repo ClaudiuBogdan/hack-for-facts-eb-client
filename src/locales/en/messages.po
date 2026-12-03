@@ -22076,13 +22076,13 @@ msgstr "By"
 #~ msgstr "By the ANAF fiscal CAEN code, grouped into divisions; banks and insurers do not file their statements there."
 
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:110
-msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului."
-msgstr "By the fiscal CAEN code on ANAF’s record, grouped by its first two digits (ANAF does not publish its revision), and the county of the seat, from the trade register."
+msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu."
+msgstr "By the fiscal CAEN code on ANAF’s record, grouped by its first two digits, and the county of the seat, from the trade register. ANAF does not publish the code’s revision, so a group is named only where CAEN Rev. 2 and Rev. 3 give the division the same title."
 
 #. placeholder {0}: displayName(only)
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:109
-msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în {0}."
-msgstr "By the fiscal CAEN code on ANAF’s record, grouped by its first two digits (ANAF does not publish its revision). All have their seat in {0}."
+msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în {0}."
+msgstr "By the fiscal CAEN code on ANAF’s record, grouped by its first two digits. ANAF does not publish the code’s revision, so a group is named only where CAEN Rev. 2 and Rev. 3 give the division the same title. All have their seat in {0}."
 
 #: src/features/statistics/components/related-links-rail.tsx:108
 #~ msgid "după CUI"
@@ -61394,3 +61394,20 @@ msgstr "Local referendum · {date} · question {number}"
 #: src/features/elections/place/components/place-page.tsx:237
 msgid "Referendum național · {date} · întrebarea {number}"
 msgstr "National referendum · {date} · question {number}"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:286
+msgid "Activitățile firmei"
+msgstr "The company’s activities"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:284
+msgid "Pe pagina firmei"
+msgstr "On the company page"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-links.tsx:51
+msgid "Unde se află"
+msgstr "Where it is"
+
+#: src/features/public-enterprises/lib/authority-portfolio-text.ts
+msgid "CAEN fiscal {division} (denumiri diferite)"
+msgstr "Fiscal CAEN {division} (names differ)"
+

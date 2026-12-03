@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { disagreements, portfolioRows, type MissingFigure } from './authority-portfolio-model'
 import {
   activityLabel,
+  activityShort,
   amepipTitle,
   authorityTitle,
   disagreementLede,
@@ -51,11 +52,15 @@ describe('the authority portfolio’s words', () => {
     // Two in both, one more only in the announcements.
     const sibiu = portfolioFixture('4270740')
     const mixed = { ...sibiu, authority: { ...sibiu.authority, jsonApt: [...sibiu.authority.jsonApt, '14071095'] }, enterprises: [...sibiu.enterprises, apa] }
-    expect(headSentence(mixed, portfolioRows(mixed), 'ro')).toContain('Anunțurile de selecție AMEPIP o numesc pentru 2 dintre ele și pentru încă una, pe care lista nu o pune sub ea.')
+    expect(headSentence(mixed, portfolioRows(mixed), 'ro')).toContain(
+      'Anunțurile de selecție AMEPIP o numesc pentru 2 dintre ele și pentru încă una, pe care lista nu o pune sub ea.',
+    )
     // Named only by the announcements, for one the list does not put under another authority.
     const adi = portfolioFixture('45699112')
     const unlisted = { ...adi, enterprises: adi.enterprises.map((enterprise) => ({ ...enterprise, edges: enterprise.edges.filter((edge) => edge.source !== 's1001') })) }
-    expect(headSentence(unlisted, portfolioRows(unlisted), 'ro')).toBe('După anunțurile de selecție AMEPIP, controlează o întreprindere; lista ANAF a întreprinderilor publice nu o pune sub ea.')
+    expect(headSentence(unlisted, portfolioRows(unlisted), 'ro')).toBe(
+      'După anunțurile de selecție AMEPIP, controlează o întreprindere; lista ANAF a întreprinderilor publice nu o pune sub ea.',
+    )
   })
 
   it('says „pentru ea" and „pentru toate" when the announcements name it for every one the list gives it', () => {
@@ -66,7 +71,9 @@ describe('the authority portfolio’s words', () => {
       'După lista ANAF a întreprinderilor publice, controlează o întreprindere. Anunțurile de selecție AMEPIP o numesc și ele pentru ea.',
     )
     const every = { ...sibiu, authority: { ...sibiu.authority, jsonApt: sibiu.authority.s1001 } }
-    expect(headSentence(every, portfolioRows(every), 'ro')).toBe('După lista ANAF a întreprinderilor publice, controlează 4 întreprinderi. Anunțurile de selecție AMEPIP o numesc pentru toate.')
+    expect(headSentence(every, portfolioRows(every), 'ro')).toBe(
+      'După lista ANAF a întreprinderilor publice, controlează 4 întreprinderi. Anunțurile de selecție AMEPIP o numesc pentru toate.',
+    )
     // One in the list, the announcements naming another authority for it.
     const tursib = sibiu.enterprises.find((enterprise) => enterprise.cui === '789401')!
     const elsewhere = { ...sibiu, authority: { ...sibiu.authority, s1001: ['789401'], jsonApt: [] }, enterprises: [tursib] }
@@ -85,10 +92,16 @@ describe('the authority portfolio’s words', () => {
       'După anunțurile de selecție AMEPIP, controlează o întreprindere; lista ANAF a întreprinderilor publice nu era încărcată la citire.',
     )
     const listOnly = portfolioFixture('4270740')
-    const plain = { ...listOnly, authority: { ...listOnly.authority, jsonApt: [] }, enterprises: listOnly.enterprises.map((enterprise) => ({ ...enterprise, edges: enterprise.edges.filter((edge) => edge.source === 's1001') })) }
+    const plain = {
+      ...listOnly,
+      authority: { ...listOnly.authority, jsonApt: [] },
+      enterprises: listOnly.enterprises.map((enterprise) => ({ ...enterprise, edges: enterprise.edges.filter((edge) => edge.source === 's1001') })),
+    }
     expect(headSentence(plain, portfolioRows(plain), 'ro')).toBe('După lista ANAF a întreprinderilor publice, controlează 4 întreprinderi.')
     const down = { ...plain, ...withLane('4270740', 'json_apt', 'unavailable') }
-    expect(headSentence(down, portfolioRows(down), 'ro')).toBe('După lista ANAF a întreprinderilor publice, controlează 4 întreprinderi. Anunțurile de selecție AMEPIP nu erau încărcate la citire.')
+    expect(headSentence(down, portfolioRows(down), 'ro')).toBe(
+      'După lista ANAF a întreprinderilor publice, controlează 4 întreprinderi. Anunțurile de selecție AMEPIP nu erau încărcate la citire.',
+    )
   })
 
   it('names the authority as a source spells it, says when it is not ANAF’s list, and its CUI as a CUI when none does', () => {
@@ -117,7 +130,9 @@ describe('the authority portfolio’s words', () => {
       [{ kind: 'not-admitted' }, 'net', 'neadmis'],
     ]
     for (const [missing, measure, text] of cases) expect(missingText(missing, measure)).toBe(text)
-    expect(heldNote(new Set(['profile']))).toBe('„Reținut”: verificarea bilanțurilor ține valoarea deoparte (formularul bilanțului nu e verificat), ca pe pagina firmei. Nu e un zero.')
+    expect(heldNote(new Set(['profile']))).toBe(
+      '„Reținut”: verificarea bilanțurilor ține valoarea deoparte (formularul bilanțului nu e verificat), ca pe pagina firmei. Nu e un zero.',
+    )
   })
 
   it('writes each flag with its source, and the registry’s uncertain state apart from no record', () => {
@@ -162,9 +177,14 @@ describe('the authority portfolio’s words', () => {
     expect(portfolioCaveats({ ...portfolio, ...withLane('4270740', 's1001', 'unavailable') })).toContain('Nu erau încărcate la citire: lista ANAF. Pagina nu spune nimic din ele.')
   })
 
-  it('names a fiscal-CAEN group by its digits and a missing code as such, never as no activity (CQA-08)', () => {
-    expect(activityLabel('49')).toBe('CAEN fiscal 49')
+  it('names a fiscal-CAEN group only where both revisions agree, else by its digits, and a missing code as such, never as no activity', () => {
+    expect(activityLabel('49')).toBe('49 · Transport rutier și feroviar')
+    expect(activityLabel('62')).toBe('CAEN fiscal 62 (denumiri diferite)')
+    expect(activityLabel('45')).toBe('CAEN fiscal 45')
     expect(activityLabel('04')).toBe('CAEN fiscal 04')
     expect(activityLabel(null)).toBe('Fără cod CAEN fiscal în fișă')
+    // A table row's line keeps it short: the name alone, else the bare code.
+    expect(activityShort('49')).toBe('Transport rutier și feroviar')
+    expect(activityShort('62')).toBe('CAEN fiscal 62')
   })
 })
