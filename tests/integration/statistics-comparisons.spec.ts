@@ -257,7 +257,8 @@ for (const language of ['en', 'ro'] as const)
         const calls = await mock(page)
         await page.goto(inLanguage(link()))
         // The standings answer first: the window's end, and a gap stays a gap.
-        const standings = page.getByRole('list', { name: /Rezultatul comparației|Comparison result/ })
+        // In the language the address names, and only that one (language review, #6).
+        const standings = page.getByRole('list', { name: language === 'en' ? 'Comparison result' : 'Rezultatul comparației' })
         await expect(standings).toContainText(/123[.,]45/, { timeout: 15000 })
         await expect(standings.getByRole('listitem').filter({ hasText: /municipiu|municipality/ })).toContainText('—')
         // Every value, verbatim with its INS flag, is one disclosure away.

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createRootRouteWithContext, redirect, Scripts } from "@tanstack/react-router";
+import { createRootRouteWithContext, Scripts } from "@tanstack/react-router";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
 import { NotFoundPage } from "@/components/errors/not-found-page";
 import { i18n } from "@lingui/core";
@@ -47,7 +47,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // preload never gets here for such a link (`switchesLanguage` in route-code-warmup).
     if (cause === "stay" && !preload) {
       const active = normalizeLocale(i18n.locale);
-      if (active !== null && active !== locale) throw redirect({ href: location.href, reloadDocument: true });
+      if (active !== null && active !== locale) return loadAsDocument(location.href);
     }
     await dynamicActivate(locale, { pathname: location.pathname });
 
@@ -221,6 +221,18 @@ function getGlobalHead() {
       ...statusWidgetScripts,
     ],
   };
+}
+
+/**
+ * Loads `href` as a full document and never settles, so the client navigation stops here. When the router has
+ * already put `href` in the address bar, a reload: replacing the address with itself plus a fragment would be a
+ * same-document navigation and keep the old page on screen (language review, #1).
+ */
+function loadAsDocument(href: string): Promise<never> {
+  const here = window.location.pathname + window.location.search + window.location.hash;
+  if (here === href) window.location.reload();
+  else window.location.assign(href);
+  return new Promise<never>(() => {});
 }
 
 async function readThemeCookie(): Promise<string | null> {

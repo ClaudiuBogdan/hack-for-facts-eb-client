@@ -1,4 +1,3 @@
-import { isRedirect } from '@tanstack/react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The root's `beforeLoad` reads the visitor's preferences: a stale English language cookie stands in for any.
@@ -31,12 +30,25 @@ const beforeLoad = rootRoute.options.beforeLoad as unknown as BeforeLoad
 /** A load of `href`: the first (`enter`), or a client navigation after it (`stay`, the root match stays). */
 const at = (href: string, cause: 'enter' | 'stay' = 'enter', preload = false) => {
   const url = new URL(href, 'http://localhost:3000')
-  return { location: { pathname: url.pathname, searchStr: url.search, href: url.pathname + url.search }, cause, preload }
+  return { location: { pathname: url.pathname, searchStr: url.search, href: url.pathname + url.search + url.hash }, cause, preload }
+}
+
+const realLocation = window.location
+/** The browser's address bar, with its document loads recorded. */
+function browserAt(href: string) {
+  const loads = { reload: vi.fn(), assign: vi.fn() }
+  const url = new URL(href, 'http://localhost:3000')
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { href: url.href, origin: url.origin, pathname: url.pathname, search: url.search, hash: url.hash, ...loads },
+  })
+  return loads
 }
 
 afterEach(() => {
   cookies.values = {}
   vi.unstubAllEnvs()
+  Object.defineProperty(window, 'location', { configurable: true, value: realLocation })
 })
 
 describe('the root route\'s language: the address alone (owner, 3 Dec 2026)', () => {
@@ -48,18 +60,30 @@ describe('the root route\'s language: the address alone (owner, 3 Dec 2026)', ()
   })
 
   it('loads a client navigation that changes the language as a full document, so nothing is left half-translated', async () => {
-    // The test build's Lingui is English: a bare address is a Romanian page.
-    const failure = await beforeLoad(at('/ins?view=table', 'stay')).then(() => null, (error: unknown) => error)
-    expect(isRedirect(failure)).toBe(true)
-    expect((failure as { options: { href?: string; reloadDocument?: boolean } }).options).toMatchObject({ href: '/ins?view=table', reloadDocument: true })
+    // The test build's Lingui is English: a bare address is a Romanian page. The router has not moved the address yet.
+    const loads = browserAt('/ins?lang=en')
+    void beforeLoad(at('/ins?view=table', 'stay'))
+    await vi.waitFor(() => expect(loads.assign).toHaveBeenCalledWith('/ins?view=table'))
+    expect(loads.reload).not.toHaveBeenCalled()
+  })
+
+  it('reloads the address the router already moved to, a fragment included: a fragment-only replace would keep the old page (language review, #1)', async () => {
+    const loads = browserAt('/legislation/analytics#acte')
+    void beforeLoad(at('/legislation/analytics#acte', 'stay'))
+    await vi.waitFor(() => expect(loads.reload).toHaveBeenCalled())
+    expect(loads.assign).not.toHaveBeenCalled()
   })
 
   it('stays in place for a navigation in the page\'s own language', async () => {
     expect((await beforeLoad(at('/ins?lang=en', 'stay'))).locale).toBe('en')
   })
 
-  it('activates the address\'s language on a first load, and leaves a preload alone', async () => {
+  it('activates the address\'s language on a first load, and never loads a document for a preload', async () => {
     expect((await beforeLoad(at('/ins'))).locale).toBe('ro')
-    expect((await beforeLoad(at('/ins?lang=en', 'stay', true))).locale).toBe('en')
+    // A preload of a Romanian page from an English one (the hover warm-up skips these; the root must not navigate).
+    const loads = browserAt('/ins?lang=en')
+    expect((await beforeLoad(at('/ins', 'stay', true))).locale).toBe('ro')
+    expect(loads.assign).not.toHaveBeenCalled()
+    expect(loads.reload).not.toHaveBeenCalled()
   })
 })

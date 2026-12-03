@@ -26,7 +26,7 @@ vi.mock('@lingui/react/macro', () => ({
 
 const { LanguageToggle } = await import('./language-toggle')
 
-type Navigation = { readonly to: string; readonly search: (previous: Record<string, unknown>) => Record<string, unknown>; readonly replace: boolean; readonly reloadDocument: boolean }
+type Navigation = { readonly to: string; readonly search: (previous: Record<string, unknown>) => Record<string, unknown>; readonly hash?: unknown; readonly replace: boolean; readonly reloadDocument: boolean }
 const lastNavigation = () => router.navigate.mock.calls[router.navigate.mock.calls.length - 1]?.[0] as Navigation
 
 afterEach(() => {
@@ -76,5 +76,24 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     await waitFor(() => expect(router.navigate).toHaveBeenCalled())
     expect(lastNavigation().to).toBe('/ro/learning/budget')
     expect(lastNavigation().search({})).toEqual({ lang: undefined })
+  })
+
+  it('switches a Romanian learning page to English by its prefix alone, adding no lang (language review, #5)', async () => {
+    router.pathname = '/ro/learning/budget'
+    window.history.replaceState(null, '', '/ro/learning/budget')
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    expect(lastNavigation().to).toBe('/en/learning/budget')
+    expect(lastNavigation().search({ lang: 'ro' })).toEqual({ lang: undefined })
+  })
+
+  it('keeps the section the reader is on (language review, #5)', async () => {
+    window.history.replaceState(null, '', '/legislation/analytics#acte')
+    router.pathname = '/legislation/analytics'
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    expect(lastNavigation().hash).toBe(true)
   })
 })

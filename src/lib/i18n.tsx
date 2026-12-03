@@ -220,20 +220,22 @@ export function normalizeLocale(
 }
 
 /**
- * The language of an address, from the address alone (owner, 3 Dec 2026): `?lang=en` or the `/en/` prefix is
- * English, anything else Romanian. A cookie, storage or the browser's language never decide it, so a shared link
- * shows every reader, and every crawler, the same page.
+ * The language of an address, from the address alone (owner, 3 Dec 2026): the `/en/` or `/ro/` prefix of a learning
+ * page (its course reads the language from its path), else one `lang=en`, else Romanian. A repeated `lang` names no
+ * language: the router hands the server an array and the browser's raw query would give its first value. A cookie,
+ * storage or the browser's language never decide it, so a shared link shows every reader, and every crawler, the
+ * same page.
  */
 export function resolveLocale(options: {
   pathname: string;
   searchStr?: string;
 }): SupportedLocale {
-  const searchParams = new URLSearchParams(options.searchStr ?? "");
-  const searchLocale = normalizeLocale(searchParams.get("lang"));
-  if (searchLocale) return searchLocale;
-
   const pathLocale = normalizeLocale(options.pathname.split("/")[1]);
   if (pathLocale) return pathLocale;
+
+  const values = new URLSearchParams(options.searchStr ?? "").getAll("lang");
+  const searchLocale = values.length === 1 ? normalizeLocale(values[0]) : null;
+  if (searchLocale) return searchLocale;
 
   return DEFAULT_LOCALE;
 }

@@ -97,6 +97,15 @@ describe('browserLocaleFor', () => {
     expect(browserLocaleFor({ pathname: '/ins', searchStr: '?lang=ro' })).toBe('ro')
   })
 
+  it('reads one language from the address, the same on the server and in the browser (language review, #2 and #3)', () => {
+    // A repeated `lang` names no language: the router hands the server an array, the browser's raw query its first value.
+    expect(resolveLocale({ pathname: '/', searchStr: '?lang=en&lang=ro' })).toBe('ro')
+    expect(resolveLocale({ pathname: '/', searchStr: '?lang=%5B%22en%22%2C%22ro%22%5D' })).toBe('ro')
+    // A learning page's language is its path's, as its course reads it.
+    expect(resolveLocale({ pathname: '/ro/learning/budget-basics', searchStr: '?lang=en' })).toBe('ro')
+    expect(resolveLocale({ pathname: '/en/learning/budget-basics', searchStr: '?lang=ro' })).toBe('en')
+  })
+
   it('falls back to Romanian with nothing saved', () => {
     expect(browserLocaleFor({ pathname: '/ins' })).toBe('ro')
   })
