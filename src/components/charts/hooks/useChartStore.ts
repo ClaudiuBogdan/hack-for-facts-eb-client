@@ -24,6 +24,17 @@ interface ValidationResult {
 
 const chartsStore = getChartsStore();
 
+/** A copy of a chart series with a fresh id; its whole filter, the transfers option included, carries over. */
+export function duplicateChartSeries(originalSeries: Series): Series {
+  return {
+    ...originalSeries,
+    id: crypto.randomUUID(),
+    label: `${originalSeries.label} (Copy)`,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export function useChartStore() {
   const navigate = useNavigate({ from: '/charts/$chartId' });
   const { chart, view, seriesId, annotationId } = useSearch({ from: "/charts/$chartId" });
@@ -180,13 +191,7 @@ export function useChartStore() {
     const originalSeries = chart.series.find(s => s.id === seriesId);
     if (!originalSeries) return;
 
-    const duplicatedSeries: Series = {
-      ...originalSeries,
-      id: crypto.randomUUID(),
-      label: `${originalSeries.label} (Copy)`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    const duplicatedSeries = duplicateChartSeries(originalSeries);
 
     updateChart({
       series: [...chart.series, duplicatedSeries],

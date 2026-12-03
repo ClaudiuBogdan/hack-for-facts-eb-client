@@ -171,6 +171,27 @@ export function useSaveAlertMutation() {
   });
 }
 
+/** The alerts list's pause/resume switch: changes only the active state, never the stored config. */
+export function useToggleAlertMutation() {
+  const queryClient = useQueryClient();
+  return useAlertMutation({
+    operation: 'toggle',
+    write: async (alert: Alert, owner) => {
+      const existing = await findAlert(alert.id, owner);
+      if (!existing) throw new Error('Alert not found');
+      return updateNotification(existing.id, { isActive: alert.isActive !== false }, owner);
+    },
+    onSuccess: (notification, owner) => {
+      const keys = alertsKeys(owner);
+      const saved = mapNotificationToAlert(notification);
+      if (saved.id) queryClient.setQueryData(keys.detail(saved.id), saved);
+      void queryClient.invalidateQueries({ queryKey: keys.all });
+      toast.success(t`Alert saved successfully`);
+    },
+    errorMessage: () => t`Failed to save alert`,
+  });
+}
+
 export function useDeleteAlertMutation() {
   const queryClient = useQueryClient();
   return useAlertMutation({
