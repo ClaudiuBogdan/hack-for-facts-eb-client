@@ -203,7 +203,7 @@ buildRouteHead({
     1. public bodies;
     2. acts and NGOs;
     3. contract awards;
-    4. companies, which also waits for the owner's page-caching or crawl-limit decision.
+    4. companies. The owner decided on 3 Dec 2026: "I want private companies in sitemap and seo optimized". Which pages: "Pages with substance". Crawl load: "All at once", with company pages left uncached and gated per request. The record is `agent-sessions/share-images-astra-20261203/DECISIONS.md`, lines 65–69; the owner reconfirmed it to root and personal-data gave its GO with guard changes. The client type is `companies` (`/companies/{cui}`). The API builds the list: about 1.8M keys, around 37 parts. While the list builds, the API's index omits `companies` and the client lists the ready types.
     Each step needs a clean week of crawl logs. Each type is released only after personal-data's GO, on the server's G3 counts and G1 rendered-page samples.
   - **The API builds each list** (`GET /api/v1/sitemap`, `GET /api/v1/sitemap/{type}?part=n`, server-companies' contract) and applies the privacy filters itself:
     - a public body means membership in `core.public_entities`. `privacy_class = public` is no such test: it is the default for companies and sole traders;
@@ -308,8 +308,10 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - "Open" means an eligible legal person, not "public". Under the owner's PRIV-GC4D decision
     (30 Nov 2026), sole traders stay public with their names masked by the API. Their pages
     stay on the closed head until the owner rules on indexing them.
-  - No sitemap or agent index lists a single company; a test pins it. Any future list must
-    come from the API's eligibility filter.
+  - No static discovery file (`sitemap-sections.xml`, `llms.txt`) lists a single company; a test
+    pins it. Company pages are listed only by the API's own list, through the `companies` child
+    sitemap (owner, 3 Dec 2026). That list holds open legal persons whose page shows a filed year
+    or public money.
   - The field rides on the `CompanyProfile` document. An API that refuses it gets the same
     document again without it, and that answer reads closed. So the client is released only
     where the API serves the field, or every company page closes.

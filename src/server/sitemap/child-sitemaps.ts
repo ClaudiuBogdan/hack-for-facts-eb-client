@@ -5,6 +5,9 @@
  * Approvals:
  * - The design: the owner on 1 Dec 2026, "Approve as reviewed". Step 1 with the server-built snapshot: the owner,
  *   "Ok, go ahead".
+ * - Companies: the owner on 3 Dec 2026, "I want private companies in sitemap and seo optimized", then "Pages with
+ *   substance" and "All at once" (agent-sessions/share-images-astra-20261203/DECISIONS.md, lines 65–69), reconfirmed
+ *   to root; personal-data's GO with its guard changes (data repo docs/platform/privacy.md).
  * - The privacy conditions: personal-data, G1–G6.
  * - The design, the privacy verdict and the API contract (server-companies' sitemap-a/contract.md) are in
  *   docs/seo-agent-readiness.md (Sitemap).
@@ -68,6 +71,10 @@ const SITEMAP_TYPES: ReadonlyMap<string, SitemapType> = new Map(
     'ins-territories': { pattern: /^[1-9][0-9]{0,5}$/u, path: (key) => `/ins/teritorii/${key}` },
     elections: { pattern: /^ro:[a-z]+:[0-9]{4}(?::[0-9]{4}-[0-9]{2}-[0-9]{2})?$/u, path: (key) => `/alegeri/${encodeURIComponent(key)}` },
     'election-places': { pattern: /^[1-9][0-9]{0,6}$/u, path: (key) => `/alegeri/loc/${key}` },
+    // The owner, 3 Dec 2026: "I want private companies in sitemap and seo optimized" (pages with substance, all at
+    // once). The API lists only the companies whose page opens (an eligible legal person in the published registry)
+    // and shows a filed year or public money, with personal-data's guards; this module only checks the CUI's form.
+    companies: { pattern: /^[1-9][0-9]{0,9}$/u, path: (key) => `/companies/${key}` },
   } satisfies Record<string, SitemapType>),
 )
 
