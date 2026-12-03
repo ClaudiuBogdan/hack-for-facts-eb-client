@@ -8,6 +8,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 export const Route = createFileRoute('/ong_/$')({
   beforeLoad: ({ params, location }) => {
     const rest = (params as { readonly _splat?: string })._splat ?? ''
-    throw redirect({ href: `/ngos/${rest}${location.searchStr ?? ''}`, replace: true, statusCode: 301 })
+    // The catch-all can also match the root alias with an empty splat.
+    throw redirect({ href: `${rest ? `/ngos/${rest}` : '/ngos'}${location.searchStr ?? ''}`, replace: true, statusCode: 301 })
   },
 })
