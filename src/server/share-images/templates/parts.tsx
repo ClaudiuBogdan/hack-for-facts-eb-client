@@ -269,6 +269,37 @@ export function Bars({ theme, points, width, height, caption }: { readonly theme
   )
 }
 
+export type RankItem = { readonly label: string; readonly value: string; readonly share: number }
+
+/**
+ * A short ranked list beside the headline (the page's own top list): each row its name and value, over a bar scaled to
+ * the first. A long name is cut to its row, its value never.
+ */
+export function Ranked({ theme, caption, items, width }: { readonly theme: ShareTheme; readonly caption: string; readonly items: readonly RankItem[]; readonly width: number }): ReactElement {
+  const max = Math.max(...items.map((item) => item.share), 1e-9)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', width, flexShrink: 0, marginLeft: 24 }}>
+      <Text style={{ fontSize: 22, fontWeight: 500, color: theme.quiet, marginBottom: 10 }}>{caption}</Text>
+      {items.map((item, index) => {
+        // Inter SemiBold at 21px averages about 0.5 em a character on these names (measured on round 14's renders); the
+        // value and its gap keep their room, and the name's cell hides anything the estimate lets through.
+        const labelChars = Math.floor((width - (item.value.length * 21 * 0.6 + 12)) / (21 * 0.5))
+        return (
+          <div key={item.label} style={{ display: 'flex', flexDirection: 'column', marginTop: index === 0 ? 0 : 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Text style={{ fontSize: 21, fontWeight: 600, color: theme.ink, whiteSpace: 'nowrap', flexShrink: 1, minWidth: 0, overflow: 'hidden' }}>{clip(item.label, labelChars)}</Text>
+              <Text style={{ fontSize: 21, fontWeight: 700, color: theme.ink, whiteSpace: 'nowrap', marginLeft: 12 }}>{item.value}</Text>
+            </div>
+            <div style={{ display: 'flex', height: 14, marginTop: 5, backgroundColor: theme.rule }}>
+              <div style={{ display: 'flex', width: Math.max(2, Math.round((item.share / max) * width)), backgroundColor: index === 0 ? theme.series[0] : theme.series[2] }} />
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export type StackSegment = { readonly label: string; readonly share: number; readonly hollow?: boolean }
 
 /**

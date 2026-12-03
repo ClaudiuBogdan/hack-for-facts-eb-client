@@ -1,7 +1,7 @@
 import { ShareWorkerPool } from '../share-images/pool'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
-import { pnrrOverviewSchema, type PnrrLiveRelease } from '@/schemas/pnrr-live'
+import { PNRR_FIXTURE_RELEASE_ID, pnrrFixtureFacts, pnrrFixtureOverview, pnrrFixtureRelease } from '../share-images/adapters/pnrr-share.fixture'
 import {
   buildPnrrShareImageResponseHeaders,
   handlePnrrShareImageRequest,
@@ -22,86 +22,19 @@ vi.mock('@/features/pnrr/seo/pnrr-seo-snapshot', () => {
   throw new Error('The PNRR share image must not build a raw-file snapshot')
 })
 
-const RELEASE_ID = 'pnrr-release-v1:mipe-20261015T000000Z'
+const RELEASE_ID = PNRR_FIXTURE_RELEASE_ID
+const makeRelease = pnrrFixtureRelease
 
-function makeRelease(
-  releaseId = RELEASE_ID,
-  state: PnrrLiveRelease['state'] = 'degraded',
-): PnrrLiveRelease {
-  return {
-    releaseId,
-    releaseKind: 'mipe_scoped',
-    state,
-    sourceSnapshotAt: '2026-10-15T00:00:00Z',
-    completedAt: '2026-11-14T11:00:00Z',
-    limitation: 'ORDS payment facts are withheld in this release.',
-    lanes: [
-      { lane: 'mipe_projects', state: 'served', asOf: '2026-10-15T00:00:00Z', suspended: false, reasonCodes: [] },
-      { lane: 'mipe_indicators', state: 'served', asOf: '2026-10-01T00:00:00Z', suspended: false, reasonCodes: [] },
-      {
-        lane: 'ords_payments_capture',
-        state: 'abstained',
-        asOf: '2026-11-13 06:17:28+00',
-        suspended: false,
-        reasonCodes: ['payment_policy_pending'],
-      },
-    ],
-  }
-}
-
-const money = (amount: string | null, currency: 'RON' | 'EUR') => ({
-  factType: 'fixture',
-  amount,
-  currency,
-  aggregationState: amount === null ? 'withheld' : 'additive',
-  coveredCount: 0,
-  totalCount: 0,
-})
-
-function makeOverview(releaseId = RELEASE_ID) {
-  return pnrrOverviewSchema.parse({
-    meta: { state: 'degraded', reasonCodes: [], caveats: [], provenance: [], coverage: [], release: makeRelease(releaseId) },
-    program: {
-      snapshotDate: '2026-10-15',
-      projectCount: 21710,
-      allocationEur: money('21410527592.99', 'EUR'),
-      receivedEur: money('10100000000.00', 'EUR'),
-      paidEur: money(null, 'EUR'),
-    },
-    beneficiaryPayments: {
-      count: null,
-      firstDate: null,
-      lastDate: null,
-      netRon: money(null, 'RON'),
-      grossRon: money(null, 'RON'),
-      reversalRon: money(null, 'RON'),
-    },
-    commitments: { count: null, additiveCount: null, unresolvedCount: null, additiveRon: money(null, 'RON') },
-    delivery: {
-      observedCount: 24891,
-      completedCount: 3000,
-      overHundredCount: 12,
-      missingFinancialProgressCount: 40,
-      missingPhysicalProgressCount: 41,
-    },
-  })
-}
-
-const makeFacts = (releaseId = RELEASE_ID, projectCount?: number): PnrrShareImageFacts => {
-  const overview = makeOverview(releaseId)
-  // The image's model carries no release id: releases with the same visible figures share one rendering (the engine
-  // keys it by the model). A test that needs its own rendering gives its facts their own project count.
-  return { release: makeRelease(releaseId), overview: projectCount === undefined ? overview : { ...overview, program: { ...overview.program, projectCount } } }
-}
+// The image's model carries no release id: releases with the same visible figures share one rendering (the engine
+// keys it by the model). A test that needs its own rendering gives its facts their own project count.
+const makeFacts = (releaseId = RELEASE_ID, projectCount?: number): PnrrShareImageFacts => pnrrFixtureFacts({ releaseId, ...(projectCount === undefined ? {} : { projectCount }) })
 
 // The image's model (pnrrShareModel) is tested in src/server/share-images/templates/pnrr.test.tsx.
 
 function answerGraphql({
   release = () => ({ pnrrCurrentRelease: makeRelease() }),
-  overview = () => ({ pnrrOverview: makeOverview() }),
 }: {
   readonly release?: () => unknown
-  readonly overview?: () => unknown
 } = {}) {
   vi.mocked(graphqlQuery).mockImplementation((async (
     _query: string,
@@ -123,8 +56,6 @@ function answerGraphql({
             },
           ],
         }
-      case 'PnrrOverview':
-        return overview()
       default:
         throw new Error(`Unexpected PNRR read ${options?.operationName}`)
     }
@@ -146,31 +77,37 @@ describe('readPnrrShareImageFacts', () => {
     vi.unstubAllGlobals()
   })
 
-  it('reads only the active release and its overview: no project page, no raw file', async () => {
+  it('reads the active release, and the overview /pnrr shows only from the server memory: no API overview, no project page, no raw file', async () => {
     answerGraphql()
+    const readOverview = vi.fn(() => pnrrFixtureOverview())
 
-    const facts = await readPnrrShareImageFacts()
+    const facts = await readPnrrShareImageFacts(undefined, undefined, readOverview)
 
     expect(facts?.release.releaseId).toBe(RELEASE_ID)
-    expect(facts?.overview.program.projectCount).toBe(21710)
-    expect(operations()).toEqual(['PnrrRelease', 'PnrrCapabilities', 'PnrrOverview'])
-    expect(
-      vi.mocked(graphqlQuery).mock.calls.find(([, , options]) => options?.operationName === 'PnrrOverview')?.[1],
-    ).toEqual({ assertReleaseId: RELEASE_ID })
+    expect(facts?.overview.overview.aggregates.projectCount).toBe(21710)
+    expect(readOverview).toHaveBeenCalledWith(RELEASE_ID)
+    expect(operations()).not.toContain('PnrrOverview')
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('reads no facts while the release model is not in memory (the page loads it, never the image)', async () => {
+    answerGraphql()
+
+    expect(await readPnrrShareImageFacts(undefined, undefined, () => null)).toBeNull()
   })
 
   it('reads no facts under an abstained release', async () => {
     answerGraphql({ release: () => ({ pnrrCurrentRelease: makeRelease(RELEASE_ID, 'abstained') }) })
+    const readOverview = vi.fn(() => pnrrFixtureOverview())
 
-    expect(await readPnrrShareImageFacts()).toBeNull()
-    expect(operations()).not.toContain('PnrrOverview')
+    expect(await readPnrrShareImageFacts(undefined, undefined, readOverview)).toBeNull()
+    expect(readOverview).not.toHaveBeenCalled()
   })
 
-  it('refuses an overview from a divergent snapshot', async () => {
-    answerGraphql({ overview: () => ({ pnrrOverview: makeOverview('pnrr-release-v1:other') }) })
+  it('refuses an overview built from another release', async () => {
+    answerGraphql()
 
-    expect(await readPnrrShareImageFacts()).toBeNull()
+    expect(await readPnrrShareImageFacts(undefined, undefined, () => pnrrFixtureOverview({ releaseId: 'pnrr-release-v1:other' }))).toBeNull()
   })
 
   it('gives up at its deadline instead of holding the request open', async () => {

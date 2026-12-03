@@ -39,9 +39,14 @@ export function shortMoney(amount: number, locale: ShareImageLocale, { signed = 
  * billions with up to two decimals, rounded before the scale is chosen (999.999 lei is „1 mil.", not „1.000 mii").
  * 7214.6 → "7,21 mii lei" (ro) / "7.21K RON" (en); 12.6 → "12,6 lei"; 470.000.000 → "470 mil. lei".
  */
-export function compactMoney(amount: number, locale: ShareImageLocale, { signed = false, currency = 'RON' }: { readonly signed?: boolean; readonly currency?: ShareCurrency } = {}): string {
+export function compactMoney(
+  amount: number,
+  locale: ShareImageLocale,
+  { signed = false, currency = 'RON', code = false }: { readonly signed?: boolean; readonly currency?: ShareCurrency; readonly code?: boolean } = {},
+): string {
   const unit = UNITS[locale]
-  const word = currencyWord(currency, locale)
+  // `code`: the currency's code in every language, for a page that writes „RON" in Romanian too (PNRR).
+  const word = code ? currency : currencyWord(currency, locale)
   const sign = amount < 0 ? '−' : signed && amount > 0 ? '+' : ''
   const scales = [
     { size: 1, name: '' },
@@ -55,8 +60,12 @@ export function compactMoney(amount: number, locale: ShareImageLocale, { signed 
   // Rounding can carry a value to the next scale: 999.999 lei reads 1 mil.
   if (index < scales.length - 1 && Math.round((value / scales[index]!.size) * 100) / 100 >= 1000) index += 1
   const scale = scales[index]!
-  const number = new Intl.NumberFormat(LOCALE_TAG[locale], { maximumFractionDigits: 2 }).format(value / scale.size)
-  return `${sign}${number}${scale.name}\u00a0${word}`
+  return `${sign}${upToTwoDecimals(value / scale.size, locale)}${scale.name}\u00a0${word}`
+}
+
+/** A number as the pages' `formatNumber` writes it: up to two decimals. 33.98 → "33,98" (ro) / "33.98" (en); 34 → "34". */
+export function upToTwoDecimals(value: number, locale: ShareImageLocale): string {
+  return new Intl.NumberFormat(LOCALE_TAG[locale], { maximumFractionDigits: 2 }).format(value)
 }
 
 /** 6701 → "6.701" (ro) / "6,701" (en). */
