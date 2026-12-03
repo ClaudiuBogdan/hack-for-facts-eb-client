@@ -42,10 +42,10 @@ function Fallback({ title, children, search = {} }: { readonly title: ReactNode;
 
 export function NgoProfileNotFound() {
   return (
-    <Fallback title={<Trans>Niciun profil disponibil pentru acest CUI</Trans>}>
+    <Fallback title={<Trans>Niciun profil disponibil pentru acest CIF</Trans>}>
       <p>
         <Trans>
-          Pagina unui ONG există când registrul național ONG are o intrare curentă legată de CUI. Nu e o dovadă că organizația nu e un ONG: în registru o poți
+          Pagina unui ONG există când registrul național ONG are o intrare curentă legată de CIF. Nu e o dovadă că organizația nu e un ONG: în registru o poți
           găsi după nume.
         </Trans>
       </p>
@@ -121,7 +121,7 @@ export function NgoRegistryProfileChoice({ registryNumber, candidates }: { reado
               )}
               <span className="block text-sm text-muted-foreground">
                 {details}
-                {candidate.cui ? ` · CUI ${candidate.cui}` : ''}
+                {candidate.cui ? ` · CIF ${candidate.cui}` : ''}
               </span>
               {candidate.cui ? null : <CandidateDetails candidate={candidate} />}
             </li>

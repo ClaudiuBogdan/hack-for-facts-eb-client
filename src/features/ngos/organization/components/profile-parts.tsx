@@ -58,7 +58,7 @@ function Chip({ tone = 'plain', children }: { readonly tone?: 'plain' | 'ok' | '
   )
 }
 
-const identityQuestion = (link: string) => t`${link}: cum a fost legat CUI-ul`
+const identityQuestion = (link: string) => t`${link}: cum a fost legat CIF-ul`
 
 /** Registry status, VAT, fiscal inactivity (explained: it is not dissolution) and how the CUI was admitted — or that none is. */
 export function ProfileChips({ organization }: { readonly organization: NgoOrganization }) {
@@ -97,7 +97,7 @@ export function ProfileChips({ organization }: { readonly organization: NgoOrgan
           </PopoverContent>
         </Popover>
       ) : (
-        <Chip>{t`Fără CUI legat`}</Chip>
+        <Chip>{t`Fără CIF legat`}</Chip>
       )}
     </div>
   )
@@ -398,9 +398,9 @@ const CONFLICT: Readonly<Record<string, () => string>> = {
   status: () => t`starea`,
   county: () => t`județul`,
   locality: () => t`localitatea`,
-  sourceCui: () => t`CUI-ul declarat`,
-  identity: () => t`legătura cu CUI-ul`,
-  cui: () => t`CUI-ul`,
+  sourceCui: () => t`CIF-ul declarat`,
+  identity: () => t`legătura cu CIF-ul`,
+  cui: () => t`CIF-ul`,
   purpose: () => t`scopul`,
 }
 const conflictLabel = (code: string) => CONFLICT[code]?.() ?? code
@@ -420,10 +420,10 @@ export function RegistryFacts({ organization }: { readonly organization: NgoOrga
         <Fact term={<Trans context="număr de registru">Număr</Trans>}>{organization.registryNumber ?? '—'}</Fact>
         <Fact term={<Trans>Stare</Trans>}>{statusLabel(statusOf(organization))}</Fact>
         <Fact term={<Trans>Forma</Trans>}>{categoryLabel(organization.category)}</Fact>
-        <Fact term={<Trans>Legătura cu CUI-ul</Trans>}>
-          {identity ? identity.short : <Trans>Niciun CUI legat</Trans>}
+        <Fact term={<Trans>Legătura cu CIF-ul</Trans>}>
+          {identity ? identity.short : <Trans>Niciun CIF legat</Trans>}
           <span className="block text-xs text-muted-foreground">
-            {identity ? identity.long : <Trans>Platforma nu a legat un CUI de această organizație.</Trans>}
+            {identity ? identity.long : <Trans>Platforma nu a legat un CIF de această organizație.</Trans>}
           </span>
         </Fact>
         {organization.conflicts.length > 0 ? (

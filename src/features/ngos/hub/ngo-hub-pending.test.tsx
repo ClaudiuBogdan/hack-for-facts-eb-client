@@ -10,7 +10,7 @@ describe('NgoHubPending', () => {
   it('draws the page’s own head at once — title, search box, pinned bar, first band — and no figure', () => {
     render(<NgoHubPending />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('ONG-urile din România')
-    expect(screen.getByText('Numele organizației, CUI sau nr. registru…')).toBeInTheDocument()
+    expect(screen.getByText('Numele organizației, CIF sau nr. registru…')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Scurtături' })).toHaveTextContent('Tot registrul')
     // The bar's words and icons, inert: no anchor offers a band that has not arrived.
     expect(screen.queryByRole('navigation', { name: 'Secțiunile paginii' })).toBeNull()

@@ -75,7 +75,7 @@ describe('NgoOrganizationPage', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Funky Citizens')
     expect(screen.getByText((_, element) => element?.tagName === 'P' && (element.textContent ?? '').startsWith('Asociație din Sectorul 3, București.'))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Copiază CUI 30339344' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiază CIF 30339344' })).toBeInTheDocument()
     const bar = screen.getByRole('navigation', { name: 'Secțiunile paginii' })
     expect(within(bar).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['#bani', '#scop', '#situatie', '#an-cu-an', '#registru'])
     // No band is numbered, as on the company profile; the public money is read by the organisation's CUI.
@@ -449,14 +449,14 @@ describe('NgoOrganizationPage', () => {
       expect(screen.queryByRole('region', { name: 'Bani publici' })).not.toBeInTheDocument()
       const registry = band(/Datele din registru/)
       expect(within(registry).queryByText('ANAF')).not.toBeInTheDocument()
-      expect(within(registry).getByText('Niciun CUI legat')).toBeInTheDocument()
+      expect(within(registry).getByText('Niciun CIF legat')).toBeInTheDocument()
     })
 
     it('says once, in the head, why ANAF and the statements are not here', () => {
       renderUnlinked()
-      expect(screen.getAllByText(/Datele ANAF, situațiile financiare și banii publici se citesc după CUI/)).toHaveLength(1)
-      expect(screen.getByText('Fără CUI legat')).toBeInTheDocument()
-      expect(screen.queryByText(/^CUI$/)).not.toBeInTheDocument()
+      expect(screen.getAllByText(/Datele ANAF, situațiile financiare și banii publici se citesc după CIF/)).toHaveLength(1)
+      expect(screen.getByText('Fără CIF legat')).toBeInTheDocument()
+      expect(screen.queryByText(/^CIF$/)).not.toBeInTheDocument()
       // The registry number is the identifier a reader copies, in the head as in the registry's facts.
       expect(screen.getAllByText('3117/A/2026').length).toBeGreaterThan(0)
     })

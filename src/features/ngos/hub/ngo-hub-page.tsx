@@ -165,7 +165,7 @@ function HeroLeaders({ finance, registry }: { readonly finance: NgoFinanceSummar
         </button>
       ) : null}
       <p className="mt-2 text-xs text-muted-foreground">
-        <Trans>După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CUI.</Trans>
+        <Trans>După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CIF.</Trans>
       </p>
     </NgoLeadersFrame>
   )

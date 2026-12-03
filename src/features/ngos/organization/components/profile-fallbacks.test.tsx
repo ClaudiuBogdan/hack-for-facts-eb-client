@@ -26,7 +26,7 @@ describe('a registry number several organisations share', () => {
     expect(unlinked).toHaveTextContent('sprijinirea familiilor')
     expect(within(linked!).queryByText('Ce spune registrul despre ea')).not.toBeInTheDocument()
     expect(within(linked!).getByRole('link')).toHaveAttribute('href', '/ngos/30339344')
-    expect(linked).toHaveTextContent('CUI 30339344')
+    expect(linked).toHaveTextContent('CIF 30339344')
     // The way on is the registry, filtered to the number.
     expect(screen.getByRole('link', { name: /Caută în registru/ })).toHaveAttribute('href', '/ngos/registry?registryNumber=3117%2FA%2F2026')
   })
