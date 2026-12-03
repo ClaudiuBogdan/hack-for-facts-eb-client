@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GeoJsonObject } from 'geojson';
 import type { UatFeature } from '@/components/maps/interfaces';
 import type { MapGroup, MapGroupWorkspace } from '@/schemas/advanced-map-analytics';
+import { reportSentryWorkerFailure } from '@/lib/sentry';
 import {
   buildGroupWorkspaceBoundaryGeoJsonData,
   buildGroupWorkspaceBoundaryKey,
@@ -59,9 +60,11 @@ const WORKER_MIN_GROUP_COUNT = 12;
 const WORKER_MIN_MEMBER_COUNT = 80;
 
 function createDefaultBoundaryWorker(): BoundaryWorkerLike {
-  return new Worker(new URL('./map-analytics-group-boundary.worker.ts', import.meta.url), {
+  const worker = new Worker(new URL('./map-analytics-group-boundary.worker.ts', import.meta.url), {
     type: 'module',
-  }) as BoundaryWorkerLike;
+  });
+  worker.addEventListener('error', () => reportSentryWorkerFailure('map-analytics-group-boundary'), { once: true });
+  return worker;
 }
 
 function canCreateBoundaryWorker(workerFactory: BoundaryWorkerFactory | undefined): boolean {

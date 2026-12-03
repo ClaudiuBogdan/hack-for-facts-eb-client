@@ -3,6 +3,7 @@ import { env } from "@/config/env";
 import { quietImport } from "@/lib/quiet-chunk-load";
 import { hasSentryConsent } from "@/lib/consent";
 import { sanitizeJusticeTelemetryValue } from "@/lib/privacy/sensitive-route-sanitizer";
+import { markSentryError, type SentryWorkerName } from "@/lib/sentry-error-context";
 
 /**
  * Sentry, loaded when it is first needed. The SDK and its setup live in
@@ -173,6 +174,13 @@ export function cleanupSentry(): void {
  */
 export function withSentry(report: (sentry: SentryApi) => void): void {
   whenSdkLoaded((sdk) => report(sdk.Sentry));
+}
+
+export function reportSentryWorkerFailure(worker: SentryWorkerName): void {
+  if (!hasSentryConsent()) return;
+  // Use the owning module's stack. The worker's message and payload may carry data.
+  const error = markSentryError(new Error("Worker failed"), { error_code: "worker_failure", worker });
+  withSentry((sentry) => sentry.captureException(error));
 }
 
 /**

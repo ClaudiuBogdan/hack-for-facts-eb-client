@@ -18,6 +18,7 @@ import { createDeferredPromise } from '@/test/helpers'
 import { configureBrowserApi } from '@/lib/api/request-credentials'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { getSentryErrorContext } from '@/lib/sentry-error-context'
 import {
   GraphQLRequestError,
   graphqlQuery,
@@ -71,6 +72,25 @@ describe('graphqlQuery', () => {
         body: JSON.stringify({ query: 'query { ping }', variables: { x: 1 } }),
       }),
     )
+  })
+
+  it('classifies a failed request from its client operation and ignores API error context', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({
+      errors: [{ message: 'private value', extensions: { code: 'PRIVATE_API_CODE' } }],
+    }, { ok: false, status: 503 }))
+
+    const error = await graphqlQuery('query GetEntityMetadata { ping }', { value: 'private value' }, {
+      operationName: 'user-supplied label',
+    }).catch((failure: unknown) => failure)
+
+    expect(error).toBeInstanceOf(GraphQLRequestError)
+    expect(getSentryErrorContext(error)).toEqual({ error_code: 'graphql_http_error', operation: 'GetEntityMetadata' })
+  })
+
+  it('does not report an unrecognized document name', async () => {
+    fetchMock.mockRejectedValue(new Error('offline'))
+    const error = await graphqlQuery('query PrivateUserName { ping }').catch((failure: unknown) => failure)
+    expect(getSentryErrorContext(error)).toEqual({ error_code: 'graphql_network_error', operation: undefined })
   })
 
   it('starts public reads without invoking the token provider or waiting for Clerk', async () => {

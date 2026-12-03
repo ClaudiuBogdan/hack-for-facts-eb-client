@@ -9,6 +9,7 @@ import type {
 } from '@/lib/map-series/interfaces';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
 import { effectiveTransferExclusion } from '@/lib/transfer-exclusion';
+import { markSentryError } from '@/lib/sentry-error-context';
 
 const logger = createLogger('map-series-client');
 
@@ -165,6 +166,9 @@ export async function fetchGroupedSeriesData(
     }
     return validationResult.data;
   } catch (error) {
+    if (error instanceof Error) {
+      markSentryError(error, { error_code: 'map_grouped_series_failed', operation: 'fetch_grouped_series' });
+    }
     logger.error('Failed to fetch grouped-series series data', {
       error,
       granularity: request.granularity,
