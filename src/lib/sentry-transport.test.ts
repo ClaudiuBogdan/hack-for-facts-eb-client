@@ -80,7 +80,14 @@ describe('consented production payloads through the real Sentry client', () => {
         return limited ? memory.send(limited) : Promise.resolve({})
       },
     }))
-    client.captureException(new TypeError(`Failed at /companies/${CODE}`), {}, rawScope())
+    const filename = window.location.origin + '/assets/client-aabbccdd.js'
+    const debugId = '702f10da-79f1-42d5-8dae-80af31c830c0'
+    client.captureEvent({
+      exception: { values: [{ type: 'TypeError', value: `Failed at /companies/${CODE}`,
+        stacktrace: { frames: [{ filename, lineno: 8, colno: 1 }] } }] },
+      debug_meta: { images: [{ type: 'sourcemap', code_file: filename, debug_id: debugId }] },
+    }, {}, rawScope())
+    client.captureException(new TypeError(`Unmappable at /companies/${CODE}`), {}, rawScope())
     client.captureEvent({
       type: 'feedback', contexts: { feedback: {
         message: 'Synthetic feedback',
@@ -91,6 +98,7 @@ describe('consented production payloads through the real Sentry client', () => {
     expect(sent).toHaveLength(2)
     expect(sent.join('\n')).toContain('Synthetic feedback')
     expect(sent.join('\n')).toContain('Browser error')
+    expect(sent.join('\n')).toContain(debugId)
     expect(sent.join('\n')).not.toContain(CODE)
   })
 })

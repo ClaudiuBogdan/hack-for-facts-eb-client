@@ -50,6 +50,9 @@ export function limitSentryEnvelope(
         const frames = object(object(error).stacktrace).frames;
         return Array.isArray(frames) ? frames.map(assetFrame).filter((frame) => frame !== undefined) : [];
       });
+      // This transport only sends deployed-script stacks. An empty stack has no
+      // source location and Sentry rejects it as invalid; don't send that item.
+      if (stack.length === 0) continue;
       const type = object(errors[errors.length - 1]).type;
       const errorType = typeof type === "string" &&
         /^(Error|TypeError|RangeError|SyntaxError|ReferenceError|URIError|AggregateError|EvalError)$/.test(type)

@@ -31,6 +31,13 @@ describe("consented Sentry payloads", () => {
     expect(JSON.stringify(result)).not.toContain("14837428");
   });
 
+  it.each([[[]], [[{ filename: partyUrl }]]])("drops events without eligible frames (%j)", (frames) => {
+    expect(limitSentryEnvelope([{ event_id: eventId }, [[{ type: "event" }, {
+      event_id: eventId,
+      exception: { values: [{ type: "Error", stacktrace: { frames } }] },
+    }]]])).toBeNull();
+  });
+
   it("drops all other envelope items", () => {
     expect(limitSentryEnvelope([{}, [[{ type: "attachment" }, new Uint8Array([0])]]])).toBeNull();
   });
