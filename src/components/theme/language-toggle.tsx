@@ -23,10 +23,11 @@ export function LanguageToggle() {
     const nextPath = hasLocalePrefix
       ? currentPath.replace(/^\/(en|ro)/, `/${locale}`)
       : currentPath;
+    // The address alone carries the language (owner, 3 Dec 2026): English is `lang=en`, Romanian no `lang`.
     // Hard reload required, as some components don't update the translation immediately
     navigate({
       to: nextPath,
-      search: (prev: Record<string, unknown>) => ({ ...prev, lang: locale }),
+      search: (prev: Record<string, unknown>) => ({ ...prev, lang: locale === "en" ? "en" : undefined }),
       replace: true,
       reloadDocument: true,
     } as Parameters<typeof navigate>[0]);

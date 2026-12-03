@@ -1,0 +1,80 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const router = vi.hoisted(() => ({ navigate: vi.fn(), pathname: '/ins', locale: 'ro' as 'ro' | 'en' }))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useNavigate: () => router.navigate,
+  useLocation: () => ({ pathname: router.pathname }),
+}))
+vi.mock('@/lib/i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/i18n')>()),
+  dynamicActivate: vi.fn(async () => undefined),
+}))
+
+// The page's language, as the address gives it.
+vi.mock('@/lib/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/utils')>()),
+  getUserLocale: () => router.locale,
+}))
+vi.mock('@lingui/react/macro', () => ({
+  useLingui: () => ({
+    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
+      strings.reduce((text, part, index) => text + part + (index < values.length ? String(values[index]) : ''), ''),
+  }),
+}))
+
+const { LanguageToggle } = await import('./language-toggle')
+
+type Navigation = { readonly to: string; readonly search: (previous: Record<string, unknown>) => Record<string, unknown>; readonly replace: boolean; readonly reloadDocument: boolean }
+const lastNavigation = () => router.navigate.mock.calls[router.navigate.mock.calls.length - 1]?.[0] as Navigation
+
+afterEach(() => {
+  router.navigate.mockReset()
+  router.pathname = '/ins'
+  router.locale = 'ro'
+  window.history.replaceState(null, '', '/')
+  document.cookie = 'user-locale=; Path=/; Max-Age=0'
+  window.localStorage.removeItem('user-locale')
+})
+
+describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
+  it('switches to English by adding lang=en, as a full document load', async () => {
+    window.history.replaceState(null, '', '/ins')
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    expect(lastNavigation()).toMatchObject({ to: '/ins', replace: true, reloadDocument: true })
+    expect(lastNavigation().search({ view: 'table' })).toEqual({ view: 'table', lang: 'en' })
+  })
+
+  it('switches to Romanian by removing lang, as a full document load', async () => {
+    router.locale = 'en'
+    window.history.replaceState(null, '', '/ins?lang=en')
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'Română' }))
+    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    expect(lastNavigation()).toMatchObject({ to: '/ins', replace: true, reloadDocument: true })
+    expect(lastNavigation().search({ view: 'table', lang: 'en' })).toEqual({ view: 'table', lang: undefined })
+  })
+
+  it('saves no language: neither a cookie nor storage', async () => {
+    window.history.replaceState(null, '', '/ins')
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    expect(document.cookie).not.toContain('user-locale')
+    expect(window.localStorage.getItem('user-locale')).toBeNull()
+  })
+
+  it('swaps the /en/ prefix of a learning page rather than adding lang', async () => {
+    router.locale = 'en'
+    router.pathname = '/en/learning/budget'
+    window.history.replaceState(null, '', '/en/learning/budget')
+    render(<LanguageToggle />)
+    fireEvent.click(screen.getByRole('button', { name: 'Română' }))
+    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    expect(lastNavigation().to).toBe('/ro/learning/budget')
+    expect(lastNavigation().search({})).toEqual({ lang: undefined })
+  })
+})

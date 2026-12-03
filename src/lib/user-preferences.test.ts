@@ -94,8 +94,8 @@ describe('preference cookies for returning visitors', () => {
     }
   })
 
+  // The language is no saved preference any more (owner, 3 Dec 2026): see forgetStoredLocale.
   it.each([
-    ['user-locale', 'ro', 'en'],
     ['ui-theme', 'light', 'dark'],
     ['user-currency', 'RON', 'EUR'],
     ['user-inflation-adjusted', 'false', 'true'],
@@ -122,8 +122,17 @@ describe('preference cookies for returning visitors', () => {
     expect(readCookieValue('ui-theme')).toBeNull()
     expect(readCookieValue('user-inflation-adjusted')).toBeNull()
     expect(readCookieValue('user-currency')).toBe('USD')
-    expect(window.localStorage.getItem('user-locale')).toBe('ro')
+    // The language is the address's alone (owner, 3 Dec 2026): its stale storage key is forgotten, not migrated.
+    expect(window.localStorage.getItem('user-locale')).toBeNull()
     expect(window.localStorage.getItem('ui-theme')).toBe('light')
+  })
+
+  it('forgets a stale English language cookie and storage key when it cleans the preferences on mount', () => {
+    document.cookie = 'user-locale=en; Path=/'
+    window.localStorage.setItem('user-locale', 'en')
+    removeDefaultPreferenceCookies()
+    expect(readCookieValue('user-locale')).toBeNull()
+    expect(window.localStorage.getItem('user-locale')).toBeNull()
   })
 })
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createRootRouteWithContext, Scripts } from "@tanstack/react-router";
+import { createRootRouteWithContext, redirect, Scripts } from "@tanstack/react-router";
 import GlobalErrorPage from "@/components/errors/GlobalErrorPage";
 import { NotFoundPage } from "@/components/errors/not-found-page";
 import { i18n } from "@lingui/core";
@@ -11,6 +11,7 @@ import { env, getRuntimeConfigBootstrapScript, getSiteUrl } from "@/config/env";
 import {
   DEFAULT_LOCALE,
   dynamicActivate,
+  normalizeLocale,
   resolveLocale,
 } from "@/lib/i18n";
 import { AppShell } from "@/components/app/app-shell";
@@ -37,9 +38,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   ssr: true,
   headers: () => createNoStoreHeaders(),
   head: getGlobalHead,
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, cause, preload }) => {
     // The address alone decides the language (owner, 3 Dec 2026): never a cookie or storage.
     const locale = resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
+    // A client navigation into the other language (an English page's plain link) loads a full document, as the
+    // toggle does: some components do not re-translate in place. Only a navigation after the first load (the root
+    // match stays); a first load, on the server or in the browser, activates the address's language. A hover
+    // preload never gets here for such a link (`switchesLanguage` in route-code-warmup).
+    if (cause === "stay" && !preload) {
+      const active = normalizeLocale(i18n.locale);
+      if (active !== null && active !== locale) throw redirect({ href: location.href, reloadDocument: true });
+    }
     await dynamicActivate(locale, { pathname: location.pathname });
 
     // Read theme from cookie for SSR (prevents FOUC)

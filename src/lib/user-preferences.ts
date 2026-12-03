@@ -145,12 +145,15 @@ export function forgetStoredLocale(): void {
 /** Remove older explicit defaults once the browser can reproduce the same preference without a cookie. */
 export function removeDefaultPreferenceCookies(): void {
   if (typeof document === 'undefined') return;
+  // The language is the address's alone (owner, 3 Dec 2026): a saved one is forgotten, whatever it says.
+  forgetStoredLocale();
   const cookies = document.cookie;
   if (!cookies) return;
   for (const [name, value] of Object.entries(preferences)) {
+    if (name === LOCALE_PREFERENCE_KEY) continue;
     if (readCookieValue(name, cookies) !== value) continue;
-    // Locale and theme cookies win over a conflicting localStorage preference. Keep that choice across reloads.
-    if (name === 'user-locale' || name === 'ui-theme') {
+    // The theme cookie wins over a conflicting localStorage preference. Keep that choice across reloads.
+    if (name === 'ui-theme') {
       try {
         const stored = window.localStorage.getItem(name);
         if (stored !== null && stored !== value) window.localStorage.setItem(name, value);
