@@ -1,135 +1,53 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { spawnSync } from "node:child_process";
+import { isJavaScript, isJavaScriptMap, runtimeDebugId, walkFiles } from "./sentry-asset-identity.mjs";
 
-const assetsDir = process.argv[2] ?? ".output/public/assets";
-const jsExtensions = [".js", ".mjs", ".cjs"];
-const debugIdPattern = /\/\/# debugId=([0-9a-fA-F-]+)/;
-const sentryDebugIdPattern = /sentry-dbid-([0-9a-fA-F-]+)/;
-
-function fail(message) {
-  console.error(message);
-  process.exit(1);
+const upload = process.argv[2] ?? "/tmp/sentry-artifacts/assets";
+const served = process.argv[3] ?? ".output/public/assets";
+const uploadFiles = walkFiles(upload).map((file) => relative(upload, file));
+const servedFiles = walkFiles(served).map((file) => relative(served, file));
+if (servedFiles.some((file) => file.endsWith(".map"))) {
+  throw new Error("A source map was found in the public asset tree");
 }
 
-function walkFiles(directory) {
-  const files = [];
+const jsFiles = uploadFiles.filter(isJavaScript);
+const maps = uploadFiles.filter(isJavaScriptMap);
+if (!jsFiles.length || !maps.length) throw new Error("Missing upload JavaScript or source maps");
+if (JSON.stringify(jsFiles.toSorted()) !== JSON.stringify(servedFiles.filter(isJavaScript).toSorted())) {
+  throw new Error("The served and upload JavaScript file lists differ");
+}
 
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name);
-
-    if (entry.isDirectory()) {
-      files.push(...walkFiles(path));
-    } else if (entry.isFile()) {
-      files.push(path);
-    }
+for (const file of jsFiles) {
+  const uploadPath = join(upload, file);
+  const bytes = readFileSync(uploadPath);
+  if (!bytes.equals(readFileSync(join(served, file)))) {
+    throw new Error(`Served and upload JavaScript differ: ${file}`);
   }
 
-  return files;
-}
+  const check = spawnSync(process.execPath, file.endsWith(".cjs")
+    ? ["--check", uploadPath]
+    : ["--input-type=module", "--check"], { input: bytes, encoding: "utf8" });
+  if (check.status !== 0) {
+    throw new Error(`JavaScript syntax validation failed for ${file}: ${check.stderr?.slice(0, 1000)}`);
+  }
 
-function hasJavaScriptExtension(file) {
-  return jsExtensions.some((extension) => file.endsWith(extension));
-}
-
-function writeLimitedOutput(stream, output) {
-  if (!output) return;
-  const maxLength = 4000;
-  stream.write(output.length > maxLength ? `${output.slice(0, maxLength)}\n... output truncated ...\n` : output);
-}
-
-function checkJavaScriptSyntax(file) {
-  const isModule = !file.endsWith(".cjs");
-  const result = spawnSync(
-    process.execPath,
-    isModule ? ["--input-type=module", "--check"] : ["--check", file],
-    {
-      encoding: "utf8",
-      input: isModule ? readFileSync(file, "utf8") : undefined,
-    },
-  );
-
-  if (result.status !== 0) {
-    writeLimitedOutput(process.stdout, result.stdout);
-    writeLimitedOutput(process.stderr, result.stderr);
-    fail(`JavaScript syntax validation failed for ${relative(assetsDir, file)}`);
+  const isWorkerBundle = /[.-]worker-[\w-]{8,}\.js$/.test(file);
+  const referencesMap = /^\/\/[#@]\s*sourceMappingURL=(?!data:)/m.test(bytes.toString());
+  if ((isWorkerBundle || referencesMap) && !existsSync(`${uploadPath}.map`)) {
+    throw new Error(`Missing referenced private source map for ${file}`);
   }
 }
 
-if (!existsSync(assetsDir) || !statSync(assetsDir).isDirectory()) {
-  fail(`Missing assets directory: ${assetsDir}`);
-}
-
-const javascriptFiles = walkFiles(assetsDir).filter(hasJavaScriptExtension);
-const sourceMapFiles = walkFiles(assetsDir).filter((file) => file.endsWith(".js.map"));
-
-if (javascriptFiles.length === 0) {
-  fail(`No JavaScript assets found under ${assetsDir}`);
-}
-
-if (sourceMapFiles.length === 0) {
-  fail(`No JavaScript source maps found under ${assetsDir}`);
-}
-
-const debugIdsByFile = new Map();
-
-for (const file of javascriptFiles) {
-  const relativeFile = relative(assetsDir, file);
-  checkJavaScriptSyntax(file);
-  const js = readFileSync(file, "utf8");
-  const debugIdMatch = js.match(debugIdPattern) ?? js.match(sentryDebugIdPattern);
-
-  if (!debugIdMatch) {
-    fail(`Missing Sentry debug ID in ${relativeFile}`);
-  }
-
-  debugIdsByFile.set(file, debugIdMatch[1]);
-}
-
-let maplessJavaScriptFiles = 0;
-
-for (const file of javascriptFiles) {
-  if (!existsSync(`${file}.map`)) {
-    maplessJavaScriptFiles += 1;
+for (const file of maps) {
+  const js = readFileSync(join(served, file.slice(0, -4)), "utf8");
+  const id = runtimeDebugId(js, file);
+  const map = JSON.parse(readFileSync(join(upload, file), "utf8"));
+  if (map.debug_id !== id || map.debugId !== id) {
+    throw new Error(`Runtime/source map Debug ID mismatch in ${file}`);
   }
 }
 
-for (const mapFile of sourceMapFiles) {
-  const jsFile = mapFile.slice(0, -".map".length);
-  const relativeFile = relative(assetsDir, jsFile);
-
-  if (!existsSync(jsFile)) {
-    fail(`Missing JavaScript asset for source map ${relative(assetsDir, mapFile)}`);
-  }
-
-  let parsedMap;
-  try {
-    parsedMap = JSON.parse(readFileSync(mapFile, "utf8"));
-  } catch (error) {
-    fail(`Invalid source map JSON for ${relativeFile}: ${error.message}`);
-  }
-
-  const mapDebugId = parsedMap.debug_id ?? parsedMap.debugId;
-
-  if (typeof mapDebugId !== "string" || mapDebugId.length === 0) {
-    fail(`Missing debug_id in source map for ${relativeFile}`);
-  }
-
-  const debugId = debugIdsByFile.get(jsFile);
-
-  if (mapDebugId !== debugId) {
-    fail(
-      `Debug ID mismatch for ${relativeFile}: JS has ${debugId}, map has ${mapDebugId}`,
-    );
-  }
-}
-
-if (maplessJavaScriptFiles > 0) {
-  console.warn(`Skipped source map pairing for ${maplessJavaScriptFiles} JavaScript assets without maps`);
-}
-
-console.log(
-  `Validated Debug IDs for ${javascriptFiles.length} JavaScript assets and ${sourceMapFiles.length} source maps in ${assetsDir}`,
-);
+console.log(`Validated ${jsFiles.length} served JavaScript files against the upload and ${maps.length} private source maps`);
