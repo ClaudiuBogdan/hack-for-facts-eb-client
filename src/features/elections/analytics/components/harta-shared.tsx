@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
-import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
+import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
 import { countyNameRo } from '@/lib/territory-counties'
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { SHADE_SWATCHES } from '../lib/map-shades'
@@ -18,7 +18,7 @@ export function shareSteps(values: readonly number[], pct: (value: number) => st
   const bounds = [lo, ...edges, hi]
   return {
     edges,
-    legend: SHADE_SWATCHES.map((swatch, index) => ({ swatch, text: t`${pct(bounds[index] ?? lo)} – ${pct(bounds[index + 1] ?? hi)}` })),
+    legend: hi === lo ? [{ swatch: SHADE_SWATCHES[4], text: pct(lo) }] : SHADE_SWATCHES.map((swatch, index) => ({ swatch, text: t`${pct(bounds[index] ?? lo)} – ${pct(bounds[index + 1] ?? hi)}` })),
   }
 }
 
@@ -35,4 +35,4 @@ export function stateOf(queries: readonly Query[], failure: string): ReactNode |
 export const countyName = (code: string) => (code === 'B' ? 'București' : (countyNameRo(code) ?? code))
 
 /** Every county the map draws, by name: the tables list all of them, a county not served included. */
-export const countyCodes = (geometry: UatMapGeometry) => Object.keys(geometry.counties).sort((a, b) => countyName(a).localeCompare(countyName(b), 'ro'))
+export const countyCodes = (geometry: CountyShapes) => geometry.counties.map(({ code }) => code).sort((a, b) => countyName(a).localeCompare(countyName(b), 'ro'))

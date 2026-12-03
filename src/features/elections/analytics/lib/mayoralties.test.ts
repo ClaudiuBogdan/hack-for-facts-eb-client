@@ -234,10 +234,15 @@ describe('mayoralty comparisons', () => {
     const counts = ['0', null]
     const full = electionUatTableSchema.parse({
       ...data, registered: counts, voted: counts, valid: counts, participationPercent: ['0.0', null], runnerUp: [null, null], leaderVotes: counts,
-      runnerUpVotes: counts, marginVotes: counts, marginPoints: [null, null], competitorCount: [1, null], actorVotes: [{ actorKey: 'ex', votes: counts }],
+      runnerUpVotes: counts, marginVotes: counts, marginPoints: [null, null], competitorCount: [1, null], reportedVotes: counts,
+      actorVotes: [{ actorKey: 'ex', votes: counts, share: ['0.0', null] }], optionVotes: [],
     })
     expect(full.registered).toEqual(['0', null])
     expect(full.actorVotes[0]?.votes).toEqual(['0', null])
+    for (const invalid of [
+      { reportedVotes: ['0'] }, { actorVotes: [{ actorKey: 'ex', votes: counts, share: ['0.0'] }] },
+      { optionVotes: [{ label: 'Da', votes: ['0'], share: counts }] }, { optionVotes: [{ label: 'Nu', votes: counts, share: [] }] },
+    ]) expect(electionUatTableSchema.safeParse({ ...full, ...invalid }).success).toBe(false)
     expect(full.awarded[0]).toBe(0)
   })
 })

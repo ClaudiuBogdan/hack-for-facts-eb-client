@@ -221,7 +221,7 @@ test.describe('Elections analysis — the Prezență view', () => {
     await expect(page.locator('#prezenta-judete ul[aria-label="Prezidențiale 2014, turul 2"] li')).toHaveCount(42)
     // Every locality stays, as a row of counts; no rate ranking without served rates.
     await expect(page.locator('#prezenta-localitati table tbody tr')).toHaveCount(81)
-    await expect(page.locator('#prezenta-localitati tbody tr', { hasText: 'MUNICIPIUL CLUJ-NAPOCA' })).toContainText(/156\.743\s*281\.339/u)
+    await expect(page.locator('#prezenta-localitati tbody tr', { hasText: 'Localitatea Exemplu' })).toContainText(/60\s*100/u)
     await expect(page.locator('#prezenta-localitati [role="img"]')).toHaveCount(0)
     await expect(page.locator('#prezenta-strainatate')).toContainText('Prezidențiale 2025, turul 2')
     await expect(page.locator('#prezenta-tip')).toContainText('API-ul nu dă rate pe localitățile acestui județ')
@@ -257,7 +257,7 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page.locator('#harta-diferente svg path[data-siruta]')).toHaveCount(81)
     await expect(page.getByText('Nu am putut citi', { exact: false })).toHaveCount(0)
     expect(reads.filter((operation) => operation === 'ElectionsChamberCounties')).toHaveLength(2)
-    expect(reads.filter((operation) => operation === 'ElectionsChamberPlaces')).toHaveLength(1)
+    expect(reads.filter((operation) => operation === 'ElectionsLocalityMap')).toHaveLength(2)
     expect(reads).not.toContain('ElectionsLocalMandates')
   })
 

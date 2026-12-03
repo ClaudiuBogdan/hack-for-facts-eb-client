@@ -1,3 +1,5 @@
+import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
+import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { t } from '@lingui/core/macro'
 import { Link } from '@tanstack/react-router'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
@@ -59,12 +61,13 @@ function LocalMap({ data, geometry, county, pair }: {
   readonly data: MayoraltyComparison; readonly geometry: UatMapGeometry | undefined; readonly county: string; readonly pair: MayoraltyPair
 }) {
   const cells = new Map<string, MapCell>()
+  const mapped = new Set(geometry?.siruta)
   const rows = [...data.places].sort((a, b) => a.name.localeCompare(b.name, 'ro')).map((place) => {
     const status = STATUS[place.status]
     if (place.status !== 'missing') cells.set(place.siruta, { className: status.fill, label: `${place.name}: ${status.label()}` })
     return {
       key: place.siruta,
-      name: place.unmatched ? place.name : <Link to="/alegeri/loc/$siruta" params={{ siruta: place.siruta }} className="underline underline-offset-2">{place.name}</Link>,
+      name: place.unmatched || !mapped.has(place.siruta) ? place.name : <Link to="/alegeri/loc/$siruta" params={{ siruta: place.siruta }} className="underline underline-offset-2">{place.name}</Link>,
       cells: [winnerLabel(place.before), winnerLabel(place.after), place.annulled ? t`${status.label()} · scrutin anulat` : status.label()],
     }
   })
@@ -72,7 +75,7 @@ function LocalMap({ data, geometry, county, pair }: {
   return (
     <>
       {county !== 'B' && geometry && <CountyPlacesShapes geometry={geometry} county={county} cells={cells} label={title} />}
-      {county !== 'B' && <MapLegend steps={statusKeys.map((key) => ({ swatch: STATUS[key].swatch, text: STATUS[key].label() }))} />}
+      {county !== 'B' && geometry && <MapLegend steps={statusKeys.map((key) => ({ swatch: STATUS[key].swatch, text: STATUS[key].label() }))} />}
       {county === 'B' && <p className="text-sm">{t`Sectoarele Bucureștiului apar în tabel.`}</p>}
       <MapTable open={!geometry || county === 'B'} summary={t`Toate localitățile`} caption={title} columns={[t`Localitate`, ...pair.split('-').map((year) => t`Linia câștigătoare în ${year}`), t`Situație`]} rows={rows} />
     </>
@@ -80,7 +83,7 @@ function LocalMap({ data, geometry, county, pair }: {
 }
 
 function NationalMap({ data, geometry, onCounty }: {
-  readonly data: MayoraltyComparison; readonly geometry: UatMapGeometry | undefined; readonly onCounty: (code: string) => void
+  readonly data: MayoraltyComparison; readonly geometry: CountyShapes | undefined; readonly onCounty: (code: string) => void
 }) {
   const { pct, n } = useAnalyticsFormat()
   const cells = new Map<string, MapCell>()
@@ -109,21 +112,24 @@ function NationalMap({ data, geometry, onCounty }: {
   )
 }
 
-function MayoraltyMap({ data, county, pair, onCounty }: {
-  readonly data: MayoraltyComparison; readonly county: string | undefined; readonly pair: MayoraltyPair; readonly onCounty: (code: string) => void
+function MayoraltyMap({ data, county, pair, localities, onCounty }: {
+  readonly data: MayoraltyComparison; readonly county: string | undefined; readonly pair: MayoraltyPair; readonly localities: boolean; readonly onCounty: (code: string) => void
 }) {
-  const geometry = useMapGeometry(county !== 'B')
-  const state = county === 'B' ? null : stateOf([geometry], t`Nu am putut citi harta.`)
+  const showGeometry = Boolean(county) && county !== 'B' && localities
+  const geometry = useMapGeometry(showGeometry)
+  const counties = useCountyShapes({ enabled: !county })
+  const state = stateOf(county ? (showGeometry ? [geometry] : []) : [counties], t`Nu am putut citi harta.`)
   return (
     <>
       {state}
-      {county ? <LocalMap data={data} geometry={geometry.data} county={county} pair={pair} /> : <NationalMap data={data} geometry={geometry.data} onCounty={onCounty} />}
+      {county && county !== 'B' && !localities && <button className="min-h-11 rounded-md border px-3 text-sm" onClick={() => onCounty(county)}>{t`Localități`}</button>}
+      {county ? <LocalMap data={data} geometry={showGeometry ? geometry.data : undefined} county={county} pair={pair} /> : <NationalMap data={data} geometry={counties.data} onCounty={onCounty} />}
     </>
   )
 }
 
-export function MayoraltySection({ section, county, pair = DEFAULT_MAYORALTY_PAIR, onPair, onCounty }: {
-  readonly section: 'primarii' | 'fluxuri'; readonly county: string | undefined; readonly pair: MayoraltyPair | undefined
+export function MayoraltySection({ section, county, localities, pair = DEFAULT_MAYORALTY_PAIR, onPair, onCounty }: {
+  readonly section: 'primarii' | 'fluxuri'; readonly localities: boolean; readonly county: string | undefined; readonly pair: MayoraltyPair | undefined
   readonly onPair: (pair: MayoraltyPair) => void; readonly onCounty: (code: string) => void
 }) {
   const query = useMayoralties(pair, county)
@@ -145,7 +151,7 @@ export function MayoraltySection({ section, county, pair = DEFAULT_MAYORALTY_PAI
           <dl className="flex flex-wrap gap-x-6 gap-y-2">
             {statusKeys.map((key) => <div key={key}><dt className="text-sm text-muted-foreground">{STATUS[key].label()}</dt><dd className="text-xl tabular-nums">{n(data.totals[key])}</dd></div>)}
           </dl>
-          <MayoraltyMap data={data} county={county} pair={pair} onCounty={onCounty} />
+          <MayoraltyMap data={data} county={county} pair={pair} localities={localities} onCounty={onCounty} />
         </> : <Flows data={data} />}
         {data.unmatched > 0 && <p className="text-sm">{t`Localități istorice fără corespondent în registrul actual, incluse la „Lipsă”: ${n(data.unmatched)}.`}</p>}
         {annulled > 0 && <p className="text-sm">{t`Localități cu scrutin anulat în această comparație: ${n(annulled)}.`}</p>}

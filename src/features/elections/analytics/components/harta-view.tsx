@@ -1,12 +1,17 @@
+import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
-import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
-import type { ElectionsMapBallotKey, ElectionsMapParty, MayoraltyPair } from '@/schemas/elections-search'
-import { ElectionsLoadError } from '../../catalog/catalog-parts'
-import { useChamberPlaces, useCountyMayorRaces, useCountyTurnout, useMapCounties, useMapGeometry, usePresidentMap } from '../hooks/use-elections-analytics'
+import { ELECTIONS_MAP_BALLOTS } from '@/schemas/elections-search'
+import { localitySection, type MapChoice, type HartaLocalities } from '../hooks/use-harta-localities'
+import { hasLocalities, isReferendumBallot } from '../lib/map-ballots'
+import { curseYearLabel } from '../lib/curse-notes'
+import { ReferendumAnswerMap } from './referendum-view'
+import { LocalityMeasureMap } from './locality-measure-map'
+import type { ElectionsMapParty } from '@/schemas/elections-search'
+import { useCountyTurnout, useMapCounties, usePresidentMap } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
 import { lineLabel, shareLabel, type Line, type ShareBasis } from '../lib/lines'
-import { DIVERGING, DIVERGING_SWATCHES, NOT_SHADED, NO_CHANGE, NO_CHANGE_SWATCH, SHADES, SHADE_SWATCHES } from '../lib/map-shades'
+import { DIVERGING, DIVERGING_SWATCHES, NOT_SHADED, NO_CHANGE, NO_CHANGE_SWATCH, SHADES } from '../lib/map-shades'
 import {
   DEFAULT_MAP_BALLOT,
   candidateOf,
@@ -21,19 +26,16 @@ import {
   placeShare,
   placeVoteShare,
   placeSuspect,
-  placesDrawable,
   shadeOf,
-  countyOutlines,
   type PlaceLines,
   type PresidentBallot,
   type PresidentCounty,
 } from '../lib/party-map'
-import { raceSideLabel, type Race } from '../lib/races'
 import { CountyPickerTiles } from './analytics-charts'
 import { MayoraltySection } from './mayoralty-section'
 import { HartaBallotPicker } from './harta-ballot-picker'
 import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
-import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
 
 /**
  * The Hartă view (owner, 29 November 2026; `docs/design/elections/pages.md`, Hartă): where each party is strong
@@ -47,16 +49,7 @@ import { CountyPlacesShapes, CountyShapesMap, MapLegend, MapTable, type MapCell 
  * every county, the ones not served too.
  */
 
-export type MapChoice = {
-  readonly pereche?: MayoraltyPair
-  readonly alegere: ElectionsMapBallotKey | undefined
-  readonly partid: ElectionsMapParty | undefined
-  /** A presidential round's candidate, by national place (1 = most voted). */
-  readonly candidat: number | undefined
-}
-
 const SELECT = 'h-11 rounded-md border bg-background px-2 text-base text-foreground sm:h-9 sm:text-sm'
-const pending = <div className="h-64 animate-pulse bg-muted/30" aria-hidden="true" />
 const NOTE = 'text-sm text-muted-foreground'
 
 /** The party drawn: the address's when the election names it, otherwise the election's most voted. */
@@ -70,7 +63,7 @@ function PartySwap({ partid, line, election }: { readonly partid: ElectionsMapPa
   return <p className={NOTE}>{t`${lineLabel(partid)} nu are o listă proprie la ${election}; harta arată ${lineLabel(line)}.`}</p>
 }
 
-function Picker({ label, value, options, onChange }: { readonly label: string; readonly value: string; readonly options: readonly (readonly [string, string])[]; readonly onChange: (value: string) => void }) {
+function Picker({ label, value, options, onChange }: { readonly label: string; readonly value: string; readonly options: readonly (readonly [string, string, boolean?])[]; readonly onChange: (value: string) => void }) {
   const id = useId()
   return (
     <div className="flex flex-col gap-1">
@@ -78,8 +71,8 @@ function Picker({ label, value, options, onChange }: { readonly label: string; r
         {label}
       </label>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={SELECT}>
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
+        {options.map(([key, text, disabled]) => (
+          <option key={key} value={key} disabled={disabled}>
             {text}
           </option>
         ))}
@@ -113,7 +106,22 @@ function shareCells(places: readonly PlaceLines[], line: Line, nameOf: (place: P
   return { cells, legend: steps?.legend ?? [] }
 }
 
-type PutereProps = { readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void; readonly onJudet: (code: string | undefined) => void }
+type PutereProps = { readonly local: HartaLocalities; readonly choice: MapChoice; readonly judet: string | undefined; readonly onChoice: (next: MapChoice) => void; readonly onJudet: (code: string | undefined) => void }
+
+function LevelPicker({ section, choice, local, onChoice }: PutereProps & { readonly section: string }) {
+  const countyOnly = section === 'putere' && local.keyless
+  return <Picker label={t`Nivel geografic`} value={!countyOnly && localitySection(choice, section) ? 'localitati' : 'judete'}
+    options={[['judete', t`Județe`], ['localitati', t`Localități`, countyOnly]]}
+    onChange={(value) => onChoice({ ...choice, dupa: section, nivel: value === 'localitati' ? 'localitati' : 'judete' })} />
+}
+
+function LocalityScopePicker({ section, choice, onChoice }: PutereProps & { readonly section: string }) {
+  const select = (judet?: string) => onChoice({ ...choice, dupa: section, nivel: 'localitati', judet, intindere: judet ? undefined : 'tara' })
+  return <div className="space-y-3">
+    <CountyPickerTiles onChoose={select} />
+    <button className="min-h-11 rounded-md border px-3 text-sm" onClick={() => select()}>{t`Toată țara`}</button>
+  </div>
+}
 
 /** Putere: a party's share by county, or a presidential round's candidate's (owner, 30 November 2026). */
 function Putere(props: PutereProps) {
@@ -123,8 +131,10 @@ function Putere(props: PutereProps) {
   return (
     <div className="space-y-6">
       {/* A new election keeps the party, and drops the candidate: a place in one round is another person in the next. */}
-      <HartaBallotPicker ballot={ballot} onBallot={(next) => onChoice({ alegere: next, partid: choice.partid, candidat: undefined })} />
-      {isPresidentBallot(ballot) ? <PresidentPutere {...props} ballot={ballot} /> : <PartyPutere {...props} />}
+      <HartaBallotPicker ballot={ballot} onBallot={(next) => onChoice({ ...choice, alegere: next, partid: choice.partid, candidat: undefined })} />
+      {hasLocalities(ballot) && <LevelPicker {...props} section="putere" />}
+      {props.local.needsCounty && !props.local.keyless && localitySection(choice, 'putere') && hasLocalities(ballot) ? <LocalityScopePicker {...props} section="putere" /> :
+        isReferendumBallot(ballot) ? <ReferendumPower {...props} ballot={ballot} /> : isPresidentBallot(ballot) ? <PresidentPutere {...props} ballot={ballot} /> : <PartyPutere {...props} />}
     </div>
   )
 }
@@ -133,10 +143,10 @@ function Putere(props: PutereProps) {
  * A presidential round: one candidate's share of the county vote (owner, 30 November 2026: candidates named
  * as on the front door, the browser's read). The address holds the candidate's national place, never a name.
  */
-function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PutereProps & { readonly ballot: PresidentBallot }) {
+function PresidentPutere({ ballot, choice, judet, onChoice, onJudet, local }: PutereProps & { readonly ballot: PresidentBallot }) {
   const format = useAnalyticsFormat()
   const map = usePresidentMap(ballot)
-  const geometry = useMapGeometry()
+  const geometry = useCountyShapes({ enabled: !local.showPower })
   const pct = (value: number) => format.pct(value)
   const picked = map.data ? candidateOf(map.data, choice.candidat) : null
   const candidates = map.data?.candidates ?? []
@@ -150,10 +160,11 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PuterePro
           onChange={(value) => onChoice({ ...choice, candidat: Number(value) })}
         />
       ) : null}
+      {picked?.swapped && choice.candidat !== undefined ? <p className={NOTE}>{t`Locul ${choice.candidat} nu există în acest tur; harta arată primul la voturi.`}</p> : null}
     </div>
   )
-  const state = stateOf([map, geometry], t`Nu am putut citi harta.`)
-  if (state || !map.data || !geometry.data || !picked) {
+  const state = stateOf(local.showPower ? [map] : [map, geometry], t`Nu am putut citi harta.`)
+  if (state || !map.data || !picked) {
     return (
       <div className="space-y-6">
         {pickers}
@@ -170,6 +181,10 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PuterePro
       </div>
     )
   }
+  if (local.showPower && candidate.competitor) return <div className="space-y-6">{pickers}
+    <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${candidate.label}, ${mapBallotLabel(ballot)} · localități`} />
+  </div>
+  if (!geometry.data) return null
   const shares = map.data.counties.flatMap((county) => {
     const share = presidentShare(county, picked.index)
     return share === null ? [] : [share]
@@ -199,7 +214,6 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PuterePro
   return (
     <div className="space-y-6">
       {pickers}
-      {picked.swapped && choice.candidat !== undefined ? <p className={NOTE}>{t`Locul ${choice.candidat} nu există în acest tur; harta arată primul la voturi.`}</p> : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         <CountyShapesMap geometry={geometry.data} cells={cells} chosen={judet} onChoose={(code) => onJudet(code === judet ? undefined : code)} label={title} />
         <MapLegend steps={steps?.legend ?? []} extra={[t`gri: fără pondere pentru candidat`, t`punctat: nu e în date`]} />
@@ -210,19 +224,17 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PuterePro
         columns={[t`Județ`, t`Partea din voturi`]}
         rows={rows.map((code) => ({ key: code, name: countyName(code), cells: [candidateShareText(served.get(code))] }))}
       />
-      {judet ? <p className={NOTE}>{t`Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ.`}</p> : null}
     </div>
   )
 }
 
 /** One party's vote share by county; with a county chosen, its localities at the Chamber 2024. */
-function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
+function PartyPutere({ choice, judet, onChoice, onJudet, local }: PutereProps) {
   const format = useAnalyticsFormat()
   const ballot = choice.alegere ?? DEFAULT_MAP_BALLOT
-  const map = useMapCounties(isPresidentBallot(ballot) ? undefined : ballot)
-  const geometry = useMapGeometry()
-  const chamber = ballot === 'c2024'
-  const places = useChamberPlaces(chamber ? judet : undefined)
+  const map = useMapCounties(isPresidentBallot(ballot) || isReferendumBallot(ballot) ? undefined : ballot)
+  const localityOnly = localitySection(choice, 'putere') && local.power.isEnabled
+  const geometry = useCountyShapes({ enabled: !localityOnly })
   const pct = (value: number) => format.pct(value)
   const lines = map.data ? mapLinesOf(map.data) : []
   const line = partyOf(lines, choice.partid)
@@ -234,8 +246,8 @@ function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
       ) : null}
     </div>
   )
-  const state = stateOf([map, geometry], t`Nu am putut citi harta.`)
-  if (state || !map.data || !geometry.data) {
+  const state = stateOf(localityOnly ? [map] : [map, geometry], t`Nu am putut citi harta.`)
+  if (state || !map.data) {
     return (
       <div className="space-y-6">
         {pickers}
@@ -251,6 +263,10 @@ function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
       </div>
     )
   }
+  const localityMap = local.showPower && local.power.isEnabled
+    ? <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${lineLabel(line)}, ${mapBallotLabel(ballot)} · localități`} /> : null
+  if (localitySection(choice, 'putere') && localityMap) return <div className="space-y-6">{pickers}<PartySwap partid={choice.partid} line={line} election={mapBallotLabel(ballot)} />{localityMap}</div>
+  if (!geometry.data) return null
   const { cells, legend } = shareCells(map.data.counties, line, (place) => countyName(place.code), pct)
   const served = new Map(map.data.counties.map((county) => [county.code, county]))
   const rows = countyCodes(geometry.data)
@@ -276,65 +292,7 @@ function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
         columns={[t`Județ`, t`Partea din voturi`]}
         rows={rows.map(({ code, county }) => ({ key: code, name: countyName(code), cells: [county ? shareText(county, line, pct) : t`nu e în date`] }))}
       />
-      {judet ? (
-        chamber ? (
-          <PlacesShare county={judet} line={line} places={places} geometry={geometry.data} />
-        ) : (
-          <p className={NOTE}>{t`Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ.`}</p>
-        )
-      ) : chamber ? (
-        <p className={NOTE}>{t`Alege un județ pe hartă ca să-i vezi localitățile.`}</p>
-      ) : null}
-    </div>
-  )
-}
-
-/** A county whose figures come by units the INS outlines do not draw (București by sector): the table alone, open. */
-function NoOutlines({ name }: { readonly name: string }) {
-  return <p className={NOTE}>{t`${name}: rezultatele vin pe unități care nu au contur separat pe hartă (sectoarele); cifrele lor sunt în tabel.`}</p>
-}
-
-function PlacesShare({
-  county,
-  line,
-  places,
-  geometry,
-}: {
-  readonly county: string
-  readonly line: Line
-  readonly places: ReturnType<typeof useChamberPlaces>
-  readonly geometry: UatMapGeometry
-}) {
-  const format = useAnalyticsFormat()
-  if (places.status === 'pending') return pending
-  if (places.status === 'error') return <ElectionsLoadError onRetry={() => void places.refetch()}>{t`Nu am putut citi localitățile.`}</ElectionsLoadError>
-  const pct = (value: number) => format.pct(value)
-  const { cells, legend } = shareCells(places.data, line, (place) => place.name ?? place.code, pct)
-  const name = countyName(county)
-  const drawable = placesDrawable(geometry, county, cells.keys())
-  const sorted = [...places.data].sort((a, b) => (placeShare(b, line) ?? -1) - (placeShare(a, line) ?? -1))
-  return (
-    <div className="space-y-4 border-t pt-6">
-      <h3 className="text-lg font-semibold text-foreground">{t`${name}, pe localități: ${lineLabel(line)}, Camera 2024`}</h3>
-      {drawable ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-          <CountyPlacesShapes geometry={geometry} county={county} cells={cells} label={t`${lineLabel(line)}, Camera 2024: ponderea voturilor, în localitățile din ${name}`} />
-          <MapLegend steps={legend} extra={[t`pașii: doar localitățile din ${name}`, t`punctat: nu e în date`]} />
-        </div>
-      ) : (
-        <NoOutlines name={name} />
-      )}
-      <MapTable
-        open={!drawable}
-        summary={t`Toate localitățile din ${name}`}
-        caption={t`${lineLabel(line)}, Camera 2024: ponderea voturilor, în localitățile din ${name}`}
-        columns={[t`Localitate`, t`Partea din voturi`]}
-        rows={[
-          ...sorted.map((place) => ({ key: place.code, name: place.name ?? place.code, cells: [shareText(place, line, pct)] })),
-          // The localities the map draws dashed: in the table too, as not in the data.
-          ...(drawable ? countyOutlines(geometry, county).filter((outline) => !cells.has(outline.code)) : []).map((outline) => ({ key: outline.code, name: outline.name, cells: [t`nu e în date`] })),
-        ]}
-      />
+      {localityMap}
     </div>
   )
 }
@@ -363,7 +321,7 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
   const format = useAnalyticsFormat()
   const before = useMapCounties('c2020')
   const after = useMapCounties('c2024')
-  const geometry = useMapGeometry()
+  const geometry = useCountyShapes({ enabled: true })
   const state = stateOf([before, after, geometry], t`Nu am putut citi harta.`)
   if (state || !before.data || !after.data || !geometry.data) return <>{state}</>
   const lines = [...new Set([...mapLinesOf(after.data), ...mapLinesOf(before.data)])]
@@ -424,7 +382,7 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
 function PrezentaChange() {
   const format = useAnalyticsFormat()
   const counties = useCountyTurnout()
-  const geometry = useMapGeometry()
+  const geometry = useCountyShapes({ enabled: true })
   const state = stateOf([counties, geometry], t`Nu am putut citi prezența pe județe.`)
   if (state || !counties.data || !geometry.data) return <>{state}</>
   const first = new Map((counties.data.days.p2025a?.rates ?? []).map((county) => [county.code, county.rate]))
@@ -463,105 +421,62 @@ function PrezentaChange() {
   )
 }
 
-/** The gap between the two most voted for mayor, in points: the closest the darkest. */
-const GAP_EDGES = [40, 20, 10, 5] as const
-
-function gapShade(points: number): number {
-  // 0: 40 points or more (lightest) … 4: under 5 points (darkest).
-  let shade = 0
-  for (const edge of GAP_EDGES) if (points < edge) shade += 1
-  return shade
+function ReferendumPower({ ballot, choice, judet, onChoice, local }: PutereProps & { readonly ballot: Extract<NonNullable<MapChoice['alegere']>, `r${string}`> }) {
+  const answer = choice.raspuns ?? 'da'
+  const label = answer === 'da' ? t`Da` : t`Nu`
+  return <div className="space-y-4">
+    <Picker label={t`Răspunsul`} value={answer} options={[['da', t`Da`], ['nu', t`Nu`]]}
+      onChange={(value) => onChoice({ ...choice, raspuns: value === 'nu' ? 'nu' : 'da' })} />
+    {local.showPower ?
+      <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${label}, ${mapBallotLabel(ballot)} · localități`} />
+      : <ReferendumAnswerMap question={ballot} answer={answer} />}
+  </div>
 }
 
-/** A race's gap as the map and the table say it: a tie, one candidate, a gap the API did not compute, or the points. */
-function gapText(race: Race, n: (value: number) => string): string {
-  const names = race.runnerUp ? `${raceSideLabel(race.leader)} / ${raceSideLabel(race.runnerUp)}` : raceSideLabel(race.leader)
-  const gap = race.tied ? t`egalitate` : !race.runnerUp ? t`un singur candidat` : race.marginPoints === null ? t`diferența nu e în date` : t`${n(race.marginPoints)} puncte`
-  return `${names} · ${gap}`
+function LocalTurnout(props: PutereProps) {
+  const { local, choice, judet, onChoice } = props
+  return <div className="space-y-4">
+    <LevelPicker {...props} section="prezenta" />
+    {localitySection(choice, 'prezenta') && local.needsCounty ? <LocalityScopePicker {...props} section="prezenta" /> : localitySection(choice, 'prezenta') ? <>
+      <Picker label={t`Alegerea`} value={local.day}
+        options={ELECTIONS_MAP_BALLOTS.filter(hasLocalities).map((key) => [key, mapBallotLabel(key)])}
+        onChange={(value) => onChoice({ ...choice, scrutin: value as MapChoice['scrutin'] })} />
+      <LocalityMeasureMap query={local.turnout} measure={{ kind: 'turnout' }} county={judet} title={t`Prezență · ${mapBallotLabel(local.day)}`} />
+    </> : <PrezentaChange />}
+  </div>
 }
 
-/** Diferențe: inside a county, the gap between the two most voted for mayor, 2024, on the county's localities. */
-function Diferente({ judet, onJudet }: { readonly judet: string | undefined; readonly onJudet: (code: string | undefined) => void }) {
-  const format = useAnalyticsFormat()
-  const races = useCountyMayorRaces(judet)
-  const geometry = useMapGeometry(judet !== undefined)
-  if (!judet) {
-    return (
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-        <CountyPickerTiles onChoose={onJudet} />
-        <p className="max-w-[46ch] text-sm leading-relaxed text-muted-foreground">{t`Cursele se citesc județ cu județ: alege un județ pe hartă sau din întrebare.`}</p>
-      </div>
-    )
-  }
-  const state = stateOf([races, geometry], t`Nu am putut citi cursele județului.`)
-  if (state || !races.data || !geometry.data) return <>{state}</>
-  const name = countyName(judet)
-  const cells = new Map<string, MapCell>()
-  for (const race of races.data.races) {
-    const text = gapText(race, format.n)
-    const className = race.tied ? SHADES[4] : race.runnerUp && race.marginPoints !== null ? (SHADES[gapShade(race.marginPoints)] ?? SHADES[0]) : NOT_SHADED
-    cells.set(race.siruta, { className, label: `${race.place}: ${text}` })
-  }
-  const drawable = placesDrawable(geometry.data, judet, cells.keys())
-  const legend = [
-    { swatch: SHADE_SWATCHES[4], text: t`sub 5 puncte` },
-    { swatch: SHADE_SWATCHES[3], text: t`5–10 puncte` },
-    { swatch: SHADE_SWATCHES[2], text: t`10–20 puncte` },
-    { swatch: SHADE_SWATCHES[1], text: t`20–40 puncte` },
-    { swatch: SHADE_SWATCHES[0], text: t`40 de puncte sau mai mult` },
-  ]
-  const sorted = [...races.data.races].sort((a, b) => (a.marginPoints ?? Infinity) - (b.marginPoints ?? Infinity))
-  const without = races.data.withoutRace + races.data.annulled
-  return (
-    <div className="space-y-6">
-      {drawable ? (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-          <CountyPlacesShapes geometry={geometry.data} county={judet} cells={cells} label={t`Diferența dintre primii doi la primărie, 2024, în localitățile din ${name}`} />
-          <MapLegend steps={legend} extra={[t`gri: un singur candidat sau diferența nu e în date`, without ? t`punctat: fără cursă în date (${format.n(without)})` : t`punctat: nu e în date`]} />
-        </div>
-      ) : (
-        <NoOutlines name={name} />
-      )}
-      <MapTable
-        open={!drawable}
-        summary={t`Toate cursele din ${name}`}
-        caption={t`Diferența dintre primii doi la primărie, 2024, în localitățile din ${name}`}
-        columns={[t`Localitate`, t`Diferența`]}
-        rows={[
-          ...sorted.map((race) => ({ key: race.siruta, name: race.place, cells: [gapText(race, format.n)] })),
-          ...(drawable ? countyOutlines(geometry.data, judet).filter((outline) => !cells.has(outline.code)) : []).map((outline) => ({ key: outline.code, name: outline.name, cells: [t`fără cursă în date`] })),
-        ]}
-      />
-    </div>
-  )
+function Diferente(props: PutereProps) {
+  const { local, judet, choice, onChoice } = props
+  return <div className="space-y-4">
+    {local.showGap && !local.needsCounty ? <>
+      {judet && <button className="min-h-11 rounded-md border px-3 text-sm"
+        onClick={() => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', intindere: 'tara', judet: undefined })}>{t`Toată țara`}</button>}
+      <Picker label={t`Anul`} value={String(local.year)} options={([2024, 2012, '2004b', '2004a'] as const).map((year) => [String(year), curseYearLabel(year)])}
+        onChange={(value) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', an: value === '2004b' || value === '2004a' ? value : value === '2012' ? 2012 : 2024 })} />
+      <LocalityMeasureMap query={local.gap} county={judet} measure={{ kind: 'gap' }} title={t`Diferența dintre primii doi la primărie · ${curseYearLabel(local.year)}`} />
+    </> : <LocalityScopePicker {...props} section="diferente" />}
+  </div>
 }
 
 /** One section of the Hartă view. */
-export function HartaSection({
-  section,
-  judet,
-  choice,
-  onChoice,
-  onJudet,
-}: {
-  readonly section: string
-  readonly judet: string | undefined
-  readonly choice: MapChoice
-  readonly onChoice: (next: MapChoice) => void
-  readonly onJudet: (code: string | undefined) => void
-}) {
+export function HartaSection(props: PutereProps & { readonly section: string }) {
+  const { section, choice, judet, onChoice } = props
   switch (section) {
     case 'putere':
-      return <Putere choice={choice} judet={judet} onChoice={onChoice} onJudet={onJudet} />
+      return <Putere {...props} />
     case 'primarii':
     case 'fluxuri':
-      return <MayoraltySection section={section} pair={choice.pereche} county={judet} onPair={(pereche) => onChoice({ ...choice, pereche })} onCounty={onJudet} />
+      return <MayoraltySection section={section} pair={choice.pereche} county={judet}
+        localities={choice.nivel === undefined || localitySection(choice, 'primarii')}
+        onPair={(pereche) => onChoice({ ...choice, pereche })}
+        onCounty={(county) => onChoice({ ...choice, dupa: 'primarii', nivel: 'localitati', judet: county, intindere: undefined })} />
     case 'schimbare':
       return <Schimbare choice={choice} onChoice={onChoice} />
     case 'prezenta':
-      return <PrezentaChange />
+      return <LocalTurnout {...props} />
     case 'diferente':
-      return <Diferente judet={judet} onJudet={onJudet} />
+      return <Diferente {...props} />
     default:
       return null
   }

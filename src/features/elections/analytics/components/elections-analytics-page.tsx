@@ -1,3 +1,4 @@
+import { hartaFocusBallot, isReferendumBallot } from '../lib/map-ballots'
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
@@ -7,7 +8,7 @@ import { NotesMarker, ShareIcon } from '@/features/national-budget/analytics/com
 import { ROMANIA_COUNTIES, countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 import { ELECTIONS_ANALYTICS_DEFAULT_VIEW, type ElectionsAnalyticsSearch, type ElectionsAnalyticsView, type ElectionsCurseYear, type ElectionsReferendumKey } from '@/schemas/elections-search'
-import { useAllElectionEvents, useChamberPlaces, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
+import { useAllElectionEvents, useCountyTurnout, useLocalMandates, useMapCounties, usePartyHistory, usePartyResults, usePlaceTurnout, usePresidentMap, useReferendumCounties, useReferendums, useTurnoutDays } from '../hooks/use-elections-analytics'
 import { formatIsoDate } from '../../catalog/elections-catalog-text'
 import { partideNotes } from '../lib/partide-notes'
 import { prezentaNotes } from '../lib/prezenta-notes'
@@ -25,7 +26,8 @@ import { curseNotes } from '../lib/curse-notes'
 import { mandateNotes } from '../lib/mandate-notes'
 import { CurseFigures, CurseSection } from './curse-view'
 import { MandateFigures, MandateSection, type SectionLink } from './mandate-view'
-import { HartaSection, type MapChoice } from './harta-view'
+import { HartaSection } from './harta-view'
+import { localitySection, useHartaLocalities, type HartaLocalities, type MapChoice } from '../hooks/use-harta-localities'
 import { DEFAULT_MAP_BALLOT, isPresidentBallot, mapBallotLabel } from '../lib/party-map'
 import { hartaNotes } from '../lib/harta-notes'
 
@@ -101,6 +103,7 @@ function sourcesOf(view: ElectionsAnalyticsView, curseYear: ElectionsCurseYear, 
       ...europe,
       ...of('local', (year) => t`locale ${year}`, ['2004', '2012', '2016', '2020', '2024']),
       ...presidential(['2000', '2014', '2019', '2024', '2025']),
+      ...referendumSources().filter(([key]) => key !== 'ro:referendum:1991').map(([key, day]) => [key, t`referendum din ${formatIsoDate(locale, day)}`] as const),
     ]
   if (view === 'curse') return [[`ro:local:${String(curseYear).slice(0, 4)}`, t`locale ${curseYearLabel(curseYear)}`] as const]
   if (view === 'referendum') return referendumSources().map(([event, day]) => [event, t`referendum din ${formatIsoDate(locale, day)}`])
@@ -259,6 +262,10 @@ function Bar({
                         tip: item.key,
                         dupa: undefined,
                         judet: search.judet,
+                        raspuns: map ? search.raspuns : undefined,
+                        intindere: map ? search.intindere : undefined,
+                        nivel: map ? search.nivel : undefined,
+                        scrutin: map ? search.scrutin : undefined,
                         pereche: map ? search.pereche : undefined,
                         alegere: map ? search.alegere : undefined,
                         partid: map ? search.partid : undefined,
@@ -354,6 +361,7 @@ function SectionBody({
   judet,
   initial,
   choice,
+  local,
   onChoice,
   onJudet,
   referendum,
@@ -363,6 +371,7 @@ function SectionBody({
   readonly section: SectionSpec
   readonly judet: string | undefined
   readonly initial: LocalMandates | undefined
+  readonly local: HartaLocalities
   readonly choice: MapChoice
   readonly onChoice: (next: MapChoice) => void
   readonly onJudet: (code: string | undefined) => void
@@ -380,14 +389,14 @@ function SectionBody({
     ) : view === 'prezenta' ? (
       <PrezentaSection section={section.key} judet={judet} onJudet={onJudet} />
     ) : view === 'harta' ? (
-      <HartaSection section={section.key} judet={judet} choice={choice} onChoice={onChoice} onJudet={onJudet} />
+      <HartaSection section={section.key} judet={judet} choice={choice} local={local} onChoice={onChoice} onJudet={onJudet} />
     ) : view === 'referendum' ? (
       <ReferendumSection section={section.key} referendum={referendum} />
     ) : null
   return (
     <>
       {body}
-      {section.note ? <p className="mt-4 text-sm text-muted-foreground">{section.note}</p> : null}
+      {section.note && !(view === 'harta' && localitySection(choice, section.key)) ? <p className="mt-4 text-sm text-muted-foreground">{section.note}</p> : null}
     </>
   )
 }
@@ -412,12 +421,12 @@ export function ElectionsAnalyticsPage({
   const days = useTurnoutDays(view === 'prezenta')
   const countyTurnout = useCountyTurnout(view === 'prezenta' || view === 'harta')
   const placeTurnout = usePlaceTurnout(view === 'prezenta' ? judet : undefined)
-  const choice: MapChoice = { pereche: search.pereche, alegere: search.alegere, partid: search.partid, candidat: search.candidat }
+  const choice: MapChoice = { dupa: search.dupa, raspuns: search.raspuns, intindere: search.intindere, nivel: search.nivel, scrutin: search.scrutin, an: search.an, pereche: search.pereche, alegere: search.alegere, partid: search.partid, candidat: search.candidat }
   // The Hartă notes read every figure its maps draw: the same reads as the sections, from the cache.
   const harta = view === 'harta'
   const mapBallot = choice.alegere ?? DEFAULT_MAP_BALLOT
   const spec = viewSpec(view, judet, harta ? mapBallot : undefined)
-  const mapCounties = useMapCounties(harta && !isPresidentBallot(mapBallot) ? mapBallot : undefined).data
+  const mapCounties = useMapCounties(harta && !isPresidentBallot(mapBallot) && !isReferendumBallot(mapBallot) ? mapBallot : undefined).data
   const presidentMap = usePresidentMap(harta && isPresidentBallot(mapBallot) ? mapBallot : undefined).data
   // The Referendumuri notes read the questions and the chosen question's counties, from the cache the sections fill.
   const referendums = useReferendums(view === 'referendum').data
@@ -429,7 +438,7 @@ export function ElectionsAnalyticsPage({
   const referendumCounties = useReferendumCounties(view === 'referendum' ? chosenReferendum : undefined).data?.counties
   const chamber2020 = useMapCounties(harta ? 'c2020' : undefined).data
   const chamber2024 = useMapCounties(harta ? 'c2024' : undefined).data
-  const mapPlaces = useChamberPlaces(harta && mapBallot === 'c2024' ? judet : undefined).data
+  const local = useHartaLocalities(choice, judet, harta, mapCounties, presidentMap)
   const notes =
     view === 'mandate'
       ? mandateNotes(mandates.data, judet)
@@ -442,18 +451,23 @@ export function ElectionsAnalyticsPage({
             : view === 'harta'
               ? hartaNotes({
                   maps: [mapCounties, chamber2020, chamber2024],
-                  ...(judet && mapPlaces ? { places: { county: judet, places: mapPlaces } } : {}),
+                  tables: [local.power.data, local.turnout.data, local.gap.data],
+                  keyless: local.keyless,
                   ...(countyTurnout.data ? { turnout: countyTurnout.data } : {}),
                   ...(presidentMap ? { president: presidentMap } : {}),
                 })
               : view === 'referendum'
                 ? referendumNotes(referendumDays, referendumCounties)
                 : null
-  const election = harta ? mapBallotLabel(mapBallot)
+  const election = harta ? mapBallotLabel(hartaFocusBallot(search))
     : view === 'curse' ? t`locale ${curseYearLabel(search.an ?? 2024)}`
     : view === 'referendum' && search.referendum ? formatIsoDate(locale, REFERENDUM_QUESTIONS[chosenReferendum].day) : undefined
+  const question = harta && localitySection(choice, 'prezenta') ? t`Prezența pe localități`
+    : harta && localitySection(choice, 'diferente') ? t`Diferența dintre primii doi la primărie`
+    : harta && isReferendumBallot(mapBallot) ? t`Cum au răspuns alegătorii la referendum`
+    : harta && isPresidentBallot(mapBallot) ? t`Unde e puternic un candidat` : spec.question
   const active = useActiveSection(spec.sections.map((section) => sectionId(view, section.key)))
-  const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code })
+  const onJudet = (code: string | undefined) => onSearchChange({ ...search, judet: code, intindere: !code && choice.nivel === 'localitati' ? 'tara' : undefined })
   const onChoice = (next: MapChoice) => onSearchChange({ ...search, ...next })
   const onReferendum = (key: ElectionsReferendumKey) => onSearchChange({ ...search, referendum: key })
 
@@ -477,7 +491,7 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} question={harta && isPresidentBallot(mapBallot) ? t`Unde e puternic un candidat` : spec.question} election={election} judet={judet} notes={notes} onJudet={onJudet} />
+      <Head view={view} question={question} election={election} judet={judet} notes={notes} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onSection={onSection} />
       {view !== 'harta' && view !== 'referendum' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
@@ -512,7 +526,7 @@ export function ElectionsAnalyticsPage({
                   {section.title}
                 </h2>
                 <div className="mt-8">
-                  <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />
+                  <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={local} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />
                 </div>
               </RuledFrame>
             </section>
