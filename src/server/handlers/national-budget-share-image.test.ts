@@ -122,12 +122,15 @@ function answerGraphql({
   catalogRead = () => ({ budgetNationalCatalog: catalog }),
   observations = () => [] as unknown[],
   failGrid = () => false,
+  observationsCut = false,
 }: {
   readonly catalogRead?: () => unknown
   /** The rows the observations read answers, for the months it asked. */
   readonly observations?: (months: readonly string[]) => unknown[]
   /** A grid read that fails. */
   readonly failGrid?: (input: GridInput) => boolean
+  /** The observations say there is a next page but give no cursor: the reader stops, truncated. */
+  readonly observationsCut?: boolean
 } = {}) {
   vi.mocked(graphqlQuery).mockImplementation((async (
     _query: string,
@@ -147,7 +150,7 @@ function answerGraphql({
       case 'budgetExecutionObservations': {
         // The release's printed GDP shares: none unless a test gives rows, and only for the months asked.
         const months = (variables as { input: { source: { months: { selection: { dates: readonly string[] } } } } }).input.source.months.selection.dates
-        return { budgetExecutionObservations: { snapshot: String((variables as { expectedSnapshot: string }).expectedSnapshot), pageInfo: { hasNextPage: false, endCursor: null }, edges: observations(months).map((node) => ({ node })) } }
+        return { budgetExecutionObservations: { snapshot: String((variables as { expectedSnapshot: string }).expectedSnapshot), pageInfo: { hasNextPage: observationsCut, endCursor: null }, edges: observations(months).map((node) => ({ node })) } }
       }
       default:
         throw new Error(`Unexpected national budget read ${options?.operationName}`)
@@ -437,6 +440,32 @@ describe('readNationalBudgetShareFacts', () => {
     vi.clearAllMocks()
     answerGraphql({ observations: () => { throw new Error('observations down') } })
     expect((await readNationalBudgetShareFacts(2025))?.complete).toBe(false)
+    // A GDP read the reader had to stop (a next page without a cursor) is incomplete too (post-final review, #1).
+    vi.clearAllMocks()
+    answerGraphql({ observationsCut: true })
+    expect((await readNationalBudgetShareFacts(2025))?.complete).toBe(false)
+  })
+
+  it('counts the optional reads time from the start of the read, the catalog included (post-final review, #2)', async () => {
+    answerGraphql()
+    const standard = vi.mocked(graphqlQuery).getMockImplementation()!
+    vi.mocked(graphqlQuery).mockImplementation(((query: string, variables?: Record<string, unknown>, options?: { readonly operationName?: string; readonly signal?: AbortSignal }) => {
+      const input = (variables as { input?: GridInput } | undefined)?.input
+      if (options?.operationName === 'budgetNationalCatalog') return new Promise((resolve) => setTimeout(() => resolve(standard(query, variables, options as never)), 300))
+      const lines = options?.operationName === 'budgetNationalExecutionSeries' && input !== undefined && !input.itemIds.includes(TOTAL_ITEMS.balance)
+      return lines
+        ? new Promise((_resolve, reject) => {
+            if (options?.signal?.aborted) reject(options.signal.reason)
+            options?.signal?.addEventListener('abort', () => reject(options.signal?.reason))
+          })
+        : standard(query, variables, options as never)
+    }) as typeof graphqlQuery)
+
+    const started = Date.now()
+    const facts = await readNationalBudgetShareFacts(2025, 1000)
+    // Half the read's time (500 ms) from its start, not from after the 300 ms catalog read.
+    expect(Date.now() - started).toBeLessThan(700)
+    expect(facts?.complete).toBe(false)
   })
 
   it('keeps the year when only its GDP read fails', async () => {

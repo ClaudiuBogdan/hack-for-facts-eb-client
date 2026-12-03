@@ -130,6 +130,14 @@ describe('companyShareModel: what the open company page shows, in the request\'s
     ])
   })
 
+  it('credits only the headline\'s publisher when the chart is not drawn (post-final review, #6)', () => {
+    const two = profile({
+      financials: [financialYear(2025, { turnover: 25_000_000 })],
+      ifrsFormYears: [{ fiscalYear: 2024, publisher: 'mfp', turnover: '24000000', netResult: null, employees: null, sourceUrl: null }],
+    })
+    expect(model({ profile: two, locale: 'ro' })?.source).toBe('ANAF')
+  })
+
   it('words receipts with no year as the page does in English (review of Task 5, #7)', () => {
     const undated = profile({ publicMoney: { totalRon: null, flowCount: 0, byFlowType: [{ flowType: 'procurement_contract', totalRon: 514_500, count: 7 }], byYear: [{ year: null, flowType: 'procurement_contract', totalRon: 514_500, count: 7 }] } })
     const figures = model({ profile: undated, locale: 'en' })?.figures ?? []

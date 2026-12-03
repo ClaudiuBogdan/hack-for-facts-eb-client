@@ -14,7 +14,7 @@ import { isSeedCurrent } from '@/features/procurement/lib/disclosure-seed'
 import { loadedTranslatorFor } from '@/lib/i18n'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { ShareImageLocale } from '../types'
-import type { Figure } from '../templates/parts'
+import { drawable, type Figure } from '../templates/parts'
 import type { ProfileShareModel } from '../templates/profile'
 import { wholeNumber } from '../templates/format'
 
@@ -148,7 +148,8 @@ export function companyShareModel({ profile, locale, translate, now = new Date()
   const rows = yearRowsOf(model).slice(-CHART_YEARS)
   const points = rows.map((row) => ({ label: String(row.year), value: row.turnover }))
   // Every publisher of the figures shown, the headline's first: a Ministry IFRS file's year is never credited to ANAF.
-  const publishers = [...new Set([latest.sourceSystem ?? null, ...rows.filter((row) => row.turnover !== null).map((row) => row.publisher ?? null)])]
+  const charted = drawable(points) ? rows.filter((row) => row.turnover !== null) : []
+  const publishers = [...new Set([latest.sourceSystem ?? null, ...charted.map((row) => row.publisher ?? null)])]
   const figures: Figure[] = [
     ...(net === null ? [] : [{ label: net > 0 ? text.profit : net < 0 ? text.loss : text.zero, value: figureMoney(Math.abs(net), locale) }]),
     ...(employees === null ? [] : [{ label: text.employees, value: wholeNumber(employees, locale) }]),

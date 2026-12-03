@@ -126,6 +126,22 @@ describe('admission, failure and cache semantics', () => {
     expect(draw).toHaveBeenCalledTimes(2)
   })
 
+  it('never keeps a partial render as the complete image of the same key (post-final review, #4)', async () => {
+    const pool = new ShareWorkerPool()
+    const draw = vi.spyOn(pool, 'run').mockImplementation(async (job) => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      return (job.data as { complete: boolean }).complete ? Uint8Array.of(2) : Uint8Array.of(1)
+    })
+    const engine = new ShareImageService(pool)
+    const load = vi.fn().mockResolvedValueOnce({ ...data, complete: false }).mockResolvedValue({ ...data, complete: true })
+    const input = { ...base, params: { race: 1 }, seconds: 0, memorySeconds: 60, template: { ...template, load, complete: (value: typeof data) => value.complete } }
+    const [partial, complete] = await Promise.all([engine.serve(input), engine.serve(input)])
+    expect(new Uint8Array(await partial.arrayBuffer())).toEqual(Uint8Array.of(1))
+    expect(new Uint8Array(await complete.arrayBuffer())).toEqual(Uint8Array.of(2))
+    expect(new Uint8Array(await (await engine.serve(input)).arrayBuffer())).toEqual(Uint8Array.of(2))
+    expect(draw).toHaveBeenCalledTimes(2)
+  })
+
   it('evicts the least recently used entry, caps bytes, and expires entries', () => {
     const cache = new ImageCache(6, 2)
     const body = new Blob([png])

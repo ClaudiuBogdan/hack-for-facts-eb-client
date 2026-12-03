@@ -73,12 +73,14 @@ export class ShareImageService {
         const cached = this.cache.get(imageKey)
         if (cached) return { png: cached, complete }
       }
-      let render = this.renders.get(imageKey)
+      // A partial render is never shared with a complete load of the same key (nor the other way round).
+      const renderKey = complete ? imageKey : `${imageKey}|partial`
+      let render = this.renders.get(renderKey)
       if (!render) {
         render = this.pool.run({ id: template.id, data, locale }, signal)
           .then(bytes => bytes && asBody(bytes))
-          .finally(() => this.renders.delete(imageKey))
-        this.renders.set(imageKey, render)
+          .finally(() => this.renders.delete(renderKey))
+        this.renders.set(renderKey, render)
       }
       const bytes = await render
       if (signal.aborted || !bytes) return null

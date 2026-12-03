@@ -109,8 +109,8 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     let lines = 1
     let line = ''
     // Satori breaks lines at spaces and after hyphens.
-    for (const word of text.split(/ |(?<=-)/u)) {
-      const next = line ? `${line}${line.endsWith('-') ? '' : ' '}${word}` : word
+    for (const word of text.split(/ |(?<=[-‐–])/u)) {
+      const next = line ? `${line}${/[-‐–]$/u.test(line) ? '' : ' '}${word}` : word
       if (measure(next) <= width) {
         line = next
         continue
@@ -144,6 +144,14 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     expect(linesOf(shown.text, shown.fontSize, -0.6, 838)).toBeLessThanOrEqual(3)
   })
 
+  it('breaks after a Unicode hyphen and an en dash too (post-final review, #5)', () => {
+    for (const dash of ['‐', '–']) {
+      const shown = titleRun(Array.from({ length: 4 }, () => 'M'.repeat(14)).join(dash))
+      expect(shown.text.endsWith('…'), dash).toBe(true)
+      expect(linesOf(shown.text, shown.fontSize, -0.6, 838), dash).toBeLessThanOrEqual(3)
+    }
+  })
+
   it('counts a glyph missing from the advance table as wide', () => {
     const shown = titleRun('Ŵ'.repeat(120))
     expect(linesOf(shown.text, shown.fontSize, -0.6, 838)).toBeLessThanOrEqual(3)
@@ -165,6 +173,10 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     for (const whole of ['Valori din contracte și achiziții directe', 'Values from contracts and direct purchases']) {
       expect(runs({ ...BASE, figures: [{ label: 'A', value: '1' }, { label: 'B', value: '2' }, { label: whole, value: '3', wrap: true }] }).map((run) => run.text)).toContain(whole)
     }
+    // Measured by the font, not by characters: a second line wider than its column is cut (post-final review, #5).
+    const three = 'Values from contracts and PNRR subcontracts'
+    const shownThree = runs({ ...BASE, figures: [{ label: 'A', value: '1' }, { label: 'B', value: '2' }, { label: three, value: '3', wrap: true }] }).map((run) => run.text).find((text) => text.startsWith('Values from'))!
+    expect(shownThree.endsWith('…')).toBe(true)
   })
 
   it('never cuts a figure note: it may take two lines', () => {

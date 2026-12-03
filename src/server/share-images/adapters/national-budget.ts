@@ -82,8 +82,8 @@ const PAGE_READS: readonly (readonly string[])[] = [
 ]
 
 /**
- * The lines (the 100-lei bar) and the GDP share are optional: their reads get at most this long (or half the whole
- * read's time), most of the service's 2.5 s, so a slow but healthy cold read still completes. An image drawn without
+ * The lines (the 100-lei bar) and the GDP share are optional: their reads end at most this long (or half the whole
+ * read's time) after the read starts, most of the service's 2.5 s, so a slow but healthy cold read still completes. An image drawn without
  * them is served uncached (`complete: false`), so the next request reads again.
  */
 const OPTIONAL_READ_DEADLINE_MS = 2_000
@@ -99,17 +99,16 @@ async function readYearLines(
   view: YearView,
   catalog: BudgetNationalCatalog,
   signal: AbortSignal | undefined,
-  { opensDefault, gdpDeadlineMs, linesDeadlineMs }: { readonly opensDefault: boolean; readonly gdpDeadlineMs: number; readonly linesDeadlineMs: number },
+  { opensDefault, optional }: { readonly opensDefault: boolean; readonly optional: AbortSignal | undefined },
 ): Promise<NationalBudgetShareFacts | null> {
   const snapshot = catalog.snapshots.execution
   const gridOf = (itemIds: readonly string[], within: AbortSignal | undefined = signal) =>
     fetchExecutionGrid({ itemIds: availableHomeSeriesItems(catalog, itemIds), basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, within)
   const dropGdp = new AbortController()
-  const gdpSignal = withDeadline(signal ? AbortSignal.any([signal, dropGdp.signal]) : dropGdp.signal, gdpDeadlineMs)
+  const gdpSignal = optional ? AbortSignal.any([optional, dropGdp.signal]) : dropGdp.signal
   const shares = fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, gdpSignal).catch(() => undefined)
   // Only the totals hold the image: a lines read that has not answered within its own deadline is left out.
-  const linesSignal = withDeadline(signal, linesDeadlineMs)
-  const [totals, ...lines] = PAGE_READS.map((itemIds, index) => (index === 0 ? gridOf(itemIds) : gridOf(itemIds, linesSignal).catch(() => null)))
+  const [totals, ...lines] = PAGE_READS.map((itemIds, index) => (index === 0 ? gridOf(itemIds) : gridOf(itemIds, optional).catch(() => null)))
   const grids = await Promise.all([totals!, ...lines])
   const results = new Map<string, BudgetNationalSeries>()
   for (const grid of grids) for (const result of grid?.results ?? []) if (!results.has(result.item.itemId)) results.set(result.item.itemId, result)
@@ -133,7 +132,8 @@ async function readYearLines(
     now,
     before: Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.previous)])),
     gdpBalanceShare: gdp ? gdpOf({ catalog, shares: gdp.rows, denominators: [], year: view.year }).share(TOTAL_ITEMS.balance) : null,
-    complete: gdp !== undefined && grids.every((grid) => grid !== null),
+    // A GDP read the reader had to stop (`truncated`) may have missed the balance's share: incomplete too.
+    complete: gdp !== undefined && !gdp.truncated && grids.every((grid) => grid !== null),
   }
 }
 
@@ -149,17 +149,17 @@ export async function readNationalBudgetShareFacts(
   parent?: AbortSignal,
 ): Promise<NationalBudgetShareFacts | null> {
   const signal = withDeadline(parent, deadlineMs)
+  // The optional reads' time counts from here, the catalog read included, so they end well inside the service's.
+  const optional = withDeadline(signal, Math.min(OPTIONAL_READ_DEADLINE_MS, deadlineMs / 2))
   try {
     const catalog = await fetchNationalCatalog(signal)
     // As on the page: a year without its population opens the default year.
     const offered = viewOfYear(catalog, asked)
     const view = populationOf(offered.year) === null ? viewOfYear(catalog, undefined) : offered
-    const gdpDeadlineMs = Math.min(OPTIONAL_READ_DEADLINE_MS, deadlineMs / 2)
-    const linesDeadlineMs = gdpDeadlineMs
     const opensDefault = !view.partial && view.year !== defaultYear(catalog)
     return (
-      (await readYearLines(view, catalog, signal, { opensDefault, gdpDeadlineMs, linesDeadlineMs })) ??
-      (await readYearLines(viewOfYear(catalog, undefined), catalog, signal, { opensDefault: false, gdpDeadlineMs, linesDeadlineMs }))
+      (await readYearLines(view, catalog, signal, { opensDefault, optional })) ??
+      (await readYearLines(viewOfYear(catalog, undefined), catalog, signal, { opensDefault: false, optional }))
     )
   } catch (error) {
     logger.warn('National budget share image read failed', {

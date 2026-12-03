@@ -30,31 +30,35 @@ export function clip(text: string, max: number): string {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`
 }
 
-/** How many lines `text` takes wrapped at its words, `perLine` characters a line (a longer word takes its own lines). */
-function linesAt(text: string, perLine: number): number {
+/** How many lines `text` takes wrapped at its words in `width`, measured by `measure` (a longer word takes its own lines). */
+function linesAt(text: string, width: number, measure: (part: string) => number): number {
   let lines = 1
-  let line = 0
+  let line = ''
   for (const word of text.split(' ')) {
-    const next = line === 0 ? word.length : line + 1 + word.length
-    if (next <= perLine) {
+    const next = line ? `${line} ${word}` : word
+    if (measure(next) <= width) {
       line = next
       continue
     }
-    lines += Math.max(1, Math.ceil(word.length / perLine)) - (line === 0 ? 1 : 0)
-    line = word.length % perLine || perLine
+    lines += line ? Math.max(1, Math.ceil(measure(word) / width)) : Math.max(0, Math.ceil(measure(word) / width) - 1)
+    line = measure(word) <= width ? word : ''
   }
   return lines
 }
 
-/** `text` whole when it wraps into `lines` lines of `perLine` characters, else its first words and an ellipsis that do. */
-export function clipToLines(text: string, perLine: number, lines: number): string {
-  if (linesAt(text, perLine) <= lines) return text
+/**
+ * `text` whole when it wraps into `lines` lines of `width`, else its first words and an ellipsis that do. Measured with
+ * Inter ExtraBold's advances, wider than the labels' Medium, so what fits here fits on the image.
+ */
+export function clipToLines(text: string, width: number, lines: number, size: number): string {
+  const measure = (part: string) => extraBoldWidth(part, size)
+  if (linesAt(text, width, measure) <= lines) return text
   const words = text.split(' ')
   for (let count = words.length - 1; count > 0; count -= 1) {
     const cut = `${words.slice(0, count).join(' ').replace(/[,;:]$/u, '')}…`
-    if (linesAt(cut, perLine) <= lines) return cut
+    if (linesAt(cut, width, measure) <= lines) return cut
   }
-  return clip(text, perLine * lines)
+  return clip(text, Math.max(1, Math.floor((width * lines) / size)))
 }
 
 /** The panel's content width: what titles, charts and bars size themselves to. */
@@ -151,8 +155,8 @@ function lineStarts(text: string, size: number, letterSpacing: number, width: nu
   const starts = [0]
   const space = advanceOf(' ', size, letterSpacing)
   let lineWidth = 0
-  // Pieces: runs that end before a space (dropped at a break) or just after a hyphen (kept on its line).
-  for (const match of text.matchAll(/[^ -]*-|[^ ]+/gu)) {
+  // Pieces: runs that end before a space (dropped at a break) or just after a hyphen or en dash (kept on its line).
+  for (const match of text.matchAll(/[^ \-‐–]*[-‐–]|[^ ]+/gu)) {
     const piece = match[0]
     const index = match.index ?? 0
     const pieceWidth = extraBoldWidth(piece, size, letterSpacing)
@@ -256,7 +260,7 @@ export function Figures({ theme, figures }: { readonly theme: ShareTheme; readon
           {figure.wrap ? (
             // Two lines at most, wrapped at its words: a longer label is cut with a visible ellipsis, never hidden by the
             // overflow alone.
-            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{clipToLines(figure.label, labelChars, 2)}</Text>
+            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{clipToLines(figure.label, column, 2, 23)}</Text>
           ) : (
             <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, labelChars)}</Text>
           )}
