@@ -161,9 +161,10 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     expect(shown.endsWith('…')).toBe(true)
     // Two lines of a third of the 838px row, at 23px (about 0.48 em a character).
     expect(shown.length).toBeLessThanOrEqual(2 * Math.floor((838 / 3 - 24) / (23 * 0.48)))
-    // A label that fits two lines stays whole.
-    const whole = 'Valori din contracte și achiziții directe'
-    expect(runs({ ...BASE, figures: [{ label: 'A', value: '1' }, { label: 'B', value: '2' }, { label: whole, value: '3', wrap: true }] }).map((run) => run.text)).toContain(whole)
+    // A label that fits two lines, wrapped at its words, stays whole in either language (release pass, 3 Dec).
+    for (const whole of ['Valori din contracte și achiziții directe', 'Values from contracts and direct purchases']) {
+      expect(runs({ ...BASE, figures: [{ label: 'A', value: '1' }, { label: 'B', value: '2' }, { label: whole, value: '3', wrap: true }] }).map((run) => run.text)).toContain(whole)
+    }
   })
 
   it('never cuts a figure note: it may take two lines', () => {

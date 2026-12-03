@@ -30,6 +30,33 @@ export function clip(text: string, max: number): string {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`
 }
 
+/** How many lines `text` takes wrapped at its words, `perLine` characters a line (a longer word takes its own lines). */
+function linesAt(text: string, perLine: number): number {
+  let lines = 1
+  let line = 0
+  for (const word of text.split(' ')) {
+    const next = line === 0 ? word.length : line + 1 + word.length
+    if (next <= perLine) {
+      line = next
+      continue
+    }
+    lines += Math.max(1, Math.ceil(word.length / perLine)) - (line === 0 ? 1 : 0)
+    line = word.length % perLine || perLine
+  }
+  return lines
+}
+
+/** `text` whole when it wraps into `lines` lines of `perLine` characters, else its first words and an ellipsis that do. */
+export function clipToLines(text: string, perLine: number, lines: number): string {
+  if (linesAt(text, perLine) <= lines) return text
+  const words = text.split(' ')
+  for (let count = words.length - 1; count > 0; count -= 1) {
+    const cut = `${words.slice(0, count).join(' ').replace(/[,;:]$/u, '')}…`
+    if (linesAt(cut, perLine) <= lines) return cut
+  }
+  return clip(text, perLine * lines)
+}
+
 /** The panel's content width: what titles, charts and bars size themselves to. */
 export function contentWidth(): number {
   return SHARE_IMAGE_WIDTH - BRAND_WIDTH - PANEL_PADDING.left - PANEL_PADDING.right
@@ -227,9 +254,9 @@ export function Figures({ theme, figures }: { readonly theme: ShareTheme; readon
       {shown.map((figure, index) => (
         <div key={figure.label} style={{ display: 'flex', flexDirection: 'column', width: `${100 / shown.length}%`, paddingRight: 20, paddingLeft: index === 0 ? 0 : 4 }}>
           {figure.wrap ? (
-            // Two lines at most: a longer label is cut with a visible ellipsis (a tenth left for where words wrap), never
-            // hidden by the overflow alone.
-            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{clip(figure.label, Math.floor(2 * labelChars * 0.9))}</Text>
+            // Two lines at most, wrapped at its words: a longer label is cut with a visible ellipsis, never hidden by the
+            // overflow alone.
+            <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, lineHeight: 1.15, maxHeight: Math.ceil(23 * 1.15 * 2) + 1, overflow: 'hidden' }}>{clipToLines(figure.label, labelChars, 2)}</Text>
           ) : (
             <Text style={{ fontSize: 23, fontWeight: 500, color: theme.quiet, whiteSpace: 'nowrap' }}>{clip(figure.label, labelChars)}</Text>
           )}
