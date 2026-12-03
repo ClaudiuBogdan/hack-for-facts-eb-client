@@ -11,7 +11,7 @@ import { ShareImageService } from './service'
 import type { RenderMessage } from './worker'
 
 const request = new Request('https://example.test/national-budget/share-image.png')
-const data = { brand: 'Test', period: '2025', headline: 'Buget', figure: '12 lei', note: 'pe locuitor', lines: [] }
+const data = { period: '2025', spending: '12 lei', spendingNote: 'pe locuitor', revenue: null, balance: null, interest: null, uses: [] }
 const template = { id: 'national-budget' as const, version: 1, render: templates['national-budget'].render, load: async () => data }
 const base = { request, params: {}, locale: 'ro' as const, seconds: 60, template }
 const message = { id: template.id, data, locale: base.locale }
@@ -31,7 +31,7 @@ describe('privacy before rasterisation', () => {
 
   it('refuses long rendered numbers for every registered family in a real worker', async () => {
     const models: Record<keyof typeof templates, RenderMessage['data']> = {
-      'national-budget': { ...data, note: withheld },
+      'national-budget': { ...data, spendingNote: withheld },
       entity: { section: 'Test', period: '2025', source: 'Test', title: withheld, headline: { value: '1 lei', label: 'Test' }, figures: [] },
       pnrr: { badge: 'Test', title: 'Test', subtitle: withheld, updatedLabel: '', metrics: [], footer: [] },
       company: { name: withheld, descriptor: 'test', year: 2025, publisher: 'test', turnover: '1 leu', turnoverSeries: [], employees: null, netResult: null, publicContracts: null },

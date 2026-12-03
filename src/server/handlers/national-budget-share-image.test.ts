@@ -9,8 +9,8 @@ import {
   SPENDING_PART_LABELS,
   askedYearOf,
   buildNationalBudgetShareImageResponseHeaders,
-  buildNationalBudgetShareImageViewModel,
   handleNationalBudgetShareImageRequest,
+  nationalBudgetShareData,
   readNationalBudgetShareFacts,
   sharePeriodText,
   shareLangOf,
@@ -125,6 +125,9 @@ function answerGraphql({ catalogRead = () => ({ budgetNationalCatalog: catalog }
         return catalogRead()
       case 'budgetNationalExecutionSeries':
         return gridAnswer((variables as { input: GridInput }).input, String((variables as { expectedSnapshot: string }).expectedSnapshot))
+      case 'budgetExecutionObservations':
+        // The release's printed GDP shares: none in these fixtures.
+        return { budgetExecutionObservations: { snapshot: String((variables as { expectedSnapshot: string }).expectedSnapshot), pageInfo: { hasNextPage: false, endCursor: null }, edges: [] } }
       default:
         throw new Error(`Unexpected national budget read ${options?.operationName}`)
     }
@@ -141,18 +144,12 @@ const gridReads = () =>
       return { basis: input.basis, type: input.period.type, dates: input.period.selection.dates, itemIds: input.itemIds, expectedSnapshot }
     })
 
-function makeFacts(overrides: Partial<NationalBudgetShareFacts> & { readonly year?: number } = {}): NationalBudgetShareFacts {
-  const { year = 2025, ...rest } = overrides
+function makeFacts(overrides: { readonly year?: number; readonly snapshot?: string; readonly now?: Readonly<Record<string, string | null>>; readonly gdpBalanceShare?: string | null } = {}): NationalBudgetShareFacts {
+  const { year = 2025, snapshot = SNAPSHOT, now = {}, gdpBalanceShare = null } = overrides
   const view = viewOfYear(catalog, year)
   const values = VALUES_BY_DATE[view.label] ?? {}
-  return {
-    snapshot: SNAPSHOT,
-    view,
-    spending: values[TOTAL_ITEMS.spending] ?? null,
-    balance: values[TOTAL_ITEMS.balance] ?? null,
-    parts: SPENDING_PARTS.flatMap((itemId) => (values[itemId] ? [{ itemId, exact: values[itemId] }] : [])),
-    ...rest,
-  }
+  const before = VALUES_BY_DATE[view.previous] ?? {}
+  return { snapshot, view, now: { ...values, ...now }, before, gdpBalanceShare }
 }
 
 describe('the share card request', () => {
@@ -170,75 +167,56 @@ describe('the share card request', () => {
   })
 })
 
-describe('buildNationalBudgetShareImageViewModel', () => {
-  it('draws 2025 as the page does: the share per resident, the part borrowed, the three largest lines', () => {
-    const viewModel = buildNationalBudgetShareImageViewModel(makeFacts(), 'ro')
+describe('nationalBudgetShareData', () => {
+  it('states 2025 as the page does: spending, its change and per resident, the cash deficit, interest, the 100-lei lines', () => {
+    const data = nationalBudgetShareData({ facts: makeFacts({ gdpBalanceShare: '-0.0765' }), locale: 'ro' })
 
-    expect(viewModel).toEqual({
-      brand: 'Transparenta.eu · Bugetul național',
+    expect(data).toMatchObject({
       period: '2025',
-      headline: 'Partea ta din cheltuielile statului',
-      figure: `42.468${NBSP}lei`,
-      note: `pe locuitor, din care 7.669${NBSP}lei deficit bugetar (cash)`,
-      lines: [
-        { label: 'Asistență socială', value: `13.174${NBSP}lei` },
-        { label: 'Cheltuieli de personal', value: `8.807${NBSP}lei` },
-        { label: 'Bunuri și servicii', value: `5.285${NBSP}lei` },
-      ],
+      spending: `808,7${NBSP}mld.${NBSP}lei`,
+      spendingNote: `+11% față de 2024 · 42.468${NBSP}lei pe locuitor`,
+      revenue: null,
+      balance: { kind: 'deficit', value: `146,0${NBSP}mld.${NBSP}lei`, gdp: '7,65%' },
+      interest: { value: `50,5${NBSP}mld.${NBSP}lei`, change: '+26%' },
     })
+    expect(data?.uses[0]).toEqual({ label: 'Asistență socială', share: 31 })
+    expect(data?.uses.reduce((sum, segment) => sum + segment.share, 0)).toBe(100)
   })
 
   it('says it in English with English grouping for lang=en', () => {
-    const viewModel = buildNationalBudgetShareImageViewModel(makeFacts(), 'en')
+    const data = nationalBudgetShareData({ facts: makeFacts(), locale: 'en' })
 
-    expect(viewModel).toEqual({
-      brand: 'Transparenta.eu · National budget',
-      period: '2025',
-      headline: 'Your share of public spending',
-      figure: `42,468${NBSP}lei`,
-      note: `per resident, of which 7,669${NBSP}lei cash budget deficit`,
-      lines: [
-        { label: 'Social assistance', value: `13,174${NBSP}lei` },
-        { label: 'Staff costs', value: `8,807${NBSP}lei` },
-        { label: 'Goods and services', value: `5,285${NBSP}lei` },
-      ],
-    })
+    expect(data).toMatchObject({ spending: `808.7${NBSP}bn${NBSP}RON`, spendingNote: `+11% on 2024 · 42,468${NBSP}RON per resident` })
+    expect(data?.uses[0]).toEqual({ label: 'Social assistance', share: 31 })
   })
 
   it("rounds the page's per-resident value to whole lei, never cuts it", () => {
     // 2025: 19,043,151 residents; 1,000.6 and 1,000.4 lei each.
-    const up = makeFacts({ spending: '19054576890.6', balance: null, parts: [] })
-    const down = makeFacts({ spending: '19050768260.4', balance: null, parts: [] })
+    const up = makeFacts({ now: { [TOTAL_ITEMS.spending]: '19054576890.6' } })
+    const down = makeFacts({ now: { [TOTAL_ITEMS.spending]: '19050768260.4' } })
 
-    expect(buildNationalBudgetShareImageViewModel(up, 'ro').figure).toBe(`1.001${NBSP}lei`)
-    expect(buildNationalBudgetShareImageViewModel(down, 'ro').figure).toBe(`1.000${NBSP}lei`)
+    expect(nationalBudgetShareData({ facts: up, locale: 'ro' })?.spendingNote).toContain(`1.001${NBSP}lei pe locuitor`)
+    expect(nationalBudgetShareData({ facts: down, locale: 'ro' })?.spendingNote).toContain(`1.000${NBSP}lei pe locuitor`)
     const pageFigure = Math.round(perResident(VALUES_2025[TOTAL_ITEMS.spending], 2025) ?? Number.NaN)
-    expect(buildNationalBudgetShareImageViewModel(makeFacts(), 'en').figure).toBe(`${pageFigure.toLocaleString('en-GB')}${NBSP}lei`)
+    expect(nationalBudgetShareData({ facts: makeFacts(), locale: 'en' })?.spendingNote).toContain(`${pageFigure.toLocaleString('en-GB')}${NBSP}RON`)
   })
 
-  it('has no borrowed clause in a surplus year, nor without a printed balance', () => {
-    for (const balance of ['12000000000.5', '0', null]) {
-      const facts = makeFacts({ balance })
-      expect(buildNationalBudgetShareImageViewModel(facts, 'ro').note).toBe('pe locuitor')
-      expect(buildNationalBudgetShareImageViewModel(facts, 'en').note).toBe('per resident')
-    }
+  it('names a surplus as a surplus, and states no balance without one', () => {
+    expect(nationalBudgetShareData({ facts: makeFacts({ now: { [TOTAL_ITEMS.balance]: '12000000000.5' } }), locale: 'ro' })?.balance).toMatchObject({ kind: 'surplus', value: `12,0${NBSP}mld.${NBSP}lei` })
+    for (const balance of ['0', null]) expect(nationalBudgetShareData({ facts: makeFacts({ now: { [TOTAL_ITEMS.balance]: balance } }), locale: 'ro' })?.balance).toBeNull()
   })
 
   it('names the year in progress by its months, in either language', () => {
     const facts = makeFacts({ year: 2026 })
 
     expect(facts.view).toMatchObject({ partial: true, label: '2026-09' })
-    expect(buildNationalBudgetShareImageViewModel(facts, 'ro').period).toBe('ianuarie–septembrie 2026')
-    expect(buildNationalBudgetShareImageViewModel(facts, 'en').period).toBe('January–September 2026')
+    expect(nationalBudgetShareData({ facts, locale: 'ro' })?.period).toBe('ianuarie–septembrie 2026')
+    expect(nationalBudgetShareData({ facts, locale: 'en' })?.period).toBe('January–September 2026')
     expect(sharePeriodText({ year: 2026, partial: true, month: '2026-01' }, 'ro')).toBe('ianuarie 2026')
   })
 
-  it('draws a card without figures when nothing could be read, or the year has no spending', () => {
-    for (const facts of [null, makeFacts({ spending: null })]) {
-      const viewModel = buildNationalBudgetShareImageViewModel(facts, 'ro')
-      expect(viewModel).toMatchObject({ figure: '—', note: 'Date indisponibile momentan', period: '', lines: [] })
-    }
-    expect(buildNationalBudgetShareImageViewModel(null, 'en').note).toBe('Data unavailable right now')
+  it('serves the static image when the year has no spending', () => {
+    expect(nationalBudgetShareData({ facts: makeFacts({ now: { [TOTAL_ITEMS.spending]: null } }), locale: 'ro' })).toBeNull()
   })
 
   it('names every spending line as the page does in its source language', () => {
@@ -263,12 +241,12 @@ describe('readNationalBudgetShareFacts', () => {
 
     expect(facts?.view.year).toBe(2024)
     expect(facts?.snapshot).toBe(SNAPSHOT)
-    expect(facts?.spending).toBe('727316168300.94974')
-    expect(facts?.balance).toBe('-152717412186.84975')
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe('727316168300.94974')
+    expect(facts?.now[TOTAL_ITEMS.balance]).toBe('-152717412186.84975')
     const reads = gridReads()
-    // Fourteen lines (SAFE left out: this catalog does not offer it): two requests of at most twelve.
-    expect(reads.map((read) => read.itemIds.length)).toEqual([12, 2])
-    expect(reads.flatMap((read) => read.itemIds)).toEqual([TOTAL_ITEMS.spending, TOTAL_ITEMS.balance, ...SPENDING_PARTS.filter((id) => id !== SAFE_SPENDING_ITEM)])
+    // Fifteen lines (SAFE left out: this catalog does not offer it): two requests of at most twelve.
+    expect(reads.map((read) => read.itemIds.length)).toEqual([12, 3])
+    expect(reads.flatMap((read) => read.itemIds)).toEqual([TOTAL_ITEMS.spending, TOTAL_ITEMS.revenue, TOTAL_ITEMS.balance, ...SPENDING_PARTS.filter((id) => id !== SAFE_SPENDING_ITEM)])
     for (const read of reads) expect(read).toMatchObject({ basis: 'FULL_YEAR', type: 'YEAR', dates: ['2023', '2024'], expectedSnapshot: SNAPSHOT })
   })
 
@@ -284,9 +262,9 @@ describe('readNationalBudgetShareFacts', () => {
 
     const facts = await readNationalBudgetShareFacts(2026)
 
-    expect(gridReads().map((read) => read.itemIds.length)).toEqual([12, 3])
-    expect(facts?.parts).toContainEqual({ itemId: SAFE_SPENDING_ITEM, exact: '100000000' })
-    expect(facts?.spending).toBe('600000000000')
+    expect(gridReads().map((read) => read.itemIds.length)).toEqual([12, 4])
+    expect(facts?.now[SAFE_SPENDING_ITEM]).toBe('100000000')
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe('600000000000')
   })
 
   it('reads the default year for a year the page does not offer', async () => {
@@ -295,7 +273,7 @@ describe('readNationalBudgetShareFacts', () => {
       answerGraphql()
       const facts = await readNationalBudgetShareFacts(asked)
       expect(facts?.view.year).toBe(2025)
-      expect(facts?.spending).toBe(VALUES_2025[TOTAL_ITEMS.spending])
+      expect(facts?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
       expect(gridReads()[0]).toMatchObject({ basis: 'FULL_YEAR', type: 'YEAR', dates: ['2024', '2025'] })
     }
   })
@@ -306,7 +284,7 @@ describe('readNationalBudgetShareFacts', () => {
     const facts = await readNationalBudgetShareFacts(2026)
 
     expect(facts?.view).toMatchObject({ year: 2026, partial: true, label: '2026-09' })
-    expect(facts?.spending).toBe('600000000000')
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe('600000000000')
     expect(gridReads()[0]).toMatchObject({ basis: 'YTD', type: 'MONTH', dates: ['2025-09', '2026-09'] })
   })
 
@@ -326,7 +304,7 @@ describe('readNationalBudgetShareFacts', () => {
     const facts = await readNationalBudgetShareFacts(2012)
 
     expect(facts?.view.year).toBe(2025)
-    expect(facts?.spending).toBe(VALUES_2025[TOTAL_ITEMS.spending])
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
     expect(gridReads().map((read) => read.dates)).toEqual([
       ['2011', '2012'],
       ['2011', '2012'],
@@ -394,8 +372,8 @@ describe('handleNationalBudgetShareImageRequest', () => {
       expect(response.headers.get('cdn-cache-control')).toBe('max-age=3600, stale-while-revalidate=86400')
     }
     expect(render).toHaveBeenCalledTimes(2)
-    expect(render.mock.calls[0]?.[0].data).toMatchObject({ figure: `42.468${NBSP}lei`, headline: 'Partea ta din cheltuielile statului' })
-    expect(render.mock.calls[1]?.[0].data).toMatchObject({ figure: `42,468${NBSP}lei`, headline: 'Your share of public spending' })
+    expect(render.mock.calls[0]?.[0].data).toMatchObject({ period: '2025', spending: `808,7${NBSP}mld.${NBSP}lei` })
+    expect(render.mock.calls[1]?.[0].data).toMatchObject({ period: '2025', spending: `808.7${NBSP}bn${NBSP}RON` })
   })
 
   it('serves an uncached card without figures when the API fails', async () => {
@@ -417,7 +395,7 @@ describe('handleNationalBudgetShareImageRequest', () => {
   it('serves the static image, uncached, when rendering fails', async () => {
     vi.spyOn(ShareWorkerPool.prototype, 'run').mockRejectedValue(new Error('no fonts'))
     const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png'), {
-      readFacts: async () => makeFacts({ snapshot: 'e1.render-fails', spending: '40000000' }),
+      readFacts: async () => makeFacts({ snapshot: 'e1.render-fails', now: { [TOTAL_ITEMS.spending]: '40000000' } }),
     })
 
     expect(response.status).toBe(200)
@@ -426,7 +404,7 @@ describe('handleNationalBudgetShareImageRequest', () => {
 
   it('draws a real 1200 × 630 PNG with the Romanian letters', async () => {
     const response = await handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2025'), {
-      readFacts: async () => makeFacts({ snapshot: 'e1.real-render', spending: '50000000' }),
+      readFacts: async () => makeFacts({ snapshot: 'e1.real-render', now: { [TOTAL_ITEMS.spending]: '50000000' } }),
     })
     const bytes = new Uint8Array(await response.arrayBuffer())
     const view = new DataView(bytes.buffer)

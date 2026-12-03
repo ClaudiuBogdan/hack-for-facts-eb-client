@@ -1,5 +1,5 @@
 import { renderEntityShare } from './templates/entity'
-import { renderNationalBudgetCard } from './existing/national-budget'
+import { renderNationalBudgetBalance } from './templates/national-budget'
 import { renderPnrrCard } from './existing/pnrr'
 import type { ShareTemplate } from './types'
 import { SHARE_IMAGE_VERSIONS } from '../../lib/share-image-version'
@@ -24,7 +24,7 @@ export const templates = {
     load: async (input: Parameters<typeof loadEntityCard>[0]) => (await import('./existing/entity-data')).loadEntityCard(input),
   },
   'national-budget': {
-    id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetCard,
+    id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetBalance,
     load: async (input: Parameters<typeof loadNationalBudgetCard>[0]) => (await import('./existing/national-budget-data')).loadNationalBudgetCard(input),
   },
   pnrr: {

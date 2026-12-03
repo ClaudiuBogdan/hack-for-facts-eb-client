@@ -6,7 +6,7 @@ import { templates } from './registry'
 import { ShareWorkerPool } from './pool'
 import { ShareImageService, staticImage } from './service'
 
-const data = { brand: 'Test', period: '2025', headline: 'Buget', figure: '12 lei', note: 'pe locuitor', lines: [] }
+const data = { period: '2025', spending: '12 lei', spendingNote: 'pe locuitor', revenue: null, balance: null, interest: null, uses: [] }
 const template = { id: 'national-budget' as const, version: 1, render: templates['national-budget'].render, load: async () => data }
 const png = new Uint8Array(169_000).fill(7)
 
