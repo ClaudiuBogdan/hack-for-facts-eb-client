@@ -141,6 +141,7 @@ try {
     ["/", { cookie: "__session=test-only; __client_uat=123" }, true],
     ["/", { cookie: "__session=test-only; user-currency=RON; user-inflation-adjusted=false" }, false],
     ["/", { cookie: "__session=test-only; ui-theme=dark; user-locale=en" }, false],
+    ["/?lang=en", { cookie: "ui-theme=dark" }, false],
     ["/", { cookie: "page-notices-dismissed=foo" }, false],
     ["/", { authorization: "Bearer test-only" }, false],
     ["/", { accept: "text/markdown" }, false],
@@ -150,7 +151,9 @@ try {
     const body = await response.text();
     const cache = response.headers.get("cloudflare-cdn-cache-control") ?? "";
     if (response.status !== 200 || shared("", cache) !== expected) failures.push(`${path} ${JSON.stringify(headers)}: HTTP ${response.status}, CF policy "${cache}"`);
-    if (headers.cookie?.includes("ui-theme=dark") && !/<html[^>]+lang="en"[^>]+class="dark"/u.test(body)) failures.push(`${path}: personalized request lost its language or theme`);
+    // The theme follows its cookie; the language the address alone (owner, 3 Dec 2026), never a `user-locale` cookie.
+    const lang = new URL(path, reading.base).searchParams.get("lang") === "en" ? "en" : "ro";
+    if (headers.cookie?.includes("ui-theme=dark") && !new RegExp(`<html[^>]+lang="${lang}"[^>]+class="dark"`, "u").test(body)) failures.push(`${path}: personalized request lost its theme, or took its language from a cookie (expected lang="${lang}")`);
     if (body.includes("test-only") || body.includes("window.__APP_AUTH__=")) failures.push(`${path}: a request credential or SSR auth identity entered the document`);
   }
   for (const path of SHARE_IMAGES) await checkShareImage(reading.base, path, failures);
