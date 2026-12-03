@@ -1,3 +1,4 @@
+import { groupCodeAtDepth } from './entity-budget-group-code'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type GroupedItemAnalyticsRequest,
@@ -99,25 +100,6 @@ type GroupedLeafDisplayProps = {
 
 function normalizeCode(code: string | null | undefined) {
   return (code ?? '').replace(/[^0-9.]/g, '').trim()
-}
-
-function getCodeAtDepth(
-  code: string,
-  depth: Exclude<ChallengeEntityAnalysisTreemapDepth, 'chapter'>,
-) {
-  const normalizedCode = normalizeCode(code)
-
-  if (!normalizedCode) {
-    return ''
-  }
-
-  const segments = normalizedCode.split('.').filter(Boolean)
-
-  if (depth === 'subchapter') {
-    return segments.slice(0, Math.min(2, segments.length)).join('.')
-  }
-
-  return segments.slice(0, Math.min(3, segments.length)).join('.')
 }
 
 function getFunctionalLabel(code: string, fallbackName?: string | null) {
@@ -250,8 +232,8 @@ function buildFunctionalSubchapterGroups(
       return
     }
 
-    const subchapterCode = getCodeAtDepth(functionalCode, 'subchapter')
-    const paragraphCode = getCodeAtDepth(functionalCode, 'paragraph')
+    const subchapterCode = groupCodeAtDepth(functionalCode, 'subchapter')
+    const paragraphCode = groupCodeAtDepth(functionalCode, 'paragraph')
     const amount = Number(lineItem.amount ?? 0)
     const subchapter = ensureSubchapterAccumulator(
       subchapters,
@@ -306,7 +288,7 @@ function buildFunctionalParagraphGroups(
       return
     }
 
-    const paragraphCode = getCodeAtDepth(functionalCode, 'paragraph')
+    const paragraphCode = groupCodeAtDepth(functionalCode, 'paragraph')
     const amount = Number(lineItem.amount ?? 0)
     const functional = ensureFunctionalAccumulator(
       functionals,
@@ -353,7 +335,7 @@ function buildEconomicGroupsAtDepth(
       return
     }
 
-    const groupCode = getCodeAtDepth(economicCode, depth)
+    const groupCode = groupCodeAtDepth(economicCode, depth)
     const amount = Number(lineItem.amount ?? 0)
     const group = ensureSubchapterAccumulator(
       groups,
@@ -375,7 +357,7 @@ function buildEconomicGroupsAtDepth(
       return
     }
 
-    const paragraphCode = getCodeAtDepth(functionalCode, 'paragraph')
+    const paragraphCode = groupCodeAtDepth(functionalCode, 'paragraph')
     const functional = ensureFunctionalAccumulator(
       group.functionals,
       paragraphCode,

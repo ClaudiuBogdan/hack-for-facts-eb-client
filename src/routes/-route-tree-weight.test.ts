@@ -279,9 +279,8 @@ function eagerRouteFiles(): string[] {
 }
 
 /** Every module loaded at start-up, with the chain that first reached it. */
-function startUpGraph(): Map<string, readonly string[]> {
+function staticGraph(roots: readonly string[]): Map<string, readonly string[]> {
   const reached = new Map<string, readonly string[]>()
-  const roots = [...START_UP_ROOTS.map((root) => path.join(ROOT, root)), ...eagerRouteFiles()]
   const queue: [string, readonly string[]][] = roots.map((file) => [file, [file]])
   while (queue.length > 0) {
     const [file, chain] = queue.shift()!
@@ -296,7 +295,7 @@ function startUpGraph(): Map<string, readonly string[]> {
 }
 
 describe('the start-up graph', () => {
-  const graph = startUpGraph()
+  const graph = staticGraph([...START_UP_ROOTS.map(root => path.join(ROOT, root)), ...eagerRouteFiles()])
 
   it('is walked from the start-up roots and the eager route files', () => {
     for (const root of [...START_UP_ROOTS, 'src/routes/__root.tsx', 'src/schemas/legal-search.ts']) expect(graph.has(root), root).toBe(true)
@@ -366,4 +365,14 @@ describe('the start-up graph', () => {
     const carried = [...graph].filter(([rel]) => modules.some((pattern) => pattern.test(rel))).map(([rel, chain]) => `${rel}\n    via ${chain.join('\n     -> ')}`)
     expect(carried, 'import these through `await import(...)` in a loader, or from a lazy component').toEqual([])
   })
+})
+
+it('loads the entity budget distribution only when its section renders', () => {
+  const page = path.join(ROOT, 'src/features/challenges/components/analysis/challenge-entity-analysis-page.tsx')
+  const graph = staticGraph([page, path.join(ROOT, 'src/routes/entities.$cui.lazy.tsx')])
+  expect(graph.has('src/features/challenges/components/analysis/entity-budget-distribution-section.tsx')).toBe(true)
+  for (const module of ['entity-budget-distribution', 'challenge-entity-grouped-line-items']) {
+    const file = `src/features/challenges/components/analysis/${module}.tsx`
+    expect(graph.get(file), file).toBeUndefined()
+  }
 })

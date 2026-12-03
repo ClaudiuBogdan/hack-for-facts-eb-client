@@ -2052,7 +2052,7 @@ describe('ChallengeEntityAnalysisPage', () => {
   it.each([
     { kind: 'populated', nodes: lineItems },
     { kind: 'empty', nodes: [] },
-  ])('renders the grouped Budget frame on a direct cold render with $kind rows', async ({ nodes }) => {
+  ])('renders the grouped Budget frame on a direct cold render with $kind rows', async ({ kind, nodes }) => {
     vi.resetModules()
     const { ChallengeEntityAnalysisPage: ColdPage } = await import('./challenge-entity-analysis-page')
     useEntityExecutionLineItemsMock.mockReturnValue({ data: { nodes }, isError: false, isPlaceholderData: false })
@@ -2067,9 +2067,9 @@ describe('ChallengeEntityAnalysisPage', () => {
       />,
     )
     const page = new DOMParser().parseFromString(markup, 'text/html')
-    const group = page.querySelector('[data-testid="challenge-grouped-line-items"]')
-    const expenseCount = nodes.filter(row => row.account_category === 'ch').length
-    expect(group?.textContent).toBe(`Grouped:Expenses:ch:fn:chapter:${expenseCount}`)
+    const reservation = page.querySelector('[data-testid="budget-group-reservation"]')
+    expect(reservation?.getAttribute('data-rows')).toBe(kind === 'empty' ? '0' : '1')
+    expect(reservation?.textContent).toContain('Expenses')
     expect(page.body.textContent).toContain('Spending breakdown')
     expect(page.querySelector('[data-testid="budget-treemap"]')).toBeNull()
   })
@@ -2284,10 +2284,10 @@ describe('ChallengeEntityAnalysisPage', () => {
     })
   })
 
-  it('prefetches the exact summary after chart hover dwell or year focus', () => {
+  it('prefetches the exact summary after chart hover dwell or year focus', async () => {
     renderAnalysisPage({ pageVariant: 'entities', languageQuery: 'en', hasExplicitReportType: true })
     const hover = screen.getByRole('button', { name: 'Hover 2024' })
-    const yearOption = within(screen.getByTestId('analysis-header')).getByRole('radio', { name: '2024' })
+    const yearOption = await within(screen.getByTestId('analysis-header')).findByRole('radio', { name: '2024' })
     const expectedPeriod = { type: 'YEAR', selection: { interval: { start: '2024', end: '2024' } } }
     prefetchQueryMock.mockClear()
     vi.useFakeTimers()

@@ -1,10 +1,7 @@
+import { chapterDescriptions } from './chapter-descriptions'
 import { useMemo } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import functionalClassificationsEn from '@/assets/functional-classifications-general-en.json'
-import functionalClassificationsRo from '@/assets/functional-classifications-general-ro.json'
-import economicClassificationsEn from '@/assets/economic-classifications-general-en.json'
-import economicClassificationsRo from '@/assets/economic-classifications-general-ro.json'
 import {
   useChallengeLessonEntityBundle,
 } from '@/features/challenges/hooks/use-challenge-lesson-entity-data'
@@ -22,42 +19,6 @@ type LessonCrossClassificationProps = {
   readonly stepId: string
   readonly locale: ChallengeLocale
 }
-
-type ClassificationNode = {
-  readonly code?: string
-  readonly description: string
-  readonly children?: readonly ClassificationNode[]
-}
-
-function buildChapterDescriptionMap(source: readonly ClassificationNode[]): Map<string, string> {
-  const descriptionMap = new Map<string, string>()
-  const stack = [...source]
-
-  while (stack.length > 0) {
-    const node = stack.pop()
-    if (!node) continue
-
-    if (typeof node.code === 'string' && /^\d{2}$/.test(node.code)) {
-      descriptionMap.set(node.code, node.description)
-    }
-
-    if (Array.isArray(node.children)) {
-      stack.push(...node.children)
-    }
-  }
-
-  return descriptionMap
-}
-
-const functionalChapterDescriptionMaps = {
-  ro: buildChapterDescriptionMap(functionalClassificationsRo as unknown as ClassificationNode[]),
-  en: buildChapterDescriptionMap(functionalClassificationsEn as unknown as ClassificationNode[]),
-} as const
-
-const economicChapterDescriptionMaps = {
-  ro: buildChapterDescriptionMap(economicClassificationsRo as unknown as ClassificationNode[]),
-  en: buildChapterDescriptionMap(economicClassificationsEn as unknown as ClassificationNode[]),
-} as const
 
 const COPY = {
   en: {
@@ -90,8 +51,8 @@ function resolveBreakdownLabel(
   locale: ChallengeLocale,
 ): string {
   const map = direction === 'fnToEc'
-    ? economicChapterDescriptionMaps[locale]
-    : functionalChapterDescriptionMaps[locale]
+    ? chapterDescriptions('economic', locale)
+    : chapterDescriptions('functional', locale)
   return map.get(code) ?? code
 }
 

@@ -19,6 +19,8 @@ export default defineConfig({
   ],
   test: {
     globals: true,
+    // These in-process renders use the server's synchronous asset reader.
+    alias: { '#classification-trees': path.resolve(__dirname, 'src/lib/classification-trees.server.ts') },
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],

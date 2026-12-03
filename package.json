@@ -3,6 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "imports": {
+    "#classification-trees": {
+      "node": "./src/lib/classification-trees.server.ts",
+      "default": "./src/lib/classification-trees.browser.ts"
+    }
+  },
   "browserslist": [
     "> 0.5%",
     "last 2 versions",

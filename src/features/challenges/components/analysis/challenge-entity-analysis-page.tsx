@@ -65,7 +65,7 @@ import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analyt
 import { ChallengeEntityAnalysisLoadingShell } from './challenge-entity-analysis-loading-shell'
 import { ChallengeEntityAnalysisExplainer } from './challenge-entity-analysis-explainer'
 import { ChallengeCommitmentsExplainer } from './challenge-commitments-explainer'
-import { EntityBudgetDistribution } from './entity-budget-distribution'
+import { EntityBudgetDistributionSection } from './entity-budget-distribution-section'
 import { ChallengeEntityFaqSection } from './challenge-entity-faq-section'
 import { ChallengeEntityViewNavigator } from './challenge-entity-view-navigator'
 import { ChallengeEntityAnalysisHeader } from './challenge-entity-analysis-header'
@@ -80,10 +80,9 @@ import {
   type ChallengeEntityForcedSettings,
   type ChallengeEntityInitialSettings,
 } from './challenge-entity-analysis-queries'
-import {
-  ChallengeEntityReportControls,
-  type ChallengeEntityReportControlsChange,
-  type ChallengeEntityMainCreditorOption,
+import type {
+  ChallengeEntityReportControlsChange,
+  ChallengeEntityMainCreditorOption,
 } from './challenge-entity-report-controls'
 import { unadjustedYearMessage } from './challenge-entity-unadjusted-year'
 import { WarningLine } from './challenge-entity-warning-line'
@@ -275,6 +274,7 @@ const DeferredCommitmentsView = lazy(() =>
     default: module.CommitmentsView,
   })),
 )
+const DeferredReportControls = lazy(() => import('./challenge-entity-report-controls').then(module => ({ default: module.ChallengeEntityReportControls })))
 const DeferredNativeEntityInsView = lazy(() =>
   import('@/features/statistics/components/entity/native-entity-ins-view').then((module) => ({ default: module.NativeEntityInsView })),
 )
@@ -2603,7 +2603,7 @@ export function ChallengeEntityAnalysisPage({
                 : undefined}
             >
               {lineItemsFallback ?? (
-                <EntityBudgetDistribution
+                <EntityBudgetDistributionSection
                   state={state}
                   onStateChange={onStateChange}
                   lineItems={entityLineItemsQuery.data?.nodes ?? []}
@@ -2737,25 +2737,27 @@ export function ChallengeEntityAnalysisPage({
         entity={entity}
         reportControlsLabel={periodLabel}
         renderReportControls={() => (
-          <ChallengeEntityReportControls
-            locale={languageQuery}
-            periodType={periodType}
-            selectedYear={selectedYear}
-            quarter={quarter}
-            month={month}
-            availableYears={CHALLENGE_AVAILABLE_YEARS}
-            reportType={selectedReportType}
-            reportTypeOptions={reportTypeOptions}
-            reportCopyVariant={
-              pageVariant === 'entities' ? 'entity' : 'city-hall'
-            }
-            showReportTypeControl={canChangeReportType}
-            mainCreditorOptions={mainCreditorOptions}
-            mainCreditorCui={inferredMainCreditorCui}
-            onChange={handleReportControlsChange}
-            onPeriodIntent={canPrefetchPeriod ? handlePeriodIntent : undefined}
-            onCancelPeriodIntent={canPrefetchPeriod ? cancelPeriodPrefetch : undefined}
-          />
+          <Suspense fallback={<div className="flex min-h-36 items-center justify-center"><LoadingSpinner /></div>}>
+            <DeferredReportControls
+              locale={languageQuery}
+              periodType={periodType}
+              selectedYear={selectedYear}
+              quarter={quarter}
+              month={month}
+              availableYears={CHALLENGE_AVAILABLE_YEARS}
+              reportType={selectedReportType}
+              reportTypeOptions={reportTypeOptions}
+              reportCopyVariant={
+                pageVariant === 'entities' ? 'entity' : 'city-hall'
+              }
+              showReportTypeControl={canChangeReportType}
+              mainCreditorOptions={mainCreditorOptions}
+              mainCreditorCui={inferredMainCreditorCui}
+              onChange={handleReportControlsChange}
+              onPeriodIntent={canPrefetchPeriod ? handlePeriodIntent : undefined}
+              onCancelPeriodIntent={canPrefetchPeriod ? cancelPeriodPrefetch : undefined}
+            />
+          </Suspense>
         )}
         activeView={activeView}
         availableViews={availableViews}

@@ -1,5 +1,7 @@
 import { isRedesignOnlyApiDeployment } from '@/lib/api/api-mode'
 import {
+  lazy,
+  Suspense,
   startTransition,
   useCallback,
   useEffect,
@@ -40,7 +42,8 @@ import {
   type ChallengeEntityAnalysisUrlState,
 } from '@/features/challenges/schemas/challenge-entity-analysis-route-search-schema'
 import type { EntityPageLoaderPayload } from '@/features/entities/page-core'
-import { EntityPageAgentTools } from '@/features/entities/agent/entity-page-agent-tools'
+import { getModelContext } from '@/lib/webmcp/model-context'
+import { ClientOnly } from '@/components/ssr/ClientOnly'
 import type { EntityRouteSsrBootstrapStatus } from './entities.$cui'
 import { normalizeEntitiesEntityRouteView } from '@/features/entities/page-core/route-adapters/entities-entity-route-adapter'
 import {
@@ -48,6 +51,9 @@ import {
   type ForcedOverrides,
 } from '@/lib/globalSettings/params'
 import { toExecutionReportType, type GqlReportType } from '@/schemas/reporting'
+
+const EntityPageAgentTools = lazy(() => import('@/features/entities/agent/entity-page-agent-tools')
+  .then(({ EntityPageAgentTools }) => ({ default: EntityPageAgentTools })))
 
 export const Route = createLazyFileRoute('/entities/$cui')({
   component: EntityDetailsRoutePage,
@@ -588,7 +594,11 @@ export function EntityDetailsRoutePage() {
   return (
     <>
       {/* WebMCP tools for browser agents, where the browser offers them (SEO/agent pilot, S4). */}
-      <EntityPageAgentTools cui={cui} loaderPayload={loaderData?.entityPageBootstrap?.loaderPayload} search={search} />
+      <ClientOnly>
+        {getModelContext() && <Suspense fallback={null}>
+          <EntityPageAgentTools cui={cui} loaderPayload={loaderData?.entityPageBootstrap?.loaderPayload} search={search} />
+        </Suspense>}
+      </ClientOnly>
       <ChallengesContentFrame>
         <ChallengeEntityAnalysisPage
           entityCui={cui}

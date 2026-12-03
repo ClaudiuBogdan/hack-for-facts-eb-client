@@ -19,30 +19,42 @@ export function TreemapPlotFrame({ children, className }: { readonly children: R
   return <div className={cn('relative h-[600px] w-full', className)}>{children}</div>
 }
 
-export function TreemapTotal({ total, unit }: { readonly total: number; readonly unit: string }) {
+function TreemapTotalLines({ compact, standard }: { readonly compact: string; readonly standard: string }) {
   return (
     <div className="flex flex-col items-center gap-2 text-center">
       <div className="text-sm sm:text-xl font-semibold">
-        <Trans>Total</Trans>: <span className="font-bold">{yValueFormatter(total, unit, 'compact')}</span>
+        <Trans>Total</Trans>: <span className="font-bold">{compact}</span>
       </div>
       <div className="text-sm text-muted-foreground">
-        <span className="font-mono">{yValueFormatter(total, unit, 'standard')}</span>
+        <span className="font-mono">{standard}</span>
       </div>
     </div>
   )
 }
 
+export function TreemapTotal({ total, unit }: { readonly total: number; readonly unit: string }) {
+  return <TreemapTotalLines compact={yValueFormatter(total, unit, 'compact')} standard={yValueFormatter(total, unit, 'standard')} />
+}
+
 /** Entity treemaps have no chart-link action. Keep the plot and its visible totals in flow while it loads. */
-export function EntityTreemapPending({ nodes, unit }: {
-  readonly nodes: readonly { readonly value: number }[]
-  readonly unit: string
-}) {
-  const total = nodes.reduce((sum, node) => sum + (Number.isFinite(node.value) ? node.value : 0), 0)
+export function EntityTreemapPending(props:
+  | { readonly nodes: readonly { readonly value: number }[]; readonly unit: string }
+  | { readonly hasRows: boolean }
+) {
+  const hasRows = 'nodes' in props ? props.nodes.length > 0 : props.hasRows
   return (
     <div className="w-full space-y-0.75" aria-busy="true">
       <TreemapToolbar><Skeleton className="h-6 w-32" /></TreemapToolbar>
       <TreemapPlotFrame><Skeleton className="h-full w-full" /></TreemapPlotFrame>
-      {nodes.length > 0 && <div className="mt-4"><TreemapTotal total={total} unit={unit} /></div>}
+      {hasRows && (
+        <div className="mt-4">
+          {'nodes' in props ? (
+            <TreemapTotal total={props.nodes.reduce((sum, node) => sum + (Number.isFinite(node.value) ? node.value : 0), 0)} unit={props.unit} />
+          ) : (
+            <div className="invisible" aria-hidden="true"><TreemapTotalLines compact=" " standard=" " /></div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
