@@ -88,6 +88,20 @@ describe('PublicEnterprisePage', () => {
     expect(ids).toEqual(['bani', 'conducere', 'control', 'surse'])
   })
 
+  it('keeps the head to words: no chart beside it', () => {
+    const financials = [2021, 2022, 2023, 2024, 2025].map((year) => financialYear(year, { turnover: 50_000_000 + year, netProfit: 1_000_000, employees: 380 }))
+    renderPage({ company: ready(companyProfile({ cui: '789401', legalName: 'TURSIB SA', financials })) })
+    const head = screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement
+    expect(within(head).queryByText(/Ultimii 5 ani cu bilanț|Anii cu bilanț/u)).toBeNull()
+    expect(within(head).queryByRole('figure')).toBeNull()
+  })
+
+  it('sets the head’s source line as plain text, not monospace capitals', () => {
+    renderPage()
+    const line = screen.getByText(/^Lista ANAF a întreprinderilor publice/u)
+    expect(line.closest('.font-mono')).toBeNull()
+  })
+
   it('numbers no band', () => {
     renderPage()
     expect(screen.queryByText(/^0\d \//u)).toBeNull()
@@ -275,7 +289,6 @@ describe('PublicEnterprisePage', () => {
     renderPage({ company: ready(null), read: enterpriseReadFixture({ profile: { ...TURSIB_PROFILE, authorityEdges: [] } }) })
     expect(screen.getByText('Fără fișă de firmă')).toBeInTheDocument()
     expect(screen.queryByText(/Registrul comerțului:/u)).toBeNull()
-    expect(screen.getByText('Fără fișă de firmă: nicio situație financiară.')).toBeInTheDocument()
     // No source names an authority: the head's sentence says so once, and the control band and its place in the bar go.
     expect(screen.getByText(/E în lista ANAF, dar nicio listă nu-i numește autoritatea\./u)).toBeInTheDocument()
     expect(band('control')).toBeNull()
