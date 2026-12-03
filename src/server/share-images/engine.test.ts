@@ -11,7 +11,7 @@ import { ShareImageService } from './service'
 import type { RenderMessage } from './worker'
 
 const request = new Request('https://example.test/national-budget/share-image.png')
-const data = { period: '2025', spending: '12 lei', spendingNote: 'pe locuitor', revenue: null, balance: null, interest: null, uses: [] }
+const data = { complete: true, period: '2025', spending: '12 lei', spendingNote: 'pe locuitor', revenue: null, balance: null, interest: null, uses: [] }
 const template = { id: 'national-budget' as const, version: 1, render: templates['national-budget'].render, load: async () => data }
 const base = { request, params: {}, locale: 'ro' as const, seconds: 60, template }
 const message = { id: template.id, data, locale: base.locale }
@@ -109,6 +109,20 @@ describe('admission, failure and cache semantics', () => {
     expect(draw).toHaveBeenCalledTimes(2)
     load.mockResolvedValueOnce(null)
     expect(Buffer.from(await (await engine.serve(privateInput)).arrayBuffer()).equals(await fallback())).toBe(true)
+    expect(draw).toHaveBeenCalledTimes(2)
+  })
+
+  it('serves an image drawn from incomplete data uncached, with no memory copy, so the next request reads again (release pass, 3 Dec)', async () => {
+    const pool = new ShareWorkerPool()
+    const draw = vi.spyOn(pool, 'run').mockResolvedValue(png)
+    const engine = new ShareImageService(pool)
+    const load = vi.fn(template.load)
+    const input = { ...base, params: { partial: 1 }, template: { ...template, load, complete: () => false } }
+    const first = await engine.serve(input)
+    expect(first.headers.get('cache-control')).toBe('no-store')
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(png)
+    await engine.serve(input)
+    expect(load).toHaveBeenCalledTimes(2)
     expect(draw).toHaveBeenCalledTimes(2)
   })
 

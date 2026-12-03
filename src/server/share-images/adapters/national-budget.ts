@@ -54,6 +54,8 @@ export type NationalBudgetShareFacts = {
   readonly before: Readonly<Record<string, string | null>>
   /** The balance's printed share of GDP (a signed fraction), as `gdpOf` reads it; null when not printed. */
   readonly gdpBalanceShare: string | null
+  /** Every read answered (the lines and the GDP share too): only then is the image cached. */
+  readonly complete: boolean
 }
 
 /** The card's language: English when asked for, Romanian otherwise. */
@@ -79,10 +81,12 @@ const PAGE_READS: readonly (readonly string[])[] = [
   [TOTAL_ITEMS.revenue, ...REVENUE_PARTS],
 ]
 
-/** The GDP share is a note: its read gets at most this long (or a quarter of the whole read's time), never the image's. */
-const GDP_READ_DEADLINE_MS = 800
-/** The lines (the 100-lei bar) are optional too: at most this long (or a fifth of the whole read's time). */
-const LINES_READ_DEADLINE_MS = 1_000
+/**
+ * The lines (the 100-lei bar) and the GDP share are optional: their reads get at most this long (or half the whole
+ * read's time), most of the service's 2.5 s, so a slow but healthy cold read still completes. An image drawn without
+ * them is served uncached (`complete: false`), so the next request reads again.
+ */
+const OPTIONAL_READ_DEADLINE_MS = 2_000
 
 /**
  * One year's lines with the page's input (the year's basis and period, the year and the same window a year earlier),
@@ -102,7 +106,7 @@ async function readYearLines(
     fetchExecutionGrid({ itemIds: availableHomeSeriesItems(catalog, itemIds), basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, within)
   const dropGdp = new AbortController()
   const gdpSignal = withDeadline(signal ? AbortSignal.any([signal, dropGdp.signal]) : dropGdp.signal, gdpDeadlineMs)
-  const shares = fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, gdpSignal).catch(() => null)
+  const shares = fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, gdpSignal).catch(() => undefined)
   // Only the totals hold the image: a lines read that has not answered within its own deadline is left out.
   const linesSignal = withDeadline(signal, linesDeadlineMs)
   const [totals, ...lines] = PAGE_READS.map((itemIds, index) => (index === 0 ? gridOf(itemIds) : gridOf(itemIds, linesSignal).catch(() => null)))
@@ -121,6 +125,7 @@ async function readYearLines(
     dropGdp.abort()
     return null
   }
+  // A read that failed or ran out of time is `undefined` (a lines grid: null): the image stands without it, uncached.
   const gdp = await shares
   return {
     snapshot,
@@ -128,6 +133,7 @@ async function readYearLines(
     now,
     before: Object.fromEntries(itemIds.map((itemId) => [itemId, cellAt(itemId, view.previous)])),
     gdpBalanceShare: gdp ? gdpOf({ catalog, shares: gdp.rows, denominators: [], year: view.year }).share(TOTAL_ITEMS.balance) : null,
+    complete: gdp !== undefined && grids.every((grid) => grid !== null),
   }
 }
 
@@ -148,8 +154,8 @@ export async function readNationalBudgetShareFacts(
     // As on the page: a year without its population opens the default year.
     const offered = viewOfYear(catalog, asked)
     const view = populationOf(offered.year) === null ? viewOfYear(catalog, undefined) : offered
-    const gdpDeadlineMs = Math.min(GDP_READ_DEADLINE_MS, deadlineMs / 4)
-    const linesDeadlineMs = Math.min(LINES_READ_DEADLINE_MS, deadlineMs / 5)
+    const gdpDeadlineMs = Math.min(OPTIONAL_READ_DEADLINE_MS, deadlineMs / 2)
+    const linesDeadlineMs = gdpDeadlineMs
     const opensDefault = !view.partial && view.year !== defaultYear(catalog)
     return (
       (await readYearLines(view, catalog, signal, { opensDefault, gdpDeadlineMs, linesDeadlineMs })) ??
@@ -261,6 +267,7 @@ export function nationalBudgetShareData({ facts, locale }: { readonly facts: Nat
   const others = lines.filter((line) => !top.includes(line)).reduce((sum, line) => sum + line.lei, 0)
   const uses: StackSegment[] = top.length ? [...top.filter((line) => line.lei > 0).map((line) => ({ label: line.label, share: line.lei })), ...(others > 0 ? [{ label: text.other, share: others }] : [])] : []
   return {
+    complete: facts.complete,
     period: sharePeriodText(view, locale),
     spending: money(spending, locale),
     spendingNote,

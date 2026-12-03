@@ -1,5 +1,5 @@
 import { renderEntityShare } from './templates/entity'
-import { renderNationalBudgetBalance } from './templates/national-budget'
+import { renderNationalBudgetBalance, type NationalBudgetShareData } from './templates/national-budget'
 import { renderPnrrShare } from './templates/pnrr'
 import { SHARE_IMAGE_VERSIONS } from '../../lib/share-image-version'
 import { renderCompanyShare } from './templates/company'
@@ -22,6 +22,8 @@ export const templates = {
   'national-budget': {
     id: 'national-budget', version: SHARE_IMAGE_VERSIONS['national-budget'], render: renderNationalBudgetBalance,
     load: async (input: Parameters<typeof loadNationalBudgetCard>[0]) => (await import('./adapters/national-budget')).loadNationalBudgetCard(input),
+    // Drawn without its lines or GDP share (a read failed or ran out of time): served uncached, read again next time.
+    complete: (data: NationalBudgetShareData) => data.complete,
   },
   pnrr: {
     id: 'pnrr', version: SHARE_IMAGE_VERSIONS.pnrr, render: renderPnrrShare,

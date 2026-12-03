@@ -7,6 +7,8 @@ import { contentWidth, Figures, Headline, ShareCanvas, Spacer, SQUARE_SAFE_WIDTH
 import { SHARE_THEMES } from './theme'
 
 export type NationalBudgetShareData = {
+  /** Every read answered: only then is the image cached (`ShareTemplate.complete`). */
+  readonly complete: boolean
   /** „2025", or the year in progress: „ianuarie–octombrie 2026". */
   readonly period: string
   readonly spending: string

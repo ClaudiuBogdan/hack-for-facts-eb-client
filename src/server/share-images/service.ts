@@ -61,15 +61,17 @@ export class ShareImageService {
     const hit = memorySeconds && !validateBeforeHit ? this.cache.get(key) : null
     // A company request must independently pass its gate, even if an earlier render is still running.
     const admissionKey = seconds === 0 ? Symbol() : key
-    const png = hit ?? await this.singleFlight(admissionKey, request.signal, async signal => {
+    const drawn = hit ? { png: hit, complete: true } : await this.singleFlight(admissionKey, request.signal, async signal => {
       const data = await template.load({ params, locale, signal })
       if (data === null || signal.aborted) return null
+      // Only an image of complete data is kept or shared at the edge (only such images are in the memory cache).
+      const complete = template.complete?.(data) ?? true
       const imageKey = validateBeforeHit
         ? prefix + createHash('sha256').update(JSON.stringify(data)).digest('hex')
         : key
-      if (memorySeconds && validateBeforeHit) {
+      if (memorySeconds && validateBeforeHit && complete) {
         const cached = this.cache.get(imageKey)
-        if (cached) return cached
+        if (cached) return { png: cached, complete }
       }
       let render = this.renders.get(imageKey)
       if (!render) {
@@ -79,19 +81,19 @@ export class ShareImageService {
         this.renders.set(imageKey, render)
       }
       const bytes = await render
-      if (signal.aborted) return null
-      if (bytes && memorySeconds) this.cache.put(imageKey, bytes, memorySeconds * 1000)
-      return bytes
+      if (signal.aborted || !bytes) return null
+      if (memorySeconds && complete) this.cache.put(imageKey, bytes, memorySeconds * 1000)
+      return { png: bytes, complete }
     })
-    if (!png) return staticImage(request)
-    return new Response(request.method === 'HEAD' ? null : png, { headers: imageHeaders(seconds) })
+    if (!drawn) return staticImage(request)
+    return new Response(request.method === 'HEAD' ? null : drawn.png, { headers: imageHeaders(drawn.complete ? seconds : 0) })
   }
 
   /**
    * One shared job per key. Each caller's request signal is attached: when every waiting caller has disconnected,
    * the job is aborted and its admission slot freed (Astra-high review #6).
    */
-  private singleFlight(key: string | symbol, requestSignal: AbortSignal, generate: (signal: AbortSignal) => Promise<PngBody | null>): Promise<PngBody | null> {
+  private singleFlight(key: string | symbol, requestSignal: AbortSignal, generate: (signal: AbortSignal) => Promise<Drawn | null>): Promise<Drawn | null> {
     const pending = this.flights.get(key)
     if (pending) return this.join(pending, requestSignal)
     if (this.flights.size >= this.capacity || requestSignal.aborted) return Promise.resolve(null)
@@ -114,7 +116,7 @@ export class ShareImageService {
     return this.join(flight, requestSignal)
   }
 
-  private join(flight: Flight, requestSignal: AbortSignal): Promise<PngBody | null> {
+  private join(flight: Flight, requestSignal: AbortSignal): Promise<Drawn | null> {
     flight.waiters += 1
     const leave = () => {
       flight.waiters -= 1
@@ -125,6 +127,8 @@ export class ShareImageService {
   }
 }
 
-type Flight = { readonly promise: Promise<PngBody | null>; readonly controller: AbortController; waiters: number }
+/** A drawn image and whether its data were complete (only then cacheable). */
+type Drawn = { readonly png: PngBody; readonly complete: boolean }
+type Flight = { readonly promise: Promise<Drawn | null>; readonly controller: AbortController; waiters: number }
 
 export const shareImages = new ShareImageService()

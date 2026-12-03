@@ -165,12 +165,12 @@ const gridReads = () =>
       return { basis: input.basis, type: input.period.type, dates: input.period.selection.dates, itemIds: input.itemIds, expectedSnapshot }
     })
 
-function makeFacts(overrides: { readonly year?: number; readonly snapshot?: string; readonly now?: Readonly<Record<string, string | null>>; readonly gdpBalanceShare?: string | null } = {}): NationalBudgetShareFacts {
-  const { year = 2025, snapshot = SNAPSHOT, now = {}, gdpBalanceShare = null } = overrides
+function makeFacts(overrides: { readonly year?: number; readonly snapshot?: string; readonly now?: Readonly<Record<string, string | null>>; readonly gdpBalanceShare?: string | null; readonly complete?: boolean } = {}): NationalBudgetShareFacts {
+  const { year = 2025, snapshot = SNAPSHOT, now = {}, gdpBalanceShare = null, complete = true } = overrides
   const view = viewOfYear(catalog, year)
   const values = VALUES_BY_DATE[view.label] ?? {}
   const before = VALUES_BY_DATE[view.previous] ?? {}
-  return { snapshot, view, now: { ...values, ...now }, before, gdpBalanceShare }
+  return { snapshot, view, now: { ...values, ...now }, before, gdpBalanceShare, complete }
 }
 
 describe('the share card request', () => {
@@ -423,8 +423,20 @@ describe('readNationalBudgetShareFacts', () => {
     const facts = await readNationalBudgetShareFacts(2025, 1000)
     expect(facts?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
     expect(facts?.now[SPENDING_PARTS[0]!]).toBeUndefined()
-    // Well inside the read's time: the lines get their own short deadline.
-    expect(Date.now() - started).toBeLessThan(600)
+    // Inside the read's time: the lines get their own deadline (half of it here), and the year is incomplete.
+    expect(Date.now() - started).toBeLessThan(800)
+    expect(facts?.complete).toBe(false)
+  })
+
+  it('marks the year complete only when every read answered: a failed lines or GDP read leaves it incomplete (release pass, 3 Dec)', async () => {
+    answerGraphql()
+    expect((await readNationalBudgetShareFacts(2025))?.complete).toBe(true)
+    vi.clearAllMocks()
+    answerGraphql({ failGrid: (input) => input.itemIds.includes(SPENDING_PARTS[0]!) })
+    expect((await readNationalBudgetShareFacts(2025))?.complete).toBe(false)
+    vi.clearAllMocks()
+    answerGraphql({ observations: () => { throw new Error('observations down') } })
+    expect((await readNationalBudgetShareFacts(2025))?.complete).toBe(false)
   })
 
   it('keeps the year when only its GDP read fails', async () => {
@@ -496,6 +508,17 @@ describe('handleNationalBudgetShareImageRequest', () => {
     expect(render).toHaveBeenCalledTimes(2)
     expect(render.mock.calls[0]?.[0].data).toMatchObject({ period: '2025', spending: `808,7${NBSP}mld.${NBSP}lei` })
     expect(render.mock.calls[1]?.[0].data).toMatchObject({ period: '2025', spending: `808.7${NBSP}bn${NBSP}lei` })
+  })
+
+  it('serves a card drawn without one of its reads uncached, so the next request reads again (release pass, 3 Dec)', async () => {
+    const render = vi.spyOn(ShareWorkerPool.prototype, 'run').mockResolvedValue(Uint8Array.from([0x89, 0x50, 0x4e, 0x47]))
+    const readFacts = vi.fn(async () => makeFacts({ now: { [SPENDING_PARTS[0]!]: null }, complete: false }))
+    const request = () => handleNationalBudgetShareImageRequest(new Request('https://transparenta.eu/national-budget/share-image.png?an=2024&lang=en'), { readFacts })
+    expect((await request()).headers.get('cache-control')).toBe('no-store')
+    await request()
+    expect(readFacts).toHaveBeenCalledTimes(2)
+    expect(render).toHaveBeenCalledTimes(2)
+    render.mockRestore()
   })
 
   it('serves an uncached card without figures when the API fails', async () => {

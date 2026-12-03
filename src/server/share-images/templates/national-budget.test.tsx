@@ -36,7 +36,7 @@ const BEFORE: Record<string, string | null> = {
   [TOTAL_ITEMS.balance]: G(-152.7),
   [E('interest')]: G(36.3),
 }
-const FACTS: NationalBudgetShareFacts = { snapshot: 'e1.test', view: VIEW_2025, now: NOW, before: BEFORE, gdpBalanceShare: '-0.0765' }
+const FACTS: NationalBudgetShareFacts = { snapshot: 'e1.test', view: VIEW_2025, now: NOW, before: BEFORE, gdpBalanceShare: '-0.0765', complete: true }
 
 function texts(node: ReactNode): string[] {
   if (node == null || typeof node === 'boolean') return []
