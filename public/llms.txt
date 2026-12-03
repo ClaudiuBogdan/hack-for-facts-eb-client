@@ -32,7 +32,7 @@ How to use the site:
 ## Parliament, law and justice
 
 - [Parliament](https://transparenta.eu/parlament): votes, bills, members, parliamentary groups, committees, agenda and transcripts.
-- [Legislation](https://transparenta.eu/legislation): legal acts and their versions, changes and search.
+- [Legislation](https://transparenta.eu/legislation): legal acts and their versions, changes and search. The finder (`/legislation/search`) and an act page (`/legislation/acts/{actId}`, an edition in `?doc=`, a provision in `?nod=`) have WebMCP tools: a search action and read-only readers. Parameters and tools are in [api-guide.md](https://transparenta.eu/api-guide.md).
 - [Justice](https://transparenta.eu/justice): courts and case statistics, and the ECHR judgments against Romania.
 
 ## Elections and statistics

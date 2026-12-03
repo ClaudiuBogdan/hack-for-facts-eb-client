@@ -42,6 +42,22 @@ This guide documents how to access major resources and parameters programmatical
 - Parameter schema: https://transparenta.eu/ai/budget-explorer-parameters.json
 - Example: `/budget-explorer?view=treemap&primary=fn`
 
+## Legislation
+- Finder: `/legislation/search`
+  - `q`: a citation (`Legea 98/2016`), a name (`Codul civil`) or words from the text
+  - `stare` (one status: `in-vigoare` | `modificat` | `abrogat-partial` | `abrogat` | `suspendat` | `iesit-din-vigoare` | `necunoscut`) or `historical=true` (every status); with neither, repealed and out-of-force acts are left out
+  - `tip` (act types, comma-joined), `an` (`2015`, `2015-2020`, `2015-`, `-2010`), `domeniu`, `categorie`, `sanctiuni=true` (the last three from automated summaries)
+  - With filters and no `q` the page lists the acts, most cited first; pages after the first are for signed-in visitors.
+- Act: `/legislation/acts/{actId}`
+  - `doc`: one edition of this act (an id that is not this act's is refused, and the default edition is shown); `nod`: a provision path in that edition
+  - Example: `/legislation/acts/72159` (Legea nr. 98/2016)
+- The act's status is what its source reports (none when unknown). Entry into force, the Monitorul Oficial publication and the edition's date are separate facts. A Portal Legislativ consolidation is unofficial and informative.
+- Browser WebMCP tools, registered once the page has loaded where the browser offers `document.modelContext`:
+  - on `/legislation/search`: `search_legislation` sets `q` and the filters (filters not given are turned off) and returns the address; `get_legislation_results` reads the answer on screen: the act a citation names, at most 25 rows with matched provisions and their `?doc=&nod=` links, the engine and the totals; `loading` while a question is read, and a filtered list's first page only
+  - on `/legislation/acts/{actId}`: `get_legal_act` reads the act, its reported status, its publication, the edition on screen and at most 25 editions; `get_act_provision` takes `{"article": "8^1"}` or `{"nod": "1.10"}` and returns the provision's label, the headings above it, a link pinned to the edition and the provision, and at most 2,000 characters of its text as the page renders it, without the Portal's amendment notes. It quotes only the edition the page has rendered for the address (nothing under a refused `doc`), and lists the places, by `nod`, when an article number appears more than once
+  - Example inputs: `search_legislation {"q": "Legea 98/2016"}`; `search_legislation {"status": "in-vigoare", "types": ["lege"], "yearFrom": 2015, "yearTo": 2020}`
+  - Example task: "On transparenta.eu, find Legea nr. 98/2016, open the edition the site shows, and quote article 2 with a link to that edition." A good answer names the act at `/legislation/acts/72159`, the edition by its kind and date (and as an unofficial consolidation when it is one), quotes the words the page shows, and links with `doc` and `nod`.
+
 ## Data Formats
 - JSON & CSV exports are exposed by the backend API; client links use the same filters encoded in URLs. Use the parameters above and refer to the `/ai/*.json` schema files for valid ranges and enum values.
 

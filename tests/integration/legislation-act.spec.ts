@@ -49,6 +49,28 @@ async function answerRenderReads(page: Page): Promise<string[]> {
 
 const ACT = '/legislation/acts/72159'
 
+type StubTool = { readonly name: string; readonly execute: (input: unknown, options: unknown) => Promise<unknown> }
+
+/** A browser that offers WebMCP: `document.modelContext` keeps what the page registers, for the test to call. */
+async function offerWebMcp(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const tools: StubTool[] = []
+    Object.defineProperty(document, 'modelContext', { configurable: true, value: { registerTool: async (tool: StubTool) => void tools.push(tool) } })
+    ;(window as unknown as { __webmcpTools: StubTool[] }).__webmcpTools = tools
+  })
+}
+
+const toolNames = (page: Page) => page.evaluate(() => (window as unknown as { __webmcpTools: StubTool[] }).__webmcpTools.map((tool) => tool.name))
+
+/** Calls a registered tool in the page, as the browser's agent would. */
+const callTool = (page: Page, name: string, input: Record<string, unknown> = {}) =>
+  page.evaluate(
+    async ([toolName, toolInput]) => (window as unknown as { __webmcpTools: StubTool[] }).__webmcpTools.find((tool) => tool.name === toolName)?.execute(toolInput, { signal: new AbortController().signal }),
+    [name, input] as const,
+  ) as Promise<Record<string, unknown> | undefined>
+
+const textStatus = async (page: Page) => ((await callTool(page, 'get_legal_act'))?.['text'] as { readonly status?: string } | undefined)?.status
+
 test.describe('Act page', () => {
   let missing: string[] = []
   test.beforeEach(async ({ page }) => {
@@ -96,6 +118,44 @@ test.describe('Act page', () => {
       expect(response?.status()).toBe(200)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Legea nr. 98/2016')
     }
+  })
+
+  test('C11: the act page’s WebMCP readers name the edition on screen and cite a provision of it', async ({ page }) => {
+    await offerWebMcp(page)
+    await page.goto(ACT)
+    await waitForPageReady(page)
+
+    await expect.poll(() => toolNames(page)).toEqual(['get_legal_act', 'get_act_provision'])
+    await expect.poll(() => textStatus(page), { timeout: 30000 }).toBe('ready')
+    const act = await callTool(page, 'get_legal_act')
+    expect(act).toMatchObject({ act: { actId: '72159', citation: 'Legea nr. 98/2016' }, edition: { request: { doc: null, state: 'none' }, shown: { selection: 'site-default' } } })
+    const pinned = new URL(String((act?.['edition'] as { readonly shown: { readonly url: string } }).shown.url))
+    expect(pinned.pathname).toBe(ACT)
+    expect(pinned.searchParams.get('doc')).not.toBeNull()
+
+    await expect.poll(async () => (await callTool(page, 'get_act_provision', { article: '1' }))?.['status'], { timeout: 30000 }).toBe('ready')
+    const provision = await callTool(page, 'get_act_provision', { article: '1' })
+    expect(provision).toMatchObject({ citation: { act: 'Legea nr. 98/2016' } })
+    const cited = new URL(String(provision?.['url']))
+    expect(cited.searchParams.get('doc')).toBe(pinned.searchParams.get('doc'))
+    expect(cited.searchParams.get('nod')).not.toBeNull()
+  })
+
+  test('C11: after a refused ?doc=, the readers say so and never call the default text the one asked for', async ({ page }) => {
+    await offerWebMcp(page)
+    await page.goto(`${ACT}?doc=nu-este-al-actului&nod=r10`)
+    await waitForPageReady(page)
+
+    await expect.poll(() => textStatus(page), { timeout: 30000 }).toBe('ready')
+    expect(await callTool(page, 'get_legal_act')).toMatchObject({
+      edition: { request: { doc: 'nu-este-al-actului', state: 'refused' }, shown: { selection: 'default-after-refused-request' } },
+      provisionRequest: { nod: 'r10', state: 'ignored-with-refused-doc' },
+    })
+    // The default text is on the page beside the notice, but nothing is quoted or linked under the refused request.
+    const provision = await callTool(page, 'get_act_provision', { article: '1' })
+    expect(provision).toMatchObject({ status: 'edition-refused', request: { doc: 'nu-este-al-actului' } })
+    expect(provision).not.toHaveProperty('url')
+    expect(provision).not.toHaveProperty('text')
   })
 
   test('choosing another version writes it in the address', async ({ page }) => {

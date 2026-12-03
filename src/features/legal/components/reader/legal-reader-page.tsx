@@ -50,6 +50,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import type { LegalActDetail, LegalOutlineEntry } from '@/schemas/legal'
 import { useQueryClient } from '@tanstack/react-query'
+import { useLegalActAgentTools } from '../../agent/use-legal-act-agent-tools'
 import { fetchLegalRender } from '../../api/legal-render-api'
 import { useAwayFromHead } from '../../hooks/use-away-from-head'
 import { useLegalOutline } from '../../hooks/use-legal-outline'
@@ -467,6 +468,35 @@ export function ActReadingLayout({
   const leadNode = typeof lead === 'function' ? lead({ withWarnings: !about }) : lead
   const outlinePending = probePending || (documentId !== null && outlineQuery.isPending)
   const jump = outline.filter(isArticleEntry).length >= JUMP_FROM
+
+  // The act page's WebMCP tools (browser only, where `document.modelContext` exists): what this layout shows, each
+  // state as it stands — a `?doc=` still resolving, refused or taken, the text and the contents loading, failed or
+  // ready. A provision's words are read from the text rendered here; nothing is fetched for them.
+  const langParam = addressSearch['lang']
+  useLegalActAgentTools({
+    addressLang: langParam === 'en' || langParam === 'ro' ? langParam : null,
+    act,
+    requestedDoc: docOverride ?? null,
+    requestedNod: nod ?? null,
+    docRequest: docOverride === undefined ? 'none' : probePending ? 'resolving' : foreignDoc ? 'refused' : 'own',
+    documentId,
+    defaultReading,
+    shown: shownVersion,
+    // The edition the render served, as its meta names it: what a quote is cited from (never the version list's
+    // metadata for an edition still loading).
+    renderedDocumentId: render.isSuccess ? (render.data.servedForm?.documentId ?? render.data.documentId ?? null) : null,
+    text: probePending
+      ? { status: 'resolving' }
+      : documentId === null
+        ? { status: 'none' }
+        : render.isError
+          ? { status: 'failed', failure: render.error instanceof LegalRenderFailureError ? render.error.failure : { kind: 'transport', retryable: true } }
+          : render.isSuccess
+            ? { status: 'ready', parts: render.data.kind === 'manifest' ? render.data.tldf.chunks.length : null }
+            : { status: 'loading' },
+    outline: { status: outlineQuery.isError ? 'failed' : outlineQuery.isSuccess ? 'ready' : 'loading', entries: outline },
+    nodMissed,
+  })
 
   return (
     <div className="pb-24 print:pb-0">
