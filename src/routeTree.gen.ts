@@ -62,7 +62,6 @@ import { Route as DevelopmentIndexRouteImport } from './routes/development.index
 import { Route as DevelopmentSplatRouteImport } from './routes/development.$'
 import { Route as EntitiesIndexRouteImport } from './routes/entities/index'
 import { Route as EntitiesCuiRouteImport } from './routes/entities.$cui'
-import { Route as ExperimentalSearchRouteImport } from './routes/experimental.search'
 import { Route as InsIndexRouteImport } from './routes/ins/index'
 import { Route as IntreprinderiPubliceIndexRouteImport } from './routes/intreprinderi-publice/index'
 import { Route as IntreprinderiPubliceCuiRouteImport } from './routes/intreprinderi-publice/$cui'
@@ -504,13 +503,6 @@ const EntitiesCuiRoute = EntitiesCuiRouteImport.update({
   path: '/$cui',
   getParentRoute: () => EntitiesRouteRoute,
 } as any).lazy(() => import('./routes/entities.$cui.lazy').then((d) => d.Route))
-const ExperimentalSearchRoute = ExperimentalSearchRouteImport.update({
-  id: '/experimental/search',
-  path: '/experimental/search',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import('./routes/experimental.search.lazy').then((d) => d.Route),
-)
 const InsIndexRoute = InsIndexRouteImport.update({
   id: '/ins/',
   path: '/ins/',
@@ -1665,7 +1657,6 @@ export interface FileRoutesByFullPath {
   '/companies/search': typeof CompaniesSearchRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
-  '/experimental/search': typeof ExperimentalSearchRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -1860,7 +1851,6 @@ export interface FileRoutesByTo {
   '/companies/search': typeof CompaniesSearchRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
-  '/experimental/search': typeof ExperimentalSearchRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2063,7 +2053,6 @@ export interface FileRoutesById {
   '/companies/search': typeof CompaniesSearchRoute
   '/development/$': typeof DevelopmentSplatRoute
   '/entities/$cui': typeof EntitiesCuiRouteWithChildren
-  '/experimental/search': typeof ExperimentalSearchRoute
   '/intreprinderi-publice/$cui': typeof IntreprinderiPubliceCuiRoute
   '/investitii-publice/cautare': typeof InvestitiiPubliceCautareRoute
   '/justice/analytics': typeof JusticeAnalyticsRoute
@@ -2272,7 +2261,6 @@ export interface FileRouteTypes {
     | '/companies/search'
     | '/development/$'
     | '/entities/$cui'
-    | '/experimental/search'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2467,7 +2455,6 @@ export interface FileRouteTypes {
     | '/companies/search'
     | '/development/$'
     | '/entities/$cui'
-    | '/experimental/search'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2669,7 +2656,6 @@ export interface FileRouteTypes {
     | '/companies/search'
     | '/development/$'
     | '/entities/$cui'
-    | '/experimental/search'
     | '/intreprinderi-publice/$cui'
     | '/investitii-publice/cautare'
     | '/justice/analytics'
@@ -2870,7 +2856,6 @@ export interface RootRouteChildren {
   CompaniesCuiRoute: typeof CompaniesCuiRoute
   CompaniesAnalyticsRoute: typeof CompaniesAnalyticsRoute
   CompaniesSearchRoute: typeof CompaniesSearchRoute
-  ExperimentalSearchRoute: typeof ExperimentalSearchRoute
   IntreprinderiPubliceCuiRoute: typeof IntreprinderiPubliceCuiRoute
   JustitieSplatRoute: typeof JustitieSplatRoute
   LegislationAnalyticsRoute: typeof LegislationAnalyticsRoute
@@ -3316,13 +3301,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/entities/$cui'
       preLoaderRoute: typeof EntitiesCuiRouteImport
       parentRoute: typeof EntitiesRouteRoute
-    }
-    '/experimental/search': {
-      id: '/experimental/search'
-      path: '/experimental/search'
-      fullPath: '/experimental/search'
-      preLoaderRoute: typeof ExperimentalSearchRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/ins/': {
       id: '/ins/'
@@ -4879,7 +4857,6 @@ const rootRouteChildren: RootRouteChildren = {
   CompaniesCuiRoute: CompaniesCuiRoute,
   CompaniesAnalyticsRoute: CompaniesAnalyticsRoute,
   CompaniesSearchRoute: CompaniesSearchRoute,
-  ExperimentalSearchRoute: ExperimentalSearchRoute,
   IntreprinderiPubliceCuiRoute: IntreprinderiPubliceCuiRoute,
   JustitieSplatRoute: JustitieSplatRoute,
   LegislationAnalyticsRoute: LegislationAnalyticsRoute,

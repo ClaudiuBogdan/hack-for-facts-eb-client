@@ -19,11 +19,9 @@ until MO promotion lands.
 
 ## Facts / Decisions / Assumptions
 
-- **Fact:** The global `searchEntities` GraphQL query + `/experimental/search`
-  page already support `docTypes` including `legal_act` and `mo_act`, with
+- **Fact:** The global `searchEntities` GraphQL query used by the landing page supports `docTypes` including `legal_act` and `mo_act`, with
   facets, `county`, `year`, and typed hits (`src/schemas/entity-search.ts`).
-  This feature reuses that contract and the `entity-search/components/*` pattern
-  (input, results, facet chips, skeleton, empty state, load-more).
+  The shared search contract lives in `src/features/entity-search/api/graphql/`.
 - **Fact:** Today `legal_act`/`mo_act` hits route to an **external** URL
   (`src/features/entity-search/lib/entity-search-routing.ts` ~lines 15-16);
   `DOC_TYPE_META.legal_act` label = "Legislație", color violet.

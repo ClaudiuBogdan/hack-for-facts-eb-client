@@ -2,11 +2,10 @@ import { useId, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Info, X } from 'lucide-react'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Close as PopoverClose } from '@radix-ui/react-popover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatNgoDate } from '@/features/ngos/hub/ngo-format'
-import { HomeBand } from '@/features/procurement/components/home/home-section-nav'
+import { ProfileBand } from '@/features/private-companies/components/profile/company-profile-band'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import { cn } from '@/lib/utils'
 import type { NgoOrganization } from '../api'
@@ -98,17 +97,17 @@ function PurposeText({ text, id, clamped }: { readonly text: string; readonly id
  * was read from. Shown only where the registry's observations agree on a
  * text (`purposeText`).
  */
-export function PurposeSection({ organization, text, index }: { readonly organization: NgoOrganization; readonly text: string; readonly index: string }) {
+export function PurposeSection({ organization, text }: { readonly organization: NgoOrganization; readonly text: string }) {
   const [open, setOpen] = useState(false)
   const long = text.length > PURPOSE_SHOWN || text.split('\n').length > 8
   const captured = formatNgoDate(organization.snapshot.capturedAt.slice(0, 10))
   const url = organization.snapshot.sourceUrl
   return (
-    <HomeBand id="scop" labelledBy="ngo-profile-purpose-title">
+    <ProfileBand id="scop" titleId="ngo-profile-purpose-title">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <HubSectionHead titleId="ngo-profile-purpose-title" index={index} title={<Trans>Ce își propune</Trans>} />
-          <MonoLabel className="mt-4 block leading-relaxed text-muted-foreground" data-reveal>
+          <HubSectionHead titleId="ngo-profile-purpose-title" title={<Trans>Ce își propune</Trans>} />
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground" data-reveal>
             <Trans>
               Scopul din{' '}
               <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-foreground">
@@ -116,7 +115,7 @@ export function PurposeSection({ organization, text, index }: { readonly organiz
               </a>
               , citit la {captured}
             </Trans>
-          </MonoLabel>
+          </p>
         </div>
         <div className="min-w-0 max-w-[65ch] lg:col-span-8" data-reveal>
           <PurposeText text={text} id="ngo-profile-purpose" clamped={long && !open} />
@@ -133,6 +132,6 @@ export function PurposeSection({ organization, text, index }: { readonly organiz
           ) : null}
         </div>
       </div>
-    </HomeBand>
+    </ProfileBand>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "@/lib/utils";
 import { Search, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import type { EntitySelectionBehavior } from "@/lib/entity-navigation";
 interface EntitySearchInputProps {
     className?: string;
     placeholder?: string;
+    inputRef?: RefObject<HTMLInputElement | null>;
     onSelect?: (entity: EntitySearchNode) => void;
     selectionBehavior?: EntitySelectionBehavior;
     entitySearchFilter?: {
@@ -40,6 +41,7 @@ export function EntitySearchInput({
     scrollToTopOnFocus,
     renderResultTrailing,
     initialTerm,
+    inputRef: suppliedInputRef,
     initialSelection,
 }: EntitySearchInputProps) {
     const {
@@ -60,7 +62,8 @@ export function EntitySearchInput({
     } = useEntitySearch({ onSelect, selectionBehavior, entitySearchFilter, initialTerm });
 
     const { containerRef, onBlur } = useGuardedBlur<HTMLDivElement>(closeDropdown);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const localInputRef = useRef<HTMLInputElement>(null);
+    const inputRef = suppliedInputRef ?? localInputRef;
     // On a phone the keyboard does not shrink `65vh`: the list ends at the keyboard instead (`mt-3` is the gap).
     const { room } = useKeyboardRoom({ fieldRef: containerRef, pinToTop: scrollToTopOnFocus, gap: 12 });
 

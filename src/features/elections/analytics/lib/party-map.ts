@@ -1,106 +1,27 @@
-import { t } from '@lingui/core/macro'
+import type { ChamberBallot, CountyCouncilBallot, PartyBallot, PresidentBallot } from './map-ballots'
 import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
-import { ELECTIONS_MAP_BALLOTS, type ElectionsMapBallotKey } from '@/schemas/elections-search'
 import type { ChamberCountiesResponse, ChamberPlacesResponse, ElectionResultTally, PresidentCountiesResponse, ScopeCountiesResponse } from '@/schemas/elections-results'
 import { placeName } from './display-name'
-import { foldLines, lineOfCompetitor, total, type Line, type LineCount } from './lines'
+import { comparisonBasis, foldLines, lineOfCompetitor, publishedShare, rowShare, voteShare, total, type Line, type LineCount, type ShareBasis } from './lines'
 import { candidateLabel } from './president'
 
 /**
  * The Hartă view's figures (owner, 29 November 2026; `docs/design/elections/pages.md`, Hartă): each county's votes
  * by party line, for the Chamber 2020 and 2024, the European election 2024 and the local councils 2024, and one
- * county's localities at the Chamber 2024. A line's share is its votes over the place's vote rows, which add up to
- * its valid votes, as on the Partide view. Only the folded lines are kept: an independent's name stays in the read.
+ * county's localities at the Chamber 2024. A line uses its qualified share where served, otherwise its share of the
+ * reported votes, as on the Partide view. Only the folded lines are kept: an independent's name stays in the read.
  *
  * Missing is never zero: a county the read does not serve is missing (dashed); a county that is served but has no
  * row for a line is a county where the line did not run there („fără listă").
  */
 
-/**
- * The elections the Putere map switches between (`ELECTIONS_MAP_BALLOTS`, the one list): every election the API
- * serves by county (owner, 29 and 30 November 2026). The Chamber 2012, 2020 and 2024 are the only Chambers with county
- * contests; the European elections serve county scopes from 2007; the county councils are a contest per county
- * (2004–2024); the presidential rounds serve county scopes only in 2000 (second round) and from 2014.
- */
-export type MapBallot = ElectionsMapBallotKey
-/** The Chamber's elections: read from the 42 county contests. */
-export type ChamberBallot = 'c2012' | 'c2020' | 'c2024'
-/** The county councils' elections: read from the 41 county contests and București's General Council. */
-export type CountyCouncilBallot = Extract<MapBallot, `cj${string}`>
-/** The presidential rounds: a read of their own (`PresidentMap`), by candidate rather than by party line. */
-export type PresidentBallot = Extract<MapBallot, `p${string}`>
-/** The elections drawn by party line. */
-export type PartyBallot = Exclude<MapBallot, PresidentBallot>
-export const DEFAULT_MAP_BALLOT: MapBallot = 'c2024'
+export {
+  DEFAULT_MAP_BALLOT, MAP_BALLOT_OCCURRENCE, MAP_KINDS, ballotsOfKind, isAnnulledBallot, isChamberBallot, isCountyCouncilBallot, isPresidentBallot,
+  mapBallotChip, mapBallotLabel, mapBallotMessage, mapKindLabel, mapKindOf,
+  type ChamberBallot, type CountyCouncilBallot, type MapBallot, type MapKind, type PartyBallot, type PresidentBallot,
+} from './map-ballots'
 
-export const isChamberBallot = (ballot: MapBallot): ballot is ChamberBallot => ballot === 'c2012' || ballot === 'c2020' || ballot === 'c2024'
-export const isCountyCouncilBallot = (ballot: MapBallot): ballot is CountyCouncilBallot => ballot.startsWith('cj')
-export const isPresidentBallot = (ballot: MapBallot): ballot is PresidentBallot => ballot.startsWith('p')
-
-/** The kinds of election, in the picker's order: the Chamber, European, county councils, local councils, president. */
-export type MapKind = 'c' | 'eu' | 'cj' | 'lc' | 'p'
-export const MAP_KINDS: readonly MapKind[] = ['c', 'eu', 'cj', 'lc', 'p']
-
-export const mapKindOf = (ballot: MapBallot): MapKind => (ballot.startsWith('eu') ? 'eu' : ballot.startsWith('cj') ? 'cj' : ballot.startsWith('lc') ? 'lc' : ballot.startsWith('p') ? 'p' : 'c')
-
-/** A kind's elections, newest first (the list's own order). */
-export const ballotsOfKind = (kind: MapKind): readonly MapBallot[] => ELECTIONS_MAP_BALLOTS.filter((ballot) => mapKindOf(ballot) === kind)
-
-export const mapKindLabel = (kind: MapKind): string =>
-  // Its own context: the bare „Camera” elsewhere (parliament) keeps the Romanian word in English.
-  kind === 'c' ? t({ message: 'Camera', context: 'Chamber of Deputies, election kind' }) : kind === 'eu' ? t`Europarlamentare` : kind === 'cj' ? t`Consilii județene` : kind === 'lc' ? t`Consilii locale` : t`Președinte`
-
-/** Each election's ballot day. */
-export const MAP_BALLOT_OCCURRENCE: Readonly<Record<MapBallot, string>> = {
-  c2012: 'ro:parliamentary:2012:2012-12-09',
-  c2020: 'ro:parliamentary:2020:2020-12-06',
-  c2024: 'ro:parliamentary:2024:2024-12-01',
-  eu2007: 'ro:european:2007:2007-11-25',
-  eu2009: 'ro:european:2009:2009-06-07',
-  eu2014: 'ro:european:2014:2014-05-25',
-  eu2019: 'ro:european:2019:2019-05-26',
-  eu2024: 'ro:european:2024:2024-06-09',
-  cj2004: 'ro:local:2004:2004-06-06',
-  cj2012: 'ro:local:2012:2012-06-10',
-  cj2016: 'ro:local:2016:2016-06-05',
-  cj2020: 'ro:local:2020:2020-09-27',
-  cj2024: 'ro:local:2024:2024-06-09',
-  lc2024: 'ro:local:2024:2024-06-09',
-  p2000b: 'ro:presidential:2000:2000-12-10',
-  p2014a: 'ro:presidential:2014:2014-11-02',
-  p2014b: 'ro:presidential:2014:2014-11-16',
-  p2019a: 'ro:presidential:2019:2019-11-10',
-  p2019b: 'ro:presidential:2019:2019-11-24',
-  p2024a: 'ro:presidential:2024:2024-11-24',
-  p2025a: 'ro:presidential:2025:2025-05-04',
-  p2025b: 'ro:presidential:2025:2025-05-18',
-}
-
-/** The annulled round (owner, 29 November 2026: shown, marked annulled). */
-export const isAnnulledBallot = (ballot: MapBallot): boolean => ballot === 'p2024a'
-
-const yearOf = (ballot: MapBallot) => MAP_BALLOT_OCCURRENCE[ballot].slice(-10, -6)
-const roundOf = (ballot: PresidentBallot) => (ballot.endsWith('a') ? '1' : '2')
-
-export const mapBallotLabel = (ballot: MapBallot): string => {
-  const year = yearOf(ballot)
-  if (isPresidentBallot(ballot)) {
-    const round = roundOf(ballot)
-    return isAnnulledBallot(ballot) ? t`Președinte ${year}, turul ${round} (anulat)` : t`Președinte ${year}, turul ${round}`
-  }
-  const kind = mapKindOf(ballot)
-  return kind === 'c' ? t`Camera ${year}` : kind === 'cj' ? t`Consilii județene ${year}` : kind === 'lc' ? t`Consilii locale ${year}` : t`Europarlamentare ${year}`
-}
-
-/** An election's chip on the year row: its year, a presidential round's round, the annulled one marked. */
-export const mapBallotChip = (ballot: MapBallot): string => {
-  const year = yearOf(ballot)
-  if (!isPresidentBallot(ballot)) return year
-  const round = roundOf(ballot)
-  return isAnnulledBallot(ballot) ? t`${year} · t${round} · tur anulat` : t`${year} · t${round}`
-}
-
-/** A place's votes folded into lines, and their whole (the place's valid votes). */
+/** A place's votes folded into lines, and the sum of its reported vote rows. */
 export type PlaceLines = {
   readonly code: string
   readonly name?: string
@@ -112,6 +33,7 @@ export type PlaceLines = {
 
 export type MapCounties = {
   readonly ballot: PartyBallot
+  readonly national?: readonly LineCount[]
   /** Each county the read serves with votes, by county code. */
   readonly counties: readonly PlaceLines[]
 }
@@ -130,7 +52,8 @@ function placeLinesOf(code: string, tallies: readonly ElectionResultTally[], nam
 export function chamberCountiesOf(ballot: ChamberBallot | CountyCouncilBallot, raw: ChamberCountiesResponse): MapCounties {
   return {
     ballot,
-    counties: Object.entries(raw).flatMap(([alias, result]) => {
+    national: foldLines(raw.n?.tallies ?? [], 'votes', 'none') ?? [],
+    counties: Object.entries(raw).filter(([alias]) => alias !== 'n').flatMap(([alias, result]) => {
       const county = result ? placeLinesOf(alias.slice(2), result.tallies) : null
       return county ? [county] : []
     }),
@@ -141,6 +64,7 @@ export function chamberCountiesOf(ballot: ChamberBallot | CountyCouncilBallot, r
 export function scopeCountiesOf(ballot: Exclude<PartyBallot, ChamberBallot | CountyCouncilBallot>, raw: ScopeCountiesResponse): MapCounties {
   return {
     ballot,
+    national: foldLines(raw.n?.tallies ?? [], 'votes', 'none') ?? [],
     counties: raw.counties.items.flatMap((item) => {
       const county = item.place.countyCode ? placeLinesOf(item.place.countyCode, item.tallies) : null
       return county ? [county] : []
@@ -172,7 +96,8 @@ export type PresidentCounty = {
   readonly code: string
   /** Aligned to the round's candidates: `null` where the county has no row for one (missing, never zero). */
   readonly votes: readonly (number | null)[]
-  /** The county's valid votes: the sum of its vote rows. */
+  readonly shares?: readonly (number | null)[]
+  /** The county’s reported vote sum, used only for a fallback share. */
   readonly whole: number
   /** Whether every vote row behind the county's figures is verified by the platform. */
   readonly verified: boolean
@@ -183,11 +108,12 @@ export type PresidentCounty = {
 /** A presidential round by county: each candidate apart (two independents are two candidates), the browser's read. */
 export type PresidentMap = {
   readonly ballot: PresidentBallot
+  readonly countyOrderFallback?: boolean
   readonly candidates: readonly PresidentCandidate[]
   readonly counties: readonly PresidentCounty[]
 }
 
-type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competitor'>
+type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competitor' | 'share'>
 
 /** A candidate's identity inside one round's read: never shown, never sent anywhere. */
 const identityOf = (tally: Tally) => `${tally.competitor.kind}|${tally.competitor.actorKey ?? ''}|${tally.competitor.label}`
@@ -218,7 +144,7 @@ export function presidentMapOf(ballot: PresidentBallot, raw: PresidentCountiesRe
   const keys = [...counted.keys()].sort((a, b) => {
     const na = national.get(a)
     const nb = national.get(b)
-    if (na !== undefined && nb !== undefined && na !== nb) return nb - na
+    if (na !== undefined && nb !== undefined) return nb - na || a.localeCompare(b, 'ro')
     if ((na === undefined) !== (nb === undefined)) return na === undefined ? 1 : -1
     return (counted.get(b)?.sum ?? 0) - (counted.get(a)?.sum ?? 0) || a.localeCompare(b, 'ro')
   })
@@ -229,29 +155,37 @@ export function presidentMapOf(ballot: PresidentBallot, raw: PresidentCountiesRe
   const counties = raw.counties.items.flatMap((item): PresidentCounty[] => {
     const rows = voteRows(item.tallies)
     if (!item.place.countyCode || rows.length === 0) return []
-    const byKey = new Map<string, number>()
+    const byKey = new Map<string, Tally[]>()
     const suspect = new Set<string>()
     for (const tally of rows) {
-      byKey.set(identityOf(tally), (byKey.get(identityOf(tally)) ?? 0) + Number(tally.value))
+      const key = identityOf(tally)
+      const group = byKey.get(key)
+      if (group) group.push(tally)
+      else byKey.set(key, [tally])
       if (tally.status === 'SUSPECT') suspect.add(identityOf(tally))
     }
     return [
       {
         code: item.place.countyCode,
-        votes: keys.map((key) => byKey.get(key) ?? null),
+        votes: keys.map((key) => byKey.get(key)?.reduce((sum, row) => sum + Number(row.value), 0) ?? null),
+        shares: keys.map((key) => publishedShare(byKey.get(key) ?? []) ?? null),
         whole: rows.reduce((sum, tally) => sum + Number(tally.value), 0),
         verified: rows.every((tally) => tally.status === 'VERIFIED'),
         suspect: keys.map((key) => suspect.has(key)),
       },
     ]
   })
-  return { ballot, candidates, counties }
+  return { ballot, candidates, counties, countyOrderFallback: keys.some((key) => !national.has(key)) }
 }
 
-/** A county's share for a candidate: `null` when the county has no row for them. */
+/** Keep all-zero counties unshaded. Their vote rows still distinguish a printed zero from an absent candidate. */
+export function presidentVoteShare(county: PresidentCounty, index: number) {
+  if (county.whole === 0) return null
+  return voteShare(county.votes[index], county.shares?.[index], county.whole)
+}
+
 export function presidentShare(county: PresidentCounty, index: number): number | null {
-  const votes = county.votes[index]
-  return votes === null || votes === undefined || county.whole <= 0 ? null : votes / county.whole
+  return presidentVoteShare(county, index)?.value ?? null
 }
 
 /** The candidate drawn: the address's place (1 = most voted), or the most voted when the round has no such place. */
@@ -262,17 +196,23 @@ export function candidateOf(map: PresidentMap, candidat: number | undefined): { 
 
 const isNamed = (line: Line) => line !== 'ind' && line !== 'other'
 
-/** The named lines an election's counties name, the most voted across them first: the party picker's order. */
+/** Published national order first. Lines without a national row follow in domestic county order. */
 export function mapLinesOf(map: MapCounties): readonly Line[] {
   const sums = new Map<Line, number>()
   for (const county of map.counties) for (const row of county.votes) if (isNamed(row.line)) sums.set(row.line, (sums.get(row.line) ?? 0) + row.value)
-  return [...sums].sort((a, b) => b[1] - a[1]).map(([line]) => line)
+  const national = (map.national ?? []).filter((row) => isNamed(row.line)).map((row) => row.line)
+  for (const line of national) sums.delete(line)
+  return [...national, ...[...sums].sort((a, b) => b[1] - a[1]).map(([line]) => line)]
 }
 
 /** A place's share for a line: `null` when the place has no row for it (the line did not run there). */
-export function placeShare(place: PlaceLines, line: Line): number | null {
+export function placeVoteShare(place: PlaceLines, line: Line, basis?: ShareBasis) {
   const row = place.votes.find((item) => item.line === line)
-  return row && place.whole > 0 ? row.value / place.whole : null
+  return rowShare(row, place.whole, basis)
+}
+
+export function placeShare(place: PlaceLines, line: Line): number | null {
+  return placeVoteShare(place, line)?.value ?? null
 }
 
 /** Whether a line's row in a place is marked SUSPECT. */
@@ -300,10 +240,13 @@ export type CountyChange = {
   /** The line's share each year; `null` where it did not run there or the county is not served. */
   readonly before: number | null
   readonly after: number | null
-  /** The change in share, in fractions of the valid votes (0.031 = 3.1 points); `null` unless both years have a share. */
+  /** The change on the shared basis (0.031 = 3.1 points); `null` unless both years have a share. */
   readonly delta: number | null
   /** A SUSPECT row behind either year's share, and behind each year's own. */
   readonly suspect: boolean
+  readonly basis: ShareBasis
+  readonly zeroWithoutShareBefore?: boolean
+  readonly zeroWithoutShareAfter?: boolean
   readonly suspectBefore: boolean
   readonly suspectAfter: boolean
 }
@@ -320,15 +263,19 @@ export function countyChangesOf(from: MapCounties, to: MapCounties, line: Line):
   return codes.map((code) => {
     const was = before.get(code)
     const now = after.get(code)
-    const a = was ? placeShare(was, line) : null
-    const b = now ? placeShare(now, line) : null
+    const basis = comparisonBasis([was, now].map((place) => place?.votes.filter((row) => row.line === line) ?? []))
+    const a = was && placeVoteShare(was, line, basis)
+    const b = now && placeVoteShare(now, line, basis)
     return {
       code,
       served: { before: was !== undefined, after: now !== undefined },
-      before: a,
-      after: b,
-      delta: a !== null && b !== null ? b - a : null,
+      basis,
+      before: a?.value ?? null,
+      after: b?.value ?? null,
+      delta: a && b ? b.value - a.value : null,
       suspect: Boolean((was && placeSuspect(was, line)) || (now && placeSuspect(now, line))),
+      ...(!a && was?.votes.some((row) => row.line === line && row.value === 0) ? { zeroWithoutShareBefore: true } : {}),
+      ...(!b && now?.votes.some((row) => row.line === line && row.value === 0) ? { zeroWithoutShareAfter: true } : {}),
       suspectBefore: Boolean(was && placeSuspect(was, line)),
       suspectAfter: Boolean(now && placeSuspect(now, line)),
     }

@@ -8,10 +8,10 @@ import type { ElectionEvent } from '@/schemas/elections-catalog'
 import { PhasePair } from '../../analytics/components/analytics-charts'
 import { useLocalMandates, usePartyResults, usePresident2025, useTurnoutDays } from '../../analytics/hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
-import { lineLabel, ordered, type LineCount } from '../../analytics/lib/lines'
+import { lineLabel, ordered, rowShare, voteShareNote } from '../../analytics/lib/lines'
 import { mandateNotes } from '../../analytics/lib/mandate-notes'
 import type { LocalMandates } from '../../analytics/lib/mandates'
-import type { Ballot, PartyResults } from '../../analytics/lib/parties'
+import { shareOf, type Ballot, type PartyResults } from '../../analytics/lib/parties'
 import type { PresidentRound } from '../../analytics/lib/president'
 import { dayDate } from '../../analytics/lib/turnout-days'
 import { EVENT_SEARCH, analyticsSearch, isAnnulledEvent } from '../lib/front-door'
@@ -22,15 +22,17 @@ const NEAR = '800px 0px'
 const FAILED = 'mt-10 text-sm text-muted-foreground'
 
 /** A ballot's largest named lines, with the same line's share at the earlier election where it ran. */
-function shareRows(now: Ballot, before: Ballot | null, top = 6): readonly ShareRow[] {
-  const shareOf = (ballot: Ballot, line: LineCount['line']) => {
-    const row = ballot.votes.find((vote) => vote.line === line)
-    return row && ballot.whole > 0 ? row.value / ballot.whole : undefined
-  }
+function shareRows(now: Ballot, before: Ballot | null, top = 6): readonly ShareRow<number | null>[] {
   return ordered(now.votes)
     .filter((row) => row.line !== 'other')
     .slice(0, top)
-    .map((row) => ({ key: row.line, name: lineLabel(row.line), line: row.line, share: now.whole > 0 ? row.value / now.whole : 0, before: before ? shareOf(before, row.line) : undefined, suspect: row.suspect }))
+    .map((row) => {
+      const share = rowShare(row, now.whole)
+      return {
+        key: row.line, name: lineLabel(row.line), line: row.line, share: share?.value ?? null, reportedBasis: share?.basis === 'reported',
+        before: shareOf(before, row.line)?.value, suspect: row.suspect,
+      }
+    })
 }
 
 function Chamber({ title, now, before, seatsLabel }: { readonly title: string; readonly now: Ballot | null; readonly before: Ballot | null; readonly seatsLabel: string }) {
@@ -71,7 +73,7 @@ export function ParliamentBand({ initial }: { readonly initial?: PartyResults })
           <>
             {t`Voturile la Camera Deputaților și la Senat. Linia subțire marchează pragul de 5%, semnul scurt ponderea din 2020.`}{' '}
             <HubInfoNote>
-              {[t`Ponderile sunt din voturile valabile. Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR).`, ...notes].join(' ')}
+              {[voteShareNote(), t`Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR).`, ...notes].join(' ')}
             </HubInfoNote>
           </>
         }
@@ -164,7 +166,7 @@ function Round({ round, number, dayKey }: { readonly round: PresidentRound | nul
       </div>
       {round ? (
         <ShareBars
-          rows={round.candidates.slice(0, round.candidates.length > 2 ? 5 : 2).map((candidate, index) => ({ key: `${index}`, name: candidate.label, line: candidate.line, share: candidate.share }))}
+          rows={round.candidates.slice(0, round.candidates.length > 2 ? 5 : 2).map((candidate, index) => ({ key: `${index}`, name: candidate.label, line: candidate.line, share: candidate.share, reportedBasis: candidate.reportedBasis }))}
           pct={(share) => format.pct(share)}
           wide
         />
@@ -176,8 +178,7 @@ function Round({ round, number, dayKey }: { readonly round: PresidentRound | nul
 }
 
 /**
- * The president elected in 2025, round by round, the names as on the ballot (owner, 28 November 2026: the one
- * band with names). Read in the browser when the band comes near: the names never reach the page's HTML.
+ * The president elected in 2025, round by round, the names as on the ballot. Read in the browser when the band comes near: the names never reach the page's HTML.
  */
 export function PresidentBand({ events }: { readonly events: readonly ElectionEvent[] }) {
   const { ref, inView } = useInView({ rootMargin: NEAR, triggerOnce: true })

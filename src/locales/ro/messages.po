@@ -256,10 +256,6 @@ msgstr "„Înregistrat” înseamnă că organizația e în registru, nu că ma
 msgid "„laptop\", „deszăpezire\""
 msgstr "„laptop\", „deszăpezire\""
 
-#: src/features/elections/catalog/election-edition-page.tsx:444
-msgid "„Necalculat\": locul nu are voturi în date, sau voturile lui nu numără aceiași votanți ori au un defect cunoscut."
-msgstr "„Necalculat\": locul nu are voturi în date, sau voturile lui nu numără aceiași votanți ori au un defect cunoscut."
-
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:143
 msgid "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
 msgstr "„Necunoscut\" înseamnă că ANAF nu are o observație: nu e citit ca „nu\"."
@@ -4050,10 +4046,6 @@ msgstr "{total, plural, one {{shown} act, cele mai citate întâi} few {{shown} 
 #~ msgid "{total, plural, one {# ediție de sursă} few {# ediții de sursă} other {# de ediții de sursă}}"
 #~ msgstr "{total, plural, one {# ediție de sursă} few {# ediții de sursă} other {# de ediții de sursă}}"
 
-#: src/features/elections/catalog/election-edition-page.tsx:218
-msgid "{total, plural, one {# scrutin} few {# scrutine} other {# de scrutine}}"
-msgstr "{total, plural, one {# scrutin} few {# scrutine} other {# de scrutine}}"
-
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:540
 #~ msgid "{total, plural, one {număr apărut în {year}} few {numere apărute în {year}} other {de numere apărute în {year}}}"
 #~ msgstr "{total, plural, one {număr apărut în {year}} few {numere apărute în {year}} other {de numere apărute în {year}}}"
@@ -6247,8 +6239,8 @@ msgid "Activitate economică principală"
 msgstr "Activitate economică principală"
 
 #: src/features/entity-search/components/entity-result-row.tsx:90
-msgid "activitate necunoscută"
-msgstr "activitate necunoscută"
+#~ msgid "activitate necunoscută"
+#~ msgstr "activitate necunoscută"
 
 #: src/features/private-companies/lib/company-activity-text.ts:236
 msgid "activitate ONRC aleasă după codul fiscal ANAF"
@@ -9062,16 +9054,16 @@ msgid "apasă ca să-l adaugi"
 msgstr "apasă ca să-l adaugi"
 
 #: src/features/entity-search/components/entity-search-header.tsx:62
-msgid "Apasă Command K ca să cauți"
-msgstr ""
+#~ msgid "Apasă Command K ca să cauți"
+#~ msgstr ""
 
 #: src/features/procurement/components/procurement-category-bars.tsx:130
 msgid "Apasă o categorie pentru a filtra pagina."
 msgstr ""
 
 #: src/features/entity-search/components/entity-search-header.tsx:55
-msgid "Apasă slash ca să cauți"
-msgstr ""
+#~ msgid "Apasă slash ca să cauți"
+#~ msgstr ""
 
 #: src/features/national-budget/home/components/person-debt.tsx:144
 msgid "Apasă un an ca să-l alegi pentru toată pagina."
@@ -12040,8 +12032,8 @@ msgstr ""
 #~ msgstr ""
 
 #: src/features/entity-search/components/entity-search-input.tsx:94
-msgid "Caută entități"
-msgstr ""
+#~ msgid "Caută entități"
+#~ msgstr ""
 
 #: src/features/landing/components/landing-page.tsx:107
 #: src/features/landing/components/search/landing-search.tsx:197
@@ -12055,8 +12047,8 @@ msgstr ""
 #~ msgstr "Caută entități, statistici sau identificatori..."
 
 #: src/features/entity-search/components/entity-search-input.tsx:90
-msgid "Caută firme, instituții, legi, contracte, PNRR…"
-msgstr ""
+#~ msgid "Caută firme, instituții, legi, contracte, PNRR…"
+#~ msgstr ""
 
 #: src/features/private-companies/components/hub/company-hub-bands.tsx:111
 #~ msgid "Caută firmele în funcțiune după județ →"
@@ -12210,6 +12202,10 @@ msgstr ""
 #~ msgid "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 #~ msgstr "Caută orice firmă din România după nume sau CUI: starea, județul și activitățile din ediția publicată a registrului comerțului (ONRC), datele fiscale ANAF și bilanțurile depuse, fiecare cu sursa și data ei."
 
+#: src/features/landing/components/search/global-search-dialog.tsx:49
+msgid "Caută o primărie, o firmă, un ONG, o lege sau un set de date și deschide-i pagina."
+msgstr "Caută o primărie, o firmă, un ONG, o lege sau un set de date și deschide-i pagina."
+
 #: src/features/landing/components/landing-page.tsx:117
 #: src/features/landing/components/search/deferred-landing-search.tsx:148
 #: src/features/landing/components/search/landing-search.tsx:283
@@ -12308,16 +12304,16 @@ msgstr "Căutare avansată"
 #~ msgstr ""
 
 #: src/features/entity-search/components/entity-search-header.tsx:47
-msgid "Căutare entități"
-msgstr ""
+#~ msgid "Căutare entități"
+#~ msgstr ""
 
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:82
 msgid "Căutare investiții publice"
 msgstr ""
 
 #: src/features/entity-search/components/entity-results-header.tsx:60
-msgid "Căutare limitată"
-msgstr ""
+#~ msgid "Căutare limitată"
+#~ msgstr ""
 
 #: src/features/legal/components/legislation-act-finder.tsx:500
 msgid "căutare parțială"
@@ -12360,8 +12356,8 @@ msgid "Căutarea după sens nu este încă disponibilă, iar căutarea în textu
 msgstr "Căutarea după sens nu este încă disponibilă, iar căutarea în textul legilor depinde de motorul care răspunde: rezultatele spun care a fost."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:176
-msgid "Căutarea este momentan limitată."
-msgstr ""
+#~ msgid "Căutarea este momentan limitată."
+#~ msgstr ""
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:201
 #~ msgid "Căutarea folosește fixture AMEPIP în mock mode. Filtrele pentru sancțiuni, ajutor de stat și autoritate rămân marcate ca gated până când lane-urile ajung în API."
@@ -12396,16 +12392,16 @@ msgid "Căutarea nu a mers."
 msgstr "Căutarea nu a mers."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:265
-msgid "Căutarea nu a putut fi realizată. Încearcă din nou."
-msgstr ""
+#~ msgid "Căutarea nu a putut fi realizată. Încearcă din nou."
+#~ msgstr ""
 
 #: src/features/legal/components/legislation-acts-directory.tsx:477
 #~ msgid "Căutarea nu a răspuns — încearcă din nou."
 #~ msgstr "Căutarea nu a răspuns — încearcă din nou."
 
-#: src/components/entities/FloatingEntitySearch.tsx:131
-#: src/features/landing/components/search/deferred-landing-search.tsx:316
-#: src/features/landing/components/search/landing-search.tsx:207
+#: src/components/entities/FloatingEntitySearch.tsx:133
+#: src/features/landing/components/search/deferred-landing-search.tsx:319
+#: src/features/landing/components/search/landing-search.tsx:208
 #: src/features/landing/components/search/search-parts.tsx:370
 msgid "Căutarea nu a răspuns."
 msgstr "Căutarea nu a răspuns."
@@ -12419,8 +12415,8 @@ msgstr "Căutarea nu a răspuns."
 #~ msgstr "Căutarea nu a reușit"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:215
-msgid "Căutarea s-a schimbat între pagini."
-msgstr "Căutarea s-a schimbat între pagini."
+#~ msgid "Căutarea s-a schimbat între pagini."
+#~ msgstr "Căutarea s-a schimbat între pagini."
 
 #: src/features/legal/components/legislation-guide.tsx:103
 #~ msgid "Cauți fie după citare — „Legea 53/2003” — fie după denumire — „Codul muncii”. Ambele te duc la fișa actului, cu statutul lui și istoricul modificărilor."
@@ -14627,8 +14623,7 @@ msgstr "Șterge toate instantaneele"
 #~ msgstr "Șterge căutarea de seturi de date"
 
 #: src/components/filters/EntityAnalyticsFilter.tsx:408
-#: src/features/entity-search/components/entity-empty-state.tsx:167
-#: src/routes/entity-analytics.lazy.tsx:191
+#: src/routes/entity-analytics.lazy.tsx:219
 msgid "Clear filters"
 msgstr "Șterge filtrele"
 
@@ -14650,12 +14645,11 @@ msgid "Clear invalid unit"
 msgstr "Șterge unitatea invalidă"
 
 #: src/components/classification-explorer/ClassificationSearch.tsx:39
-#: src/components/entities/EntitySearch/index.tsx:135
+#: src/components/entities/EntitySearch/index.tsx:141
 #: src/components/entities/SearchToggleInput.tsx:88
 #: src/components/filters/base-filter/SearchInput.tsx:56
 #: src/components/ui/styled-multi-select.tsx:239
 #: src/components/ui/styled-single-select.tsx:162
-#: src/features/entity-search/components/entity-search-input.tsx:115
 msgid "Clear search"
 msgstr "Șterge căutarea"
 
@@ -17694,7 +17688,6 @@ msgstr "CUI {code} (denumire indisponibilă în registrul firmelor)"
 msgid "CUI {code} (nume nepublicat)"
 msgstr "CUI {code} (nume nepublicat)"
 
-#: src/features/entity-search/components/entity-result-row.tsx:65
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:342
 #: src/features/private-companies/lib/company-analytics-suggest.ts:79
 #: src/features/public-enterprises/components/authority/authority-parts.tsx:54
@@ -19843,14 +19836,13 @@ msgstr "Densitate"
 msgid "Denumire"
 msgstr "Denumire"
 
-#: src/features/entity-search/components/entity-result-row.tsx:115
 #: src/features/landing/components/search/search-parts.tsx:154
 msgid "denumire din directorul platformei, nu din ediția ONRC"
 msgstr "denumire din directorul platformei, nu din ediția ONRC"
 
 #: src/features/entity-search/components/entity-result-row.tsx:114
-msgid "denumire din ediția ONRC publicată"
-msgstr "denumire din ediția ONRC publicată"
+#~ msgid "denumire din ediția ONRC publicată"
+#~ msgstr "denumire din ediția ONRC publicată"
 
 #: src/features/private-companies/components/profile/company-registry-band.tsx:45
 #~ msgid "Denumire în registru"
@@ -22610,8 +22602,8 @@ msgid "Ediția registrului comerțului (ONRC) nu e accesibilă public acum: date
 msgstr "Ediția registrului comerțului (ONRC) nu e accesibilă public acum: datele de registru nu sunt afișate."
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:30
-msgid "Ediția registrului comerțului nu este publicată acum."
-msgstr "Ediția registrului comerțului nu este publicată acum."
+#~ msgid "Ediția registrului comerțului nu este publicată acum."
+#~ msgstr "Ediția registrului comerțului nu este publicată acum."
 
 #: src/features/elections/catalog/election-edition-page.tsx:91
 #~ msgid "Ediție de sursă"
@@ -24603,8 +24595,8 @@ msgid "fără primării"
 msgstr "fără primării"
 
 #: src/features/entity-search/components/entity-search-page.tsx:313
-msgid "Fără primării"
-msgstr "Fără primării"
+#~ msgid "Fără primării"
+#~ msgstr "Fără primării"
 
 #: src/features/public-institutions/lib/public-institutions-text.ts:118
 msgid "fără primării și consilii județene"
@@ -24623,15 +24615,14 @@ msgid "Fără procent"
 msgstr "Fără procent"
 
 #: src/features/entity-search/components/entity-result-row.tsx:118
-msgid "fără profil în ediția ONRC"
-msgstr "fără profil în ediția ONRC"
+#~ msgid "fără profil în ediția ONRC"
+#~ msgstr "fără profil în ediția ONRC"
 
 #: src/features/private-companies/lib/company-profile-text.ts:143
 #: src/features/private-companies/lib/company-registry-text.ts:130
 msgid "Fără profil în ediția ONRC"
 msgstr "Fără profil în ediția ONRC"
 
-#: src/features/entity-search/components/entity-result-row.tsx:95
 #: src/features/landing/components/search/search-parts.tsx:157
 msgid "fără profil pe platformă"
 msgstr "fără profil pe platformă"
@@ -25448,10 +25439,9 @@ msgstr "Filtre ({on})"
 msgid "Filtre (active)"
 msgstr "Filtre (active)"
 
-#: src/features/entity-search/components/entity-search-page.tsx:310
-#: src/features/legal/components/changes/legislation-changes-panel.tsx:45
+#: src/features/legal/components/changes/legislation-changes-panel.tsx:51
 #: src/features/legal/components/legislation-search-filters.tsx:130
-#: src/features/public-institutions/components/public-institutions-head.tsx:254
+#: src/features/public-institutions/components/public-institutions-head.tsx:272
 #: src/features/statistics/components/explorer/statistics-active-filters.tsx:64
 msgid "Filtre active"
 msgstr "Filtre active"
@@ -25510,8 +25500,8 @@ msgid "Filtreaza dupa functie sau localitate"
 msgstr ""
 
 #: src/features/entity-search/components/entity-facet-chips.tsx:66
-msgid "Filtrează după tip"
-msgstr ""
+#~ msgid "Filtrează după tip"
+#~ msgstr ""
 
 #: src/features/parliament/components/parliament-stenogram-speaker-filter.tsx:76
 msgid "Filtrează după vorbitor"
@@ -25858,8 +25848,8 @@ msgstr "Firma nu apare în datele de aici ca furnizor în contracte sau achiziț
 
 #. placeholder {0}: company.name
 #: src/features/entity-search/components/entity-result-row.tsx:111
-msgid "Firmă: {0}"
-msgstr "Firmă: {0}"
+#~ msgid "Firmă: {0}"
+#~ msgstr "Firmă: {0}"
 
 #: src/features/legal/lib/legal-vocabulary.ts:64
 msgid "firme"
@@ -26046,16 +26036,16 @@ msgid "Firme, achiziții directe"
 msgstr "Firme, achiziții directe"
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:73
-msgid "Firme: indisponibile. Acum nu se afișează nicio firmă și nicio dată de firmă; celelalte rezultate rămân. Lipsa unei firme din listă nu înseamnă că ea nu există."
-msgstr "Firme: indisponibile. Acum nu se afișează nicio firmă și nicio dată de firmă; celelalte rezultate rămân. Lipsa unei firme din listă nu înseamnă că ea nu există."
+#~ msgid "Firme: indisponibile. Acum nu se afișează nicio firmă și nicio dată de firmă; celelalte rezultate rămân. Lipsa unei firme din listă nu înseamnă că ea nu există."
+#~ msgstr "Firme: indisponibile. Acum nu se afișează nicio firmă și nicio dată de firmă; celelalte rezultate rămân. Lipsa unei firme din listă nu înseamnă că ea nu există."
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:46
-msgid "Firme: la zi. Lista și datele firmelor corespund ediției publicate a registrului comerțului."
-msgstr "Firme: la zi. Lista și datele firmelor corespund ediției publicate a registrului comerțului."
+#~ msgid "Firme: la zi. Lista și datele firmelor corespund ediției publicate a registrului comerțului."
+#~ msgstr "Firme: la zi. Lista și datele firmelor corespund ediției publicate a registrului comerțului."
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:64
-msgid "Firme: parțial. Datele afișate ale firmelor sunt citite acum, dar lista vine dintr-un index construit pentru altă ediție a registrului: pot lipsi firme sau pot apărea firme în plus. Numărătorile nu sunt afișate."
-msgstr "Firme: parțial. Datele afișate ale firmelor sunt citite acum, dar lista vine dintr-un index construit pentru altă ediție a registrului: pot lipsi firme sau pot apărea firme în plus. Numărătorile nu sunt afișate."
+#~ msgid "Firme: parțial. Datele afișate ale firmelor sunt citite acum, dar lista vine dintr-un index construit pentru altă ediție a registrului: pot lipsi firme sau pot apărea firme în plus. Numărătorile nu sunt afișate."
+#~ msgstr "Firme: parțial. Datele afișate ale firmelor sunt citite acum, dar lista vine dintr-un index construit pentru altă ediție a registrului: pot lipsi firme sau pot apărea firme în plus. Numărătorile nu sunt afișate."
 
 #: src/features/procurement/lib/analytics-text.ts:238
 msgid "firmei {name}"
@@ -28924,8 +28914,8 @@ msgid "în ziua contractului"
 msgstr "în ziua contractului"
 
 #: src/features/entity-search/components/entity-result-row.tsx:88
-msgid "Inactiv"
-msgstr ""
+#~ msgid "Inactiv"
+#~ msgstr ""
 
 #: src/features/private-companies/components/analytics/analytics-filter-sheet.tsx:140
 #: src/features/private-companies/lib/company-analytics-text.ts:104
@@ -29179,8 +29169,8 @@ msgstr "încadrare nesigură"
 #~ msgstr "Încadrări nesigure: {0}; neîncadrate: {1}. Procentele sunt calculate pe pagină din numărători."
 
 #: src/features/entity-search/components/entity-load-more.tsx:18
-msgid "Încarcă mai mult"
-msgstr ""
+#~ msgid "Încarcă mai mult"
+#~ msgstr ""
 
 #: src/features/legal/components/changes/legislation-changes-page.tsx:215
 #: src/features/legal/components/legislation-act-finder.tsx:687
@@ -29226,44 +29216,41 @@ msgstr "Încasări proprii"
 #~ msgid "Încearcă"
 #~ msgstr "Încearcă"
 
-#: src/components/entities/FloatingEntitySearch.tsx:136
+#: src/components/entities/FloatingEntitySearch.tsx:138
 #: src/components/filters/filter-sheet/filter-sheet-parts.tsx:137
 #: src/features/budget-map/components/map-page-map.tsx:157
 #: src/features/budget-map/components/map-page-table.tsx:182
-#: src/features/budget-map/components/map-page.tsx:65
-#: src/features/elections/catalog/catalog-parts.tsx:132
-#: src/features/elections/catalog/catalog-parts.tsx:150
-#: src/features/entity-search/components/entity-empty-state.tsx:48
-#: src/features/entity-search/components/entity-empty-state.tsx:191
-#: src/features/entity-search/components/entity-empty-state.tsx:275
-#: src/features/justice/components/company-litigation.tsx:76
-#: src/features/justice/components/company-litigation.tsx:131
-#: src/features/justice/components/court/justice-court-cases.tsx:68
+#: src/features/budget-map/components/map-page.tsx:66
+#: src/features/elections/catalog/catalog-parts.tsx:147
+#: src/features/elections/catalog/catalog-parts.tsx:165
+#: src/features/justice/components/company-litigation.tsx:88
+#: src/features/justice/components/company-litigation.tsx:147
+#: src/features/justice/components/court/justice-court-cases.tsx:79
 #: src/features/landing/components/budget-map/budget-map-section.tsx:75
 #: src/features/landing/components/budget-map/budget-map.tsx:129
-#: src/features/landing/components/search/deferred-landing-search.tsx:318
-#: src/features/legal/components/changes/legislation-changes-page.tsx:166
-#: src/features/legal/components/changes/legislation-changes-page.tsx:192
+#: src/features/landing/components/search/deferred-landing-search.tsx:321
+#: src/features/legal/components/changes/legislation-changes-page.tsx:197
+#: src/features/legal/components/changes/legislation-changes-page.tsx:233
 #: src/features/legal/components/hub/legislation-hub-parts.tsx:50
-#: src/features/legal/components/legislation-act-finder.tsx:426
-#: src/features/legal/components/legislation-act-finder.tsx:556
-#: src/features/legal/components/legislation-act-finder.tsx:657
-#: src/features/legal/components/reader/legal-reader-page.tsx:825
+#: src/features/legal/components/legislation-act-finder.tsx:430
+#: src/features/legal/components/legislation-act-finder.tsx:560
+#: src/features/legal/components/legislation-act-finder.tsx:671
+#: src/features/legal/components/reader/legal-reader-page.tsx:862
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:509
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:76
 #: src/features/ngos/registry/components/filter-parts.tsx:165
-#: src/features/ngos/registry/components/registry-answer.tsx:417
+#: src/features/ngos/registry/components/registry-answer.tsx:431
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:57
-#: src/features/private-companies/components/analytics/analytics-records.tsx:130
+#: src/features/private-companies/components/analytics/analytics-records.tsx:146
 #: src/features/private-companies/components/hub/company-county-map.tsx:120
 #: src/features/private-companies/components/profile/company-profile-states.tsx:230
-#: src/features/private-companies/components/profile/company-years-band.tsx:414
-#: src/features/procurement/components/analytics/analytics-answer.tsx:353
+#: src/features/private-companies/components/profile/company-years-band.tsx:426
+#: src/features/procurement/components/analytics/analytics-answer.tsx:371
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:231
-#: src/features/public-institutions/components/public-institutions-figures.tsx:96
-#: src/features/public-institutions/components/public-institutions-ranking.tsx:153
+#: src/features/public-institutions/components/public-institutions-figures.tsx:95
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:203
 #: src/features/statistics/components/county-map/county-map.tsx:125
-#: src/features/statistics/components/hub/hub-chrome.tsx:68
+#: src/features/statistics/components/hub/hub-chrome.tsx:91
 #: src/features/statistics/components/hub/hub-county-band.tsx:360
 msgid "Încearcă din nou"
 msgstr "Încearcă din nou"
@@ -29294,8 +29281,8 @@ msgid "Încearcă termeni mai generali sau renunță la câteva filtre."
 msgstr "Încearcă termeni mai generali sau renunță la câteva filtre."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:157
-msgid "Încearcă un termen mai scurt sau elimină un filtru."
-msgstr ""
+#~ msgid "Încearcă un termen mai scurt sau elimină un filtru."
+#~ msgstr ""
 
 #: src/features/statistics/components/uat-map/uat-map-finder.tsx:119
 msgid "Încearcă:"
@@ -29311,8 +29298,8 @@ msgid "Începe lista de la capăt"
 msgstr "Începe lista de la capăt"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:135
-msgid "Începe să cauți pentru a explora firme, instituții, legi, contracte și proiecte PNRR."
-msgstr ""
+#~ msgid "Începe să cauți pentru a explora firme, instituții, legi, contracte și proiecte PNRR."
+#~ msgstr ""
 
 #: src/features/parliament/components/parliament-stenograme-page.tsx:176
 msgid "Începeți de la ședințe: fiecare ședință se poate citi integral, în ordinea din stenograma oficială. Treceți la intervenții dacă vă interesează cine a spus ceva anume, indiferent de ședință. Nu toate ședințele au stenograma publicată; filtrul de disponibilitate arată care sunt captate."
@@ -29475,16 +29462,16 @@ msgid "index din {0}"
 msgstr "index din {0}"
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:26
-msgid "Indexul de căutare nu a putut fi verificat față de ediția registrului comerțului."
-msgstr "Indexul de căutare nu a putut fi verificat față de ediția registrului comerțului."
+#~ msgid "Indexul de căutare nu a putut fi verificat față de ediția registrului comerțului."
+#~ msgstr "Indexul de căutare nu a putut fi verificat față de ediția registrului comerțului."
 
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:147
 msgid "Indexul de căutare pe tot istoricul nu răspunde. Nu restrângem căutarea la titluri fără să vă spunem, pentru că ar răspunde la o întrebare mai îngustă arătând ca un răspuns complet. Puteți naviga ședințele după dată sau reîncerca."
 msgstr ""
 
 #: src/features/entity-search/components/entity-empty-state.tsx:218
-msgid "Indexul de căutare sau datele firmelor s-au schimbat, așa că paginile încărcate nu mai pot fi arătate împreună. Reia căutarea pentru \"{query}\" de la prima pagină."
-msgstr "Indexul de căutare sau datele firmelor s-au schimbat, așa că paginile încărcate nu mai pot fi arătate împreună. Reia căutarea pentru \"{query}\" de la prima pagină."
+#~ msgid "Indexul de căutare sau datele firmelor s-au schimbat, așa că paginile încărcate nu mai pot fi arătate împreună. Reia căutarea pentru \"{query}\" de la prima pagină."
+#~ msgstr "Indexul de căutare sau datele firmelor s-au schimbat, așa că paginile încărcate nu mai pot fi arătate împreună. Reia căutarea pentru \"{query}\" de la prima pagină."
 
 #: src/features/legal/components/analytics/analytics-charts.tsx:170
 #~ msgid "Indică un an pentru cifrele lui."
@@ -30377,11 +30364,11 @@ msgstr "Instituție, firmă sau CUI…"
 msgid "Instituție, firmă, categorie, județ…"
 msgstr "Instituție, firmă, categorie, județ…"
 
-#: src/features/entity-search/components/entity-search-page.tsx:313
-#: src/features/landing/components/start-here-panel.tsx:269
+#: src/features/landing/agent/landing-markdown.ts:46
+#: src/features/landing/components/start-here-panel.tsx:244
 #: src/features/landing/lib/search-filters.ts:70
 #: src/features/procurement/components/analytics/analytics-filters.tsx:169
-#: src/features/public-institutions/components/public-institutions-figures.tsx:75
+#: src/features/public-institutions/components/public-institutions-figures.tsx:74
 msgid "Instituții"
 msgstr "Instituții"
 
@@ -31368,7 +31355,6 @@ msgstr "Județul firmei: {0}."
 msgid "județul instituției"
 msgstr "județul instituției"
 
-#: src/features/entity-search/components/entity-result-row.tsx:77
 #: src/features/landing/components/search/search-parts.tsx:148
 msgid "județul instituției: {genericCounty}"
 msgstr "județul instituției: {genericCounty}"
@@ -33133,9 +33119,9 @@ msgid "Loading your datasets..."
 msgstr "Se încarcă seturile dvs. de date..."
 
 #: src/components/classification-explorer/ClassificationDescription.tsx:23
-#: src/components/entities/FloatingEntitySearch.tsx:131
-#: src/routes/alerts/$alertId/index.lazy.tsx:133
-#: src/routes/alerts/new.lazy.tsx:127
+#: src/components/entities/FloatingEntitySearch.tsx:133
+#: src/routes/alerts/$alertId/index.lazy.tsx:139
+#: src/routes/alerts/new.lazy.tsx:100
 #: src/routes/settings/notifications.tsx:128
 msgid "Loading..."
 msgstr "Se încarcă..."
@@ -33145,7 +33131,6 @@ msgstr "Se încarcă..."
 #: src/features/advanced-map-datasets/components/dataset-local-snapshots-modal.tsx:124
 #: src/features/challenges/components/analysis/challenge-entity-analysis-loading-shell.tsx:48
 #: src/features/challenges/components/analysis/challenge-entity-analysis-loading-shell.tsx:50
-#: src/features/entity-search/components/entity-load-more.tsx:18
 msgid "Loading…"
 msgstr "Se încarcă…"
 
@@ -35367,16 +35352,16 @@ msgid "Motor de căutare: {0}"
 msgstr "Motor de căutare: {0}"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:179
-msgid "Motorul de căutare este indisponibil, așa că \"{query}\" nu a putut fi căutat. Asta nu înseamnă că nu există rezultate. Momentan funcționează doar căutarea după cod fiscal exact."
-msgstr ""
+#~ msgid "Motorul de căutare este indisponibil, așa că \"{query}\" nu a putut fi căutat. Asta nu înseamnă că nu există rezultate. Momentan funcționează doar căutarea după cod fiscal exact."
+#~ msgstr ""
 
 #: src/features/entity-search/components/entity-results-header.tsx:57
-msgid "Motorul de căutare este indisponibil. Se caută doar după cod fiscal exact, deci lista poate fi incompletă — reîncercați mai târziu."
-msgstr ""
+#~ msgid "Motorul de căutare este indisponibil. Se caută doar după cod fiscal exact, deci lista poate fi incompletă — reîncercați mai târziu."
+#~ msgstr ""
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:20
-msgid "Motorul de căutare nu a răspuns."
-msgstr "Motorul de căutare nu a răspuns."
+#~ msgid "Motorul de căutare nu a răspuns."
+#~ msgstr "Motorul de căutare nu a răspuns."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:399
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-list.tsx:404
@@ -36710,8 +36695,8 @@ msgstr "Niciun rezultat"
 #~ msgstr "Niciun rezultat de tip <0>{scope}</0> printre primele rezultate pentru <1>{0}</1>. <2>Încearcă numele complet.</2>"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:154
-msgid "Niciun rezultat pentru \"{query}\"."
-msgstr ""
+#~ msgid "Niciun rezultat pentru \"{query}\"."
+#~ msgstr ""
 
 #. placeholder {0}: status.term
 #: src/features/landing/components/search/landing-search.tsx:130
@@ -38445,8 +38430,8 @@ msgid "nu pot fi citite acum"
 msgstr "nu pot fi citite acum"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:231
-msgid "Nu putem spune că nu există rezultate pentru \"{query}\"."
-msgstr "Nu putem spune că nu există rezultate pentru \"{query}\"."
+#~ msgid "Nu putem spune că nu există rezultate pentru \"{query}\"."
+#~ msgstr "Nu putem spune că nu există rezultate pentru \"{query}\"."
 
 #. placeholder {0}: status.term
 #: src/features/landing/components/search/landing-search.tsx:169
@@ -38466,8 +38451,8 @@ msgid "Nu putem verifica identitatea și proveniența observațiilor."
 msgstr "Nu putem verifica identitatea și proveniența observațiilor."
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:18
-msgid "Nu s-a efectuat nicio căutare pentru aceste filtre."
-msgstr "Nu s-a efectuat nicio căutare pentru aceste filtre."
+#~ msgid "Nu s-a efectuat nicio căutare pentru aceste filtre."
+#~ msgstr "Nu s-a efectuat nicio căutare pentru aceste filtre."
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:178
 msgid "Nu s-a plătit: achiziția nu s-a făcut."
@@ -40354,8 +40339,8 @@ msgid "Pagina aceasta nu are rânduri. Lista are {pages, plural, one {o pagină}
 msgstr "Pagina aceasta nu are rânduri. Lista are {pages, plural, one {o pagină} few {# pagini} other {# de pagini}}."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:235
-msgid "Pagina aceasta nu are rezultate afișabile, dar căutarea are o pagină următoare."
-msgstr "Pagina aceasta nu are rezultate afișabile, dar căutarea are o pagină următoare."
+#~ msgid "Pagina aceasta nu are rezultate afișabile, dar căutarea are o pagină următoare."
+#~ msgstr "Pagina aceasta nu are rezultate afișabile, dar căutarea are o pagină următoare."
 
 #: src/features/private-companies/components/analytics/analytics-records.tsx:128
 msgid "Pagina aceasta nu mai corespunde listei. "
@@ -40460,8 +40445,8 @@ msgid "Paginile contractelor"
 msgstr "Paginile contractelor"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:242
-msgid "Paginile încărcate nu au rezultate afișabile, iar aici nu există o pagină următoare pentru această căutare. Asta nu înseamnă că nu există rezultate."
-msgstr "Paginile încărcate nu au rezultate afișabile, iar aici nu există o pagină următoare pentru această căutare. Asta nu înseamnă că nu există rezultate."
+#~ msgid "Paginile încărcate nu au rezultate afișabile, iar aici nu există o pagină următoare pentru această căutare. Asta nu înseamnă că nu există rezultate."
+#~ msgstr "Paginile încărcate nu au rezultate afișabile, iar aici nu există o pagină următoare pentru această căutare. Asta nu înseamnă că nu există rezultate."
 
 #: src/features/legal/components/legislation-shell.tsx:110
 msgid "Paginile legislației"
@@ -40628,8 +40613,8 @@ msgid "Partea de firme a căutării nu este la zi acum: pot lipsi firme din list
 msgstr "Partea de firme a căutării nu este la zi acum: pot lipsi firme din listă."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:251
-msgid "Partea de firme a căutării nu este la zi, așa că lipsa rezultatelor nu este un răspuns. Încearcă din nou mai târziu."
-msgstr "Partea de firme a căutării nu este la zi, așa că lipsa rezultatelor nu este un răspuns. Încearcă din nou mai târziu."
+#~ msgid "Partea de firme a căutării nu este la zi, așa că lipsa rezultatelor nu este un răspuns. Încearcă din nou mai târziu."
+#~ msgstr "Partea de firme a căutării nu este la zi, așa că lipsa rezultatelor nu este un răspuns. Încearcă din nou mai târziu."
 
 #: src/features/landing/components/search/search-parts.tsx:356
 msgid "Partea de firme a căutării nu este la zi."
@@ -43084,8 +43069,10 @@ msgstr "Primărie"
 msgid "Primărie de sector"
 msgstr "Primărie de sector"
 
-#: src/features/budget-map/components/map-page.tsx:162
-#: src/features/entity-search/components/entity-search-page.tsx:313
+#: src/features/budget-map/components/map-page.tsx:187
+#: src/features/elections/analytics/lib/analytics-views.ts:32
+#: src/features/elections/analytics/lib/analytics-views.ts:42
+#: src/features/elections/front-door/components/elections-front-door-page.tsx:52
 #: src/features/landing/lib/search-filters.ts:54
 msgid "Primării"
 msgstr "Primării"
@@ -44539,8 +44526,8 @@ msgid "Răspunsul"
 msgstr "Răspunsul"
 
 #: src/features/entity-search/components/entity-empty-state.tsx:200
-msgid "Răspunsul căutării a fost reținut."
-msgstr "Răspunsul căutării a fost reținut."
+#~ msgid "Răspunsul căutării a fost reținut."
+#~ msgstr "Răspunsul căutării a fost reținut."
 
 #. placeholder {0}: unread.join(', ')
 #: src/features/private-companies/components/analytics/analytics-notices.tsx:107
@@ -46083,13 +46070,12 @@ msgstr "Rezultat, {year}"
 #~ msgid "rezultate"
 #~ msgstr ""
 
-#: src/features/elections/catalog/election-contest-page.tsx:171
+#: src/features/elections/analytics/lib/analytics-views.ts:64
+#: src/features/elections/catalog/election-contest-page.tsx:177
 #: src/features/elections/components/contest-result-explorer-page.tsx:166
-#: src/features/entity-search/components/entity-results-header.tsx:43
-#: src/features/entity-search/components/entity-search-skeleton.tsx:15
-#: src/features/landing/components/search/landing-search.tsx:717
-#: src/features/landing/components/search/landing-search.tsx:819
-#: src/features/legal/components/legislation-act-finder.tsx:619
+#: src/features/landing/components/search/landing-search.tsx:732
+#: src/features/landing/components/search/landing-search.tsx:834
+#: src/features/legal/components/legislation-act-finder.tsx:623
 #: src/features/private-companies/components/profile/company-main-activity.tsx:379
 #: src/features/private-companies/components/profile/company-years-band.tsx:232
 #: src/features/statistics/components/explorer/dataset-explorer-results.tsx:117
@@ -46097,12 +46083,12 @@ msgid "Rezultate"
 msgstr "Rezultate"
 
 #: src/features/entity-search/components/entity-results-header.tsx:45
-msgid "Rezultate — {shownLabel} afișate"
-msgstr "Rezultate — {shownLabel} afișate"
+#~ msgid "Rezultate — {shownLabel} afișate"
+#~ msgstr "Rezultate — {shownLabel} afișate"
 
 #: src/features/entity-search/components/entity-results-header.tsx:47
-msgid "Rezultate — {shownLabel} afișate · ~{totalLabel} candidați estimați în index"
-msgstr "Rezultate — {shownLabel} afișate · ~{totalLabel} candidați estimați în index"
+#~ msgid "Rezultate — {shownLabel} afișate · ~{totalLabel} candidați estimați în index"
+#~ msgstr "Rezultate — {shownLabel} afișate · ~{totalLabel} candidați estimați în index"
 
 #: src/features/entity-search/components/entity-results-header.tsx:40
 #~ msgid "Rezultate — {shownRange} din ~{totalLabel}"
@@ -46115,8 +46101,8 @@ msgid "Rezultate alegeri"
 msgstr ""
 
 #: src/features/entity-search/components/entity-search-results.tsx:31
-msgid "Rezultate căutare"
-msgstr ""
+#~ msgid "Rezultate căutare"
+#~ msgstr ""
 
 #: src/features/statistics/components/comparison-states.tsx:117
 #~ msgid "Rezultate parțiale"
@@ -46944,15 +46930,14 @@ msgid "Scurtături"
 msgstr "Scurtături"
 
 #: src/features/entity-search/components/entity-search-header.tsx:51
-msgid "Scurtături căutare"
-msgstr ""
+#~ msgid "Scurtături căutare"
+#~ msgstr ""
 
 #: src/components/sidebar/nav-user.tsx:146
 msgid "Scurtături tastatură"
 msgstr "Scurtături tastatură"
 
-#: src/features/entity-search/components/entity-empty-state.tsx:149
-#: src/features/landing/components/search/landing-search.tsx:201
+#: src/features/landing/components/search/landing-search.tsx:202
 #: src/features/landing/components/search/search-parts.tsx:368
 msgid "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
 msgstr "Scurtează căutarea la cel mult 10 cuvinte și verifică ghilimelele."
@@ -47078,8 +47063,8 @@ msgid "Se cumpără mai mult în decembrie?"
 msgstr "Se cumpără mai mult în decembrie?"
 
 #: src/features/entity-search/components/entity-result-row.tsx:188
-msgid "se deschide într-o pagină nouă"
-msgstr ""
+#~ msgid "se deschide într-o pagină nouă"
+#~ msgstr ""
 
 #: src/features/statistics/components/detail-export-button.tsx:108
 #~ msgid "Se exportă…"
@@ -47595,7 +47580,7 @@ msgstr "Caută toate înregistrările pentru această instituție"
 #~ msgid "Search all records in this category"
 #~ msgstr "Caută toate înregistrările din această categorie"
 
-#: src/components/entities/FloatingEntitySearch.tsx:221
+#: src/components/entities/FloatingEntitySearch.tsx:224
 msgid "Search and select an entity to navigate to its page."
 msgstr "Căutați și selectați o entitate pentru a naviga la pagina ei."
 
@@ -47666,8 +47651,8 @@ msgstr "Căutare entități"
 msgid "Search entities (ex: Municipiul Arad)"
 msgstr "Caută entități (ex: Municipiul Arad)"
 
-#: src/components/entities/EntitySearch/index.tsx:34
-#: src/components/entities/FloatingEntitySearch.tsx:96
+#: src/components/entities/EntitySearch/index.tsx:36
+#: src/components/entities/FloatingEntitySearch.tsx:97
 msgid "Search entities by name or CUI..."
 msgstr "Caută entități după nume sau CUI..."
 
@@ -47684,8 +47669,8 @@ msgstr "Caută tipuri de entități (ex: Spital)"
 #~ msgid "Search filters"
 #~ msgstr "Filtre de căutare"
 
-#: src/components/entities/FloatingEntitySearch.tsx:207
-#: src/components/entities/FloatingEntitySearch.tsx:219
+#: src/components/entities/FloatingEntitySearch.tsx:210
+#: src/components/entities/FloatingEntitySearch.tsx:222
 msgid "Search for another entity"
 msgstr "Caută o altă entitate"
 
@@ -48465,8 +48450,8 @@ msgstr ""
 #~ msgstr "serverul marchează această situație pentru verificare."
 
 #: src/features/entity-search/components/entity-empty-state.tsx:203
-msgid "Serverul nu a putut confirma acum rezultatele pentru \"{query}\", așa că nu le afișăm. Asta nu înseamnă că nu există rezultate."
-msgstr "Serverul nu a putut confirma acum rezultatele pentru \"{query}\", așa că nu le afișăm. Asta nu înseamnă că nu există rezultate."
+#~ msgid "Serverul nu a putut confirma acum rezultatele pentru \"{query}\", așa că nu le afișăm. Asta nu înseamnă că nu există rezultate."
+#~ msgstr "Serverul nu a putut confirma acum rezultatele pentru \"{query}\", așa că nu le afișăm. Asta nu înseamnă că nu există rezultate."
 
 #: src/features/statistics/components/explorer/dataset-explorer-results.tsx:168
 msgid "Serverul nu a returnat niciun set de date catalogat."
@@ -52569,14 +52554,13 @@ msgstr "Toată valoarea contractelor atribuite în {year} a mers pe {label}."
 msgid "toate"
 msgstr "toate"
 
-#: src/features/entity-search/components/entity-facet-chips.tsx:80
 #: src/features/justice/components/analysis/analysis-levels.tsx:43
-#: src/features/justice/components/hub/justice-hub-bands.tsx:179
+#: src/features/justice/components/hub/justice-hub-bands.tsx:175
 #: src/features/legal/components/legislation-search-filters.tsx:307
 #: src/features/ngos/registry/model.ts:204
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:739
 #: src/features/private-companies/lib/company-profile-text.ts:233
-#: src/features/public-enterprises/components/hub/hub-bands.tsx:47
+#: src/features/public-enterprises/components/hub/hub-bands.tsx:46
 #: src/features/public-investments/pages/PublicInvestmentsLandingPage.tsx:210
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:124
 #: src/features/public-investments/pages/PublicInvestmentsSearchPage.tsx:138
@@ -56103,8 +56087,8 @@ msgid "Verificăm datele, așa că unele cifre se pot schimba până terminăm."
 msgstr "Verificăm datele, așa că unele cifre se pot schimba până terminăm."
 
 #: src/features/entity-search/components/entity-company-contribution.tsx:28
-msgid "Verificarea de acum nu a putut fi făcută, așa că lipsesc și instituțiile, ONG-urile și celelalte rezultate identificate prin CUI."
-msgstr "Verificarea de acum nu a putut fi făcută, așa că lipsesc și instituțiile, ONG-urile și celelalte rezultate identificate prin CUI."
+#~ msgid "Verificarea de acum nu a putut fi făcută, așa că lipsesc și instituțiile, ONG-urile și celelalte rezultate identificate prin CUI."
+#~ msgstr "Verificarea de acum nu a putut fi făcută, așa că lipsesc și instituțiile, ONG-urile și celelalte rezultate identificate prin CUI."
 
 #: src/features/public-investments/components/DataStatusBadge.tsx:22
 msgid "Verificări active"
@@ -57726,10 +57710,6 @@ msgstr "Alianța Dreapta Unită USR - PMP - Forța Dreptei și Alianța PSD + PN
 msgid "Alte partide"
 msgstr "Alte partide"
 
-#: src/routes/alegeri/analize.tsx:45
-msgid "Analiza alegerilor locale 2024 — Transparenta.eu"
-msgstr "Analiza alegerilor locale 2024 — Transparenta.eu"
-
 #: src/features/elections/analytics/lib/analytics-views.ts:58
 msgid "Candidați"
 msgstr "Candidați"
@@ -57809,10 +57789,6 @@ msgstr "din 41 și București"
 msgid "Fără {0}: nu e încă în date, iar totalurile pe țară nu îl cuprind."
 msgstr "Fără {0}: nu e încă în date, iar totalurile pe țară nu îl cuprind."
 
-#: src/features/elections/analytics/components/mandate-view.tsx:89
-msgid "Fiecare județ în culoarea partidului cu cele mai multe primării. Un județ fără date e punctat, la fel o egalitate; un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui."
-msgstr "Fiecare județ în culoarea partidului cu cele mai multe primării. Un județ fără date e punctat, la fel o egalitate; un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:24
 msgid "Fișe"
 msgstr "Fișe"
@@ -57837,21 +57813,9 @@ msgstr "Încă nu e în date"
 msgid "Independenți"
 msgstr "Independenți"
 
-#: src/features/elections/analytics/lib/mandate-notes.ts:14
-msgid "Independenții sunt o singură linie, fără nume; numele de pe buletin rămân pe pagina fiecărei curse."
-msgstr "Independenții sunt o singură linie, fără nume; numele de pe buletin rămân pe pagina fiecărei curse."
-
 #: src/features/elections/analytics/components/mandate-view.tsx:51
 msgid "Județe cu date"
 msgstr "Județe cu date"
-
-#: src/features/elections/analytics/components/mandate-view.tsx:96
-msgid "Localele din 2016 nu sunt încă în date."
-msgstr "Localele din 2016 nu sunt încă în date."
-
-#: src/features/elections/analytics/components/mandate-view.tsx:97
-msgid "Localele din 2020 nu sunt încă în date."
-msgstr "Localele din 2020 nu sunt încă în date."
 
 #: src/features/elections/analytics/components/mandate-view.tsx:72
 msgid "Nu am putut citi mandatele."
@@ -58124,10 +58088,6 @@ msgstr "Reședința de județ"
 msgid "sectoarele Bucureștiului"
 msgstr "sectoarele Bucureștiului"
 
-#: src/features/elections/analytics/lib/curse-notes.ts:10
-msgid "Un independent apare ca „independent\", fără nume; un partid din afara liniilor numite, cu numele de pe buletin."
-msgstr "Un independent apare ca „independent\", fără nume; un partid din afara liniilor numite, cu numele de pe buletin."
-
 #. placeholder {0}: format.n(unknown)
 #: src/features/elections/analytics/components/curse-view.tsx:163
 msgid "{0} fără diferență în date."
@@ -58330,10 +58290,6 @@ msgstr "Partid cu partid"
 #: src/features/elections/analytics/components/partide-view.tsx:56
 msgid "Partide cu mandate la Cameră, 2024"
 msgstr "Partide cu mandate la Cameră, 2024"
-
-#: src/features/elections/analytics/lib/partide-notes.ts:27
-msgid "Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună."
-msgstr "Procentele sunt din voturile valabile ale fiecărei alegeri. Camera și Senatul nu se adună."
 
 #: src/features/elections/analytics/components/partide-charts.tsx:179
 msgid "Senatul 2024"
@@ -58802,19 +58758,6 @@ msgid "{0} nu are o listă proprie la {election}; harta arată {1}."
 msgstr "{0} nu are o listă proprie la {election}; harta arată {1}."
 
 #. placeholder {0}: lineLabel(line)
-#. placeholder {1}: mapBallotLabel(ballot)
-#: src/features/elections/analytics/components/harta-view.tsx:185
-#: src/features/elections/analytics/components/harta-view.tsx:191
-msgid "{0}, {1}: partea din voturile valabile, pe județe"
-msgstr "{0}, {1}: partea din voturile valabile, pe județe"
-
-#. placeholder {0}: lineLabel(line)
-#: src/features/elections/analytics/components/harta-view.tsx:237
-#: src/features/elections/analytics/components/harta-view.tsx:246
-msgid "{0}, Camera 2024: partea din voturile valabile, în localitățile din {name}"
-msgstr "{0}, Camera 2024: partea din voturile valabile, în localitățile din {name}"
-
-#. placeholder {0}: lineLabel(line)
 #: src/features/elections/analytics/components/harta-view.tsx:318
 msgid "{0}, Camera: partea din voturi în 2020 și 2024, pe județe"
 msgstr "{0}, Camera: partea din voturi în 2020 și 2024, pe județe"
@@ -58849,11 +58792,6 @@ msgstr "{name}, pe localități: {0}, Camera 2024"
 #: src/features/elections/analytics/components/harta-view.tsx:297
 msgid "{name}: {0} doar în 2020"
 msgstr "{name}: {0} doar în 2020"
-
-#. placeholder {0}: lineLabel(line)
-#: src/features/elections/analytics/components/harta-view.tsx:107
-msgid "{name}: {0} fără listă aici"
-msgstr "{name}: {0} fără listă aici"
 
 #. placeholder {0}: lineLabel(line)
 #: src/features/elections/analytics/components/harta-view.tsx:299
@@ -58979,14 +58917,6 @@ msgstr "fără schimbare (0,0 pp)"
 msgid "Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate."
 msgstr "Fluxurile între partide așteaptă aceleași date: primarul ales în fiecare localitate."
 
-#: src/features/elections/analytics/components/harta-view.tsx:187
-msgid "gri: fără listă în județ"
-msgstr "gri: fără listă în județ"
-
-#: src/features/elections/analytics/components/harta-view.tsx:314
-msgid "gri: fără listă într-unul din ani sau în amândoi"
-msgstr "gri: fără listă într-unul din ani sau în amândoi"
-
 #: src/features/elections/analytics/components/harta-view.tsx:432
 msgid "gri: un singur candidat sau diferența nu e în date"
 msgstr "gri: un singur candidat sau diferența nu e în date"
@@ -59024,10 +58954,6 @@ msgstr "Nu am putut citi harta."
 #: src/features/elections/analytics/components/harta-view.tsx:247
 msgid "Partea din voturi"
 msgstr "Partea din voturi"
-
-#: src/features/elections/analytics/lib/harta-notes.ts:41
-msgid "Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide."
-msgstr "Partea unui partid: voturile lui împărțite la voturile valabile ale locului, ca la Partide."
 
 #: src/features/elections/analytics/components/harta-view.tsx:149
 #: src/features/elections/analytics/components/harta-view.tsx:309
@@ -59081,10 +59007,6 @@ msgstr "punctat: nu e în date"
 #: src/features/elections/analytics/components/harta-view.tsx:365
 msgid "punctat: rata nu e în date"
 msgstr "punctat: rata nu e în date"
-
-#: src/features/elections/analytics/lib/analytics-views.ts:40
-msgid "Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ."
-msgstr "Schimbarea părții din voturile valabile, în puncte procentuale, județ cu județ."
 
 #: src/features/elections/analytics/components/harta-view.tsx:419
 msgid "sub 5 puncte"
@@ -59422,10 +59344,6 @@ msgstr "au votat · {place}"
 msgid "Biroul Electoral Central"
 msgstr "Biroul Electoral Central"
 
-#: src/features/elections/front-door/lib/front-door-map.ts:96
-msgid "Candidat independent"
-msgstr "Candidat independent"
-
 #: src/features/elections/front-door/components/front-door-lists.tsx:96
 msgid "Câți au votat în afara țării și ce pondere au avut."
 msgstr "Câți au votat în afara țării și ce pondere au avut."
@@ -59587,10 +59505,6 @@ msgstr "Pondere din numărul contractelor fiecărui an. În dreapta: negocierea 
 #: src/features/elections/front-door/components/front-door-lists.tsx:92
 msgid "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
 msgstr "Ponderea fiecărui partid la fiecare alegere, cu familiile politice legate."
-
-#: src/features/elections/front-door/components/front-door-bands.tsx:74
-msgid "Ponderile sunt din voturile valabile. Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR)."
-msgstr "Ponderile sunt din voturile valabile. Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR)."
 
 #: src/features/elections/front-door/components/front-door-map.tsx:78
 msgid "Președintele"
@@ -60182,11 +60096,6 @@ msgstr "Voturile de aici pentru fiecare listă. Semnul scurt arată ponderea din
 msgid "Voturile pentru liste la consiliul local și la cel județean, aici."
 msgstr "Voturile pentru liste la consiliul local și la cel județean, aici."
 
-#. placeholder {0}: candidate.label
-#: src/features/elections/analytics/components/harta-view.tsx:214
-msgid "{name}: {0} nu e în date aici"
-msgstr "{name}: {0} nu e în date aici"
-
 #: src/features/elections/analytics/lib/party-map.ts:99
 msgid "{year} · t{round}"
 msgstr "{year} · t{round}"
@@ -60224,10 +60133,6 @@ msgstr "Consilii locale {year}"
 msgid "Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj\") rămâne la „Alte partide\", iar partidul ei apare „fără listă\" în acel județ. Bucureștiul: Consiliul General."
 msgstr "Consiliile județene (2004–2024): listele fără cheie de partid sunt legate de partid după numele de pe buletin; o alianță județeană (de pildă „PSD+ALDE Dolj\") rămâne la „Alte partide\", iar partidul ei apare „fără listă\" în acel județ. Bucureștiul: Consiliul General."
 
-#: src/features/elections/analytics/components/harta-view.tsx:226
-msgid "gri: fără voturi în date pentru candidat"
-msgstr "gri: fără voturi în date pentru candidat"
-
 #. placeholder {0}: choice.candidat
 #: src/features/elections/analytics/components/harta-view.tsx:223
 msgid "Locul {0} nu există în acest tur; harta arată primul la voturi."
@@ -60244,10 +60149,6 @@ msgstr "Președinte {year}, turul {round}"
 #: src/features/elections/analytics/lib/party-map.ts:88
 msgid "Președinte {year}, turul {round} (anulat)"
 msgstr "Președinte {year}, turul {round} (anulat)"
-
-#: src/features/elections/analytics/lib/harta-notes.ts:47
-msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
-msgstr "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea, după voturile din toată țara, cu străinătatea. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
 
 #: src/features/elections/analytics/lib/referendum-notes.ts:14
 msgid "{missing} județe nu sunt în datele referendumului ales; pe hartă sunt punctate."
@@ -60398,10 +60299,6 @@ msgstr "Prezența pe județe, {0}"
 msgid "Răspunsurile nu sunt în date."
 msgstr "Răspunsurile nu sunt în date."
 
-#: src/features/elections/analytics/components/elections-analytics-page.tsx:103
-msgid "referendum {year}"
-msgstr "referendum {year}"
-
 #: src/features/elections/analytics/components/referendum-view.tsx:99
 msgid "Referendumul"
 msgstr "Referendumul"
@@ -60501,18 +60398,6 @@ msgstr "{count, plural, one {# localitate} few {# localități} other {# de loca
 msgid "În toată țara, {shown}:"
 msgstr "În toată țara, {shown}:"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:87
-msgid "Partea candidatului din voturile valabile ale fiecărui județ, la {shown}."
-msgstr "Partea candidatului din voturile valabile ale fiecărui județ, la {shown}."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:89
-msgid "Partea partidului din voturile valabile ale fiecărui județ, la {shown}."
-msgstr "Partea partidului din voturile valabile ale fiecărui județ, la {shown}."
-
-#: src/features/elections/analytics/lib/analytics-views.ts:88
-msgid "Partea partidului din voturile valabile ale fiecărui județ, la Camera 2024; cu un județ ales, a fiecărei localități."
-msgstr "Partea partidului din voturile valabile ale fiecărui județ, la Camera 2024; cu un județ ales, a fiecărei localități."
-
 #: src/features/elections/analytics/lib/curse-notes.ts:11
 msgid "Sursa nu clasifică încă toate cursele din {shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna."
 msgstr "Sursa nu clasifică încă toate cursele din {shown}, așa că nu arătăm primul, diferența și numărul de candidați din niciuna."
@@ -60524,6 +60409,166 @@ msgstr "Unde e puternic un candidat"
 #: src/features/procurement/components/home/home-context-bands.tsx
 msgid "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
 msgstr "Contractele atribuite în {0}, cea mai nouă lună completă din SEAP, cele mai noi întâi."
+
+#: src/features/elections/analytics/components/partide-charts.tsx:249
+msgid "— mandate"
+msgstr "— mandate"
+
+#. placeholder {0}: candidate.label
+#. placeholder {0}: lineLabel(line)
+#. placeholder {1}: mapBallotLabel(ballot)
+#: src/features/elections/analytics/components/harta-view.tsx:196
+#: src/features/elections/analytics/components/harta-view.tsx:267
+#: src/features/elections/analytics/components/harta-view.tsx:273
+msgid "{0}, {1}: ponderea voturilor, pe județe"
+msgstr "{0}, {1}: ponderea voturilor, pe județe"
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:319
+#: src/features/elections/analytics/components/harta-view.tsx:328
+msgid "{0}, Camera 2024: ponderea voturilor, în localitățile din {name}"
+msgstr "{0}, Camera 2024: ponderea voturilor, în localitățile din {name}"
+
+#. placeholder {0}: mapBallotLabel(map.ballot)
+#: src/features/elections/analytics/lib/harta-notes.ts:30
+msgid "{0}: în selector, opțiunile fără total național urmează după cele cu total național, în ordinea dată de suma voturilor din județele disponibile."
+msgstr "{0}: în selector, opțiunile fără total național urmează după cele cu total național, în ordinea dată de suma voturilor din județele disponibile."
+
+#. placeholder {0}: lineLabel(line)
+#: src/features/elections/analytics/components/harta-view.tsx:380
+msgid "{name}: {0}, schimbarea ponderii nu e în date"
+msgstr "{name}: {0}, schimbarea ponderii nu e în date"
+
+#: src/features/elections/analytics/components/analytics-charts.tsx:131
+msgid "{name}: lider nedeterminat"
+msgstr "{name}: lider nedeterminat"
+
+#: src/features/elections/analytics/lib/lines.ts:161
+msgid "{value} din voturile raportate"
+msgstr "{value} din voturile raportate"
+
+#: src/features/elections/analytics/components/harta-view.tsx:92
+#: src/features/elections/analytics/components/harta-view.tsx:184
+#: src/features/elections/analytics/components/harta-view.tsx:386
+msgid "0 voturi"
+msgstr "0 voturi"
+
+#: src/features/elections/analytics/lib/partide-notes.ts:43
+msgid "Camera și Senatul nu se adună."
+msgstr "Camera și Senatul nu se adună."
+
+#: src/features/elections/analytics/lib/partide-notes.ts:42
+msgid "Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere."
+msgstr "Dacă lipsește o bază comună pentru ponderile publicate, toate ponderile din comparație se calculează din voturile raportate la fiecare alegere."
+
+#: src/features/elections/front-door/components/front-door-parts.tsx:114
+msgid "din voturile raportate"
+msgstr "din voturile raportate"
+
+#: src/features/elections/analytics/components/mandate-view.tsx:95
+msgid "Fiecare județ în culoarea partidului cu cele mai multe primării. Gri înseamnă lider nedeterminat. Conturul punctat indică lipsa datelor sau o egalitate. Un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui."
+msgstr "Fiecare județ în culoarea partidului cu cele mai multe primării. Gri înseamnă lider nedeterminat. Conturul punctat indică lipsa datelor sau o egalitate. Un punct portocaliu marchează un defect cunoscut. Alege un județ ca să vezi doar cifrele lui."
+
+#: src/features/elections/analytics/components/harta-view.tsx:401
+msgid "gri: fără listă sau fără pondere în cel puțin un an"
+msgstr "gri: fără listă sau fără pondere în cel puțin un an"
+
+#: src/features/elections/analytics/components/harta-view.tsx:269
+msgid "gri: fără listă sau fără pondere în județ"
+msgstr "gri: fără listă sau fără pondere în județ"
+
+#: src/features/elections/analytics/components/harta-view.tsx:203
+msgid "gri: fără pondere pentru candidat"
+msgstr "gri: fără pondere pentru candidat"
+
+#: src/routes/alegeri/analize.tsx:34
+msgid "Hartă · {ballot} — Transparenta.eu"
+msgstr "Hartă · {ballot} — Transparenta.eu"
+
+#: src/routes/alegeri/analize.tsx:35
+msgid "Harta voturilor pe județe la {ballot}, cu ponderea voturilor pentru fiecare partid sau candidat."
+msgstr "Harta voturilor pe județe la {ballot}, cu ponderea voturilor pentru fiecare partid sau candidat."
+
+#: src/features/elections/analytics/lib/curse-notes.ts:30
+msgid "Independenții și partidele din afara liniilor numite apar cu numele de pe buletin."
+msgstr "Independenții și partidele din afara liniilor numite apar cu numele de pe buletin."
+
+#: src/features/elections/front-door/lib/front-door-map.ts:41
+msgid "lider nedeterminat"
+msgstr "lider nedeterminat"
+
+#: src/routes/alegeri/analize.tsx:63
+msgid "Mandate la alegerile locale 2024 — Transparenta.eu"
+msgstr "Mandate la alegerile locale 2024 — Transparenta.eu"
+
+#: src/features/elections/analytics/lib/mandate-notes.ts:21
+msgid "Mandatele independenților sunt grupate pe o singură linie."
+msgstr "Mandatele independenților sunt grupate pe o singură linie."
+
+#: src/routes/alegeri/analize.tsx:23
+msgid "Partide și voturi, 1992–2024 — Transparenta.eu"
+msgstr "Partide și voturi, 1992–2024 — Transparenta.eu"
+
+#: src/features/elections/analytics/lib/analytics-views.ts:87
+msgid "Ponderea voturilor pentru candidat în fiecare județ, la {shown}."
+msgstr "Ponderea voturilor pentru candidat în fiecare județ, la {shown}."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:89
+msgid "Ponderea voturilor pentru partid în fiecare județ, la {shown}."
+msgstr "Ponderea voturilor pentru partid în fiecare județ, la {shown}."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:88
+msgid "Ponderea voturilor pentru partid la Camera 2024, pe județe și pe localitățile județului ales."
+msgstr "Ponderea voturilor pentru partid la Camera 2024, pe județe și pe localitățile județului ales."
+
+#: src/features/elections/analytics/components/harta-view.tsx:375
+msgid "ponderi din voturile raportate"
+msgstr "ponderi din voturile raportate"
+
+#: src/features/elections/analytics/lib/lines.ts:207
+msgid "Ponderile folosesc procentele publicate sau totalul voturilor valabile pentru același electorat. Dacă această bază lipsește, ponderea se raportează la suma voturilor raportate."
+msgstr "Ponderile folosesc procentele publicate sau totalul voturilor valabile pentru același electorat. Dacă această bază lipsește, ponderea se raportează la suma voturilor raportate."
+
+#: src/features/elections/analytics/lib/harta-notes.ts:50
+msgid "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
+msgstr "Președinte: candidatul unui partid apare cu numele scurt al partidului, un independent cu numele de pe buletin; ordinea pornește de la totalurile naționale publicate. Pe județe sunt doar turul 2 din 2000 și turele din 2014–2025; turul 1 din 2024 a fost anulat."
+
+#: src/routes/alegeri/analize.tsx:29
+msgid "Prezența la vot în țară și în străinătate, pe zile de vot, județe și localități, la alegerile din 1990–2025."
+msgstr "Prezența la vot în țară și în străinătate, pe zile de vot, județe și localități, la alegerile din 1990–2025."
+
+#: src/routes/alegeri/analize.tsx:28
+msgid "Prezență la vot, 1990–2025 — Transparenta.eu"
+msgstr "Prezență la vot, 1990–2025 — Transparenta.eu"
+
+#: src/routes/alegeri/analize.tsx:44
+msgid "Referendum · {day} · întrebarea {number} — Transparenta.eu"
+msgstr "Referendum · {day} · întrebarea {number} — Transparenta.eu"
+
+#. placeholder {0}: formatIsoDate(locale, day)
+#: src/features/elections/analytics/components/elections-analytics-page.tsx:106
+msgid "referendum din {0}"
+msgstr "referendum din {0}"
+
+#: src/routes/alegeri/analize.tsx:45
+msgid "Rezultatele și prezența pe județe pentru întrebarea {number} a referendumului din {day}, cu validitatea publicată."
+msgstr "Rezultatele și prezența pe județe pentru întrebarea {number} a referendumului din {day}, cu validitatea publicată."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:41
+msgid "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ."
+msgstr "Schimbarea ponderii voturilor, în puncte procentuale, județ cu județ."
+
+#: src/features/elections/front-door/components/front-door-bands.tsx:76
+msgid "Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR)."
+msgstr "Semnul scurt e al aceleiași linii de partid în 2020: un partid după cheia lui, o listă după numele de pe buletin (Alianța USR PLUS continuă linia USR)."
+
+#: src/features/elections/analytics/components/mandate-view.tsx:103
+msgid "Totalul național al primarilor pe partide nu este disponibil pentru {year}."
+msgstr "Totalul național al primarilor pe partide nu este disponibil pentru {year}."
+
+#: src/routes/alegeri/analize.tsx:24
+msgid "Voturile și mandatele partidelor la alegerile parlamentare, europene și locale, cu evoluția ponderilor de la o alegere la alta."
+msgstr "Voturile și mandatele partidelor la alegerile parlamentare, europene și locale, cu evoluția ponderilor de la o alegere la alta."
 
 #: src/features/procurement/lib/buyer-text.ts:141
 msgid "{bought}, a atribuit {awarded} și a semnat {alsoSigned}."
@@ -60959,3 +61004,173 @@ msgstr "Include transferuri"
 #: src/components/filters/TransferExclusionToggle.tsx:33
 msgid "Exclude transfers"
 msgstr "Exclude transferuri"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:122
+msgid "{category} din {where}."
+msgstr "{category} din {where}."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:79
+msgid "{total, plural, one {proiect PNRR} few {proiecte PNRR} other {de proiecte PNRR}}"
+msgstr "{total, plural, one {proiect PNRR} few {proiecte PNRR} other {de proiecte PNRR}}"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:139
+msgid "{value, plural, one {achiziție directă} few {achiziții directe} other {de achiziții directe}}"
+msgstr "{value, plural, one {achiziție directă} few {achiziții directe} other {de achiziții directe}}"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:141
+msgid "{value, plural, one {contract atribuit sau acord-cadru} few {contracte atribuite și acorduri-cadru} other {de contracte atribuite și acorduri-cadru}}"
+msgstr "{value, plural, one {contract atribuit sau acord-cadru} few {contracte atribuite și acorduri-cadru} other {de contracte atribuite și acorduri-cadru}}"
+
+#: src/features/ngos/organization/year-reading.ts:25
+msgid "{year}: venituri {revenue}, cheltuieli {expenses}, {label} {outcome}"
+msgstr "{year}: venituri {revenue}, cheltuieli {expenses}, {label} {outcome}"
+
+#. placeholder {0}: moneyText(countedValue)
+#: src/features/ngos/organization/components/public-money-band.tsx:286
+msgid "<0>{0}</0> fără TVA, valoarea însumată de SEAP"
+msgstr "<0>{0}</0> fără TVA, valoarea însumată de SEAP"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:294
+msgid "Achizițiile directe ale organizației în SEAP, {span}."
+msgstr "Achizițiile directe ale organizației în SEAP, {span}."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:183
+msgid "Achizițiile directe de la organizație, {window}."
+msgstr "Achizițiile directe de la organizație, {window}."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:241
+msgid "Achizițiile directe din {DIRECT_COMPARABLE_FROM} →"
+msgstr "Achizițiile directe din {DIRECT_COMPARABLE_FROM} →"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:266
+msgid "Achizițiile organizației nu s-au încărcat. Asta nu spune nimic despre ea."
+msgstr "Achizițiile organizației nu s-au încărcat. Asta nu spune nimic despre ea."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:87
+msgid "Beneficiar PNRR"
+msgstr "Beneficiar PNRR"
+
+#: src/features/ngos/organization/components/ngo-organization-page.tsx:336
+msgid "calculat de Transparenta.eu"
+msgstr "calculat de Transparenta.eu"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:236
+msgid "Contractele atribuite organizației →"
+msgstr "Contractele atribuite organizației →"
+
+#: src/features/ngos/organization/components/ngo-organization-page.tsx:147
+msgid "Cum stau finanțele"
+msgstr "Cum stau finanțele"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:261
+msgid "Cumpărător în achiziții publice"
+msgstr "Cumpărător în achiziții publice"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:199
+msgid "Cumpărătorii principali, după numărul de achiziții"
+msgstr "Cumpărătorii principali, după numărul de achiziții"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:199
+msgid "Cumpărătorii principali, după valoare (lei, fără TVA)"
+msgstr "Cumpărătorii principali, după valoare (lei, fără TVA)"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:165
+msgid "Datele SEAP nu s-au încărcat. Asta nu spune nimic despre organizație."
+msgstr "Datele SEAP nu s-au încărcat. Asta nu spune nimic despre organizație."
+
+#: src/features/ngos/organization/year-reading.ts:23
+msgid "deficit"
+msgstr "deficit"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:188
+msgid "Din {since}, după data atribuirii."
+msgstr "Din {since}, după data atribuirii."
+
+#: src/features/ngos/organization/year-reading.ts:23
+msgid "excedent"
+msgstr "excedent"
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:175
+msgid "Fără situație pe platformă"
+msgstr "Fără situație pe platformă"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:116
+msgid "finanțare UE, MIPE"
+msgstr "finanțare UE, MIPE"
+
+#: src/features/ngos/organization/components/ngo-organization-page.tsx:103
+msgid "Finanțele"
+msgstr "Finanțele"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:156
+msgid "Furnizor în achiziții publice"
+msgstr "Furnizor în achiziții publice"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:131
+msgid "Înregistrată la ANAF din <0>{registered}</0>."
+msgstr "Înregistrată la ANAF din <0>{registered}</0>."
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:273
+msgid "Nicio situație pe platformă pentru acest an"
+msgstr "Nicio situație pe platformă pentru acest an"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:71
+msgid "Niciun CUI legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CUI, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
+msgstr "Niciun CUI legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CUI, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:193
+msgid "O parte din datele SEAP nu s-a încărcat."
+msgstr "O parte din datele SEAP nu s-a încărcat."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:306
+msgid "Organizația ca cumpărător →"
+msgstr "Organizația ca cumpărător →"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:232
+msgid "Organizația ca furnizor al statului →"
+msgstr "Organizația ca furnizor al statului →"
+
+#. placeholder {0}: county.name
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:102
+msgid "Organizațiile din {0}, în registru"
+msgstr "Organizațiile din {0}, în registru"
+
+#: src/features/ngos/organization/components/profile-parts.tsx:306
+msgid "Procentele din venituri: calculat de Transparenta.eu."
+msgstr "Procentele din venituri: calculat de Transparenta.eu."
+
+#: src/features/ngos/organization/components/public-money-band.tsx:108
+msgid "Proiect fără titlu publicat"
+msgstr "Proiect fără titlu publicat"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:125
+msgid "Proiectele PNRR ale organizației →"
+msgstr "Proiectele PNRR ale organizației →"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:92
+msgid "Proiectele PNRR nu s-au încărcat. Asta nu spune nimic despre organizație."
+msgstr "Proiectele PNRR nu s-au încărcat. Asta nu spune nimic despre organizație."
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:53
+msgid "Registrul o trece sub mai multe nume; toate sunt în „Datele din registru\"."
+msgstr "Registrul o trece sub mai multe nume; toate sunt în „Datele din registru\"."
+
+#: src/features/ngos/organization/year-reading.ts:23
+msgid "rezultat"
+msgstr "rezultat"
+
+#: src/features/ngos/organization/components/ngo-profile-head.tsx:91
+msgid "Unde se află organizația"
+msgstr "Unde se află organizația"
+
+#: src/features/ngos/organization/components/public-money-band.tsx:299
+msgid "Valoarea însumată cuprinde {valued} din cele {all}."
+msgstr "Valoarea însumată cuprinde {valued} din cele {all}."
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:276
+msgid "Venituri de verificat"
+msgstr "Venituri de verificat"
+
+#: src/features/ngos/organization/components/ngo-years-chart.tsx:184
+msgid "Venituri și rezultat pe an"
+msgstr "Venituri și rezultat pe an"

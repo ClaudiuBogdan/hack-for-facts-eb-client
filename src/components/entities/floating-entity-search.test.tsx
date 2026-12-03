@@ -15,17 +15,32 @@ vi.mock('@/lib/quiet-chunk-load', async (importOriginal) => {
 });
 const reload = vi.hoisted(() => vi.fn<() => boolean>());
 vi.mock('@/lib/chunk-recovery', () => ({ reloadForFreshCode: reload }));
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
 vi.mock('./EntitySearch', () => ({
-    EntitySearchInput: ({ autoFocus, initialTerm, initialSelection }: { readonly autoFocus: boolean; readonly initialTerm?: string; readonly initialSelection?: { start: number; end: number } }) =>
-        <input aria-label="Entity" autoFocus={autoFocus} defaultValue={initialTerm} data-selection={initialSelection ? `${initialSelection.start}-${initialSelection.end}` : ''} />,
+    EntitySearchInput: ({ autoFocus, initialTerm, initialSelection, inputRef }: React.ComponentProps<typeof import('./EntitySearch').EntitySearchInput>) =>
+        <input ref={inputRef} aria-label="Entity" autoFocus={autoFocus} defaultValue={initialTerm} data-selection={initialSelection ? `${initialSelection.start}-${initialSelection.end}` : ''} />,
 }));
 
 beforeEach(() => {
     vi.resetModules();
+    navigate.mockReset();
     load.mockReset();
     // Offline unless a test says otherwise: the retry then fetches once more in place.
     reload.mockReset().mockReturnValue(false);
+});
+
+it.each(['loading', 'ready'] as const)('opens landing search with the current text while the field is %s', async (state) => {
+    const pending = createDeferredPromise<void>();
+    load.mockReturnValue(pending.promise);
+    const { FloatingEntitySearch } = await import('./FloatingEntitySearch');
+    render(<FloatingEntitySearch externalOpen />);
+    if (state === 'ready') await act(async () => pending.resolve());
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Ion Roată ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Caută în tot/ }));
+    expect(navigate).toHaveBeenCalledWith({ to: '/', search: { q: 'Ion Roată' } });
+    if (state === 'loading') await act(async () => pending.resolve());
 });
 
 it('leaves the server dialog closed and shares an idle fetch with a reader opening it', async () => {

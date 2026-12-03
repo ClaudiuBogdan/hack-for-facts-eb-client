@@ -22,6 +22,17 @@ const HERO_HEADING = /pe înțeles|made clear/i
 const SEARCH_NAME = /primării, firme, legi|town halls, firms, laws/i
 const LAW = /lege, justiție și alegeri|law, justice and elections/i
 
+test('retires the experimental search URL and serves search on the landing page', async ({ page, mockApi }) => {
+  const old = await page.request.get('/experimental/search?q=Ion+Roat%C4%83&redirectUrl=h', { maxRedirects: 0 })
+  expect(old.status()).toBe(404)
+  expect(old.headers().location).toBeUndefined()
+
+  await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
+  const landing = await page.goto('/?q=Ion+Roat%C4%83')
+  expect(landing?.status()).toBe(200)
+  await expect(page.getByRole('combobox', { name: SEARCH_NAME })).toHaveValue('Ion Roată')
+})
+
 test.describe('Landing Page', () => {
   test.beforeEach(async ({ page, mockApi }) => {
     await mockApi.mockGraphQL('SearchEntities', 'shared/search-cluj')
@@ -187,7 +198,7 @@ test.describe('Landing search on a phone with the keyboard open', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test.beforeEach(async ({ page, mockApi }) => {
-    await mockApi.mockGraphQL('SearchEntities', '../experimental-search-flow/results')
+    await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
     await page.addInitScript(emulatePhoneKeyboard)
     await page.goto('/')
     await waitForHydration(page)
@@ -218,4 +229,52 @@ test.describe('Landing search on a phone with the keyboard open', () => {
       return covered.length === 0 ? 'readable' : `covered, clipped or disabled: ${covered.join(', ')}`
     })).toBe('readable')
   })
+})
+
+/**
+ * The site-wide search from the phone dock: the landing's own search in a dialog, so it must behave as the landing's
+ * does with the keyboard up (owner, 2 December 2026). On the landing, where it sits beside the hero's field, so every
+ * query is scoped to the dialog.
+ */
+test.describe('Dock search on a phone with the keyboard open', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test.beforeEach(async ({ page, mockApi }) => {
+    await mockApi.mockGraphQL('SearchEntities', '../shared/entity-search/results')
+    await page.addInitScript(emulatePhoneKeyboard)
+    await page.goto('/')
+    await waitForHydration(page)
+  })
+
+  for (const steps of [[KEYBOARD_HEIGHT], [130, 260, 390, KEYBOARD_HEIGHT]]) {
+    test(`opens focused and keeps three results tappable above a keyboard raised in ${steps.length} step(s)`, async ({ page }) => {
+      await page.getByTestId('mobile-bottom-dock-search').tap()
+      const dialog = page.getByRole('dialog')
+      const input = dialog.getByRole('combobox', { name: SEARCH_NAME })
+      await expect(input).toBeFocused()
+      for (const px of steps) {
+        await page.evaluate((height) => (window as unknown as { openKeyboard: (px: number) => void }).openKeyboard(height), px)
+      }
+      await input.pressSequentially('dedeman', { delay: 30 })
+      await expect(dialog.getByRole('option')).toHaveCount(4)
+
+      await expect.poll(() => page.evaluate(() => {
+        const viewport = window.visualViewport
+        const box = document.querySelector('[role="dialog"]')
+        const field = box?.querySelector('input[role="combobox"]')?.closest('[role="group"]')?.getBoundingClientRect()
+        const panel = box?.querySelector('[data-search-header]')?.parentElement
+        if (!viewport || !field || !panel) return 'no field or panel in the dialog'
+        if (field.top < viewport.offsetTop || field.top > viewport.offsetTop + 24) return `field not at the top: ${Math.round(field.top)}`
+        const bottom = Math.min(viewport.offsetTop + viewport.height, panel.getBoundingClientRect().bottom)
+        const covered = [...panel.querySelectorAll('[role="option"]')].slice(0, 3).flatMap((option) => {
+          const row = option.getBoundingClientRect()
+          const hit = document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2)
+          const enabled = option.getAttribute('aria-disabled') !== 'true' && !option.hasAttribute('data-disabled')
+          return enabled && row.bottom <= bottom && hit !== null && option.contains(hit) ? [] : [option.textContent?.slice(0, 20)]
+        })
+        const sideways = document.documentElement.scrollWidth > window.innerWidth ? ' and the page scrolls sideways' : ''
+        return covered.length === 0 && !sideways ? 'readable' : `covered, clipped or disabled: ${covered.join(', ')}${sideways}`
+      })).toBe('readable')
+    })
+  }
 })

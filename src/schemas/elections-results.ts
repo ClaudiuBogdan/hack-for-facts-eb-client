@@ -15,6 +15,7 @@ import { ELECTION_ALLOCATION_PHASES, ELECTION_COMPETITOR_KINDS, ELECTION_STATUSE
 export const electionResultTallySchema = z.object({
   measure: z.string(),
   allocationPhase: z.enum(ELECTION_ALLOCATION_PHASES),
+  share: z.object({ percent: z.string(), denominator: z.string().regex(/^\d+$/u) }).nullish(),
   value: z.string().regex(/^\d+$/u),
   status: z.string(),
   issues: z.array(z.string()),
@@ -150,11 +151,12 @@ const mapTallySchema = electionResultTallySchema.extend({ issues: z.array(z.stri
 const mapTalliesSchema = z.object({ tallies: z.array(mapTallySchema) })
 
 /** The Chamber by county: one alias per county contest (`c_AB` … `c_B`); `null` where the contest serves nothing. */
-export const chamberCountiesResponseSchema = z.record(z.string().regex(/^c_[A-Z]{1,2}$/u), mapTalliesSchema.nullable())
+export const chamberCountiesResponseSchema = z.record(z.string().regex(/^(?:c_[A-Z]{1,2}|n)$/u), mapTalliesSchema.nullable())
 export type ChamberCountiesResponse = z.infer<typeof chamberCountiesResponseSchema>
 
 /** An election's county scopes, all on one page (42 counties at most). */
 export const scopeCountiesResponseSchema = z.object({
+  n: mapTalliesSchema.nullish(),
   counties: z.object({
     total: z.number().int(),
     hasMore: z.boolean(),

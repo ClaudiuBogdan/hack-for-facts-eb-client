@@ -1,10 +1,8 @@
 # SEARCH-001: A search typed before the page hydrates is lost
 
-**Status:** fixed on `/legislation/search` (26 November 2026, not yet on dev); open on `/experimental/search` (filed 25 November 2026). **Owner:** client-legislation for `/legislation/search`; the entity search's
-owner for `/experimental/search`. **Priority:** low. It is reader-facing, but nothing waits on it. **Related:**
-TEST-003 (the test flake that proved it), `src/features/legal/components/legislation-act-finder.tsx`,
-`src/features/entity-search/components/entity-search-input.tsx`. Raised by the legislation session; filed at root's
-request.
+**Status:** Closed. The legislation search fix landed on 26 November 2026. On 2 December 2026 the client retired the experimental search page. The landing page serves global search at `/?q=`.
+
+**Related:** TEST-003 and `src/features/legal/components/legislation-act-finder.tsx`.
 
 ## What happens
 
@@ -59,4 +57,4 @@ Checked two ways. A unit test hydrates the server's markup with text already in 
 the preview, with every script held back while typing: the text was searched once the scripts ran, the filter kept;
 and Enter before hydration loaded the address with `q`.
 
-Still open: the entity search (`/experimental/search`), which is its owner's.
+The experimental entity-search page was later retired.

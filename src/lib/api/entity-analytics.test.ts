@@ -73,6 +73,22 @@ it("authenticates the initial 500-row CSV batch while keeping large public first
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
+it.each(["[CNP********]", null, "12.5"])(
+  "rejects an unavailable or nonnumeric amount instead of returning a partial total",
+  async (amount) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      Response.json({ data: { aggregatedLineItems: { nodes: [{ amount: 0 }, { amount }], pageInfo: { ...pageInfo, totalCount: 2 } } } }),
+    ));
+    await expect(fetchCompleteAggregatedLineItems(filter)).rejects.toThrow("unavailable amount");
+  },
+);
+
+it("preserves zero and negative classification amounts", async () => {
+  const page = { nodes: [{ amount: 0 }, { amount: -1.25 }], pageInfo: { ...pageInfo, totalCount: 2 } };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data: { aggregatedLineItems: page } })));
+  await expect(fetchCompleteAggregatedLineItems(filter)).resolves.toEqual(page);
+});
+
 it("does not return a partial classification vector to a treemap", async () => {
   vi.stubGlobal(
     "fetch",

@@ -10,11 +10,11 @@ import { searchEntitiesResponseSchema } from './entity-search-queries'
  * the strict client schema must read each one exactly as the page will.
  */
 const ANSWER_FIXTURES = [
-  'experimental-search-flow/results',
-  'experimental-search-flow/zero',
-  'experimental-search-flow/postgres',
-  'experimental-search-flow/withheld-first',
-  'experimental-search-flow/withheld-next',
+  'shared/entity-search/results',
+  'shared/entity-search/zero',
+  'shared/entity-search/postgres',
+  'shared/entity-search/withheld-first',
+  'shared/entity-search/withheld-next',
   'shared/search-cluj',
   'companies-hub-flow/search-entities-dante',
   'statistics-hub-flow/search-entities-popul',
@@ -45,12 +45,12 @@ describe('the searchEntities integration fixtures', () => {
   })
 
   it('keeps the zero a current initial page with no next page, and the degraded answer no zero', () => {
-    expect(answerOf('experimental-search-flow/zero')).toMatchObject({
+    expect(answerOf('shared/entity-search/zero')).toMatchObject({
       hits: [],
       companyContribution: 'CURRENT',
       continuation: { nextOffset: null },
     })
-    expect(answerOf('experimental-search-flow/postgres')).toMatchObject({
+    expect(answerOf('shared/entity-search/postgres')).toMatchObject({
       degraded: true,
       hits: [],
       companyContribution: 'UNAVAILABLE',
@@ -80,7 +80,7 @@ describe('the searchEntities integration fixtures', () => {
           }),
         ]),
       })
-      .safeParse(readFixture('experimental-search-flow/refused'))
+      .safeParse(readFixture('shared/entity-search/refused'))
     expect(refused.success).toBe(true)
   })
 })

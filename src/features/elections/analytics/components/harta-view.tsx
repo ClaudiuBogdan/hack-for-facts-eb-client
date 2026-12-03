@@ -5,7 +5,7 @@ import type { ElectionsMapBallotKey, ElectionsMapParty } from '@/schemas/electio
 import { ElectionsLoadError } from '../../catalog/catalog-parts'
 import { useChamberPlaces, useCountyMayorRaces, useCountyTurnout, useMapCounties, useMapGeometry, usePresidentMap } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
-import { lineLabel, type Line } from '../lib/lines'
+import { lineLabel, shareLabel, type Line, type ShareBasis } from '../lib/lines'
 import { DIVERGING, DIVERGING_SWATCHES, NOT_SHADED, NO_CHANGE, NO_CHANGE_SWATCH, SHADES, SHADE_SWATCHES } from '../lib/map-shades'
 import {
   DEFAULT_MAP_BALLOT,
@@ -13,19 +13,22 @@ import {
   countyChangesOf,
   isPresidentBallot,
   presidentShare,
+  presidentVoteShare,
   divergingSteps,
   isNoChange,
   mapBallotLabel,
   mapLinesOf,
   placeShare,
+  placeVoteShare,
   placeSuspect,
   placesDrawable,
   shadeOf,
   countyOutlines,
   type PlaceLines,
   type PresidentBallot,
+  type PresidentCounty,
 } from '../lib/party-map'
-import type { Race } from '../lib/races'
+import { raceSideLabel, type Race } from '../lib/races'
 import { CountyPickerTiles } from './analytics-charts'
 import { HartaBallotPicker } from './harta-ballot-picker'
 import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
@@ -85,9 +88,10 @@ function Picker({ label, value, options, onChange }: { readonly label: string; r
 
 /** A share as a table or a label says it: with the known-defect mark where a row behind it is SUSPECT. */
 function shareText(place: PlaceLines, line: Line, pct: (value: number) => string): string {
-  const share = placeShare(place, line)
-  if (share === null) return t`fără listă`
-  return placeSuspect(place, line) ? `${pct(share)} · ${t`defect cunoscut`}` : pct(share)
+  const share = placeVoteShare(place, line)
+  if (share === null) return place.votes.some((row) => row.line === line) ? t`0 voturi` : t`fără listă`
+  const value = shareLabel(pct(share.value), share.basis)
+  return placeSuspect(place, line) ? `${value} · ${t`defect cunoscut`}` : value
 }
 
 /** Share cells for a party over places: the shade, and the label with the share or why there is none. */
@@ -101,7 +105,7 @@ function shareCells(places: readonly PlaceLines[], line: Line, nameOf: (place: P
   for (const place of places) {
     const share = placeShare(place, line)
     const name = nameOf(place)
-    if (share === null || !steps) cells.set(place.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} fără listă aici` })
+    if (share === null || !steps) cells.set(place.code, { className: NOT_SHADED, label: `${name}: ${lineLabel(line)} ${shareText(place, line, pct)}` })
     else cells.set(place.code, { className: SHADES[shadeOf(share, steps.edges)] ?? SHADES[0], label: `${name}: ${lineLabel(line)} ${shareText(place, line, pct)}` })
   }
   return { cells, legend: steps?.legend ?? [] }
@@ -124,7 +128,7 @@ function Putere(props: PutereProps) {
 }
 
 /**
- * A presidential round: one candidate's share of the county's valid votes (owner, 30 November 2026: candidates named
+ * A presidential round: one candidate's share of the county vote (owner, 30 November 2026: candidates named
  * as on the front door, the browser's read). The address holds the candidate's national place, never a name.
  */
 function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PutereProps & { readonly ballot: PresidentBallot }) {
@@ -174,44 +178,42 @@ function PresidentPutere({ ballot, choice, judet, onChoice, onJudet }: PuterePro
     const county = served.get(code)
     return county ? presidentShare(county, picked.index) : null
   }
-  // A share with the known-defect mark where the candidate's row in the county is SUSPECT.
-  const shareOf = (code: string, share: number) => (served.get(code)?.suspect[picked.index] ? `${pct(share)} · ${t`defect cunoscut`}` : pct(share))
+  const candidateShareText = (county: PresidentCounty | undefined) => {
+    if (!county || county.votes[picked.index] == null) return t`nu e în date`
+    const share = presidentVoteShare(county, picked.index)
+    const value = share ? shareLabel(pct(share.value), share.basis) : t`0 voturi`
+    return county.suspect[picked.index] ? `${value} · ${t`defect cunoscut`}` : value
+  }
   const cells = new Map<string, MapCell>()
   for (const county of map.data.counties) {
     const share = presidentShare(county, picked.index)
-    const name = countyName(county.code)
-    cells.set(
-      county.code,
-      share === null || !steps
-        ? { className: NOT_SHADED, label: t`${name}: ${candidate.label} nu e în date aici` }
-        : { className: SHADES[shadeOf(share, steps.edges)] ?? SHADES[0], label: `${name}: ${candidate.label} ${shareOf(county.code, share)}` },
-    )
+    cells.set(county.code, {
+      className: share === null || !steps ? NOT_SHADED : (SHADES[shadeOf(share, steps.edges)] ?? SHADES[0]),
+      label: `${countyName(county.code)}: ${candidate.label} ${candidateShareText(county)}`,
+    })
   }
   const rows = countyCodes(geometry.data).sort((a, b) => (shareAt(b) ?? -1) - (shareAt(a) ?? -1))
-  const title = t`${candidate.label}, ${mapBallotLabel(ballot)}: partea din voturile valabile, pe județe`
+  const title = t`${candidate.label}, ${mapBallotLabel(ballot)}: ponderea voturilor, pe județe`
   return (
     <div className="space-y-6">
       {pickers}
       {picked.swapped && choice.candidat !== undefined ? <p className={NOTE}>{t`Locul ${choice.candidat} nu există în acest tur; harta arată primul la voturi.`}</p> : null}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         <CountyShapesMap geometry={geometry.data} cells={cells} chosen={judet} onChoose={(code) => onJudet(code === judet ? undefined : code)} label={title} />
-        <MapLegend steps={steps?.legend ?? []} extra={[t`gri: fără voturi în date pentru candidat`, t`punctat: nu e în date`]} />
+        <MapLegend steps={steps?.legend ?? []} extra={[t`gri: fără pondere pentru candidat`, t`punctat: nu e în date`]} />
       </div>
       <MapTable
         summary={t`Toate județele`}
         caption={title}
         columns={[t`Județ`, t`Partea din voturi`]}
-        rows={rows.map((code) => {
-          const share = shareAt(code)
-          return { key: code, name: countyName(code), cells: [share === null ? t`nu e în date` : shareOf(code, share)] }
-        })}
+        rows={rows.map((code) => ({ key: code, name: countyName(code), cells: [candidateShareText(served.get(code))] }))}
       />
       {judet ? <p className={NOTE}>{t`Localitățile unui județ se văd doar la Camera 2024: la celelalte alegeri, API-ul nu le dă pe județ.`}</p> : null}
     </div>
   )
 }
 
-/** One party's share of the valid votes by county; with a county chosen, its localities at the Chamber 2024. */
+/** One party's vote share by county; with a county chosen, its localities at the Chamber 2024. */
 function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
   const format = useAnalyticsFormat()
   const ballot = choice.alegere ?? DEFAULT_MAP_BALLOT
@@ -262,13 +264,13 @@ function PartyPutere({ choice, judet, onChoice, onJudet }: PutereProps) {
           cells={cells}
           chosen={judet}
           onChoose={(code) => onJudet(code === judet ? undefined : code)}
-          label={t`${lineLabel(line)}, ${mapBallotLabel(ballot)}: partea din voturile valabile, pe județe`}
+          label={t`${lineLabel(line)}, ${mapBallotLabel(ballot)}: ponderea voturilor, pe județe`}
         />
-        <MapLegend steps={legend} extra={[t`gri: fără listă în județ`, t`punctat: nu e în date`]} />
+        <MapLegend steps={legend} extra={[t`gri: fără listă sau fără pondere în județ`, t`punctat: nu e în date`]} />
       </div>
       <MapTable
         summary={t`Toate județele`}
-        caption={t`${lineLabel(line)}, ${mapBallotLabel(ballot)}: partea din voturile valabile, pe județe`}
+        caption={t`${lineLabel(line)}, ${mapBallotLabel(ballot)}: ponderea voturilor, pe județe`}
         columns={[t`Județ`, t`Partea din voturi`]}
         rows={rows.map(({ code, county }) => ({ key: code, name: countyName(code), cells: [county ? shareText(county, line, pct) : t`nu e în date`] }))}
       />
@@ -314,7 +316,7 @@ function PlacesShare({
       <h3 className="text-lg font-semibold text-foreground">{t`${name}, pe localități: ${lineLabel(line)}, Camera 2024`}</h3>
       {drawable ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-          <CountyPlacesShapes geometry={geometry} county={county} cells={cells} label={t`${lineLabel(line)}, Camera 2024: partea din voturile valabile, în localitățile din ${name}`} />
+          <CountyPlacesShapes geometry={geometry} county={county} cells={cells} label={t`${lineLabel(line)}, Camera 2024: ponderea voturilor, în localitățile din ${name}`} />
           <MapLegend steps={legend} extra={[t`pașii: doar localitățile din ${name}`, t`punctat: nu e în date`]} />
         </div>
       ) : (
@@ -323,7 +325,7 @@ function PlacesShare({
       <MapTable
         open={!drawable}
         summary={t`Toate localitățile din ${name}`}
-        caption={t`${lineLabel(line)}, Camera 2024: partea din voturile valabile, în localitățile din ${name}`}
+        caption={t`${lineLabel(line)}, Camera 2024: ponderea voturilor, în localitățile din ${name}`}
         columns={[t`Localitate`, t`Partea din voturi`]}
         rows={[
           ...sorted.map((place) => ({ key: place.code, name: place.name ?? place.code, cells: [shareText(place, line, pct)] })),
@@ -369,17 +371,22 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
   const deltas = [...changes.values()].flatMap((change) => (change.delta === null ? [] : [change.delta]))
   const { edges, legend } = changeLegend(deltas, format.points)
   const cells = new Map<string, MapCell>()
+  const deltaText = (delta: number, basis: ShareBasis, suspect: boolean) =>
+    [format.points(delta), ...(basis === 'reported' ? [t`ponderi din voturile raportate`] : []), ...(suspect ? [t`defect cunoscut`] : [])].join(' · ')
   for (const change of changes.values()) {
     const name = countyName(change.code)
-    const mark = change.suspect ? ` · ${t`defect cunoscut`}` : ''
     if (!change.served.before || !change.served.after) continue
-    if (change.delta !== null) cells.set(change.code, { className: changeClass(change.delta, edges), label: `${name}: ${lineLabel(line)} ${format.points(change.delta)}${mark}` })
+    if (change.delta !== null) cells.set(change.code, { className: changeClass(change.delta, edges), label: `${name}: ${lineLabel(line)} ${deltaText(change.delta, change.basis, change.suspect)}` })
+    else if (change.zeroWithoutShareBefore || change.zeroWithoutShareAfter) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)}, schimbarea ponderii nu e în date` })
     else if (change.before !== null) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} doar în 2020` })
     else if (change.after !== null) cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} nou în 2024` })
     else cells.set(change.code, { className: NOT_SHADED, label: t`${name}: ${lineLabel(line)} fără listă în niciun an` })
   }
-  const share = (served: boolean, value: number | null, suspect: boolean) =>
-    !served ? t`nu e în date` : value === null ? t`fără listă` : suspect ? `${format.pct(value)} · ${t`defect cunoscut`}` : format.pct(value)
+  const share = (served: boolean, value: number | null, basis: ShareBasis | undefined, suspect: boolean, zeroWithoutShare?: boolean) => {
+    if (value === null || !basis) return zeroWithoutShare ? t`0 voturi` : served ? t`fără listă` : t`nu e în date`
+    const text = shareLabel(format.pct(value), basis)
+    return suspect ? `${text} · ${t`defect cunoscut`}` : text
+  }
   const rows = countyCodes(geometry.data)
     .map((code) => ({ code, change: changes.get(code) }))
     .sort((a, b) => (b.change?.delta ?? -Infinity) - (a.change?.delta ?? -Infinity))
@@ -391,7 +398,7 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
       <PartySwap partid={choice.partid} line={line} election={t`Camera 2020 și 2024`} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         <CountyShapesMap geometry={geometry.data} cells={cells} label={t`${lineLabel(line)}, Camera: schimbarea părții din voturi, 2020–2024, pe județe`} />
-        <MapLegend steps={legend} extra={[t`chihlimbar: a pierdut; albastru: a câștigat`, t`gri: fără listă într-unul din ani sau în amândoi`, t`punctat: nu e în date`]} />
+        <MapLegend steps={legend} extra={[t`chihlimbar: a pierdut; albastru: a câștigat`, t`gri: fără listă sau fără pondere în cel puțin un an`, t`punctat: nu e în date`]} />
       </div>
       <MapTable
         summary={t`Toate județele`}
@@ -401,9 +408,9 @@ function Schimbare({ choice, onChoice }: { readonly choice: MapChoice; readonly 
           key: code,
           name: countyName(code),
           cells: [
-            share(change?.served.before ?? false, change?.before ?? null, change?.suspectBefore ?? false),
-            share(change?.served.after ?? false, change?.after ?? null, change?.suspectAfter ?? false),
-            change?.delta == null ? '—' : `${format.points(change.delta)}${change.suspect ? ` · ${t`defect cunoscut`}` : ''}`,
+            share(change?.served.before ?? false, change?.before ?? null, change?.basis, change?.suspectBefore ?? false, change?.zeroWithoutShareBefore),
+            share(change?.served.after ?? false, change?.after ?? null, change?.basis, change?.suspectAfter ?? false, change?.zeroWithoutShareAfter),
+            change?.delta == null ? '—' : deltaText(change.delta, change.basis, change.suspect),
           ],
         }))}
       />
@@ -466,10 +473,9 @@ function gapShade(points: number): number {
 
 /** A race's gap as the map and the table say it: a tie, one candidate, a gap the API did not compute, or the points. */
 function gapText(race: Race, n: (value: number) => string): string {
-  if (race.tied) return t`egalitate`
-  if (!race.runnerUp) return t`un singur candidat`
-  if (race.marginPoints === null) return t`diferența nu e în date`
-  return t`${n(race.marginPoints)} puncte`
+  const names = race.runnerUp ? `${raceSideLabel(race.leader)} / ${raceSideLabel(race.runnerUp)}` : raceSideLabel(race.leader)
+  const gap = race.tied ? t`egalitate` : !race.runnerUp ? t`un singur candidat` : race.marginPoints === null ? t`diferența nu e în date` : t`${n(race.marginPoints)} puncte`
+  return `${names} · ${gap}`
 }
 
 /** Diferențe: inside a county, the gap between the two most voted for mayor, 2024, on the county's localities. */

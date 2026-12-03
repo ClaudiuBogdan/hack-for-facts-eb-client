@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { countyMayorRacesResponseSchema } from '@/schemas/elections-results'
+import { mapLinesOf, placeShare } from '../lib/party-map'
 import { LOCAL_2024 } from '../lib/mandates'
 import { COUNTY_DAYS } from '../lib/turnout-days'
 import fixture from '../lib/fixtures/local-2024-mayor-races.json'
@@ -21,6 +22,7 @@ describe('fetchCountyMayorRaces', () => {
     const result = await fetchCountyMayorRaces('CJ')
     expect(graphqlQuery.mock.calls.map((call) => (call[1] as { page: number }).page)).toEqual([1, 2])
     expect(graphqlQuery.mock.calls[0]?.[1]).toMatchObject({ filter: { offices: { in: ['mayor'] }, countyCodes: { in: ['CJ'] } } })
+    expect(graphqlQuery.mock.calls[0]?.[0]).toContain('votes competitor { kind actorKey label }')
     expect(result.races.map((race) => race.siruta)).toEqual(items.map((item) => item.jurisdiction.sirutaCode))
   })
 
@@ -66,9 +68,18 @@ describe('fetchMapCounties', () => {
   const tallies = [{ measure: 'votes', allocationPhase: 'none', value: '10', status: 'VERIFIED', competitor: { kind: 'party', actorKey: 'partidul-social-democrat', label: 'PSD' } }]
 
   it('reads the Chamber’s 42 county contests in one request, a county that serves nothing kept as missing', async () => {
-    graphqlQuery.mockResolvedValueOnce(Object.fromEntries(CODES.map((code) => [`c_${code}`, code === 'SV' ? null : { tallies }])))
+    const psd = { ...tallies[0]!, value: '40', share: { percent: '20.00', denominator: '200' } }
+    const usr = { ...psd, value: '10', share: null, competitor: { kind: 'party', actorKey: 'uniunea-salvati-romania', label: 'USR' } }
+    graphqlQuery.mockResolvedValueOnce({
+      ...Object.fromEntries(CODES.map((code) => [`c_${code}`, code === 'SV' ? null : { tallies: [psd, usr] }])),
+      n: { tallies: [{ ...psd, value: '2000', share: null }, { ...usr, value: '3000' }] },
+    })
     const map = await fetchMapCounties('c2024')
+    expect(mapLinesOf(map)).toEqual(['usr', 'psd'])
+    expect(placeShare(map.counties[0]!, 'psd')).toBe(0.2)
     expect(graphqlQuery).toHaveBeenCalledTimes(1)
+    expect(graphqlQuery.mock.calls[0]?.[0]).toContain('scopeKey: "national"')
+    expect(graphqlQuery.mock.calls[0]?.[0]).toContain('share { percent denominator }')
     expect(map.counties).toHaveLength(41)
     expect(map.counties.some((county) => county.code === 'SV')).toBe(false)
   })

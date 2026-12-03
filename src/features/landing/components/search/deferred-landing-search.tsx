@@ -6,11 +6,10 @@ import { MIN_QUERY_CHARS } from '@/features/landing/lib/search-limits'
 import { quietImport, reloadForFreshCode } from '@/lib/chunk-recovery'
 import { cn } from '@/lib/utils'
 import { useKeyboardRoom } from '@/lib/hooks/use-keyboard-room'
+import { useClaimSearchShortcut } from '@/features/landing/hooks/use-search-shortcut'
 import type { LandingSearch } from './landing-search'
 import {
   isApplePlatform,
-  isUnclaimedFocus,
-  NARROW_VIEWPORT,
   ScopePill,
   SEARCH_ACTIONS_CLASS,
   SEARCH_CLEAR_CLASS,
@@ -19,6 +18,7 @@ import {
   SEARCH_ICON_CLASS,
   SEARCH_INPUT_CLASS,
   ShortcutHint,
+  takesFocusOnMount,
   usePrefersReducedMotion,
   type SearchFocus,
 } from './search-field'
@@ -196,13 +196,15 @@ function PlainSearchField({
   // On a term they have not touched, the caret goes after it, ready to add to it.
   useEffect(() => {
     const input = inputRef.current
-    if (!input || !autoFocusOnMountRef.current || window.matchMedia(NARROW_VIEWPORT).matches) return
-    if (!isUnclaimedFocus(input.ownerDocument)) return
+    if (!input || !takesFocusOnMount(autoFocusOnMountRef.current, input.ownerDocument)) return
     pointerFocusRef.current = true
     input.focus()
     pointerFocusRef.current = false
     if (input.value && input.value === mountTermRef.current) input.setSelectionRange(input.value.length, input.value.length)
   }, [inputRef])
+
+  // The page's ⌘K is this field's, as the combobox's is (`useClaimSearchShortcut`).
+  useClaimSearchShortcut()
 
   // ⌘K / Ctrl+K, as the combobox binds `mod+k`: Cmd on Apple platforms, Ctrl elsewhere, nothing else held.
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import { z } from 'zod'
 import { countyTurnoutSchema, turnoutSchema, turnoutScopesSchema, type CountyTurnoutResponse, type PlaceTurnoutResponse, type TurnoutDaysResponse, type turnoutRowSchema } from '@/schemas/elections-results'
+import { placeName } from './display-name'
 import { PLACE_KINDS, type PlaceKind } from './races'
 import { COUNTY_DAYS, TURNOUT_DAY_SPECS, type TurnoutDayKey } from './turnout-days'
 
@@ -198,7 +199,7 @@ function placesOf(pages: readonly PlaceTurnoutResponse['c2020'][]): readonly Pla
       const voted = measureOf(item.turnout, 'voted')
       const registered = measureOf(item.turnout, 'registered')
       if (!item.place.sirutaCode || (voted === null && registered === null)) return []
-      return [{ siruta: item.place.sirutaCode, name: item.place.name, voted, registered, rate: servedOf(item) }]
+      return [{ siruta: item.place.sirutaCode, name: placeName(item.place.name), voted, registered, rate: servedOf(item) }]
     }),
   )
 }

@@ -215,10 +215,10 @@ describe('an election’s page', () => {
     fetchElectionEvent.mockResolvedValue(EVENT)
     const race = VICTORIA.race
     if (!race) throw new Error('fixture has a race')
-    fetchElectionContests.mockResolvedValue(pageOf([contest({ race: { ...race, leader: { ...race.leader, competitor: independent() } } })]))
+    fetchElectionContests.mockResolvedValue(pageOf([contest({ race: { ...race, leader: { ...race.leader, competitor: { ...independent(), label: 'ION EXEMPLU' } } } })]))
     renderEvent()
     const list = await screen.findByRole('list', { name: 'Scrutinele zilei de vot' })
-    expect(list).toHaveTextContent('Primul la voturi: NUME DE PE BULETIN · independent, 61.62%')
+    expect(list).toHaveTextContent('Primul la voturi: Ion Exemplu · independent, 61.62%')
   })
 
   it('offers the day’s own offices with their counts, and applies office, place type and county from the first page, on the same day', async () => {

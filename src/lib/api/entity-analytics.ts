@@ -106,7 +106,11 @@ export async function fetchAggregatedLineItems(params: {
     },
     { signal: params.signal, auth: "none" },
   );
-  return data.aggregatedLineItems;
+  const page = data.aggregatedLineItems;
+  if (page.nodes.some((node) => !Number.isFinite(node.amount))) {
+    throw new Error("The classification result contains an unavailable amount.");
+  }
+  return page;
 }
 
 /** Treemap consumers require a complete vector, never a silently truncated page. */
