@@ -48222,10 +48222,6 @@ msgstr "semiannual"
 msgid "Semiannual"
 msgstr "Semiannual"
 
-#: src/features/elections/catalog/contest-figures.ts:96
-msgid "Semnalări în date: {list}."
-msgstr "Flags in the data: {list}."
-
 #: src/features/private-companies/components/analytics/analytics-head.tsx:240
 #: src/features/private-companies/components/analytics/analytics-head.tsx:241
 #: src/features/private-companies/components/analytics/analytics-head.tsx:242
@@ -58625,10 +58621,6 @@ msgstr "We could not read the turnout."
 msgid "nu e în date"
 msgstr "not in the data"
 
-#: src/features/elections/analytics/lib/analytics-views.ts:49
-msgid "Parlamentarele lipsesc: prezența lor pe județe e doar în cele 43 de circumscripții. Alege un județ ca să-i vezi localitățile."
-msgstr "The parliamentary elections are missing: their turnout by county is only in the 43 constituencies. Pick a county to see its localities."
-
 #: src/features/elections/analytics/lib/analytics-views.ts:51
 msgid "Partea voturilor date în străinătate; înscrișii de acolo nu dau o rată."
 msgstr "The share of votes cast abroad; the registered voters there give no rate."
@@ -59078,10 +59070,6 @@ msgstr "Renamed parties, each on its own line: FDSN, then PDSR, then PSD; FSN, t
 #: src/features/elections/analytics/lib/analytics-views.ts:23
 msgid "Partidele și alianțele cu cel puțin 3% la cel puțin o alegere. O linie leagă doar alegeri la rând la care a candidat; o listă dintr-o singură alegere e un punct."
 msgstr "Parties and alliances with at least 3% in at least one election. A line joins only consecutive elections it ran in; a list from a single election is a point."
-
-#: src/features/elections/analytics/lib/prezenta-notes.ts:31
-msgid "Pe județe: o hartă la zilele cu rate pe județe în date (europarlamentarele din 2007, prezidențialele din 2014), un tabel cu cifrele la celelalte; parlamentarele sunt doar în circumscripțiile lor."
-msgstr "By county: a map for the days with county rates in the data (the European elections from 2007, the presidential from 2014), a table of the figures for the others; the parliamentary elections are only in their constituencies."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:49
 msgid "Prezența pe județe, la zilele de vot care o dau"
@@ -59819,10 +59807,6 @@ msgstr "How {name} voted: the mayor, the councils, Parliament, the president and
 msgid "Cum a votat o localitate: primăria, consiliile, Parlamentul, președintele și Parlamentul European, din rezultatele oficiale."
 msgstr "How a locality voted: the mayor, the councils, Parliament, the president and the European Parliament, from the official results."
 
-#: src/features/elections/place/components/place-page.tsx:185
-msgid "Cum s-a votat aici la fiecare alegere din date: primăria, consiliile, Parlamentul, președintele și Parlamentul European."
-msgstr "How people voted here at every election in the data: the mayor, the councils, Parliament, the president and the European Parliament."
-
 #. placeholder {0}: format.n(local.registered)
 #: src/features/elections/place/components/place-page.tsx:214
 msgid "din {0} înscriși, 9 iunie 2024"
@@ -59872,21 +59856,9 @@ msgstr "Local 2024, the general mayor"
 msgid "Nu am putut citi localitatea. Reîncearcă peste câteva secunde."
 msgstr "We could not read the locality. Try again in a few seconds."
 
-#: src/features/elections/place/components/place-page.tsx:129
-msgid "Nu am putut citi voturile. Reîncearcă peste câteva secunde."
-msgstr "We could not read the votes. Try again in a few seconds."
-
 #: src/features/elections/place/components/place-page.tsx:322
 msgid "Nu avem alegeri pentru această localitate."
 msgstr "We have no elections for this locality."
-
-#: src/features/elections/place/components/place-page.tsx:246
-msgid "nu avem date"
-msgstr "not in the data"
-
-#: src/features/elections/place/components/place-page.tsx:131
-msgid "Nu avem date pentru această alegere aici."
-msgstr "This election is not in the data here."
 
 #: src/features/elections/place/components/place-page.tsx:287
 msgid "nu e dată"
@@ -59900,10 +59872,6 @@ msgstr "Parliamentary 2020"
 msgid "Parlamentare 2024"
 msgstr "Parliamentary 2024"
 
-#: src/features/elections/place/components/place-page.tsx:398
-msgid "Parlamentul European, 2019–2024"
-msgstr "The European Parliament, 2019–2024"
-
 #: src/features/elections/place/components/place-page.tsx:380
 msgid "Parlamentul, 2020–2024"
 msgstr "Parliament, 2020–2024"
@@ -59911,10 +59879,6 @@ msgstr "Parliament, 2020–2024"
 #: src/features/elections/place/components/place-page.tsx:139
 msgid "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
 msgstr "The shares are missing: the source does not compute them from the place's valid votes."
-
-#: src/features/elections/place/components/place-page.tsx:388
-msgid "Președintele, 2019–2025"
-msgstr "The President, 2019–2025"
 
 #: src/features/elections/place/components/place-page.tsx:217
 msgid "Prezență la europarlamentare"
@@ -59991,10 +59955,6 @@ msgstr "Senate, 2024"
 #: src/features/elections/place/components/place-page.tsx:157
 msgid "Toate voturile, pe pagina cursei"
 msgstr "All the votes, on the race's page"
-
-#: src/features/elections/place/components/place-page.tsx:355
-msgid "Un candidat independent apare cu numele de pe buletin; candidatul unui partid apare cu numele partidului, cum îl dă sursa. Mandatul se stabilește după regulile turului și ale validării: pagina cursei are toate voturile."
-msgstr "An independent candidate appears with the name on the ballot; a party's candidate appears with the party's name, as the source gives it. The mandate follows the rules of the round and of validation: the race's page has all the votes."
 
 #: src/features/elections/place/components/place-page.tsx:380
 msgid "Voturile de aici la Cameră și la Senat. Semnul scurt arată ponderea din 2020."
@@ -61334,3 +61294,43 @@ msgstr "Try a public-data question"
 #: src/routes/connect/mcp.tsx:27
 msgid "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
 msgstr "Use an MCP client to look up Romanian public budgets, procurement and other public records. The server is public and read-only."
+
+#: src/features/elections/analytics/lib/analytics-views.ts:51
+msgid "Alege un județ ca să-i vezi localitățile."
+msgstr "Choose a county to see its localities."
+
+#: src/features/elections/place/components/place-page.tsx:196
+msgid "Cum au votat alegătorii din această localitate la alegeri și referendumuri."
+msgstr "How voters in this locality voted in elections and referendums."
+
+#: src/features/elections/analytics/lib/prezenta-notes.ts:34
+msgid "La Cameră și la Senat, tabelul arată câți alegători au votat și câți figurează pe listele fiecărui județ."
+msgstr "For the Chamber and the Senate, the table shows how many voters voted and how many are on each county's lists."
+
+#: src/features/elections/place/components/place-page.tsx:459
+msgid "Nu am putut citi prezența la prezidențialele și europarlamentarele anterioare."
+msgstr "We couldn't read the turnout at the earlier presidential and European elections."
+
+#: src/features/elections/place/components/place-page.tsx:460
+msgid "Nu am putut citi prezența la referendumuri."
+msgstr "We couldn't read the referendum turnout."
+
+#: src/features/elections/place/components/place-page.tsx:139
+msgid "Nu am putut citi voturile."
+msgstr "We couldn't read the votes."
+
+#: src/features/elections/place/components/place-page.tsx:448
+msgid "Parlamentul European, 2007–2024"
+msgstr "European Parliament, 2007–2024"
+
+#: src/features/elections/place/components/place-page.tsx:437
+msgid "Președintele, 2000–2025"
+msgstr "President, 2000–2025"
+
+#: src/features/elections/place/components/place-page.tsx:237
+msgid "Referendum local · {date} · întrebarea {number}"
+msgstr "Local referendum · {date} · question {number}"
+
+#: src/features/elections/place/components/place-page.tsx:237
+msgid "Referendum național · {date} · întrebarea {number}"
+msgstr "National referendum · {date} · question {number}"
