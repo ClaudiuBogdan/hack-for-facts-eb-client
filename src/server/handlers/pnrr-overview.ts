@@ -263,12 +263,14 @@ export function readPnrrOverviewForSsr(
 }
 
 /**
- * The `/pnrr` default overview (no filters) when the release's model is already in this server's memory, else null.
- * It never loads or warms a model: the share image states only what a rendered page has already read.
+ * The `/pnrr` default overview (no filters) when a page render has already built it in this server's memory, else
+ * null. It never loads a model and never builds an overview: building scans the release on the request thread, which
+ * the share image must not do (final review, #3).
  */
 export function readReadyPnrrOverview(releaseId: string): PnrrServerOverview | null {
   const model = readReadyPnrrReleaseModel(releaseId)
-  return model ? readOrBuildOverview(model, {}) : null
+  if (!model) return null
+  return model.overviewCache.get(buildPnrrOverviewSearchKey(normalizePnrrSeoSnapshotSearch({}))) ?? null
 }
 
 type PartAnswer = {

@@ -67,6 +67,9 @@ describe('entityShareModel: the page\'s selected view, nothing more', () => {
   it('writes millions and thousands with the page\'s compact precision', () => {
     expect(model({ totalExpenses: 123_456_789 })?.headline.value).toBe(`123,46${NB}mil.${NB}lei`)
     expect(model({ totalExpenses: 850_000 })?.headline.value).toBe(`850${NB}mii${NB}lei`)
+    // Scaled only past a thousand: 995 stays 995, as the page writes it (final review, #5).
+    expect(model({ totalExpenses: 995 }, { normalization: 'per_capita' })?.headline.value).toBe(`995${NB}lei`)
+    expect(model({ totalExpenses: 999.999 }, { normalization: 'per_capita' })?.headline.value).toBe(`1${NB}mii${NB}lei`)
     expect(model({ totalExpenses: 7214.6 }, { normalization: 'per_capita' }, 'en')?.headline.value).toBe(`7.21K${NB}RON`)
   })
 

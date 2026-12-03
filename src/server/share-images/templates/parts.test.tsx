@@ -108,8 +108,9 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     const measure = (part: string) => font.getAdvanceWidth(part, size) + part.length * letterSpacing
     let lines = 1
     let line = ''
-    for (const word of text.split(' ')) {
-      const next = line ? `${line} ${word}` : word
+    // Satori breaks lines at spaces and after hyphens.
+    for (const word of text.split(/ |(?<=-)/u)) {
+      const next = line ? `${line}${line.endsWith('-') ? '' : ' '}${word}` : word
       if (measure(next) <= width) {
         line = next
         continue
@@ -133,6 +134,13 @@ describe('share image parts: where lines really break (review of Task 4, #4 and 
     const title = Array.from({ length: 4 }, () => 'M'.repeat(14)).join(' ')
     const shown = titleRun(title)
     expect(shown.text.endsWith('…')).toBe(true)
+    expect(linesOf(shown.text, shown.fontSize, -0.6, 838)).toBeLessThanOrEqual(3)
+  })
+
+  it('cuts a hyphenated title where the renderer breaks it, after its hyphens (final review, #8)', () => {
+    const shown = titleRun(Array.from({ length: 4 }, () => 'M'.repeat(14)).join('-'))
+    expect(shown.text.endsWith('…')).toBe(true)
+    // 59 characters: the three-line layout (38px, −0.6 tracking).
     expect(linesOf(shown.text, shown.fontSize, -0.6, 838)).toBeLessThanOrEqual(3)
   })
 

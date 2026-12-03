@@ -36,7 +36,7 @@ export function shortMoney(amount: number, locale: ShareImageLocale, { signed = 
 
 /**
  * An amount as the pages' `formatCurrency(amount, 'compact', currency)` writes it: thousands („mii", „K"), millions and
- * billions with up to two decimals, rounded before the scale is chosen (999.999 lei is „1 mil.", not „1.000 mii").
+ * billions with up to two decimals, scaled by the value itself, and carried up one scale when rounding reaches a thousand (999.999 lei is „1 mii").
  * 7214.6 → "7,21 mii lei" (ro) / "7.21K RON" (en); 12.6 → "12,6 lei"; 470.000.000 → "470 mil. lei".
  */
 export function compactMoney(
@@ -55,9 +55,9 @@ export function compactMoney(
     { size: 1e9, name: `\u00a0${unit.billion}` },
   ] as const
   const value = Math.abs(amount)
+  // The scale of the value itself (995 stays 995); rounding to two decimals can carry it up one (999.999 → 1 mii).
   let index = 0
-  while (index < scales.length - 1 && Math.round((value / scales[index + 1]!.size) * 100) / 100 >= 1) index += 1
-  // Rounding can carry a value to the next scale: 999.999 lei reads 1 mil.
+  while (index < scales.length - 1 && value >= scales[index + 1]!.size) index += 1
   if (index < scales.length - 1 && Math.round((value / scales[index]!.size) * 100) / 100 >= 1000) index += 1
   const scale = scales[index]!
   return `${sign}${upToTwoDecimals(value / scale.size, locale)}${scale.name}\u00a0${word}`

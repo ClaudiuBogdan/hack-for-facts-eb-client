@@ -5,6 +5,8 @@ import { getSiteUrl } from "@/config/env";
 import type { SupportedLocale } from "@/lib/i18n";
 import { serializeForInlineScript } from "@/lib/inline-script-json";
 import type { PnrrLiveHeadFacts } from "../lib/pnrr-live-route-loader";
+import type { PnrrSearchState } from "@/schemas/pnrr";
+import { normalizePnrrSeoSnapshotSearch } from "./pnrr-seo";
 
 const PNRR_ROUTE_PATH = "/pnrr";
 const PNRR_SHARE_IMAGE_PATH = "/pnrr/share-image.png";
@@ -43,6 +45,7 @@ export function buildPnrrLiveRouteHead({
   translator,
   siteUrl = getSiteUrl(),
   imageLang,
+  search = {},
 }: {
   readonly facts: PnrrLiveHeadFacts | null;
   readonly locale: SupportedLocale;
@@ -50,6 +53,8 @@ export function buildPnrrLiveRouteHead({
   readonly siteUrl?: string;
   /** The share card's language: English only when the page's URL says so (`shareImageLang`). */
   readonly imageLang?: "en";
+  /** The page's search: the card states the unfiltered overview, so only that page names it (final review, #2). */
+  readonly search?: Partial<PnrrSearchState>;
 }) {
   const canonical = `${siteUrl}${PNRR_ROUTE_PATH}`;
   const title = translator._(
@@ -62,8 +67,10 @@ export function buildPnrrLiveRouteHead({
     msg`Transparenta.eu preview for Romania PNRR projects`,
   );
   const reportedProjectCount = facts?.reportedProjectCount ?? null;
+  // The card's figures are the overview with no data filter (the same key the server caches it under), on its tab.
+  const showsCard = Object.keys(normalizePnrrSeoSnapshotSearch(search)).length === 0 && (search.view === undefined || search.view === "overview");
   const image =
-    facts && facts.releaseState !== "abstained"
+    showsCard && facts && facts.releaseState !== "abstained"
       ? buildPnrrLiveShareImageUrl({ siteUrl, releaseId: facts.releaseId, locale: imageLang ?? "ro" })
       : null;
 

@@ -3,6 +3,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { fetchPrivateCompanyProfile } from '@/features/private-companies/api/private-company-api'
 import { legalFormName } from '@/features/private-companies/lib/company-legal-forms'
+import { moneyFigure as pageMoneyFigure } from '@/features/private-companies/lib/company-profile-format'
 import { buildCompanyProfileModel, type CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import { yearRowsOf } from '@/features/private-companies/lib/company-years-rows'
 import { isPrivateCompanyMockEnabled } from '@/features/private-companies/lib/mock-mode'
@@ -15,7 +16,7 @@ import type { PrivateCompanyProfile } from '@/schemas/private-company'
 import type { ShareImageLocale } from '../types'
 import type { Figure } from '../templates/parts'
 import type { ProfileShareModel } from '../templates/profile'
-import { shortMoney, wholeNumber } from '../templates/format'
+import { wholeNumber } from '../templates/format'
 
 /** More years than this between any two years the model walks is no company's history: no image, no model. */
 const MAX_SPAN_YEARS = 60
@@ -30,6 +31,7 @@ const SUMMED_FLOWS = ['procurement_contract', 'direct_acquisition', 'pnrr_paymen
 const TEXT = {
   ro: {
     section: 'Firme',
+    units: { billion: 'mld.\u00a0lei', million: 'mil.\u00a0lei', lei: 'lei' },
     publisher: { anaf: 'ANAF', mfp: 'Ministerul Finanțelor', unnamed: 'sursă nenumită' },
     turnover: (year: number) => `cifra de afaceri în ${year}`,
     series: 'Cifra de afaceri, an de an',
@@ -45,6 +47,7 @@ const TEXT = {
   },
   en: {
     section: 'Companies',
+    units: { billion: 'bn\u00a0lei', million: 'M\u00a0lei', lei: 'lei' },
     publisher: { anaf: 'ANAF', mfp: 'Ministry of Finance', unnamed: 'unnamed source' },
     turnover: (year: number) => `turnover in ${year}`,
     series: 'Turnover, by year',
@@ -68,19 +71,33 @@ export type ShareTranslate = (descriptor: MessageDescriptor) => string
  * others and no list is longer than `MAX_ROWS`: the model builds arrays over these spans on the request thread.
  */
 function withinSpan(profile: PrivateCompanyProfile): boolean {
-  const lists = [profile.financials.map((year) => year.fiscalYear), (profile.publicMoney?.byYear ?? []).map((row) => row.year), (profile.ifrsFormYears ?? []).map((year) => year.fiscalYear)]
+  const receipts = profile.publicMoney?.byYear ?? []
+  const filed = profile.ifrsFormYears ?? []
+  // Counted before a single row is read: walking a huge list is the cost being bounded.
+  if (profile.financials.length > MAX_ROWS || receipts.length > MAX_ROWS || filed.length > MAX_ROWS) return false
   let first = Number.POSITIVE_INFINITY
   let last = Number.NEGATIVE_INFINITY
-  for (const list of lists) {
-    if (list.length > MAX_ROWS) return false
-    for (const year of list) {
-      if (year === null) continue
-      if (!Number.isInteger(year)) return false
-      if (year < first) first = year
-      if (year > last) last = year
-    }
+  const see = (year: number | null): boolean => {
+    if (year === null) return true
+    if (!Number.isInteger(year)) return false
+    if (year < first) first = year
+    if (year > last) last = year
+    return true
   }
+  for (let index = 0; index < profile.financials.length; index += 1) if (!see(profile.financials[index]!.fiscalYear)) return false
+  for (let index = 0; index < receipts.length; index += 1) if (!see(receipts[index]!.year)) return false
+  for (let index = 0; index < filed.length; index += 1) if (!see(filed[index]!.fiscalYear)) return false
   return first > last || last - first <= MAX_SPAN_YEARS
+}
+
+/** An amount as the page's figures band writes it (`moneyFigure`: billions and millions to one decimal), in `locale`. */
+function figureMoney(amount: number, locale: ShareImageLocale): string {
+  const { value, digits } = pageMoneyFigure(amount)
+  const magnitude = Math.abs(amount)
+  const units = TEXT[locale].units
+  const unit = magnitude >= 1e9 ? units.billion : magnitude >= 1e6 ? units.million : units.lei
+  const number = new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
+  return `${number}\u00a0${unit}`
 }
 
 function listing(parts: readonly string[], locale: ShareImageLocale): string {
@@ -92,7 +109,7 @@ function listing(parts: readonly string[], locale: ShareImageLocale): string {
  * The page's public-money figure (`companyFigures`): the published receipts it sums, labelled by the instruments in it
  * (`moneyFigureLabel`, CSEO-011), with the receipts' period (`moneyPeriod`). None when no receipt has a published amount.
  */
-function moneyFigure(model: CompanyProfileModel, locale: ShareImageLocale): Figure | null {
+function publicMoneyFigure(model: CompanyProfileModel, locale: ShareImageLocale): Figure | null {
   const { money } = model
   if (!money.flows.some((flow) => flow.receipt && flow.total !== null)) return null
   const text = TEXT[locale]
@@ -101,7 +118,7 @@ function moneyFigure(model: CompanyProfileModel, locale: ShareImageLocale): Figu
   const { firstYear, lastYear, undated } = money
   const range = firstYear === null || lastYear === null ? null : firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`
   const period = range === null ? (undated.count > 0 ? text.onlyUndated : null) : undated.count > 0 ? text.undated(range) : range
-  return { label, value: shortMoney(money.received, locale), ...(period ? { note: period } : {}), wrap: true }
+  return { label, value: figureMoney(money.received, locale), ...(period ? { note: period } : {}), wrap: true }
 }
 
 /**
@@ -124,23 +141,26 @@ export function companyShareModel({ profile, locale, translate, now = new Date()
   const text = TEXT[locale]
   const net = admittedNet(latest)?.value ?? null
   const employees = reportedNumber(latest, 'employees')
-  const money = moneyFigure(model, locale)
+  const money = publicMoneyFigure(model, locale)
   const form = legalFormName(profile.legalForm, translate)
   const subtitle = [form, model.place.label].filter(Boolean).join(' · ')
   // The page's year rows (`yearRowsOf`): typed years and years held only in the IFRS file, so a filed year is no gap.
-  const points = yearRowsOf(model).slice(-CHART_YEARS).map((row) => ({ label: String(row.year), value: row.turnover }))
+  const rows = yearRowsOf(model).slice(-CHART_YEARS)
+  const points = rows.map((row) => ({ label: String(row.year), value: row.turnover }))
+  // Every publisher of the figures shown, the headline's first: a Ministry IFRS file's year is never credited to ANAF.
+  const publishers = [...new Set([latest.sourceSystem ?? null, ...rows.filter((row) => row.turnover !== null).map((row) => row.publisher ?? null)])]
   const figures: Figure[] = [
-    ...(net === null ? [] : [{ label: net > 0 ? text.profit : net < 0 ? text.loss : text.zero, value: shortMoney(Math.abs(net), locale) }]),
+    ...(net === null ? [] : [{ label: net > 0 ? text.profit : net < 0 ? text.loss : text.zero, value: figureMoney(Math.abs(net), locale) }]),
     ...(employees === null ? [] : [{ label: text.employees, value: wholeNumber(employees, locale) }]),
     ...(money ? [money] : []),
   ]
   return {
     section: text.section,
     period: String(latest.fiscalYear),
-    source: text.publisher[latest.sourceSystem ?? 'unnamed'],
+    source: publishers.map((publisher) => text.publisher[publisher ?? 'unnamed']).join(' · '),
     title: model.displayName,
     ...(subtitle ? { subtitle } : {}),
-    headline: { value: shortMoney(turnover, locale), label: text.turnover(latest.fiscalYear) },
+    headline: { value: figureMoney(turnover, locale), label: text.turnover(latest.fiscalYear) },
     series: { caption: text.series, points },
     figures,
   }

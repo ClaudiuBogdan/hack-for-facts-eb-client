@@ -116,35 +116,42 @@ function clipToWidth(text: string, size: number, letterSpacing: number, maxWidth
   return `${(space > end * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`
 }
 
-/** Where each line starts when the renderer wraps `text` in `width`: at spaces, and anywhere inside a token longer than a line. */
+/**
+ * Where each line starts when the renderer wraps `text` in `width`: at spaces and after hyphens, and anywhere inside a
+ * piece longer than a line.
+ */
 function lineStarts(text: string, size: number, letterSpacing: number, width: number): number[] {
   const starts = [0]
+  const space = advanceOf(' ', size, letterSpacing)
   let lineWidth = 0
-  let index = 0
-  for (const word of text.split(' ')) {
-    const wordWidth = extraBoldWidth(word, size, letterSpacing)
-    const space = advanceOf(' ', size, letterSpacing)
-    if (index > starts[starts.length - 1]! && lineWidth + space + wordWidth <= width) {
-      lineWidth += space + wordWidth
-    } else if (wordWidth <= width) {
-      if (index > starts[starts.length - 1]!) starts.push(index)
-      lineWidth = wordWidth
-    } else {
-      // A token longer than a line breaks anywhere: on its own line(s), from where it starts.
-      if (index > starts[starts.length - 1]!) starts.push(index)
-      lineWidth = 0
-      let offset = index
-      for (const char of word) {
-        const next = advanceOf(char, size, letterSpacing)
-        if (lineWidth > 0 && lineWidth + next > width) {
-          starts.push(offset)
-          lineWidth = 0
-        }
-        lineWidth += next
-        offset += char.length
-      }
+  // Pieces: runs that end before a space (dropped at a break) or just after a hyphen (kept on its line).
+  for (const match of text.matchAll(/[^ -]*-|[^ ]+/gu)) {
+    const piece = match[0]
+    const index = match.index ?? 0
+    const pieceWidth = extraBoldWidth(piece, size, letterSpacing)
+    const atLineStart = lineWidth === 0
+    const gap = !atLineStart && text[index - 1] === ' ' ? space : 0
+    if (!atLineStart && lineWidth + gap + pieceWidth <= width) {
+      lineWidth += gap + pieceWidth
+      continue
     }
-    index += word.length + 1
+    if (!atLineStart) starts.push(index)
+    if (pieceWidth <= width) {
+      lineWidth = pieceWidth
+      continue
+    }
+    // A piece longer than a line breaks anywhere, from where it starts.
+    lineWidth = 0
+    let offset = index
+    for (const char of piece) {
+      const next = advanceOf(char, size, letterSpacing)
+      if (lineWidth > 0 && lineWidth + next > width) {
+        starts.push(offset)
+        lineWidth = 0
+      }
+      lineWidth += next
+      offset += char.length
+    }
   }
   return starts
 }

@@ -405,6 +405,28 @@ describe('readNationalBudgetShareFacts', () => {
     expect(opened?.view.year).toBe(2025)
   })
 
+  it('does not hold the totals for a lines read that does not answer: the lines are optional (final review, #4)', async () => {
+    answerGraphql()
+    const standard = vi.mocked(graphqlQuery).getMockImplementation()!
+    vi.mocked(graphqlQuery).mockImplementation(((query: string, variables?: Record<string, unknown>, options?: { readonly operationName?: string; readonly signal?: AbortSignal }) => {
+      const input = (variables as { input?: GridInput } | undefined)?.input
+      const lines = options?.operationName === 'budgetNationalExecutionSeries' && input !== undefined && !input.itemIds.includes(TOTAL_ITEMS.balance)
+      return lines
+        ? new Promise((_resolve, reject) => {
+            if (options?.signal?.aborted) reject(options.signal.reason)
+            options?.signal?.addEventListener('abort', () => reject(options.signal?.reason))
+          })
+        : standard(query, variables, options as never)
+    }) as typeof graphqlQuery)
+
+    const started = Date.now()
+    const facts = await readNationalBudgetShareFacts(2025, 1000)
+    expect(facts?.now[TOTAL_ITEMS.spending]).toBe(VALUES_2025[TOTAL_ITEMS.spending])
+    expect(facts?.now[SPENDING_PARTS[0]!]).toBeUndefined()
+    // Well inside the read's time: the lines get their own short deadline.
+    expect(Date.now() - started).toBeLessThan(600)
+  })
+
   it('keeps the year when only its GDP read fails', async () => {
     answerGraphql({ observations: () => { throw new Error('observations down') } })
 

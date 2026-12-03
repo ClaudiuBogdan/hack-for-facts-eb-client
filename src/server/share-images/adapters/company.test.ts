@@ -59,13 +59,14 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       period: '2025',
       source: 'ANAF',
       title: 'Fabrica de Test SA',
-      headline: { value: `26,00${NB}mld.${NB}lei`, label: 'cifra de afaceri în 2025' },
+      headline: { value: `26,0${NB}mld.${NB}lei`, label: 'cifra de afaceri în 2025' },
       series: { caption: 'Cifra de afaceri, an de an' },
     })
     expect(view?.subtitle?.startsWith('ro:')).toBe(true)
     expect(view?.series?.points).toHaveLength(7)
     expect(view?.figures).toEqual([
-      { label: 'Profit net', value: `3,07${NB}mld.${NB}lei` },
+      // The page's figures band (`moneyFigure`): billions and millions to one decimal (final review, #5).
+      { label: 'Profit net', value: `3,1${NB}mld.${NB}lei` },
       { label: 'Salariați', value: '6.701' },
       // The page's own figure: the published receipts it sums, named by its instruments, with their period.
       { label: 'Valori din contracte și achiziții directe', value: `517.900${NB}lei`, note: '2024–2025', wrap: true },
@@ -75,7 +76,7 @@ describe('companyShareModel: what the open company page shows, in the request\'s
   it('names a loss and a zero result as the page does, with the amount unsigned', () => {
     const loss = profile({ financials: [financialYear(2025, { turnover: 48_210_330, netProfit: 0, netLoss: 7_904_115, employees: 412 })] })
     const zero = profile({ financials: [financialYear(2025, { turnover: 48_210_330, netProfit: 0, netLoss: 0, employees: 412 })] })
-    expect(model({ profile: loss, locale: 'ro' })?.figures[0]).toEqual({ label: 'Pierdere netă', value: `7,90${NB}mil.${NB}lei` })
+    expect(model({ profile: loss, locale: 'ro' })?.figures[0]).toEqual({ label: 'Pierdere netă', value: `7,9${NB}mil.${NB}lei` })
     expect(model({ profile: zero, locale: 'ro' })?.figures[0]).toEqual({ label: 'Rezultat net', value: `0${NB}lei` })
   })
 
@@ -99,8 +100,12 @@ describe('companyShareModel: what the open company page shows, in the request\'s
     expect(model({ profile: profile({ financials: [financialYear(1800, { turnover: 1 }), financialYear(2025, { turnover: 2 })] }), locale: 'ro' })).toBeNull()
     expect(model({ profile: profile({ publicMoney: money(10_000_000) }), locale: 'ro' })).toBeNull()
     expect(model({ profile: profile({ ifrsFormYears: ifrs(1) }), locale: 'ro' })).toBeNull()
-    // Many rows of one year: no spread into Math.max, and no model built over them.
-    expect(model({ profile: profile({ financials: Array.from({ length: 200_000 }, () => financialYear(2025, { turnover: 2 })) }), locale: 'ro' })).toBeNull()
+    // Many rows of one year: refused by their count, before a single row is walked (final review, #7).
+    const many = Array.from({ length: 200_000 }, () => financialYear(2025, { turnover: 2 }))
+    for (const walk of ['map', 'forEach', 'filter', 'reduce', 'some', 'every', Symbol.iterator] as const) {
+      Object.defineProperty(many, walk, { value: () => { throw new Error(`walked ${String(walk)}`) } })
+    }
+    expect(model({ profile: profile({ financials: many }), locale: 'ro' })).toBeNull()
     expect(built.count).toBe(0)
   })
 
@@ -115,6 +120,8 @@ describe('companyShareModel: what the open company page shows, in the request\'s
       financials: [2016, 2017, 2019].map((year) => financialYear(year, { turnover: 1_000_000 * (year - 2000) })),
       ifrsFormYears: [{ fiscalYear: 2018, publisher: 'mfp', turnover: '18000000', netResult: null, employees: null, sourceUrl: null }],
     })
+    // The source names every publisher of the years shown, the headline's first (final review, #6).
+    expect(model({ profile: filed, locale: 'ro' })?.source).toBe('ANAF · Ministerul Finanțelor')
     expect(model({ profile: filed, locale: 'ro' })?.series?.points).toEqual([
       { label: '2016', value: 16_000_000 },
       { label: '2017', value: 17_000_000 },
@@ -131,7 +138,7 @@ describe('companyShareModel: what the open company page shows, in the request\'s
 
   it('speaks English only when asked', () => {
     const view = model({ profile: profile(), locale: 'en' })
-    expect(view).toMatchObject({ section: 'Companies', headline: { value: `26.00${NB}bn${NB}RON`, label: 'turnover in 2025' } })
+    expect(view).toMatchObject({ section: 'Companies', headline: { value: `26.0${NB}bn${NB}lei`, label: 'turnover in 2025' } })
     expect(view?.subtitle?.startsWith('en:')).toBe(true)
     expect(view?.figures.map((figure) => figure.label)).toEqual(['Net profit', 'Employees', 'Values from contracts and direct purchases'])
   })

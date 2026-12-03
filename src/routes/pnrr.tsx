@@ -60,6 +60,7 @@ export const Route = createFileRoute('/pnrr')({
       locale,
       translator: translatorFor(locale, '/pnrr'),
       imageLang: shareImageLang(match.search),
+      search: match.search as Partial<PnrrSearchState>,
     })
   },
   loader: async ({ context, deps }): Promise<PnrrRouteLoaderData> => {

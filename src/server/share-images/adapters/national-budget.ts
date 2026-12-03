@@ -81,6 +81,8 @@ const PAGE_READS: readonly (readonly string[])[] = [
 
 /** The GDP share is a note: its read gets at most this long (or a quarter of the whole read's time), never the image's. */
 const GDP_READ_DEADLINE_MS = 800
+/** The lines (the 100-lei bar) are optional too: at most this long (or a fifth of the whole read's time). */
+const LINES_READ_DEADLINE_MS = 1_000
 
 /**
  * One year's lines with the page's input (the year's basis and period, the year and the same window a year earlier),
@@ -93,15 +95,17 @@ async function readYearLines(
   view: YearView,
   catalog: BudgetNationalCatalog,
   signal: AbortSignal | undefined,
-  { opensDefault, gdpDeadlineMs }: { readonly opensDefault: boolean; readonly gdpDeadlineMs: number },
+  { opensDefault, gdpDeadlineMs, linesDeadlineMs }: { readonly opensDefault: boolean; readonly gdpDeadlineMs: number; readonly linesDeadlineMs: number },
 ): Promise<NationalBudgetShareFacts | null> {
   const snapshot = catalog.snapshots.execution
-  const gridOf = (itemIds: readonly string[]) =>
-    fetchExecutionGrid({ itemIds: availableHomeSeriesItems(catalog, itemIds), basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, signal)
+  const gridOf = (itemIds: readonly string[], within: AbortSignal | undefined = signal) =>
+    fetchExecutionGrid({ itemIds: availableHomeSeriesItems(catalog, itemIds), basis: view.basis, period: { type: view.type, dates: [view.previous, view.label] } }, snapshot, within)
   const dropGdp = new AbortController()
   const gdpSignal = withDeadline(signal ? AbortSignal.any([signal, dropGdp.signal]) : dropGdp.signal, gdpDeadlineMs)
   const shares = fetchObservations({ months: [view.month], measures: ['GDP_SHARE'], lineItems: ['venituri totale', 'cheltuieli totale', 'excedent(+) / deficit(-)'] }, snapshot, gdpSignal).catch(() => null)
-  const [totals, ...lines] = PAGE_READS.map((itemIds, index) => (index === 0 ? gridOf(itemIds) : gridOf(itemIds).catch(() => null)))
+  // Only the totals hold the image: a lines read that has not answered within its own deadline is left out.
+  const linesSignal = withDeadline(signal, linesDeadlineMs)
+  const [totals, ...lines] = PAGE_READS.map((itemIds, index) => (index === 0 ? gridOf(itemIds) : gridOf(itemIds, linesSignal).catch(() => null)))
   const grids = await Promise.all([totals!, ...lines])
   const results = new Map<string, BudgetNationalSeries>()
   for (const grid of grids) for (const result of grid?.results ?? []) if (!results.has(result.item.itemId)) results.set(result.item.itemId, result)
@@ -145,10 +149,11 @@ export async function readNationalBudgetShareFacts(
     const offered = viewOfYear(catalog, asked)
     const view = populationOf(offered.year) === null ? viewOfYear(catalog, undefined) : offered
     const gdpDeadlineMs = Math.min(GDP_READ_DEADLINE_MS, deadlineMs / 4)
+    const linesDeadlineMs = Math.min(LINES_READ_DEADLINE_MS, deadlineMs / 5)
     const opensDefault = !view.partial && view.year !== defaultYear(catalog)
     return (
-      (await readYearLines(view, catalog, signal, { opensDefault, gdpDeadlineMs })) ??
-      (await readYearLines(viewOfYear(catalog, undefined), catalog, signal, { opensDefault: false, gdpDeadlineMs }))
+      (await readYearLines(view, catalog, signal, { opensDefault, gdpDeadlineMs, linesDeadlineMs })) ??
+      (await readYearLines(viewOfYear(catalog, undefined), catalog, signal, { opensDefault: false, gdpDeadlineMs, linesDeadlineMs }))
     )
   } catch (error) {
     logger.warn('National budget share image read failed', {

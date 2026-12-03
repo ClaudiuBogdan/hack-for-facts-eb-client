@@ -61,6 +61,15 @@ describe("buildPnrrLiveRouteHead", () => {
     expect(image("en").searchParams.get("iv")).toBe("2");
   });
 
+  it("names the share card only on the unfiltered overview, whose figures it shows (final review, #2)", () => {
+    const image = (search: Record<string, unknown>) => metaContent(buildPnrrLiveRouteHead({ facts, locale: "ro", translator, siteUrl: SITE, search }), "og:image");
+    expect(image({})).toContain("/pnrr/share-image.png?");
+    expect(image({ view: "overview" })).toContain("/pnrr/share-image.png?");
+    expect(image({ components: ["C4"] })).toBeUndefined();
+    expect(image({ counties: ["Cluj"] })).toBeUndefined();
+    expect(image({ view: "projects" })).toBeUndefined();
+  });
+
   it("shows no share card or release facts when no release was read", () => {
     const head = buildPnrrLiveRouteHead({
       facts: null,
