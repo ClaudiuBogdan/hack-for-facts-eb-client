@@ -10,11 +10,21 @@ import { describe, expect, it } from 'vitest'
  */
 
 const PUBLIC = path.resolve(__dirname, '../../../public')
-const COMPANY_PAGE = /\/companies\/\d+/u
+// A company page in any spelling its route accepts: `RO`, spaces or an encoded space before the digits (they redirect).
+const COMPANY_PAGE = /\/companies\/(?:ro)?(?:\s|%20)*\d+/iu
 
 describe('discovery files', () => {
   it.each(['sitemap-sections.xml', 'llms.txt'])('%s lists no single company page', (file) => {
     const text = readFileSync(path.join(PUBLIC, file), 'utf8')
     expect(text).not.toMatch(COMPANY_PAGE)
+  })
+})
+
+describe('the company-page pattern', () => {
+  it('catches every spelling the company route redirects to a company page (companies sitemap review, #3)', () => {
+    for (const url of ['https://transparenta.eu/companies/1590082', 'https://transparenta.eu/companies/RO1590082', '/companies/ro 1590082', '/companies/RO%201590082']) {
+      expect(url, url).toMatch(COMPANY_PAGE)
+    }
+    expect('https://transparenta.eu/companies/analytics').not.toMatch(COMPANY_PAGE)
   })
 })
