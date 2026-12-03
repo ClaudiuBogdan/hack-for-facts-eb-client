@@ -20,7 +20,7 @@ import {
   type Segment,
   type Tone,
 } from '../../lib/authority-portfolio-model'
-import { activityLabel, disagreementSource, figureText, flagText, listNoneText, listTallyLabel, missingText } from '../../lib/authority-portfolio-text'
+import { activityShort, disagreementSource, figureText, flagText, listNoneText, listTallyLabel, missingText } from '../../lib/authority-portfolio-text'
 import { hasPortfolio } from '../../lib/authority-portfolio-links'
 import { displayName, formatCount } from '../../lib/hub-format'
 import { Caption, TEXT_LINK } from '../enterprise/enterprise-links'
@@ -132,7 +132,7 @@ export function StatusPanel({ title, sources, locale }: { readonly title: string
 /** What it does, where, and its legal form, in one mono line. */
 function captionOf(row: PortfolioRow): string {
   const { enterprise } = row
-  return [enterprise.caen ? activityLabel(enterprise.caen.slice(0, 2)) : null, enterprise.county ? displayName(enterprise.county) : null, enterprise.legalForm]
+  return [enterprise.caen ? activityShort(enterprise.caen.slice(0, 2)) : null, enterprise.county ? displayName(enterprise.county) : null, enterprise.legalForm]
     .filter((part): part is string => Boolean(part))
     .join(' · ')
 }

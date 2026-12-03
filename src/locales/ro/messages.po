@@ -22068,13 +22068,13 @@ msgstr "După ce"
 #~ msgstr "După codul CAEN fiscal ANAF, grupat pe diviziuni; băncile și asigurătorii nu depun bilanțul acolo."
 
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:110
-msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului."
-msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului."
+msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu."
+msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu."
 
 #. placeholder {0}: displayName(only)
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:109
-msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în {0}."
-msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în {0}."
+msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în {0}."
+msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în {0}."
 
 #: src/features/statistics/components/related-links-rail.tsx:108
 #~ msgid "după CUI"
@@ -61351,3 +61351,7 @@ msgstr "Pe pagina firmei"
 #: src/features/public-enterprises/components/enterprise/enterprise-links.tsx:51
 msgid "Unde se află"
 msgstr "Unde se află"
+
+#: src/features/public-enterprises/lib/authority-portfolio-text.ts
+msgid "CAEN fiscal {division} (denumiri diferite)"
+msgstr "CAEN fiscal {division} (denumiri diferite)"

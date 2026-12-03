@@ -133,11 +133,16 @@ describe('AuthorityPortfolioPage', () => {
   it('shows what they do and where from five enterprises on, one county said in words', () => {
     renderPage()
     expect(within(band('domenii')).getByText(/Toate au sediul în Hunedoara/u)).toBeInTheDocument()
-    // ANAF's fiscal code by its first two digits, no division name and no principal activity (CQA-08).
+    // ANAF's fiscal code by its first two digits, named only where CAEN Rev.2 and Rev.3 give its division the same title
+    // (owner, 3 Dec, over CQA-08's bare codes), and never called the principal activity.
     expect(within(band('domenii')).getByText('Cod CAEN fiscal (ANAF)')).toBeInTheDocument()
-    expect(within(band('domenii')).getByText(/^După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre \(ANAF nu publică revizia lui\)\./u)).toBeInTheDocument()
-    expect(within(band('domenii')).getAllByText(/^CAEN fiscal \d{2}$/u).length).toBeGreaterThan(0)
-    expect(document.body.textContent).not.toMatch(/Activitatea principală|activitatea principală|Transporturi terestre|Lucrări de construcții/u)
+    expect(
+      within(band('domenii')).getByText(
+        /^După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre\. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev\. 2 și Rev\. 3 dau diviziunii același titlu\./u,
+      ),
+    ).toBeInTheDocument()
+    expect(within(band('domenii')).getByText('49 · Transport rutier și feroviar')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/Activitatea principală|activitatea principală/u)
     render(<AuthorityPortfolioPage portfolio={portfolioFixture('4270740')} search={DEFAULTS} onSearch={vi.fn()} />)
     expect(document.querySelectorAll('#domenii')).toHaveLength(1)
   })

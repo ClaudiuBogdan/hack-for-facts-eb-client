@@ -97,15 +97,15 @@ export function SourcesBand({ parts, locale }: { readonly parts: readonly Disagr
 
 /**
  * What they do, as far as ANAF's fiscal CAEN code says (grouped by its first
- * two digits, no revision published, so no division name), and where their
- * seats are, when they are in more than one county.
+ * two digits, named only where both CAEN revisions agree: `caen-group.ts`),
+ * and where their seats are, when they are in more than one county.
  */
 export function PlacesBand({ rows, locale }: { readonly rows: readonly PortfolioRow[]; readonly locale: string }) {
   const byCounty = countyCounts(rows)
   const only = byCounty.length === 1 ? byCounty[0]!.key : null
   const lede = only
-    ? t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în ${displayName(only)}.`
-    : t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului.`
+    ? t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în ${displayName(only)}.`
+    : t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu.`
   return (
     <HomeBand id="domenii" labelledBy="authority-places-title">
       <BandColumns titleId="authority-places-title" title={t`Ce fac și unde sunt`} lede={lede}>

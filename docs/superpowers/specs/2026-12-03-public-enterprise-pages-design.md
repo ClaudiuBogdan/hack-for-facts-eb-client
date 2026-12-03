@@ -123,9 +123,11 @@ Ce fac           activities and seats (from five enterprises on)
 
 - **Look:** sentence-case column headers and labels, no numbered „01 /" headings, no monospace eyebrows, plain
   `text-xs` notes, and status marks in the „Lista ANAF" column. Data and behaviour are as in §12.9.
-- **CAEN names (not built, 3 Dec):** the QA fix CQA-08 (01de1ee37) keeps fiscal CAEN groups numeric on purpose, since
-  ANAF gives no revision; naming them would undo it, so this waits for the owner. The original intent follows.
-  Today the band says „CAEN fiscal 61". ANAF doesn't publish which revision the code is in. Show
+- **CAEN names (owner, 3 Dec, over CQA-08 for this page only):** a group is named where ANAF's CAEN Rev.2 page and
+  ONRC's Rev.3 give its division the same title (76 divisions, strict match: cedillas, case and spacing only), says
+  „denumiri diferite" where both have it under different titles (10), and keeps the bare code otherwise (45, 77). The
+  hub and the company analytics keep bare codes. `lib/caen-group.ts`; the test recomputes the sets from both sources.
+  The original intent follows. Today the band says „CAEN fiscal 61". ANAF doesn't publish which revision the code is in. Show
   the division's name where CAEN Rev. 2 (`caen-divisions.ts`) and Rev. 3 (`caen-rev3-divisions.ts`) give the same
   name. Where they differ, show the code with „denumiri diferite", in the wording of `caenText` in
   `company-analytics-text.ts`.
