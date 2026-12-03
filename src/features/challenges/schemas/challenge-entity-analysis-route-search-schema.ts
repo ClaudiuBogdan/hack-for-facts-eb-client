@@ -24,6 +24,8 @@ export const CHALLENGE_ENTITY_ANALYSIS_VIEW_VALUES = [
   'contracts',
   'commitments',
   'ins',
+  'public-enterprises',
+  'pnrr',
   'profile',
 ] as const
 export type ChallengeEntityAnalysisView =

@@ -342,6 +342,8 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
     contracts: 'Achiziții publice',
     commitments: 'Angajamente',
     ins: 'INS',
+    'public-enterprises': 'Întreprinderi publice',
+    pnrr: 'PNRR',
     profile: 'Contact',
   },
   en: {
@@ -349,6 +351,8 @@ const CHALLENGE_ENTITY_VIEW_LABELS = {
     contracts: 'Public procurement',
     commitments: 'Commitments',
     ins: 'INS',
+    'public-enterprises': 'Public enterprises',
+    pnrr: 'PNRR',
     profile: 'Contact',
   },
 } as const satisfies Record<'ro' | 'en', Record<ChallengeEntityAnalysisView, string>>

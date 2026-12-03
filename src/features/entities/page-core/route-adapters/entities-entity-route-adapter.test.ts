@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveEntitiesEntityRouteAdapter } from './entities-entity-route-adapter'
+import { normalizeEntitiesEntityRouteView, resolveEntitiesEntityRouteAdapter } from './entities-entity-route-adapter'
 
 describe('resolveEntitiesEntityRouteAdapter', () => {
   it('lets entity default report type apply when the URL omits report_type', () => {
@@ -267,5 +267,13 @@ describe('resolveEntitiesEntityRouteAdapter', () => {
     })
     expect(result.exactQueryInputs.entityDetails.currency).toBe('USD')
     expect(result.exactQueryInputs.entityDetails.inflation_adjusted).toBe(true)
+  })
+})
+
+describe('normalizeEntitiesEntityRouteView', () => {
+  it('keeps the public-enterprises and PNRR views, and still sends an unknown view to the main one', () => {
+    expect(normalizeEntitiesEntityRouteView('public-enterprises')).toBe('public-enterprises')
+    expect(normalizeEntitiesEntityRouteView('pnrr')).toBe('pnrr')
+    expect(normalizeEntitiesEntityRouteView('nothing-like-it')).toBe('main-info')
   })
 })
