@@ -270,6 +270,10 @@ function loadChallengeEntityReportsSection() {
   return import('./challenge-entity-reports-section')
 }
 
+function loadEntityConnectedCards() {
+  return import('./connected/entity-connected-cards')
+}
+
 function loadBudgetItemAnalyticsModal() {
   return import('./budget-item-analytics-modal')
 }
@@ -302,6 +306,11 @@ const DeferredChallengeEntityCategoryEvolution = lazy(() =>
 const DeferredChallengeEntityReportsSection = lazy(() =>
   loadChallengeEntityReportsSection().then((module) => ({
     default: module.ChallengeEntityReportsSection,
+  })),
+)
+const DeferredEntityConnectedCards = lazy(() =>
+  loadEntityConnectedCards().then((module) => ({
+    default: module.EntityConnectedCards,
   })),
 )
 const DeferredBudgetItemAnalyticsModal = lazy(() =>
@@ -3455,6 +3464,12 @@ export function ChallengeEntityAnalysisPage({
                   : 'subordinates'
               }
             />
+
+            {/* Its enterprises and PNRR projects, each its own card after the subordinates; none without data. The gate
+                adds no gap of its own: the cards bring theirs when they appear. */}
+            <DeferredSectionGate fallback={null} className="!mt-0">
+              <DeferredEntityConnectedCards cui={entityCui} locale={locale} onOpenView={handleViewChange} />
+            </DeferredSectionGate>
 
             <DeferredSectionGate
               fallback={

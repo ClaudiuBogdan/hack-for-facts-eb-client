@@ -23,7 +23,7 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
 )
 
 const servedRelease = { pnrrCurrentRelease: { state: 'published', lanes: [], sourceSnapshotAt: '2026-10-15' }, pnrrCapabilities: [{ id: 'organizations', state: 'abstained' }] }
-const project = (id: string, value: string | null) => ({ id, totalValueRon: value, physicalProgressRatio: 0.5, financialProgressRatio: 0.25, status: 'ÎN IMPLEMENTARE' })
+const project = (projectKey: string, value: string | null) => ({ projectKey, totalValueRon: value, physicalProgressRatio: 0.5, financialProgressRatio: 0.25, status: 'ÎN IMPLEMENTARE' })
 
 describe('entity-connected-data helpers', () => {
   it('sums one beneficiary’s values in whole bani, without the source’s float noise', () => {
@@ -46,7 +46,7 @@ describe('entity-connected-data helpers', () => {
       { value: 'FINALIZAT', count: 7 },
     ]
     expect(orderStatuses(statuses).map((status) => status.value)).toEqual(['FINALIZAT', 'ÎN IMPLEMENTARE', 'ÎN IMPLEMENTARE (sub 30%)', 'X'])
-    expect(largestProjects([project('a', null), project('b', '10'), project('c', '20')] as never).map((row) => row.id)).toEqual(['c', 'b', 'a'])
+    expect(largestProjects([project('a', null), project('b', '10'), project('c', '20')] as never).map((row) => row.projectKey)).toEqual(['c', 'b', 'a'])
   })
 })
 
