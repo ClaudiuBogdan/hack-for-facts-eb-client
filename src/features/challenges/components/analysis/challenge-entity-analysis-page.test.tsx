@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
-import { renderToString } from 'react-dom/server'
+import { renderToReadableStream, renderToString } from 'react-dom/server'
 import { hydrateRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -2829,6 +2829,61 @@ describe('ChallengeEntityAnalysisPage', () => {
         screen.getByText(/O vedere detaliată, la nivel de instituție sau linie bugetară/i),
       ).toBeInTheDocument()
     })
+  })
+
+  it('hydrates the existing city hall groups when the distribution download finishes after a page update', async () => {
+    type Props = import('./entity-budget-distribution-frame').DistributionProps
+    const props: Props = {
+      state: DEFAULT_PAGE_STATE, onStateChange: vi.fn(), lineItems, entity: entityDetails,
+      pageVariant: 'primarie', selectedReportType: 'PRINCIPAL_AGGREGATED', resetReportType: 'PRINCIPAL_AGGREGATED',
+      lineItemsNormalizationOptions: { normalization: 'total', currency: 'RON' }, appliedCurrency: 'RON',
+      cpiBaseYear: null, showAdjustedAmounts: false, normalizationCtaLabel: 'Per capita',
+      expanded: false, onExpandedChange: vi.fn(), rangeSelection: { current: null }, onAnalyticsRequest: vi.fn(),
+    }
+    const module = {
+      EntityBudgetDistribution: (value: Props) => (
+        <button onClick={() => value.onExpandedChange(true)}>{value.state.selectedYear}</button>
+      ),
+    }
+    const element = (Section: typeof import('./entity-budget-distribution-section').EntityBudgetDistributionSection, updated = false) => (
+      <><h1>City hall</h1><Section {...props} isHydrated={updated} state={updated ? { ...props.state, selectedYear: 2024 } : props.state} /></>
+    )
+
+    let release!: () => void
+    const download = new Promise<void>(resolve => { release = resolve })
+    const container = document.createElement('div')
+    let root: ReturnType<typeof hydrateRoot> | undefined
+    try {
+      vi.resetModules()
+      vi.doMock('./entity-budget-distribution', () => module)
+      const { EntityBudgetDistributionSection: Server } = await import('./entity-budget-distribution-section')
+      const stream = await renderToReadableStream(element(Server))
+      await stream.allReady
+      container.innerHTML = await new Response(stream).text()
+      document.body.appendChild(container)
+      const button = container.querySelector('button')!
+      expect(button.textContent).toBe('2025')
+
+      vi.resetModules()
+      vi.doMock('./entity-budget-distribution', async () => { await download; return module })
+      const { EntityBudgetDistributionSection: Client } = await import('./entity-budget-distribution-section')
+      const onRecoverableError = vi.fn()
+      await act(async () => { root = hydrateRoot(container, element(Client), { onRecoverableError }) })
+      // A surrounding query observer can update while this boundary is still hydrating.
+      await act(async () => { root?.render(element(Client, true)) })
+      await act(async () => { release(); await download })
+      expect(container.querySelector('button')).toBe(button)
+      expect(button.textContent).toBe('2024')
+      fireEvent.click(button)
+      expect(props.onExpandedChange).toHaveBeenCalledWith(true)
+      expect(onRecoverableError).not.toHaveBeenCalled()
+    } finally {
+      release()
+      if (root) act(() => root?.unmount())
+      container.remove()
+      vi.doUnmock('./entity-budget-distribution')
+      vi.resetModules()
+    }
   })
 
   it('draws the latest report when the chart import resolves after a report switch', async () => {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Card } from '@/components/ui/card'
 import { CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME } from './challenge-entity-analysis-frames'
 import { EntityBudgetDistributionFrame, type DistributionProps } from './entity-budget-distribution-frame'
@@ -6,7 +6,12 @@ import { countBudgetGroups } from './entity-budget-group-code'
 
 const Distribution = lazy(() => import('./entity-budget-distribution').then(({ EntityBudgetDistribution }) => ({ default: EntityBudgetDistribution })))
 
-export function EntityBudgetDistributionSection(props: DistributionProps) {
+function BudgetHydrated({ onMount }: { readonly onMount: () => void }) {
+  useEffect(onMount, [onMount])
+  return null
+}
+
+export function EntityBudgetDistributionSection({ isHydrated, ...props }: DistributionProps & { readonly isHydrated: boolean }) {
   const { state, lineItems } = props
   const { treemapAccountCategory, expenseType, treemapPrimary, treemapPath, treemapDepth } = state
   const rows = useMemo(
@@ -29,13 +34,20 @@ export function EntityBudgetDistributionSection(props: DistributionProps) {
       groupCount={groupCount}
     />
   )
+  const budget = (onHydrated?: () => void) => (
+    <Suspense fallback={placeholder}>
+      <Distribution {...props} lineItems={rows} groupCount={groupCount} />
+      {onHydrated && <BudgetHydrated onMount={onHydrated} />}
+    </Suspense>
+  )
+  // React can discard streamed rows if the boundary receives an update before hydration.
+  // Hold its initial element until commit, then apply the latest props and release the snapshot.
+  const [initialBudget, setInitialBudget] = useState<ReactNode>(() =>
+    isHydrated ? null : budget(() => setInitialBudget(null)),
+  )
   return (
     <div className="space-y-3">
-      <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME}>
-        <Suspense fallback={placeholder}>
-          <Distribution {...props} lineItems={rows} groupCount={groupCount} />
-        </Suspense>
-      </Card>
+      <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME}>{initialBudget ?? budget()}</Card>
     </div>
   )
 }

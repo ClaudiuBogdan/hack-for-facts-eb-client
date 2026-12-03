@@ -489,7 +489,7 @@ function GroupedLeafDisplay({
   const totalPercentageFiltered =
     baseTotal > 0 ? (totalValueFiltered / baseTotal) * 100 : 0
 
-  const TotalValueComponent = () => (
+  const totalSummary = (
     <div className="flex flex-col">
       <p className="m-4 mb-0 flex items-center justify-end font-semibold tabular-nums">
         Total:{' '}
@@ -528,7 +528,7 @@ function GroupedLeafDisplay({
 
   return (
     <div className="space-y-2">
-      {showTotalValueHeader ? <TotalValueComponent /> : null}
+      {showTotalValueHeader ? totalSummary : null}
       {displayProps.itemType === 'functional'
         ? displayProps.items.map((functional) => (
             <GroupedFunctionalAccordion
@@ -564,7 +564,7 @@ function GroupedLeafDisplay({
               onCopyPromptRequest={onCopyPromptRequest}
             />
           ))}
-      <TotalValueComponent />
+      {totalSummary}
     </div>
   )
 }

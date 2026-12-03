@@ -2604,6 +2604,7 @@ export function ChallengeEntityAnalysisPage({
             >
               {lineItemsFallback ?? (
                 <EntityBudgetDistributionSection
+                  isHydrated={isHydrated}
                   state={state}
                   onStateChange={onStateChange}
                   lineItems={entityLineItemsQuery.data?.nodes ?? []}
