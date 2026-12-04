@@ -4,7 +4,7 @@ import { SegmentedChoice } from "@/components/sidebar/segmented-choice";
 import { RailIndicator } from "@/components/sidebar/rail-indicator";
 import { FlagGb, FlagRo } from "@/components/sidebar/flag-icons";
 import { Analytics } from "@/lib/analytics";
-import { getUserLocale, setUserLocale } from "@/lib/utils";
+import { getUserLocale } from "@/lib/utils";
 import { useNavigate, useLocation } from "@tanstack/react-router";
 
 export function LanguageToggle() {
@@ -18,16 +18,18 @@ export function LanguageToggle() {
       typeof window !== "undefined" ? window.location.pathname : location.pathname;
     await dynamicActivate(locale, { pathname: currentPath });
     document.documentElement.setAttribute("lang", locale);
-    setUserLocale(locale);
     Analytics.capture(Analytics.EVENTS.LanguageChanged, { locale });
     const hasLocalePrefix = /^\/(en|ro)(\/|$)/.test(currentPath);
     const nextPath = hasLocalePrefix
       ? currentPath.replace(/^\/(en|ro)/, `/${locale}`)
       : currentPath;
+    // The address alone carries the language (owner, 3 Dec 2026): a learning page's prefix, else `lang=en` for
+    // English and no `lang` for Romanian. The reader stays on the same section (its fragment).
     // Hard reload required, as some components don't update the translation immediately
     navigate({
       to: nextPath,
-      search: (prev: Record<string, unknown>) => ({ ...prev, lang: locale }),
+      search: (prev: Record<string, unknown>) => ({ ...prev, lang: !hasLocalePrefix && locale === "en" ? "en" : undefined }),
+      hash: true,
       replace: true,
       reloadDocument: true,
     } as Parameters<typeof navigate>[0]);

@@ -115,19 +115,19 @@ export function statusLabel(status: RegistryStatus): string {
 }
 
 const IDENTITY: Readonly<Record<NgoIdentityMethod, () => { readonly short: string; readonly long: string }>> = {
-  registry_cui: () => ({ short: t`CUI declarat în registru`, long: t`Registrul național ONG declară acest CUI pentru organizație.` }),
+  registry_cui: () => ({ short: t`CIF declarat în registru`, long: t`Registrul național ONG declară acest CIF pentru organizație.` }),
   registry_cui_fiscal_agreement: () => ({
     // A match, not a verification: the server calls it corroboration, and no method is a legal check.
-    short: t`CUI declarat în registru, același nume la ANAF`,
-    long: t`Registrul declară acest CUI, iar la ANAF CUI-ul poartă același nume.`,
+    short: t`CIF declarat în registru, același nume la ANAF`,
+    long: t`Registrul declară acest CIF, iar la ANAF CIF-ul poartă același nume.`,
   }),
   fiscal_exact_name_county: () => ({
-    short: t`CUI dedus din nume și județ`,
-    long: t`Registrul nu declară un CUI. La ANAF, un singur CUI are exact numele și județul organizației; platforma l-a legat de ea.`,
+    short: t`CIF dedus din nume și județ`,
+    long: t`Registrul nu declară un CIF. La ANAF, un singur CIF are exact numele și județul organizației; platforma l-a legat de ea.`,
   }),
   document_registration_bridge: () => ({
-    short: t`CUI legat printr-un document publicat`,
-    long: t`Registrul nu declară un CUI; un document publicat leagă înregistrarea din registru de acest CUI.`,
+    short: t`CIF legat printr-un document publicat`,
+    long: t`Registrul nu declară un CIF; un document publicat leagă înregistrarea din registru de acest CIF.`,
   }),
 }
 

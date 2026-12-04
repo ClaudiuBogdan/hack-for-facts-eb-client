@@ -114,12 +114,9 @@ for (const language of ['en', 'ro'] as const) {
             ? { width: 390, height: 844 }
             : { width: 1440, height: 1000 },
         })
-        test.beforeEach(async ({ page, context, baseURL }) => {
-          await context.addCookies([
-            { name: 'user-locale', value: language, url: baseURL! },
-          ])
-          await page.addInitScript((locale) => {
-            localStorage.setItem('user-locale', locale)
+        // The address alone decides the language (owner, 3 Dec 2026): the chart URL names it.
+        test.beforeEach(async ({ page }) => {
+          await page.addInitScript(() => {
             localStorage.setItem(
               'cookie-consent',
               JSON.stringify({
@@ -130,7 +127,7 @@ for (const language of ['en', 'ro'] as const) {
                 updatedAt: new Date().toISOString(),
               }),
             )
-          }, language)
+          })
         })
         const url = () =>
           '/charts/' +

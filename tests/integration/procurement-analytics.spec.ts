@@ -297,6 +297,85 @@ test.describe('Procurement analytics — addresses and controls', () => {
   })
 })
 
+type StubTool = { readonly name: string; readonly execute: (input: unknown, options: unknown) => Promise<unknown> }
+
+/** A browser that offers WebMCP: `document.modelContext` keeps what the page registers, until it unregisters, for the test to call. */
+async function offerWebMcp(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const tools: StubTool[] = []
+    const registerTool = async (tool: StubTool, options?: { readonly signal?: AbortSignal }) => {
+      tools.push(tool)
+      options?.signal?.addEventListener('abort', () => void tools.splice(tools.indexOf(tool), 1))
+    }
+    Object.defineProperty(document, 'modelContext', { configurable: true, value: { registerTool } })
+    ;(window as unknown as { __webmcpTools: StubTool[] }).__webmcpTools = tools
+  })
+}
+
+const toolNames = (page: Page) => page.evaluate(() => (window as unknown as { __webmcpTools: StubTool[] }).__webmcpTools.map((tool) => tool.name))
+
+/** Calls a registered tool in the page, as the browser's agent would. */
+const callTool = (page: Page, name: string, input: Record<string, unknown> = {}) =>
+  page.evaluate(
+    async ([toolName, toolInput]) => (window as unknown as { __webmcpTools: StubTool[] }).__webmcpTools.find((tool) => tool.name === toolName)?.execute(toolInput, { signal: new AbortController().signal }),
+    [name, input] as const,
+  ) as Promise<Record<string, unknown> | undefined>
+
+/**
+ * C11 (webmcp-procurement-07): the page's WebMCP tools. Only questions other tests here already ask, so every read is
+ * recorded (TEST-001): the bare page, then the direct purchases of buyer 4305857 in the explorer's default year as a list.
+ */
+test.describe('Procurement analytics — WebMCP', () => {
+  test('C11: the action selects a buyer’s records through the page’s own address; the reader gives its settled first page', async ({ page }) => {
+    await offerWebMcp(page)
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+
+    await expect.poll(() => toolNames(page)).toEqual(['select_procurement_records', 'get_procurement_records'])
+    // The bare page ranks categories: the reader says so and lists nothing.
+    expect(await callTool(page, 'get_procurement_records')).toMatchObject({ status: 'not-records-view', groupedBy: 'categorie' })
+
+    const moved = await callTool(page, 'select_procurement_records', { type: 'direct-purchases', buyerCui: '4305857', year: Number(LAST_YEAR) })
+    expect(moved).toMatchObject({ status: 'navigated', type: 'direct-purchases' })
+    // The same address the page's own controls write for that question.
+    await expect.poll(() => params(page)).toEqual({ cumparator: '4305857', perioada: LAST_YEAR, dupa: 'inregistrari' })
+
+    // Loading until the list holds its answer, then the answer the list shows, never more than its first page.
+    await expect.poll(async () => (await callTool(page, 'get_procurement_records'))?.['status'], { timeout: 30_000 }).toBe('ready')
+    const records = await callTool(page, 'get_procurement_records')
+    expect(records).toMatchObject({ question: { type: 'direct-purchases', buyerCui: '4305857' }, source: { name: 'SEAP' }, valueBasis: 'counted-direct-purchase-value-ron-excluding-vat' })
+    // The recorded first page of this buyer's year holds records (AnalyticsRecords, TEST-001): an empty answer is a failure here.
+    expect(records).toMatchObject({ outcome: 'records' })
+    const rows = (records?.['rows'] ?? []) as readonly { readonly url: string | null; readonly supplier: Record<string, unknown> | null }[]
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.length).toBeLessThanOrEqual(25)
+    expect(rows.some((row) => row.url !== null)).toBe(true)
+    for (const row of rows) {
+      expect(row.url ?? '').toMatch(/\/procurement\/direct-acquisitions\/[^/?]+$/u)
+      // A supplier is said by its name or as withheld: never by a code.
+      expect(row.supplier === null || !('cui' in row.supplier)).toBe(true)
+    }
+    // Each row is a row of the list on screen: its link is there.
+    for (const row of rows.slice(0, 3)) {
+      if (row.url !== null) await expect(page.locator(`a[href="${new URL(row.url).pathname}"]`).first()).toBeAttached()
+    }
+    await graphqlSettled(page)
+  })
+
+  test('C11: the reader returns no later page, whatever the page holds', async ({ page }) => {
+    await offerWebMcp(page)
+    await page.goto(`${ROUTE}?cumparator=4305857&perioada=${LAST_YEAR}&dupa=inregistrari&pagina=2`)
+    await waitForPageReady(page)
+
+    await expect.poll(() => toolNames(page)).toContain('get_procurement_records')
+    expect(await callTool(page, 'get_procurement_records')).toMatchObject({ status: 'later-page-not-returned', page: 2 })
+    // An input the page cannot take is refused, naming the field, and the address stays.
+    await expect(callTool(page, 'select_procurement_records', { type: 'framework-agreements', order: 'value' })).rejects.toThrow(/order/u)
+    expect(params(page).pagina).toBe('2')
+    await graphqlSettled(page)
+  })
+})
+
 test.describe('Procurement analytics — the filters sheet on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

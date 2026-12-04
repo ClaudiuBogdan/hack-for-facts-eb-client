@@ -57,7 +57,7 @@ export function NgoProfileHead({ organization }: { readonly organization: NgoOrg
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
             <ProfileChips organization={organization} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              {organization.cui ? <CopyCui cui={organization.cui} /> : null}
+              {organization.cui ? <CopyCui cui={organization.cui} code="CIF" /> : null}
               <span className="font-mono text-xs tabular-nums text-foreground">
                 <span className="text-muted-foreground">
                   <Trans>Nr. registru</Trans>
@@ -69,7 +69,7 @@ export function NgoProfileHead({ organization }: { readonly organization: NgoOrg
           {!linked ? (
             <p className="mt-4 max-w-[60ch] border-l-2 border-amber-500 py-0.5 pl-3 text-sm leading-relaxed text-foreground">
               <Trans>
-                Niciun CUI legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CUI, așa că nu sunt pe această
+                Niciun CIF legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CIF, așa că nu sunt pe această
                 pagină; lipsa lor nu spune nimic despre organizație.
               </Trans>
             </p>

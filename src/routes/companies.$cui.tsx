@@ -10,6 +10,7 @@ import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { droppedSearchKeys } from '@/lib/route-contract'
 import { parsePrivateCompanySearch, privateCompanySearchSchema, type PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import type { PrivateCompanyProfile } from '@/schemas/private-company'
+import { shareImageLang } from '@/lib/share-image-version'
 
 export type PrivateCompanyRouteLoaderData = {
   /** Absent on a client-side navigation — the page's own query supplies it. */
@@ -142,6 +143,7 @@ export const Route = createFileRoute('/companies/$cui')({
       locale: match.context.locale,
       siteUrl: data.siteUrl ?? getSiteUrl(),
       search: match.search as PrivateCompanySearchState,
+      imageLang: shareImageLang(match.search),
     })
   },
 })

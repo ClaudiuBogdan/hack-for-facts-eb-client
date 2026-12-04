@@ -75,16 +75,8 @@ for (const language of ["en", "ro"] as const) {
       test.use({ viewport });
       test("keeps original cells, deep links and complete CSV on the entity route", async ({
         page,
-        context,
-        baseURL,
       }, testInfo) => {
-        await context.addCookies([
-          { name: "user-locale", value: language, url: baseURL! },
-        ]);
-        await page.addInitScript(
-          (locale) => localStorage.setItem("user-locale", locale),
-          language,
-        );
+        // The address alone decides the language (owner, 3 Dec 2026): the entity URL names it.
         const sourceRequests: Record<string, unknown>[] = [];
         await page.route("**/graphql", async (route) => {
           const { query, variables } = route.request().postDataJSON();

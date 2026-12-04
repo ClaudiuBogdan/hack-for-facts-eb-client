@@ -420,7 +420,7 @@ function NoStatements({ organization }: { readonly organization: NgoOrganization
       ) : organization.financials.availability === 'not_loaded' ? (
         <Trans>Nu avem situații financiare disponibile pentru acest ONG. Lipsa lor nu înseamnă că organizația nu le-a depus.</Trans>
       ) : (
-        <Trans>Nicio situație financiară pe platformă pentru acest CUI. Asta nu dovedește că organizația nu a depus.</Trans>
+        <Trans>Nicio situație financiară pe platformă pentru acest CIF. Asta nu dovedește că organizația nu a depus.</Trans>
       )}
     </p>
   )

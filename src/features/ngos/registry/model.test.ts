@@ -189,7 +189,7 @@ describe('the notes', () => {
       trap: null,
     })
     const repeat = notes.facts.find((fact) => fact.includes('rânduri repetă'))
-    expect(repeat).toContain('în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică')
+    expect(repeat).toContain('în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică')
     expect(repeat).toContain('Scopul și numărul din registrul special nu sunt comparate.')
     expect(notes.facts.join(' ')).not.toContain('câmp cu câmp')
   })
@@ -210,7 +210,7 @@ describe('the notes when the counts or the summary are of another export', () =>
     expect(notes.alerts.some((alert) => alert.includes('altui export'))).toBe(true)
     expect(notes.facts.some((fact) => fact.includes('104'))).toBe(false)
     expect(notes.facts).toContain(
-      'Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.',
+      'Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.',
     )
   })
   it('bound a read past the cap by its distinct rows', () => {

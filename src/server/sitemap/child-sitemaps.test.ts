@@ -18,7 +18,7 @@ afterEach(() => {
 })
 
 describe('knownSitemapTypes', () => {
-  it('is the nine step-1 types: a new type needs a new privacy review (G6) and a change here', () => {
+  it('is the nine step-1 types and companies: a new type needs a new privacy review (G6) and a change here', () => {
     expect([...knownSitemapTypes()]).toEqual([
       'entities',
       'procurement-institutions',
@@ -29,6 +29,8 @@ describe('knownSitemapTypes', () => {
       'ins-territories',
       'elections',
       'election-places',
+      // The owner, 3 Dec 2026: "I want private companies in sitemap and seo optimized"; personal-data's GO.
+      'companies',
     ])
   })
 })
@@ -38,7 +40,7 @@ describe('releasedTypes', () => {
     expect([...releasedTypes({})]).toEqual([])
     expect([...releasedTypes({ SITEMAP_DETAIL_TYPES: 'true' })]).toEqual([])
     expect([...releasedTypes({ SITEMAP_DETAIL_TYPES: ' courts, entities ,' })]).toEqual(['entities', 'courts'])
-    expect([...releasedTypes({ SITEMAP_DETAIL_TYPES: 'companies,contests,courts' })]).toEqual(['courts'])
+    expect([...releasedTypes({ SITEMAP_DETAIL_TYPES: 'companies,contests,courts' })]).toEqual(['courts', 'companies'])
     expect([...releasedTypes({ ...ON, ROBOTS_DISALLOW_ALL: 'true' })]).toEqual([])
   })
 })
@@ -54,6 +56,7 @@ describe('sitemapPathOf', () => {
     ['ins-territories', '179132', '/ins/teritorii/179132'],
     ['elections', 'ro:referendum:2026:2026-06-14', '/alegeri/ro%3Areferendum%3A2026%3A2026-06-14'],
     ['election-places', '179132', '/alegeri/loc/179132'],
+    ['companies', '1590082', '/companies/1590082'],
   ])('%s %s is %s, the page address its own canonical names', (type, key, path) => {
     expect(sitemapPathOf(type, key)).toBe(path)
   })
@@ -257,5 +260,21 @@ describe('respondChildSitemap', () => {
     expect(response.status).toBe(503)
     expect(response.headers.get('retry-after')).toBe(retryAfter)
     expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
+describe('companies (owner, 3 Dec 2026)', () => {
+  it('lists a company by its CUI only, never a longer code or one off the pattern', () => {
+    expect(sitemapPathOf('companies', '14399840')).toBe('/companies/14399840')
+    for (const key of ['01590082', '12345678901', 'RO1590082', '']) expect(sitemapPathOf('companies', key), key).toBeNull()
+  })
+
+  it('lists the ready types while the API still builds the companies list, without failing the index', async () => {
+    const answer = { types: [{ type: 'courts', total: 2, parts: 1 }], snapshot: 's', builtAt: '2026-12-03T00:00:00Z' }
+    const response = await respondSitemapIndex({ env: { SITEMAP_DETAIL_TYPES: 'courts,companies' }, fetchApi: api(200, answer, { 'cache-control': 'public, max-age=300' }) })
+    expect(response.status).toBe(200)
+    const locs = locsOf(await response.text())
+    expect(locs.some((loc) => loc.endsWith('/sitemap-courts-1.xml'))).toBe(true)
+    expect(locs.some((loc) => loc.includes('sitemap-companies'))).toBe(false)
   })
 })

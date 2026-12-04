@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { getSiteUrl } from '@/config/env'
 import { shareableUrl } from '@/lib/shareable-url'
-import { POPULATION_METHODOLOGY, POPULATION_SOURCE_URL } from '@/lib/population-methodology'
+import { POPULATION_DATASET_PATH, POPULATION_METHODOLOGY, POPULATION_SOURCE_URL } from '@/lib/population-methodology'
 import { cn } from '@/lib/utils'
 import { chartSources, INS_TEMPO_URL } from '../chart-sources'
 import { ChartStyleContext } from '../components/chart-renderer/chart-style'
@@ -170,7 +170,7 @@ function PopulationNote() {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 text-xs leading-relaxed text-muted-foreground" role="note">
         {i18n._(POPULATION_METHODOLOGY)}{' '}
-        <a className="underline hover:text-foreground" href={POPULATION_SOURCE_URL} target="_blank" rel="noopener noreferrer">
+        <a className="underline hover:text-foreground" href={POPULATION_DATASET_PATH}>
           INS
         </a>
       </PopoverContent>

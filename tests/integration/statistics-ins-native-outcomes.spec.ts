@@ -89,16 +89,8 @@ for (const language of ['en', 'ro'] as const) {
       test.use({ viewport })
       test('preserves ambiguity and null cells, and identifies missing truncated history', async ({
         page,
-        context,
-        baseURL,
       }) => {
-        await context.addCookies([
-          { name: 'user-locale', value: language, url: baseURL! },
-        ])
-        await page.addInitScript(
-          (locale) => localStorage.setItem('user-locale', locale),
-          language,
-        )
+        // The address alone decides the language (owner, 3 Dec 2026): each URL names it.
         await page.route('**/graphql', (route) => {
           expect(new URL(route.request().url()).pathname).toBe(
             '/api/v1/graphql',

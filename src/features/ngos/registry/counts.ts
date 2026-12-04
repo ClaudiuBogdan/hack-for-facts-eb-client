@@ -400,7 +400,7 @@ export function figuresOf({
     })
   }
   const cuiShare = share(tally.withCui, tally.total)
-  figures.push({ key: 'cui', label: t`Cu CUI`, value: formatNgoNumber(tally.withCui), note: t`${cuiShare}; CUI legat de platformă` })
+  figures.push({ key: 'cui', label: t`Cu CIF`, value: formatNgoNumber(tally.withCui), note: t`${cuiShare}; CIF legat de platformă` })
   const years = yearPoints(tally).filter((point) => point.count > 0)
   const newest = years[years.length - 1]?.year
   const oldest = years[0]?.year

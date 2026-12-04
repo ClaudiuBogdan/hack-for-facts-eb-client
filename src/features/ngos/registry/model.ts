@@ -526,13 +526,13 @@ export function notesOf({
   // The summary's figures are of the export it counted: said only while that is the export read.
   if (summaryMatches !== false) {
     const repeated = formatNgoNumber(summary.repeated)
-    facts.push(t`${repeated} rânduri repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică; sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.`)
+    facts.push(t`${repeated} rânduri repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică; sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.`)
     if (query.county === null) {
       const unplaced = formatNgoNumber(summary.noCounty)
       facts.push(t`${unplaced} intrări înregistrate nu au județ în registru; un filtru pe județ nu le găsește.`)
     }
   } else {
-    facts.push(t`Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.`)
+    facts.push(t`Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.`)
   }
   facts.push(
     t`Data din registru se schimbă când intrarea se modifică; anul din numărul de registru rămâne. Lista vine în ordinea datei, cea mai recentă întâi.`,

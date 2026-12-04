@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro'
 
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { HomeBand } from '@/features/procurement/components/home/home-chrome'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
 import type { PublicEnterprisePortfolioFilter, PublicEnterprisePortfolioSearch } from '@/schemas/public-enterprises'
@@ -11,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { displayName } from '../../lib/hub-format'
 import { BandColumns, BandNote } from '../hub/hub-parts'
 import { CountRows, DisagreementList, PortfolioTable } from './authority-parts'
+import { Caption } from '../enterprise/enterprise-links'
 
 /**
  * The portfolio's bands, one question each: the enterprises themselves (a
@@ -22,7 +22,6 @@ type Search = Required<PublicEnterprisePortfolioSearch>
 
 /** Every enterprise in one table, filtered by ANAF's list's word and sorted by any figure; why a value is held, under it. */
 export function EnterprisesBand({
-  index,
   rows,
   year,
   authorityCui,
@@ -31,7 +30,6 @@ export function EnterprisesBand({
   onSearch,
   locale,
 }: {
-  readonly index: string
   readonly rows: readonly PortfolioRow[]
   readonly year: number
   readonly authorityCui: string
@@ -57,7 +55,7 @@ export function EnterprisesBand({
     <HomeBand id="intreprinderi" labelledBy="authority-enterprises-title">
       <HubSectionHead
         titleId="authority-enterprises-title"
-        index={index}
+
         title={t`Toate întreprinderile`}
         lede={t`Cuvântul listei ANAF, apoi cifrele admise din bilanțurile pe ${year}. Ce spun celelalte surse, când nu e „în funcțiune”, stă sub nume.`}
       />
@@ -87,10 +85,10 @@ export function EnterprisesBand({
   )
 }
 
-export function SourcesBand({ index, parts, locale }: { readonly index: string; readonly parts: readonly Disagreement[]; readonly locale: string }) {
+export function SourcesBand({ parts, locale }: { readonly parts: readonly Disagreement[]; readonly locale: string }) {
   return (
     <HomeBand id="surse" labelledBy="authority-sources-title">
-      <BandColumns titleId="authority-sources-title" index={index} title={t`Unde sursele nu se potrivesc`} lede={disagreementLede(parts, locale)}>
+      <BandColumns titleId="authority-sources-title" title={t`Unde sursele nu se potrivesc`} lede={disagreementLede(parts, locale)}>
         <DisagreementList parts={parts} />
       </BandColumns>
     </HomeBand>
@@ -99,23 +97,23 @@ export function SourcesBand({ index, parts, locale }: { readonly index: string; 
 
 /**
  * What they do, as far as ANAF's fiscal CAEN code says (grouped by its first
- * two digits, no revision published, so no division name), and where their
- * seats are, when they are in more than one county.
+ * two digits, named only where both CAEN revisions agree: `caen-group.ts`),
+ * and where their seats are, when they are in more than one county.
  */
-export function PlacesBand({ index, rows, locale }: { readonly index: string; readonly rows: readonly PortfolioRow[]; readonly locale: string }) {
+export function PlacesBand({ rows, locale }: { readonly rows: readonly PortfolioRow[]; readonly locale: string }) {
   const byCounty = countyCounts(rows)
   const only = byCounty.length === 1 ? byCounty[0]!.key : null
   const lede = only
-    ? t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în ${displayName(only)}.`
-    : t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului.`
+    ? t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în ${displayName(only)}.`
+    : t`După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu.`
   return (
     <HomeBand id="domenii" labelledBy="authority-places-title">
-      <BandColumns titleId="authority-places-title" index={index} title={t`Ce fac și unde sunt`} lede={lede}>
-        <MonoLabel className="block pb-2 text-muted-foreground">{t`Cod CAEN fiscal (ANAF)`}</MonoLabel>
+      <BandColumns titleId="authority-places-title" title={t`Ce fac și unde sunt`} lede={lede}>
+        <Caption className="block pb-2 text-muted-foreground">{t`Cod CAEN fiscal (ANAF)`}</Caption>
         <CountRows counts={activityCounts(rows)} label={activityLabel} locale={locale} />
         {only ? null : (
           <>
-            <MonoLabel className="mt-8 block pb-2 text-muted-foreground">{t`Județul sediului`}</MonoLabel>
+            <Caption className="mt-8 block pb-2 text-muted-foreground">{t`Județul sediului`}</Caption>
             <CountRows counts={byCounty} label={countyLabel} locale={locale} />
           </>
         )}

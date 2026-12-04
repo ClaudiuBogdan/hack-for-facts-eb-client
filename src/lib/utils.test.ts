@@ -23,7 +23,6 @@ import {
   convertDaysToMs,
   slugify,
   getUserLocale,
-  setUserLocale,
   getNormalizationUnit,
   formatValueWithUnit,
   formatNormalizedValue,
@@ -354,14 +353,14 @@ describe('utils', () => {
       expect(getUserLocale()).toBe('ro')
     })
 
-    it('should return locale from localStorage', () => {
+    it('never reads the language from storage or a cookie: the address alone decides (owner, 3 Dec 2026)', () => {
       (localStorage.getItem as ReturnType<typeof vi.fn>).mockReturnValue('en')
-      expect(getUserLocale()).toBe('en')
+      document.cookie = 'user-locale=en; path=/';
+      expect(getUserLocale()).toBe('ro')
     })
 
-    it('should return locale from cookie when present', () => {
-      document.cookie = 'user-locale=en; path=/';
-      (localStorage.getItem as ReturnType<typeof vi.fn>).mockReturnValue(null)
+    it('reads English from the /en/ prefix, as the root route does', () => {
+      vi.stubGlobal('location', { search: '', pathname: '/en/learning' })
       expect(getUserLocale()).toBe('en')
     })
 
@@ -385,33 +384,6 @@ describe('utils', () => {
     it('should accept en from URL', () => {
       vi.stubGlobal('location', { search: '?lang=en' })
       expect(getUserLocale()).toBe('en')
-    })
-  })
-
-  describe('setUserLocale', () => {
-    beforeEach(() => {
-      vi.stubGlobal('localStorage', {
-        getItem: vi.fn(),
-        setItem: vi.fn(),
-      })
-      document.cookie = 'user-locale=; Max-Age=0; path=/';
-    })
-
-    afterEach(() => {
-      vi.unstubAllGlobals()
-    })
-
-    it('should save locale to localStorage', () => {
-      setUserLocale('en')
-      expect(localStorage.setItem).toHaveBeenCalledWith('user-locale', 'en')
-      expect(document.cookie).toContain('user-locale=en')
-    })
-
-    it('should save ro locale', () => {
-      setUserLocale('en')
-      setUserLocale('ro')
-      expect(localStorage.setItem).toHaveBeenCalledWith('user-locale', 'ro')
-      expect(document.cookie).not.toContain('user-locale=')
     })
   })
 

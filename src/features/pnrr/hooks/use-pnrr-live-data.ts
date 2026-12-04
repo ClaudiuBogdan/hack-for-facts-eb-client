@@ -147,10 +147,12 @@ export function usePnrrLiveOverview() {
   });
 }
 
-export function usePnrrLiveProjects(input: {
+export function usePnrrLiveProjects({ enabled = true, ...input }: {
   readonly filters: PnrrProjectListFilters;
   readonly first: number;
   readonly after?: string;
+  /** False holds the read (the entity page waits for the facets to name some projects). */
+  readonly enabled?: boolean;
 }) {
   const assertReleaseId = usePnrrFactReleaseId();
   const releaseBoundInput = { ...input, assertReleaseId };
@@ -159,7 +161,7 @@ export function usePnrrLiveProjects(input: {
     queryKey: [...PNRR_LIVE_QUERY_KEY, "projects", releaseBoundInput],
     queryFn: ({ signal }) =>
       run(() => pnrrApi.projects(releaseBoundInput, signal)),
-    enabled: Boolean(assertReleaseId),
+    enabled: enabled && Boolean(assertReleaseId),
     // A later page is read for one visitor: dropped when the visitor changes.
     ...(input.after ? { meta: AUTH_SCOPED_META } : {}),
   });

@@ -3,9 +3,14 @@ import { useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChevronDown } from 'lucide-react'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { yearRanges } from '@/features/private-companies/lib/company-profile-format'
+import { CompanyBusinessBand } from '@/features/private-companies/components/profile/company-business-band'
+import { CompanyMoneyBand, type ProcurementState } from '@/features/private-companies/components/profile/company-money-band'
+import { effectiveGrain, paymentGrainsOf, toCompanyProcurementRead } from '@/features/private-companies/lib/company-procurement-read'
+import { useProcurementSupplierSlice } from '@/features/procurement/hooks/use-procurement-data'
+import type { CompanyPaymentGrain } from '@/schemas/private-company'
+import { ProfileBand } from '@/features/private-companies/components/profile/company-profile-band'
 import type { CompanyProfileModel } from '@/features/private-companies/lib/company-profile-model'
 import { HomeBand } from '@/features/procurement/components/home/home-chrome'
 import { useProcurementBuyerDirectCategories } from '@/features/procurement/hooks/use-procurement-buyer'
@@ -17,9 +22,9 @@ import { HubLoadError, HubPending, HubSectionHead } from '@/features/statistics/
 import { cn } from '@/lib/utils'
 import type { PublicEnterpriseRead } from '@/schemas/public-enterprise-profile'
 import { boardPanel, type ControlGroup, type ControlRow, type IndicatorTables } from '../../lib/enterprise-model'
-import { controlLede, sellerLede, spendingLede } from '../../lib/enterprise-text'
+import { controlLede, spendingLede } from '../../lib/enterprise-text'
 import { BandColumns, BandNote } from '../hub/hub-parts'
-import { ControlList, IndicatorFacts, IndicatorTableView, OutLink, PeerList, StatusTable } from './enterprise-parts'
+import { Caption, ControlList, IndicatorFacts, IndicatorTableView, OutLink, PeerList, StatusTable } from './enterprise-parts'
 
 /**
  * The enterprise page's bands, one per question, in the order the owner
@@ -35,14 +40,27 @@ const SHOWN = 5
 
 // ────────────────────────────────────────────────────────── control ──
 
+/**
+ * „Cum merge afacerea": every year of the company's statements, the company
+ * page's own band. While the company read is pending or failed, the band says
+ * so in its place; with no company record there is no band (the head says it).
+ */
+export function BusinessBand({ company }: { readonly company: ReadState<CompanyProfileModel | null> }) {
+  if (company.status === 'ready') return company.value ? <CompanyBusinessBand model={company.value} /> : null
+  return (
+    <ProfileBand id="afacerea" titleId="enterprise-business-title">
+      <HubSectionHead titleId="enterprise-business-title" title={t`Cum merge afacerea`} />
+      <div className="mt-8">{company.status === 'pending' ? <HubPending rows={5} /> : <HubLoadError onRetry={company.retry} />}</div>
+    </ProfileBand>
+  )
+}
+
 export function ControlBand({
-  index,
   read,
   rows,
   groups,
   locale,
 }: {
-  readonly index: string
   readonly read: PublicEnterpriseRead
   readonly rows: readonly ControlRow[]
   readonly groups: readonly ControlGroup[]
@@ -50,7 +68,7 @@ export function ControlBand({
 }) {
   return (
     <HomeBand id="control" labelledBy="enterprise-control-title">
-      <BandColumns titleId="enterprise-control-title" index={index} title={t`Cine o controlează`} lede={controlLede(rows)}>
+      <BandColumns titleId="enterprise-control-title" title={t`Cine o controlează`} lede={controlLede(rows)}>
         <ul className="space-y-8">
           {groups.map((group) => (
             <li key={group.key}>
@@ -60,31 +78,15 @@ export function ControlBand({
           ))}
         </ul>
         {/* The portfolio pages still list each authority's enterprises (the link under it): only this page's live lists are missing. */}
-        {read.authorities === null ? <BandNote>{t`Fișele autorităților nu s-au putut citi acum: tipul lor și celelalte întreprinderi pe care le au lipsesc de aici.`}</BandNote> : null}
+        {read.authorities === null ? (
+          <BandNote>{t`Fișele autorităților nu s-au putut citi acum: tipul lor și celelalte întreprinderi pe care le au lipsesc de aici.`}</BandNote>
+        ) : null}
       </BandColumns>
     </HomeBand>
   )
 }
 
 // ──────────────────────────────────────────────────────────── money ──
-
-/** What it sells to institutions, from the company page's own figure, with the way to its detail. */
-function Seller({ cui, company }: { readonly cui: string; readonly company: ReadState<CompanyProfileModel | null> }) {
-  if (company.status === 'pending') return <HubPending rows={1} />
-  if (company.status === 'failed') return <HubLoadError onRetry={company.retry} />
-  const model = company.value
-  if (!model) return <p className="text-sm text-muted-foreground">{t`Fără fișă de firmă: nu se știe ce a vândut instituțiilor.`}</p>
-  const summary = sellerLede(model)
-  if (model.money.receivedCount === 0) return <p className="text-sm text-muted-foreground">{summary}</p>
-  return (
-    <div>
-      <p className="text-sm leading-relaxed text-foreground">{summary}</p>
-      <OutLink page="company" cui={cui} hash="bani-publici" className="mt-2">
-        {t`Toate înregistrările, pe pagina firmei`}
-      </OutLink>
-    </div>
-  )
-}
 
 /** What it bought in the last twelve months: categories and firms by value, as the procurement page ranks them. */
 function Buying({ cui, profile }: { readonly cui: string; readonly profile: BuyerProfile }) {
@@ -119,7 +121,15 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
   const suppliers = profile.directSuppliers
     ? {
         rankedBy: profile.directSuppliers.rankedBy,
-        rows: profile.directSuppliers.rows.map((row) => ({ key: row.cui, label: daRowName(row), count: row.count, value: row.value, share: row.share, displayKind: row.displayKind ?? null, displayName: row.displayName ?? null })),
+        rows: profile.directSuppliers.rows.map((row) => ({
+          key: row.cui,
+          label: daRowName(row),
+          count: row.count,
+          value: row.value,
+          share: row.share,
+          displayKind: row.displayKind ?? null,
+          displayName: row.displayName ?? null,
+        })),
       }
     : null
   const period = periodText(profile.period)
@@ -127,7 +137,7 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
     <>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-12" data-reveal>
         <div className="min-w-0">
-          <MonoLabel className="block text-muted-foreground">{t`Ce cumpără direct, ${period}`}</MonoLabel>
+          <Caption className="block text-muted-foreground">{t`Ce cumpără direct, ${period}`}</Caption>
           {/* Direct purchases there are (the count is positive): an empty breakdown, or a failed read, is one not read, never „none". */}
           {categories === undefined && !directCategories.isError ? (
             <HubPending className="mt-3" rows={5} />
@@ -138,7 +148,7 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
           )}
         </div>
         <div className="min-w-0">
-          <MonoLabel className="block text-muted-foreground">{t`De la cine cumpără direct, ${period}`}</MonoLabel>
+          <Caption className="block text-muted-foreground">{t`De la cine cumpără direct, ${period}`}</Caption>
           {suppliers === null ? (
             <p className="mt-3 border-y py-4 text-sm text-muted-foreground">{daSuppliersUnavailableText()}</p>
           ) : suppliers.rows.length > 0 ? (
@@ -160,38 +170,46 @@ function Buying({ cui, profile }: { readonly cui: string; readonly profile: Buye
 }
 
 /**
- * The public money: what it buys as a contracting authority, in the
- * procurement institution page's own read and words (the last twelve months,
- * direct purchases by value, without VAT), and what it sells to institutions,
- * in the company page's.
+ * What it receives: the company page's own band (SEAP contracts and direct
+ * purchases as a supplier, PNRR commitments, by year), its sums from the
+ * profile the page renders on the server, who pays and the newest records
+ * read after the page. The SEAP grain shown is this page's own state: the
+ * enterprise page's address keeps no company page key.
  */
-export function MoneyBand({
-  index,
-  cui,
-  buyer,
-  company,
-}: {
-  readonly index: string
-  readonly cui: string
-  readonly buyer: ReadState<BuyerProfile>
-  readonly company: ReadState<CompanyProfileModel | null>
-}) {
+export function ReceivedBand({ cui, company }: { readonly cui: string; readonly company: ReadState<CompanyProfileModel | null> }) {
+  if (company.status === 'ready') return company.value ? <Received cui={cui} model={company.value} /> : null
   return (
-    <HomeBand id="bani" labelledBy="enterprise-money-title">
-      <HubSectionHead
-        titleId="enterprise-money-title"
-        index={index}
-        title={t`Banii publici`}
-        lede={buyer.status === 'ready' ? spendingLede(buyer.value) : null}
-      />
+    <ProfileBand id="bani-publici" titleId="enterprise-received-title">
+      <HubSectionHead titleId="enterprise-received-title" title={t`Contracte, achiziții și PNRR`} />
+      <div className="mt-8">{company.status === 'pending' ? <HubPending rows={5} /> : <HubLoadError onRetry={company.retry} />}</div>
+    </ProfileBand>
+  )
+}
+
+function Received({ cui, model }: { readonly cui: string; readonly model: CompanyProfileModel }) {
+  const slice = useProcurementSupplierSlice(cui)
+  const [chosen, setChosen] = useState<CompanyPaymentGrain | undefined>(undefined)
+  const read = slice.data ? toCompanyProcurementRead(slice.data) : null
+  const grains = read ? paymentGrainsOf(read) : []
+  const procurement: ProcurementState = read
+    ? { status: 'ready', read, grains, grain: effectiveGrain(grains, chosen), retry: () => void slice.refetch() }
+    : slice.isError
+      ? { status: 'failed', retry: () => void slice.refetch() }
+      : { status: 'pending' }
+  return <CompanyMoneyBand model={model} procurement={procurement} onGrain={setChosen} />
+}
+
+/**
+ * What it buys as a contracting authority, in the procurement institution
+ * page's own read and words (the last twelve months, direct purchases by
+ * value, without VAT).
+ */
+export function MoneyBand({ cui, buyer }: { readonly cui: string; readonly buyer: ReadState<BuyerProfile> }) {
+  return (
+    <HomeBand id="achizitii" labelledBy="enterprise-money-title">
+      <HubSectionHead titleId="enterprise-money-title" title={t`Ce cumpără`} lede={buyer.status === 'ready' ? spendingLede(buyer.value) : null} />
       <div className="mt-8">
         {buyer.status === 'pending' ? <HubPending rows={5} /> : buyer.status === 'failed' ? <HubLoadError onRetry={buyer.retry} /> : <Buying cui={cui} profile={buyer.value} />}
-      </div>
-      <div className="mt-10 grid grid-cols-1 gap-3 border-y border-border/70 py-5 lg:grid-cols-12 lg:gap-8">
-        <MonoLabel className="text-muted-foreground lg:col-span-4">{t`Vinde instituțiilor`}</MonoLabel>
-        <div className="min-w-0 lg:col-span-8">
-          <Seller cui={cui} company={company} />
-        </div>
       </div>
     </HomeBand>
   )
@@ -204,7 +222,7 @@ export function MoneyBand({
  * people first (else the newest ratios), as written; every value, year by
  * year, one click away.
  */
-export function AmepipBand({ index, tables, down, locale }: { readonly index: string; readonly tables: IndicatorTables | null; readonly down: boolean; readonly locale: string }) {
+export function AmepipBand({ tables, down, locale }: { readonly tables: IndicatorTables | null; readonly down: boolean; readonly locale: string }) {
   const [open, setOpen] = useState(false)
   const panel = tables ? boardPanel(tables) : null
   const lede =
@@ -226,8 +244,8 @@ export function AmepipBand({ index, tables, down, locale }: { readonly index: st
                 ? t`În formularul pe ${tables.form.years[tables.form.years.length - 1] ?? ''}, rândurile despre consiliu, oameni și dividende sunt goale.`
                 : null
   return (
-    <HomeBand id="amepip" labelledBy="enterprise-amepip-title">
-      <BandColumns titleId="enterprise-amepip-title" index={index} title={t`Ce raportează la AMEPIP`} lede={lede}>
+    <HomeBand id="conducere" labelledBy="enterprise-amepip-title">
+      <BandColumns titleId="enterprise-amepip-title" title={t`Ce raportează la AMEPIP`} lede={lede}>
         {panel ? <IndicatorFacts rows={panel.rows} year={panel.year} locale={locale} /> : null}
       </BandColumns>
       {tables && (tables.calculated || tables.form) ? (
@@ -256,24 +274,24 @@ export function AmepipBand({ index, tables, down, locale }: { readonly index: st
 
 // ─────────────────────────────────────────────────────────── status ──
 
-export function StatusBand({
-  index,
-  read,
-  company,
-  locale,
-}: {
-  readonly index: string
-  readonly read: PublicEnterpriseRead
-  readonly company: ReadState<CompanyProfileModel | null>
-  readonly locale: string
-}) {
+export function StatusBand({ read, company, locale }: { readonly read: PublicEnterpriseRead; readonly company: ReadState<CompanyProfileModel | null>; readonly locale: string }) {
   const model = company.status === 'ready' ? company.value : null
   const state = company.status === 'ready' ? (company.value ? 'ready' : 'none') : 'unread'
   // No lede: the head's chips name each status, and the table beside the title gives them with their dates.
   return (
-    <HomeBand id="stare" labelledBy="enterprise-status-title">
-      <BandColumns titleId="enterprise-status-title" index={index} title={t`Ce spune fiecare sursă`} lede={null}>
+    <HomeBand id="surse" labelledBy="enterprise-status-title">
+      <BandColumns titleId="enterprise-status-title" title={t`Ce spune fiecare sursă`} lede={null}>
         {company.status === 'pending' ? <HubPending rows={4} /> : <StatusTable read={read} model={model} company={state} locale={locale} />}
+        {model ? (
+          <nav aria-label={t`Pe pagina firmei`} className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+            <OutLink page="company" cui={read.cui} hash="activitati">
+              {t`Activitățile firmei`}
+            </OutLink>
+            <OutLink page="company" cui={read.cui} hash="registru">
+              {t`Datele din registru`}
+            </OutLink>
+          </nav>
+        ) : null}
       </BandColumns>
     </HomeBand>
   )

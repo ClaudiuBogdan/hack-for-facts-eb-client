@@ -19,6 +19,7 @@ import {
   type RegistryState,
 } from './authority-portfolio-model'
 import { displayName, enterpriseCount, formatCount, formatDate, formatLei, s1001ListDate } from './hub-format'
+import { caenGroupOf } from './caen-group'
 import { fiscalCaenGroupLabel, sourceStatusLabel } from './hub-text'
 
 /**
@@ -74,7 +75,8 @@ export function headSentence(portfolio: AuthorityPortfolio, rows: readonly Portf
   // What the announcements say of the list's enterprises agrees with how many there are: „pentru ea", „pentru toate", „pentru # dintre ele".
   let named: string | null = null
   if (both > 0 && both === inList) named = inList === 1 ? t`Anunțurile de selecție AMEPIP o numesc și ele pentru ea` : t`Anunțurile de selecție AMEPIP o numesc pentru toate`
-  else if (both > 0) named = plural(both, { one: 'Anunțurile de selecție AMEPIP o numesc pentru una dintre ele', other: 'Anunțurile de selecție AMEPIP o numesc pentru # dintre ele' })
+  else if (both > 0)
+    named = plural(both, { one: 'Anunțurile de selecție AMEPIP o numesc pentru una dintre ele', other: 'Anunțurile de selecție AMEPIP o numesc pentru # dintre ele' })
   if (named && extra > 0) {
     sentences.push(`${named} ${plural(extra, { one: 'și pentru încă una, pe care lista nu o pune sub ea.', other: 'și pentru încă #, pe care lista nu le pune sub ea.' })}`)
   } else if (named) {
@@ -95,7 +97,12 @@ export function headSentence(portfolio: AuthorityPortfolio, rows: readonly Portf
   if (elsewhere > 0 && elsewhere === inList) {
     sentences.push(inList === 1 ? t`Pentru cea din listă, anunțurile numesc altă autoritate.` : t`Pentru fiecare dintre cele din listă, anunțurile numesc altă autoritate.`)
   } else if (elsewhere > 0) {
-    sentences.push(plural(elsewhere, { one: 'Pentru una dintre cele din listă, anunțurile numesc altă autoritate.', other: 'Pentru # dintre cele din listă, anunțurile numesc altă autoritate.' }))
+    sentences.push(
+      plural(elsewhere, {
+        one: 'Pentru una dintre cele din listă, anunțurile numesc altă autoritate.',
+        other: 'Pentru # dintre cele din listă, anunțurile numesc altă autoritate.',
+      }),
+    )
   }
   return sentences.join(' ')
 }
@@ -219,9 +226,22 @@ export function heldNote(reasons: ReadonlySet<HeldReason>): string {
   return t`„Reținut”: verificarea bilanțurilor ține valoarea deoparte (${why}), ca pe pagina firmei. Nu e un zero.`
 }
 
-/** A fiscal-CAEN group by its first two digits; no code in the record is said as such, never as no activity. */
+/**
+ * A fiscal-CAEN group by its first two digits: its code and name where CAEN Rev.2 and Rev.3 give the division the same
+ * title, the code and „denumiri diferite" where they don't, else the code; no code in the record is said as such, never
+ * as no activity.
+ */
 export function activityLabel(division: string | null): string {
-  return division ? fiscalCaenGroupLabel(division) : t`Fără cod CAEN fiscal în fișă`
+  if (!division) return t`Fără cod CAEN fiscal în fișă`
+  const group = caenGroupOf(division)
+  if (group.kind === 'named') return `${group.code} · ${group.label}`
+  return group.kind === 'differs' ? t`CAEN fiscal ${division} (denumiri diferite)` : fiscalCaenGroupLabel(division)
+}
+
+/** The same group in a table row's line: the name alone where there is one, else the bare code. */
+export function activityShort(division: string): string {
+  const group = caenGroupOf(division)
+  return group.kind === 'named' ? group.label : fiscalCaenGroupLabel(division)
 }
 
 export function countyLabel(county: string | null): string {

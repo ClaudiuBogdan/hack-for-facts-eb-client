@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-const shareImageHandlerModulePromise = import('@/server/handlers/pnrr-share-image')
-
 async function handleShareImageRequest(request: Request) {
-  const { handlePnrrShareImageRequest } = await shareImageHandlerModulePromise
+  const { handlePnrrShareImageRequest } = await import('@/server/handlers/pnrr-share-image')
   return handlePnrrShareImageRequest(request)
 }
 

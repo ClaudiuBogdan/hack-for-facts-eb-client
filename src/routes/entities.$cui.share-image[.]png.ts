@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-const shareImageHandlerModulePromise = import('@/server/handlers/entity-share-image')
-
 async function handleShareImageRequest(request: Request, cui?: string) {
-  const { handleEntityShareImageRequest } = await shareImageHandlerModulePromise
+  const { handleEntityShareImageRequest } = await import('@/server/handlers/entity-share-image')
   return handleEntityShareImageRequest({
     request,
     cui,

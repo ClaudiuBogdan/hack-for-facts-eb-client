@@ -387,6 +387,20 @@ vi.mock('@/components/entities/views/ins-stats-view', () => ({
   ),
 }))
 
+const connectedPresence = vi.hoisted(() => ({ current: { enterprises: false, pnrr: false } }))
+vi.mock('./connected/entity-pnrr-view', () => ({
+  EntityPnrrView: () => <div data-testid="entity-pnrr-view" />,
+}))
+vi.mock('./connected/entity-enterprises-view', () => ({
+  EntityEnterprisesView: () => <div data-testid="entity-enterprises-view" />,
+}))
+vi.mock('./connected/entity-connected-cards', () => ({
+  EntityConnectedCards: () => <div data-testid="entity-connected-cards" />,
+}))
+vi.mock('./connected/use-entity-connected-presence', () => ({
+  useEntityConnectedPresence: () => connectedPresence.current,
+}))
+
 vi.mock('./challenge-entity-analysis-header', () => ({
   ChallengeEntityAnalysisHeader: (props: any) => (
     <div data-testid="analysis-header" data-report-type={props.reportType ?? ''} data-main-creditor={props.mainCreditorCui ?? ''}>
@@ -5012,3 +5026,41 @@ function getLatestGroupedLineItemsProps(): Record<string, any> {
 
   return latestCall
 }
+
+describe('ChallengeEntityAnalysisPage — connected views', () => {
+  it('offers „Întreprinderi publice" only with a portfolio and „PNRR" only with projects, before „Contact"', () => {
+    connectedPresence.current = { enterprises: false, pnrr: false }
+    const { unmount } = renderAnalysisPage()
+    const header = () => within(screen.getByTestId('analysis-header'))
+    expect(header().queryByRole('button', { name: 'Întreprinderi publice' })).not.toBeInTheDocument()
+    expect(header().queryByRole('button', { name: 'PNRR' })).not.toBeInTheDocument()
+    unmount()
+
+    connectedPresence.current = { enterprises: true, pnrr: true }
+    renderAnalysisPage()
+    const labels = header()
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(labels.indexOf('Întreprinderi publice')).toBeGreaterThan(-1)
+    expect(labels.indexOf('PNRR')).toBe(labels.indexOf('Întreprinderi publice') + 1)
+    expect(labels.indexOf('Contact')).toBe(labels.indexOf('PNRR') + 1)
+    connectedPresence.current = { enterprises: false, pnrr: false }
+  })
+
+  it('lists the view a link opened even before (or without) its data, so the header names it', () => {
+    connectedPresence.current = { enterprises: false, pnrr: false }
+    renderAnalysisPage({ state: { activeView: 'pnrr' } })
+    expect(within(screen.getByTestId('analysis-header')).getByRole('button', { name: 'PNRR' })).toBeInTheDocument()
+  })
+
+  it('loads the cards only for an institution connected to something', () => {
+    connectedPresence.current = { enterprises: false, pnrr: false }
+    const { unmount } = renderAnalysisPage()
+    expect(screen.queryByTestId('entity-connected-cards')).not.toBeInTheDocument()
+    unmount()
+    connectedPresence.current = { enterprises: false, pnrr: true }
+    renderAnalysisPage()
+    expect(screen.getByTestId('entity-connected-cards')).toBeInTheDocument()
+    connectedPresence.current = { enterprises: false, pnrr: false }
+  })
+})

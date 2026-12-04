@@ -368,8 +368,11 @@ export function StatusNotice({
 
 type CopyStatus = 'idle' | 'copied' | 'failed'
 
-/** The CUI as one button that copies it; says what happened to assistive technology too. */
-export function CopyCui({ cui, className, bare = false }: { readonly cui: string; readonly className?: string; readonly bare?: boolean }) {
+/**
+ * The fiscal code as one button that copies it; says what happened to assistive technology too. `code` names it as
+ * the page's register does: a company's CUI, an NGO's CIF (owner, 3 December 2026).
+ */
+export function CopyCui({ cui, className, bare = false, code = 'CUI' }: { readonly cui: string; readonly className?: string; readonly bare?: boolean; readonly code?: 'CUI' | 'CIF' }) {
   const [status, setStatus] = useState<CopyStatus>('idle')
   useEffect(() => {
     if (status === 'idle') return
@@ -391,9 +394,9 @@ export function CopyCui({ cui, className, bare = false }: { readonly cui: string
         type="button"
         onClick={() => void copy()}
         className={cn('inline-flex items-center gap-1.5 font-mono text-xs tabular-nums text-foreground transition-colors hover:text-primary', className)}
-        aria-label={t`Copiază CUI ${cui}`}
+        aria-label={code === 'CIF' ? t`Copiază CIF ${cui}` : t`Copiază CUI ${cui}`}
       >
-        {bare ? null : <span className="text-muted-foreground">CUI</span>} {cui}
+        {bare ? null : <span className="text-muted-foreground">{code}</span>} {cui}
         {status === 'copied' ? (
           <Check className="size-3.5 text-emerald-600" aria-hidden="true" />
         ) : (

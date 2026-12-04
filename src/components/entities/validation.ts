@@ -15,7 +15,7 @@ export const entitySearchSchema = lazySchema(() => z.object({
     view: z
         .string()
         .optional()
-        .describe('Which view to render for the entity page. Current values: main-info, contracts, commitments, ins, profile. Legacy values like overview, map, income-trends, and expense-trends are normalized to main-info.'),
+        .describe('Which view to render for the entity page. Current values: main-info, contracts, commitments, ins, public-enterprises, pnrr, profile. Legacy values like overview, map, income-trends, and expense-trends are normalized to main-info.'),
     // The reporting period's keys are hand-edited and shared most: a value the page cannot read is dropped (the
     // page's default stands), never a crash of the whole render (a 500 for `?month=10` until 2026-11-29).
     period: z

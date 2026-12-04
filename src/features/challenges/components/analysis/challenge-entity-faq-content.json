@@ -30,15 +30,15 @@
         ],
         "source": {
           "label": "Sursa INS",
-          "href": "https://bucuresti.insse.ro/wp-content/uploads/2020/07/POPULATIA-DUPA-DOMICILIU-LA-1-IANUARIE_2020.pdf"
+          "href": "/ins/seturi/POP107D"
         }
       },
       {
         "id": "consolidation-caveat",
         "question": "Totalurile pot include dublări?",
         "answerParagraphs": [
-          "Am încercat să eliminăm transferurile dintre instituția principală și instituțiile subordonate, ca să reducem riscul ca aceiași bani să apară de două ori în totaluri.",
-          "Totuși, această consolidare nu este garantată ca fiind perfectă în toate situațiile. Dacă ai nevoie de o valoare oficială, cel mai sigur este să ceri direct instituției un răspuns sau un raport, inclusiv în baza Legii 544/2001."
+          "Da. Totalurile includ transferurile dintre instituții, așa că aceiași bani pot apărea de două ori: de exemplu, când instituția principală transferă bani unei instituții subordonate, iar aceasta îi cheltuiește.",
+          "Dacă ai nevoie de o valoare oficială, fără dublări, cel mai sigur este să ceri direct instituției un răspuns sau un raport, inclusiv în baza Legii 544/2001."
         ]
       },
       {
@@ -83,15 +83,15 @@
         ],
         "source": {
           "label": "INS source",
-          "href": "https://bucuresti.insse.ro/wp-content/uploads/2020/07/POPULATIA-DUPA-DOMICILIU-LA-1-IANUARIE_2020.pdf"
+          "href": "/ins/seturi/POP107D"
         }
       },
       {
         "id": "consolidation-caveat",
-        "question": "Can totals still include double counting?",
+        "question": "Can totals include double counting?",
         "answerParagraphs": [
-          "We try to remove transfers between the main institution and subordinate institutions so the same money is less likely to appear twice in the totals.",
-          "Even so, this consolidation is not guaranteed to be perfect in every situation. If you need an official value, the safest option is to ask the institution directly for a response or report, including under Law 544/2001."
+          "Yes. Totals include transfers between institutions, so the same money can appear twice: for example, when the main institution transfers money to a subordinate institution and that institution spends it.",
+          "If you need an official figure without double counting, the safest option is to ask the institution directly for a response or report, including under Law 544/2001."
         ]
       },
       {

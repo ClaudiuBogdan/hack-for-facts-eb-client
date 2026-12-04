@@ -2,8 +2,8 @@
  * Integration tests for one public enterprise's page
  * (`/public-enterprises/$cui`). The server reads the enterprise, its company
  * record and its last twelve months as a buyer from `VITE_API_URL` and renders
- * the page whole; the browser reads no data on mount, only the D6 status check
- * (in CI it could not read: the dev API answers no CORS preflight). So these
+ * the page whole; on mount the browser reads only the D6 status check and the
+ * supplier slice behind „Bani publici" (its payers and newest records). So these
  * tests hold the page to its structure and its address on live data — the
  * head, the bands in the pinned bar's order, the links that leave it, a CUI no
  * list holds — never to a figure the next source load changes. Tursib
@@ -21,7 +21,7 @@ import { waitForPageReady } from '../utils/test-helpers'
  */
 
 const ROUTE = '/public-enterprises/789401'
-const BANDS = ['control', 'bani', 'amepip', 'stare'] as const
+const BANDS = ['afacerea', 'bani-publici', 'achizitii', 'conducere', 'control', 'surse'] as const
 
 /**
  * The public-enterprise API is on the dev API only: against another (the
@@ -47,6 +47,11 @@ test.beforeAll(async () => {
 const DISCLOSURE_STATUS = 'ProcurementDaRelease'
 /** The buyer's direct purchases by category: read in the browser only, by design. */
 const DIRECT_CATEGORIES = 'ProcurementBuyerDirectCategories'
+/**
+ * What it receives: „Bani publici" takes its sums from the server-read profile and only its payers and newest records from
+ * the supplier slice, read in the browser after hydration, as on the company page (design, 3 Dec 2026).
+ */
+const SUPPLIER_SLICE = new Set(['ProcurementAggregates', 'ProcurementDaSupplierNewest', 'ProcurementWinnerContractAwards', 'ProcurementPartyNames', 'ProcurementCpvDivisions', 'ProcurementCutoff'])
 const readName = (body: { readonly query?: unknown; readonly variables?: unknown; readonly operationName?: unknown } | null): string => {
   const named = typeof body?.operationName === 'string' ? body.operationName : typeof body?.query === 'string' ? /^\s*query\s+(\w+)/u.exec(body.query)?.[1] : undefined
   if (named === DISCLOSURE_STATUS) return JSON.stringify(body?.variables ?? {}) === '{}' ? DISCLOSURE_STATUS : `${DISCLOSURE_STATUS} with variables`
@@ -80,7 +85,7 @@ test.describe('Public enterprise page — the server render', () => {
     expect(html).toMatch(/<link rel="canonical" href="[^"]*\/public-enterprises\/789401"/u)
   })
 
-  test('the server’s HTML carries the page, its nodes survive hydration, and the browser reads nothing', async ({ page }) => {
+  test('the server’s HTML carries the page, its nodes survive hydration, and the browser reads only the supplier slice', async ({ page }) => {
     const html = await (await page.request.get(ROUTE)).text()
     expect(html).toContain('Tursib SA')
     for (const id of BANDS) expect(html).toContain(`id="${id}"`)
@@ -91,7 +96,7 @@ test.describe('Public enterprise page — the server render', () => {
       new MutationObserver((records, observer) => {
         for (const record of records) {
           for (const node of record.addedNodes) {
-            if (node instanceof Element && (node.matches('h1') || node.matches('section#amepip'))) caught.push(node)
+            if (node instanceof Element && (node.matches('h1') || node.matches('section#conducere'))) caught.push(node)
           }
         }
         if (caught.length >= 2) observer.disconnect()
@@ -112,8 +117,9 @@ test.describe('Public enterprise page — the server render', () => {
       // Accepted flake (root, 20 November 2026): for up to a minute after a publish the server can still render under the
       // status it keeps (60 s), the browser's fresh check rightly purges and reads again, and every attempt then fails.
       // The one data read the browser makes by design: the direct purchases by category, for a buyer that has some, are
-      // never read on the server (the API can take past the render's deadline for them: owner, 23 November 2026).
-      expect(reads.filter((read) => read !== DISCLOSURE_STATUS && read !== DIRECT_CATEGORIES)).toEqual([])
+      // never read on the server (the API can take past the render's deadline for them: owner, 23 November 2026). And the
+      // supplier slice behind what the enterprise receives.
+      expect(reads.filter((read) => read !== DISCLOSURE_STATUS && read !== DIRECT_CATEGORIES && !SUPPLIER_SLICE.has(read))).toEqual([])
       expect(reads.filter((read) => read === DIRECT_CATEGORIES).length).toBeLessThanOrEqual(1)
       expect([1, 2]).toContain(reads.filter((read) => read === DISCLOSURE_STATUS).length)
     } else test.info().annotations.push({ type: 'note', description: `partial server read: the browser read ${reads.join(', ') || 'nothing'}` })
@@ -125,7 +131,7 @@ test.describe('Public enterprise page — the server render', () => {
     expect(kept.kept).toBe(2)
   })
 
-  test('its links leave for the authority’s budget, the company page and the procurement page', async ({ page }) => {
+  test('its links leave for the authority’s budget, the company page, the procurement page and its payers', async ({ page }) => {
     await page.goto(ROUTE)
     await waitForPageReady(page)
     // Each link needs its read: on a partial render, the one that failed is the browser's to read again.
@@ -134,7 +140,16 @@ test.describe('Public enterprise page — the server render', () => {
     await expect(page.locator('section#control a[href="/entities/4270740"]').first()).toBeVisible()
     await expect(page.locator('section#control a[href^="/public-enterprises/"]').first()).toBeVisible()
     await expect(page.locator('a[href="/companies/789401"]').first()).toBeVisible()
-    await expect(page.locator('section#bani a[href="/procurement/institutions/789401"]')).toBeVisible()
+    await expect(page.locator('section#achizitii a[href="/procurement/institutions/789401"]')).toBeVisible()
+    // What it receives: once the supplier slice answers, its payers link to their procurement pages.
+    await expect(page.locator('section#bani-publici a[href^="/procurement/institutions/"]').first()).toBeVisible()
+  })
+
+  test('on a phone, the page and its bar fit the screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 
   test('AMEPIP’s values, year by year, open on a click', async ({ page }) => {
@@ -143,7 +158,7 @@ test.describe('Public enterprise page — the server render', () => {
     // The tables need the indicator pages: on a partial render they may be the browser's to read again.
     test.skip(!(await isWhole(page)), 'partial server read: the indicators wait on the browser')
 
-    const amepip = page.locator('section#amepip')
+    const amepip = page.locator('section#conducere')
     await expect(amepip.getByRole('table')).toHaveCount(0)
     await amepip.getByRole('button', { name: /Toate valorile AMEPIP, pe ani/u }).click()
     await expect(amepip.getByRole('table')).toHaveCount(2)

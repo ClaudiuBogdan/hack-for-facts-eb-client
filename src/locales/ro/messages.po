@@ -2939,8 +2939,8 @@ msgid "{countLabel} records"
 msgstr "{countLabel} înregistrări"
 
 #: src/features/ngos/registry/counts.ts:403
-msgid "{cuiShare}; CUI legat de platformă"
-msgstr "{cuiShare}; CUI legat de platformă"
+msgid "{cuiShare}; CIF legat de platformă"
+msgstr "{cuiShare}; CIF legat de platformă"
 
 #: src/features/ngos/registry/counts.ts:393
 #~ msgid "{cuiShare}; din registru sau legat de platformă"
@@ -3420,8 +3420,8 @@ msgid "{link} și {rest}, în asociere,"
 msgstr "{link} și {rest}, în asociere,"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:62
-msgid "{link}: cum a fost legat CUI-ul"
-msgstr "{link}: cum a fost legat CUI-ul"
+msgid "{link}: cum a fost legat CIF-ul"
+msgstr "{link}: cum a fost legat CIF-ul"
 
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:599
 #~ msgid "{listFacetCount} active"
@@ -3835,8 +3835,8 @@ msgid "{remaining, plural, one {Încă un caracter pentru a căuta.} few {Încă
 msgstr "{remaining, plural, one {Încă un caracter pentru a căuta.} few {Încă # caractere pentru a căuta.} other {Încă # de caractere pentru a căuta.}}"
 
 #: src/features/ngos/registry/model.ts:529
-msgid "{repeated} rânduri repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică; sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
-msgstr "{repeated} rânduri repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică; sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
+msgid "{repeated} rânduri repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică; sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
+msgstr "{repeated} rânduri repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică; sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
 
 #: src/features/ngos/registry/counts.ts:336
 msgid "{repeated} rânduri repetate scoase"
@@ -10613,6 +10613,10 @@ msgstr "Buget național"
 msgid "Bugetare"
 msgstr "Bugetare"
 
+#: src/routes/index.tsx:47
+msgid "Bugete, achiziții, legislație, justiție și instituții — fiecare cifră cu sursa și perioada ei. Caută o entitate sau pornește de la domeniul care te interesează."
+msgstr "Bugete, achiziții, legislație, justiție și instituții — fiecare cifră cu sursa și perioada ei. Caută o entitate sau pornește de la domeniul care te interesează."
+
 #: src/features/national-budget/home/components/person-head.tsx:189
 msgid "Bugetele"
 msgstr "Bugetele"
@@ -16742,6 +16746,10 @@ msgstr "Copiază codul {code}"
 msgid "Copiază CUI {cui}"
 msgstr "Copiază CUI {cui}"
 
+#: src/features/private-companies/components/profile/company-profile-head.tsx:397
+msgid "Copiază CIF {cui}"
+msgstr "Copiază CIF {cui}"
+
 #: src/components/data-trust/source-provenance-drawer.tsx:83
 msgid "Copiază hash-ul rândului"
 msgstr ""
@@ -17534,8 +17542,8 @@ msgid "Cu cine câștigă"
 msgstr "Cu cine câștigă"
 
 #: src/features/ngos/registry/counts.ts:403
-msgid "Cu CUI"
-msgstr "Cu CUI"
+msgid "Cu CIF"
+msgstr "Cu CIF"
 
 #. placeholder {0}: cuis.length <= 3 ? alternatives(cuis) : joined(cuis)
 #: src/features/private-companies/lib/company-analytics-sentence.ts:155
@@ -17695,8 +17703,8 @@ msgid "CUI {cui}"
 msgstr "CUI {cui}"
 
 #: src/features/ngos/organization/head.ts:71
-msgid "CUI {cui}, din Registrul național ONG și ANAF."
-msgstr "CUI {cui}, din Registrul național ONG și ANAF."
+msgid "CIF {cui}, din Registrul național ONG și ANAF."
+msgstr "CIF {cui}, din Registrul național ONG și ANAF."
 
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:276
 msgid "CUI {typed}"
@@ -17720,20 +17728,20 @@ msgid "CUI copiat"
 msgstr "CUI copiat"
 
 #: src/features/ngos/organization/words.ts:118
-msgid "CUI declarat în registru"
-msgstr "CUI declarat în registru"
+msgid "CIF declarat în registru"
+msgstr "CIF declarat în registru"
 
 #: src/features/ngos/organization/words.ts:121
-msgid "CUI declarat în registru, același nume la ANAF"
-msgstr "CUI declarat în registru, același nume la ANAF"
+msgid "CIF declarat în registru, același nume la ANAF"
+msgstr "CIF declarat în registru, același nume la ANAF"
 
 #: src/features/ngos/organization/words.ts:51
 #~ msgid "CUI declarat în registru, confirmat de ANAF"
 #~ msgstr "CUI declarat în registru, confirmat de ANAF"
 
 #: src/features/ngos/organization/words.ts:125
-msgid "CUI dedus din nume și județ"
-msgstr "CUI dedus din nume și județ"
+msgid "CIF dedus din nume și județ"
+msgstr "CIF dedus din nume și județ"
 
 #: src/components/shared/procurement-data/coverage-ribbon.tsx:48
 msgid "CUI furnizor"
@@ -17744,8 +17752,8 @@ msgstr ""
 #~ msgstr ""
 
 #: src/features/ngos/organization/words.ts:129
-msgid "CUI legat printr-un document publicat"
-msgstr "CUI legat printr-un document publicat"
+msgid "CIF legat printr-un document publicat"
+msgstr "CIF legat printr-un document publicat"
 
 #: src/features/ngos/registry/registry-page.tsx:357
 #~ msgid "CUI not provided or invalid"
@@ -17764,8 +17772,8 @@ msgstr ""
 #~ msgstr "CUI indisponibil în datele sursă"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:585
-msgid "CUI-ul"
-msgstr "CUI-ul"
+msgid "CIF-ul"
+msgstr "CIF-ul"
 
 #: src/features/public-enterprises/components/enterprise/enterprise-states.tsx:35
 msgid "CUI-ul {cui} nu e în nicio listă a întreprinderilor publice."
@@ -17776,8 +17784,8 @@ msgid "CUI-ul apare sub mai mulți identificatori de înregistrare; fiecare e li
 msgstr "CUI-ul apare sub mai mulți identificatori de înregistrare; fiecare e listat cu stările lui, niciunul nu e ales."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:583
-msgid "CUI-ul declarat"
-msgstr "CUI-ul declarat"
+msgid "CIF-ul declarat"
+msgstr "CIF-ul declarat"
 
 #: src/components/charts/redesign/annotation-section.tsx:54
 msgid "Culoarea adnotării {name}"
@@ -22068,13 +22076,13 @@ msgstr "După ce"
 #~ msgstr "După codul CAEN fiscal ANAF, grupat pe diviziuni; băncile și asigurătorii nu depun bilanțul acolo."
 
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:110
-msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului."
-msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui), și județul sediului, din registrul comerțului."
+msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu."
+msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre, și județul sediului, din registrul comerțului. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu."
 
 #. placeholder {0}: displayName(only)
 #: src/features/public-enterprises/components/authority/authority-bands.tsx:109
-msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în {0}."
-msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre (ANAF nu publică revizia lui). Toate au sediul în {0}."
+msgid "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în {0}."
+msgstr "După codul CAEN fiscal din fișa ANAF, grupat după primele două cifre. ANAF nu publică revizia codului, așa că grupa primește o denumire doar unde CAEN Rev. 2 și Rev. 3 dau diviziunii același titlu. Toate au sediul în {0}."
 
 #: src/features/statistics/components/related-links-rail.tsx:108
 #~ msgid "după CUI"
@@ -22172,8 +22180,8 @@ msgid "După valoarea atribuită."
 msgstr ""
 
 #: src/features/ngos/hub/ngo-hub-page.tsx:174
-msgid "După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CUI."
-msgstr "După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CUI."
+msgid "După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CIF."
+msgstr "După veniturile din situațiile financiare și variația față de {previousYear}, dintre ONG-urile din registru legate de un CIF."
 
 #: src/components/charts/components/chart-quick-config/components/ChartQuickConfigMenu.tsx:40
 #: src/components/charts/components/views/AnnotationConfigView.tsx:224
@@ -24267,8 +24275,8 @@ msgid "fără CUI în SEAP"
 msgstr "fără CUI în SEAP"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:101
-msgid "Fără CUI legat"
-msgstr "Fără CUI legat"
+msgid "Fără CIF legat"
+msgstr "Fără CIF legat"
 
 #: src/features/legal/components/legislation-gazette-directory.tsx:348
 #~ msgid "fără cuprins în arhivă"
@@ -31890,12 +31898,12 @@ msgid "Legătura are nevoie de un cod de județ din sursa teritorială."
 msgstr "Legătura are nevoie de un cod de județ din sursa teritorială."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:584
-msgid "legătura cu CUI-ul"
-msgstr "legătura cu CUI-ul"
+msgid "legătura cu CIF-ul"
+msgstr "legătura cu CIF-ul"
 
 #: src/features/ngos/organization/components/profile-parts.tsx:605
-msgid "Legătura cu CUI-ul"
-msgstr "Legătura cu CUI-ul"
+msgid "Legătura cu CIF-ul"
+msgstr "Legătura cu CIF-ul"
 
 #: src/features/legal/components/hub/legislation-hub-codes-band.tsx:47
 msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
@@ -36336,8 +36344,8 @@ msgstr "nicio situație financiară în ediție"
 #~ msgstr "Nicio situație financiară în fișierele publicate de Ministerul Finanțelor pentru acest CUI."
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:489
-msgid "Nicio situație financiară pe platformă pentru acest CUI. Asta nu dovedește că organizația nu a depus."
-msgstr "Nicio situație financiară pe platformă pentru acest CUI. Asta nu dovedește că organizația nu a depus."
+msgid "Nicio situație financiară pe platformă pentru acest CIF. Asta nu dovedește că organizația nu a depus."
+msgstr "Nicio situație financiară pe platformă pentru acest CIF. Asta nu dovedește că organizația nu a depus."
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:524
 msgid "Nicio situație financiară pe platformă."
@@ -36607,8 +36615,8 @@ msgid "Niciun contract numărat pe proceduri în {period}."
 msgstr "Niciun contract numărat pe proceduri în {period}."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:606
-msgid "Niciun CUI legat"
-msgstr "Niciun CUI legat"
+msgid "Niciun CIF legat"
+msgstr "Niciun CIF legat"
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:157
 msgid "Niciun CUI legat de această organizație. Datele ANAF și situațiile financiare se citesc după CUI, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
@@ -36666,8 +36674,8 @@ msgid "Niciun ONG cu acest număr în registru"
 msgstr "Niciun ONG cu acest număr în registru"
 
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:45
-msgid "Niciun profil disponibil pentru acest CUI"
-msgstr "Niciun profil disponibil pentru acest CUI"
+msgid "Niciun profil disponibil pentru acest CIF"
+msgstr "Niciun profil disponibil pentru acest CIF"
 
 #: src/features/parliament/components/parliament-hub-bill-activity.tsx:105
 msgid "Niciun proiect cu etape noi în ultimele 12 luni."
@@ -38657,8 +38665,8 @@ msgid "Numărătoarea întregului registru nu s-a încărcat: selecția e număr
 msgstr "Numărătoarea întregului registru nu s-a încărcat: selecția e numărată din rândurile citite."
 
 #: src/features/ngos/registry/components/registry-answer.tsx:658
-msgid "Numărătorile și împărțirile vin din citirea integrală a aceluiași export, pe județ, localitate, formă, stare, utilitate publică, an și CUI; le arătăm doar cât timp API-ul servește acel export."
-msgstr "Numărătorile și împărțirile vin din citirea integrală a aceluiași export, pe județ, localitate, formă, stare, utilitate publică, an și CUI; le arătăm doar cât timp API-ul servește acel export."
+msgid "Numărătorile și împărțirile vin din citirea integrală a aceluiași export, pe județ, localitate, formă, stare, utilitate publică, an și CIF; le arătăm doar cât timp API-ul servește acel export."
+msgstr "Numărătorile și împărțirile vin din citirea integrală a aceluiași export, pe județ, localitate, formă, stare, utilitate publică, an și CIF; le arătăm doar cât timp API-ul servește acel export."
 
 #: src/features/ngos/registry/components/registry-filters.tsx:295
 msgid "Numărul"
@@ -38905,8 +38913,8 @@ msgstr "Numele nu sunt oferite: directorul de firme citește altă ediție ONRC 
 
 #: src/features/ngos/hub/ngo-hub-hero.tsx:117
 #: src/features/ngos/hub/ngo-hub-search.tsx:32
-msgid "Numele organizației, CUI sau nr. registru…"
-msgstr "Numele organizației, CUI sau nr. registru…"
+msgid "Numele organizației, CIF sau nr. registru…"
+msgstr "Numele organizației, CIF sau nr. registru…"
 
 #: src/features/public-investments/components/HowToReadData.tsx:113
 msgid "Numele părților reținute (PFA / în curs de verificare) nu sunt afișate. În locul lor apare un aviz de confidențialitate."
@@ -40402,8 +40410,8 @@ msgid "Pagina s-a rupt"
 msgstr "Pagina s-a rupt"
 
 #: src/features/ngos/organization/components/profile-fallbacks.tsx:47
-msgid "Pagina unui ONG există când registrul național ONG are o intrare curentă legată de CUI. Nu e o dovadă că organizația nu e un ONG: în registru o poți găsi după nume."
-msgstr "Pagina unui ONG există când registrul național ONG are o intrare curentă legată de CUI. Nu e o dovadă că organizația nu e un ONG: în registru o poți găsi după nume."
+msgid "Pagina unui ONG există când registrul național ONG are o intrare curentă legată de CIF. Nu e o dovadă că organizația nu e un ONG: în registru o poți găsi după nume."
+msgstr "Pagina unui ONG există când registrul național ONG are o intrare curentă legată de CIF. Nu e o dovadă că organizația nu e un ONG: în registru o poți găsi după nume."
 
 #: src/components/ui/pagination.tsx:149
 #: src/features/budget-map/components/map-page-table.tsx:284
@@ -42022,8 +42030,8 @@ msgid "platforma marchează această situație pentru verificare."
 msgstr "platforma marchează această situație pentru verificare."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:608
-msgid "Platforma nu a legat un CUI de această organizație."
-msgstr "Platforma nu a legat un CUI de această organizație."
+msgid "Platforma nu a legat un CIF de această organizație."
+msgstr "Platforma nu a legat un CIF de această organizație."
 
 #: src/features/procurement/components/contract-award/procurement-contract-award-page.tsx:61
 #: src/features/procurement/components/contract-award/procurement-contract-award-winner-page.tsx:67
@@ -42986,6 +42994,10 @@ msgstr "Secțiunea anterioară"
 #: src/features/challenges/components/player/challenge-step-player.utils.ts:109
 msgid "Previous step"
 msgstr "Pasul anterior"
+
+#: src/routes/index.tsx:49
+msgid "Previzualizarea platformei Transparenta.eu"
+msgstr "Previzualizarea platformei Transparenta.eu"
 
 #: src/features/parliament/lib/bills-filter.ts:60
 msgid "prezent"
@@ -44330,8 +44342,8 @@ msgstr "Rândurile adună {lines}, iar achiziția are {value}. SEAP publică amb
 
 #: src/features/ngos/registry/components/registry-answer.tsx:661
 #: src/features/ngos/registry/model.ts:535
-msgid "Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
-msgstr "Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
+msgid "Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
+msgstr "Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate."
 
 #: src/features/national-budget/analytics/components/analytics-law.tsx:445
 msgid "Rândurile cu „se scad\" sunt sumele date bugetelor locale."
@@ -45114,8 +45126,8 @@ msgid "registrul comerțului: {label}"
 msgstr "registrul comerțului: {label}"
 
 #: src/features/ngos/organization/words.ts:122
-msgid "Registrul declară acest CUI, iar la ANAF CUI-ul poartă același nume."
-msgstr "Registrul declară acest CUI, iar la ANAF CUI-ul poartă același nume."
+msgid "Registrul declară acest CIF, iar la ANAF CIF-ul poartă același nume."
+msgstr "Registrul declară acest CIF, iar la ANAF CIF-ul poartă același nume."
 
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:289
 #: src/features/ngos/organization/components/profile-parts.tsx:646
@@ -45123,8 +45135,8 @@ msgid "Registrul național ONG"
 msgstr "Registrul național ONG"
 
 #: src/features/ngos/organization/words.ts:118
-msgid "Registrul național ONG declară acest CUI pentru organizație."
-msgstr "Registrul național ONG declară acest CUI pentru organizație."
+msgid "Registrul național ONG declară acest CIF pentru organizație."
+msgstr "Registrul național ONG declară acest CIF pentru organizație."
 
 #: src/features/ngos/organization/components/purpose-section.tsx:55
 #~ msgid "Registrul național ONG publică scopul cu datele personale ascunse: în locul unui nume, al unui loc sau al unei organizații pune un semn, aici <0>{token}</0>. Ce a fost ascuns nu se poate citi pe platformă."
@@ -45147,12 +45159,12 @@ msgstr "Registrul național ONG, citit la {captured}"
 #~ msgstr "Registrul nu declară un CUI, iar platforma nu a legat unul de organizație."
 
 #: src/features/ngos/organization/words.ts:130
-msgid "Registrul nu declară un CUI; un document publicat leagă înregistrarea din registru de acest CUI."
-msgstr "Registrul nu declară un CUI; un document publicat leagă înregistrarea din registru de acest CUI."
+msgid "Registrul nu declară un CIF; un document publicat leagă înregistrarea din registru de acest CIF."
+msgstr "Registrul nu declară un CIF; un document publicat leagă înregistrarea din registru de acest CIF."
 
 #: src/features/ngos/organization/words.ts:126
-msgid "Registrul nu declară un CUI. La ANAF, un singur CUI are exact numele și județul organizației; platforma l-a legat de ea."
-msgstr "Registrul nu declară un CUI. La ANAF, un singur CUI are exact numele și județul organizației; platforma l-a legat de ea."
+msgid "Registrul nu declară un CIF. La ANAF, un singur CIF are exact numele și județul organizației; platforma l-a legat de ea."
+msgstr "Registrul nu declară un CIF. La ANAF, un singur CIF are exact numele și județul organizației; platforma l-a legat de ea."
 
 #: src/features/public-enterprises/components/enterprise/enterprise-parts.tsx:270
 msgid "registrul nu e încărcat acum"
@@ -53488,6 +53500,10 @@ msgstr "Transparenta nu adună achizițiile acestui furnizor, așa că achiziți
 msgid "Transparenta nu poate citi acum lista de produse și condițiile acestei achiziții."
 msgstr "Transparenta nu poate citi acum lista de produse și condițiile acestei achiziții."
 
+#: src/routes/index.tsx:45
+msgid "Transparenta.eu – Date publice, pe înțeles"
+msgstr "Transparenta.eu – Date publice, pe înțeles"
+
 #: src/components/footer/support-menu.tsx:36
 msgid "Transparenta.eu – Support"
 msgstr "Transparenta.eu – Suport"
@@ -61073,8 +61089,8 @@ msgid "Nicio situație pe platformă pentru acest an"
 msgstr "Nicio situație pe platformă pentru acest an"
 
 #: src/features/ngos/organization/components/ngo-profile-head.tsx:71
-msgid "Niciun CUI legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CUI, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
-msgstr "Niciun CUI legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CUI, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
+msgid "Niciun CIF legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CIF, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
+msgstr "Niciun CIF legat de această organizație. Datele ANAF, situațiile financiare și banii publici se citesc după CIF, așa că nu sunt pe această pagină; lipsa lor nu spune nimic despre organizație."
 
 #: src/features/ngos/organization/components/public-money-band.tsx:193
 msgid "O parte din datele SEAP nu s-a încărcat."
@@ -61410,3 +61426,296 @@ msgstr "Voturile celui de-al doilea clasat"
 #: src/features/elections/analytics/components/locality-measure-map.tsx:45
 msgid "Voturile primului clasat"
 msgstr "Voturile primului clasat"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:286
+msgid "Activitățile firmei"
+msgstr "Activitățile firmei"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:284
+msgid "Pe pagina firmei"
+msgstr "Pe pagina firmei"
+
+#: src/features/public-enterprises/components/enterprise/enterprise-links.tsx:51
+msgid "Unde se află"
+msgstr "Unde se află"
+
+#: src/features/public-enterprises/lib/authority-portfolio-text.ts
+msgid "CAEN fiscal {division} (denumiri diferite)"
+msgstr "CAEN fiscal {division} (denumiri diferite)"
+
+#. placeholder {0}: project.contractNumber
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:194
+msgid "· contract {0}"
+msgstr "· contract {0}"
+
+#. placeholder {0}: enterpriseCount(model.rows.length, locale)
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:96
+msgid "{0} sub {authority}, același CUI ca instituția."
+msgstr "{0} sub {authority}, același CUI ca instituția."
+
+#: src/features/challenges/components/analysis/connected/entity-connected-parts.tsx:97
+msgid "{what}: nu s-a putut citi acum."
+msgstr "{what}: nu s-a putut citi acum."
+
+#. placeholder {0}: formatCount(figures.buyers, locale)
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:49
+msgid "≥ {0}"
+msgstr "≥ {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:81
+msgid "≥ {lei}"
+msgstr "≥ {lei}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:120
+msgid "Analiza completă"
+msgstr "Analiza completă"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:108
+msgid "ca beneficiar"
+msgstr "ca beneficiar"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:77
+msgid "Cele mai mari proiecte, după valoare"
+msgstr "Cele mai mari proiecte, după valoare"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:146
+msgid "Cifra de afaceri și rezultatul net pe {year}"
+msgstr "Cifra de afaceri și rezultatul net pe {year}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:156
+msgid "Contractul {contract}"
+msgstr "Contractul {contract}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:41
+msgid "cu bilanț pe {year}"
+msgstr "cu bilanț pe {year}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:50
+msgid "cumpără prin SEAP"
+msgstr "cumpără prin SEAP"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:20
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:84
+msgid "Datele MIPE din {asOf}."
+msgstr "Datele MIPE din {asOf}."
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:60
+msgid "de proiecte"
+msgstr "de proiecte"
+
+#. placeholder {0}: formatCount(figures.netReported, locale)
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:43
+msgid "din {0} cu rezultat raportat"
+msgstr "din {0} cu rezultat raportat"
+
+#. placeholder {0}: formatCount(paid.count, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:130
+msgid "din {0} plăți observate"
+msgstr "din {0} plăți observate"
+
+#. placeholder {0}: formatCount(model.value.covered, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:40
+msgid "din {0} proiecte cu valoare"
+msgstr "din {0} proiecte cu valoare"
+
+#. placeholder {0}: formatCount(rows.length, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:167
+msgid "Dintre primele {0} proiecte citite."
+msgstr "Dintre primele {0} proiecte citite."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:128
+msgid "ediția curentă a datelor PNRR nu publică plățile"
+msgstr "ediția curentă a datelor PNRR nu publică plățile"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:71
+msgid "Fără stare"
+msgstr "Fără stare"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:112
+msgid "Fiecare cifră e a întreprinderii ei; nu le adunăm."
+msgstr "Fiecare cifră e a întreprinderii ei; nu le adunăm."
+
+#. placeholder {0}: formatPercent(model.financial.mean, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:46
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:142
+msgid "financiar: {0}"
+msgstr "financiar: {0}"
+
+#. placeholder {0}: physical === null ? '—' : formatPercent(physical, locale)
+#. placeholder {1}: financial === null ? '—' : formatPercent(financial, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:218
+msgid "fizic {0} · financiar {1}"
+msgstr "fizic {0} · financiar {1}"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:79
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:52
+msgid "Înapoi la execuția bugetară"
+msgstr "Înapoi la execuția bugetară"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:21
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:112
+msgid "Instantaneul din {snapshot}."
+msgstr "Instantaneul din {snapshot}."
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:77
+msgid "Instituția nu apare ca autoritate a vreunei întreprinderi publice."
+msgstr "Instituția nu apare ca autoritate a vreunei întreprinderi publice."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:50
+msgid "Instituția nu apare ca beneficiar al vreunui proiect PNRR în ediția curentă."
+msgstr "Instituția nu apare ca beneficiar al vreunui proiect PNRR în ediția curentă."
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:20
+msgid "Întreprinderile pe care instituția le controlează, după lista ANAF și anunțurile AMEPIP."
+msgstr "Întreprinderile pe care instituția le controlează, după lista ANAF și anunțurile AMEPIP."
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:69
+msgid "Întreprinderile publice"
+msgstr "Întreprinderile publice"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:107
+msgid "Întreprinderile, după cifra de afaceri"
+msgstr "Întreprinderile, după cifra de afaceri"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:80
+msgid "Lista proiectelor"
+msgstr "Lista proiectelor"
+
+#. placeholder {0}: formatCount(model.physical.covered, locale)
+#. placeholder {1}: projectsPhrase(model.projectCount, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:141
+msgid "media a {0} din {1}"
+msgstr "media a {0} din {1}"
+
+#. placeholder {0}: projectsPhrase(model.projectCount, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:140
+msgid "media celor {0}"
+msgstr "media celor {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:122
+msgid "nepublicat"
+msgstr "nepublicat"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:44
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:135
+msgid "neraportat"
+msgstr "neraportat"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:122
+msgid "nicio plată raportată"
+msgstr "nicio plată raportată"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:43
+msgid "pe pierdere în {year}"
+msgstr "pe pierdere în {year}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:125
+msgid "Plătit"
+msgstr "Plătit"
+
+#. placeholder {0}: formatPercent(physical, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:208
+msgid "Progres fizic {0}"
+msgstr "Progres fizic {0}"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:45
+msgid "progres fizic mediu"
+msgstr "progres fizic mediu"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:136
+msgid "Progres fizic mediu"
+msgstr "Progres fizic mediu"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:208
+msgid "Progres fizic neraportat"
+msgstr "Progres fizic neraportat"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:84
+msgid "Progresul e cel raportat de MIPE pentru fiecare proiect."
+msgstr "Progresul e cel raportat de MIPE pentru fiecare proiect."
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:58
+msgid "proiect"
+msgstr "proiect"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:156
+msgid "Proiect fără titlu în sursă"
+msgstr "Proiect fără titlu în sursă"
+
+#: src/features/challenges/components/analysis/connected/entity-connected-format.ts:60
+msgid "proiecte"
+msgstr "proiecte"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:108
+msgid "Proiecte"
+msgstr "Proiecte"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:25
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:70
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:71
+msgid "Proiectele după stare"
+msgstr "Proiectele după stare"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:66
+msgid "Proiectele în care e beneficiar, după datele MIPE."
+msgstr "Proiectele în care e beneficiar, după datele MIPE."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:66
+msgid "Proiectele în care instituția e beneficiar, după datele MIPE din {asOf}."
+msgstr "Proiectele în care instituția e beneficiar, după datele MIPE din {asOf}."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:19
+msgid "Proiectele în care instituția e beneficiar, după datele MIPE."
+msgstr "Proiectele în care instituția e beneficiar, după datele MIPE."
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:43
+msgid "Proiectele PNRR"
+msgstr "Proiectele PNRR"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:38
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:44
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:111
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:122
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:135
+msgid "se citește…"
+msgstr "se citește…"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:26
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:100
+#: src/features/challenges/components/analysis/connected/entity-enterprises-view.tsx:101
+msgid "Starea în lista ANAF"
+msgstr "Starea în lista ANAF"
+
+#. placeholder {0}: formatCount(covered, locale)
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:28
+msgid "suma a {0} din {all}, cele cu valoare raportată"
+msgstr "suma a {0} din {all}, cele cu valoare raportată"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:28
+msgid "suma celor {all}, cum le raportează MIPE"
+msgstr "suma celor {all}, cum le raportează MIPE"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:92
+msgid "Toate proiectele"
+msgstr "Toate proiectele"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:112
+msgid "Valoarea raportată"
+msgstr "Valoarea raportată"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:39
+msgid "valoarea raportată a proiectelor"
+msgstr "valoarea raportată a proiectelor"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:24
+msgid "Valorile proiectelor"
+msgstr "Valorile proiectelor"
+
+#: src/features/challenges/components/analysis/connected/entity-enterprises-card.tsx:22
+msgid "Vezi întreprinderile"
+msgstr "Vezi întreprinderile"
+
+#: src/features/challenges/components/analysis/connected/entity-pnrr-card.tsx:21
+msgid "Vezi proiectele"
+msgstr "Vezi proiectele"
+

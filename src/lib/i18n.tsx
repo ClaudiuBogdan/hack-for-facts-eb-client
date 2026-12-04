@@ -219,24 +219,23 @@ export function normalizeLocale(
   return null;
 }
 
+/**
+ * The language of an address, from the address alone (owner, 3 Dec 2026): the `/en/` or `/ro/` prefix of a learning
+ * page (its course reads the language from its path), else one `lang=en`, else Romanian. A repeated `lang` names no
+ * language: the router hands the server an array and the browser's raw query would give its first value. A cookie,
+ * storage or the browser's language never decide it, so a shared link shows every reader, and every crawler, the
+ * same page.
+ */
 export function resolveLocale(options: {
   pathname: string;
   searchStr?: string;
-  cookieLocale?: string | null;
-  storedLocale?: string | null;
 }): SupportedLocale {
-  const searchParams = new URLSearchParams(options.searchStr ?? "");
-  const searchLocale = normalizeLocale(searchParams.get("lang"));
-  if (searchLocale) return searchLocale;
-
   const pathLocale = normalizeLocale(options.pathname.split("/")[1]);
   if (pathLocale) return pathLocale;
 
-  const cookieLocale = normalizeLocale(options.cookieLocale);
-  if (cookieLocale) return cookieLocale;
-
-  const storedLocale = normalizeLocale(options.storedLocale);
-  if (storedLocale) return storedLocale;
+  const values = new URLSearchParams(options.searchStr ?? "").getAll("lang");
+  const searchLocale = values.length === 1 ? normalizeLocale(values[0]) : null;
+  if (searchLocale) return searchLocale;
 
   return DEFAULT_LOCALE;
 }
@@ -256,20 +255,12 @@ export function readBrowserStoredLocale(): string | null {
   }
 }
 
-/**
- * The language a load of this address activates in the browser: the root
- * route's own resolution — the address, then the cookie, then storage.
- */
+/** The language a load of this address activates in the browser: the root route's own resolution, the address alone. */
 export function browserLocaleFor(location: {
   readonly pathname: string;
   readonly searchStr?: string;
 }): SupportedLocale {
-  return resolveLocale({
-    pathname: location.pathname,
-    searchStr: location.searchStr,
-    cookieLocale: readBrowserLocaleCookie(),
-    storedLocale: readBrowserStoredLocale(),
-  });
+  return resolveLocale({ pathname: location.pathname, searchStr: location.searchStr });
 }
 
 export async function dynamicActivate(
@@ -332,4 +323,16 @@ export function translatorFor(locale: string, pathname?: string): I18n {
   )
   translator.activate(locale)
   return translator
+}
+
+/**
+ * `translatorFor`, once the locale's catalogs are loaded: for a server reader
+ * with no page render behind it (a share image), where no root loaded them.
+ * At start the server holds only the default language's catalog.
+ */
+export async function loadedTranslatorFor(locale: string, pathname?: string): Promise<I18n> {
+  await Promise.all(
+    getCatalogNamesForPathname(pathname).map((catalogName) => ensureCatalogLoaded(locale, catalogName)),
+  )
+  return translatorFor(locale, pathname)
 }

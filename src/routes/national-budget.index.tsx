@@ -1,3 +1,4 @@
+import { SHARE_IMAGE_VERSIONS, shareImageLang } from '@/lib/share-image-version'
 import { createFileRoute } from '@tanstack/react-router'
 import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
@@ -45,9 +46,10 @@ export const Route = createFileRoute('/national-budget/')({
       msg`De unde vin banii publici ai României și pe ce se duc, prin ce bugete trec, cât e deficitul an de an din 2006, cât revine fiecărui locuitor și cum merge anul în curs. Date din buletinele de execuție ale Ministerului Finanțelor, execuția bugetului de stat raportată la ANAF și populația după INS.`,
     )
     const canonical = `${getSiteUrl()}/national-budget`
-    // The share card for the year and language shown (server-made, `/national-budget/share-image.png`).
-    const locale = match.context.locale === 'en' ? 'en' : 'ro'
-    const image = `${getSiteUrl()}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}lang=${locale}`
+    // The share card for the year shown (server-made, `/national-budget/share-image.png`): in English only when the
+    // page's URL says so, never by the request's language (owner, 3 Dec 2026).
+    const lang = shareImageLang(match.search)
+    const image = `${getSiteUrl()}/national-budget/share-image.png?${an === undefined ? '' : `an=${an}&`}${lang ? `lang=${lang}&` : ''}iv=${SHARE_IMAGE_VERSIONS['national-budget']}`
     const imageAlt = translator._(msg`Partea fiecărui locuitor din cheltuielile publice ale anului`)
     return {
       meta: [

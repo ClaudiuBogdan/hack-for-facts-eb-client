@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { ArrowUpRight } from 'lucide-react'
 
-import { MonoLabel } from '@/components/landing-skin/mono-label'
 import type { CompanyProfileModel, StatusKind } from '@/features/private-companies/lib/company-profile-model'
 import { yearRanges } from '@/features/private-companies/lib/company-profile-format'
 import { statusText } from '@/features/private-companies/lib/company-profile-text'
@@ -30,7 +29,7 @@ import {
 import { groupLabel, kindLabel, levelLabel, listDateText, originMark, peersText, s1001Word, shownName, sourceLabel, type ShownName } from '../../lib/enterprise-text'
 import { hasPortfolio } from '../../lib/authority-portfolio-links'
 import { displayName, formatDate } from '../../lib/hub-format'
-import { TEXT_LINK } from './enterprise-links'
+import { Caption, TEXT_LINK } from './enterprise-links'
 
 /**
  * The enterprise page's parts: the head's chips, the control rows, the
@@ -43,7 +42,7 @@ export const LIST = 'divide-y divide-border/70 border-y border-border/70'
 // ──────────────────────────────────────────────────────────── links ──
 
 // The way back and the links that leave live in a light file, so a route's eager not-found page can use them.
-export { Kicker, OutLink, TEXT_LINK } from './enterprise-links'
+export { Caption, Kicker, OutLink, TEXT_LINK } from './enterprise-links'
 
 // ──────────────────────────────────────────────────────────── chips ──
 
@@ -77,7 +76,15 @@ function registryChipText(model: CompanyProfileModel): string {
  * business", the trade registry (when the company record was read) and
  * ANAF's inactive taxpayers.
  */
-export function StatusChips({ read, model, company }: { readonly read: PublicEnterpriseRead; readonly model: CompanyProfileModel | null; readonly company: 'ready' | 'none' | 'unread' }) {
+export function StatusChips({
+  read,
+  model,
+  company,
+}: {
+  readonly read: PublicEnterpriseRead
+  readonly model: CompanyProfileModel | null
+  readonly company: 'ready' | 'none' | 'unread'
+}) {
   const list = s1001State(read.profile)
   const years = amepipYears(read.profile)
   const last = years[years.length - 1] ?? null
@@ -98,7 +105,9 @@ export function StatusChips({ read, model, company }: { readonly read: PublicEnt
       ) : null}
       {model ? <Chip tone={TONE[model.status.kind]}>{t`Registrul comerțului: ${registryChipText(model)}`}</Chip> : null}
       {company === 'none' ? <Chip tone="bg-muted-foreground">{t`Fără fișă de firmă`}</Chip> : null}
-      {model?.profile.fiscal.inactive ? <li className="inline-flex items-center border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive">{t`Inactivă fiscal la ANAF`}</li> : null}
+      {model?.profile.fiscal.inactive ? (
+        <li className="inline-flex items-center border border-destructive/40 px-2.5 py-1 text-xs font-medium text-destructive">{t`Inactivă fiscal la ANAF`}</li>
+      ) : null}
     </ul>
   )
 }
@@ -111,7 +120,7 @@ function AuthorityName({ row, shown, linked, className }: { readonly row: Contro
   const body = (
     <>
       <span className={cn(shown.origin === 'none' && 'font-normal text-muted-foreground')}>{shown.name}</span>
-      {mark ? <span className="ml-1.5 font-mono text-[0.625rem] uppercase tracking-wider text-muted-foreground">{mark}</span> : null}
+      {mark ? <span className="ml-1.5 text-xs text-muted-foreground">{mark}</span> : null}
     </>
   )
   return linked && row.authorityCui && row.hasBudget ? (
@@ -156,7 +165,7 @@ export function ControlList({ groups, read, locale }: { readonly groups: readonl
             {apart ? (
               group.rows.map((row, index) => (
                 <div key={row.key} className={cn(index > 0 && 'mt-2')}>
-                  <MonoLabel className="block text-muted-foreground">{label(row)}</MonoLabel>
+                  <Caption className="block text-muted-foreground">{label(row)}</Caption>
                   {row.name ? (
                     <AuthorityName row={row} shown={shownName(row, [])} linked={row.key === linkedKey} className={NAME_CLASS} />
                   ) : (
@@ -166,11 +175,11 @@ export function ControlList({ groups, read, locale }: { readonly groups: readonl
               ))
             ) : (
               <>
-                <MonoLabel className="block text-muted-foreground">{group.rows.map(label).join(' · ')}</MonoLabel>
+                <Caption className="block text-muted-foreground">{group.rows.map(label).join(' · ')}</Caption>
                 <AuthorityName row={group.rows[0]!} shown={shownName(group.rows[0]!, group.rows)} linked className={NAME_CLASS} />
               </>
             )}
-            <MonoLabel className="mt-1 block text-muted-foreground">{groupCaption(group, locale)}</MonoLabel>
+            <Caption className="mt-1 block text-muted-foreground">{groupCaption(group, locale)}</Caption>
           </li>
         )
       })}
@@ -194,11 +203,16 @@ export function PeerList({ row, limit = 8 }: { readonly row: ControlRow; readonl
     <div className="mt-3">
       {shown.length > 0 ? (
         <>
-          <MonoLabel className="block text-muted-foreground">{t`Aceeași autoritate mai are`}</MonoLabel>
+          <Caption className="block text-muted-foreground">{t`Aceeași autoritate mai are`}</Caption>
           <ul className="mt-1 flex flex-wrap gap-x-4 text-sm sm:mt-2 sm:gap-y-1.5">
             {shown.map((peer) => (
               <li key={peer.cui}>
-                <Link to="/public-enterprises/$cui" params={{ cui: peer.cui }} preload="intent" className={cn(TEXT_LINK, 'inline-flex min-h-11 items-center text-foreground sm:min-h-0')}>
+                <Link
+                  to="/public-enterprises/$cui"
+                  params={{ cui: peer.cui }}
+                  preload="intent"
+                  className={cn(TEXT_LINK, 'inline-flex min-h-11 items-center text-foreground sm:min-h-0')}
+                >
                   {peer.name ? displayName(peer.name) : <span className="text-muted-foreground">{t`Întreprinderea cu CUI ${peer.cui}`}</span>}
                 </Link>
               </li>
@@ -272,7 +286,7 @@ export function StatusTable({
           <ol className="space-y-1">
             {amepipRuns(years).map((run) => (
               <li key={run.from} className={cn(!isFunctioning(run.status) && 'text-amber-900 dark:text-amber-200')}>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">{run.from === run.to ? run.from : `${run.from}–${run.to}`}</span> {run.status ?? t`fără stare`}
+                <span className="text-xs tabular-nums text-muted-foreground">{run.from === run.to ? run.from : `${run.from}–${run.to}`}</span> {run.status ?? t`fără stare`}
               </li>
             ))}
           </ol>
@@ -303,7 +317,7 @@ export function StatusTable({
           <tr key={row.key} className="align-top">
             <th scope="row" className="w-36 py-3 pr-4 text-left font-normal sm:w-56">
               <span className="block text-foreground">{row.source}</span>
-              {row.date ? <MonoLabel className="mt-0.5 block text-muted-foreground">{row.date}</MonoLabel> : null}
+              {row.date ? <Caption className="mt-0.5 block text-muted-foreground">{row.date}</Caption> : null}
             </th>
             <td className="py-3 text-foreground">{row.value}</td>
           </tr>
@@ -365,9 +379,9 @@ export function IndicatorTableView({
   const titleId = useId()
   return (
     <>
-      <MonoLabel id={titleId} className="block text-muted-foreground">
+      <Caption id={titleId} className="block text-muted-foreground">
         {title}
-      </MonoLabel>
+      </Caption>
       {/* A wide table scrolls in its own box on a phone: the box takes the focus, so a keyboard can scroll it; its name is the title above. */}
       <div className="mt-3 overflow-x-auto" role="region" aria-labelledby={titleId} tabIndex={0}>
         <table className="w-full min-w-[36rem] text-sm">
@@ -375,14 +389,14 @@ export function IndicatorTableView({
           <thead>
             <tr className="border-b">
               <th scope="col" className="py-2 pr-4 text-left">
-                <MonoLabel className="text-muted-foreground">{t`Indicator`}</MonoLabel>
+                <Caption className="text-muted-foreground">{t`Indicator`}</Caption>
               </th>
               <th scope="col" className="py-2 pr-4 text-left">
-                <MonoLabel className="text-muted-foreground">{t`Unitate`}</MonoLabel>
+                <Caption className="text-muted-foreground">{t`Unitate`}</Caption>
               </th>
               {table.years.map((year) => (
                 <th key={year} scope="col" className="py-2 pl-3 text-right">
-                  <MonoLabel className="tabular-nums text-muted-foreground">{year}</MonoLabel>
+                  <Caption className="tabular-nums text-muted-foreground">{year}</Caption>
                 </th>
               ))}
             </tr>
@@ -392,7 +406,7 @@ export function IndicatorTableView({
               {group ? (
                 <tr>
                   <th scope="rowgroup" colSpan={table.years.length + 2} className="pb-1 pt-5 text-left">
-                    <MonoLabel className="text-primary">{groupLabel(group)}</MonoLabel>
+                    <Caption className="font-medium text-foreground">{groupLabel(group)}</Caption>
                   </th>
                 </tr>
               ) : null}

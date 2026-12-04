@@ -669,10 +669,10 @@ export function SourceLine({
         <PopoverTrigger className="underline-offset-4 hover:text-foreground hover:underline">{t`Cum am numărat`}</PopoverTrigger>
         <PopoverContent align="start" className="w-[min(92vw,32rem)] space-y-2 text-sm text-muted-foreground">
           <p>{t`Lista este exportul registrului, filtrat de API, în ordinea exportului: data din registru, cea mai recentă întâi. API-ul nu numără și nu grupează.`}</p>
-          <p>{t`Numărătorile și împărțirile vin din citirea integrală a aceluiași export, pe județ, localitate, formă, stare, utilitate publică, an și CUI; le arătăm doar cât timp API-ul servește acel export.`}</p>
+          <p>{t`Numărătorile și împărțirile vin din citirea integrală a aceluiași export, pe județ, localitate, formă, stare, utilitate publică, an și CIF; le arătăm doar cât timp API-ul servește acel export.`}</p>
           <p>{t`O căutare după nume sau după număr e numărată din propriile rânduri, citite până la ${cap}; peste acest prag spunem doar că sunt mai multe.`}</p>
           <p>
-            {t`Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CUI declarat, CUI legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.`}
+            {t`Rândurile care repetă un alt rând în toate cele 14 câmpuri comparate: număr, nume, nume ascuns, formă, formă juridică, instanță, stare, dată, județ, localitate, CIF declarat, CIF legat, filială și utilitate publică sunt numărate o dată. Scopul și numărul din registrul special nu sunt comparate.`}
           </p>
           <p>
             {t`Anul este cel din numărul de registru. Un an dinainte de 1990 sau de după export nu e numărat: nu știm ce înseamnă, iar numărul rămâne cel din registru.`}

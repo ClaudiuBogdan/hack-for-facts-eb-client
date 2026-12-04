@@ -39,7 +39,7 @@ There are three kinds of agent, and a page serves all three:
 | C8 markdown | `Accept: text/markdown` or `/entities/<cui>.md`: front matter (`title`, `description`, `url`, `canonical` when indexed, `language`, `cui`, `period`, `currency`, `normalization`, `retrieved`), the KPI and evolution tables (the chart's gaps kept), the page's own explainer paragraph, sources, links. A view without markdown (contracts, commitments, INS, profile) answers HTML to a negotiated request and a markdown 404 to its `.md` address. The markdown ends with the page's own JSON-LD as a fenced `json` block, read from the route's head (indexed pages only; a noindex variant has none). Markdown-only extras: the top spending chapters and subordinate institutions (owner's D2: ~100 ms on the server for every page view; worth it for agents only). | `src/server/agent/`, `src/features/entities/agent/entity-markdown.ts` |
 | C9 discovery | `<link rel="describedby" href="/llms.txt">` and `<link rel="alternate" type="text/markdown">`; the same as `Link` headers. | root head; `src/server.ts` |
 | C10 URL state | Every view setting in search params. Parameters published as JSON Schema generated from the route's zod schema, so they cannot drift. | `src/routes/ai/entities-parameters[.]json.ts` |
-| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/legal/agent/legislation-webmcp-tools.ts` |
+| C11 WebMCP | Read-only tools plus in-site navigation, registered after hydration where `document.modelContext` exists. | `src/lib/webmcp/`, `src/features/entities/agent/entity-webmcp-tools.ts`, `src/features/public-institutions/agent/`, `src/features/legal/agent/legislation-webmcp-tools.ts`, `src/features/procurement/agent/` |
 | C12 a11y | No serious or critical axe violation in `<main>`, beyond the carve-outs (contrast SEO-027, nested accordion SEO-028). | the integration spec |
 | C13 privacy | Head, JSON-LD, markdown and tool outputs carry only what the page prints. | tests in each renderer |
 | C14 cost | No browser read repeats data the server sent. TTFB within +10% and HTML within +15% of the baseline on a production build. | measured on the build behind `scripts/delay-graphql-proxy.mjs` |
@@ -123,6 +123,12 @@ buildRouteHead({
   - on a tab without budget details (INS), the population comes from the identity read the
     header shows, with that read's year; the page address names the tab, and the markdown
     address is `null` off the budget view.
+- **Public Institutions** (`src/features/public-institutions/agent/`).
+  - `get_institutions_ranking` reads the on-screen selection and its reporting coverage. It returns up to
+    25 rows from the first public page, using the existing ranking query.
+  - `set_institutions_view` changes the visible ranking and returns its first-page address. Row links
+    open the institution's budget page, carrying the year and measure where supported. The budget page
+    reports its own amounts.
 - **Legislation** (`src/features/legal/agent/`; webmcp-law-05, 3 Dec 2026):
   - `/legislation/search`: `search_legislation` writes `q` and every filter key as the page's form and
     panel do (a new history entry); `get_legislation_results` reads the page's own search and resolver
@@ -142,6 +148,24 @@ buildRouteHead({
     edition's date are separate fields. Edition links pin `doc` to the act's own document id.
   - The descriptions say what each tool does, and the tools give no instructions to the model (Anthropic's tool
     guidance; `legislation-webmcp-tools.test.ts` checks it).
+- **Procurement** (`src/features/procurement/agent/`). The tools let an agent go from a buyer or supplier to
+  a record and its SEAP source.
+  - On `/procurement/analytics`, `select_procurement_records` changes the visible question through the router.
+    It opens page one, keeps the language and clears filters absent from the input. The older
+    `/procurement/search` address redirects to this page.
+  - `get_procurement_records` reads the existing cache entry for the first public page, up to 25 rows. The
+    response gives the requested scope, the period the data covers and any fallback or omitted filters. It
+    excludes supplier codes and preserves withheld supplier names. Framework rows carry a null amount.
+  - On `/procurement/contract-awards/$id` and `/procurement/direct-acquisitions/$id`,
+    `get_procurement_record` reads the record shown on the page. It returns the SEAP source, amount basis,
+    published currency or RON value where available, and the applicable disclosure and coverage status.
+    Procurement values carry `isPayment: false`. Lot estimates and the latest reported price change have
+    separate fields.
+  - The readers use the page's settled data or report its current status. Tools register after hydration on
+    their own pages. Integration tests exercise the analytics tools with the existing records fixture and
+    a synthetic `AUTH_REQUIRED` response for page two. Unit fixtures cover withheld suppliers, excluded
+    purchase amounts and framework ceilings. See the [agent guide](../public/api-guide.md#procurement)
+    for example tasks.
 - **Origin trial:** the token is supplied through the runtime config var
   `VITE_WEBMCP_ORIGIN_TRIAL_TOKEN`. The owner registers it for the domain; with it unset,
   nothing is emitted. For testing, use `chrome://flags/#enable-webmcp-testing` and Chrome's
@@ -185,7 +209,7 @@ buildRouteHead({
     1. public bodies;
     2. acts and NGOs;
     3. contract awards;
-    4. companies, which also waits for the owner's page-caching or crawl-limit decision.
+    4. companies. The owner decided on 3 Dec 2026: "I want private companies in sitemap and seo optimized". Which pages: "Pages with substance". Crawl load: "All at once", with company pages left uncached and gated per request. The record is `agent-sessions/share-images-astra-20261203/DECISIONS.md`, lines 65–69; the owner reconfirmed it to root and personal-data gave its GO with guard changes. The client type is `companies` (`/companies/{cui}`). The API builds the list: about 1.8M keys, around 37 parts. While the list builds, the API's index omits `companies` and the client lists the ready types.
     Each step needs a clean week of crawl logs. Each type is released only after personal-data's GO, on the server's G3 counts and G1 rendered-page samples.
   - **The API builds each list** (`GET /api/v1/sitemap`, `GET /api/v1/sitemap/{type}?part=n`, server-companies' contract) and applies the privacy filters itself:
     - a public body means membership in `core.public_entities`. `privacy_class = public` is no such test: it is the default for companies and sole traders;
@@ -290,8 +314,10 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - "Open" means an eligible legal person, not "public". Under the owner's PRIV-GC4D decision
     (30 Nov 2026), sole traders stay public with their names masked by the API. Their pages
     stay on the closed head until the owner rules on indexing them.
-  - No sitemap or agent index lists a single company; a test pins it. Any future list must
-    come from the API's eligibility filter.
+  - No static discovery file (`sitemap-sections.xml`, `llms.txt`) lists a single company; a test
+    pins it. Company pages are listed only by the API's own list, through the `companies` child
+    sitemap (owner, 3 Dec 2026). That list holds open legal persons whose page shows a filed year
+    or public money.
   - The field rides on the `CompanyProfile` document. An API that refuses it gets the same
     document again without it, and that answer reads closed. So the client is released only
     where the API serves the field, or every company page closes.
@@ -335,7 +361,8 @@ What the company profile adds to the model (plan: `companies-profile-plan.md`):
   - Open with root: a code withheld only because the names view does not clear it.
 - **Tools (C11):** `get_company_summary`, `get_company_financials`, `get_company_public_money`
   and `show_company_payments`. The public-money tool answers its payers as `loading` until the
-  page has read them. A closed company has no tools.
+  page has read them. Each newest record carries its kind and the record page its row links to.
+  A closed company has no tools.
 - **Carve-outs (owner, 2026-11-30):**
   - CSEO-029: the internal ids in the hydration data (`registry.scopeKey`,
     `mainActivity.activity.cacheKey`). They hold no personal data and the page relies on them.

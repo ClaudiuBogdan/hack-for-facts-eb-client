@@ -463,18 +463,9 @@ for (const language of ['en', 'ro'] as const) {
       test.use({ viewport })
       test('retains the latest null period and its status, in the figure and in the table', async ({
         page,
-        context,
-        baseURL,
         mockApi,
       }) => {
         await setupMocks(mockApi)
-        await context.addCookies([
-          { name: 'user-locale', value: language, url: baseURL! },
-        ])
-        await page.addInitScript(
-          (locale) => localStorage.setItem('user-locale', locale),
-          language,
-        )
         await page.route('**/graphql', async (route) => {
           if (
             !String(route.request().postDataJSON().query).includes(
@@ -487,7 +478,8 @@ for (const language of ['en', 'ro'] as const) {
           fixture.data.insObservations.nodes[0].value_status = 'c'
           await route.fulfill({ json: fixture })
         })
-        await page.goto(ROUTE)
+        // The address alone decides the language (owner, 3 Dec 2026).
+        await page.goto(language === 'en' ? `${ROUTE}?lang=en` : ROUTE)
         const unavailable =
           language === 'ro'
             ? 'Fără o valoare recentă pentru selecția curentă.'

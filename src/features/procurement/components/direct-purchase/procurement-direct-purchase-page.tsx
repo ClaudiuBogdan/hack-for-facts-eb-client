@@ -9,6 +9,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { HubLoadError, HubPending } from '@/features/statistics/components/hub/hub-chrome'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
+import { useProcurementRecordAgentTools } from '../../agent/use-procurement-agent-tools'
 import { DaReleaseOffError } from '../../api/procurement-da-release-api'
 import { useProcurementDirectPurchase, useProcurementDirectPurchaseContext } from '../../hooks/use-procurement-direct-purchase'
 import { contextInputOf, dayOf, redoOf, type DirectPurchase, type DpContext } from '../../lib/direct-purchase-model'
@@ -48,11 +49,27 @@ export function ProcurementDirectPurchasePage({ id, initialData }: { readonly id
   useWarmRouteCode('/procurement/institutions/$cui')
   useWarmRouteCode('/procurement/suppliers/$cui')
   useReleaseUrl(id, purchase)
+  // The release off is the API's current state: said as such, never „not found" and never a failed read. Asked only with
+  // no purchase and no „not found" to show, as before the tools: a read purchase never looks the error class up.
+  const notServed = purchase === undefined && (query.error instanceof DaReleaseOffError || Boolean(initialData?.id === id && initialData.releaseOff && query.isPending))
+  // WebMCP (browser only): the reader says what this page says, in the same order.
+  useProcurementRecordAgentTools({
+    kind: 'direct-purchase',
+    id,
+    read: purchase
+      ? { status: 'ready', purchase }
+      : purchase === null
+        ? { status: 'not-found' }
+        : notServed
+          ? { status: 'unavailable-now' }
+          : query.isError
+            ? { status: 'error' }
+            : { status: 'loading' },
+  })
 
   if (purchase) return <DirectPurchaseSheet purchase={purchase} initialContext={initialData?.id === id ? (initialData.context ?? undefined) : undefined} />
   if (purchase === null) return <DirectPurchaseMissing id={id} />
-  // The release off is the API's current state: said as such, never „not found" and never a failed read.
-  if (query.error instanceof DaReleaseOffError || (initialData?.id === id && initialData.releaseOff && query.isPending)) return <DirectPurchaseNotServed />
+  if (notServed) return <DirectPurchaseNotServed />
   return (
     <div className="bg-background">
       <DirectPurchaseHeadPending>

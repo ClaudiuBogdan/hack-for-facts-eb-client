@@ -22,6 +22,12 @@ export type ChallengeEntityFaqContent = {
   readonly items: readonly ChallengeEntityFaqItem[]
 }
 
+/** A page on this site ("/ins/seturi/POP107D"); "//host" would leave it. */
+const SITE_PATH = z.string().regex(/^\/(?!\/)/)
+
+/** A source on this site opens in the same tab; an outside one in a new tab. */
+export const isSiteSource = (href: string): boolean => /^\/(?!\/)/.test(href)
+
 const ChallengeEntityFaqItemSchema = z.object({
   id: z.string().min(1),
   question: z.string().min(1),
@@ -30,7 +36,7 @@ const ChallengeEntityFaqItemSchema = z.object({
   source: z
     .object({
       label: z.string().min(1),
-      href: z.string().url(),
+      href: z.union([z.string().url(), SITE_PATH]),
     })
     .optional(),
 })

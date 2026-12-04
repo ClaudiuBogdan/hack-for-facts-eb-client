@@ -1,14 +1,11 @@
 import { ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { setPreferenceCookie } from '@/lib/user-preferences';
 import { i18n } from "@lingui/core";
 import { msg as t } from "@lingui/core/macro";
 import {
   DEFAULT_LOCALE,
-  LOCALE_COOKIE_NAME,
   normalizeLocale,
-  readBrowserLocaleCookie,
-  readBrowserStoredLocale,
+  resolveLocale,
   type SupportedLocale,
 } from "@/lib/i18n";
 
@@ -145,41 +142,15 @@ export function slugify(input: string): string {
 
 type Locale = SupportedLocale;
 
-function getLocaleFromCookie(): Locale | null {
-  return normalizeLocale(readBrowserLocaleCookie());
-}
-
 /**
- * Gets the user's locale with the following priority:
- * 0. Activated Lingui locale (when available)
- * 1. URL query parameter `lang` (for shareable links)
- * 2. Cookie value
- * 3. localStorage value
- * 4. Default to 'ro'
+ * The page's language: the active Lingui locale when there is one, else the address alone (`?lang`, then the
+ * `/en/` prefix, as the root route resolves it), else Romanian. Never a cookie or storage (owner, 3 Dec 2026).
  */
 export function getUserLocale(): Locale {
   const activeLocale = normalizeLocale(i18n.locale);
   if (activeLocale) return activeLocale;
-
-  // Check URL query parameter first
-  if (typeof window !== 'undefined') {
-    const urlParams = new URLSearchParams(window.location.search);
-    const langParam = normalizeLocale(urlParams.get('lang'));
-    if (langParam) return langParam;
-
-    const cookieLocale = getLocaleFromCookie();
-    if (cookieLocale) return cookieLocale;
-  }
-
-  // Fall back to localStorage
-  return normalizeLocale(readBrowserStoredLocale()) || DEFAULT_LOCALE;
-}
-
-export function setUserLocale(locale: Locale): void {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(LOCALE_COOKIE_NAME, locale);
-    setPreferenceCookie(LOCALE_COOKIE_NAME, locale);
-  }
+  if (typeof window === 'undefined') return DEFAULT_LOCALE;
+  return resolveLocale({ pathname: window.location.pathname ?? '/', searchStr: window.location.search ?? '' });
 }
 
 type NormalizationUnitCurrency = 'RON' | 'EUR' | 'USD'
