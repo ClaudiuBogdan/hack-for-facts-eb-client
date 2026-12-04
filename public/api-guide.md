@@ -21,16 +21,14 @@ This guide documents how to access major resources and parameters programmatical
 - Parameter schema: https://transparenta.eu/ai/entities-parameters.json
 - Example: `/entities/4267117?year=2024&view=overview`
 
-## Entity Analytics
-- Path: `/entity-analytics`
-- Purpose: Cross‑entity comparisons, line items, and exports
-- Parameters:
-  - `filter.report_period` (object: `type`, `selection`) — ISO 8601 dates or yearly anchors
-  - `filter.account_category` (`ch` | `vn`)
-  - `filter.normalization` (`total` | `per_capita` | `total_euro` | `per_capita_euro`)
-  - `treemapPrimary` (`fn` | `ec`), `treemapDepth` (`chapter` | `subchapter` | `paragraph`)
-- Parameter schema: https://transparenta.eu/ai/entities-analytics-parameters.json
-- Example: `/entity-analytics?view=line-items`
+## Public institutions
+
+`/public-institutions` ranks institutions by expenses or income. The URL can specify a reporting period, a measure, filters, and the sort order. [Parameter schema](https://transparenta.eu/ai/entities-analytics-parameters.json)
+
+- `get_institutions_ranking` reads the displayed selection, reporting coverage, and up to 25 rows from the first public page. It marks a result as truncated when more rows are on screen. Each returned row includes a link to the institution's budget page.
+- `set_institutions_view` changes the side, year, total or per-inhabitant measure, report type, or sort order. It returns the new address and opens the first page.
+
+The institution link carries the year and measure where the budget page supports them. That page shows the institution's budget on its own reporting basis. Use `/public-institutions?view=line-items` to open the breakdown.
 
 ## Budget Explorer
 - Path: `/budget-explorer`

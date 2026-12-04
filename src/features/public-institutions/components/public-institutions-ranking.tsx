@@ -20,6 +20,7 @@ import type { PublicInstitutionsState } from '../hooks/use-public-institutions-p
 import { isCompleteExport, percentText, placeName, rankingCsv } from '../lib/public-institutions-format'
 import { previousYearQueryOptions } from '../api/public-institutions-queries'
 import { changeOf } from '../lib/public-institutions-selection'
+import { entityLinkSearch, withLanguage } from '../lib/public-institutions-entity-link'
 import { RANKING_ID } from '../lib/public-institutions-anchors'
 import { Amount } from './public-institutions-parts'
 
@@ -33,6 +34,12 @@ import { Amount } from './public-institutions-parts'
 const NUMBER = 'whitespace-nowrap text-right align-top leading-5 tabular-nums'
 const PAGER = 'inline-flex size-11 items-center justify-center border hover:bg-muted disabled:opacity-40 sm:size-8'
 const EXPORT_BATCH = 500
+/**
+ * An institution's name is a link, and reads as one at rest on a phone and a wide screen: a quiet underline
+ * (offset 2 so a clamped line keeps it), full strength on hover; DESIGN.md's focus ring for the keyboard.
+ */
+const ENTITY_LINK =
+  'line-clamp-2 rounded-[2px] font-medium leading-5 text-foreground underline decoration-foreground/30 decoration-1 underline-offset-2 transition-colors hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:line-clamp-1'
 
 function SortHead({ page, column, children, className, firstOrder = 'desc' }: { readonly page: PublicInstitutionsState; readonly column: string; readonly children: ReactNode; readonly className?: string; readonly firstOrder?: 'asc' | 'desc' }) {
   const sorted = page.selection.sortBy === column
@@ -186,6 +193,7 @@ export function PublicInstitutionsRanking({ page }: { readonly page: PublicInsti
   // Per inhabitant on a phone, one amount fits: the one the list is ordered by.
   const byTotal = perCapita && selection.sortBy === 'total_amount'
   const measureOf = (row: EntityAnalyticsDataPoint | undefined) => (row ? (perCapita ? row.per_capita_amount : row.total_amount) : undefined)
+  const entityLink = entityLinkSearch(selection, page.filter)
   return (
     <section id={RANKING_ID} aria-label={t`Clasament`} className="min-w-0 scroll-mt-14">
       {isUnavailable(ranking.error) ? (
@@ -237,7 +245,8 @@ export function PublicInstitutionsRanking({ page }: { readonly page: PublicInsti
                 <TableRow key={row.entity_cui}>
                   <TableCell className="hidden align-top font-mono text-xs leading-5 tabular-nums text-muted-foreground sm:table-cell">{first + index}</TableCell>
                   <TableCell className="max-w-[11rem] align-top sm:max-w-md lg:max-w-xl">
-                    <Link to="/entities/$cui" params={{ cui: row.entity_cui }} className="line-clamp-2 font-medium leading-5 text-foreground hover:underline sm:line-clamp-1" title={row.entity_name}>
+                    {/* The institution's own budget page, keeping the language, the year and per inhabitant where that page has them (`entityLinkSearch`); its figures are its own, not this row's amount. */}
+                    <Link to="/entities/$cui" params={{ cui: row.entity_cui }} search={((previous: Record<string, unknown>) => withLanguage(previous, entityLink)) as never} className={ENTITY_LINK} title={row.entity_name}>
                       {row.entity_name}
                     </Link>
                     {row.county_name ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{placeName(row.county_name, locale)}</span> : null}

@@ -14,7 +14,7 @@ How to use the site:
 
 - [Entity page: one public institution](https://transparenta.eu/entities/4267117): `/entities/{cui}`. Budget execution by year (revenue, spending, revenue minus spending), its evolution, subordinate institutions, procurement contracts, budget commitments and statistics. Markdown at `/entities/{cui}.md`. The example is Municipiul București.
 - [Entity page parameters](https://transparenta.eu/ai/entities-parameters.json): every URL parameter `/entities/{cui}` accepts, as JSON Schema generated from the route.
-- [Public institutions](https://transparenta.eu/public-institutions): compare institutions by revenue and spending, with filters by year, period, category, territory and unit.
+- [Public institutions](https://transparenta.eu/public-institutions) ranks institutions by revenue and spending. WebMCP can change the ranking and read up to 25 rows from its first public page, with links to the institutions' budget pages.
 - [National budget](https://transparenta.eu/national-budget): the national budget for citizens: revenue, spending, deficit, ministries and the budget law, by year.
 - [National budget analytics](https://transparenta.eu/national-budget/analytics): every line of the budget bulletins, budget and period, the budget laws and the ministries.
 - [Map](https://transparenta.eu/map): budget figures by county and locality.
