@@ -251,3 +251,41 @@ with the LLM text to how to use the site and so on."
   - the AI text stays off.
   - The per-act test goes to personal-data, then to the owner.
 
+## 13. The access piece (`feat/legislation-act-access-20261204`, 4 Dec 2026)
+
+**What it does:**
+- The act page reads `indexing`, `indexingReason` and `canonical { subject }` in a small read of its own
+  (`legal-act-access-api.ts`). It sits beside the page's act read, under a 2 s deadline, and never rejects: the
+  GraphQL client throws on any error entry, and a signal that fails must not fail the page or delay a 404.
+- `legalActAccess` turns the signal into what the page publishes:
+  - **noindex** only for `PERSON_MARKER`, a failed or stalled read, an unknown reason, or two fields that disagree
+    (the owner's "Only person-marked", personal-data's fail-closed conditions). These acts get the full closed head:
+    noindex,follow, no canonical, alternates, JSON-LD or own social tags, and the static share image.
+  - Every other reason (OPEN, INDIVIDUAL, COURT, WEAK, UNPLACED, OTHER_GROUP, NOT_PLACED, LEGACY_SOURCE) stays
+    indexed. A test pins the list.
+  - The **subject** comes only for OPEN acts, from the API field, without invisible characters, never with a run of
+    11+ digits. It goes in the title (cut to about 110 characters), the JSON-LD name, the description when it fits,
+    and the share card (layout A).
+  - The AI summary and the text stay off (`LEGAL_ACT_TEXT_OPEN`).
+- The share image is rechecked on every request: no edge copy, a memory copy keyed by the drawn data. Image version 2.
+- **Release order:** an API without the fields answers the read with a validation error, which reads as closed. So a
+  client with this piece on an API without `indexingReason` noindexes every act. It ships to production only together
+  with, or after, the server's cc3fe14e (root coordinates the promotion).
+
+**Checks:**
+- Live renders on a local build against the dev API: 5 person-marked acts (noindex, no canonical or JSON-LD, the
+  site's social tags, the static image) and 3 OPEN acts (indexed, the subject in the title, their card).
+- Codex `gpt-6.2-astra` max, round 1: 1 Critical and 4 Important. Fixed test-first: the image cache, the field
+  agreement, invisible characters, the read's deadline, the title budget.
+
+**Rulings** (not fixed):
+- *Client navigation within the router's 30 s preload window can show a head from data read just before a
+  reclassification.* What crawlers receive is the server's render, always fresh; reclassifications come in batch
+  server loads.
+- *A signed-in browser's retry of the read with a token could differ from the anonymous server read.* The fields are
+  public, and it would change only that reader's own tab.
+- *The pinned reason list catches only client edits.* A new server reason fails closed at runtime (noindex) until it
+  is added after review, which is the condition.
+- *No integration test for a person-marked act:* its recorded read would put a person's name into the public repo.
+  Unit tests and the live renders cover it.
+
