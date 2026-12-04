@@ -1,7 +1,9 @@
 // The act image's data adapter (legislation-plan.md §4.2): the page's own act read, then what the page's head shows —
-// status, type and issuer, the citation, the head's facts — in the image's language. The act's own texts (the AI
-// summary, the subject) only for an act known to be open (`LEGAL_ACT_TEXT_OPEN`, §3).
+// status, type and issuer, the citation, the head's facts — in the image's language. An OPEN act's served subject
+// (§12); the AI summary only with the text switch (`LEGAL_ACT_TEXT_OPEN`, still off).
 import { fetchLegalActDetail } from '@/features/legal/api/legal-act-api'
+import { fetchLegalActAccess } from '@/features/legal/api/legal-act-access-api'
+import { legalActAccess } from '@/features/legal/seo/legal-act-access'
 import { cleanSummaryText, headPublication } from '@/features/legal/lib/act-facts'
 import { formatLegalDate } from '@/features/legal/lib/legal-format'
 import { legalActTypeLabel, legalIssuerLabel, legalStatusLabel } from '@/features/legal/lib/legal-vocabulary'
@@ -48,9 +50,10 @@ const MARKS: Readonly<Record<Exclude<LegalActStatus, 'necunoscut'>, Pick<LegalAc
 }
 
 /**
- * The card's model, from the act as the page read it. `subject` is the act's masthead subject: the API serves no field
- * for it yet (server item b), so the adapter passes none. Labels the page owns (type, issuer, status) come from the
- * page's vocabulary in the active language; the image's own words from `TEXT`.
+ * The card's model, from the act as the page read it. `subject` is the act's masthead subject as the server serves it
+ * for an OPEN act (`LegalDocument.subject`, its guards applied), or null: never read from the rendered text. Labels the
+ * page owns (type, issuer, status) come from the page's vocabulary in the active language; the image's own words from
+ * `TEXT`.
  */
 export function legalActShareModel({ act, locale, textOpen, subject }: {
   readonly act: LegalActDetail
@@ -76,8 +79,9 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
       : { label: text.published(publication.issueNumber), value: formatLegalDate(publication.issueDate, locale), wrap: true })
   }
   if (act.entryIntoForce) facts.push({ label: text.inForce, value: formatLegalDate(act.entryIntoForce, locale) })
+  // The AI summary only with the text switch; the subject as given: the caller passes an OPEN act's served one, or none.
   const description = textOpen ? cleanSummaryText(act.summary?.description ?? null) : null
-  const ownSubject = textOpen && subject !== null && subject.trim() !== '' ? subject.trim() : null
+  const ownSubject = subject !== null && subject.trim() !== '' ? subject.trim() : null
   return {
     section: text.section,
     period: act.actYear === null ? '' : String(act.actYear),
@@ -92,15 +96,18 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
   }
 }
 
-/** The page's read; nothing to draw (the static image) for an act the API does not have or cannot name. */
+/** The page's reads; nothing to draw (the static image) for an act the API does not have, or one closed to indexing. */
 export async function loadLegalActShare({ params, locale, signal }: {
   readonly params: { readonly actId: string }
   readonly locale: ShareImageLocale
   readonly signal: AbortSignal
 }): Promise<LegalActShareModel | null> {
-  const act = await fetchLegalActDetail(params.actId, signal)
-  if (act === null) return null
+  const [act, read] = await Promise.all([fetchLegalActDetail(params.actId, signal), fetchLegalActAccess(params.actId, signal)])
+  // A person-marked act, or one whose signal could not be read, has no card of its own (the static image), as its
+  // page has no head of its own (legislation-plan.md §12).
+  const access = legalActAccess(read)
+  if (act === null || !access.indexable) return null
   // The page's labels (type, issuer, status) read the request's Lingui state: this request's, in the image's language.
   await dynamicActivate(locale)
-  return legalActShareModel({ act, locale, textOpen: LEGAL_ACT_TEXT_OPEN, subject: null })
+  return legalActShareModel({ act, locale, textOpen: LEGAL_ACT_TEXT_OPEN, subject: access.open ? access.subject : null })
 }

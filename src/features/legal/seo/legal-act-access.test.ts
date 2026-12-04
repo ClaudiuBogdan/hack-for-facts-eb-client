@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { INDEXED_REASONS, legalActAccess } from './legal-act-access'
+
+/**
+ * What the server's per-act signal lets the page publish (legislation-plan.md §12; the owner's "Only person-marked",
+ * 4 Dec 2026; personal-data's conditions the same day): noindex only for a person marker, a failed read or a reason
+ * this build does not know; the subject only for an OPEN act, from the API's field.
+ */
+describe('legalActAccess', () => {
+  it('pins every reason that keeps an act indexed: a new value fails here until it is reviewed', () => {
+    expect([...INDEXED_REASONS].sort()).toEqual(['COURT', 'INDIVIDUAL', 'LEGACY_SOURCE', 'NOT_PLACED', 'OPEN', 'OTHER_GROUP', 'UNPLACED', 'WEAK'])
+  })
+
+  it('opens an OPEN act, with its subject as served', () => {
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' })).toEqual({ indexable: true, open: true, subject: 'privind Codul penal' })
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: null })).toEqual({ indexable: true, open: true, subject: null })
+  })
+
+  it('keeps a category-closed act indexed, as today, but with no subject even if one came back', () => {
+    for (const reason of ['INDIVIDUAL', 'COURT', 'WEAK', 'UNPLACED', 'OTHER_GROUP', 'NOT_PLACED', 'LEGACY_SOURCE']) {
+      expect(legalActAccess({ indexing: 'CLOSED', indexingReason: reason, subject: 'privind ceva' })).toEqual({ indexable: true, open: false, subject: null })
+    }
+  })
+
+  it('closes a person-marked act to indexing', () => {
+    expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'PERSON_MARKER', subject: null })).toEqual({ indexable: false, open: false, subject: null })
+  })
+
+  it('fails closed on a failed read, a missing reason, an unknown reason, or the two fields disagreeing', () => {
+    const closed = { indexable: false, open: false, subject: null }
+    expect(legalActAccess(null)).toEqual(closed)
+    expect(legalActAccess({ indexing: null, indexingReason: null, subject: null })).toEqual(closed)
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: null, subject: 'privind x' })).toEqual(closed)
+    expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'SOMETHING_NEW', subject: null })).toEqual(closed)
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'INDIVIDUAL', subject: 'privind x' })).toEqual({ indexable: true, open: false, subject: null })
+    expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'OPEN', subject: 'privind x' })).toEqual(closed)
+  })
+
+  it('takes no subject with a run of 11 or more digits, or an empty one (the client is the second line)', () => {
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind 12345678901' }).subject).toBeNull()
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: '   ' }).subject).toBeNull()
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: '  privind finanțele publice ' }).subject).toBe('privind finanțele publice')
+  })
+})

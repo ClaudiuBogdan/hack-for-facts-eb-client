@@ -14,10 +14,15 @@ import type { LegalActDetail } from '@/schemas/legal'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { buildLegalActRouteHead as buildHead, describeLegalAct as describe_, isLegalActPageVariant, legalActRouteId, LEGAL_ACT_TEXT_OPEN, publicCitation } from './legal-act-seo'
 import { buildLegalActSeoSnapshot } from './legal-act-seo-snapshot'
+import type { LegalActAccess } from './legal-act-access'
 
-// The head reads the loader's snapshot of the act; the tests build it from the act as the loader does.
-const buildLegalActRouteHead = ({ act, ...rest }: Omit<Parameters<typeof buildHead>[0], 'seo'> & { readonly act: LegalActDetail }) => buildHead({ seo: buildLegalActSeoSnapshot(act), ...rest })
-const describeLegalAct = ({ act, ...rest }: Omit<Parameters<typeof describe_>[0], 'seo'> & { readonly act: LegalActDetail }) => describe_({ seo: buildLegalActSeoSnapshot(act), ...rest })
+// The head reads the loader's snapshot of the act and its access signal; the tests build it as the loader does. By
+// default an indexed act with no subject (a category-closed act, or an OPEN one without a served subject).
+const INDEXED: LegalActAccess = { indexable: true, open: false, subject: null }
+const buildLegalActRouteHead = ({ act, access = INDEXED, ...rest }: Omit<Parameters<typeof buildHead>[0], 'seo'> & { readonly act: LegalActDetail; readonly access?: LegalActAccess }) =>
+  buildHead({ seo: buildLegalActSeoSnapshot(act, access), ...rest })
+const describeLegalAct = ({ act, access = INDEXED, ...rest }: Omit<Parameters<typeof describe_>[0], 'seo'> & { readonly act: LegalActDetail; readonly access?: LegalActAccess }) =>
+  describe_({ seo: buildLegalActSeoSnapshot(act, access), ...rest })
 
 /**
  * The act page's head (contract C1–C5, docs/seo-agent-readiness/legislation-plan.md §4.1): the citation names the
@@ -207,3 +212,40 @@ describe('the act head, other cases', () => {
     expect(head.scripts[0]?.children).not.toContain('</script>')
   })
 })
+
+/** The server's signal in the head (legislation-plan.md §12): the owner's "Only person-marked", the subject for OPEN acts. */
+describe('the act head and the access signal', () => {
+  it('gives a person-marked act, or one with no readable signal, the full closed head: noindex, no canonical, no JSON-LD, no card', () => {
+    for (const access of [{ indexable: false, open: false, subject: null }]) {
+      const head = buildLegalActRouteHead({ act: ACT, access, locale: 'ro', siteUrl: SITE, search: {} })
+      expect(metaOf(head, 'robots')).toBe('noindex,follow')
+      expect(linksOf(head, 'canonical')).toEqual([])
+      expect(linksOf(head, 'alternate')).toEqual([])
+      expect(head.scripts).toEqual([])
+      // No social tags of its own: the site's generic ones and its static image stay.
+      expect(metaOf(head, 'og:image')).toBeUndefined()
+      expect(metaOf(head, 'og:title')).toBeUndefined()
+      expect(titleOf(head)).toBe('Legea nr. 2/2020 — Transparenta.eu')
+    }
+  })
+
+  it('names an OPEN act with its served subject: in the title, the JSON-LD name and the description', () => {
+    const access = { indexable: true, open: true, subject: 'pentru aprobarea Ordonanței de urgență a Guvernului nr. 17/2019 privind programul de stimulare a înnoirii Parcului auto național' }
+    const head = buildLegalActRouteHead({ act: ACT, access, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(titleOf(head)).toMatch(/^Legea nr\. 2\/2020 pentru aprobarea Ordonanței de urgență .*… — Transparenta\.eu$/u)
+    expect((titleOf(head) ?? '').length).toBeLessThanOrEqual(110)
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: `Legea nr. 2/2020 ${access.subject}` })
+    expect(metaOf(head, 'robots')).toBe('index,follow')
+    const short = buildLegalActRouteHead({ act: ACT, access: { ...access, subject: 'privind Codul penal' }, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(titleOf(short)).toBe('Legea nr. 2/2020 privind Codul penal — Transparenta.eu')
+    expect(metaOf(short, 'description')).toMatch(/^Legea nr\. 2\/2020 privind Codul penal — Parlamentul României\./u)
+  })
+
+  it('keeps a category-closed act indexed with no subject, as the page is today', () => {
+    const head = buildLegalActRouteHead({ act: ACT, access: { indexable: true, open: false, subject: null }, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(titleOf(head)).toBe('Legea nr. 2/2020 — Transparenta.eu')
+    expect(metaOf(head, 'robots')).toBe('index,follow')
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ name: 'Legea nr. 2/2020' })
+  })
+})
+

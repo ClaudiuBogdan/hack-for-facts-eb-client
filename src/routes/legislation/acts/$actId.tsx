@@ -40,18 +40,23 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     // Imported here, not at the top: the API module brings the live adapter, the
     // data schemas and the mock fixtures, which the route tree must not carry.
     // The head's snapshot module too: it reads the act with the legal schemas' helpers.
-    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }] = await Promise.all([
+    // The act's access signal is its own read (legislation-plan.md §12): a failure there never fails the page, it
+    // closes it to indexing.
+    const [{ fetchLegalActDetail }, { fetchLegalActAccess }, { buildLegalActSeoSnapshot }, { legalActAccess }] = await Promise.all([
       import('@/features/legal/api/legal-act-api'),
+      import('@/features/legal/api/legal-act-access-api'),
       import('@/features/legal/seo/legal-act-seo-snapshot'),
+      import('@/features/legal/seo/legal-act-access'),
     ])
-    const [act, siteUrl] = await Promise.all([
+    const [act, access, siteUrl] = await Promise.all([
       fetchLegalActDetail(params.actId, abortController.signal),
+      fetchLegalActAccess(params.actId, abortController.signal),
       Promise.resolve()
         .then(() => readRequestOrigin())
         .catch(() => undefined),
     ])
     if (act === null) throw notFound()
-    return { act, seo: buildLegalActSeoSnapshot(act), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
+    return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(access)), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
   },
   headers: () =>
     createPublicPageCacheHeaders({

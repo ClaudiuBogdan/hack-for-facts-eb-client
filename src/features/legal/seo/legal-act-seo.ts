@@ -11,14 +11,12 @@ import type { LegalActSeoSnapshot } from './legal-act-seo-snapshot'
 const SITE_NAME = 'Transparenta.eu'
 
 /**
- * Whether an act's own texts — its AI summary, its subject, and a citation that carries its words — may go into what
- * this page publishes beyond its body: the head, the JSON-LD and the share image (legislation-plan.md §3).
+ * Whether an act's own texts — its AI summary, its body, and a citation that carries its words — may go into what this
+ * page publishes beyond its body: the head, the JSON-LD and the share image (legislation-plan.md §3, §12).
  *
- * personal-data's review (1 Dec 2026, approved by the owner) opens normative and general acts only: individual acts,
- * court decisions, acts about persons and acts whose text needed the CNP placeholder stay out. The API tells none of
- * these apart yet (legislation-prod, 4 Dec 2026), and 16 of 40 sampled individual acts name a person in their subject,
- * 2 of 40 in their AI description. So no act's text goes out until the API serves the act's indexing signal; then this
- * becomes a per-act test of that signal, failing closed.
+ * The subject is no longer behind this switch: the server serves it for OPEN acts only, with its guards
+ * (`legalActAccess`). The AI summary and the text stay off: personal-data's condition 1 keeps them until the server
+ * can tell which acts needed the CNP placeholder (item (c), not approved), or an equivalent is reviewed.
  */
 export const LEGAL_ACT_TEXT_OPEN = false
 
@@ -106,9 +104,10 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   const issueDay = seo.publication?.issueDate ? formatLegalDate(seo.publication.issueDate, locale) : null
   const issueNumber = seo.publication ? String(seo.publication.issueNumber) : null
 
-  const identity = (withIssuer: boolean) => {
+  const identity = (withIssuer: boolean, withSubject = false) => {
     const kind = [type, withIssuer ? issuer : null].filter((part): part is string => part !== null).join(', ')
-    return kind === '' ? `${name}.` : `${name} — ${kind}.`
+    const named = withSubject && seo.subject !== null ? `${name} ${seo.subject}` : name
+    return kind === '' ? `${named}.` : `${named} — ${kind}.`
   }
   const statusPart = statusWord === null ? null : translate(msg`Stare: ${statusWord}.`)
   const inForcePart = inForce === null ? null : translate(msg`Intrare în vigoare: ${inForce}.`)
@@ -117,6 +116,8 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   const join = (...parts: ReadonlyArray<string | null>) => parts.filter((part): part is string => part !== null).join(' ')
 
   const candidates = [
+    // An OPEN act's served subject says what the act is about: first, when the sentence still fits.
+    ...(seo.subject !== null ? [join(identity(true, true), statusPart, inForcePart, issuePart), join(identity(true, true), statusPart), join(identity(false, true))] : []),
     join(identity(true), statusPart, inForcePart, issuePart),
     join(identity(true), statusPart, inForcePart),
     join(identity(true), statusPart),
@@ -168,8 +169,14 @@ export function buildLegalActRouteHead({
   const translate: Translate = (descriptor) => translator._(descriptor)
   const path = `/legislation/acts/${seo.actId}`
   const name = nameOf(seo, textOpen, translate)
-  const title = `${name} — ${SITE_NAME}`
+  // An OPEN act's served subject completes its name („Legea nr. 286/2009 privind Codul penal"); in the title, cut at a
+  // word so the title stays readable.
+  const fullName = seo.subject !== null ? `${name} ${seo.subject}` : name
+  const title = `${seo.subject !== null ? `${name} ${clampDescription(seo.subject, 80)}` : name} — ${SITE_NAME}`
   const description = describeLegalAct({ seo, locale, textOpen })
+  // A person-marked act, or one whose signal could not be read (legislation-plan.md §12): the full closed head, with
+  // no canonical, alternates, JSON-LD or social tags of its own; the site's static image stays.
+  if (!seo.indexable) return buildRouteHead({ siteUrl, path, locale, title, description, indexable: false, social: false })
   const indexable = !isLegalActPageVariant(search)
   const canonical = localizedPageUrl({ siteUrl, path, locale })
   const actNodeId = `${localizedPageUrl({ siteUrl, path, locale: 'ro' })}#act`
@@ -204,7 +211,7 @@ export function buildLegalActRouteHead({
             {
               '@type': 'Legislation',
               '@id': actNodeId,
-              name,
+              name: fullName,
               // The law's own language: its text is Romanian whatever the page's language.
               inLanguage: 'ro',
               legislationJurisdiction: { '@type': 'Country', name: 'România' },

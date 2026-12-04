@@ -6,8 +6,9 @@ vi.mock('@tanstack/react-router', () => ({
   notFound: () => NOT_FOUND,
   redirect: (options: Record<string, unknown>) => ({ redirect: options }),
 }))
-const { fetchLegalActDetail } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn() }))
+const { fetchLegalActDetail, fetchLegalActAccess } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), fetchLegalActAccess: vi.fn() }))
 vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
+vi.mock('@/features/legal/api/legal-act-access-api', () => ({ fetchLegalActAccess }))
 vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: () => 'https://transparenta.eu' }))
 
 import { legalActDetailFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
@@ -57,9 +58,21 @@ describe('the act route status', () => {
     await expect(load('6753')).rejects.toBe(failure)
   })
 
-  it('carries the act and the request origin for the head', async () => {
+  it('carries the act, its access signal and the request origin for the head', async () => {
     fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
-    await expect(load('103524')).resolves.toEqual({ act: legalActDetailFixture, seo: buildLegalActSeoSnapshot(legalActDetailFixture), siteUrl: 'https://transparenta.eu' })
+    fetchLegalActAccess.mockResolvedValueOnce({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind Codul penal' })
+    await expect(load('103524')).resolves.toEqual({
+      act: legalActDetailFixture,
+      seo: buildLegalActSeoSnapshot(legalActDetailFixture, { indexable: true, open: true, subject: 'privind Codul penal' }),
+      siteUrl: 'https://transparenta.eu',
+    })
+  })
+
+  it('closes the act to indexing, and still renders it, when its signal cannot be read', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockResolvedValueOnce(null)
+    const data = (await load('103524')) as { readonly seo: { readonly indexable: boolean; readonly subject: string | null } }
+    expect(data.seo).toMatchObject({ indexable: false, subject: null })
   })
 
   it('writes no head of its own without an act', () => {

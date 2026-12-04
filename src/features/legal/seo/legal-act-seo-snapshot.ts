@@ -1,6 +1,7 @@
 import type { LegalActDetail, LegalActStatus } from '@/schemas/legal'
 import { cleanSummaryText, headPublication, originalPortalUrl } from '../lib/act-facts'
 import { isJointIssuers } from '../lib/legal-vocabulary'
+import type { LegalActAccess } from './legal-act-access'
 
 /**
  * What the act page's head says, read by the route's loader from the act it rendered. The loader imports this module
@@ -27,9 +28,13 @@ export type LegalActSeoSnapshot = {
    * known to be open (`LEGAL_ACT_TEXT_OPEN`, legislation-plan.md §3).
    */
   readonly aiDescription: string | null
+  /** The server's signal (`legalActAccess`): false for a person-marked act or one with no readable signal (noindex). */
+  readonly indexable: boolean
+  /** The masthead subject the server serves for an OPEN act, its guards applied; null otherwise. */
+  readonly subject: string | null
 }
 
-export function buildLegalActSeoSnapshot(act: LegalActDetail): LegalActSeoSnapshot {
+export function buildLegalActSeoSnapshot(act: LegalActDetail, access: LegalActAccess): LegalActSeoSnapshot {
   const publication = headPublication(act)
   const issuer = act.issuerSlug
   return {
@@ -44,5 +49,7 @@ export function buildLegalActSeoSnapshot(act: LegalActDetail): LegalActSeoSnapsh
     publication: publication === null ? null : { issueNumber: publication.issueNumber, issueDate: publication.issueDate },
     portalUrl: originalPortalUrl(act, publication?.issueDate ?? null),
     aiDescription: cleanSummaryText(act.summary?.description ?? null),
+    indexable: access.indexable,
+    subject: access.open ? access.subject : null,
   }
 }

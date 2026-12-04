@@ -193,10 +193,11 @@ test.describe('Act page, SEO contract', () => {
     const head = headOf(html)
     expect(tag(head, /<link rel="canonical" href="([^"]+)"/u)).toMatch(/\/legislation\/acts\/72159$/u)
     expect(tag(head, /<meta name="robots" content="([^"]+)"/u)).toBe('index,follow')
-    expect(tag(head, /<meta property="og:title" content="([^"]+)"/u)).toBe('Legea nr. 98/2016 — Transparenta.eu')
+    // An OPEN act: its served subject completes its name (legislation-plan.md §12; recorded LegalActAccess).
+    expect(tag(head, /<meta property="og:title" content="([^"]+)"/u)).toBe('Legea nr. 98/2016 privind achizițiile publice — Transparenta.eu')
     expect(tag(head, /<meta property="og:image" content="([^"]+)"/u)).toMatch(/\/legislation\/acts\/72159\/share-image\.png\?iv=\d+$/u)
     // The factual description: it starts with the act's name, never with the AI summary's words.
-    expect(tag(head, /<meta name="description" content="([^"]+)"/u)).toMatch(/^Legea nr\. 98\/2016/u)
+    expect(tag(head, /<meta name="description" content="([^"]+)"/u)).toMatch(/^Legea nr\. 98\/2016 privind achizițiile publice/u)
     expect(html).toContain('"@type":"Legislation"')
   })
 
