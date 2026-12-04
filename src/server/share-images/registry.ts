@@ -7,6 +7,8 @@ import type { loadEntityCard } from './adapters/entity'
 import type { loadNationalBudgetCard } from './adapters/national-budget'
 import type { loadPnrrCard } from './adapters/pnrr'
 import type { loadCompanyShare } from './adapters/company'
+import { renderLegalActShare } from './templates/legal-act'
+import type { loadLegalActShare } from './adapters/legal-act'
 
 /** One shared contract per family. API code loads only when that family's request is admitted. */
 export const templates = {
@@ -28,6 +30,11 @@ export const templates = {
   pnrr: {
     id: 'pnrr', version: SHARE_IMAGE_VERSIONS.pnrr, render: renderPnrrShare,
     load: async (input: Parameters<typeof loadPnrrCard>[0]) => (await import('./adapters/pnrr')).loadPnrrCard(input),
+  },
+  // The act page's own read; the act's texts only for an act known to be open (adapters/legal-act.ts).
+  'legal-act': {
+    id: 'legal-act', version: SHARE_IMAGE_VERSIONS['legal-act'], render: renderLegalActShare,
+    load: async (input: Parameters<typeof loadLegalActShare>[0]) => (await import('./adapters/legal-act')).loadLegalActShare(input),
   },
 } as const
 

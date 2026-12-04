@@ -44,6 +44,7 @@ import { Route as AchizitiiCautareRouteImport } from './routes/achizitii/cautare
 import { Route as AchizitiiMetodologieRouteImport } from './routes/achizitii/metodologie'
 import { Route as AiCompaniesParametersDotjsonRouteImport } from './routes/ai/companies-parameters[.]json'
 import { Route as AiEntitiesParametersDotjsonRouteImport } from './routes/ai/entities-parameters[.]json'
+import { Route as AiLegislationSearchParametersDotjsonRouteImport } from './routes/ai/legislation-search-parameters[.]json'
 import { Route as AlegeriIndexRouteImport } from './routes/alegeri/index'
 import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electionKey'
 import { Route as AlegeriAnalizeRouteImport } from './routes/alegeri/analize'
@@ -186,6 +187,7 @@ import { Route as ApiPnrrRawIndicatorsRouteImport } from './routes/api/pnrr/raw/
 import { Route as ApiPnrrRawPaymentsRouteImport } from './routes/api/pnrr/raw/payments'
 import { Route as ApiPnrrRawProjectsRouteImport } from './routes/api/pnrr/raw/projects'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
+import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
 import { Route as MapsDatasetsPublicPublicIdRouteImport } from './routes/maps/datasets/public/$publicId'
 import { Route as ParlamentMembriMemberIdIndexRouteImport } from './routes/parlament/membri/$memberId/index'
@@ -404,6 +406,12 @@ const AiEntitiesParametersDotjsonRoute =
   AiEntitiesParametersDotjsonRouteImport.update({
     id: '/ai/entities-parameters.json',
     path: '/ai/entities-parameters.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AiLegislationSearchParametersDotjsonRoute =
+  AiLegislationSearchParametersDotjsonRouteImport.update({
+    id: '/ai/legislation-search-parameters.json',
+    path: '/ai/legislation-search-parameters.json',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AlegeriIndexRoute = AlegeriIndexRouteImport.update({
@@ -1365,6 +1373,12 @@ const JusticeCasesCodeSplatRoute = JusticeCasesCodeSplatRouteImport.update({
 } as any).lazy(() =>
   import('./routes/justice/cases/$code/$.lazy').then((d) => d.Route),
 )
+const LegislationActsActIdShareImageDotpngRoute =
+  LegislationActsActIdShareImageDotpngRouteImport.update({
+    id: '/legislation/acts/$actId_/share-image.png',
+    path: '/legislation/acts/$actId/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LegislationActsActIdTextRoute =
   LegislationActsActIdTextRouteImport.update({
     id: '/legislation/acts/$actId_/text',
@@ -1671,6 +1685,7 @@ export interface FileRoutesByFullPath {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
+  '/ai/legislation-search-parameters.json': typeof AiLegislationSearchParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -1813,6 +1828,7 @@ export interface FileRoutesByFullPath {
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
+  '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
@@ -1869,6 +1885,7 @@ export interface FileRoutesByTo {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
+  '/ai/legislation-search-parameters.json': typeof AiLegislationSearchParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -2006,6 +2023,7 @@ export interface FileRoutesByTo {
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
+  '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
@@ -2075,6 +2093,7 @@ export interface FileRoutesById {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
+  '/ai/legislation-search-parameters.json': typeof AiLegislationSearchParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -2217,6 +2236,7 @@ export interface FileRoutesById {
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
+  '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId_/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
@@ -2287,6 +2307,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
+    | '/ai/legislation-search-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2429,6 +2450,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
     | '/justice/cases/$code/$'
+    | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
     | '/maps/datasets/public/$publicId'
     | '/parlament/membri/$memberId/alegeri'
@@ -2485,6 +2507,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
+    | '/ai/legislation-search-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2622,6 +2645,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
     | '/justice/cases/$code/$'
+    | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
     | '/maps/datasets/public/$publicId'
     | '/parlament/membri/$memberId/alegeri'
@@ -2690,6 +2714,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
+    | '/ai/legislation-search-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2832,6 +2857,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
     | '/justice/cases/$code/$'
+    | '/legislation/acts/$actId_/share-image.png'
     | '/legislation/acts/$actId_/text'
     | '/maps/datasets/public/$publicId'
     | '/parlament/membri/$memberId/alegeri'
@@ -2899,6 +2925,7 @@ export interface RootRouteChildren {
   PrimarieCuiRouteRoute: typeof PrimarieCuiRouteRouteWithChildren
   AiCompaniesParametersDotjsonRoute: typeof AiCompaniesParametersDotjsonRoute
   AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
+  AiLegislationSearchParametersDotjsonRoute: typeof AiLegislationSearchParametersDotjsonRoute
   AlertsNewRoute: typeof AlertsNewRoute
   BackendSplatRoute: typeof BackendSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
@@ -2982,6 +3009,7 @@ export interface RootRouteChildren {
   ApiPnrrRawIndicatorsRoute: typeof ApiPnrrRawIndicatorsRoute
   ApiPnrrRawPaymentsRoute: typeof ApiPnrrRawPaymentsRoute
   ApiPnrrRawProjectsRoute: typeof ApiPnrrRawProjectsRoute
+  LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
   MapsDatasetsPublicPublicIdRoute: typeof MapsDatasetsPublicPublicIdRoute
   ParlamentStenogrameSedinteSessionKeyRoute: typeof ParlamentStenogrameSedinteSessionKeyRoute
@@ -3226,6 +3254,13 @@ declare module '@tanstack/react-router' {
       path: '/ai/entities-parameters.json'
       fullPath: '/ai/entities-parameters.json'
       preLoaderRoute: typeof AiEntitiesParametersDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai/legislation-search-parameters.json': {
+      id: '/ai/legislation-search-parameters.json'
+      path: '/ai/legislation-search-parameters.json'
+      fullPath: '/ai/legislation-search-parameters.json'
+      preLoaderRoute: typeof AiLegislationSearchParametersDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alegeri/': {
@@ -4243,6 +4278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JusticeCasesCodeSplatRouteImport
       parentRoute: typeof JusticeRouteRoute
     }
+    '/legislation/acts/$actId_/share-image.png': {
+      id: '/legislation/acts/$actId_/share-image.png'
+      path: '/legislation/acts/$actId/share-image.png'
+      fullPath: '/legislation/acts/$actId/share-image.png'
+      preLoaderRoute: typeof LegislationActsActIdShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/legislation/acts/$actId_/text': {
       id: '/legislation/acts/$actId_/text'
       path: '/legislation/acts/$actId/text'
@@ -4943,6 +4985,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrimarieCuiRouteRoute: PrimarieCuiRouteRouteWithChildren,
   AiCompaniesParametersDotjsonRoute: AiCompaniesParametersDotjsonRoute,
   AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
+  AiLegislationSearchParametersDotjsonRoute:
+    AiLegislationSearchParametersDotjsonRoute,
   AlertsNewRoute: AlertsNewRoute,
   BackendSplatRoute: BackendSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
@@ -5031,6 +5075,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPnrrRawIndicatorsRoute: ApiPnrrRawIndicatorsRoute,
   ApiPnrrRawPaymentsRoute: ApiPnrrRawPaymentsRoute,
   ApiPnrrRawProjectsRoute: ApiPnrrRawProjectsRoute,
+  LegislationActsActIdShareImageDotpngRoute:
+    LegislationActsActIdShareImageDotpngRoute,
   LegislationActsActIdTextRoute: LegislationActsActIdTextRoute,
   MapsDatasetsPublicPublicIdRoute: MapsDatasetsPublicPublicIdRoute,
   ParlamentStenogrameSedinteSessionKeyRoute:

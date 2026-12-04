@@ -180,3 +180,38 @@ test.describe('Act page', () => {
     await read
   })
 })
+
+/** The head's and the status's contract as the server answers it, read without a browser (legislation-plan.md §4.1). */
+test.describe('Act page, SEO contract', () => {
+  const tag = (html: string, pattern: RegExp) => pattern.exec(html)?.[1] ?? null
+  const headOf = (html: string) => html.slice(0, html.indexOf('</head>'))
+
+  test('names the act in the head: canonical, robots, social tags and its share image, a Legislation node, no AI text', async ({ page }) => {
+    const response = await page.request.get(ACT)
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    const head = headOf(html)
+    expect(tag(head, /<link rel="canonical" href="([^"]+)"/u)).toMatch(/\/legislation\/acts\/72159$/u)
+    expect(tag(head, /<meta name="robots" content="([^"]+)"/u)).toBe('index,follow')
+    expect(tag(head, /<meta property="og:title" content="([^"]+)"/u)).toBe('Legea nr. 98/2016 — Transparenta.eu')
+    expect(tag(head, /<meta property="og:image" content="([^"]+)"/u)).toMatch(/\/legislation\/acts\/72159\/share-image\.png\?iv=\d+$/u)
+    // The factual description: it starts with the act's name, never with the AI summary's words.
+    expect(tag(head, /<meta name="description" content="([^"]+)"/u)).toMatch(/^Legea nr\. 98\/2016/u)
+    expect(html).toContain('"@type":"Legislation"')
+  })
+
+  test('keeps a view of the act out of the index (D1)', async ({ page }) => {
+    const html = headOf(await (await page.request.get(`${ACT}?nod=r10`)).text())
+    expect(tag(html, /<meta name="robots" content="([^"]+)"/u)).toBe('noindex,follow')
+    expect(html).not.toContain('rel="canonical"')
+  })
+
+  test('answers 404 before any read for what is no act id, and 301 for a zero-padded one', async ({ page }) => {
+    for (const path of ['/legislation/acts/abc', '/legislation/acts/10000000001']) {
+      expect((await page.request.get(path, { maxRedirects: 0 })).status(), path).toBe(404)
+    }
+    const moved = await page.request.get('/legislation/acts/072159?nod=r10', { maxRedirects: 0 })
+    expect(moved.status()).toBe(301)
+    expect(moved.headers()['location']).toBe('/legislation/acts/72159?nod=r10')
+  })
+})

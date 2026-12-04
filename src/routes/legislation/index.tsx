@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { buildLegislationSectionHead } from '@/features/legal/seo/legislation-section-seo'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 
 export type LegislationRouteLoaderData = {
@@ -60,13 +60,5 @@ export const Route = createFileRoute('/legislation/')({
   // reader's language from their cookie, and the CDN does not key on `Vary: Cookie`. The server's own memo of
   // the aggregate answers keeps the render fast.
   headers: () => ({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
-  head: () => ({
-    meta: [
-      { title: `${t`Legislația României`} — Transparenta.eu` },
-      {
-        name: 'description',
-        content: t`Legi, ordonanțe și hotărâri din Portalul Legislativ: textul lor, cine le emite și cum se schimbă.`,
-      },
-    ],
-  }),
+  head: ({ match }) => buildLegislationSectionHead({ section: 'hub', locale: match.context.locale, search: match.search as Record<string, unknown> }),
 })

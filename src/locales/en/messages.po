@@ -60,6 +60,14 @@ msgstr " and "
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
 
+#: src/features/legal/seo/legal-act-seo.ts:85
+msgid "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
+msgstr "Published in Monitorul Oficial no. {issueNumber} of {issueDay}."
+
+#: src/features/legal/seo/legal-act-seo.ts:85
+msgid "Publicat în Monitorul Oficial nr. {issueNumber}."
+msgstr "Published in Monitorul Oficial no. {issueNumber}."
+
 #: src/features/legal/components/legislation-guide.tsx:236
 #~ msgid "— forma consolidată, în vigoare, a fiecărui act;"
 #~ msgstr "— the consolidated form in force of each act;"
@@ -4121,6 +4129,10 @@ msgstr "{totalMemberCount} UATs"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1448
 msgid "{totalRowCount} UATs · {editedRowCount} edited"
 msgstr "{totalRowCount} UATs · {editedRowCount} edited"
+
+#: src/features/legal/seo/legal-act-seo.ts:66
+msgid "{type} din {year}"
+msgstr "{type} of {year}"
 
 #: src/features/parliament/components/vote-group-votes-table.tsx:385
 msgid "{unattributedCount} fără alegere înregistrată"
@@ -30633,6 +30645,10 @@ msgstr "Included in totals."
 msgid "intră în vigoare la {0}"
 msgstr "enters into force on {0}"
 
+#: src/features/legal/seo/legal-act-seo.ts:83
+msgid "Intrare în vigoare: {inForce}."
+msgstr "Entry into force: {inForce}."
+
 #: src/features/elections/components/elections-landing-page.tsx:90
 msgid "Intrarea geografica foloseste acum fixture-ul validat pentru Cluj-Napoca."
 msgstr "Intrarea geografica foloseste acum fixture-ul validat pentru Cluj-Napoca."
@@ -49885,6 +49901,10 @@ msgstr "System status"
 #: src/features/statistics/components/detail/fact-tile.tsx:166
 msgid "stare:"
 msgstr "status:"
+
+#: src/features/legal/seo/legal-act-seo.ts:82
+msgid "Stare: {statusWord}."
+msgstr "Status: {statusWord}."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:580
 msgid "starea"

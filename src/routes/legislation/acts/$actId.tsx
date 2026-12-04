@@ -1,11 +1,19 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
+import { getSiteUrl } from '@/config/env'
+import { buildLegalActRouteHead, legalActRouteId } from '@/features/legal/seo/legal-act-seo'
+import type { LegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
-import { legalReaderSearchSchema } from '@/schemas/legal-search'
+import { shareImageLang } from '@/lib/share-image-version'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { legalReaderSearchSchema, type LegalReaderSearch } from '@/schemas/legal-search'
 import type { LegalActDetail } from '@/schemas/legal'
 
 export type LegalActRouteLoaderData = {
   readonly act: LegalActDetail | null
+  /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
+  readonly seo?: LegalActSeoSnapshot
+  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
+  readonly siteUrl?: string
 }
 
 /**
@@ -13,41 +21,53 @@ export type LegalActRouteLoaderData = {
  * 2026-08-10). `?doc=` reads a non-canonical expression; `?nod=` is a
  * document_nodes PATH deep link into the text. The old `/text` sibling
  * redirects here with its search intact.
+ *
+ * Status (contract C1, legislation-plan.md §4.1): an id that is no act id is a
+ * 404 before any read, a zero-padded one a 301 to its spelling, and the API's
+ * `legalAct: null` a 404. A failed read throws and stays an error: an API
+ * outage is never served as 404s.
  */
 export const Route = createFileRoute('/legislation/acts/$actId')({
   validateSearch: legalReaderSearchSchema,
+  beforeLoad: ({ params, location }) => {
+    const actId = legalActRouteId(params.actId)
+    if (actId === null) throw notFound()
+    if (actId !== params.actId) {
+      throw redirect({ to: '/legislation/acts/$actId', params: { actId }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
+  },
   loader: async ({ params, abortController }) => {
     // Imported here, not at the top: the API module brings the live adapter, the
     // data schemas and the mock fixtures, which the route tree must not carry.
-    const { fetchLegalActDetail } = await import('@/features/legal/api/legal-act-api')
-    const act = await fetchLegalActDetail(params.actId, abortController.signal)
-    return { act } satisfies LegalActRouteLoaderData
+    // The head's snapshot module too: it reads the act with the legal schemas' helpers.
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }] = await Promise.all([
+      import('@/features/legal/api/legal-act-api'),
+      import('@/features/legal/seo/legal-act-seo-snapshot'),
+    ])
+    const [act, siteUrl] = await Promise.all([
+      fetchLegalActDetail(params.actId, abortController.signal),
+      Promise.resolve()
+        .then(() => readRequestOrigin())
+        .catch(() => undefined),
+    ])
+    if (act === null) throw notFound()
+    return { act, seo: buildLegalActSeoSnapshot(act), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
   },
   headers: () =>
     createPublicPageCacheHeaders({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     }),
-  head: ({ loaderData }) => {
-    const act = (loaderData as LegalActRouteLoaderData | undefined)?.act ?? null
-    if (act === null) {
-      return {
-        meta: [{ title: `${t`Act normativ`} — Transparenta.eu` }],
-      }
-    }
-
-    // The plain-language summary is the only description worth serving, but it
-    // runs to 800 characters — trimmed to a meta-friendly length rather than
-    // substituting boilerplate.
-    const description =
-      act.summary?.plainLanguageSummary?.slice(0, 180) ??
-      t`Statut, date cheie și dovada publicării în Monitorul Oficial.`
-
-    return {
-      meta: [
-        { title: `${act.displayCitation} — Transparenta.eu` },
-        { name: 'description', content: description },
-      ],
-    }
+  head: ({ loaderData, match }) => {
+    const data = loaderData as LegalActRouteLoaderData | undefined
+    // No act, no head of its own: the not-found page keeps the root's, as the server renders it.
+    if (!data?.seo) return {}
+    return buildLegalActRouteHead({
+      seo: data.seo,
+      locale: match.context.locale,
+      siteUrl: data.siteUrl ?? getSiteUrl(),
+      search: match.search as LegalReaderSearch,
+      imageLang: shareImageLang(match.search),
+    })
   },
 })

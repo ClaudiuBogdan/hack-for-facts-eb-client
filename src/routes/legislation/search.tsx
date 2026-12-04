@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { buildLegislationSectionHead } from '@/features/legal/seo/legislation-section-seo'
 import { legalFinderSearchSchema } from '@/schemas/legal-search'
 
 /**
@@ -14,13 +14,5 @@ export const Route = createFileRoute('/legislation/search')({
   // Never stored by a shared cache, on every path (root, 25 November 2026; CACHE-001): the page renders in the
   // reader's language from their cookie, and the CDN does not key on `Vary: Cookie`.
   headers: () => ({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
-  head: () => ({
-    meta: [
-      { title: `${t`Caută în legislație`} — Transparenta.eu` },
-      {
-        name: 'description',
-        content: t`Găsește un act normativ după număr (Legea 98/2016), după nume (Codul civil) sau după cuvinte din textul lui, cu statutul lui actual.`,
-      },
-    ],
-  }),
+  head: ({ match }) => buildLegislationSectionHead({ section: 'search', locale: match.context.locale, search: match.search as Record<string, unknown> }),
 })

@@ -478,3 +478,16 @@ describe('fetchLegalActDetailLive on legal_v2', () => {
     expect(act?.outLinks?.items[0]?.act).toMatchObject({ status: null, inDegree: null })
   })
 })
+
+describe('fetchLegalActDetailLive: a missing act is only the API saying so', () => {
+  it('returns null for the API\'s legalAct: null', async () => {
+    graphqlQueryMock.mockResolvedValue({ legalAct: null })
+    await expect(fetchLegalActDetailLive('999999999')).resolves.toBeNull()
+  })
+
+  it('refuses an answer without the field: an incomplete response is never a 404 (review legislation-seo #3)', async () => {
+    graphqlQueryMock.mockResolvedValue({})
+    await expect(fetchLegalActDetailLive('6753')).rejects.toThrow()
+  })
+})
+
