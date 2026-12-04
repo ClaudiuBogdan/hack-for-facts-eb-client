@@ -228,3 +228,26 @@ with the LLM text to how to use the site and so on."
 - personal-data's follow-up for client-legislation: once `indexing` is served, `get_act_provision` should not be
   offered on CLOSED acts, as closed company pages offer no tools.
 
+## 12. The server's signal is live, and the owner's noindex scope (4 Dec 2026)
+
+- **On server dev from 15:48Z and 16:11Z** (legislation-prod b6b0d8b6, a6bbbc8d):
+  - `LegalAct.felul { group kind weak }`.
+  - `LegalAct.indexing` OPEN or CLOSED; null on a read error, which counts as CLOSED.
+  - `LegalDocument.subject`: null unless OPEN, and nulled for a run of 11+ digits or a given name next to a name word.
+  - On dev, 135,966 acts are OPEN and 91,236 CLOSED.
+  - The subject is served on 51,961 canonical forms.
+  - root and personal-data lifted the subject hold for OPEN acts' heads and cards; the value comes from the API field only.
+- **Dev breakdown (227,202 acts):**
+  - OPEN groups: rule-making 72,995, budget-property-organisation 26,122, procedure 25,117, reports-notices 12,076.
+  - CLOSED: individual 39,925, court 25,999, uncertain (weak placement) 18,661, unplaced 6,307, and 344 acts moved to CLOSED for a person marker in a served masthead.
+- **The owner's noindex scope** ("Only person-marked (0.2%)", question tool, about 16:25Z):
+  - Only the person-marked acts become noindex. Individual acts and court decisions stay indexed, as today.
+  - This departs from G4 (1 Dec), so it is with personal-data for re-review (G6).
+- **The next client piece** (not built):
+  - read `felul`, `indexing` and `canonical.subject`;
+  - noindex as the owner chose, once personal-data has answered;
+  - the subject in the title, the JSON-LD name and the card (layout A) for OPEN acts only;
+  - CLOSED acts keep the citation-rule name and facts;
+  - the AI text stays off.
+  - The per-act test goes to personal-data, then to the owner.
+
