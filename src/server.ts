@@ -83,6 +83,15 @@ const fetch: RequestHandler<Register> = async (
   ...args: Parameters<typeof startFetch>
 ) => {
   const [request, ...rest] = args
+  const url = new URL(request.url)
+  // Use the incoming query before the router normalizes repeated parameters and encoding.
+  if (url.pathname === '/ong' && (request.method === 'GET' || request.method === 'HEAD')) {
+    return uncachedWhenLocationHoldsCnp(new Response(null, {
+      status: 301,
+      headers: { location: `/ngos${url.search}` },
+    }))
+  }
+
   const canonical = process.env.CLOUDFLARE_PUBLIC_HTML === 'true' && canSharePublicHtml(request)
   // Access and ingress have already run. The shareable render sees only its address and a fixed HTML representation.
   // In particular neither an Access cookie, a Clerk session nor a future unkeyed request header can enter its HTML.

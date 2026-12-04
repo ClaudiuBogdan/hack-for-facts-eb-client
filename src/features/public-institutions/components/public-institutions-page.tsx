@@ -5,6 +5,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
+import { PublicInstitutionsAgentTools } from '../agent/public-institutions-agent-tools'
 import { usePublicInstitutionsPage, type PublicInstitutionsState } from '../hooks/use-public-institutions-page'
 import type { Preferences } from '../lib/public-institutions-selection'
 import { coverageText } from '../lib/public-institutions-text'
@@ -102,7 +103,16 @@ export function PublicInstitutionsView({ page }: { readonly page: PublicInstitut
   )
 }
 
-export function PublicInstitutionsPage({ preferences }: { readonly preferences: Preferences }) {
+/**
+ * `agentTools`: the page's WebMCP tools, on its own address only (the route); a harness that hosts the page
+ * elsewhere registers none, so a tool never navigates away from it.
+ */
+export function PublicInstitutionsPage({ preferences, agentTools = false }: { readonly preferences: Preferences; readonly agentTools?: boolean }) {
   const page = usePublicInstitutionsPage(preferences)
-  return <PublicInstitutionsView page={page} />
+  return (
+    <>
+      {agentTools ? <PublicInstitutionsAgentTools page={page} /> : null}
+      <PublicInstitutionsView page={page} />
+    </>
+  )
 }
