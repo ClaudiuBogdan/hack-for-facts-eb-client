@@ -190,3 +190,12 @@ Conditions:
 4. After the dev push: a G1 check of about 30 rendered individual acts and court decisions (title, description,
    JSON-LD, og, image).
 
+## 10. The owner's decisions (4 Dec 2026, question tool, after the review package)
+
+1. Layout: **"C · Subject + AI (Recommended)"**, already `LEGAL_ACT_DEFAULT_LAYOUT = 'both'`.
+2. Description until the signal: **"Factual sentence (Recommended)"**, as built.
+3. Unnumbered citations until the signal: **"Type and year (Recommended)"**, as built.
+4. Server work: **"(a) + (b) now (Recommended)"**: legislation-prod builds the per-act category and indexing flag (a)
+   and the subject field (b). (c) is not approved. Once (a) and (b) are on dev, the per-act opening test that
+   replaces `LEGAL_ACT_TEXT_OPEN` goes to personal-data first (condition 1), then to the owner.
+
