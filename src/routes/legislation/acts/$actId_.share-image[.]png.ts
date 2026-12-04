@@ -5,6 +5,6 @@ async function serve({ request, params }: { request: Request; params: { actId: s
   return handleLegalActShareImageRequest(request, params.actId)
 }
 
-export const Route = createFileRoute('/legislation/acts/$actId/share-image.png')({
+export const Route = createFileRoute('/legislation/acts/$actId_/share-image.png')({
   server: { handlers: { GET: serve, HEAD: serve } },
 })

@@ -5,7 +5,7 @@ import { fetchLegalActDetail } from '@/features/legal/api/legal-act-api'
 import { cleanSummaryText, headPublication } from '@/features/legal/lib/act-facts'
 import { formatLegalDate } from '@/features/legal/lib/legal-format'
 import { legalActTypeLabel, legalIssuerLabel, legalStatusLabel } from '@/features/legal/lib/legal-vocabulary'
-import { LEGAL_ACT_TEXT_OPEN } from '@/features/legal/seo/legal-act-seo'
+import { LEGAL_ACT_TEXT_OPEN, publicCitation } from '@/features/legal/seo/legal-act-seo'
 import { dynamicActivate } from '@/lib/i18n'
 import type { LegalActDetail, LegalActStatus } from '@/schemas/legal'
 import type { ShareImageLocale } from '../types'
@@ -21,6 +21,7 @@ const TEXT = {
     inForce: 'În vigoare din',
     cited: 'citări primite',
     ai: 'Rezumat generat de AI din textul actului, nu textul legii',
+    typeYear: (type: string, year: number) => `${type} din ${year}`,
     digits: 'ro-RO',
   },
   en: {
@@ -31,6 +32,7 @@ const TEXT = {
     inForce: 'In force since',
     cited: 'citations received',
     ai: 'AI-generated summary of the act (in Romanian), not the law',
+    typeYear: (type: string, year: number) => `${type} of ${year}`,
     digits: 'en-GB',
   },
 } as const
@@ -58,7 +60,13 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
 }): LegalActShareModel {
   const text = TEXT[locale]
   const type = act.actType.trim()
-  const kind = [type === '' ? null : legalActTypeLabel(type), act.issuerSlug ? legalIssuerLabel(act.issuerSlug) : null].filter((part): part is string => part !== null).join(' · ')
+  const typeLabel = legalActTypeLabel(type === '' ? 'unknown' : type)
+  const kind = [type === '' ? null : typeLabel, act.issuerSlug ? legalIssuerLabel(act.issuerSlug) : null].filter((part): part is string => part !== null).join(' · ')
+  // The head's rule (`publicCitation`): an act with no number is named by its type and year while acts are not known
+  // to be open, its citation carrying words of the act.
+  const citation = publicCitation({ citation: act.displayCitation }, textOpen) ?? (act.actYear === null ? typeLabel : text.typeYear(typeLabel, act.actYear))
+  // The incoming total the page states (`inLinks.totalCount`, null where the stored column lags the rows), never the raw column.
+  const cited = act.inLinks?.totalCount ?? null
   const status = act.status === null || act.status === 'necunoscut' ? null : { word: legalStatusLabel(act.status), ...MARKS[act.status] }
   const publication = headPublication(act)
   const facts: Figure[] = []
@@ -76,10 +84,10 @@ export function legalActShareModel({ act, locale, textOpen, subject }: {
     source: text.source,
     kind,
     status,
-    citation: act.displayCitation,
+    citation,
     subject: ownSubject,
     summary: description === null ? null : { text: description, label: text.ai },
-    cited: act.inDegree !== null && act.inDegree > 0 ? { label: text.cited, value: new Intl.NumberFormat(text.digits).format(act.inDegree) } : null,
+    cited: cited !== null && cited > 0 ? { label: text.cited, value: new Intl.NumberFormat(text.digits).format(cited) } : null,
     facts,
   }
 }
@@ -91,7 +99,7 @@ export async function loadLegalActShare({ params, locale, signal }: {
   readonly signal: AbortSignal
 }): Promise<LegalActShareModel | null> {
   const act = await fetchLegalActDetail(params.actId, signal)
-  if (act === null || act.displayCitation.trim() === '') return null
+  if (act === null) return null
   // The page's labels (type, issuer, status) read the request's Lingui state: this request's, in the image's language.
   await dynamicActivate(locale)
   return legalActShareModel({ act, locale, textOpen: LEGAL_ACT_TEXT_OPEN, subject: null })

@@ -11,8 +11,8 @@ import type { LegalActSeoSnapshot } from './legal-act-seo-snapshot'
 const SITE_NAME = 'Transparenta.eu'
 
 /**
- * Whether an act's own texts — its AI summary and, once served, its subject — may go into what this page publishes
- * beyond its body: the head's description, the JSON-LD and the share image (legislation-plan.md §3).
+ * Whether an act's own texts — its AI summary, its subject, and a citation that carries its words — may go into what
+ * this page publishes beyond its body: the head, the JSON-LD and the share image (legislation-plan.md §3).
  *
  * personal-data's review (1 Dec 2026, approved by the owner) opens normative and general acts only: individual acts,
  * court decisions, acts about persons and acts whose text needed the CNP placeholder stay out. The API tells none of
@@ -22,13 +22,26 @@ const SITE_NAME = 'Transparenta.eu'
  */
 export const LEGAL_ACT_TEXT_OPEN = false
 
-/** The largest act id the API takes (a Postgres bigint). */
-const MAX_ACT_ID = 9223372036854775807n
-
-/** The route's act id as the API spells it (a positive integer, no leading zero), else null: a 404 before any read. */
+/**
+ * The route's act id as the API spells it, else null (a 404 before any read). A zero-padded spelling of an id comes
+ * back without its zeros (the route answers it with a 301). Ten digits at most: act ids are far below that, and no
+ * address, head or image of this site carries a run of 11 or more digits (the CNP rule).
+ */
 export function legalActRouteId(value: string): string | null {
-  if (!/^[1-9][0-9]{0,18}$/u.test(value)) return null
-  return BigInt(value) <= MAX_ACT_ID ? value : null
+  const digits = /^0*([1-9][0-9]{0,9})$/u.exec(value)
+  return digits ? digits[1]! : null
+}
+
+/**
+ * The citation the head and the share image may carry: as served when it is the act's numbered identity („Legea nr.
+ * 286/2009", „Doc nr. 251408"); null for a citation that also carries words of the act (an act with no number,
+ * „REGULAMENT privind …", whose words can name a person) while acts are not known to be open, and for any citation
+ * with a run of 11 or more digits. The caller then names the act by its type and year.
+ */
+export function publicCitation({ citation }: { readonly citation: string }, textOpen: boolean): string | null {
+  if (/\p{Nd}{11}/u.test(citation) || citation.trim() === '') return null
+  if (textOpen) return citation
+  return /^\S+(?: \S+){0,3} nr\. ?\S+$/u.test(citation.trim()) && citation.length <= 60 ? citation : null
 }
 
 /**
@@ -39,12 +52,19 @@ export function isLegalActPageVariant(search: { readonly doc?: string; readonly 
   return search.doc !== undefined || search.nod !== undefined
 }
 
-/** The tab's and the head's title: the citation, as the page's h1 says it. */
-export function legalActDocumentTitle(seo: Pick<LegalActSeoSnapshot, 'citation'>): string {
-  return `${seo.citation} — ${SITE_NAME}`
-}
-
 type Translate = (descriptor: MessageDescriptor) => string
+
+/** The page's type label for the act; „Act normativ" for an act served without one. */
+const typeLabelOf = (seo: Pick<LegalActSeoSnapshot, 'actType'>): string => legalActTypeLabel(seo.actType === '' ? 'unknown' : seo.actType)
+
+/** The act's name in the head: its public citation, else its type and year („Decret din 2019"). */
+function nameOf(seo: LegalActSeoSnapshot, textOpen: boolean, translate: Translate): string {
+  const citation = publicCitation(seo, textOpen)
+  if (citation !== null) return citation
+  const type = typeLabelOf(seo)
+  const year = seo.actYear
+  return year === null ? type : translate(msg`${type} din ${year}`)
+}
 
 /** The issuer the page's head names: none when the act has no issuer slug. */
 const issuerOf = (seo: LegalActSeoSnapshot): string | null => (seo.issuerSlug ? legalIssuerLabel(seo.issuerSlug) : null)
@@ -56,7 +76,7 @@ const foldWord = (text: string): string => (text.trim().split(/\s/u)[0] ?? '').n
 const knownStatus = (status: LegalActStatus | null): LegalActStatus | null => (status === null || status === 'necunoscut' ? null : status)
 
 /**
- * At most 160 characters, from what the head prints: the citation with its type and issuer, the status, the entry
+ * At most 160 characters, from what the head prints: the act's name with its type and issuer, the status, the entry
  * into force, the gazette issue. Too long: the issue goes first, then the entry into force, then the issuer; a part is
  * never cut. With `textOpen` (an act known to be open, §3), the AI description the page shows under „Pe scurt",
  * clamped at a word.
@@ -66,11 +86,11 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
   const translator = translatorFor(locale)
   const translate: Translate = (descriptor) => translator._(descriptor)
 
-  const citation = seo.citation
-  const label = seo.actType === '' ? null : legalActTypeLabel(seo.actType)
+  const name = nameOf(seo, textOpen, translate)
+  const label = typeLabelOf(seo)
   // „Legea nr. 2/2020 — Lege" says it twice; „OUG nr. 41/2026 — Ordonanță de urgență" spells out what the citation
-  // abbreviates. The type is named only when the citation's first word does not already start like it.
-  const type = label !== null && !foldWord(citation).startsWith(foldWord(label).slice(0, 4)) ? label : null
+  // abbreviates. The type is named only when the name's first word does not already start like it.
+  const type = seo.actType !== '' && !foldWord(name).startsWith(foldWord(label).slice(0, 4)) ? label : null
   const issuer = issuerOf(seo)
   const status = knownStatus(seo.status)
   const statusWord = status === null ? null : legalStatusLabel(status).toLocaleLowerCase(locale === 'en' ? 'en-GB' : 'ro-RO')
@@ -80,7 +100,7 @@ export function describeLegalAct({ seo, locale, textOpen }: { readonly seo: Lega
 
   const identity = (withIssuer: boolean) => {
     const kind = [type, withIssuer ? issuer : null].filter((part): part is string => part !== null).join(', ')
-    return kind === '' ? `${citation}.` : `${citation} — ${kind}.`
+    return kind === '' ? `${name}.` : `${name} — ${kind}.`
   }
   const statusPart = statusWord === null ? null : translate(msg`Stare: ${statusWord}.`)
   const inForcePart = inForce === null ? null : translate(msg`Intrare în vigoare: ${inForce}.`)
@@ -115,9 +135,9 @@ function legalForceOf(status: LegalActStatus | null): string | null {
 }
 
 /**
- * The act page's head (contract C2–C5; legislation-plan.md §4.1): the citation as the title, a factual description,
+ * The act page's head (contract C2–C5; legislation-plan.md §4.1): the act's name as the title, a factual description,
  * one canonical with its language alternates, the page's own social tags and share image, and JSON-LD: a `WebPage`
- * about a schema.org `Legislation`, from what the head prints. No AI text and no subject unless `textOpen`.
+ * about a schema.org `Legislation`, from what the head prints. No act text unless `textOpen`.
  * A view (`?doc=`, `?nod=`, D1) is `noindex,follow` and names no other address.
  */
 export function buildLegalActRouteHead({
@@ -137,16 +157,18 @@ export function buildLegalActRouteHead({
   readonly textOpen?: boolean
 }) {
   const translator = translatorFor(locale)
+  const translate: Translate = (descriptor) => translator._(descriptor)
   const path = `/legislation/acts/${seo.actId}`
-  const title = legalActDocumentTitle(seo)
+  const name = nameOf(seo, textOpen, translate)
+  const title = `${name} — ${SITE_NAME}`
   const description = describeLegalAct({ seo, locale, textOpen })
   const indexable = !isLegalActPageVariant(search)
   const canonical = localizedPageUrl({ siteUrl, path, locale })
   const actNodeId = `${localizedPageUrl({ siteUrl, path, locale: 'ro' })}#act`
 
-  const issuer = issuerOf(seo)
+  // Only one issuer the page names: never „Mai mulți emitenți" or „Act internațional" as an organisation.
+  const issuer = seo.issuerNamed ? issuerOf(seo) : null
   const legalForce = legalForceOf(seo.status)
-  const type = seo.actType === '' ? null : legalActTypeLabel(seo.actType)
 
   const jsonLd = indexable
     ? [
@@ -165,24 +187,23 @@ export function buildLegalActRouteHead({
               breadcrumb: {
                 '@type': 'BreadcrumbList',
                 itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: translator._(msg`Acasă`), item: localizedPageUrl({ siteUrl, path: '/', locale }) },
-                  { '@type': 'ListItem', position: 2, name: translator._(msg`Legislație`), item: localizedPageUrl({ siteUrl, path: '/legislation', locale }) },
-                  { '@type': 'ListItem', position: 3, name: seo.citation, item: canonical },
+                  { '@type': 'ListItem', position: 1, name: translate(msg`Acasă`), item: localizedPageUrl({ siteUrl, path: '/', locale }) },
+                  { '@type': 'ListItem', position: 2, name: translate(msg`Legislație`), item: localizedPageUrl({ siteUrl, path: '/legislation', locale }) },
+                  { '@type': 'ListItem', position: 3, name, item: canonical },
                 ],
               },
             },
             {
               '@type': 'Legislation',
               '@id': actNodeId,
-              name: seo.citation,
+              name,
               // The law's own language: its text is Romanian whatever the page's language.
               inLanguage: 'ro',
               legislationJurisdiction: { '@type': 'Country', name: 'România' },
-              ...(type ? { legislationType: type } : {}),
+              legislationType: typeLabelOf(seo),
               ...(issuer ? { legislationPassedBy: { '@type': 'GovernmentOrganization', name: issuer } } : {}),
               ...(seo.publication?.issueDate ? { datePublished: seo.publication.issueDate } : {}),
               ...(legalForce ? { legislationLegalForce: legalForce } : {}),
-              ...(seo.consolidatedOn ? { legislationDateVersion: seo.consolidatedOn } : {}),
               ...(seo.portalUrl ? { sameAs: seo.portalUrl } : {}),
             },
           ],

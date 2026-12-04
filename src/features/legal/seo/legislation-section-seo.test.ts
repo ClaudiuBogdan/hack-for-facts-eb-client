@@ -65,8 +65,9 @@ describe('isLegislationSectionVariant', () => {
     expect(isLegislationSectionVariant('changes', { fila: 'legi-noi' })).toBe(true)
     expect(isLegislationSectionVariant('changes', { de: '2026-01-01' })).toBe(true)
     expect(isLegislationSectionVariant('analytics', { vedere: 'emitent' })).toBe(true)
-    // The default question written out is the default page.
-    expect(isLegislationSectionVariant('analytics', { vedere: 'felul', forma: 'clasament' })).toBe(false)
-    expect(isLegislationSectionVariant('analytics', { vedere: 'nonsense' })).toBe(false)
+    // D1 counts an own key's presence: the default question written out is a variant too (review #6).
+    expect(isLegislationSectionVariant('analytics', { vedere: 'felul', forma: 'clasament' })).toBe(true)
+    expect(isLegislationSectionVariant('analytics', { vedere: 'nonsense' })).toBe(true)
+    expect(isLegislationSectionVariant('hub', { clasament: 'citate' })).toBe(true)
   })
 })

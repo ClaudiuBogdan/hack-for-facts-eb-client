@@ -48,10 +48,22 @@ describe('legalActShareModel', () => {
     expect(model.summary).toEqual({ text: legalActDetailRichFixture.summary?.description, label: 'Rezumat generat de AI din textul actului, nu textul legii' })
   })
 
-  it('counts the citations the act receives, in the language\'s digits, only when there are some', () => {
+  it('counts the citations the page states, in the language\'s digits, only when there are some', () => {
     expect(legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: false, subject: null }).cited).toEqual({ label: 'citări primite', value: '2.621' })
     expect(legalActShareModel({ act: legalActDetailRichFixture, locale: 'en', textOpen: false, subject: null }).cited).toEqual({ label: 'citations received', value: '2,621' })
     expect(legalActShareModel({ act: { ...ACT, inDegree: null }, locale: 'ro', textOpen: false, subject: null }).cited).toBeNull()
+  })
+
+  it('draws no count the page distrusts: the incoming total it validated, not the raw column (review #9)', () => {
+    const rich = legalActDetailRichFixture
+    const distrusted: LegalActDetail = { ...rich, inDegree: 1, inLinks: rich.inLinks === null ? null : { ...rich.inLinks, totalCount: null } }
+    expect(legalActShareModel({ act: distrusted, locale: 'ro', textOpen: false, subject: null }).cited).toBeNull()
+  })
+
+  it('draws an act with no number by its type and year while acts are not known to be open (review #1)', () => {
+    const act: LegalActDetail = { ...ACT, displayCitation: 'DECRET privind numirea domnului Ion Popescu', actType: 'decret', actNumber: null, actYear: 2019 }
+    expect(legalActShareModel({ act, locale: 'ro', textOpen: false, subject: null }).citation).toBe('Decret din 2019')
+    expect(legalActShareModel({ act, locale: 'en', textOpen: false, subject: null }).citation).toBe('Decret of 2019')
   })
 
   it('says no status where the API knows none, and marks a partial repeal as the page does', () => {
@@ -90,9 +102,9 @@ describe('loadLegalActShare', () => {
     await expect(loadLegalActShare({ params: { actId: '999999999' }, locale: 'ro', signal })).resolves.toBeNull()
   })
 
-  it('draws nothing for an act whose text is not on the page either', async () => {
+  it('names an act served without a citation by its type and year', async () => {
     const empty: LegalActDetail = { ...ACT, displayCitation: '' }
     fetchLegalActDetail.mockResolvedValueOnce(empty)
-    await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toBeNull()
+    await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toMatchObject({ citation: 'Lege din 2020' })
   })
 })

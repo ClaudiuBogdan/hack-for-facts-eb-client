@@ -4130,6 +4130,10 @@ msgstr "{totalMemberCount} UATs"
 msgid "{totalRowCount} UATs · {editedRowCount} edited"
 msgstr "{totalRowCount} UATs · {editedRowCount} edited"
 
+#: src/features/legal/seo/legal-act-seo.ts:66
+msgid "{type} din {year}"
+msgstr "{type} of {year}"
+
 #: src/features/parliament/components/vote-group-votes-table.tsx:385
 msgid "{unattributedCount} fără alegere înregistrată"
 msgstr "{unattributedCount} fără alegere înregistrată"

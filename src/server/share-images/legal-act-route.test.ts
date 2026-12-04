@@ -15,7 +15,7 @@ it('serves the static image for anything that is no act id, before any read', as
   const staticBytes = await readFile('public/assets/images/share-image.png')
   const load = vi.fn(async () => data)
   const service = vi.spyOn(shareImages, 'serve')
-  for (const raw of ['abc', '0', '007', '-1', '9223372036854775808', '1'.repeat(20)]) {
+  for (const raw of ['abc', '0', '007', '0103524', '-1', '10000000001', '9223372036854775808', '1'.repeat(20)]) {
     const response = await handleLegalActShareImageRequest(request, raw, load)
     expect(Buffer.from(await response.arrayBuffer())).toEqual(staticBytes)
   }
@@ -43,3 +43,11 @@ it('serves the static image for an act the API does not have', async () => {
   expect(Buffer.from(await response.arrayBuffer())).toEqual(staticBytes)
   expect(response.headers.get('cache-control')).toBe('no-store')
 })
+
+it('reads a repeated lang as no language, as the page does: Romanian', async () => {
+  const request = new Request('https://example.test/legislation/acts/103524/share-image.png?lang=en&lang=ro&iv=1')
+  const load = vi.fn(async () => data)
+  await handleLegalActShareImageRequest(request, '103524', load)
+  expect(load).toHaveBeenCalledWith({ params: { actId: '103524' }, locale: 'ro', signal: expect.anything() })
+})
+

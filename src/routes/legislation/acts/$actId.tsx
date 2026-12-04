@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
 import { buildLegalActRouteHead, legalActRouteId } from '@/features/legal/seo/legal-act-seo'
 import type { LegalActSeoSnapshot } from '@/features/legal/seo/legal-act-seo-snapshot'
@@ -23,13 +23,18 @@ export type LegalActRouteLoaderData = {
  * redirects here with its search intact.
  *
  * Status (contract C1, legislation-plan.md §4.1): an id that is no act id is a
- * 404 before any read, and so is the API's `legalAct: null`. A failed read
- * throws and stays an error: an API outage is never served as 404s.
+ * 404 before any read, a zero-padded one a 301 to its spelling, and the API's
+ * `legalAct: null` a 404. A failed read throws and stays an error: an API
+ * outage is never served as 404s.
  */
 export const Route = createFileRoute('/legislation/acts/$actId')({
   validateSearch: legalReaderSearchSchema,
-  beforeLoad: ({ params }) => {
-    if (legalActRouteId(params.actId) === null) throw notFound()
+  beforeLoad: ({ params, location }) => {
+    const actId = legalActRouteId(params.actId)
+    if (actId === null) throw notFound()
+    if (actId !== params.actId) {
+      throw redirect({ to: '/legislation/acts/$actId', params: { actId }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
   },
   loader: async ({ params, abortController }) => {
     // Imported here, not at the top: the API module brings the live adapter, the

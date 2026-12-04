@@ -172,7 +172,7 @@ const JOINT_ISSUER_PAIR =
   /\p{L}nr-\d+-din-\d{1,2}-(?:ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)-\d{4}/gu
 
 /** Two such pairs at least: one glued number is one issuer's slug with its act's number (review astra-client-12). */
-const isJointIssuers = (slug: string): boolean => (slug.match(JOINT_ISSUER_PAIR)?.length ?? 0) >= 2
+export const isJointIssuers = (slug: string): boolean => (slug.match(JOINT_ISSUER_PAIR)?.length ?? 0) >= 2
 
 /**
  * `legal.acts.issuer_slug` — who issued it.

@@ -13,7 +13,8 @@ type LegalActLoad = ShareTemplate<{ actId: string }, LegalActShareModel>['load']
  * kept a day at the edge and in memory, like the entity's: it shows only what the page's head shows.
  */
 export async function handleLegalActShareImageRequest(request: Request, actId: string, load: LegalActLoad = templates['legal-act'].load) {
-  if (legalActRouteId(actId) === null) return staticImage(request)
+  // The page's own spelling only (a zero-padded alias is the page's 301, never a second cache key).
+  if (legalActRouteId(actId) !== actId) return staticImage(request)
   const locale = imageLocale(new URL(request.url).searchParams)
   return shareImages.serve({ request, params: { actId }, locale, seconds: 86400, template: { ...templates['legal-act'], load } })
 }

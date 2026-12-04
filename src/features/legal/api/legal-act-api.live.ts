@@ -545,12 +545,15 @@ function mapAct(raw: RawAct): LegalActDetail {
   })
 }
 
-/** Fetch one act by numeric id. Returns `null` when the act does not exist. */
+/**
+ * Fetch one act by numeric id. Returns `null` only when the API says the act does not exist (`legalAct: null`); an
+ * answer without the field is no answer and throws, so an incomplete response never becomes a 404.
+ */
 export async function fetchLegalActDetailLive(
   actId: string,
   signal?: AbortSignal,
 ): Promise<LegalActDetail | null> {
-  const data = await graphqlQuery<{ legalAct: RawAct | null }>(
+  const data = await graphqlQuery<{ legalAct?: RawAct | null }>(
     ACT_DETAIL_QUERY,
     {
       actId,
@@ -561,6 +564,7 @@ export async function fetchLegalActDetailLive(
     { operationName: 'legalAct', auth: 'none', signal },
   )
 
-  if (!data.legalAct) return null
+  if (data.legalAct === undefined) throw new Error('The act answer carries no legalAct field')
+  if (data.legalAct === null) return null
   return mapAct(data.legalAct)
 }

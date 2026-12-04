@@ -3,7 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { getSiteUrl } from '@/config/env'
 import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, type SeoLocale } from '@/lib/page-head'
-import { readQuestion, searchOfQuestion } from '../lib/analytics-question'
+import { DEFAULT_QUESTION, searchOfQuestion } from '../lib/analytics-question'
 
 export type LegislationSection = 'hub' | 'search' | 'changes' | 'analytics'
 
@@ -30,19 +30,24 @@ const PAGES: Readonly<Record<LegislationSection, { readonly path: string; readon
   },
 }
 
-/** The keys each page's own schema reads (`legal-search.ts`); the analytics page reads its question (`readQuestion`). */
-const OWN_KEYS: Readonly<Record<'search' | 'changes', readonly string[]>> = {
+/**
+ * The keys each page reads from its address: the hub's ranking (`legislation-hub.tsx`), the search's and the changes'
+ * schemas (`legal-search.ts`), and every key of the analytics question (`readQuestion`, listed by `searchOfQuestion`
+ * from the default question).
+ */
+const OWN_KEYS: Readonly<Record<LegislationSection, readonly string[]>> = {
+  hub: ['clasament'],
   search: ['q', 'historical', 'stare', 'tip', 'an', 'domeniu', 'categorie', 'sanctiuni'],
   changes: ['fila', 'fel', 'de', 'pana', 'view', 'since', 'until', 'kind', 'source'],
+  analytics: Object.keys(searchOfQuestion(DEFAULT_QUESTION)),
 }
 
 /**
- * A view of the page rather than the page (D1): a search with a term or a filter, a changes window or tab, an
- * analytics question other than the default. Only the page's own keys count: never `lang`, `utm_*` or the root's.
+ * A view of the page rather than the page (D1): any of the page's own keys present — the hub's ranking, a search
+ * term or filter, a changes window or tab, an analytics question, even one written out at its defaults. Only the
+ * page's own keys count: never `lang`, `utm_*` or the root's.
  */
 export function isLegislationSectionVariant(section: LegislationSection, search: Readonly<Record<string, unknown>>): boolean {
-  if (section === 'hub') return false
-  if (section === 'analytics') return Object.values(searchOfQuestion(readQuestion(search))).some((value) => value !== undefined)
   return OWN_KEYS[section].some((key) => search[key] !== undefined)
 }
 

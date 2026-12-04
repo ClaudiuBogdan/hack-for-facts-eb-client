@@ -12,7 +12,7 @@ vi.mock('@/lib/i18n', () => ({ translatorFor }))
 import { legalActDetailFixture, legalActDetailRichFixture } from '../mocks/fixtures/legal-act-detail'
 import type { LegalActDetail } from '@/schemas/legal'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
-import { buildLegalActRouteHead as buildHead, describeLegalAct as describe_, isLegalActPageVariant, legalActRouteId, LEGAL_ACT_TEXT_OPEN } from './legal-act-seo'
+import { buildLegalActRouteHead as buildHead, describeLegalAct as describe_, isLegalActPageVariant, legalActRouteId, LEGAL_ACT_TEXT_OPEN, publicCitation } from './legal-act-seo'
 import { buildLegalActSeoSnapshot } from './legal-act-seo-snapshot'
 
 // The head reads the loader's snapshot of the act; the tests build it from the act as the loader does.
@@ -39,13 +39,14 @@ const graphOf = (head: Head) => {
 const nodeOf = (head: Head, type: string) => graphOf(head).find((node) => node['@type'] === type)
 
 describe('legalActRouteId', () => {
-  it('keeps an act id as the API spells it', () => {
+  it('keeps an act id as the API spells it, and spells a zero-padded one without its zeros (a 301)', () => {
     expect(legalActRouteId('6753')).toBe('6753')
-    expect(legalActRouteId('9223372036854775807')).toBe('9223372036854775807')
+    expect(legalActRouteId('9999999999')).toBe('9999999999')
+    expect(legalActRouteId('0103524')).toBe('103524')
   })
 
-  it('refuses what is no act id: text, zero, leading zeros, signs, a number past BigInt', () => {
-    for (const value of ['abc', '', '0', '007', '-5', '12a', '1.5', '9223372036854775808', '12345678901234567890']) {
+  it('refuses what is no act id: text, zero, signs, and any run of 11 or more digits (review legislation-seo #2)', () => {
+    for (const value of ['abc', '', '0', '000', '-5', '12a', '1.5', '10000000001', '9223372036854775807', '12345678901234567890']) {
       expect(legalActRouteId(value)).toBeNull()
     }
   })
@@ -128,9 +129,33 @@ describe('the act head, other cases', () => {
     expect(isLegalActPageVariant({ doc: undefined, nod: undefined })).toBe(false)
   })
 
-  it('maps a partial repeal to PartiallyInForce, and states the consolidated text version', () => {
+  it('maps a partial repeal to PartiallyInForce, and states no text version the page might date otherwise (review #7)', () => {
     const head = buildLegalActRouteHead({ act: legalActDetailRichFixture, locale: 'ro', siteUrl: SITE, search: {} })
     expect(nodeOf(head, 'Legislation')).toMatchObject({ legislationLegalForce: 'https://schema.org/PartiallyInForce' })
+    expect(nodeOf(head, 'Legislation')).not.toHaveProperty('legislationDateVersion')
+  })
+
+  it('names who passed the act only when the page names one issuer (review #8)', () => {
+    for (const issuerSlug of ['act-international', 'ministerul-sanatatiinr-233-din-14-martie-2006casa-nationala-de-asigurari-de-sanatatenr-125-din-15-martie-2006']) {
+      const head = buildLegalActRouteHead({ act: { ...ACT, issuerSlug }, locale: 'ro', siteUrl: SITE, search: {} })
+      expect(nodeOf(head, 'Legislation')).not.toHaveProperty('legislationPassedBy')
+    }
+  })
+
+  it('keeps an act with no number to its type and year while acts are not known to be open: its citation carries its words (review #1)', () => {
+    const act: LegalActDetail = { ...ACT, displayCitation: 'DECRET privind numirea domnului Ion Popescu', actType: 'decret', actNumber: null, actYear: 2019 }
+    const head = buildLegalActRouteHead({ act, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(titleOf(head)).toBe('Decret din 2019 — Transparenta.eu')
+    expect(JSON.stringify(head)).not.toContain('Popescu')
+    expect(publicCitation({ citation: act.displayCitation }, true)).toBe(act.displayCitation)
+  })
+
+  it('carries a numbered citation as served, and never one with a run of 11 or more digits', () => {
+    expect(publicCitation({ citation: 'Legea nr. 286/2009' }, false)).toBe('Legea nr. 286/2009')
+    expect(publicCitation({ citation: 'Doc nr. 251408' }, false)).toBe('Doc nr. 251408')
+    expect(publicCitation({ citation: 'Rectificare nr. 5251/2026' }, false)).toBe('Rectificare nr. 5251/2026')
+    expect(publicCitation({ citation: 'REGULAMENT privind achizițiile publice' }, false)).toBeNull()
+    expect(publicCitation({ citation: 'Doc nr. 12345678901' }, true)).toBeNull()
   })
 
   it('says no status where the API knows none (legal_v2 acts not bridged yet)', () => {

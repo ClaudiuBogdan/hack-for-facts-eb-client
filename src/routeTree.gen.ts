@@ -186,7 +186,7 @@ import { Route as ApiPnrrRawIndicatorsRouteImport } from './routes/api/pnrr/raw/
 import { Route as ApiPnrrRawPaymentsRouteImport } from './routes/api/pnrr/raw/payments'
 import { Route as ApiPnrrRawProjectsRouteImport } from './routes/api/pnrr/raw/projects'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
-import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId.share-image[.]png'
+import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
 import { Route as MapsDatasetsPublicPublicIdRouteImport } from './routes/maps/datasets/public/$publicId'
 import { Route as ParlamentMembriMemberIdIndexRouteImport } from './routes/parlament/membri/$memberId/index'
@@ -1368,9 +1368,9 @@ const JusticeCasesCodeSplatRoute = JusticeCasesCodeSplatRouteImport.update({
 )
 const LegislationActsActIdShareImageDotpngRoute =
   LegislationActsActIdShareImageDotpngRouteImport.update({
-    id: '/share-image.png',
-    path: '/share-image.png',
-    getParentRoute: () => LegislationActsActIdRoute,
+    id: '/legislation/acts/$actId_/share-image.png',
+    path: '/legislation/acts/$actId/share-image.png',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const LegislationActsActIdTextRoute =
   LegislationActsActIdTextRouteImport.update({
@@ -1764,7 +1764,7 @@ export interface FileRoutesByFullPath {
   '/investitii-publice/localitati/$siruta': typeof InvestitiiPubliceLocalitatiSirutaRoute
   '/investitii-publice/obiective/$id': typeof InvestitiiPubliceObiectiveIdRoute
   '/justice/courts/$code': typeof JusticeCourtsCodeRoute
-  '/legislation/acts/$actId': typeof LegislationActsActIdRouteWithChildren
+  '/legislation/acts/$actId': typeof LegislationActsActIdRoute
   '/maps/datasets/$datasetId': typeof MapsDatasetsDatasetIdRoute
   '/maps/datasets/new': typeof MapsDatasetsNewRoute
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
@@ -1959,7 +1959,7 @@ export interface FileRoutesByTo {
   '/investitii-publice/localitati/$siruta': typeof InvestitiiPubliceLocalitatiSirutaRoute
   '/investitii-publice/obiective/$id': typeof InvestitiiPubliceObiectiveIdRoute
   '/justice/courts/$code': typeof JusticeCourtsCodeRoute
-  '/legislation/acts/$actId': typeof LegislationActsActIdRouteWithChildren
+  '/legislation/acts/$actId': typeof LegislationActsActIdRoute
   '/maps/datasets/$datasetId': typeof MapsDatasetsDatasetIdRoute
   '/maps/datasets/new': typeof MapsDatasetsNewRoute
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
@@ -2170,7 +2170,7 @@ export interface FileRoutesById {
   '/investitii-publice/localitati/$siruta': typeof InvestitiiPubliceLocalitatiSirutaRoute
   '/investitii-publice/obiective/$id': typeof InvestitiiPubliceObiectiveIdRoute
   '/justice/courts/$code': typeof JusticeCourtsCodeRoute
-  '/legislation/acts/$actId': typeof LegislationActsActIdRouteWithChildren
+  '/legislation/acts/$actId': typeof LegislationActsActIdRoute
   '/maps/datasets/$datasetId': typeof MapsDatasetsDatasetIdRoute
   '/maps/datasets/new': typeof MapsDatasetsNewRoute
   '/maps/editor/$mapId': typeof MapsEditorMapIdRoute
@@ -2226,7 +2226,7 @@ export interface FileRoutesById {
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
-  '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
+  '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId_/text': typeof LegislationActsActIdTextRoute
   '/maps/datasets/public/$publicId': typeof MapsDatasetsPublicPublicIdRoute
   '/parlament/membri/$memberId/alegeri': typeof ParlamentMembriMemberIdAlegeriRoute
@@ -2844,7 +2844,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
     | '/justice/cases/$code/$'
-    | '/legislation/acts/$actId/share-image.png'
+    | '/legislation/acts/$actId_/share-image.png'
     | '/legislation/acts/$actId_/text'
     | '/maps/datasets/public/$publicId'
     | '/parlament/membri/$memberId/alegeri'
@@ -2962,7 +2962,7 @@ export interface RootRouteChildren {
   ClassificationsFunctionalCodeRoute: typeof ClassificationsFunctionalCodeRoute
   InsSeturiCodRoute: typeof InsSeturiCodRoute
   InsTeritoriiSirutaRoute: typeof InsTeritoriiSirutaRoute
-  LegislationActsActIdRoute: typeof LegislationActsActIdRouteWithChildren
+  LegislationActsActIdRoute: typeof LegislationActsActIdRoute
   MapsDatasetsDatasetIdRoute: typeof MapsDatasetsDatasetIdRoute
   MapsDatasetsNewRoute: typeof MapsDatasetsNewRoute
   MapsEditorMapIdRoute: typeof MapsEditorMapIdRoute
@@ -2995,6 +2995,7 @@ export interface RootRouteChildren {
   ApiPnrrRawIndicatorsRoute: typeof ApiPnrrRawIndicatorsRoute
   ApiPnrrRawPaymentsRoute: typeof ApiPnrrRawPaymentsRoute
   ApiPnrrRawProjectsRoute: typeof ApiPnrrRawProjectsRoute
+  LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
   MapsDatasetsPublicPublicIdRoute: typeof MapsDatasetsPublicPublicIdRoute
   ParlamentStenogrameSedinteSessionKeyRoute: typeof ParlamentStenogrameSedinteSessionKeyRoute
@@ -4256,12 +4257,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JusticeCasesCodeSplatRouteImport
       parentRoute: typeof JusticeRouteRoute
     }
-    '/legislation/acts/$actId/share-image.png': {
-      id: '/legislation/acts/$actId/share-image.png'
-      path: '/share-image.png'
+    '/legislation/acts/$actId_/share-image.png': {
+      id: '/legislation/acts/$actId_/share-image.png'
+      path: '/legislation/acts/$actId/share-image.png'
       fullPath: '/legislation/acts/$actId/share-image.png'
       preLoaderRoute: typeof LegislationActsActIdShareImageDotpngRouteImport
-      parentRoute: typeof LegislationActsActIdRoute
+      parentRoute: typeof rootRouteImport
     }
     '/legislation/acts/$actId_/text': {
       id: '/legislation/acts/$actId_/text'
@@ -4913,18 +4914,6 @@ const ParlamentProiecteBillIdRouteRouteWithChildren =
     ParlamentProiecteBillIdRouteRouteChildren,
   )
 
-interface LegislationActsActIdRouteChildren {
-  LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
-}
-
-const LegislationActsActIdRouteChildren: LegislationActsActIdRouteChildren = {
-  LegislationActsActIdShareImageDotpngRoute:
-    LegislationActsActIdShareImageDotpngRoute,
-}
-
-const LegislationActsActIdRouteWithChildren =
-  LegislationActsActIdRoute._addFileChildren(LegislationActsActIdRouteChildren)
-
 interface PublicEnterprisesAuthoritiesCuiRouteChildren {
   PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute: typeof PublicEnterprisesAuthoritiesCuiPortfolioDotjsonRoute
 }
@@ -5028,7 +5017,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClassificationsFunctionalCodeRoute: ClassificationsFunctionalCodeRoute,
   InsSeturiCodRoute: InsSeturiCodRoute,
   InsTeritoriiSirutaRoute: InsTeritoriiSirutaRoute,
-  LegislationActsActIdRoute: LegislationActsActIdRouteWithChildren,
+  LegislationActsActIdRoute: LegislationActsActIdRoute,
   MapsDatasetsDatasetIdRoute: MapsDatasetsDatasetIdRoute,
   MapsDatasetsNewRoute: MapsDatasetsNewRoute,
   MapsEditorMapIdRoute: MapsEditorMapIdRoute,
@@ -5063,6 +5052,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPnrrRawIndicatorsRoute: ApiPnrrRawIndicatorsRoute,
   ApiPnrrRawPaymentsRoute: ApiPnrrRawPaymentsRoute,
   ApiPnrrRawProjectsRoute: ApiPnrrRawProjectsRoute,
+  LegislationActsActIdShareImageDotpngRoute:
+    LegislationActsActIdShareImageDotpngRoute,
   LegislationActsActIdTextRoute: LegislationActsActIdTextRoute,
   MapsDatasetsPublicPublicIdRoute: MapsDatasetsPublicPublicIdRoute,
   ParlamentStenogrameSedinteSessionKeyRoute:
