@@ -1,7 +1,23 @@
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { statisticsComparisonsSearchSchema } from '@/schemas/statistics-search'
 import { COMPARISON_EXAMPLE_PRESET } from '../lib/comparison-presets'
 import type { ComparisonSearchPatch } from '../lib/comparison-search-edits'
+
+// The route's search also carries the site's own settings (lang, currency, inflation_adjusted): only the comparison's
+// keys say whether the reader has chosen anything, and only they are cleared on a reset.
+const comparisonKeys = (): readonly string[] => Object.keys(statisticsComparisonsSearchSchema.schema().shape)
+
+/** True while the address names nothing of the comparison: the page then shows its worked example. */
+export function showsComparisonExample(search: Readonly<Record<string, unknown>>): boolean {
+  return comparisonKeys().every((key) => search[key] === undefined)
+}
+
+/** The address with the comparison cleared and the site's settings kept. */
+export function clearedComparisonSearch(search: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const keys = new Set(comparisonKeys())
+  return Object.fromEntries(Object.entries(search).filter(([key]) => !keys.has(key)))
+}
 
 /**
  * The comparison's address: what the URL holds, whether the page is showing
@@ -13,7 +29,7 @@ import type { ComparisonSearchPatch } from '../lib/comparison-search-edits'
 export function useComparisonSearch() {
   const search = useSearch({ from: '/ins/comparatii/' })
   const navigate = useNavigate({ from: '/ins/comparatii/' })
-  const exampleMode = Object.values(search).every((value) => value === undefined)
+  const exampleMode = showsComparisonExample(search)
   const effectiveSearch = exampleMode ? COMPARISON_EXAMPLE_PRESET.search : search
 
   const apply = useCallback(
@@ -26,7 +42,7 @@ export function useComparisonSearch() {
     },
     [navigate],
   )
-  const reset = useCallback(() => void navigate({ search: {}, replace: false }), [navigate])
+  const reset = useCallback(() => void navigate({ search: clearedComparisonSearch, replace: false }), [navigate])
 
   return { search, exampleMode, effectiveSearch, apply, reset }
 }
