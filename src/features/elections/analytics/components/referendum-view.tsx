@@ -1,6 +1,5 @@
 import { useCountyMapGeometry } from '@/components/maps/county/use-county-map-geometry'
 import { ValidityMark } from '../../catalog/referendum-validity-mark'
-import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
 import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -19,7 +18,8 @@ import {
   type ReferendumQuestion,
 } from '../lib/referendums'
 import { NOTE_COUNT, countsNoteText, distinctNotes, type CountsNote } from '../lib/turnout'
-import { CountyShapesMap, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { ElectionCountyOverview } from './election-county-overview'
+import { MapLegend, MapTable, type MapCell } from './harta-maps'
 import { HartaCountyMap, type CountyMapCell } from './harta-county-map'
 import { countyCodes, countyName, shareSteps, stateOf, turnoutCounts } from './harta-shared'
 import { CountsNotes, NoteMarks } from './prezenta-charts'
@@ -172,8 +172,8 @@ export function ReferendumAnswerMap({ question, answer = 'da', chosen, onActivat
   const read = useReferendumCounties(question)
   const geometry = useCountyMapGeometry({ defer: !!onActivate })
   const pct = (value: number) => format.pct(value)
-  const state = stateOf(onActivate ? [read] : [read, geometry], t`Nu am putut citi harta.`, onActivate ? geometry.placeholder : undefined)
-  if (state || !read.data || (!onActivate && !geometry.data)) {
+  const state = stateOf([read], t`Nu am putut citi harta.`, onActivate ? geometry.placeholder : undefined)
+  if (state || !read.data) {
     return <div className="space-y-6">{state}</div>
   }
   const valueOf = (county: ReferendumCounty) => answer === 'da' ? county.yes : county.no
@@ -202,10 +202,10 @@ export function ReferendumAnswerMap({ question, answer = 'da', chosen, onActivat
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
         {onActivate ? <HartaCountyMap key={`${question}-${answer}-${chosen}`} geometry={geometry} cells={hartaCells} label={title} chosen={chosen} onActivate={onActivate} />
-          : <CountyShapesMap geometry={geometry.data!} cells={cells} label={title} />}
+          : geometry.data ? <ElectionCountyOverview key={`${question}-${answer}`} geometry={geometry.data} cells={cells} label={title} /> : geometry.fallback}
         <MapLegend steps={legend} extra={[t`gri: „${label}” nu e în date`, t`punctat: nu e în date`]} />
       </div>
-      <MapTable open={!!onActivate && geometry.isError}
+      <MapTable open={geometry.isError}
         summary={t`Toate județele`}
         caption={title}
         columns={[t`Județ`, label]}
@@ -226,7 +226,7 @@ function Turnout({ question }: { readonly question: ElectionsReferendumKey }) {
   const format = useAnalyticsFormat()
   const national = useReferendums()
   const read = useReferendumCounties(question)
-  const geometry = useCountyShapes({ enabled: true })
+  const geometry = useCountyMapGeometry({ defer: false })
   const validity = useReferendumValidity()
   // The picker is above the map: a page opened on the turnout still names the question it shows.
   const shown = chipOf(question)
@@ -246,11 +246,11 @@ function Turnout({ question }: { readonly question: ElectionsReferendumKey }) {
     ) : (
       <p className={NOTE}>{t`Cifrele din toată țara nu sunt în date.`}</p>
     ))
-  const countyState = stateOf([read, geometry], t`Nu am putut citi prezența.`)
+  const countyState = stateOf([read], t`Nu am putut citi prezența.`)
   const served = new Map(counties.map((county) => [county.code, county]))
   const title = t`Prezența pe județe, ${chipOf(question)}`
   let body
-  if (countyState || !read.data || !geometry.data) body = countyState
+  if (countyState || !read.data) body = countyState
   else if (!read.data.rated) {
     body = (
       <>
@@ -293,10 +293,11 @@ function Turnout({ question }: { readonly question: ElectionsReferendumKey }) {
     body = (
       <>
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
-          <CountyShapesMap geometry={geometry.data} cells={cells} label={title} />
+          {geometry.data ? <ElectionCountyOverview key={question} geometry={geometry.data} cells={cells} label={title} /> : geometry.fallback}
           <MapLegend steps={legend} extra={[t`gri: rata nu e în date`, t`punctat: nu e în date`]} />
         </div>
         <MapTable
+          open={geometry.isError}
           summary={t`Toate județele`}
           caption={title}
           columns={[t`Județ`, t`Prezența`]}

@@ -20,6 +20,8 @@ export type Candidate = {
   /** Qualified share or share of reported votes (0–1), absent without a positive denominator. */
   readonly share: number | null
   readonly reportedBasis?: boolean
+  /** One-based position in Hartă’s presidential roster for a county reading. */
+  readonly mapPosition?: number
 }
 
 export type PresidentRound = {
@@ -52,8 +54,49 @@ export function candidateLabel(competitor: ElectionResultTally['competitor']): s
   return competitor.kind === 'independent' || line === 'other' || line === 'ind' ? ballotName(competitor.label) : lineLabel(line)
 }
 
-function candidatesOf(tallies: readonly Tally[]): { readonly candidates: readonly Candidate[]; readonly whole: number } | null {
-  const rows = tallies.filter((tally) => tally.measure === 'votes')
+/** A candidate's identity inside one round's read: never shown, never sent anywhere. */
+export const presidentIdentity = (tally: Tally) => `${tally.competitor.kind}|${tally.competitor.actorKey ?? ''}|${tally.competitor.label}`
+const voteRows = (tallies: readonly Tally[]) => tallies.filter((tally) => tally.measure === 'votes')
+
+/**
+ * A round's counties and national result, folded by candidate. The order is the national one (owner: the candidate's
+ * national place; in 2025's first round the counties alone would swap the second and the third, decided abroad); a
+ * candidate the national result leaves out, or a round without one, follows by the counties' sum.
+ */
+export function presidentRoster(nationalTallies: readonly Tally[], counties: PresidentResponse['counties']) {
+  const national = new Map<string, number>()
+  const counted = new Map<string, { readonly competitor: Tally['competitor']; sum: number }>()
+  for (const tally of voteRows(nationalTallies)) {
+    const key = presidentIdentity(tally)
+    national.set(key, (national.get(key) ?? 0) + Number(tally.value))
+    // A candidate the national result names stays on the roster although no county row names them: a shared place
+    // (`candidat`) then still points at the same person.
+    if (!counted.has(key)) counted.set(key, { competitor: tally.competitor, sum: 0 })
+  }
+  for (const item of counties.items) {
+    for (const tally of voteRows(item.tallies)) {
+      const key = presidentIdentity(tally)
+      const seen = counted.get(key) ?? { competitor: tally.competitor, sum: 0 }
+      seen.sum += Number(tally.value)
+      counted.set(key, seen)
+    }
+  }
+  const keys = [...counted.keys()].sort((a, b) => {
+    const na = national.get(a)
+    const nb = national.get(b)
+    if (na !== undefined && nb !== undefined) return nb - na || a.localeCompare(b, 'ro')
+    if ((na === undefined) !== (nb === undefined)) return na === undefined ? 1 : -1
+    return (counted.get(b)?.sum ?? 0) - (counted.get(a)?.sum ?? 0) || a.localeCompare(b, 'ro')
+  })
+  const candidates = keys.map((key) => {
+    const seen = counted.get(key)!
+    return { competitor: seen.competitor, label: candidateLabel(seen.competitor), line: lineOfCompetitor(seen.competitor), votes: national.get(key) ?? seen.sum }
+  })
+  return { keys, candidates, countyOrderFallback: keys.some((key) => !national.has(key)) }
+}
+
+function candidatesOf(tallies: readonly Tally[], mapPositions?: ReadonlyMap<string, number>): { readonly candidates: readonly Candidate[]; readonly whole: number } | null {
+  const rows = voteRows(tallies)
   if (rows.length === 0) return null
   const whole = rows.reduce((sum, tally) => sum + Number(tally.value), 0)
   const candidates = rows
@@ -61,7 +104,7 @@ function candidatesOf(tallies: readonly Tally[]): { readonly candidates: readonl
       const line = lineOfCompetitor(tally.competitor)
       const votes = Number(tally.value)
       const share = tally.share ? Number(tally.share.percent) / 100 : whole > 0 ? votes / whole : null
-      return { label: candidateLabel(tally.competitor), line, votes, share, reportedBasis: !tally.share }
+      return { label: candidateLabel(tally.competitor), line, votes, share, reportedBasis: !tally.share, mapPosition: mapPositions?.get(presidentIdentity(tally)) }
     })
     .sort((a, b) => b.votes - a.votes || a.label.localeCompare(b.label, 'ro'))
   return { candidates, whole }
@@ -75,8 +118,10 @@ function roundOf(result: { readonly tallies: readonly Tally[] } | null): Preside
 }
 
 export function president2025Of(raw: PresidentResponse): President2025 {
+  const { keys } = presidentRoster(raw.r2?.tallies ?? [], raw.counties)
+  const positions = new Map(keys.map((key, index) => [key, index + 1]))
   const counties = raw.counties.items.flatMap((item): PresidentCounty[] => {
-    const read = candidatesOf(item.tallies)
+    const read = candidatesOf(item.tallies, positions)
     const [first, second] = read?.candidates ?? []
     if (!item.place.countyCode || !first) return []
     return [{ code: item.place.countyCode, first, second: second ?? null, tied: second !== undefined && second.votes === first.votes }]

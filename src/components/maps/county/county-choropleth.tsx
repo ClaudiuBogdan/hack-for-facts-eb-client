@@ -37,7 +37,7 @@ export function CountyChoropleth({
   readonly reading: ReturnType<typeof useCountyReading>
   readonly countyAt: (code: string) => CountyMark
   readonly renderReading: (code: string, held: boolean) => ReactNode
-  readonly countyLink?: ((code: string) => LinkOptions) | null
+  readonly countyLink?: ((code: string) => LinkOptions | undefined) | null
   readonly onActivate?: (code: string, input: 'keyboard' | 'pointer') => void
   readonly chosen?: string
   readonly fallback?: ReactNode
@@ -221,11 +221,12 @@ export function CountyChoropleth({
               },
               onBlur: () => setTransient(undefined),
             }
-            if (countyLink)
+            const link = countyLink?.(code)
+            if (link)
               return (
                 <Link
                   key={code}
-                  {...countyLink(code)}
+                  {...link}
                   {...interaction}
                   className="cursor-pointer outline-hidden"
                   onKeyDown={(event) => {

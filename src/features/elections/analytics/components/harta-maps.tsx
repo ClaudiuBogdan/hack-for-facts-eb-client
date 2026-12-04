@@ -1,9 +1,6 @@
-import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
-import { COUNTY_MAP_WIDTH } from '@/features/statistics/lib/county-map'
 import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChevronRight } from 'lucide-react'
-import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 
 /**
@@ -16,33 +13,9 @@ import { cn } from '@/lib/utils'
 export type MapCell = {
   /** Omit the shade to keep a dashed outline with a supplied reason. */
   readonly className?: string
+  readonly labelClass?: string
   /** What the shape says on hover and to a screen reader: the place's name and its figure. */
   readonly label: string
-}
-
-/** Read-only overview on the front door and standalone referendum panels. Hartă uses HartaCountyMap. */
-export function CountyShapesMap({
-  geometry,
-  cells,
-  label,
-}: {
-  readonly geometry: CountyShapes
-  readonly cells: ReadonlyMap<string, MapCell>
-  readonly label: string
-}) {
-  return (
-    <svg viewBox={`0 0 ${COUNTY_MAP_WIDTH} ${geometry.height}`} className="h-auto w-full" role="img" aria-label={label}>
-      {geometry.counties.map(({ code, d }) => {
-        const cell = cells.get(code)
-        const name = countyNameRo(code) ?? code
-        return <path key={code} d={d} data-county={code}
-          className={cell?.className ? cn(cell.className, 'stroke-background') : 'fill-background stroke-muted-foreground [stroke-dasharray:2_1]'}
-          strokeWidth={0.7}>
-          <title>{cell?.label ?? t`${name}: nu e în date`}</title>
-        </path>
-      })}
-    </svg>
-  )
 }
 
 /** A map's key: each shade with what it spans, and what the dashed and the grey shapes mean. */

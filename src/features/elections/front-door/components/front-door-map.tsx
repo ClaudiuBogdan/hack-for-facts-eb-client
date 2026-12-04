@@ -1,12 +1,13 @@
 import { useCountyShapes } from '@/features/statistics/hooks/use-county-shapes'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useInView } from 'react-intersection-observer'
 import { IndicatorToggle } from '@/components/landing-skin/indicator-toggle'
 import { HomeBand } from '@/features/procurement/components/home/home-section-nav'
 import { HubSectionHead } from '@/features/statistics/components/hub/hub-chrome'
-import { CountyShapesMap, MapLegend, MapTable } from '../../analytics/components/harta-maps'
+import { ElectionCountyOverview } from '../../analytics/components/election-county-overview'
+import { MapLegend, MapTable } from '../../analytics/components/harta-maps'
 import { useCountyTurnout, useLocalMandates, useMapCounties, usePresident2025 } from '../../analytics/hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../../analytics/lib/analytics-format'
 import type { LocalMandates } from '../../analytics/lib/mandates'
@@ -22,27 +23,24 @@ const NEAR = '800px 0px'
  * each dataset are read when the band comes near, and each tab reads only its own data.
  */
 export function MapBand({ initialMandates }: { readonly initialMandates?: LocalMandates }) {
-  const format = useAnalyticsFormat()
+  const { pct } = useAnalyticsFormat()
   const [mode, setMode] = useState<MapMode>('primarii')
   const { ref, inView } = useInView({ rootMargin: NEAR, triggerOnce: true })
   const geometry = useCountyShapes({ enabled: inView })
-  const mandates = useLocalMandates(initialMandates)
+  const mandates = useLocalMandates(initialMandates, inView && mode === 'primarii')
   const president = usePresident2025(inView && mode === 'presedinte')
   const turnout = useCountyTurnout(inView && mode === 'prezenta')
   const european = useMapCounties(inView && mode === 'europarlamentare' ? 'eu2024' : undefined)
-  const pct = (share: number) => format.pct(share)
 
   const read = { primarii: mandates, presedinte: president, prezenta: turnout, europarlamentare: european }[mode]
-  const map: FrontMap | null =
-    mode === 'primarii' && mandates.data
-      ? mayorsMap(mandates.data.counties)
-      : mode === 'presedinte' && president.data
-        ? presidentMap(president.data.counties, pct)
-        : mode === 'prezenta' && turnout.data
-          ? turnoutMap(turnout.data.days['p2025b']?.rates ?? [], pct)
-          : mode === 'europarlamentare' && european.data
-            ? linesMap(european.data.counties, pct)
-            : null
+  const map = useMemo((): FrontMap | null => {
+    switch (mode) {
+      case 'primarii': return mandates.data ? mayorsMap(mandates.data.counties) : null
+      case 'presedinte': return president.data ? presidentMap(president.data.counties, pct) : null
+      case 'prezenta': return turnout.data ? turnoutMap(turnout.data.days['p2025b']?.rates ?? [], pct) : null
+      case 'europarlamentare': return european.data ? linesMap(european.data.counties, pct) : null
+    }
+  }, [mode, mandates.data, president.data, turnout.data, european.data, pct])
 
   const caption = {
     primarii:
@@ -86,7 +84,7 @@ export function MapBand({ initialMandates }: { readonly initialMandates?: LocalM
             {failed ? (
               <p className="text-sm text-muted-foreground">{t`Nu am putut citi harta. Reîncearcă peste câteva secunde.`}</p>
             ) : map && geometry.data ? (
-              <CountyShapesMap geometry={geometry.data} cells={map.cells} label={caption} />
+              <ElectionCountyOverview key={mode} geometry={geometry.data} cells={map.cells} label={caption} />
             ) : (
               <BandPending className="mt-0 aspect-[3/2] w-full">{t`Aici apare harta județelor pentru datele alese mai sus.`}</BandPending>
             )}
