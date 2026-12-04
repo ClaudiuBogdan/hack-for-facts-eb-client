@@ -20,7 +20,7 @@ export function EntityPopulationBadge({ entity, locale }: {
   if (!supportsEntityPopulation(entity)) return null;
   const value = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'ro-RO').format(entity.uat.population);
   const metadata = annual?.metadata;
-  const source = metadata?.sourceUrl ? populationSourceLink(metadata.sourceUrl, populationTerritory(entity.uat)) : null;
+  const source = metadata?.sourceUrl ? populationSourceLink(metadata.sourceUrl, populationTerritory(entity.uat), locale) : null;
   const sourceYear = metadata?.sourceYearMin === metadata?.sourceYearMax
     ? metadata?.sourceYearMin
     : `${metadata?.sourceYearMin}–${metadata?.sourceYearMax}`;

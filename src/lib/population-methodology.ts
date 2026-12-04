@@ -21,13 +21,16 @@ const INS_HOST = /(^|\.)insse\.ro$/i;
 export function populationSourceLink(
   sourceUrl: string,
   territory?: string | null,
+  /** The page's language from its address: an English reader stays in English (`lang=en`); Romanian is the default. */
+  lang?: 'en' | 'ro',
 ): { readonly href: string; readonly external: boolean } {
   try {
     const url = new URL(sourceUrl);
     if (INS_HOST.test(url.hostname) && /\bPOP107D\b/i.test(url.pathname + url.search)) {
       // A plain query, not the router's search codec: this module is read by the chart and map code, whose tests mock
       // the router. The value is a `siruta:<digits>` key, which the codec writes the same way.
-      const search = territory ? `?${new URLSearchParams({ teritoriu: territory })}` : '';
+      const query = new URLSearchParams({ ...(territory ? { teritoriu: territory } : {}), ...(lang === 'en' ? { lang } : {}) });
+      const search = query.toString() ? `?${query}` : '';
       return { href: `${POPULATION_DATASET_PATH}${search}`, external: false };
     }
   } catch {
