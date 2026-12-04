@@ -156,6 +156,12 @@ describe('the act head, other cases', () => {
     expect(publicCitation({ citation: 'Doc nr. 251408' }, false)).toBe('Doc nr. 251408')
     expect(publicCitation({ citation: 'Rectificare nr. 5251/2026' }, false)).toBe('Rectificare nr. 5251/2026')
     expect(publicCitation({ citation: 'REGULAMENT privind achizițiile publice' }, false)).toBeNull()
+    // The date tail personal-data cleared (4 Dec 2026): „din <day> <Romanian month> <year>", any case, nothing more.
+    expect(publicCitation({ citation: 'RAPORT nr. 16192 din 3 noiembrie 2026' }, false)).toBe('RAPORT nr. 16192 din 3 noiembrie 2026')
+    expect(publicCitation({ citation: 'RECTIFICARE nr. 5251 din 12 OCTOMBRIE 2026' }, false)).toBe('RECTIFICARE nr. 5251 din 12 OCTOMBRIE 2026')
+    expect(publicCitation({ citation: 'Decizia nr. 766 din 15 iunie 2011 (republicată)' }, false)).toBeNull()
+    expect(publicCitation({ citation: 'Hotărârea nr. 24 din 28 junie 2006' }, false)).toBeNull()
+    expect(publicCitation({ citation: 'Ordinul nr. 5 din 123 mai 2006' }, false)).toBeNull()
     expect(publicCitation({ citation: 'Doc nr. 12345678901' }, true)).toBeNull()
   })
 

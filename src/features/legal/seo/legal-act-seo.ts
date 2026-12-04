@@ -33,6 +33,14 @@ export function legalActRouteId(value: string): string | null {
 }
 
 /**
+ * The numbered identity of an act: up to four words, „nr.", the number, and at most the date it was given („RAPORT
+ * nr. 16192 din 3 noiembrie 2026"). personal-data cleared exactly this shape on production's 225,484 citations
+ * (4 Dec 2026): every prefix is an act-type word; any other tail (a parenthesis, free text) is not cleared.
+ */
+const NUMBERED_CITATION =
+  /^\S+(?: \S+){0,3} nr\. ?\S+(?: din \d{1,2} (?:ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) \d{4})?$/iu
+
+/**
  * The citation the head and the share image may carry: as served when it is the act's numbered identity („Legea nr.
  * 286/2009", „Doc nr. 251408"); null for a citation that also carries words of the act (an act with no number,
  * „REGULAMENT privind …", whose words can name a person) while acts are not known to be open, and for any citation
@@ -41,7 +49,7 @@ export function legalActRouteId(value: string): string | null {
 export function publicCitation({ citation }: { readonly citation: string }, textOpen: boolean): string | null {
   if (/\p{Nd}{11}/u.test(citation) || citation.trim() === '') return null
   if (textOpen) return citation
-  return /^\S+(?: \S+){0,3} nr\. ?\S+$/u.test(citation.trim()) && citation.length <= 60 ? citation : null
+  return NUMBERED_CITATION.test(citation.trim()) && citation.length <= 60 ? citation : null
 }
 
 /**
