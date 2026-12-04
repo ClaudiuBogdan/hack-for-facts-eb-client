@@ -65,9 +65,12 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
 
 ### 4.1 The act page's head (`buildLegalActRouteHead`)
 
-- **Status (C1):** an id that is not a positive integer is a 404 before any read. The API's `legalAct: null` is a
-  404. A failed or thrown read stays an error, never a 404.
-- **Title:** the citation, as today ("Legea nr. 286/2009 — Transparenta.eu").
+- **Status (C1):** an id that is not a positive integer of at most ten digits is a 404 before any read; a
+  zero-padded spelling is a 301 to the id. The API's `legalAct: null` is a 404. A failed or thrown read, and an
+  answer without the `legalAct` field, stay an error, never a 404.
+- **Title:** the citation, as today ("Legea nr. 286/2009 — Transparenta.eu"). An act with no number carries words of
+  the act in its citation („REGULAMENT privind …"), which can name a person: while act texts are closed, the head
+  and the image name it by type and year („Regulament din 2019"). The page's own h1 is unchanged.
 - **Description:** a factual sentence from what the head prints: the citation, the type and issuer, the status, „în
   vigoare din", the gazette issue; at most 160 characters, shortened by dropping parts, never cut mid-word.
   - Today's AI text leaves the description, because it is the same text on every act, individual ones included.
@@ -80,8 +83,10 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   - `name` (the citation), `legislationType` (the page's type label), `legislationJurisdiction` România,
     `legislationPassedBy` (the issuer, when the page names one), `datePublished` (the gazette issue's day), the
     `legislationLegalForce` mapped from the status (in force / partly in force / not in force; nothing when the
-    status is unknown or „suspendat"), `legislationDateVersion` for a consolidated text, `inLanguage` ro, `sameAs`
-    the Portal's page when the head links it.
+    status is unknown or „suspendat"), `inLanguage` ro, `sameAs` the Portal's page when the head links it.
+  - `legislationPassedBy` only for one named issuer: never „Mai mulți emitenți" or „Act internațional".
+  - No `legislationDateVersion`: the page dates its default text by the Portal's label, which can differ from the
+    form's date.
   - No AI text in it.
   - Google shows no rich result for `Legislation`; the node is for search engines' understanding and for agents.
 - **Share image** in `og:image` / `twitter:image`, with `lang=en` only when the page's URL has it.
@@ -92,19 +97,21 @@ surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/
   approved split v2 look.
 - The id is checked before anything else; anything else gets the static image with no read.
 - Data: the page's own act read. Cached a day at the edge and in memory, like the entity image.
-- **What it shows today:** status (the page's mark and word), the type and issuer, the citation, and the head's facts
-  (Monitorul Oficial issue and day, „în vigoare din", citations received).
+- **What it shows today:** status (the page's mark and word), the type and issuer, the citation (or type and year,
+  as in the head), and the head's facts (Monitorul Oficial issue and day, „în vigoare din"). The citations received,
+  as the page validates them, become the card's figure when there are some.
 - **With the text switch on:** the subject and/or the AI description, in the layout the owner picks (below).
 
 ### 4.3 The section pages' heads
 
 `/legislation`, `/legislation/search`, `/legislation/changes`, `/legislation/analytics` move to `buildRouteHead`:
-their own `og:*`, a canonical, hreflang. Search with a term and filtered views are `noindex,follow` (D1).
+their own `og:*`, a canonical, hreflang. Any of a page's own keys present is a view, `noindex,follow` (D1): the
+hub's ranking, a search term or filter, a changes window or tab, an analytics question (even at its defaults).
 
-## 5. The layouts (round 2, real data)
+## 5. The layouts (round 4, real data)
 
-Contact sheets: `agent-sessions/client-legislation-seo-20261204/design/round2/sheet-layouts.png` and
-`sheet-fallbacks.png`.
+Contact sheets: `agent-sessions/client-legislation-seo-20261204/sheet-layouts.png` and `sheet-fallbacks.png`
+(every render in `design/round4/`). The first column of each is the card that ships today, with no act text.
 
 | | Layout | Text it leads with | Falls back to |
 |---|---|---|---|
@@ -140,3 +147,24 @@ and to the AI summary on older acts (no subject).
 - **The text in the server's HTML** (C6). It means server-rendering the reader's first part; a change for
   client-legislation, with a TTFB cost to measure.
 - **Constitution** (`47355`): its citation reads „Doc nr. 47355" until LEG-PDYY is fixed on the server.
+
+## 8. Review (Codex `gpt-6.2-astra`, max effort, read-only, 4 Dec 2026)
+
+Round 1 on f53faaa1c; one fix pass in acaf32b99, each fix with a test that failed first. Fixed: the citation that
+carries an act's words (Critical); ids past ten digits; an answer without the field read as a 404; the hub's and
+analytics' variants; `legislationDateVersion`; `legislationPassedBy` for no single issuer; the card's citation count;
+zero-padded ids (301); a repeated `lang` on images.
+
+Rulings (not fixed here, for the owner's list):
+- **No SSR deadline on the act page** (C1's 503 on a stalled read): the loader awaited the read before this branch
+  too. Adding the entity pages' deadline changes how the reader starts in the browser, which is client-legislation's
+  code. Follow-up.
+- **Section canonicals and an unset `VITE_SITE_URL`:** the section heads use `getSiteUrl()`, like the other hubs.
+  Production sets it; the fallback is the site-wide follow-up already listed.
+- **A typo sub-path (`/legislation/acts/72159/typo`)** answers 404 with the act's page and head. Production does the
+  same today for entity and company pages (the router's fuzzy not-found). The 404 keeps it out of indexes; a
+  site-wide follow-up.
+- **Mock mode** draws fixture acts under „Portalul legislativ": development only.
+- **Image size:** layout C on an act with a long subject and an AI text weighs 102 KB, over the 100 KB aim (WhatsApp
+  takes about 300 KB).
+
