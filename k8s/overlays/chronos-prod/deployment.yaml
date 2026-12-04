@@ -52,6 +52,8 @@ spec:
                   fieldPath: metadata.annotations['image-sha']
             - name: NODE_ENV
               value: production
+            - name: CLOUDFLARE_PUBLIC_HTML
+              value: homepage
             - name: VITE_SENTRY_ENABLED
               value: "true"
             - name: VITE_SENTRY_FEEDBACK_ENABLED
