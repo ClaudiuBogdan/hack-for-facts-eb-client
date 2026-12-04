@@ -190,6 +190,11 @@ test.describe('Companies hub', () => {
   test('picking a result opens that company profile', async ({ page }) => {
     await page.goto('/companies')
     await waitForPageReady(page)
+    // Where the pick goes is this test's question; the profile's own reads are companies-profile.spec's. They are held
+    // unanswered, so a runner that starts them before the test ends sends nothing to the API (CI run 47285357787).
+    await page.route('**/api/v1/graphql', (route) =>
+      /\bquery\s+SearchEntities\b/.test(route.request().postData() ?? '') ? route.fallback() : new Promise<void>(() => {}),
+    )
 
     await page.getByRole('combobox').first().fill('dante')
     await page.getByRole('option', { name: /DANTE INTERNATIONAL/ }).click()
