@@ -25,7 +25,7 @@ const load = (actId: string) => route.loader({ params: { actId }, abortControlle
 /** Contract C1 on the act page (legislation-plan.md §4.1): 404 only on a definite miss, never on a failed read. */
 describe('the act route status', () => {
   it('answers 404 before any read for an id that is no act id', () => {
-    for (const actId of ['abc', '0', '10000000001', '12345678901234567890']) {
+    for (const actId of ['abc', '0', '10000000001', '9'.repeat(20)]) {
       expect(() => route.beforeLoad({ params: { actId }, location: { search: {}, hash: '' } })).toThrow()
       try {
         route.beforeLoad({ params: { actId }, location: { search: {}, hash: '' } })

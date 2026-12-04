@@ -46,7 +46,7 @@ describe('legalActRouteId', () => {
   })
 
   it('refuses what is no act id: text, zero, signs, and any run of 11 or more digits (review legislation-seo #2)', () => {
-    for (const value of ['abc', '', '0', '000', '-5', '12a', '1.5', '10000000001', '9223372036854775807', '12345678901234567890']) {
+    for (const value of ['abc', '', '0', '000', '-5', '12a', '1.5', '10000000001', String(2n ** 63n - 1n), '9'.repeat(20)]) {
       expect(legalActRouteId(value)).toBeNull()
     }
   })
