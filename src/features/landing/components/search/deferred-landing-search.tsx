@@ -22,6 +22,7 @@ import {
   usePrefersReducedMotion,
   type SearchFocus,
 } from './search-field'
+import { isInViewport } from './in-view-focus'
 
 /**
  * The site search as a page first gets it: a plain field, server-rendered in
@@ -133,6 +134,7 @@ function PlainSearchField({
   inputRef: externalInputRef,
   placeholder: placeholderProp,
   autoFocus,
+  autoFocusInView,
   scrollToTopOnFocus,
   fixedScope,
   term,
@@ -152,6 +154,7 @@ function PlainSearchField({
   const keyboardFocusRef = useRef(false)
   const pointerFocusRef = useRef(false)
   const autoFocusOnMountRef = useRef(autoFocus)
+  const autoFocusInViewRef = useRef(autoFocusInView === true)
   // The text the field was drawn with — empty, or the caller's term — against which the input tells what the reader changed.
   const mountTermRef = useRef(term)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -194,11 +197,15 @@ function PlainSearchField({
   // Focus after mount on a wide viewport, as the combobox does (see there); not-keyboard focus. Only focus nobody has
   // claimed: a reader who reached the field, its clear button or anything else before the page hydrated keeps it.
   // On a term they have not touched, the caret goes after it, ready to add to it.
+  // With `autoFocusInView` (the landing), only a field already wholly on screen, and without scrolling to it. A field
+  // left unfocused here hands over no focus, so the combobox that replaces it takes none either.
   useEffect(() => {
     const input = inputRef.current
     if (!input || !takesFocusOnMount(autoFocusOnMountRef.current, input.ownerDocument)) return
+    const inViewOnly = autoFocusInViewRef.current
+    if (inViewOnly && !isInViewport(input)) return
     pointerFocusRef.current = true
-    input.focus()
+    input.focus({ preventScroll: inViewOnly })
     pointerFocusRef.current = false
     if (input.value && input.value === mountTermRef.current) input.setSelectionRange(input.value.length, input.value.length)
   }, [inputRef])

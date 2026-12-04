@@ -35,6 +35,7 @@ import {
   takesFocusOnMount,
   type SearchHandover,
 } from '@/features/landing/components/search/search-field'
+import { isInViewport } from '@/features/landing/components/search/in-view-focus'
 import { useEntitySelection, useSearchResults } from '@/features/landing/hooks/use-landing-search'
 import { useClaimSearchShortcut } from '@/features/landing/hooks/use-search-shortcut'
 import type { SearchStatus } from '@/features/landing/hooks/use-landing-search'
@@ -224,6 +225,7 @@ export function LandingSearch({
   inputRef: externalInputRef,
   placeholder: placeholderProp,
   autoFocus,
+  autoFocusInView,
   scrollToTopOnFocus,
   onSelect,
   docTypes,
@@ -270,6 +272,13 @@ export function LandingSearch({
   readonly placeholder?: string
   /** Focus on mount: `true` on a wide viewport, `'always'` on phones too (`takesFocusOnMount`). */
   readonly autoFocus?: boolean | 'always'
+  /**
+   * With `autoFocus`: take the focus at mount only where the field is already
+   * wholly on screen, and without scrolling to it (`in-view-focus.ts`). The
+   * landing's hero, whose field is below the fold on a short window. Read at
+   * mount only, as `autoFocus` is.
+   */
+  readonly autoFocusInView?: boolean
   readonly scrollToTopOnFocus?: boolean
   readonly onSelect?: (entity: EntitySearchHit) => void
   /**
@@ -314,6 +323,7 @@ export function LandingSearch({
   // which flips when a window is resized, and a resize is not a reason to take
   // focus from wherever the reader has put it.
   const autoFocusOnMountRef = useRef(autoFocus)
+  const autoFocusInViewRef = useRef(autoFocusInView === true)
   // The plain field's state at mount, and only then: what it hands over is a moment, not a binding.
   const handoverOnMountRef = useRef(handover)
   // Set while the plain field's focus is being taken back, which is not the reader arriving at the field.
@@ -351,8 +361,11 @@ export function LandingSearch({
     const input = inputRef.current
     // Only focus nobody has claimed: whatever the reader focused is theirs (`takesFocusOnMount`).
     if (!input || !takesFocusOnMount(autoFocusOnMountRef.current, input.ownerDocument)) return
+    // The landing's own rule, on top of those: only a field already on screen, and the page stays where it is.
+    const inViewOnly = autoFocusInViewRef.current
+    if (inViewOnly && !isInViewport(input)) return
     pointerFocusRef.current = true
-    input.focus()
+    input.focus({ preventScroll: inViewOnly })
     pointerFocusRef.current = false
     // A field that starts with a term (the landing's `/?q=`): the caret after it, ready to add to it.
     if (input.value) input.setSelectionRange(input.value.length, input.value.length)

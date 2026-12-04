@@ -5,7 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { Building2 } from 'lucide-react'
 import { fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createTestQueryClient, render, screen, waitFor } from '@/test/test-utils'
 import type { EntitySearchHit } from '@/schemas/entity-search'
 
@@ -550,5 +550,96 @@ describe('DeferredLandingSearch with a starting term (the landing’s /?q=)', ()
     expect(screen.queryAllByRole('option')).toHaveLength(0)
     await user.click(input)
     await waitFor(() => expect(screen.getAllByRole('option').map((row) => row.getAttribute('href'))).toEqual(['/entities/4541580']))
+  })
+})
+
+describe('DeferredLandingSearch with autoFocusInView (the landing hero on a short window)', () => {
+  /*
+   * The hero's field is ≈370px down the page; on a short desktop window that is below the fold, and a plain focus()
+   * scrolled the page to it once the page hydrated. jsdom lays nothing out and never scrolls, so the field is placed
+   * by hand and what is checked is the focus call itself: none below the fold, and none that may scroll.
+   */
+  const realRect = HTMLElement.prototype.getBoundingClientRect
+  function placeField(top: number) {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this instanceof HTMLInputElement
+        ? ({ top, bottom: top + 28, left: 40, right: 640, width: 600, height: 28, x: 40, y: top, toJSON: () => ({}) } as DOMRect)
+        : realRect.call(this)
+    })
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    onTestFinished(() => {
+      rect.mockRestore()
+      focus.mockRestore()
+    })
+    /** Each focus() the inputs were given, by its options. */
+    return () => focus.mock.calls.filter((_, index) => focus.mock.contexts[index] instanceof HTMLInputElement).map(([options]) => options)
+  }
+  // jsdom's window is 1024×768.
+  const BELOW_THE_FOLD = 800
+  const ON_SCREEN = 370
+
+  beforeEach(() => viewport({ narrow: false }))
+
+  it('leaves a field below the fold unfocused, and the combobox that replaces it takes no focus either', async () => {
+    const inputFocuses = placeField(BELOW_THE_FOLD)
+    const { DeferredLandingSearch } = await load()
+    render(<DeferredLandingSearch autoFocus autoFocusInView />, { queryClient: createTestQueryClient() })
+    expect(field()).not.toHaveFocus()
+    arrive()
+    await handedOver(3000)
+    expect(field()).not.toHaveFocus()
+    expect(inputFocuses()).toEqual([])
+  })
+
+  it('focuses a field on screen without scrolling, and the hand-over keeps the focus without scrolling', async () => {
+    const inputFocuses = placeField(ON_SCREEN)
+    const { DeferredLandingSearch } = await load()
+    render(<DeferredLandingSearch autoFocus autoFocusInView />, { queryClient: createTestQueryClient() })
+    expect(field()).toHaveFocus()
+    arrive()
+    const input = await handedOver()
+    expect(input).toHaveFocus()
+    expect(inputFocuses()).toEqual([{ preventScroll: true }, { preventScroll: true }])
+  })
+
+  it('where the combobox has loaded already, takes no focus below the fold and focuses on screen without scrolling', async () => {
+    const inputFocuses = placeField(BELOW_THE_FOLD)
+    const { DeferredLandingSearch } = await load()
+    const first = render(<DeferredLandingSearch />, { queryClient: createTestQueryClient() })
+    arrive()
+    await handedOver(3000)
+    first.unmount()
+    const below = render(<DeferredLandingSearch autoFocus autoFocusInView />, { queryClient: createTestQueryClient() })
+    expect(isCombobox(field())).toBe(true)
+    expect(field()).not.toHaveFocus()
+    expect(inputFocuses()).toEqual([])
+    below.unmount()
+    placeField(ON_SCREEN)
+    render(<DeferredLandingSearch autoFocus autoFocusInView initialTerm="Iași" />, { queryClient: createTestQueryClient() })
+    await waitFor(() => expect(field()).toHaveFocus())
+    expect(field().selectionStart).toBe(4)
+    expect(inputFocuses()).toEqual([{ preventScroll: true }])
+  })
+
+  it('keeps ⌘K and the reader’s own focus on a field below the fold', async () => {
+    placeField(BELOW_THE_FOLD)
+    const { DeferredLandingSearch } = await load()
+    const user = userEvent.setup()
+    render(<DeferredLandingSearch autoFocus autoFocusInView />, { queryClient: createTestQueryClient() })
+    expect(field()).not.toHaveFocus()
+    fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+    expect(field()).toHaveFocus()
+    await user.type(field(), 'Iasi')
+    arrive()
+    const input = await handedOver()
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue('Iasi')
+  })
+
+  it('is the landing’s rule only: without it, a field below the fold is focused as before', async () => {
+    placeField(BELOW_THE_FOLD)
+    const { DeferredLandingSearch } = await load()
+    render(<DeferredLandingSearch autoFocus />, { queryClient: createTestQueryClient() })
+    expect(field()).toHaveFocus()
   })
 })

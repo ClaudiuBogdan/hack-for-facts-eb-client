@@ -31,6 +31,38 @@ function MapProbe({ onActivate }: { readonly onActivate?: (code: string) => void
 }
 
 describe('CountyChoropleth', () => {
+  it('follows the pinned Hub tooltip link after the finger moves beyond the SVG drag threshold', async () => {
+    function HubMap() {
+      const reading = useCountyReading()
+      return (
+        <CountyChoropleth variant="hub" geometry={geometry} label="Județe" reading={reading}
+          countyAt={(code) => ({ name: code })}
+          renderReading={(code, held) => held && <a href={`#county-${code}`}>{code}</a>}
+        />
+      )
+    }
+    render(<HubMap />)
+    const county = screen.getByRole('img', { name: 'CJ' })
+    const start = { pointerType: 'touch', pointerId: 1, clientX: 20, clientY: 20 }
+    fireEvent.pointerDown(county, start)
+    fireEvent.pointerUp(county, start)
+    fireEvent.click(county, { detail: 1 })
+    const card = screen.getByRole('group', { name: 'Cluj' })
+    const link = within(card).getByRole('link', { name: 'CJ' })
+    fireEvent.pointerDown(link, start)
+    const end = { ...start, clientX: 28 }
+    fireEvent.pointerMove(link, end)
+    fireEvent.pointerUp(link, end)
+    const originalUrl = window.location.href
+    try {
+      expect(fireEvent.click(link, { detail: 1 })).toBe(true)
+      await vi.waitFor(() => expect(window.location.hash).toBe('#county-CJ'))
+      expect(card).not.toHaveAttribute('id')
+    } finally {
+      window.history.replaceState(null, '', originalUrl)
+    }
+  })
+
   it('uses the stored points and room, contrasts labels, and outlines the chosen county while another is focused', () => {
     const { container } = render(<MapProbe onActivate={vi.fn()} />)
     const map = within(screen.getByRole('group', { name: 'Județe' }))

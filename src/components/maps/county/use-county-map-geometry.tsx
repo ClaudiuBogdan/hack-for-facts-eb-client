@@ -23,5 +23,5 @@ export function useCountyMapGeometry({ enabled = true, defer = true }: { readonl
   ) : (
     placeholder
   )
-  return { data, isError, status, refetch, placeholder, fallback }
+  return { data, isError, status, refetch, placeholder, fallback, ref, near: !defer || inView }
 }

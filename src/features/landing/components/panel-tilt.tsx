@@ -27,6 +27,15 @@ import { useEffect, type RefObject } from 'react'
  * the path: the panel is never left hidden by a script that failed to arrive,
  * which is the one thing DESIGN.md's motion rules will not have.
  *
+ * It is one timeline, and it runs on the scene rather than on the panel. The
+ * scene is always rendered and its animation sits outside the breakpoint, so it
+ * plays once per page and finishes; the panel and its shadow only read how far
+ * it has got, and only inside the breakpoint. They used to own an animation
+ * each, declared inside the breakpoint, and a CSS animation restarts whenever
+ * its element comes back from `display: none` or its declaration comes back
+ * into force — so minimising and restoring the window, or narrowing past the
+ * breakpoint and widening back, played the whole entrance again.
+ *
  * It is worth being explicit that this animates something already on screen at
  * load, which the rest of this page deliberately does not — hero text is what a
  * reader came for and it is there in the first frame. The panel is navigation,
@@ -94,6 +103,7 @@ const PERSPECTIVE_PX = 1150
  * entrance but a card trick.
  */
 const OPEN_FACTOR = 1.5
+const OPEN_TILT_DEG = (REST_TILT_DEG * OPEN_FACTOR).toFixed(2)
 
 /**
  * Where the entrance starts, relative to where it lands.
@@ -198,12 +208,12 @@ export const TILT_SHADOW_CLASS = 'tpz-tilt-shadow'
  */
 const CSS = `
 /*
- * Registered, so it can be interpolated.
+ * The resting angle, as the scroll handler last wrote it. Typed as an angle and
+ * not inherited: the panel is the one element that has it and reads it.
  *
- * An unregistered custom property is a string to the animation engine and jumps
- * from one value to the other at the halfway point. Registered as an angle it
- * animates properly, which is what lets the entrance open the panel out and
- * close it again while the transform itself stays owned by the rule below.
+ * The entrance does not animate it. It mixes from a wider angle toward it (the
+ * panel's transform, below), so the transform stays owned by one rule and a
+ * scroll during the entrance moves where the entrance lands.
  */
 @property --tpz-tilt {
   syntax: '<angle>';
@@ -228,6 +238,51 @@ const CSS = `
   syntax: '<number>';
   inherits: true;
   initial-value: 1;
+}
+
+/*
+ * How far the entrance has got: 0 at its first frame, 1 once it has landed.
+ *
+ * Registered, for the same reason as the angle, and inherited, so the panel and
+ * its shadow read the scene's one value. The resting value of 1 keeps the
+ * panel fully visible on return visits and after the animation finishes.
+ */
+@property --tpz-enter {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/*
+ * The entrance's one timeline, on the scene and outside every query.
+ *
+ * The scene is never hidden: closing or minimising the window hides what is
+ * inside it, and the phone layout keeps it as a plain block. So this starts
+ * with the page's first style, before any script, plays once and finishes,
+ * whatever the window and the breakpoint do afterwards. On a phone it runs
+ * too and nothing reads it.
+ *
+ * The easing is here, on the progress. Everything that reads it is linear in
+ * it, which gives each of them the same eased curve the per-element animations
+ * used to have.
+ */
+.${TILT_SCENE_CLASS} {
+  --tpz-enter: 1;
+  animation: tpz-enter ${DURATION_MS}ms ${EASE} ${DELAY_MS}ms backwards;
+}
+
+@keyframes tpz-enter {
+  from {
+    --tpz-enter: 0;
+  }
+  to {
+    --tpz-enter: 1;
+  }
+}
+
+/* A return visit, marked on the page's root: the panel is already there. */
+[data-entrances='played'] .${TILT_SCENE_CLASS} {
+  animation: none;
 }
 
 /*
@@ -305,9 +360,14 @@ const CSS = `
     background: rgb(15 23 42 / 0.22);
     filter: blur(30px);
     /* Softens as the panel squares up: flat against the page, it should not
-       still be throwing the shadow of something standing at an angle. */
-    opacity: calc(0.35 + 0.65 * var(--tpz-hover));
-    animation: tpz-shadow-in ${DURATION_MS}ms ${EASE} ${DELAY_MS}ms backwards;
+       still be throwing the shadow of something standing at an angle.
+
+       And arrives with the panel, fading in on the entrance's progress — it
+       has no geometry of its own to animate, and a shadow that slides is a
+       light source moving. Multiplied rather than animated to a literal 1, so
+       a reader whose pointer is already over the panel at load sees it land on
+       the hovered 0.35 instead of holding at full and then snapping. */
+    opacity: calc((0.35 + 0.65 * var(--tpz-hover)) * var(--tpz-enter));
   }
 
   .${TILT_PANEL_CLASS} {
@@ -335,13 +395,19 @@ const CSS = `
      */
     transform-origin: right center;
     box-shadow: ${CONTACT_SHADOW};
-    animation: tpz-panel-in ${DURATION_MS}ms ${EASE} ${DELAY_MS}ms backwards;
-  }
-
-  /* A return visit, marked on the page's root: the panel is already there. */
-  [data-entrances='played'] .${TILT_SHADOW_CLASS},
-  [data-entrances='played'] .${TILT_PANEL_CLASS} {
-    animation: none;
+    /*
+     * The entrance, read from the scene's progress: faded up, and brought
+     * forward from back in Z, out toward the margin and slightly low.
+     *
+     * 'translate' rather than 'transform', which stays owned by the rule
+     * below: it is a separate property that composes ahead of 'transform', so
+     * the two do not fight over one property. At rest it is a zero offset.
+     */
+    opacity: var(--tpz-enter);
+    translate:
+      calc(${FROM_X_PX}px * (1 - var(--tpz-enter)))
+      calc(${FROM_Y_PX}px * (1 - var(--tpz-enter)))
+      calc(${FROM_Z_PX}px * (1 - var(--tpz-enter)));
   }
 
   /*
@@ -359,52 +425,21 @@ const CSS = `
    * Two-point is also the only one whose near edge lands exactly on the page's
    * right rule, since a pitch and a shear each swing a corner forward past a
    * hinge that only the yaw respects.
+   *
+   * During the entrance the angle is a mix of the wider opening angle and the
+   * current one, weighted by the scene's progress. It mixes toward the live
+   * '--tpz-tilt' rather than toward the resting constant, so the entrance
+   * lands on whatever the scroll handler has since written rather than on the
+   * value that was correct at load — scroll during the entrance and it arrives
+   * where it should, with no snap at the end.
    */
   .${TILT_PANEL_CLASS} {
-    transform: rotateY(calc(var(--tpz-tilt) * var(--tpz-hover)));
-  }
-
-  /*
-   * The entrance.
-   *
-   * It animates 'translate', 'opacity' and the angle — never 'transform', which
-   * stays owned by the rule above. 'translate' is a separate property that
-   * composes ahead of 'transform', so the two do not fight over one property.
-   *
-   * The closing angle is deliberately absent from the 'to' frame. A property
-   * named in one keyframe and not the other interpolates toward the element's
-   * underlying value, so the entrance lands on whatever the scroll handler has
-   * since written rather than on the value that was correct at load — scroll
-   * during the entrance and it arrives where it should, with no snap at the end.
-   */
-  @keyframes tpz-panel-in {
-    from {
-      opacity: 0;
-      --tpz-tilt: ${(REST_TILT_DEG * OPEN_FACTOR).toFixed(2)}deg;
-      translate: ${FROM_X_PX}px ${FROM_Y_PX}px ${FROM_Z_PX}px;
-    }
-    to {
-      opacity: 1;
-      translate: none;
-    }
-  }
-
-  /*
-   * The shadow arrives with the panel and only fades — it has no geometry of its
-   * own to animate, and a shadow that slides is a light source moving.
-   *
-   * The closing opacity is deliberately absent, for the same reason the
-   * entrance omits its closing angle: named explicitly, the animation would end
-   * on a literal 1 and then drop to the underlying value in a single frame.
-   * That is visible whenever the two disagree — reload with the pointer already
-   * over the panel and the hover state has taken the underlying opacity to
-   * 0.35, so the shadow would hold at full through the entrance and then snap.
-   * Omitted, it interpolates to whatever the cascade currently says.
-   */
-  @keyframes tpz-shadow-in {
-    from {
-      opacity: 0;
-    }
+    transform: rotateY(
+      calc(
+        (var(--tpz-tilt) * var(--tpz-enter) + ${OPEN_TILT_DEG}deg * (1 - var(--tpz-enter)))
+          * var(--tpz-hover)
+      )
+    );
   }
 
   /*
@@ -418,7 +453,9 @@ const CSS = `
    *
    * 'display: none' rather than visibility or opacity, because it has to leave
    * the accessibility tree as well: a closed window a screen reader still reads
-   * out has not been closed, it has been painted over.
+   * out has not been closed, it has been painted over. It costs the entrance
+   * nothing: neither element owns an animation that coming back from
+   * 'display: none' would restart; the scene's has played or is still playing.
    *
    * Two classes deep, so it outranks the single-class rules above at (0,2,0)
    * regardless of source order.
@@ -447,9 +484,13 @@ const CSS = `
    * (0,1,0) could not undo it and a media query adds nothing. The shadow went
    * away and the rotation stayed, for exactly the reader who asked for no
    * motion. Keep both selectors the same shape.
+   *
+   * Keep the scene's clock running while the panel stays flat and fully
+   * visible. If the motion preference changes, the panel reads the same
+   * progress value and the entrance keeps its original start time.
    */
   .${TILT_PANEL_CLASS} {
-    animation: none;
+    opacity: 1;
     transform: none;
     translate: none;
     box-shadow: none;
