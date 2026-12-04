@@ -20,7 +20,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup({ enabled = true, initial = FULL }: { readonly enabled?: boolean; readonly initial?: ViewBox } = {}) {
+function setup({ enabled = true, initial = FULL, requireStationaryPress }: { readonly enabled?: boolean; readonly initial?: ViewBox; readonly requireStationaryPress?: boolean } = {}) {
   const frame = document.createElement('div')
   frame.getBoundingClientRect = () => RECT
   Object.defineProperty(frame, 'clientWidth', { value: RECT.width })
@@ -29,7 +29,7 @@ function setup({ enabled = true, initial = FULL }: { readonly enabled?: boolean;
   frame.appendChild(surface)
   const onGesture = vi.fn()
   const onWholeCountry = vi.fn()
-  const hook = renderHook(() => useSvgMapZoom({ frameRef: { current: frame }, surfaceRef: { current: surface }, full: FULL, initial, enabled, onGesture, onWholeCountry }))
+  const hook = renderHook(() => useSvgMapZoom({ frameRef: { current: frame }, surfaceRef: { current: surface }, full: FULL, initial, enabled, requireStationaryPress, onGesture, onWholeCountry }))
   const run = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
   const wheel = (deltaY: number, at = { x: 100, y: 100 }) =>
     act(() => void frame.dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: at.x, clientY: at.y, ctrlKey: true, cancelable: true })))
@@ -72,6 +72,70 @@ describe('useSvgMapZoom', () => {
     const after = gridPointAt(box, RECT, at)
     expect(after.x).toBeCloseTo(before.x)
     expect(after.y).toBeCloseTo(before.y)
+  })
+
+  it('keeps the INS national map clickable after an eight-pixel mouse move', () => {
+    const { hook, mouse, frame } = setup()
+    mouse.down()
+    mouse.move({ clientX: 208 })
+    mouse.up({ clientX: 208 })
+    expect(hook.result.current.consumeDrag()).toBe(false)
+    expect(frame.setPointerCapture).not.toHaveBeenCalled()
+  })
+
+  it('leaves a zoomed INS map in place during a pen drag', () => {
+    const initial: ViewBox = [1000, 500, 2000, 1000]
+    const { hook, mouse, onGesture } = setup({ initial })
+    mouse.down({ pointerType: 'pen' })
+    mouse.move({ pointerType: 'pen', clientX: 230 })
+    mouse.up({ pointerType: 'pen', clientX: 230 })
+    expect(hook.result.current.box).toEqual(initial)
+    expect(onGesture).not.toHaveBeenCalled()
+    expect(hook.result.current.consumeDrag()).toBe(false)
+  })
+
+  it('keeps INS touch cancellation and full-extent scrolling on their original activation policy', () => {
+    const { hook, mouse, touch } = setup()
+    touch('touchstart', [[200, 100]])
+    touch('touchmove', [[200, 160]])
+    touch('touchend', [])
+    expect(hook.result.current.consumeDrag()).toBe(false)
+    mouse.down()
+    mouse.up({ type: 'pointercancel' })
+    expect(hook.result.current.consumeDrag()).toBe(false)
+    touch('touchstart', [[200, 100]])
+    touch('touchcancel', [])
+    expect(hook.result.current.consumeDrag()).toBe(false)
+  })
+
+  it.each(['mouse', 'pen'])('captures an elections %s press from the start and consumes a drag outside and back', (pointerType) => {
+    const { hook, frame, mouse } = setup({ requireStationaryPress: true })
+    mouse.down({ pointerType })
+    expect(frame.setPointerCapture).toHaveBeenCalledWith(1)
+    mouse.move({ pointerType, clientX: RECT.right + 1 })
+    mouse.move({ pointerType, clientX: 200 })
+    mouse.up({ pointerType })
+    expect(hook.result.current.consumeDrag()).toBe(true)
+    mouse.down({ pointerType })
+    mouse.up({ pointerType })
+    expect(hook.result.current.consumeDrag()).toBe(false)
+  })
+
+  it('consumes elections drags and cancelled presses even at the full extent', () => {
+    const { hook, mouse, touch } = setup({ requireStationaryPress: true })
+    mouse.down()
+    mouse.up({ clientX: 230 })
+    expect(hook.result.current.consumeDrag()).toBe(true)
+    mouse.down()
+    mouse.up({ type: 'pointercancel' })
+    expect(hook.result.current.consumeDrag()).toBe(true)
+    touch('touchstart', [[200, 100]])
+    touch('touchmove', [[200, 160]])
+    touch('touchend', [])
+    expect(hook.result.current.consumeDrag()).toBe(true)
+    touch('touchstart', [[200, 100]])
+    touch('touchcancel', [])
+    expect(hook.result.current.consumeDrag()).toBe(true)
   })
 
   it('a drag right after a wheel owns the map: the wheel never settles it mid-drag, the release does', () => {

@@ -58777,11 +58777,6 @@ msgstr "{0}: {1} counties are not in the data; they are dashed on the map."
 msgid "{0}: cifrele din {unchecked} județe nu sunt încă toate verificate de platformă."
 msgstr "{0}: the figures of {unchecked} counties are not all verified by the platform yet."
 
-#. placeholder {0}: place.name
-#: src/features/elections/analytics/components/harta-maps.tsx:119
-msgid "{0}: nu e în date"
-msgstr "{0}: not in the data"
-
 #. placeholder {0}: lineLabel(line)
 #: src/features/elections/analytics/components/harta-view.tsx:297
 msgid "{name}: {0} doar în 2020"
@@ -61390,6 +61385,38 @@ msgstr "Local referendum · {date} · question {number}"
 #: src/features/elections/place/components/place-page.tsx:237
 msgid "Referendum național · {date} · întrebarea {number}"
 msgstr "National referendum · {date} · question {number}"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:68
+msgid "Date parțiale"
+msgstr "Partial data"
+
+#: src/features/elections/analytics/components/mayoralty-section.tsx:67
+msgid "Linia politică în 2024 (rezultat derivat din voturi)"
+msgstr "Political line in 2024 (result derived from votes)"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:47
+msgid "Locul în județ"
+msgstr "Rank in county"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:47
+msgid "Locul în țară"
+msgstr "Rank in the country"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:47
+msgid "Precizări"
+msgstr "Notes"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:46
+msgid "Total voturi raportate"
+msgstr "Total reported votes"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:45
+msgid "Voturile celui de-al doilea clasat"
+msgstr "Votes of the runner-up"
+
+#: src/features/elections/analytics/components/locality-measure-map.tsx:45
+msgid "Voturile primului clasat"
+msgstr "Votes of the leader"
 
 #: src/features/public-enterprises/components/enterprise/enterprise-bands.tsx:286
 msgid "Activitățile firmei"

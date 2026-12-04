@@ -1,7 +1,8 @@
 import { useCountyMapGeometry } from '@/components/maps/county/use-county-map-geometry'
 import { t } from '@lingui/core/macro'
-import { Link } from '@tanstack/react-router'
-import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
+import { useRef } from 'react'
+import type { UatMapControls } from '@/components/maps/uat/uat-choropleth'
+import type { UatMapGeometry } from '@/components/maps/uat/uat-map-geometry'
 import { DEFAULT_MAYORALTY_PAIR, MAYORALTY_PAIRS, type MayoraltyPair } from '@/schemas/elections-search'
 import { useMapGeometry, useMayoralties } from '../hooks/use-elections-analytics'
 import { useAnalyticsFormat } from '../lib/analytics-format'
@@ -9,7 +10,8 @@ import { lineLabel } from '../lib/lines'
 import { SHADES, SHADE_SWATCHES } from '../lib/map-shades'
 import { keptShare, mayorFlows, type MayoraltyComparison, type MayoraltyPlace, type MayoraltyStatus } from '../lib/mayoralties'
 import { shadeOf } from '../lib/party-map'
-import { CountyPlacesShapes, MapLegend, MapTable, type MapCell } from './harta-maps'
+import { CountyPlacesShapes, LocalityTable, type LocalityMapRow } from './county-places-shapes'
+import { MapLegend, MapTable } from './harta-maps'
 import { HartaCountyMap, type CountyMapCell } from './harta-county-map'
 import { countyCodes, countyName, shareSteps, stateOf } from './harta-shared'
 
@@ -60,24 +62,29 @@ function winnerLabel(winner: MayoraltyPlace['before']): string {
 function LocalMap({ data, geometry, county, pair }: {
   readonly data: MayoraltyComparison; readonly geometry: UatMapGeometry | undefined; readonly county: string; readonly pair: MayoraltyPair
 }) {
-  const cells = new Map<string, MapCell>()
-  const mapped = new Set(geometry?.siruta)
-  const rows = [...data.places].sort((a, b) => a.name.localeCompare(b.name, 'ro')).map((place) => {
+  const controls = useRef<UatMapControls>(null)
+  const columns = [t`Localitate`, ...pair.split('-').map((year) => year === '2024'
+    ? t`Linia politică în 2024 (rezultat derivat din voturi)` : t`Linia câștigătoare în ${year}`), t`Situație`]
+  const mapped = new Set(geometry?.siruta.filter((_, i) => geometry.county[i] === county))
+  const rows: LocalityMapRow[] = data.places.map((place) => {
     const status = STATUS[place.status]
-    if (place.status !== 'missing') cells.set(place.siruta, { className: status.fill, label: `${place.name}: ${status.label()}` })
     return {
-      key: place.siruta,
-      name: place.unmatched || !mapped.has(place.siruta) ? place.name : <Link to="/alegeri/loc/$siruta" params={{ siruta: place.siruta }} className="underline underline-offset-2">{place.name}</Link>,
+      siruta: place.siruta, name: place.name, mapped: !place.unmatched && mapped.has(place.siruta), shade: status.fill,
       cells: [winnerLabel(place.before), winnerLabel(place.after), place.annulled ? t`${status.label()} · scrutin anulat` : status.label()],
     }
   })
+  const served = new Set(rows.map((row) => row.siruta))
+  geometry?.siruta.forEach((siruta, index) => {
+    if (mapped.has(siruta) && !served.has(siruta)) rows.push({ siruta, name: geometry.name[index]!, mapped: true, cells: ['—', '—', STATUS.missing.label()] })
+  })
+  rows.sort((a, b) => a.name.localeCompare(b.name, 'ro'))
   const title = t`Primăriile din ${countyName(county)}, ${yearLabel(pair)}`
   return (
     <>
-      {county !== 'B' && geometry && <CountyPlacesShapes geometry={geometry} county={county} cells={cells} label={title} />}
+      {county !== 'B' && geometry && <CountyPlacesShapes geometry={geometry} county={county} rows={rows} columns={columns} label={title} controls={controls} />}
       {county !== 'B' && geometry && <MapLegend steps={statusKeys.map((key) => ({ swatch: STATUS[key].swatch, text: STATUS[key].label() }))} />}
       {county === 'B' && <p className="text-sm">{t`Sectoarele Bucureștiului apar în tabel.`}</p>}
-      <MapTable open={!geometry || county === 'B'} summary={t`Toate localitățile`} caption={title} columns={[t`Localitate`, ...pair.split('-').map((year) => t`Linia câștigătoare în ${year}`), t`Situație`]} rows={rows} />
+      <LocalityTable key={title} open={!geometry || county === 'B'} title={title} columns={columns} rows={rows} controls={controls} />
     </>
   )
 }

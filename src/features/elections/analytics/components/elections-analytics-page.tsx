@@ -1,4 +1,4 @@
-import { useIssueDescriptions } from '../../hooks/use-issue-descriptions'
+import { useIssueDescriptionMap } from '../../hooks/use-issue-descriptions'
 import { hartaFocusBallot, isReferendumBallot } from '../lib/map-ballots'
 import { Fragment, useEffect, useLayoutEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -449,7 +449,7 @@ export function ElectionsAnalyticsPage({
     referendum: [...Object.values(referendums ?? {}).flatMap(result => result?.turnout?.flatMap(row => row.issues) ?? []), ...(referendumCounties ?? []).flatMap(county => county.issues ?? [])],
     curse: [],
   }
-  const descriptions = useIssueDescriptions(issues[view])
+  const descriptions = useIssueDescriptionMap(issues[view])
   const notes =
     view === 'mandate'
       ? mandateNotes(mandates.data, judet)
@@ -502,7 +502,7 @@ export function ElectionsAnalyticsPage({
 
   return (
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
-      <Head view={view} question={question} election={election} judet={judet} notes={notes && { ...notes, facts: [...new Set([...descriptions, ...notes.facts])] }} onJudet={onJudet} />
+      <Head view={view} question={question} election={election} judet={judet} notes={notes && { ...notes, facts: [...new Set([...descriptions.values(), ...notes.facts])] }} onJudet={onJudet} />
       <Bar view={view} search={search} active={active} onSection={onSection} />
       {view !== 'harta' && view !== 'referendum' ? (
         <section className="border-b bg-muted/20" aria-label={t`Cifre-cheie`}>
@@ -537,7 +537,7 @@ export function ElectionsAnalyticsPage({
                   {section.title}
                 </h2>
                 <div className="mt-8">
-                  <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={local} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />
+                  <SectionBody view={view} section={section} judet={judet} initial={initialMandates} choice={choice} local={{ ...local, issueDescriptions: descriptions }} onChoice={onChoice} onJudet={onJudet} referendum={search.referendum} curseYear={search.an ?? 2024} />
                 </div>
               </RuledFrame>
             </section>

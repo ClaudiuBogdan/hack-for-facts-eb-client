@@ -327,7 +327,7 @@ describe('public locality reads', () => {
     expect(graphqlQuery).toHaveBeenCalledTimes(3)
   })
 
-  it('replays the exact three locality operations in the current integration questions', async () => {
+  it('replays the locality operations for turnout, party share and both scopes of the gap map', async () => {
     const { fetchPlaceTurnout, fetchLocalityTable } = await import('./elections-analytics-api')
     graphqlQuery.mockImplementation((_query: string, variables: Record<string, unknown>, { operationName }: { operationName: string }) => {
       const key = createHash('sha256').update(JSON.stringify(variables, Object.keys(variables).sort())).digest('hex').slice(0, 12)
@@ -337,7 +337,11 @@ describe('public locality reads', () => {
     })
     expect((await fetchPlaceTurnout('CJ')).c2024[0]).toMatchObject({ voted: 60, registered: 100, rate: null })
     expect((await fetchLocalityTable({ occurrence: 'ro:parliamentary:2024:2024-12-01', office: 'chamber', county: 'CJ', actorKeys: ['partidul-social-democrat'] })).actorVotes[0].votes).toEqual(['29'])
-    expect((await fetchLocalityTable({ occurrence: LOCAL_2024, office: 'mayor', county: 'CJ', actorKeys: [] })).marginVotes).toEqual(['1'])
+    for (const county of [undefined, 'CJ']) {
+      const gaps = await fetchLocalityTable({ occurrence: LOCAL_2024, office: 'mayor', county, actorKeys: [] })
+      expect(gaps.siruta).toEqual(['54975', '55357'])
+      expect(gaps.marginVotes).toEqual(['1', '2'])
+    }
   })
   it('serializes overlapping browser reads and skips a cancelled request waiting for its turn', async () => {
     const { fetchLocalityTable } = await import('./elections-analytics-api')

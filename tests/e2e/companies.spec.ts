@@ -1,7 +1,7 @@
 /**
  * Companies E2E — runs against the redesign GraphQL API, on the site the
  * config serves (a local build, or E2E_BASE_URL's deployed site, as the
- * nightly reads the dev site). Tolerant of the API being down:
+ * nightly reads the production site). Tolerant of the API being down:
  * the suite skips rather than fails when the live profile cannot load, so it
  * does not red-bar CI when the tunnels/server are offline.
  *
@@ -46,11 +46,12 @@ test.describe('Companies — live profile', () => {
     const business = page.locator('#afacerea')
     await expect(business.getByRole('group', { name: /^Anii:/ })).toBeVisible({ timeout: 15000 })
     const years = page.getByRole('region', { name: 'Bilanțurile, an cu an' })
-    const recent = years.getByRole('button', { name: /^Bilanțul pe 20(2[4-9]|[3-9]\d)/ }).first()
+    const recent = years.getByRole('button', { name: /^20(?:2[4-9]|[3-9]\d) ANAF: bilanțul pe /u }).first()
     await expect(recent).toBeVisible()
     // Opened (after hydration: a click on the server's button does nothing), the statement names its publisher.
     await waitForHydration(page)
-    const year = ((await recent.getAttribute('aria-label')) ?? (await recent.textContent()) ?? '').match(/20\d\d/)?.[0]
+    const year = await recent.getAttribute('data-statement-year')
+    expect(year).toMatch(/^20\d{2}$/)
     await recent.click()
     await expect(recent).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByRole('region', { name: `Bilanțul pe ${year}` })).toContainText('ANAF')

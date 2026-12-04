@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ElectionUatTable } from '@/schemas/election-uat-table'
 import { chamberPlacesResponseSchema } from '@/schemas/elections-results'
 import { chamberPlacesOf, placeVoteShare } from './party-map'
-import { localityRows } from './locality-map'
+import { localityRanks, localityRows } from './locality-map'
 
 const table: ElectionUatTable = {
   office: 'president', occurrenceKey: 'example', publicationId: '1', requestedCountyCode: null,
@@ -38,6 +38,21 @@ describe('Hartă locality measures', () => {
     const rows = localityRows({ ...table, valid: ['0', '10', '100'] }, { kind: 'power', actors: ['partid-exemplu'] })
     expect(rows[2]).toMatchObject({ votes: 2, value: null })
   })
+  it('carries the vote set’s caveat into a reported share with a verified numerator', () => {
+    const actorKey = 'partid-exemplu'
+    const verified: ElectionUatTable['qualityDefaults'][number] = {
+      column: `actorVotes:${actorKey}`, status: 'VERIFIED', completeness: 'complete', finality: 'final', coverageState: null, issues: [],
+    }
+    const aggregate = { ...verified, column: 'leader' }
+    const [suspect, other] = localityRows({
+      ...table,
+      actorVotes: [{ actorKey, votes: ['5', '5', null], share: [null, null, null] }],
+      qualityDefaults: [verified, aggregate],
+      qualityExceptions: [{ placeIndex: 0, quality: { ...aggregate, status: 'SUSPECT', issues: ['VOTE_TOTAL_MISMATCH'] } }],
+    }, { kind: 'power', actors: [actorKey] })
+    expect(suspect).toMatchObject({ votes: 5, reported: 20, basis: 'reported', value: 0.25, unchecked: true, issues: ['VOTE_TOTAL_MISMATCH'] })
+    expect(other).toMatchObject({ basis: 'reported', unchecked: false, issues: [] })
+  })
   it('withholds a grouped party share when one of the requested vote columns is missing', () => {
     const group = { ...table, actorVotes: [...table.actorVotes, { actorKey: 'lista-exemplu', votes: [null, '5', '7'], share: [null, '50', null] }] }
     const rows = localityRows(group, { kind: 'power', actors: ['partid-exemplu', 'lista-exemplu'] })
@@ -71,4 +86,26 @@ describe('Hartă locality measures', () => {
     expect(rows.map((row) => [row.value, row.single])).toEqual([[20, false], [null, true], [null, false]])
     expect(localityRows({ ...table, marginPoints: ['0', null, null], tied: [true, false, null] }, { kind: 'gap' })[0]).toMatchObject({ value: 0, tied: true })
   })
+})
+
+it('ranks comparable mapped readings in their own county and country, with ties and mixed bases', () => {
+  const rows = [
+    { siruta: '1', county: 'AB', value: 0.3, basis: 'reported' as const },
+    { siruta: '2', county: 'AB', value: 0.3, basis: 'reported' as const },
+    { siruta: '3', county: 'CJ', value: 0.6, basis: 'published' as const },
+  ]
+  const scoped = localityRanks(rows, false)
+  expect(scoped.country.size).toBe(0)
+  expect([...scoped.counties.get('AB')!.values()]).toEqual([1, 1])
+  const same = localityRanks(rows.map((row) => ({ ...row, basis: undefined })), false)
+  expect([...same.country.values()]).toEqual([1, 2, 2])
+})
+
+it('applies the quality exception for the selected column and carries the counts used by each reading', () => {
+  const quality = { column: 'actorVotes:partid-exemplu', status: 'SUSPECT' as const, completeness: 'partial' as const, finality: 'final' as const, coverageState: null, issues: [] }
+  const rows = localityRows({ ...table, qualityDefaults: [quality], qualityExceptions: [{ placeIndex: 1, quality: { ...quality, status: 'VERIFIED', completeness: 'complete' } }] },
+    { kind: 'power', actors: ['partid-exemplu'] })
+  expect(rows[0]).toMatchObject({ unchecked: true, partial: true, reported: 20, votes: 0 })
+  expect(rows[1]).toMatchObject({ unchecked: false, partial: false })
+  expect(localityRows(table, { kind: 'gap' })[0]).toMatchObject({ leaderVotes: 12, runnerVotes: 8 })
 })

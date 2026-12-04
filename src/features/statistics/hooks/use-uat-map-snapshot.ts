@@ -13,7 +13,7 @@ export interface UatMapSnapshot {
 
 async function loadSnapshot(): Promise<UatMapSnapshot> {
   const [geometry, values] = await Promise.all([
-    quietImport(() => import('../data/uat-map-geometry.json')).then((module) => module.default as unknown as UatMapGeometry),
+    quietImport(() => import('@/components/maps/uat/uat-map-geometry')).then((module) => module.UAT_MAP_GEOMETRY),
     quietImport(() => import('../data/uat-map-values.json')).then((module) => module.default as unknown as UatMapValues),
   ])
   if (geometry.siruta.length !== values.siruta.length || geometry.siruta.some((siruta, i) => values.siruta[i] !== siruta)) {

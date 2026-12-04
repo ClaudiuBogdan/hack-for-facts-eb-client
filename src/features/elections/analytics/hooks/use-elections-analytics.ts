@@ -1,7 +1,6 @@
 import type { ReferendumValidity } from '../lib/referendums'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { electionsAnalyticsKeys } from '../../lib/elections-catalog-keys'
-import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { quietImport } from '@/lib/chunk-recovery'
 import type { ElectionEventPage } from '@/schemas/elections-catalog'
 import { fetchLocalityTable, type UatSelection, fetchCountyCouncil, fetchCountyMayorRaces, fetchCountyTurnout, fetchLocalMandates, fetchMapCounties, fetchMayoralties, fetchPartyHistory, fetchPresidentMap, fetchReferendumCounties, fetchReferendums, fetchPartyResults, fetchPlaceTurnout, fetchPresident2025, fetchTurnoutDays } from '../api/elections-analytics-api'
@@ -118,6 +117,11 @@ export function usePlaceTurnout(county: string | undefined) {
   })
 }
 
+async function loadUatGeometry() {
+  const { UAT_MAP_GEOMETRY } = await quietImport(() => import('@/components/maps/uat/uat-map-geometry'))
+  return UAT_MAP_GEOMETRY
+}
+
 /**
  * Each place's type by SIRUTA (`resedinta`, `municipiu`, `oras`, `comuna`), from the INS hub's map data: today's
  * nomenclature, not the electoral source. Loaded in the browser only when a section asks for it (the file is about
@@ -127,7 +131,7 @@ export function usePlaceKinds(enabled: boolean) {
   return useQuery({
     queryKey: ['elections-analytics', 'place-kinds'],
     queryFn: async (): Promise<ReadonlyMap<string, string>> => {
-      const geometry = (await quietImport(() => import('@/features/statistics/data/uat-map-geometry.json'))).default as unknown as UatMapGeometry
+      const geometry = await loadUatGeometry()
       return new Map(geometry.siruta.map((code, index) => [code, geometry.kind[index] ?? '']))
     },
     enabled,
@@ -187,7 +191,7 @@ export function useLocalityTable(selection: UatSelection | undefined) {
 export function useMapGeometry(enabled = true) {
   return useQuery({
     queryKey: electionsAnalyticsKeys.mapGeometry(),
-    queryFn: async () => (await quietImport(() => import('@/features/statistics/data/uat-map-geometry.json'))).default as unknown as UatMapGeometry,
+    queryFn: loadUatGeometry,
     enabled,
     staleTime: Infinity,
     gcTime: Infinity,

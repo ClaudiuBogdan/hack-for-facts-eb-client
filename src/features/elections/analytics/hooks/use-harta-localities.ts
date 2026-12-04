@@ -35,4 +35,5 @@ export function useHartaLocalities(choice: MapChoice, county: string | undefined
   const power = useLocalityTable(showPower && !needsCounty && (candidate || actors.length || referendum) ? { occurrence: ballotOccurrence(ballot), office: ballotOffice(ballot), county, actorKeys: actors } : undefined)
   return { keyless, needsCounty, power, turnout, gap, showGap, showPower, powerMeasure, day, year }
 }
-export type HartaLocalities = ReturnType<typeof useHartaLocalities>
+/** Section reads together with the page's already loaded public issue dictionary. */
+export type HartaLocalities = ReturnType<typeof useHartaLocalities> & { readonly issueDescriptions: ReadonlyMap<string, string> }
