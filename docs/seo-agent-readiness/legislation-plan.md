@@ -137,7 +137,11 @@ and to the AI summary on older acts (no subject).
    With (a) and (b): open acts get the subject in the title, the AI description back, and the full card; closed acts
    get G4's noindex and the static image.
 3. **Until (a) exists:** the factual description (built here, closes today's AI-text exposure on individual acts), or
-   keep today's AI description on every act (one constant).
+   keep today's AI description on every act (one constant). personal-data's position: the factual description.
+4. **Titles of acts with no number, until (a) exists:** on production 26,355 of 225,484 acts (12%; mostly norms,
+   regulations, reports, methodologies) have a citation with no „nr.", which carries the act's words. Their head and
+   image name them by type and year („Normă din 2019") instead of today's citation. With (a), open acts get the
+   citation back.
 
 ## 7. Not in this branch
 
@@ -167,4 +171,21 @@ Rulings (not fixed here, for the owner's list):
 - **Mock mode** draws fixture acts under „Portalul legislativ": development only.
 - **Image size:** layout C on an act with a long subject and an AI text weighs 102 KB, over the 100 KB aim (WhatsApp
   takes about 300 KB).
+
+## 9. personal-data (4 Dec 2026)
+
+GO on privacy at 0049cb7e6 (their notes: `inv/legislation-seo-privacy-review-20261204.md`). On production:
+- 186,931 of 225,484 citations pass the numbered test, every prefix an act-type word;
+- 0 of the issuer slugs without an institution word read as a person's name.
+
+They then cleared one widening, built in ff7991bc3: a citation may end in the date it was given („RAPORT nr. 16192
+din 3 noiembrie 2026"), giving the citation back to about 12,000 acts. Parenthetical and free tails are not cleared.
+
+Conditions:
+1. `LEGAL_ACT_TEXT_OPEN` stays false. Any per-act opening test (on legislation-prod's (a) and (c)) goes to
+   personal-data first (G6).
+2. Taking the issuer from `issuer_raw`, or widening the citation test again, needs a new review.
+3. The acts child sitemap waits for P1, G4 and G5.
+4. After the dev push: a G1 check of about 30 rendered individual acts and court decisions (title, description,
+   JSON-LD, og, image).
 
