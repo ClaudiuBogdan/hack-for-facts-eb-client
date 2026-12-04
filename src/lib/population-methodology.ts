@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import { stringifyAppSearch } from '@/lib/router-search-codec';
 
 /** Our page for INS table POP107D (population by domicile at 1 January), the series per-capita figures divide by. */
 export const POPULATION_DATASET_PATH = '/ins/seturi/POP107D';
@@ -14,14 +15,19 @@ export const POPULATION_METHODOLOGY = msg`Population methodology: Bucharest sect
 const INS_HOST = /(^|\.)insse\.ro$/i;
 
 /**
- * Where a population source link should go: INS's POP107D table opens our dataset page in the same tab; any other
+ * Where a population source link should go: INS's POP107D table opens our dataset page in the same tab, on the
+ * figure's own place when `territory` names it (the page's `teritoriu` value, e.g. `siruta:54975`); any other
  * source (a reviewed sector publication, another table) keeps its own address and opens in a new tab.
  */
-export function populationSourceLink(sourceUrl: string): { readonly href: string; readonly external: boolean } {
+export function populationSourceLink(
+  sourceUrl: string,
+  territory?: string | null,
+): { readonly href: string; readonly external: boolean } {
   try {
     const url = new URL(sourceUrl);
     if (INS_HOST.test(url.hostname) && /\bPOP107D\b/i.test(url.pathname + url.search)) {
-      return { href: POPULATION_DATASET_PATH, external: false };
+      const search = territory ? stringifyAppSearch({ teritoriu: territory }) : '';
+      return { href: `${POPULATION_DATASET_PATH}${search}`, external: false };
     }
   } catch {
     // Not an absolute address: leave it as it is.

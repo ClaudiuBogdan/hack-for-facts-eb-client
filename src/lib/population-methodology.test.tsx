@@ -11,6 +11,12 @@ describe('population source', () => {
     expect(populationSourceLink(sourceUrl)).toEqual({ href: '/ins/seturi/POP107D', external: false })
   })
 
+  it('opens the dataset page on the place the figure is for, when the entity has one', () => {
+    const sourceUrl = 'http://statistici.insse.ro:8077/tempo-ins/matrix/POP107D?lang=ro'
+    expect(populationSourceLink(sourceUrl, 'siruta:54975')).toEqual({ href: '/ins/seturi/POP107D?teritoriu=siruta%3A54975', external: false })
+    expect(populationSourceLink('https://example.org/ins.pdf', 'siruta:54975')).toEqual({ href: 'https://example.org/ins.pdf', external: true })
+  })
+
   it.each([
     'https://bucuresti.insse.ro/wp-content/uploads/2020/07/POPULATIA-DUPA-DOMICILIU-LA-1-IANUARIE_2020.pdf',
     'http://statistici.insse.ro:8077/tempo-ins/matrix/POP108D?lang=ro',
