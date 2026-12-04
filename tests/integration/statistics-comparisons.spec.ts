@@ -111,8 +111,9 @@ function comparisonReads(calls: readonly Call[]): Call[] {
 }
 async function mock(
   page: Page,
-  opts: { ambiguous?: boolean; changed?: boolean } = {},
+  opts: { ambiguous?: boolean; changed?: boolean; counties?: boolean } = {},
 ) {
+  const dataset = { ...descriptor, has_county_data: opts.counties ?? false }
   const calls: Call[] = []
   await page.route('**/graphql', async (route) => {
     expect(new URL(route.request().url()).pathname).toBe('/api/v1/graphql')
@@ -121,7 +122,7 @@ async function mock(
     calls.push({ query, variables })
     let data: unknown = {}
     if (query.includes('query InsComparisonDefaults')) {
-      const output: Record<string, unknown> = { dataset: descriptor }
+      const output: Record<string, unknown> = { dataset }
       for (const [key, entity] of Object.entries(variables))
         if (key.startsWith('entity')) {
           const e = entity as { territoryCode?: string; sirutaCode?: string }
@@ -130,7 +131,7 @@ async function mock(
             baseRows.find((r) => r.territory.code === code) ?? null
           output['d' + key.slice(6)] = [
             {
-              dataset: descriptor,
+              dataset,
               observation,
               latestPeriod: observation?.time_period.iso_period ?? null,
               hasData: observation !== null,
@@ -143,14 +144,19 @@ async function mock(
         }
       data = output
     } else if (query.includes('query InsDatasetDetails'))
-      data = { insDataset: descriptor }
-    else if (
+      data = { insDataset: dataset }
+    else if (query.includes('query InsSourceObservations') && variables.filter?.territoryLevels?.includes('NUTS3')) {
+      const nodes = [row('B', 2024, 10, '123.450'), row('RO', 2024, 1, '500')].map((observation) => ({
+        ...observation, unit: { ...observation.unit, name_en: 'Persons' },
+      }))
+      data = { descriptor: dataset, insObservations: { nodes, pageInfo: { totalCount: nodes.length, hasNextPage: false, hasPreviousPage: false } } }
+    } else if (
       query.includes('query InsSourceObservations') &&
       !isComparisonRead(variables)
     ) {
       // A dataset page preloaded on hover: nothing to answer for here.
       data = {
-        descriptor,
+        descriptor: dataset,
         insObservations: {
           nodes: [],
           pageInfo: {
@@ -180,10 +186,10 @@ async function mock(
         descriptor:
           opts.changed && offset > 0
             ? {
-                ...descriptor,
+                ...dataset,
                 metadata: { ...descriptor.metadata, revision_id: '2' },
               }
-            : descriptor,
+            : dataset,
         insObservations: {
           nodes,
           pageInfo: {
@@ -198,7 +204,7 @@ async function mock(
         id = index === 4 ? 0 : 100,
         type = index === 4 ? 'UNIT_OF_MEASURE' : 'CLASSIFICATION'
       data = {
-        descriptor,
+        descriptor: dataset,
         insDatasetDimensionValues: {
           nodes: [
             {
@@ -294,6 +300,31 @@ for (const language of ['en', 'ro'] as const)
           fullPage: true,
         })
       })
+      test.describe('county map', () => {
+        test.use({ hasTouch: width === 390 })
+        test('keeps the national figure while reading and toggling a county', async ({ page }) => {
+          await mock(page, { counties: true })
+          await page.goto(inLanguage(link()))
+          const figure = page.locator('section[aria-labelledby="comparison-map-title"] figure')
+          await figure.scrollIntoViewIfNeeded()
+          const national = figure.getByText(language === 'en' ? 'Romania · 2024' : 'România · 2024', { exact: true })
+          const county = figure.getByRole('checkbox', { name: /București/ })
+          await expect(county).toBeChecked()
+          if (width === 390) await county.tap()
+          else await county.focus()
+          const tooltip = figure.locator('[data-county-tooltip]')
+          await expect(tooltip).toContainText(language === 'en' ? 'ranked 1 of 1' : 'locul 1 din 1')
+          await expect(tooltip).toContainText(language === 'en' ? 'in the comparison' : 'în comparație')
+          await expect(national.locator('..')).toContainText(language === 'en' ? /500\.00\s+Persons/ : /500,00\s+Persoane/)
+          await expect(tooltip).toBeInViewport()
+          if (width === 390) {
+            await expect(county).toBeChecked()
+            await tooltip.getByRole('button', { name: language === 'en' ? 'Remove București from the comparison' : 'Scoate București din comparație' }).tap()
+          } else await county.press('Space')
+          await expect(page).toHaveURL((url) => JSON.stringify(JSON.parse(url.searchParams.get('teritorii') ?? 'null')) === JSON.stringify(['siruta:179132', 'siruta:179141']))
+        })
+      })
+
       test('keeps malformed URL intent without replacing it with example/default data', async ({
         page,
       }) => {
