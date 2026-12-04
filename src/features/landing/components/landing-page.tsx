@@ -97,6 +97,9 @@ const FIELD_MASK = {
  * Autofocus is desktop-only. On a phone, focusing on mount raises the keyboard
  * over the page before the reader has seen it; `scrollToTopOnFocus` is the
  * mobile counterpart, keeping the field above the keyboard once they do tap it.
+ * And only where the field is already on screen (`autoFocusInView`): on a short
+ * desktop window it is below the fold, and focusing it there scrolled the page
+ * away from the top the reader had just been shown.
  *
  * A search link (`/?q=`, the site's `SearchAction`) opens with the field
  * filled. The address seeds the field and no more: typing does not write it
@@ -117,6 +120,7 @@ function HeroSearch({ inputRef }: { readonly inputRef: RefObject<HTMLInputElemen
       inputRef={inputRef}
       placeholder={t`Caută primării, firme, legi…`}
       autoFocus={!isMobile}
+      autoFocusInView
       scrollToTopOnFocus={isMobile}
     />
   )

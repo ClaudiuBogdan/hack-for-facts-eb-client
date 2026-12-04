@@ -8,6 +8,7 @@
  * - Footer navigation
  */
 
+import type { Page } from '@playwright/test'
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForHydration } from '../utils/test-helpers'
 import { mockMapReads } from '../utils/map-mocks'
@@ -277,4 +278,151 @@ test.describe('Dock search on a phone with the keyboard open', () => {
       })).toBe('readable')
     })
   }
+})
+
+/*
+ * The institutions window's entrance (`panel-tilt.tsx`). It must play once, at the page's first arrival: an earlier
+ * version gave the card and its shadow each their own animation inside the 64rem query, so minimising and restoring
+ * the window, or narrowing past the breakpoint and widening back, played the whole entrance again.
+ */
+const MINIMISE = /minimizează fereastra cu instituții|minimise the institutions window/i
+const REOPEN = /redeschide fereastra cu instituții|reopen the institutions window/i
+// `TILT_SCENE_CLASS`, `TILT_PANEL_CLASS` and `TILT_SHADOW_CLASS` in panel-tilt.tsx.
+const WINDOW_PARTS = '.tpz-tilt-scene, .tpz-tilt-panel, .tpz-tilt-shadow'
+
+/** CSS animations running on the window's scene, card or shadow, whatever they are called (the dock icon's is not one). */
+function windowEntrances(page: Page) {
+  return page.evaluate((parts) =>
+    document.getAnimations().flatMap((animation) => {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+      if (!(animation instanceof CSSAnimation) || !(target instanceof Element) || !target.matches(parts)) return []
+      return animation.playState === 'finished' ? [] : [`${animation.animationName} on .${target.classList[0]}`]
+    }), WINDOW_PARTS)
+}
+
+/** Whether the stylesheet gives any of the window's parts an entrance at all (computed, so the guard and the queries count). */
+function declaresEntrance(page: Page) {
+  return page.evaluate((parts) =>
+    [...document.querySelectorAll(parts)].some((part) => getComputedStyle(part).animationName !== 'none'), WINDOW_PARTS)
+}
+
+const panelOpacity = (page: Page) =>
+  page.locator('.tpz-tilt-panel').evaluate((panel) => getComputedStyle(panel).opacity)
+
+test.describe('Landing institutions window entrance', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    // The first arrival's entrance has played out.
+    await expect.poll(() => windowEntrances(page), { timeout: 5000 }).toEqual([])
+  })
+
+  test('does not play again when the window is minimised and restored', async ({ page }) => {
+    expect(await declaresEntrance(page)).toBe(true)
+    await page.getByRole('button', { name: MINIMISE }).click()
+    await expect(page.locator('.tpz-tilt-panel')).toBeHidden()
+    await page.getByRole('button', { name: REOPEN }).click()
+    await expect(page.locator('.tpz-tilt-panel')).toBeVisible()
+    expect(await windowEntrances(page)).toEqual([])
+    expect(await panelOpacity(page)).toBe('1')
+  })
+
+  test('does not play again when the window narrows past the two-column breakpoint and widens back', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 })
+    // One column: the list is flat and casts nothing.
+    await expect.poll(() => page.locator('.tpz-tilt-panel').evaluate((panel) => getComputedStyle(panel).transform)).toBe('none')
+    await expect(page.locator('.tpz-tilt-shadow')).toBeHidden()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect.poll(() => page.locator('.tpz-tilt-panel').evaluate((panel) => getComputedStyle(panel).transform)).not.toBe('none')
+    expect(await windowEntrances(page)).toEqual([])
+    expect(await panelOpacity(page)).toBe('1')
+  })
+
+  test('does not play on a return to the page within the visit', async ({ page }) => {
+    await page.getByRole('navigation', { name: /navigare footer|footer navigation/i })
+      .getByRole('link', { name: /confidențialitate|privacy/i }).click()
+    await page.waitForURL(/\/privacy/)
+    // The landing has gone (Back while the router is still leaving would only cancel the leaving).
+    await expect(page.locator('.tpz-tilt-scene')).toHaveCount(0)
+    await page.goBack()
+    await expect(page.locator('[data-entrances="played"] .tpz-tilt-panel')).toBeVisible()
+    expect(await declaresEntrance(page)).toBe(false)
+    expect(await windowEntrances(page)).toEqual([])
+    expect(await panelOpacity(page)).toBe('1')
+  })
+})
+
+test.describe('Landing institutions window, reduced motion', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('keeps the window flat and visible and avoids replay when motion is enabled', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    expect(await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
+    // From the server's HTML on, before any script could have done it.
+    expect(await panelOpacity(page)).toBe('1')
+    expect(await page.locator('.tpz-tilt-panel').evaluate((panel) => getComputedStyle(panel).transform)).toBe('none')
+    await expect(page.locator('.tpz-tilt-shadow')).toBeHidden()
+    await expect.poll(() => windowEntrances(page), { timeout: 5000 }).toEqual([])
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    expect(await windowEntrances(page)).toEqual([])
+    expect(await panelOpacity(page)).toBe('1')
+  })
+})
+
+test.describe('Landing institutions window on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('is a flat, opaque list with no title bar and no cast shadow', async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    const panel = page.locator('.tpz-tilt-panel')
+    expect(await panel.evaluate((element) => getComputedStyle(element).transform)).toBe('none')
+    expect(await panel.evaluate((element) => getComputedStyle(element).translate)).toBe('none')
+    expect(await panelOpacity(page)).toBe('1')
+    await expect(page.locator('.tpz-tilt-shadow')).toBeHidden()
+    await expect(page.getByRole('button', { name: MINIMISE })).toBeHidden()
+  })
+})
+
+/*
+ * The hero field's autofocus on a short desktop window. It used to call `focus()` on a field below the fold, and the
+ * browser scrolled the page to it (measured: `scrollY` 220) after the reader had started looking at the top.
+ */
+const isCombobox = (page: Page) =>
+  page.getByRole('combobox', { name: SEARCH_NAME }).evaluate((input) => input.id.startsWith('base-ui'))
+
+test.describe('Landing search autofocus on a short desktop window', () => {
+  // Wide enough for the desktop autofocus, too short to show the field (its top is ≈369px down at this width).
+  test.use({ viewport: { width: 1280, height: 340 } })
+
+  test('leaves a field below the fold unfocused and the page where it was, through the combobox hand-over', async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    const field = page.getByRole('combobox', { name: SEARCH_NAME })
+    // The premise: the field is below the fold of the page as it opened.
+    expect(await field.evaluate((input) => input.getBoundingClientRect().top + window.scrollY > window.innerHeight)).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(field).not.toBeFocused()
+    // The combobox comes in at idle (≤3s) and replaces the plain field; it must not take the focus either.
+    await expect.poll(() => isCombobox(page), { timeout: 8000 }).toBe(true)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(field).not.toBeFocused()
+  })
+})
+
+test.describe('Landing search autofocus where the field is on screen', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('takes the focus without moving the page, and keeps it through the combobox hand-over', async ({ page }) => {
+    await page.goto('/')
+    await waitForHydration(page)
+    const field = page.getByRole('combobox', { name: SEARCH_NAME })
+    await expect(field).toBeFocused()
+    await expect.poll(() => isCombobox(page), { timeout: 8000 }).toBe(true)
+    await expect(field).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
 })
