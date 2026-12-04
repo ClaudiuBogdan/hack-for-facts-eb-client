@@ -1,6 +1,5 @@
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { stringifyAppSearch } from '@/lib/router-search-codec';
 
 /** Our page for INS table POP107D (population by domicile at 1 January), the series per-capita figures divide by. */
 export const POPULATION_DATASET_PATH = '/ins/seturi/POP107D';
@@ -26,7 +25,9 @@ export function populationSourceLink(
   try {
     const url = new URL(sourceUrl);
     if (INS_HOST.test(url.hostname) && /\bPOP107D\b/i.test(url.pathname + url.search)) {
-      const search = territory ? stringifyAppSearch({ teritoriu: territory }) : '';
+      // A plain query, not the router's search codec: this module is read by the chart and map code, whose tests mock
+      // the router. The value is a `siruta:<digits>` key, which the codec writes the same way.
+      const search = territory ? `?${new URLSearchParams({ teritoriu: territory })}` : '';
       return { href: `${POPULATION_DATASET_PATH}${search}`, external: false };
     }
   } catch {
