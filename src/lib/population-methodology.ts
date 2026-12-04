@@ -14,14 +14,24 @@ export const POPULATION_METHODOLOGY = msg`Population methodology: Bucharest sect
 const INS_HOST = /(^|\.)insse\.ro$/i;
 
 /**
- * Where a population source link should go: INS's POP107D table opens our dataset page in the same tab; any other
+ * Where a population source link should go: INS's POP107D table opens our dataset page in the same tab, on the
+ * figure's own place when `territory` names it (the page's `teritoriu` value, e.g. `siruta:54975`); any other
  * source (a reviewed sector publication, another table) keeps its own address and opens in a new tab.
  */
-export function populationSourceLink(sourceUrl: string): { readonly href: string; readonly external: boolean } {
+export function populationSourceLink(
+  sourceUrl: string,
+  territory?: string | null,
+  /** The page's language from its address: an English reader stays in English (`lang=en`); Romanian is the default. */
+  lang?: 'en' | 'ro',
+): { readonly href: string; readonly external: boolean } {
   try {
     const url = new URL(sourceUrl);
     if (INS_HOST.test(url.hostname) && /\bPOP107D\b/i.test(url.pathname + url.search)) {
-      return { href: POPULATION_DATASET_PATH, external: false };
+      // A plain query, not the router's search codec: this module is read by the chart and map code, whose tests mock
+      // the router. The value is a `siruta:<digits>` key, which the codec writes the same way.
+      const query = new URLSearchParams({ ...(territory ? { teritoriu: territory } : {}), ...(lang === 'en' ? { lang } : {}) });
+      const search = query.toString() ? `?${query}` : '';
+      return { href: `${POPULATION_DATASET_PATH}${search}`, external: false };
     }
   } catch {
     // Not an absolute address: leave it as it is.
