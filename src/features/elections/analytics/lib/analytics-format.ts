@@ -8,7 +8,15 @@ export function useAnalyticsFormat() {
   return useMemo(() => {
     const locale: 'en' | 'ro' = i18n.locale === 'en' ? 'en' : 'ro'
     const number = new Intl.NumberFormat(locale)
-    const percent = (digits: number) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
+    const percents = new Map<number, Intl.NumberFormat>()
+    const percent = (digits: number) => {
+      let formatter = percents.get(digits)
+      if (!formatter) {
+        formatter = new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits })
+        percents.set(digits, formatter)
+      }
+      return formatter
+    }
     const tenths = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' })
     const signed = new Intl.NumberFormat(locale, { signDisplay: 'exceptZero' })
     return {

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MapGestureHint } from '@/components/maps/map-gesture-hint'
 import { useWarmRouteCode } from '@/hooks/use-warm-route-code'
 import { countyNameRo } from '@/lib/territory-counties'
 import { reloadForFreshCode } from '@/lib/chunk-recovery'
@@ -14,7 +15,7 @@ import type { MapView } from './uat-map-address'
 import { UatMapFailed, UatMapPending } from './uat-map-chrome'
 import { CountyPicker, type CountyOption } from './uat-map-county-picker'
 import { UatFinder } from './uat-map-finder'
-import { uatHitTest } from './uat-map-hit'
+import { useUatHitTest } from '@/components/maps/uat/use-uat-hit-test'
 import { visibleLabels } from './uat-map-labels'
 import { ColourLegend, SourceLine } from './uat-map-legend'
 import { CountyList, NationalExtremes } from './uat-map-lists'
@@ -23,7 +24,7 @@ import { readingOf } from './uat-map-reading'
 import { formatTotal, seriesMeta } from './uat-map-series'
 import { UatMapSvg } from './uat-map-svg'
 import { UatTooltip, type UatStanding } from './uat-map-tooltip'
-import { useTooltipAnchor } from './uat-map-tooltip-anchor'
+import { useTooltipAnchor, useUatPin } from './uat-map-tooltip-anchor'
 import { fitBox, type ViewBox } from '@/components/maps/svg-zoom/view-box'
 import { useMapViewport, useRenderedWidth } from './uat-map-viewport'
 import { useSvgMapZoom } from '@/components/maps/svg-zoom/use-svg-map-zoom'
@@ -66,7 +67,9 @@ function UatMapReady({ data, view, smoothZoom }: { readonly data: UatMapSnapshot
   const seriesId = view.series
   const county = view.county && geometry.counties[view.county] ? view.county : null
   const [hovered, setHovered] = useState<number | null>(null)
-  const [pinned, setPinned] = useState<number | null>(null)
+  /** The map with its controls and legend: a tap inside keeps a held UAT. */
+  const figureRef = useRef<HTMLDivElement>(null)
+  const [pinned, setPinned] = useUatPin(figureRef)
   // A new series is a new map: what was held or hovered belongs to the old one.
   const [drawn, setDrawn] = useState(seriesId)
   if (drawn !== seriesId) {
@@ -86,8 +89,6 @@ function UatMapReady({ data, view, smoothZoom }: { readonly data: UatMapSnapshot
   const svgRef = useRef<SVGSVGElement>(null)
   /** The map's own box: what the tooltip is placed in. */
   const frameRef = useRef<HTMLDivElement>(null)
-  /** The map with its controls and legend: a tap inside keeps a held UAT. */
-  const figureRef = useRef<HTMLDivElement>(null)
   /** The untransformed box the SVG fills: the smooth engine listens and measures on it. */
   const zoomFrameRef = useRef<HTMLDivElement>(null)
   const viewportOptions = {
@@ -108,19 +109,12 @@ function UatMapReady({ data, view, smoothZoom }: { readonly data: UatMapSnapshot
   const pxPerUnit = (width ?? 700) / box[2]
   const zoomed = county !== null || !viewport.isFull(box)
   const moving = viewport.animating || viewport.gesturing
-  const hitTest = useMemo(() => uatHitTest(geometry), [geometry])
+  const hitTest = useUatHitTest(geometry)
   /** The UAT under a pointer on screen, or null. */
   const uatAt = (clientX: number, clientY: number) => {
     const at = viewport.toGrid(clientX, clientY)
     return hitTest.at(at.x, at.y)
   }
-  // The hit test's grid is built while the browser is idle, not in the first hover or tap.
-  useEffect(() => {
-    if (typeof requestIdleCallback !== 'function') return
-    const handle = requestIdleCallback(() => void hitTest.prepare())
-    return () => cancelIdleCallback(handle)
-  }, [hitTest])
-
   // ── the reading: a series' totals → every mark, once per switch ──────
   const reading = useMemo(() => readingOf({ geometry, series, meta }), [geometry, series, meta])
   const labels = useMemo(() => {
@@ -160,17 +154,6 @@ function UatMapReady({ data, view, smoothZoom }: { readonly data: UatMapSnapshot
     countyRank: reading.countyRank.get(index),
     countyOf: reading.countySize.get(geometry.county[index]!) ?? 0,
   })
-
-  // A held UAT is let go by a tap anywhere outside the map and its controls.
-  useEffect(() => {
-    if (pinned === null) return
-    const release = (event: globalThis.PointerEvent) => {
-      if (event.target instanceof Node && figureRef.current?.contains(event.target)) return
-      setPinned(null)
-    }
-    document.addEventListener('pointerdown', release)
-    return () => document.removeEventListener('pointerdown', release)
-  }, [pinned])
 
   const open = (index: number) => void navigate({ to: '/ins/teritorii/$siruta', params: { siruta: geometry.siruta[index]! } })
   /** A mouse opens at once; a finger has no hover, so its first tap shows and its second opens. */
@@ -274,11 +257,7 @@ function UatMapReady({ data, view, smoothZoom }: { readonly data: UatMapSnapshot
                 pinned={hovered === null && pinned === active}
               />
             ) : null}
-            {viewport.wheelHint ? (
-              <p className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60 text-sm font-medium text-foreground">
-                {t`Ține apăsat Ctrl (⌘ pe Mac) și rotița ca să apropii harta`}
-              </p>
-            ) : null}
+            {viewport.wheelHint && <MapGestureHint />}
           </div>
           <div className="mt-6 space-y-6">
             <ColourLegend
