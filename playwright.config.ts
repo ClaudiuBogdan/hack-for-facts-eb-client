@@ -11,7 +11,7 @@ const SSR_API_PORT = Number(process.env.PLAYWRIGHT_SSR_API_PORT ?? 3199)
 const LIVE = process.env.E2E_MODE === 'live' || process.env.E2E_MODE === 'record'
 const INTERNAL_API_URL = process.env.INTERNAL_API_URL ?? (LIVE ? undefined : `http://127.0.0.1:${SSR_API_PORT}`)
 
-// A deployed site for the live E2E (the nightly reads the dev site): its address, and no local server built or
+// A deployed site for the live E2E (the nightly reads the production site): its address, and no local server built or
 // started. A local build cannot read the dev API from the browser, which allows only the dev site's own origin.
 // Live runs only: the mocked suites need the local server and its recorded API.
 const E2E_BASE_URL = process.env.E2E_BASE_URL ? new URL(process.env.E2E_BASE_URL).origin : undefined
