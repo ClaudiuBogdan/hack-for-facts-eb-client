@@ -15468,10 +15468,6 @@ msgstr "Cifrele firmelor se desenează ca evoluții în linii sau bare, ori se c
 #~ msgid "Company status"
 #~ msgstr "Stare companie"
 
-#: src/features/statistics/components/territory/territory-tile-parts.tsx:129
-#~ msgid "Compară"
-#~ msgstr "Compară"
-
 #. placeholder {0}: nameOf(tile)
 #: src/features/statistics/components/territory-indicator-row.tsx:125
 #: src/features/statistics/components/territory-indicator-row.tsx:230
@@ -61692,3 +61688,18 @@ msgstr "Vezi întreprinderile"
 msgid "Vezi proiectele"
 msgstr "Vezi proiectele"
 
+#: src/features/statistics/components/detail/detail-body.tsx
+msgid "Acțiuni pentru serie"
+msgstr "Acțiuni pentru serie"
+
+#: src/features/statistics/components/detail/detail-map-link.tsx
+msgid "Deschide setul pe harta județelor"
+msgstr "Deschide setul pe harta județelor"
+
+#: src/features/statistics/components/detail/detail-map-link.tsx
+msgid "Deschide setul pe harta localităților"
+msgstr "Deschide setul pe harta localităților"
+
+#: src/features/statistics/components/detail/detail-body.tsx
+msgid "Compară"
+msgstr "Compară"

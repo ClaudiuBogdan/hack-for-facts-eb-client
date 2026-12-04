@@ -26,6 +26,13 @@ type Props = {
    * toolbar stays one row of controls at any note length.
    */
   readonly showNote?: boolean
+  /**
+   * A segment of the series band's action bar: the short word „CSV" on screen, the whole action as its name.
+   * Without it, the standalone outline button.
+   */
+  readonly segmentClassName?: string
+  /** The segment's visible word, hidden where the bar keeps only its icons. */
+  readonly segmentLabelClassName?: string
 }
 
 /**
@@ -63,6 +70,8 @@ export function DetailExportButton({
   disabled,
   complete,
   showNote = true,
+  segmentClassName,
+  segmentLabelClassName,
 }: Props) {
   const handleExport = () => {
     try {
@@ -88,6 +97,24 @@ export function DetailExportButton({
     }
   }
 
+  const exportDisabled = disabled || !complete || !sourceDescriptor
+  if (segmentClassName) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className={segmentClassName}
+        disabled={exportDisabled}
+        onClick={handleExport}
+        aria-label={t`Descarcă CSV`}
+      >
+        <Download aria-hidden />
+        <span className={segmentLabelClassName}>CSV</span>
+      </Button>
+    )
+  }
+
   return (
     <div className="space-y-1">
       <Button
@@ -95,7 +122,7 @@ export function DetailExportButton({
         variant="outline"
         size="sm"
         className="gap-1.5"
-        disabled={disabled || !complete || !sourceDescriptor}
+        disabled={exportDisabled}
         onClick={handleExport}
       >
         <Download aria-hidden className="h-3.5 w-3.5" />

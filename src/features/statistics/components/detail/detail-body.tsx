@@ -2,10 +2,11 @@ import { useId } from 'react'
 import { sourceRowSelection } from '@/lib/ins/source-series'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { AlertTriangle, ArrowRight } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { InsDatasetDetails, InsDimension } from '@/schemas/ins'
 import type {
@@ -21,13 +22,16 @@ import {
 } from '../../lib/dataset-selection'
 import { buildCompareSearch } from '../../lib/detail-compare-link'
 import { detailChartOptions } from '../../lib/detail-chart-link'
+import { detailMapOptions } from '../../lib/detail-map-link'
 import { datasetDisplayName } from '../../lib/dataset-names'
 import type { ResolvedDatasetSeries } from '../../lib/detail-series-resolution'
 import { deriveDetailSeriesView } from '../../lib/detail-series-view'
 import { statisticsTheme } from '../../lib/statistics-theme'
 import { hasAnyValue } from '../../lib/time-series'
 import { parseWireDecimal } from '../../lib/value-status'
+import { DETAIL_ACTION_CLASS, DETAIL_ACTION_LABEL_CLASS, DETAIL_ACTIONS_CLASS } from './detail-actions'
 import { DetailChartLink } from './detail-chart-link'
+import { DetailMapLink } from './detail-map-link'
 import { DetailDefinition } from './detail-definition'
 import { DetailEmptyState } from './detail-empty-state'
 import { DetailExportButton, DetailExportNote } from '../detail-export-button'
@@ -116,9 +120,10 @@ export function DetailBody({
   })
 
   // The series on screen, as a chart the chart page can edit: only what the page itself draws, exactly.
+  const title = datasetDisplayName({ code: dataset.code, nameRo: dataset.name_ro ?? null, nameEn: dataset.name_en ?? null }, i18n.locale)
   const chartOptions = detailChartOptions({
     dataset,
-    title: datasetDisplayName({ code: dataset.code, nameRo: dataset.name_ro ?? null, nameEn: dataset.name_en ?? null }, i18n.locale),
+    title,
     territoryLabel: labels.territoryLabel,
     unitWord: labels.summaryUnitWord || labels.unitLabel || '',
     scope,
@@ -130,6 +135,16 @@ export function DetailBody({
       hasAnyValue(view.chartSeries) &&
       missingClassificationLabels.length === 0 &&
       series?.inspectionTruncated !== true,
+  })
+
+  // The same selection on a map of every town (or county): offered only where INS publishes the set by place.
+  const mapOptions = detailMapOptions({
+    dataset,
+    title,
+    unitWord: labels.summaryUnitWord || labels.unitLabel || '',
+    scope,
+    periodicity: view.periodicity,
+    complete: missingClassificationLabels.length === 0 && view.sampleRow !== null,
   })
 
   // A read that answered with nothing is a fact to name, not a selection to
@@ -314,12 +329,13 @@ export function DetailBody({
           {answered && series ? (
             <div className="@container border-t border-border/70 px-4 py-3 md:px-5">
               <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-6">
-                {view.windowedRows.length > 0 ? (
+                {/* Only why the export is off: the owner removed the note on what a complete CSV keeps (4 Dec). */}
+                {view.windowedRows.length > 0 && !view.completeSourceSelection ? (
                   <div className="min-w-0 max-w-md">
-                    <DetailExportNote complete={view.completeSourceSelection} />
+                    <DetailExportNote complete={false} />
                   </div>
                 ) : null}
-                <div className="flex shrink-0 flex-wrap items-center gap-2 @2xl:ml-auto">
+                <div role="group" aria-label={t`Acțiuni pentru serie`} className={cn(DETAIL_ACTIONS_CLASS, 'shrink-0 self-start @2xl:ml-auto @2xl:self-auto')}>
                   <DetailExportButton
                     datasetCode={dataset.code}
                     sourceDescriptor={series.sourceDescriptor}
@@ -327,15 +343,25 @@ export function DetailBody({
                     disabled={view.windowedRows.length === 0}
                     complete={view.completeSourceSelection}
                     showNote={false}
+                    segmentClassName={DETAIL_ACTION_CLASS}
+                    segmentLabelClassName={DETAIL_ACTION_LABEL_CLASS}
                   />
                   <DetailChartLink options={chartOptions} />
+                  <DetailMapLink options={mapOptions} />
                   {hasGeographyAxis ? (
-                    <Button variant="outline" size="sm" asChild className="gap-1.5">
-                      <Link to="/ins/comparatii" search={compareSearch}>
-                        <Trans>Compară teritorii</Trans>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="sm" asChild className={DETAIL_ACTION_CLASS}>
+                          <Link to="/ins/comparatii" search={compareSearch} aria-label={t`Compară teritorii`}>
+                            <ArrowLeftRight aria-hidden="true" />
+                            <span className={DETAIL_ACTION_LABEL_CLASS}>
+                              <Trans>Compară</Trans>
+                            </span>
+                          </Link>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{t`Compară teritorii`}</TooltipContent>
+                    </Tooltip>
                   ) : null}
                 </div>
               </div>
