@@ -6,6 +6,9 @@
  * the bands read near view read only once the reader reaches them.
  */
 
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
+import { localMandatesResponseSchema } from '../../src/schemas/elections-results'
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForPageReady } from '../utils/test-helpers'
 import type { Page } from '@playwright/test'
@@ -28,6 +31,25 @@ function operationsOf(page: Page): string[] {
     if (name) seen.push(name)
   })
   return seen
+}
+
+const mapOf = (page: Page) => page.getByTestId('alegeri-harta')
+
+function countCountiesWithMayorMandates() {
+  const file = new URL('../fixtures/ssr-api/ElectionsLocalMandates-80986ecc16c6.json.gz', import.meta.url)
+  const fixture = JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'))
+  const { mayorCounties } = localMandatesResponseSchema.parse(fixture.response.data)
+  return mayorCounties.items.filter(({ tallies }) => tallies.some((row) => row.measure === 'mandates' && row.allocationPhase === 'final')).length
+}
+
+async function expectClujMayoraltyMap(page: Page) {
+  await expect(page).toHaveURL((url) => url.pathname === '/alegeri/analize' && url.searchParams.get('judet') === 'CJ')
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ tip: 'harta', dupa: 'primarii', nivel: 'localitati', judet: 'CJ', pereche: '2016-2024' })
+  const panel = page.locator('#harta-primarii')
+  await expect(panel.getByRole('combobox', { name: 'Alegerile comparate' })).toHaveValue('2016-2024')
+  await expect(panel.locator('[data-uat-map]')).toHaveAttribute('aria-label', 'Primăriile din Cluj, 2016 → 2024')
+  await panel.getByRole('searchbox').fill('54975')
+  await expect(panel.getByRole('table').getByRole('button')).toHaveCount(1)
 }
 
 test.describe('Elections front door', () => {
@@ -60,20 +82,66 @@ test.describe('Elections front door', () => {
 
   test('the president’s band and the map read only when the reader reaches them', async ({ page }) => {
     const operations = operationsOf(page)
+    const geometry: string[] = []
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname
+      if (/\/(?:county-shapes|uat-map-geometry)(?:\.json)?(?:-[^/]+\.js)?$|\/geojson\//u.test(path)) geometry.push(path)
+    })
     await page.goto(ROUTE)
     await waitForPageReady(page)
     await expect(page.getByTestId('alegeri-ultimele')).toBeVisible()
     expect(operations).not.toContain('ElectionsPresident')
+    expect(geometry).toEqual([])
+    await expect(mapOf(page).locator('[data-county-map]')).toHaveCount(0)
 
     await page.locator('#presedinte').scrollIntoViewIfNeeded()
     await expect(page.getByTestId('alegeri-presedinte').getByRole('region')).toHaveCount(2)
     expect(operations).toContain('ElectionsPresident')
 
     await page.locator('#harta').scrollIntoViewIfNeeded()
-    const counties = page.locator('#harta svg path[data-county]')
-    await expect(counties).toHaveCount(42)
-    // Coloured by a party, not a map of dashed outlines.
-    expect(await page.locator('#harta svg path[data-county][class*="fill-["]').count()).toBeGreaterThan(30)
+    const map = mapOf(page)
+    await expect(map.locator('[data-county-map] a')).toHaveCount(countCountiesWithMayorMandates())
+    await expect(map.getByRole('img', { name: 'București: nu e în date' })).toBeVisible()
+    expect(await map.locator('a path[class*="fill-["]').count()).toBeGreaterThan(30)
+    expect(geometry).toHaveLength(1)
+    expect(geometry[0]).toContain('/county-shapes')
+    expect(operations).not.toContain('ElectionsScopeCounties')
+
+    const cluj = map.getByRole('link', { name: /^Cluj:/u })
+    await page.waitForLoadState('networkidle')
+    const beforeHover = [...operations]
+    await cluj.hover()
+    await expect(map.locator('[data-county-tooltip]')).toHaveText(await cluj.getAttribute('aria-label') ?? '')
+    await expect(map.locator('[data-county-tooltip] a')).toHaveCount(0)
+    expect(operations).toEqual(beforeHover)
+    await cluj.click()
+    await expectClujMayoraltyMap(page)
+  })
+
+  test('Enter on a focused county follows its canonical Primării link', async ({ page }) => {
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    await page.locator('#harta').scrollIntoViewIfNeeded()
+    const map = mapOf(page)
+    const cluj = map.getByRole('link', { name: /^Cluj:/u })
+    await cluj.focus()
+    await expect(map.locator('[data-county-tooltip]')).toHaveText(await cluj.getAttribute('aria-label') ?? '')
+    const direct = await page.request.get((await cluj.getAttribute('href'))!, { maxRedirects: 0 })
+    expect(direct.status()).toBe(200)
+    await cluj.press('Enter')
+    await expectClujMayoraltyMap(page)
+  })
+
+  test('turnout counties show their reading and stay on the front door on click', async ({ page }) => {
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    await page.locator('#harta').getByRole('radio', { name: 'Prezența' }).click()
+    const map = mapOf(page)
+    const cluj = map.getByRole('img', { name: /^Cluj:.*%/u })
+    await cluj.click()
+    await expect(map.locator('[data-county-tooltip]')).toHaveText(await cluj.getAttribute('aria-label') ?? '')
+    await expect(map.getByRole('link')).toHaveCount(0)
+    await expect(page).toHaveURL((url) => url.pathname === ROUTE)
   })
 
   test('every start card and band link writes the analytics page’s address and section', async ({ page }) => {
@@ -90,5 +158,32 @@ test.describe('Elections front door', () => {
     ])
     await expect(page.locator('#primarii').getByRole('link', { name: /Mandatele, pe județe/u })).toHaveAttribute('href', '/alegeri/analize?tip=mandate&dupa=primarii')
     await expect(page.getByTestId('alegeri-toate').locator('a[href*="european"][href*="2024"]').first()).toBeVisible()
+  })
+})
+
+test.describe('Elections front door on touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+
+  test('a tap pins the reading and its link opens the county’s localities', async ({ page }) => {
+    const operations = operationsOf(page)
+    await page.goto(ROUTE)
+    await waitForPageReady(page)
+    await page.locator('#harta').scrollIntoViewIfNeeded()
+    const map = mapOf(page)
+    const county = map.getByRole('link', { name: /^Cluj:/u })
+    await county.scrollIntoViewIfNeeded()
+    await page.waitForLoadState('networkidle')
+    const beforeTap = [...operations]
+    await county.tap()
+    const tooltip = map.locator('[data-county-tooltip="pinned"]')
+    await expect(tooltip.locator('p')).toHaveText(await county.getAttribute('aria-label') ?? '')
+    const open = tooltip.getByRole('link', { name: /Deschide localitățile pe hartă/u })
+    await expect(open).toHaveAttribute('href', await county.getAttribute('href') ?? '')
+    await open.focus()
+    await expect(open).toBeFocused()
+    await expect(page).toHaveURL((url) => url.pathname === ROUTE)
+    expect(operations).toEqual(beforeTap)
+    await open.tap()
+    await expectClujMayoraltyMap(page)
   })
 })

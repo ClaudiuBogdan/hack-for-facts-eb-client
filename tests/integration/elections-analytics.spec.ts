@@ -444,19 +444,24 @@ test.describe('Elections analysis — the referendums', () => {
     // date" here; the page's unit tests hold the marks, and the deployed check reads them from the live list.
     await expect(results.getByText(/^Da \d+,\d\s%$/u)).toHaveCount(10)
     await expect(results.getByText(/^„Sunteți de acord/u).first()).toBeVisible()
-    await expect(page.locator('#referendum-harta svg path[data-county]')).toHaveCount(42)
+    await expect(page.locator('#referendum-harta [data-county-map] [role="img"]')).toHaveCount(42)
     // Shaded from the „Da” shares, not only outlined: a map of grey or dashed counties would not pass.
-    expect(await page.locator('#referendum-harta svg path[data-county][class*="fill-choropleth"]').count()).toBeGreaterThan(40)
+    expect(await page.locator('#referendum-harta [role="img"] path[class*="fill-choropleth"]').count()).toBeGreaterThan(40)
+    const answer = page.locator('#referendum-harta')
+    const cluj = answer.getByRole('img', { name: /^Cluj: Da /u })
+    await cluj.focus()
+    await expect(answer.locator('[data-county-tooltip]')).toHaveText(await cluj.getAttribute('aria-label') ?? '')
+    await expect(answer.locator('[data-county-map] a, [data-county-map] [role="button"]')).toHaveCount(0)
     // 2019: counties without a served rate: a table of counts, no rate map.
     await expect(page.locator('#referendum-prezenta').getByRole('table')).toBeVisible()
-    await expect(page.locator('#referendum-prezenta svg path[data-county]')).toHaveCount(0)
+    await expect(page.locator('#referendum-prezenta [data-county-map]')).toHaveCount(0)
     // 2018: a served rate per county, drawn as a map; the choice is in the address.
     // One question picker, above the map and the turnout.
     await expect(page.getByRole('radiogroup', { name: 'Referendumul' })).toHaveCount(1)
     await page.getByRole('radiogroup', { name: 'Referendumul' }).getByRole('radio', { name: '2018' }).click()
     await expect(page).toHaveURL(/referendum=r2018/u)
-    await expect(page.locator('#referendum-prezenta svg path[data-county]')).toHaveCount(42)
-    expect(await page.locator('#referendum-prezenta svg path[data-county][class*="fill-choropleth"]').count()).toBeGreaterThan(40)
+    await expect(page.locator('#referendum-prezenta [data-county-map] [role="img"]')).toHaveCount(42)
+    expect(await page.locator('#referendum-prezenta [role="img"] path[class*="fill-choropleth"]').count()).toBeGreaterThan(40)
     expect(reads.filter((operation) => operation === 'ElectionsReferendums')).toHaveLength(1)
   })
 })

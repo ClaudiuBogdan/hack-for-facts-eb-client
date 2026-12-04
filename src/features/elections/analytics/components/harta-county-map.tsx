@@ -16,7 +16,7 @@ export interface CountyMapCell extends MapCell {
   readonly details?: readonly string[]
 }
 
-/** The front door and the standalone referendum view retain their county overview until their own migration. */
+/** Hartă's county measures, with comparable ranks and first-tap locality drill where available. */
 export function HartaCountyMap({
   geometry,
   label,

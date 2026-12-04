@@ -1,10 +1,12 @@
+import type { LinkOptions } from '@tanstack/react-router'
 import { plural, t } from '@lingui/core/macro'
 import { countyNameRo } from '@/lib/territory-counties'
-import { leaderOf, lineLabel, lineStyle, rowShare, shareLabel, type Line } from '../../analytics/lib/lines'
+import { leaderOf, lineLabel, lineStyle, onSwatch, rowShare, shareLabel, type Line } from '../../analytics/lib/lines'
 import type { CountyMandates } from '../../analytics/lib/mandates'
 import { SHADES, SHADE_SWATCHES } from '../../analytics/lib/map-shades'
 import { equalSteps, shadeOf, type PlaceLines } from '../../analytics/lib/party-map'
 import type { PresidentCounty } from '../../analytics/lib/president'
+import { analyticsSearch } from './front-door'
 
 /**
  * The front door's one map (owner, 28 November 2026: buttons switch the dataset, the map and its legend stay):
@@ -15,7 +17,7 @@ import type { PresidentCounty } from '../../analytics/lib/president'
 export const MAP_MODES = ['primarii', 'presedinte', 'prezenta', 'europarlamentare'] as const
 export type MapMode = (typeof MAP_MODES)[number]
 
-export type FrontMapCell = { readonly className: string; readonly label: string }
+export type FrontMapCell = { readonly className: string; readonly label: string; readonly labelClass?: string; readonly link?: LinkOptions }
 export type FrontMapLegend = { readonly swatch: string; readonly text: string }
 export type FrontMapRow = { readonly key: string; readonly name: string; readonly cells: readonly string[] }
 export type FrontMap = {
@@ -31,7 +33,18 @@ const countyName = (code: string) => countyNameRo(code) ?? code
 const countiesText = (count: number) => plural(count, { one: '# județ', few: '# județe', other: '# de județe' })
 const byName = <T extends { readonly code: string }>(rows: readonly T[]) => rows.slice().sort((a, b) => countyName(a.code).localeCompare(countyName(b.code), 'ro'))
 
-type Leader = { readonly code: string; readonly name: string; readonly line: Line; readonly figure: string } | { readonly code: string; readonly status: 'tie' | 'undetermined'; readonly figure: string }
+type Leader = { readonly code: string; readonly figure: string; readonly link?: LinkOptions } & (
+  | { readonly name: string; readonly line: Line }
+  | { readonly status: 'tie' | 'undetermined' }
+)
+
+function localityLink(judet: string, reading: { dupa: 'primarii'; pereche: '2016-2024' } | { dupa: 'putere'; alegere: 'p2025b'; candidat?: number }): LinkOptions {
+  return {
+    to: '/alegeri/analize',
+    preload: false,
+    search: (previous) => ({ ...analyticsSearch('harta')(previous), ...reading, judet, nivel: 'localitati' }),
+  }
+}
 
 /** Cells, a legend counting the counties each one leads, and the table, from each county's leader. */
 function leadersMap(leaders: readonly Leader[], columns: readonly string[]): FrontMap {
@@ -43,11 +56,16 @@ function leadersMap(leaders: readonly Leader[], columns: readonly string[]): Fro
   for (const leader of leaders) {
     if ('status' in leader) {
       counts[leader.status] += 1
-      cells.set(leader.code, { className: statusStyle[leader.status][0], label: `${countyName(leader.code)}: ${statusLabel[leader.status]}` })
+      cells.set(leader.code, { className: statusStyle[leader.status][0], label: `${countyName(leader.code)}: ${statusLabel[leader.status]}`, link: leader.link })
       continue
     }
     seen.set(leader.name, { line: leader.line, counties: (seen.get(leader.name)?.counties ?? 0) + 1 })
-    cells.set(leader.code, { className: lineStyle(leader.line).fill, label: `${countyName(leader.code)}: ${leader.name}, ${leader.figure}` })
+    cells.set(leader.code, {
+      className: lineStyle(leader.line).fill,
+      labelClass: onSwatch(leader.line) === 'text-white' ? 'fill-white' : 'fill-black',
+      label: `${countyName(leader.code)}: ${leader.name}, ${leader.figure}`,
+      link: leader.link,
+    })
   }
   const legend = [...seen]
     .sort((a, b) => b[1].counties - a[1].counties || a[0].localeCompare(b[0], 'ro'))
@@ -70,9 +88,10 @@ export function mayorsMap(counties: readonly CountyMandates[]): FrontMap {
   const leaders = counties.flatMap((county): Leader[] => {
     const leader = leaderOf(county.mayors)
     if (leader === null) return []
-    if (typeof leader === 'string') return [{ code: county.code, status: leader, figure: '' }]
+    const link = localityLink(county.code, { dupa: 'primarii', pereche: '2016-2024' })
+    if (typeof leader === 'string') return [{ code: county.code, link, status: leader, figure: '' }]
     const mayors = plural(leader.value, { one: '# primar', few: '# primari', other: '# de primari' })
-    return [{ code: county.code, name: lineLabel(leader.line), line: leader.line, figure: `${mayors}${defect(leader.suspect)}` }]
+    return [{ code: county.code, link, name: lineLabel(leader.line), line: leader.line, figure: `${mayors}${defect(leader.suspect)}` }]
   })
   return leadersMap(leaders, [t`Județ`, t`Cele mai multe primării`, t`Primari`])
 }
@@ -87,7 +106,9 @@ export function presidentMap(counties: readonly PresidentCounty[], pct: (share: 
     const figure = county.first.share === null ? '—' : shareLabel(pct(county.first.share), county.first.reportedBasis ? 'reported' : 'published')
     if (county.tied) return [{ code: county.code, status: 'tie', figure }]
     const name = county.first.label
-    return [{ code: county.code, name, line: county.first.line, figure }]
+    const position = county.first.mapPosition
+    const link = position ? localityLink(county.code, { dupa: 'putere', alegere: 'p2025b', candidat: position === 1 ? undefined : position }) : undefined
+    return [{ code: county.code, name, line: county.first.line, figure, link }]
   })
   return leadersMap(leaders, [t`Județ`, t`Cele mai multe voturi`, t`Pondere`])
 }

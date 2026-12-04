@@ -3,7 +3,7 @@ import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import type { ChamberCountiesResponse, ChamberPlacesResponse, ElectionResultTally, PresidentCountiesResponse, ScopeCountiesResponse } from '@/schemas/elections-results'
 import { placeName } from './display-name'
 import { comparisonBasis, foldLines, lineOfCompetitor, publishedShare, rowShare, voteShare, total, type Line, type LineCount, type ShareBasis } from './lines'
-import { candidateLabel } from './president'
+import { presidentIdentity, presidentRoster } from './president'
 
 /**
  * The Hartă view's figures (owner, 29 November 2026; `docs/design/elections/pages.md`, Hartă): each county's votes
@@ -137,54 +137,20 @@ export type PresidentMap = {
 
 type Tally = Pick<ElectionResultTally, 'measure' | 'value' | 'status' | 'competitor' | 'share'>
 
-/** A candidate's identity inside one round's read: never shown, never sent anywhere. */
-const identityOf = (tally: Tally) => `${tally.competitor.kind}|${tally.competitor.actorKey ?? ''}|${tally.competitor.label}`
-const voteRows = (tallies: readonly Tally[]) => tallies.filter((tally) => tally.measure === 'votes')
-
-/**
- * A round's counties and national result, folded by candidate. The order is the national one (owner: the candidate's
- * national place; in 2025's first round the counties alone would swap the second and the third, decided abroad); a
- * candidate the national result leaves out, or a round without one, follows by the counties' sum.
- */
+/** The counties' votes and shares aligned with the candidate positions used in Hartă addresses. */
 export function presidentMapOf(ballot: PresidentBallot, raw: PresidentCountiesResponse): PresidentMap {
-  const national = new Map<string, number>()
-  const counted = new Map<string, { readonly competitor: Tally['competitor']; sum: number }>()
-  for (const tally of voteRows(raw.n?.tallies ?? [])) {
-    national.set(identityOf(tally), (national.get(identityOf(tally)) ?? 0) + Number(tally.value))
-    // A candidate the national result names stays on the roster although no county row names them: a shared place
-    // (`candidat`) then still points at the same person.
-    if (!counted.has(identityOf(tally))) counted.set(identityOf(tally), { competitor: tally.competitor, sum: 0 })
-  }
-  for (const item of raw.counties.items) {
-    for (const tally of voteRows(item.tallies)) {
-      const key = identityOf(tally)
-      const seen = counted.get(key) ?? { competitor: tally.competitor, sum: 0 }
-      seen.sum += Number(tally.value)
-      counted.set(key, seen)
-    }
-  }
-  const keys = [...counted.keys()].sort((a, b) => {
-    const na = national.get(a)
-    const nb = national.get(b)
-    if (na !== undefined && nb !== undefined) return nb - na || a.localeCompare(b, 'ro')
-    if ((na === undefined) !== (nb === undefined)) return na === undefined ? 1 : -1
-    return (counted.get(b)?.sum ?? 0) - (counted.get(a)?.sum ?? 0) || a.localeCompare(b, 'ro')
-  })
-  const candidates = keys.map((key) => {
-    const seen = counted.get(key)!
-    return { competitor: seen.competitor, label: candidateLabel(seen.competitor), line: lineOfCompetitor(seen.competitor), votes: national.get(key) ?? seen.sum }
-  })
+  const { keys, candidates, countyOrderFallback } = presidentRoster(raw.n?.tallies ?? [], raw.counties)
   const counties = raw.counties.items.flatMap((item): PresidentCounty[] => {
-    const rows = voteRows(item.tallies)
+    const rows = item.tallies.filter((tally) => tally.measure === 'votes')
     if (!item.place.countyCode || rows.length === 0) return []
     const byKey = new Map<string, Tally[]>()
     const suspect = new Set<string>()
     for (const tally of rows) {
-      const key = identityOf(tally)
+      const key = presidentIdentity(tally)
       const group = byKey.get(key)
       if (group) group.push(tally)
       else byKey.set(key, [tally])
-      if (tally.status === 'SUSPECT') suspect.add(identityOf(tally))
+      if (tally.status === 'SUSPECT') suspect.add(key)
     }
     return [
       {
@@ -197,7 +163,7 @@ export function presidentMapOf(ballot: PresidentBallot, raw: PresidentCountiesRe
       },
     ]
   })
-  return { ballot, candidates, counties, countyOrderFallback: keys.some((key) => !national.has(key)) }
+  return { ballot, candidates, counties, countyOrderFallback }
 }
 
 /** Keep all-zero counties unshaded. Their vote rows still distinguish a printed zero from an absent candidate. */

@@ -19,6 +19,7 @@ describe('the front door map', () => {
     expect(map.cells.get('CJ')?.label).toBe('Cluj: PNL, 40 de primari')
     expect(map.cells.get('SB')?.label).toBe('Sibiu: PNL, 1 primar · defect cunoscut')
     expect(map.cells.get('AB')?.label).toBe('Alba: egalitate')
+    expect(map.cells.get('AB')).toHaveProperty('link.to', '/alegeri/analize')
     expect(map.legend.map((item) => item.text)).toEqual(['PNL · 2 județe', 'egalitate · 1 județ', 'lider nedeterminat · 1 județ'])
     expect(map.rows.find((row) => row.key === 'IS')?.cells[0]).toBe('lider nedeterminat')
     expect(map.rows.map((row) => row.name)).toEqual(['Alba', 'Cluj', 'Iași', 'Sibiu'])

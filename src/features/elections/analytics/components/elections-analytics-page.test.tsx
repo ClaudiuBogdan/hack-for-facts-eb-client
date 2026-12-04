@@ -1286,7 +1286,7 @@ describe('the Referendumuri view', () => {
     renderPage({ tip: 'referendum', referendum: 'r2009a' })
     const turnout = section('prezenta')
     const table = await within(turnout).findByRole('table')
-    expect(turnout.querySelector('path[data-county]')).toBeNull()
+    expect(turnout.querySelector('[data-county-map]')).toBeNull()
     const cluj = within(table).getByRole('row', { name: /Cluj/u })
     // The domestic-roll note qualifies who is on the lists: its mark sits beside that count, numbered as the list below.
     expect(cluj).toHaveTextContent(/^Cluj400\s*1,0001$/u)
@@ -1315,6 +1315,39 @@ describe('the Referendumuri view', () => {
     expect(await within(section('prezenta')).findByText('Nu am putut citi prezența.')).toBeInTheDocument()
     expect(await within(section('rezultate')).findByText('Întrebarea 1')).toBeInTheDocument()
     expect(within(section('rezultate')).getByText('Întrebarea 2')).toBeInTheDocument()
+  })
+
+  it('reads the standalone answer and turnout on focus without a county action', async () => {
+    renderPage({ tip: 'referendum', referendum: 'r2018' })
+    for (const [panel, label] of [['harta', 'Cluj: Da 90.0%'], ['prezenta', 'Cluj: 21.0%']] as const) {
+      const area = section(panel)
+      const mark = await within(area).findByRole('img', { name: label })
+      fireEvent.focus(mark)
+      expect(area.querySelector('[data-county-tooltip]')?.textContent).toBe(label)
+      fireEvent.keyDown(mark, { key: 'Enter' })
+      fireEvent.click(mark)
+      expect(area.querySelector('[data-county-map] a, [data-county-map] [role="button"], [data-county-tooltip] a')).toBeNull()
+      expect(onSearchChange).not.toHaveBeenCalled()
+    }
+  })
+
+  it('keeps the answer and withheld-turnout tables readable when the county outlines fail', async () => {
+    const chunks = await import('@/lib/chunk-recovery')
+    const load = vi.spyOn(chunks, 'quietImport').mockRejectedValue(new Error('geometry'))
+    try {
+      renderPage({ tip: 'referendum', referendum: 'r2009a' })
+      const answers = within(section('harta'))
+      expect(await answers.findByRole('alert')).toHaveTextContent('Conturul județelor nu s-a încărcat.')
+      const answerTable = answers.getByRole('table')
+      expect(answerTable.closest('details')).toHaveAttribute('open')
+      expect(within(answerTable).getByRole('row', { name: /Cluj/u })).toHaveTextContent('90.0%')
+      const turnout = within(section('prezenta')).getByRole('table')
+      const counts = within(within(turnout).getByRole('row', { name: /Cluj/u })).getAllByRole('cell')
+      expect(counts[0]).toHaveTextContent(/^400$/u)
+      expect(counts[1]).toHaveTextContent(/^1,0001$/u)
+    } finally {
+      load.mockRestore()
+    }
   })
 
   it('explains a grey county on the „Da” map', async () => {
