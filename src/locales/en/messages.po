@@ -61714,3 +61714,6 @@ msgstr "See the enterprises"
 msgid "Vezi proiectele"
 msgstr "See the projects"
 
+#: src/features/elections/analytics/components/election-county-overview.tsx:42
+msgid "Deschide localitățile pe hartă"
+msgstr "Open the localities on the map"
