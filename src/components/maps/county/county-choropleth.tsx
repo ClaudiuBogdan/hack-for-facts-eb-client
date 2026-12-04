@@ -2,9 +2,17 @@ import { useId, useLayoutEffect, useMemo, useRef, type FocusEvent, type PointerE
 import { Link, type LinkOptions } from '@tanstack/react-router'
 import { COUNTY_MAP_WIDTH, countyLabelPixels } from '@/features/statistics/lib/county-map'
 import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
+import { useCountyDragGuard } from './use-county-drag-guard'
+import { CountyHatchPattern } from './county-hatch-pattern'
 import type { useCountyReading } from './use-county-reading'
 import { useRenderedWidth } from '@/features/statistics/components/uat-map/uat-map-viewport'
 import { cn } from '@/lib/utils'
+
+export interface CountyMapSelection {
+  readonly colors: ReadonlyMap<string, string>
+  readonly canAdd: boolean
+  readonly onToggle: (code: string) => void
+}
 
 export interface CountyMark {
   readonly name: string
@@ -15,6 +23,8 @@ export interface CountyMark {
   readonly labelClass?: string
   /** A missing Hub figure has a hover reading but no link or entry in the ranked list. */
   readonly hoverOnly?: boolean
+  readonly labelHalo?: string
+  readonly selectable?: boolean
   readonly readingName?: string
 }
 
@@ -27,6 +37,7 @@ export function CountyChoropleth({
   countyLink,
   onActivate,
   chosen,
+  selection,
   fallback,
   missingClass,
   variant = 'map',
@@ -39,6 +50,7 @@ export function CountyChoropleth({
   readonly renderReading: (code: string, held: boolean) => ReactNode
   readonly countyLink?: ((code: string) => LinkOptions | undefined) | null
   readonly onActivate?: (code: string, input: 'keyboard' | 'pointer') => void
+  readonly selection?: CountyMapSelection
   readonly chosen?: string
   readonly fallback?: ReactNode
   /** Defaults to the hub's hatching. A domain can use its legend's missing style instead. */
@@ -60,13 +72,9 @@ export function CountyChoropleth({
   const generatedId = useId()
   const hub = variant === 'hub'
   const patternId = hub ? 'hub-county-no-data' : generatedId
-  const press = useRef<{ id: number; x: number; y: number } | null>(null)
-  const suppressClick = useRef(false)
-  const trackMovement = (event: PointerEvent) => {
-    const start = press.current
-    if (start && start.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) suppressClick.current = true
-  }
-  const pinnedLink = useRef<HTMLAnchorElement | null>(null)
+  const tooltipId = selection ? `${generatedId}-tooltip` : undefined
+  const { press, handlers: dragGuard } = useCountyDragGuard(pointAt)
+  const pinTrigger = useRef<HTMLAnchorElement | SVGElement | null>(null)
 
   useLayoutEffect(() => {
     const frame = tooltip.frameSize()
@@ -89,8 +97,7 @@ export function CountyChoropleth({
   }
   const pinOnTap = (code?: string) => {
     tooltip.followUat()
-    if (!hub) setTransient(undefined)
-    setPinned(code)
+    setPinned(code, { clearTransient: !hub })
   }
 
   const pressCounty = (event: PointerEvent, code: string) => {
@@ -98,7 +105,9 @@ export function CountyChoropleth({
     if (event.pointerType === 'touch' && onActivate) pointAt(code)
   }
   const clickCounty = (code: string, detail: number) => {
-    if (onActivate) onActivate(code, detail === 0 ? 'keyboard' : 'pointer')
+    if (selection && marks.get(code)?.selectable && (detail === 0 || pointerType.current !== 'touch')) {
+      if (selection.canAdd || selection.colors.has(code)) selection.onToggle(code)
+    } else if (onActivate) onActivate(code, detail === 0 ? 'keyboard' : 'pointer')
     else if (pointerType.current === 'touch') pinOnTap(pinned === code ? undefined : code)
   }
 
@@ -108,9 +117,9 @@ export function CountyChoropleth({
       className="relative min-w-0"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return
-        if (tooltip.tooltipRef.current?.contains(event.target as Node)) pinnedLink.current?.focus({ preventScroll: true })
-        pointAt()
-        setPinned(undefined)
+        if (tooltip.tooltipRef.current?.contains(event.target as Node)) pinTrigger.current?.focus({ preventScroll: true })
+        tooltip.followUat()
+        setPinned(undefined, { clearTransient: true })
       }}
     >
       {geometry ? (
@@ -120,55 +129,20 @@ export function CountyChoropleth({
           role="group"
           aria-label={label}
           data-county-map=""
-          onPointerDown={(event) => {
-            if (event.button !== 0) return
-            if (press.current && press.current.id !== event.pointerId) {
-              suppressClick.current = true
-              return
-            }
-            press.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-            suppressClick.current = false
-          }}
+          {...dragGuard}
           onPointerMove={(event) => {
-            trackMovement(event)
+            dragGuard.onPointerMove(event)
             if (event.pointerType !== 'touch') tooltip.followPointer(event.clientX, event.clientY)
           }}
           onPointerLeave={(event) => {
-            if (press.current?.id === event.pointerId) {
-              press.current = null
-              suppressClick.current = true
-            }
+            dragGuard.onPointerLeave(event)
             hover(event)
-          }}
-          onPointerUp={(event) => {
-            trackMovement(event)
-            if (press.current?.id === event.pointerId) press.current = null
-          }}
-          onPointerCancel={(event) => {
-            if (press.current?.id !== event.pointerId) return
-            press.current = null
-            suppressClick.current = true
-            pointAt()
-          }}
-          onClickCapture={(event) => {
-            if (suppressClick.current && event.detail > 0) {
-              event.preventDefault()
-              event.stopPropagation()
-              pointAt()
-            }
           }}
           onClick={(event) => {
             if (event.target === event.currentTarget) setPinned(undefined)
           }}
         >
-          {!missingClass && (
-            <defs>
-              <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="6" height="6" className="fill-muted" />
-                <line x1="0" y1="0" x2="0" y2="6" className="stroke-muted-foreground/40" strokeWidth="1.5" />
-              </pattern>
-            </defs>
-          )}
+          {!missingClass && <CountyHatchPattern id={patternId} />}
           {/* All county paths paint above the extensions. Enclosed București uses the separate picker. */}
           {targetRadius > 0 && !countyLink && (
             <g aria-hidden="true">
@@ -190,6 +164,10 @@ export function CountyChoropleth({
           {geometry.counties.map((shape) => {
             const code = shape.code
             const mark = marks.get(code)!
+            const checkbox = selection && mark.selectable
+            const checked = checkbox ? selection.colors.has(code) : undefined
+            const disabled = checkbox ? !checked && !selection.canAdd : undefined
+            const dimmed = selection && active && active !== code
             const pointer = {
               onPointerEnter: (event: PointerEvent) => hover(event, code),
               onPointerLeave: (event: PointerEvent) => hover(event),
@@ -203,7 +181,7 @@ export function CountyChoropleth({
                 strokeLinejoin="round"
                 fill={mark.fillClass || missingClass ? undefined : `url(#${patternId})`}
                 fillOpacity={mark.opacity}
-                className={mark.fillClass ? cn(mark.fillClass, 'stroke-background') : (missingClass ?? 'stroke-background')}
+                className={cn(mark.fillClass ? [mark.fillClass, 'stroke-background'] : (missingClass ?? 'stroke-background'), selection && 'transition-opacity duration-150', dimmed && 'opacity-45')}
               />
             )
             if (mark.hoverOnly)
@@ -237,7 +215,7 @@ export function CountyChoropleth({
                   onClick={(event) => {
                     if (event.detail === 0 || pointerType.current !== 'touch' || pinned === code) return
                     event.preventDefault()
-                    pinnedLink.current = event.currentTarget
+                    pinTrigger.current = event.currentTarget
                     pinOnTap(code)
                   }}
                 >
@@ -249,23 +227,33 @@ export function CountyChoropleth({
                 key={code}
                 {...interaction}
                 data-drill-county={onActivate ? code : undefined}
-                role={onActivate ? 'button' : 'img'}
+                role={checkbox ? 'checkbox' : onActivate ? 'button' : 'img'}
+                aria-checked={checked}
+                aria-disabled={disabled}
+                aria-describedby={active === code ? tooltipId : undefined}
                 tabIndex={0}
-                className={cn('outline-hidden', onActivate && 'cursor-pointer')}
+                className={cn('outline-hidden', (onActivate || checkbox) && 'cursor-pointer', disabled && 'cursor-not-allowed')}
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter' && event.key !== ' ') return
                   event.preventDefault()
-                  if (onActivate) onActivate(code, 'keyboard')
+                  if (checkbox || onActivate) clickCounty(code, 0)
                   else {
-                    pointAt()
-                    setPinned(code)
+                    tooltip.followUat()
+                    setPinned(code, { clearTransient: true })
                   }
                 }}
-                onClick={(event) => clickCounty(code, event.detail)}
+                onClick={(event) => {
+                  if (selection && pointerType.current === 'touch') pinTrigger.current = event.currentTarget
+                  clickCounty(code, event.detail)
+                }}
               >
                 {path}
               </g>
             )
+          })}
+          {selection && Array.from(selection.colors, ([code, color]) => {
+            const shape = shapes.get(code)
+            return shape && <path key={code} d={shape.d} fill="none" stroke={color} vectorEffect="non-scaling-stroke" strokeWidth={3} strokeLinejoin="round" className="pointer-events-none" />
           })}
           {[chosen, active === chosen ? undefined : active].map((code) => {
             const shape = code && shapes.get(code)
@@ -284,10 +272,15 @@ export function CountyChoropleth({
                   x={shape.label[0]}
                   y={shape.label[1]}
                   fontSize={fontSize}
+                  strokeWidth={mark.labelHalo ? fontSize * 0.28 : undefined}
+                  strokeLinejoin={mark.labelHalo ? 'round' : undefined}
                   textAnchor="middle"
                   dominantBaseline="central"
                   className={cn(
                     'font-mono font-medium tracking-wide',
+                    mark.labelHalo && [mark.labelHalo, '[paint-order:stroke]'],
+                    selection && 'transition-opacity duration-150',
+                    selection && active && active !== shape.code && 'opacity-30',
                     mark.labelClass ?? (dark ? 'fill-background' : mark.onDark === false ? 'fill-foreground' : 'fill-foreground/80'),
                     active === shape.code && 'font-bold',
                   )}
@@ -303,6 +296,7 @@ export function CountyChoropleth({
       )}
       {activeShape && activeMark && (
         <div
+          id={tooltipId}
           ref={tooltip.tooltipRef}
           data-county-tooltip={held ? 'pinned' : 'hover'}
           {...(held ? { role: 'group', 'aria-label': activeMark.readingName ?? activeShape.name } : { 'aria-hidden': true })}

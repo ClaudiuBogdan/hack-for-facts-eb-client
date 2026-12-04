@@ -7,7 +7,8 @@ import { insText } from '../../lib/ins-english'
 import { formatHubPeriod } from '../../lib/period'
 import { statisticsTheme } from '../../lib/statistics-theme'
 import { HubLoadError, HubPending } from '../hub/hub-chrome'
-import { CountyMap, type CountyMapSelection } from '../county-map/county-map'
+import type { CountyMapSelection } from '../county-map/county-map'
+import { CountyMapFrame } from '../county-map/county-map-frame'
 
 /**
  * The compared indicator over every county at the window's end: where the
@@ -57,7 +58,7 @@ export function ComparisonMapBand({
       </div>
       <div className={cn(statisticsTheme.bandBody, 'transition-opacity', stale && 'opacity-60')}>
         {shown ? (
-          <CountyMap
+          <CountyMapFrame
             layer={shown}
             legend={period ? t`${label}, ${period}` : label}
             selection={selection}
