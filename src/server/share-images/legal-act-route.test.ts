@@ -15,7 +15,7 @@ it('serves the static image for anything that is no act id, before any read', as
   const staticBytes = await readFile('public/assets/images/share-image.png')
   const load = vi.fn(async () => data)
   const service = vi.spyOn(shareImages, 'serve')
-  for (const raw of ['abc', '0', '007', '0103524', '-1', '10000000001', '9223372036854775808', '1'.repeat(20)]) {
+  for (const raw of ['abc', '0', '007', '0103524', '-1', '10000000001', String(2n ** 63n), '1'.repeat(20)]) {
     const response = await handleLegalActShareImageRequest(request, raw, load)
     expect(Buffer.from(await response.arrayBuffer())).toEqual(staticBytes)
   }
