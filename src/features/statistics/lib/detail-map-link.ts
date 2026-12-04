@@ -1,4 +1,4 @@
-import { isInsChartPeriodicity } from '@/lib/ins/source-contract'
+import { insSourceMemberCodeSchema, isInsChartPeriodicity } from '@/lib/ins/source-contract'
 import {
   AdvancedMapAnalyticsUrlStateSchema,
   createAdvancedMapAnalyticsId,
@@ -17,15 +17,17 @@ export type DetailMapOptions = {
   readonly mapViewType: 'UAT' | 'County'
 }
 
-/** The map reads a source pin as `D<axis index>` → one member code (the server refuses any other shape). */
+/** The map reads a source pin as `D<axis index>` → one source member code (the server refuses any other shape). */
 const MAP_PIN_TYPE = /^D(?:0|[1-9]\d*)$/
-const MAP_PIN_MEMBER = /^(?:0|[1-9]\d*)$/
+/** The map API keeps a map's title to 200 characters; some INS names are longer. */
+const MAP_TITLE_MAX = 200
 
 /**
  * The dataset page's selection as a map in the map editor: the same cell (non-geographic pins, unit, cadence) for
  * every town, or every county when INS publishes the set by county only, at the latest period each place has.
  *
- * Only for a set INS publishes by town (with SIRUTA codes) or by county, once the page's selection is complete; never the page's own place or its geography pin, which would leave one area on the map.
+ * Only for a set INS publishes by town (with SIRUTA codes) or by county, once the page's selection is complete;
+ * never the page's own place or its geography pin, which would leave one area on the map.
  * A pin the map cannot read gives no map, never a map of other data.
  */
 export function detailMapOptions(params: {
@@ -54,7 +56,7 @@ export function detailMapOptions(params: {
     return null
 
   const pins = [...scope.classifications].filter(([typeCode]) => !geographyTypes.has(typeCode))
-  if (pins.some(([typeCode, code]) => !MAP_PIN_TYPE.test(typeCode) || !MAP_PIN_MEMBER.test(code))) return null
+  if (pins.some(([typeCode, code]) => !MAP_PIN_TYPE.test(typeCode) || !insSourceMemberCodeSchema.safeParse(code).success)) return null
 
   return {
     datasetCode: dataset.code,
@@ -72,7 +74,8 @@ export function buildDetailMapState(options: DetailMapOptions): AdvancedMapAnaly
   const seriesId = createAdvancedMapAnalyticsId()
   const pinned = Object.keys(options.classificationSelections).length > 0
   return AdvancedMapAnalyticsUrlStateSchema.parse({
-    mapName: options.title,
+    // The series keeps the whole name; the map's title is cut to what the map API stores.
+    mapName: options.title.length > MAP_TITLE_MAX ? `${options.title.slice(0, MAP_TITLE_MAX - 1).trimEnd()}…` : options.title,
     activeView: 'map',
     mapViewType: options.mapViewType,
     activeSeriesId: seriesId,

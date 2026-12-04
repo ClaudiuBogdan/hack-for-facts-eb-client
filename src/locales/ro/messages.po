@@ -61693,12 +61693,12 @@ msgid "Acțiuni pentru serie"
 msgstr "Acțiuni pentru serie"
 
 #: src/features/statistics/components/detail/detail-map-link.tsx
-msgid "Deschide setul pe harta județelor"
-msgstr "Deschide setul pe harta județelor"
+msgid "Deschide setul pe o hartă a județelor"
+msgstr "Deschide setul pe o hartă a județelor"
 
 #: src/features/statistics/components/detail/detail-map-link.tsx
-msgid "Deschide setul pe harta localităților"
-msgstr "Deschide setul pe harta localităților"
+msgid "Deschide setul pe o hartă a localităților"
+msgstr "Deschide setul pe o hartă a localităților"
 
 #: src/features/statistics/components/detail/detail-body.tsx
 msgid "Compară"

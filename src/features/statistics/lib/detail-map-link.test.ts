@@ -78,6 +78,32 @@ describe('the dataset page’s selection as a map', () => {
   it('offers no map for a pin the map cannot read, rather than a map of other data', () => {
     const classifications = new Map([['DIM1', '107']])
     expect(detailMapOptions({ ...base, scope: scope({ classifications }) })).toBeNull()
+    expect(detailMapOptions({ ...base, scope: scope({ classifications: new Map([['D1', '01']]) }) })).toBeNull()
+  })
+
+  it('keeps a signed source member, which the page and the map both read', () => {
+    const classifications = new Map([['D0', '931'], ['D1', '-1']])
+    expect(detailMapOptions({ ...base, scope: scope({ classifications }) })?.classificationSelections).toEqual({ D1: ['-1'] })
+  })
+
+  it('leaves the page’s own place out of a county map, its territory and its geography pin alike', () => {
+    const dataset = detailDataset({ has_uat_data: false, has_county_data: true, has_siruta: false })
+    const options = detailMapOptions({ ...base, dataset, scope: scope({ territory: { kind: 'cod', value: 'CJ' }, territoryMode: 'explicit' }) })
+    if (!options) throw new Error('expected options')
+    const [series] = buildDetailMapState(options).series
+    expect(series).toMatchObject({ classificationSelections: { D1: ['107'] } })
+    expect(series).not.toHaveProperty('territoryCodes', expect.arrayContaining([expect.anything()]))
+    expect(series).not.toHaveProperty('sirutaCodes', expect.arrayContaining([expect.anything()]))
+  })
+
+  it('cuts a long name for the map’s title (the map API keeps 200 characters) and keeps it whole on the series', () => {
+    const title = 'Populația '.repeat(25).trim()
+    const options = detailMapOptions({ ...base, title })
+    if (!options) throw new Error('expected options')
+    const state = buildDetailMapState(options)
+    expect(state.mapName.length).toBeLessThanOrEqual(200)
+    expect(state.mapName.endsWith('…')).toBe(true)
+    expect(state.series[0].label).toBe(title)
   })
 
   it('builds a map the editor accepts, on its map view, at the latest period', () => {

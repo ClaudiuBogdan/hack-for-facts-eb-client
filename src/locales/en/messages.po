@@ -61688,12 +61688,12 @@ msgid "Acțiuni pentru serie"
 msgstr "Series actions"
 
 #: src/features/statistics/components/detail/detail-map-link.tsx
-msgid "Deschide setul pe harta județelor"
-msgstr "Open the dataset on the county map"
+msgid "Deschide setul pe o hartă a județelor"
+msgstr "Open the dataset on a map of counties"
 
 #: src/features/statistics/components/detail/detail-map-link.tsx
-msgid "Deschide setul pe harta localităților"
-msgstr "Open the dataset on the map of localities"
+msgid "Deschide setul pe o hartă a localităților"
+msgstr "Open the dataset on a map of localities"
 
 #: src/features/statistics/components/detail/detail-body.tsx
 msgid "Compară"

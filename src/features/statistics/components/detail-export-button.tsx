@@ -3,6 +3,7 @@ import { Trans } from '@lingui/react/macro'
 import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { createLogger } from '@/lib/logger'
 import type { InsObservation } from '@/schemas/ins'
 import {
@@ -99,19 +100,28 @@ export function DetailExportButton({
 
   const exportDisabled = disabled || !complete || !sourceDescriptor
   if (segmentClassName) {
+    const name = t`Descarcă CSV`
     return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className={segmentClassName}
-        disabled={exportDisabled}
-        onClick={handleExport}
-        aria-label={t`Descarcă CSV`}
-      >
-        <Download aria-hidden />
-        <span className={segmentLabelClassName}>CSV</span>
-      </Button>
+      <Tooltip>
+        {/* A disabled button takes no pointer events: the tooltip hangs on this wrapper, so the reason still shows. */}
+        <TooltipTrigger asChild>
+          <span className="inline-flex" data-testid="ins-detail-csv-segment">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={segmentClassName}
+              disabled={exportDisabled}
+              onClick={handleExport}
+              aria-label={name}
+            >
+              <Download aria-hidden />
+              <span className={segmentLabelClassName}>CSV</span>
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{complete ? name : t`Restrânge selecția pentru a exporta toate observațiile.`}</TooltipContent>
+      </Tooltip>
     )
   }
 
