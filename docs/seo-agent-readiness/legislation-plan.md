@@ -138,7 +138,7 @@ and to the AI summary on older acts (no subject).
    get G4's noindex and the static image.
 3. **Until (a) exists:** the factual description (built here, closes today's AI-text exposure on individual acts), or
    keep today's AI description on every act (one constant). personal-data's position: the factual description.
-4. **Titles of acts with no number, until (a) exists:** on production 26,355 of 225,484 acts (12%; mostly norms,
+4. **Titles of acts with no number, until (a) exists:** on production about 26,300 of 225,484 acts (12%; mostly norms,
    regulations, reports, methodologies) have a citation with no „nr.", which carries the act's words. Their head and
    image name them by type and year („Normă din 2019") instead of today's citation. With (a), open acts get the
    citation back.
@@ -179,7 +179,8 @@ GO on privacy at 0049cb7e6 (their notes: `inv/legislation-seo-privacy-review-202
 - 0 of the issuer slugs without an institution word read as a person's name.
 
 They then cleared one widening, built in ff7991bc3: a citation may end in the date it was given („RAPORT nr. 16192
-din 3 noiembrie 2026"), giving the citation back to about 12,000 acts. Parenthetical and free tails are not cleared.
+din 3 noiembrie 2026"), giving the citation back to about 12,000 acts (199,195 pass in all; personal-data confirmed the
+commit, including the 293 acts its case-insensitive match adds). Parenthetical and free tails are not cleared.
 
 Conditions:
 1. `LEGAL_ACT_TEXT_OPEN` stays false. Any per-act opening test (on legislation-prod's (a) and (c)) goes to
