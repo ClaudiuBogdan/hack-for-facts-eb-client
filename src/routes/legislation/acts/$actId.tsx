@@ -8,6 +8,9 @@ import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { legalReaderSearchSchema, type LegalReaderSearch } from '@/schemas/legal-search'
 import type { LegalActDetail } from '@/schemas/legal'
 
+/** How long the page waits for the act's access signal before it renders closed to indexing. */
+const ACCESS_READ_DEADLINE_MS = 2000
+
 export type LegalActRouteLoaderData = {
   readonly act: LegalActDetail | null
   /** What the head says, read from the act by the loader (the head builder never sees the act itself). */
@@ -40,22 +43,28 @@ export const Route = createFileRoute('/legislation/acts/$actId')({
     // Imported here, not at the top: the API module brings the live adapter, the
     // data schemas and the mock fixtures, which the route tree must not carry.
     // The head's snapshot module too: it reads the act with the legal schemas' helpers.
-    // The act's access signal is its own read (legislation-plan.md §12): a failure there never fails the page, it
-    // closes it to indexing.
-    const [{ fetchLegalActDetail }, { fetchLegalActAccess }, { buildLegalActSeoSnapshot }, { legalActAccess }] = await Promise.all([
+    // The act's access signal is its own read (legislation-plan.md §12), under its own deadline and never rejecting
+    // (review round 1): a failed, stalled or missing read closes the page to indexing, never fails or holds it, and a
+    // definite 404 does not wait for it.
+    const accessRead = import('@/features/legal/seo/legal-act-access').then(({ withinMs }) =>
+      withinMs(
+        import('@/features/legal/api/legal-act-access-api').then(({ fetchLegalActAccess }) => fetchLegalActAccess(params.actId, abortController.signal)),
+        ACCESS_READ_DEADLINE_MS,
+      ),
+    ).catch(() => null)
+    const [{ fetchLegalActDetail }, { buildLegalActSeoSnapshot }, { legalActAccess }] = await Promise.all([
       import('@/features/legal/api/legal-act-api'),
-      import('@/features/legal/api/legal-act-access-api'),
       import('@/features/legal/seo/legal-act-seo-snapshot'),
       import('@/features/legal/seo/legal-act-access'),
     ])
-    const [act, access, siteUrl] = await Promise.all([
-      fetchLegalActDetail(params.actId, abortController.signal),
-      fetchLegalActAccess(params.actId, abortController.signal),
+    const act = await fetchLegalActDetail(params.actId, abortController.signal)
+    if (act === null) throw notFound()
+    const [access, siteUrl] = await Promise.all([
+      accessRead,
       Promise.resolve()
         .then(() => readRequestOrigin())
         .catch(() => undefined),
     ])
-    if (act === null) throw notFound()
     return { act, seo: buildLegalActSeoSnapshot(act, legalActAccess(access)), ...(siteUrl ? { siteUrl } : {}) } satisfies LegalActRouteLoaderData
   },
   headers: () =>

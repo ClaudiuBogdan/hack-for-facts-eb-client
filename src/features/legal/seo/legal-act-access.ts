@@ -28,11 +28,35 @@ export const INDEXED_REASONS: ReadonlySet<string> = new Set(['OPEN', 'INDIVIDUAL
 
 const CLOSED: LegalActAccess = { indexable: false, open: false, subject: null }
 
+/**
+ * The signal as the page publishes it. The two fields come from one server function and must agree: OPEN with OPEN, or
+ * CLOSED with a category reason; anything else (a null or unknown `indexing`, a pair that disagrees) fails closed
+ * (review round 1). The subject is read without invisible format characters, so a digit run split by one is still
+ * caught by the 11-digit guard.
+ */
 export function legalActAccess(read: LegalActAccessRead | null): LegalActAccess {
   if (read === null || read.indexingReason === null || !INDEXED_REASONS.has(read.indexingReason)) return CLOSED
-  // OPEN is one fact told twice: both fields must say it, or the act is not open.
   const open = read.indexing === 'OPEN' && read.indexingReason === 'OPEN'
-  if (read.indexingReason === 'OPEN' && !open) return CLOSED
-  const subject = open && read.subject !== null && read.subject.trim() !== '' && !/\p{Nd}{11}/u.test(read.subject) ? read.subject.trim() : null
+  const categoryClosed = read.indexing === 'CLOSED' && read.indexingReason !== 'OPEN'
+  if (!open && !categoryClosed) return CLOSED
+  const shown = read.subject?.replace(/\p{Cf}/gu, '').trim() ?? ''
+  const subject = open && shown !== '' && !/\p{Nd}{11}/u.test(shown) ? shown : null
   return { indexable: true, open, subject }
+}
+
+/** `promise`'s value if it settles within `ms`, else null; null on a failure too: never rejects. */
+export function withinMs<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      () => {
+        clearTimeout(timer)
+        resolve(null)
+      },
+    )
+  })
 }

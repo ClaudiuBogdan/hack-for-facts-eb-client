@@ -172,7 +172,9 @@ export function buildLegalActRouteHead({
   // An OPEN act's served subject completes its name („Legea nr. 286/2009 privind Codul penal"); in the title, cut at a
   // word so the title stays readable.
   const fullName = seo.subject !== null ? `${name} ${seo.subject}` : name
-  const title = `${seo.subject !== null ? `${name} ${clampDescription(seo.subject, 80)}` : name} — ${SITE_NAME}`
+  // The subject gets what is left of about 110 characters after the name and the site's name (review round 1).
+  const subjectRoom = Math.max(24, 110 - name.length - SITE_NAME.length - 4)
+  const title = `${seo.subject !== null ? `${name} ${clampDescription(seo.subject, subjectRoom)}` : name} — ${SITE_NAME}`
   const description = describeLegalAct({ seo, locale, textOpen })
   // A person-marked act, or one whose signal could not be read (legislation-plan.md §12): the full closed head, with
   // no canonical, alternates, JSON-LD or social tags of its own; the site's static image stays.

@@ -78,4 +78,19 @@ describe('the act route status', () => {
   it('writes no head of its own without an act', () => {
     expect(route.head({ match: { context: { locale: 'ro' }, search: {} } })).toEqual({})
   })
+
+  it('answers 404 without waiting for the access read (review round 1)', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(null)
+    fetchLegalActAccess.mockReturnValueOnce(new Promise(() => undefined))
+    const outcome = await Promise.race([load('999999999').catch((error: unknown) => error), new Promise((resolve) => setTimeout(() => resolve('waited'), 500))])
+    expect(outcome).toBe(NOT_FOUND)
+  })
+
+  it('renders the act with a closed head when the access read stalls past its deadline (review round 1)', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(legalActDetailFixture)
+    fetchLegalActAccess.mockReturnValueOnce(new Promise(() => undefined))
+    const data = (await load('103524')) as { readonly act: unknown; readonly seo: { readonly indexable: boolean } }
+    expect(data.act).toBe(legalActDetailFixture)
+    expect(data.seo.indexable).toBe(false)
+  }, 8000)
 })

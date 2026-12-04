@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INDEXED_REASONS, legalActAccess } from './legal-act-access'
+import { INDEXED_REASONS, legalActAccess, withinMs } from './legal-act-access'
 
 /**
  * What the server's per-act signal lets the page publish (legislation-plan.md §12; the owner's "Only person-marked",
@@ -32,7 +32,7 @@ describe('legalActAccess', () => {
     expect(legalActAccess({ indexing: null, indexingReason: null, subject: null })).toEqual(closed)
     expect(legalActAccess({ indexing: 'OPEN', indexingReason: null, subject: 'privind x' })).toEqual(closed)
     expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'SOMETHING_NEW', subject: null })).toEqual(closed)
-    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'INDIVIDUAL', subject: 'privind x' })).toEqual({ indexable: true, open: false, subject: null })
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'INDIVIDUAL', subject: 'privind x' })).toEqual(closed)
     expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'OPEN', subject: 'privind x' })).toEqual(closed)
   })
 
@@ -42,3 +42,28 @@ describe('legalActAccess', () => {
     expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: '  privind finanțele publice ' }).subject).toBe('privind finanțele publice')
   })
 })
+
+describe('legalActAccess, review round 1', () => {
+  const closed = { indexable: false, open: false, subject: null }
+
+  it('indexes only a signal whose two fields agree: OPEN with OPEN, CLOSED with a category reason', () => {
+    expect(legalActAccess({ indexing: null, indexingReason: 'COURT', subject: null })).toEqual(closed)
+    expect(legalActAccess({ indexing: 'WEIRD', indexingReason: 'COURT', subject: null })).toEqual(closed)
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'INDIVIDUAL', subject: 'privind x' })).toEqual(closed)
+    expect(legalActAccess({ indexing: 'CLOSED', indexingReason: 'COURT', subject: null })).toEqual({ indexable: true, open: false, subject: null })
+  })
+
+  it('reads a subject without invisible format characters, so a split digit run is still caught', () => {
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind 1234\u200b5678901' }).subject).toBeNull()
+    expect(legalActAccess({ indexing: 'OPEN', indexingReason: 'OPEN', subject: 'privind\u200b Codul\u00ad penal' }).subject).toBe('privind Codul penal')
+  })
+})
+
+describe('withinMs', () => {
+  it('settles with the value in time, with null after the deadline or on a failure, and never rejects', async () => {
+    await expect(withinMs(Promise.resolve(3), 50)).resolves.toBe(3)
+    await expect(withinMs(new Promise(() => undefined), 10)).resolves.toBeNull()
+    await expect(withinMs(Promise.reject(new Error('chunk failed')), 50)).resolves.toBeNull()
+  })
+})
+

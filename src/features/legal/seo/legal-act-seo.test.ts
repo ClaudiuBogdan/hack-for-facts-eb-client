@@ -249,3 +249,13 @@ describe('the act head and the access signal', () => {
   })
 })
 
+describe('the act head, review round 1', () => {
+  it('keeps the whole title near 110 characters, whatever the length of the citation', () => {
+    const act: LegalActDetail = { ...ACT, displayCitation: 'Ordonanța de urgență nr. 1234/2026', actType: 'oug' }
+    const subject = 'privind stabilirea unor măsuri pentru organizarea și desfășurarea activității în domeniul sănătății publice'
+    const head = buildLegalActRouteHead({ act, access: { indexable: true, open: true, subject }, locale: 'ro', siteUrl: SITE, search: {} })
+    expect((titleOf(head) ?? '').length).toBeLessThanOrEqual(110)
+    expect(titleOf(head)).toMatch(/^Ordonanța de urgență nr\. 1234\/2026 privind .*… — Transparenta\.eu$/u)
+  })
+})
+
