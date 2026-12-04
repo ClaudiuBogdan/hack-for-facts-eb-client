@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // HTML stays private to browsers and general shared caches. With the opt-in enabled, Cloudflare alone
-// may store successful canonical documents on five routes. Exercise the built server with and without API reads.
+// may store successful canonical documents. Exercise each mode in the built server.
 //   node scripts/check-built-page-cache-headers.mjs [.output]
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -159,6 +160,50 @@ try {
   for (const path of SHARE_IMAGES) await checkShareImage(reading.base, path, failures);
 } finally {
   reading.server.kill();
+}
+
+// Use the actual host over loopback so the production-only origin selector sees the intended URL.
+function readWithHost(base, path, host, headers) {
+  return new Promise((resolve, reject) => {
+    const request = httpRequest(base + path, {
+      headers: { host, accept: "text/html", ...headers },
+      signal: AbortSignal.timeout(30_000),
+    }, response => {
+      response.on("error", reject);
+      response.on("end", () => resolve(response));
+      response.resume();
+    });
+    request.on("error", reject);
+    request.end();
+  });
+}
+
+const homepage = await startServer({ CLOUDFLARE_PUBLIC_HTML: "homepage" });
+try {
+  const host = policy.productionHomepage.hostname;
+  const cases = [
+    { label: "anonymous", path: "/", host, eligible: true, varies: false },
+    { label: "other host", path: "/", host: "dev-chronos.transparenta.eu", eligible: false, varies: true },
+    { label: "other path", path: "/primarie", host, eligible: false, varies: false },
+    { label: "language query", path: "/?lang=en", host, eligible: false, varies: true },
+    { label: "session cookie", path: "/", host, headers: { cookie: "__session=test-only" }, eligible: false, varies: true },
+    { label: "preference cookie", path: "/", host, headers: { cookie: "ui-theme=dark" }, eligible: false, varies: true },
+    { label: "Markdown", path: "/", host, headers: { accept: "text/markdown" }, type: "text/markdown", eligible: false, varies: true },
+  ];
+  const expectedTtl = "public, max-age=300, must-revalidate, stale-if-error=0";
+  for (const variant of cases) {
+    const { headers, statusCode } = await readWithHost(homepage.base, variant.path, variant.host, variant.headers);
+    const ttl = headers["cloudflare-cdn-cache-control"];
+    const varies = String(headers.vary ?? "").toLowerCase().split(/,\s*/u).includes("accept");
+    const noStore = headers["cache-control"] === "private, no-store" && headers["cdn-cache-control"] === "no-store";
+    const type = String(headers["content-type"] ?? "").split(";")[0];
+    const valid = statusCode === 200 && noStore && varies === variant.varies && type === (variant.type ?? "text/html") &&
+      ttl === (variant.eligible ? expectedTtl : undefined) && !headers["set-cookie"] && !headers["x-transparenta-html-cache-candidate"];
+    if (!valid) failures.push(`Production homepage ${variant.label}: HTTP ${statusCode}, type ${type}, Vary ${headers.vary}, TTL ${ttl}, no-store ${noStore}`);
+  }
+  console.log(`Production homepage: checked ${cases.length} origin variants`);
+} finally {
+  homepage.server.kill();
 }
 
 // The same pages with every server read failing: the 5xx and degraded renders must not be shareable either.
