@@ -205,9 +205,13 @@ test.describe('Statistics hub', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await map.scrollIntoViewIfNeeded()
     const box = (await map.boundingBox())!
-    await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.45)
+    // Press in Cluj, then release in Sibiu. INS opens the county under the release point.
+    await page.mouse.move(box.x + box.width * 1421 / 4000, box.y + box.height * 898 / 2827)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.45)
+    await page.mouse.up()
     await expect(band.locator('[data-list="county"]')).toBeVisible()
-    await expect(page).toHaveURL(/[?&]judet=[A-Z]{1,2}/)
+    await expect(page).toHaveURL(/[?&]judet=SB/u)
     await page.waitForTimeout(600)
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await expect(page).toHaveURL(/\/ins\/teritorii\/\d+/)

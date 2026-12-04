@@ -698,7 +698,15 @@ describe('the Prezență view', () => {
 
 describe('the Hartă view', () => {
   const section = (key: string) => document.getElementById(`harta-${key}`) as HTMLElement
-  const titleOf = (root: HTMLElement, selector: string) => root.querySelector(`${selector} title`)?.textContent
+  const pinPlace = async (panel: HTMLElement, name: string) => {
+    const row = await within(panel).findByRole('button', { name, hidden: true })
+    const details = row.closest('details')
+    if (details) details.open = true
+    fireEvent.focus(row)
+    expect(panel.querySelector('[data-uat-tooltip="hover"]')).toHaveTextContent(name)
+    fireEvent.click(row)
+    return within(panel).getByRole('group', { name })
+  }
   const countyMark = (root: HTMLElement, name: string) => within(root).getByLabelText(new RegExp(`^${name}:`, 'u'))
   const countyReading = (root: HTMLElement, name: string) => {
     fireEvent.pointerEnter(countyMark(root, name), { pointerType: 'mouse' })
@@ -846,9 +854,10 @@ describe('the Hartă view', () => {
       'Prezența pe județe și localități',
       'Diferența dintre primii doi la primărie',
     ])
-    const mayors = within(section('primarii'))
-    expect(await mayors.findByRole('link', { name: 'Loc Exemplu' })).toHaveAttribute('href', '/alegeri/loc/54975')
-    await waitFor(() => expect(titleOf(section('primarii'), 'path[data-siruta="54975"]')).toContain('Păstrată'))
+    const pinned = await pinPlace(section('primarii'), 'Loc Exemplu')
+    expect(pinned).toHaveTextContent('Păstrată')
+    expect(pinned).toHaveTextContent('PSD')
+    expect(within(pinned).getByRole('link')).toHaveAttribute('href', '/alegeri/loc/54975')
     expect(fetchMayoralties).toHaveBeenCalledTimes(1)
     expect(fetchMayoralties).toHaveBeenCalledWith('2012-2016', 'CJ', expect.any(AbortSignal))
     const flows = within(section('fluxuri'))
@@ -897,7 +906,7 @@ describe('the Hartă view', () => {
     const table = await within(section('primarii')).findByRole('table')
     expect(within(table).getAllByRole('rowheader').map((header) => header.textContent)).toEqual(sectors.map((_, i) => `Sectorul ${i + 1}`))
     expect(table.closest('details')).toHaveAttribute('open')
-    expect(section('primarii').querySelector('[data-siruta="179132"]')).toBeNull()
+    expect(section('primarii').querySelector('[data-uat-map]')).toBeNull()
   })
 
   it('distinguishes counties without comparable results from absent counties in outlines and table cells', async () => {
@@ -967,7 +976,8 @@ describe('the Hartă view', () => {
   it.each([undefined, 'localitati'] as const)('loads the Primării drill-down for its county links (level %s)', async (nivel) => {
     renderPage({ tip: 'harta', dupa: 'primarii', judet: 'CJ', nivel })
     const map = await within(section('primarii')).findByRole('img')
-    expect(map.querySelector('[data-siruta="54975"]')).toBeInTheDocument()
+    expect(map.querySelectorAll('a, title')).toHaveLength(0)
+    expect(await pinPlace(section('primarii'), 'Loc Exemplu')).toHaveTextContent('Păstrată')
   })
 
   it('keeps the figures readable without links when locality geometry fails', async () => {
@@ -1005,14 +1015,29 @@ describe('the Hartă view', () => {
     expect(await screen.findByText(/Lista selectată nu are o cheie publică/u)).toBeInTheDocument()
   })
 
-  it('keeps the Chamber county drill-down and links each mapped locality on the shape and in the table', async () => {
+  it('pins the Chamber reading from a searched county row and restores keyboard focus on Escape', async () => {
     renderPage({ tip: 'harta', judet: 'CJ' })
     const panel = section('putere')
+    await within(panel).findByRole('img', { name: /· localități$/u })
     const table = await within(panel).findByRole('table', { name: /· localități$/u })
     expect(within(table).getAllByRole('rowheader')).toHaveLength(81)
-    expect(titleOf(panel, 'path[data-siruta="54975"]')).toBe('Localitatea Exemplu: 30.0% din voturile raportate')
-    expect(panel.querySelector('[data-siruta="54975"]')?.closest('a')).toHaveAttribute('href', '/alegeri/loc/54975')
-    expect(within(table).getByRole('link', { name: 'Localitatea Exemplu' })).toHaveAttribute('href', '/alegeri/loc/54975')
+    const geometry = (await import('@/features/statistics/data/uat-map-geometry.json')).default
+    const map = within(panel).getByRole('img', { name: /· localități$/u })
+    const drawn = [...map.querySelectorAll('g > path')].map((path) => path.getAttribute('d'))
+    const county = geometry.paths.filter((_, i) => geometry.county[i] === 'CJ' && geometry.siruta[i] !== '54975')
+    expect(county).toHaveLength(80)
+    expect(drawn).toEqual([geometry.paths[geometry.siruta.indexOf('54975')], county.join('')])
+    const search = within(panel).getByRole('searchbox')
+    fireEvent.change(search, { target: { value: '54975' } })
+    const pinned = await pinPlace(panel, 'Localitatea Exemplu')
+    expect(pinned).toHaveTextContent('30.0% din voturile raportate')
+    expect(pinned).toHaveTextContent('Total voturi raportate: 50')
+    const link = within(pinned).getByRole('link', { name: 'Pagina localității →' })
+    expect(link).toHaveAttribute('href', '/alegeri/loc/54975')
+    expect(link).toHaveFocus()
+    fireEvent.keyDown(link, { key: 'Escape' })
+    expect(within(table).getByRole('button', { name: 'Localitatea Exemplu' })).toHaveFocus()
+    expect(panel.querySelector('[data-uat-tooltip]')).toBeNull()
     expect(fetchLocalityTable).toHaveBeenCalledWith({ occurrence: 'ro:parliamentary:2024:2024-12-01', office: 'chamber', county: 'CJ', actorKeys: ['partidul-social-democrat'] }, expect.any(AbortSignal))
   })
 
@@ -1025,9 +1050,9 @@ describe('the Hartă view', () => {
     renderPage({ tip: 'harta', dupa: 'putere', nivel: 'localitati', alegere: 'r2019b', judet: 'CJ', raspuns })
     const panel = section('putere')
     await within(panel).findByRole('img', { name: /· localități$/u })
-    expect(titleOf(panel, '[data-siruta="54975"]')).toBe('Localitatea Exemplu: ' + share)
+    expect(await pinPlace(panel, 'Localitatea Exemplu')).toHaveTextContent(share)
     const row = within(panel).getByRole('row', { name: /Localitatea Exemplu/u })
-    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([share, votes, '50'])
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual([share, votes, '50', 'locul 1 din 1', 'Pondere publicată'])
     expect(fetchLocalityTable).toHaveBeenCalledWith(expect.objectContaining({ occurrence: 'ro:referendum:2019:2019-05-26', office: 'referendum:q2', actorKeys: [] }), expect.any(AbortSignal))
     expect(fetchReferendumCounties).not.toHaveBeenCalled()
   })
@@ -1044,9 +1069,14 @@ describe('the Hartă view', () => {
   })
 
   it('reads the selected referendum question and shows counts alongside its withheld locality rate', async () => {
+    fetchLocalityTable.mockResolvedValue({
+      ...LOCALITY_TABLE, qualityDefaults: [{ column: 'registered', issues: ['PROTOCOL_LIST_TOTAL'], status: 'VERIFIED', completeness: 'complete', finality: 'final' }],
+    })
     renderPage({ tip: 'harta', dupa: 'prezenta', nivel: 'localitati', scrutin: 'r2009b', judet: 'CJ' })
     const table = await within(section('prezenta')).findByRole('table')
     expect(within(table).getByRole('row', { name: /Localitatea Exemplu/u })).toHaveTextContent('—4080')
+    await waitFor(() => expect(table).toHaveTextContent('Descriere exemplu.'))
+    expect(await pinPlace(section('prezenta'), 'Localitatea Exemplu')).toHaveTextContent('Descriere exemplu.')
     expect(fetchLocalityTable).toHaveBeenCalledWith(expect.objectContaining({ office: 'referendum:q2', occurrence: 'ro:referendum:2009:2009-11-22' }), expect.any(AbortSignal))
   })
 
@@ -1070,12 +1100,36 @@ describe('the Hartă view', () => {
     expect(countyReading(prezenta, 'Cluj')).toMatch(/^Cluj: 55\.99% → 69\.61% \(\+13\.6 pp\)$/u)
   })
 
+  it('reads two different gaps from their shared fill, including both candidate counts in the pinned reading', async () => {
+    fetchLocalityTable.mockResolvedValue({
+      ...LOCALITY_TABLE, siruta: ['54975', '55357'], countyCode: ['CJ', 'CJ'], name: ['Localitatea Exemplu', 'Localitatea B'],
+      leader: [0, 0], runnerUp: [1, 1], leaderVotes: ['60', '62'], runnerUpVotes: ['40', '38'], marginPoints: ['20', '24'], marginVotes: ['20', '24'],
+    })
+    renderPage({ tip: 'harta', dupa: 'diferente', nivel: 'localitati', judet: 'CJ' })
+    const panel = section('diferente')
+    const map = await within(panel).findByRole('img')
+    const geometry = (await import('@/features/statistics/data/uat-map-geometry.json')).default
+    const shaded = map.querySelector('g > path')!.getAttribute('d')!
+    for (const code of ['54975', '55357']) expect(shaded).toContain(geometry.paths[geometry.siruta.indexOf(code)])
+    expect(await pinPlace(panel, 'Localitatea Exemplu')).toHaveTextContent(/20 puncte.*Voturile primului clasat: 60.*Voturile celui de-al doilea clasat: 40/u)
+    const other = await pinPlace(panel, 'Localitatea B')
+    expect(other).toHaveTextContent(/24 puncte.*Voturile primului clasat: 62.*Voturile celui de-al doilea clasat: 38/u)
+    expect(within(other).getByRole('link')).toHaveAttribute('href', '/alegeri/loc/55357')
+  })
+
   it('maps the selected ranked mayor round nationwide, keeping the served gap and ballot labels', async () => {
     renderPage({ tip: 'harta', dupa: 'diferente', nivel: 'localitati', intindere: 'tara', an: '2004b' })
     const panel = section('diferente')
     await within(panel).findByRole('img', { name: /2004 · t2/u }, { timeout: 10000 })
-    expect(titleOf(panel, '[data-siruta="54975"]')).toContain('Lista Exemplu A / Lista Exemplu B · 20 puncte')
-    expect(panel.querySelectorAll('svg path[data-siruta]').length).toBeGreaterThan(3000)
+    expect(await pinPlace(panel, 'Localitatea Exemplu')).toHaveTextContent('Lista Exemplu A / Lista Exemplu B · 20 puncte')
+    const map = within(panel).getByRole('img', { name: /2004 · t2/u })
+    expect(map.querySelectorAll('a, title')).toHaveLength(0)
+    const fills = [...map.querySelectorAll('g > path')]
+    expect(fills.length).toBeLessThanOrEqual(6)
+    const geometry = (await import('@/features/statistics/data/uat-map-geometry.json')).default
+    expect(new Set(geometry.siruta).size).toBe(3181)
+    const present = geometry.siruta.indexOf('54975')
+    expect(fills.map((p) => p.getAttribute('d'))).toEqual([geometry.paths[present], geometry.paths.filter((_, i) => i !== present).join('')])
     expect(fetchLocalityTable).toHaveBeenCalledWith({ occurrence: 'ro:local:2004:2004-06-20', office: 'mayor', county: undefined, actorKeys: [] }, expect.any(AbortSignal))
   })
 
@@ -1205,7 +1259,7 @@ describe('the Hartă view', () => {
     renderPage({ tip: 'harta', judet: 'B' })
     const diferente = section('diferente')
     expect(await within(diferente).findByText(/Sectoarele Bucureștiului apar în tabel/u)).toBeInTheDocument()
-    expect(diferente.querySelectorAll('path[data-siruta]')).toHaveLength(0)
+    expect(diferente.querySelector('[data-uat-map]')).toBeNull()
     const row = within(within(diferente).getByRole('table')).getByRole('rowheader', { name: 'Sectorul 1' }).closest('tr') as HTMLElement
     expect(within(row).getAllByRole('cell')[0]).toHaveTextContent('0.69 puncte')
     expect(within(row).queryByRole('link')).toBeNull()

@@ -193,7 +193,7 @@ function PresidentPutere({ ballot, choice, judet, onChoice, local }: PutereProps
     )
   }
   if (local.showPower && candidate.competitor) return <div className="space-y-6">{pickers}
-    <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${candidate.label}, ${mapBallotLabel(ballot)} · localități`} />
+    <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={openPowerCounty(choice, onChoice)} query={local.power} measure={local.powerMeasure} county={judet} title={t`${candidate.label}, ${mapBallotLabel(ballot)} · localități`} />
   </div>
   const shares = map.data.counties.flatMap((county) => {
     const share = presidentShare(county, picked.index)
@@ -280,7 +280,7 @@ function PartyPutere({ choice, judet, onChoice, local }: PutereProps) {
     )
   }
   const localityMap = local.showPower && local.power.isEnabled
-    ? <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${lineLabel(line)}, ${mapBallotLabel(ballot)} · localități`} /> : null
+    ? <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={openPowerCounty(choice, onChoice)} query={local.power} measure={local.powerMeasure} county={judet} title={t`${lineLabel(line)}, ${mapBallotLabel(ballot)} · localități`} /> : null
   if (localitySection(choice, 'putere') && localityMap) return <div className="space-y-6">{pickers}<PartySwap partid={choice.partid} line={line} election={mapBallotLabel(ballot)} />{localityMap}</div>
   const { cells, legend } = shareCells(map.data.counties, line, format)
   const served = new Map(map.data.counties.map((county) => [county.code, county]))
@@ -462,7 +462,7 @@ function ReferendumPower({ ballot, choice, judet, onChoice, local }: PutereProps
     <Picker label={t`Răspunsul`} value={answer} options={[['da', t`Da`], ['nu', t`Nu`]]}
       onChange={(value) => onChoice({ ...choice, raspuns: value === 'nu' ? 'nu' : 'da' })} />
     {local.showPower ?
-      <LocalityMeasureMap query={local.power} measure={local.powerMeasure} county={judet} title={t`${label}, ${mapBallotLabel(ballot)} · localități`} />
+      <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={openPowerCounty(choice, onChoice)} query={local.power} measure={local.powerMeasure} county={judet} title={t`${label}, ${mapBallotLabel(ballot)} · localități`} />
       : <ReferendumAnswerMap question={ballot} answer={answer} chosen={judet} onActivate={openPowerCounty(choice, onChoice)} />}
   </div>
 }
@@ -475,7 +475,7 @@ function LocalTurnout(props: PutereProps) {
       <Picker label={t`Alegerea`} value={local.day}
         options={ELECTIONS_MAP_BALLOTS.filter(hasLocalities).map((key) => [key, mapBallotLabel(key)])}
         onChange={(value) => onChoice({ ...choice, scrutin: value as MapChoice['scrutin'] })} />
-      <LocalityMeasureMap query={local.turnout} measure={{ kind: 'turnout' }} county={judet} title={t`Prezență · ${mapBallotLabel(local.day)}`} />
+      <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={(judet) => onChoice({ ...choice, dupa: 'prezenta', nivel: 'localitati', judet, intindere: undefined })} query={local.turnout} measure={{ kind: 'turnout' }} county={judet} title={t`Prezență · ${mapBallotLabel(local.day)}`} />
     </> : <PrezentaChange judet={judet} />}
   </div>
 }
@@ -488,7 +488,7 @@ function Diferente(props: PutereProps) {
         onClick={() => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', intindere: 'tara', judet: undefined })}>{t`Toată țara`}</button>}
       <Picker label={t`Anul`} value={String(local.year)} options={([2024, 2012, '2004b', '2004a'] as const).map((year) => [String(year), curseYearLabel(year)])}
         onChange={(value) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', an: value === '2004b' || value === '2004a' ? value : value === '2012' ? 2012 : 2024 })} />
-      <LocalityMeasureMap query={local.gap} county={judet} measure={{ kind: 'gap' }} title={t`Diferența dintre primii doi la primărie · ${curseYearLabel(local.year)}`} />
+      <LocalityMeasureMap issueDescriptions={local.issueDescriptions} onCounty={(judet) => onChoice({ ...choice, dupa: 'diferente', nivel: 'localitati', judet, intindere: undefined })} query={local.gap} county={judet} measure={{ kind: 'gap' }} title={t`Diferența dintre primii doi la primărie · ${curseYearLabel(local.year)}`} />
     </> : <LocalityScopePicker {...props} section="diferente" />}
   </div>
 }

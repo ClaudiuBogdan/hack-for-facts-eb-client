@@ -1,5 +1,6 @@
 import type { ElectionUatTable } from '@/schemas/election-uat-table'
-import { voteShare } from './lines'
+import { countyRanks } from '@/features/statistics/lib/county-map'
+import { voteShare, type ShareBasis } from './lines'
 import { ballotName, placeName } from './display-name'
 
 type Competitor = ElectionUatTable['competitors'][number]
@@ -30,13 +31,22 @@ export function localityRows(table: ElectionUatTable, measure: LocalityMeasure) 
   const candidate = measure.kind === 'power' ? measure.candidate : undefined
   const matching = new Set(table.competitors.flatMap((c, i) =>
     candidate && c.kind === candidate.kind && c.actorKey === candidate.actorKey && c.label === candidate.label ? [i] : []))
-  const annulledDefault = table.qualityDefaults.find((q) => q.column === 'leader')?.issues.includes('CONTAINS_ANNULLED_CONTEST') === true
-  const overrides = new Map(table.qualityExceptions.filter(({ quality }) => quality.column === 'leader')
-    .map(({ placeIndex, quality }) => [placeIndex, quality.issues.includes('CONTAINS_ANNULLED_CONTEST')]))
+  const defaults = new Map(table.qualityDefaults.map((q) => [q.column, q]))
+  const exceptions = new Map(table.qualityExceptions.map(({ placeIndex, quality }) => [`${placeIndex}:${quality.column}`, quality]))
+  const qualityAt = (index: number, column: string) => exceptions.get(`${index}:${column}`) ?? defaults.get(column)
+  const columns = measure.kind === 'turnout' ? ['registered', 'voted', 'participationPercent']
+    : measure.kind === 'gap' ? ['leader', 'runnerUp', 'leaderVotes', 'runnerUpVotes', 'marginVotes', 'marginPoints']
+    // The server assigns the full vote set's quality (including the reported total) to each race column.
+    : ['valid', 'leader', ...(actors.length ? actors.map((actor) => `actorVotes:${actor.actorKey}`) : ['runnerUp'])]
   return table.siruta.map((siruta, i) => {
     const leader = table.leader[i]
     const runner = table.runnerUp[i]
-    const annulled = overrides.get(i) ?? annulledDefault
+    const qualities = columns.map((column) => qualityAt(i, column))
+    const annulled = qualityAt(i, 'leader')?.issues.includes('CONTAINS_ANNULLED_CONTEST') === true
+      || qualities.some((q) => q?.issues.includes('CONTAINS_ANNULLED_CONTEST'))
+    const unchecked = qualities.some((q) => q?.status === 'UNCHECKED' || q?.status === 'SUSPECT')
+    const partial = qualities.some((q) => q?.completeness === 'partial')
+    const provisional = qualities.some((q) => q?.finality === 'provisional')
     const valid = numberOf(table.valid[i])
     let votes = measure.kind === 'option' ? numberOf(option?.votes[i]) : sumColumn(actors, 'votes', i)
     if (votes === null && candidate && !actors.length) {
@@ -52,8 +62,24 @@ export function localityRows(table: ElectionUatTable, measure: LocalityMeasure) 
       : annulled || leader == null || runner == null ? null : numberOf(table.marginPoints[i])
     return {
       siruta, name: placeName(table.name[i]), county: table.countyCode[i], value, basis: share?.basis, votes, valid, voted: numberOf(table.voted[i]), registered: numberOf(table.registered[i]),
+      issues: [...new Set(qualities.flatMap((q) => q?.issues ?? []))].filter((issue) => issue !== 'CONTAINS_ANNULLED_CONTEST'),
+      reported, unchecked, provisional, partial, leaderVotes: numberOf(table.leaderVotes[i]), runnerVotes: numberOf(table.runnerUpVotes[i]),
       names: [leader, runner].flatMap((idx) => idx == null ? [] : [ballotName(table.competitors[idx].label)]).join(' / '),
       tied: table.tied[i] === true, single: table.competitorCount[i] === 1, annulled, marginVotes: numberOf(table.marginVotes[i]),
     }
   })
+}
+
+/** A rank only compares localities with a figure on the same basis in that scope. */
+export function localityRanks(rows: readonly { readonly siruta: string; readonly county: string | null; readonly value: number | null; readonly basis?: ShareBasis }[], smallestFirst: boolean) {
+  const comparable = rows.flatMap((row) => row.value === null ? [] : [{ code: row.siruta, county: row.county, basis: row.basis, value: smallestFirst ? -row.value : row.value }])
+  const rank = (group: typeof comparable) => countyRanks(new Set(group.map((row) => row.basis)).size <= 1 ? group : [])
+  const groups = new Map<string, typeof comparable>()
+  for (const row of comparable) {
+    if (!row.county) continue
+    const group = groups.get(row.county)
+    if (group) group.push(row)
+    else groups.set(row.county, [row])
+  }
+  return { country: rank(comparable), counties: new Map([...groups].map(([county, group]) => [county, rank(group)])) }
 }

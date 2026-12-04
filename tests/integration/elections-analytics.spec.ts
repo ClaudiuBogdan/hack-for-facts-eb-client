@@ -7,7 +7,7 @@
 
 import { test, expect } from '../utils/ssr-api/test'
 import { waitForPageReady } from '../utils/test-helpers'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 const ROUTE = '/alegeri/analize'
 
@@ -20,6 +20,14 @@ const serverCanonicals = async (page: Page, path: string) => (await (await page.
 
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams)
 const views = (page: Page) => page.getByRole('navigation', { name: 'Ce citești' })
+
+async function mapPoint(map: Locator, x: number, y: number) {
+  await map.scrollIntoViewIfNeeded()
+  return map.evaluate((svg, [gx, gy]) => {
+    const at = new DOMPoint(gx, gy).matrixTransform((svg as SVGSVGElement).getScreenCTM()!)
+    return { x: at.x, y: at.y }
+  }, [x, y] as const)
+}
 
 test.describe('Elections analysis — the server render', () => {
   test('the bare page answers the Mandate view for the whole country', async ({ page }) => {
@@ -281,6 +289,48 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page).toHaveURL(/judet=CJ/u)
   })
 
+  test('frames the county, reads two different same-colour localities by coordinate, and follows the pinned place link', async ({ page }) => {
+    await page.goto(`${ROUTE}?tip=harta&dupa=diferente&nivel=localitati&intindere=tara`)
+    await waitForPageReady(page)
+    const panel = page.locator('#harta-diferente')
+    const map = panel.locator('[data-uat-map]')
+    // Two poles inside the real Cluj outlines. The replay serves synthetic gaps in the same class.
+    const national = await mapPoint(map, 1421, 898)
+    await page.mouse.click(national.x, national.y)
+    await expect(page).toHaveURL(/judet=CJ/u)
+    await expect(map).toBeVisible()
+    await expect(map).not.toHaveAttribute('viewBox', /^0 0 4000 /u)
+    for (const [x, y, gap] of [[1527, 1052, '3,45 puncte'], [1421, 898, '1,75 puncte']] as const) {
+      const hit = await mapPoint(map, x, y)
+      await page.mouse.move(hit.x, hit.y)
+      await expect(panel.locator('[data-uat-tooltip="hover"]')).toContainText(gap)
+    }
+    const cluj = await mapPoint(map, 1421, 898)
+    // Both endpoints are the same locality. The only displaced move is outside the SVG.
+    const bounds = (await map.boundingBox())!
+    await page.mouse.down()
+    await page.mouse.move(bounds.x - 4, cluj.y)
+    await page.mouse.move(cluj.x, cluj.y)
+    await page.mouse.up()
+    await expect(panel.locator('[data-uat-tooltip="pinned"]')).toHaveCount(0)
+    await page.mouse.click(cluj.x, cluj.y)
+    const link = panel.getByRole('link', { name: 'Pagina localității →' })
+    await expect(link).toHaveAttribute('href', '/alegeri/loc/54975')
+    await link.click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Municipiul Cluj-Napoca')
+    await page.goBack()
+    await expect(page).toHaveURL(/judet=CJ/u)
+    const search = panel.getByRole('searchbox')
+    await search.fill('55357')
+    const row = panel.getByRole('button', { name: 'Localitatea Exemplu B' })
+    await row.press('Enter')
+    await expect(link).toBeFocused()
+    await expect(link).toHaveAttribute('href', '/alegeri/loc/55357')
+    await link.press('Escape')
+    await expect(row).toBeFocused()
+    await expect(panel.locator('[data-uat-tooltip]')).toHaveCount(0)
+  })
+
   test('maps a party by county and a county’s localities, the Chamber change, the turnout change and the mayor gaps', async ({ page }) => {
     const reads: string[] = []
     page.on('request', (request) => {
@@ -297,7 +347,10 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page.locator('#harta-putere [data-county-map] [tabindex="0"]')).toHaveCount(42)
     await page.locator('#harta-putere [data-county-map]').getByLabel(/^Cluj:/u).focus()
     await expect(page.locator('#harta-putere [data-county-tooltip] p').first()).toHaveText(/^Cluj: PSD \d+,\d\s% din voturile raportate$/u)
-    await expect(page.locator('#harta-putere svg path[data-siruta]')).toHaveCount(81)
+    const power = page.locator('#harta-putere')
+    await expect(power.locator('[data-uat-map] g > path')).toHaveCount(2)
+    await expect(power.locator('[data-uat-map] a, [data-uat-map] title')).toHaveCount(0)
+    await expect(power.getByRole('table', { name: /localități/u }).getByRole('rowheader')).toHaveCount(81)
     // Schimbare and Prezență: change maps by county; the turnout one from the rates the API serves.
     await expect(page.locator('#harta-schimbare [data-county-map]').getByRole('img')).toHaveCount(42)
     await page.locator('#harta-schimbare [data-county-map]').getByLabel(/^Cluj:/u).focus()
@@ -305,11 +358,10 @@ test.describe('Elections analysis — the Hartă view', () => {
     await page.locator('#harta-prezenta [data-county-map]').getByLabel(/^Cluj:/u).focus()
     await expect(page.locator('#harta-prezenta [data-county-tooltip] p').first()).toHaveText(/^Cluj: 55,99\s% → 69,61\s% \(\+13,6\spp\)$/u)
     const mayorRows = page.locator('#harta-primarii tbody tr')
-    await expect(mayorRows).toHaveCount(1)
-    await expect(mayorRows.locator('th')).toHaveText('Localitatea Exemplu')
-    await expect(mayorRows.locator('td')).toHaveText(['Partidul Exemplu A', 'Partidul Exemplu A', 'Păstrată'])
+    await expect(mayorRows).toHaveCount(81)
+    await expect(mayorRows.filter({ hasText: 'Localitatea Exemplu' }).locator('td')).toHaveText(['Partidul Exemplu A', 'Partidul Exemplu A', 'Păstrată'])
     // Diferențe: Cluj's localities from its mayor races.
-    await expect(page.locator('#harta-diferente svg path[data-siruta]')).toHaveCount(81)
+    await expect(page.locator('#harta-diferente [data-uat-map] g > path')).toHaveCount(2)
     await expect(page.getByText('Nu am putut citi', { exact: false })).toHaveCount(0)
     expect(reads.filter((operation) => operation === 'ElectionsChamberCounties')).toHaveLength(2)
     expect(reads.filter((operation) => operation === 'ElectionsLocalityMap')).toHaveLength(2)
@@ -345,6 +397,33 @@ test.describe('Elections analysis — the Hartă view', () => {
     await expect(page).toHaveURL(/alegere=c2024/u)
     expect(params(page).candidat).toBeUndefined()
     expect(params(page).partid).toBe('psd')
+  })
+})
+
+test.describe('Elections analysis — the touch map', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+
+  test('taps the visible edge of Cluj-Napoca and follows its pinned link', async ({ page }) => {
+    await page.goto(`${ROUTE}?tip=harta&dupa=diferente&nivel=localitati&judet=CJ`)
+    await waitForPageReady(page)
+    const panel = page.locator('#harta-diferente')
+    await panel.scrollIntoViewIfNeeded()
+    const zoomIn = panel.getByRole('button', { name: 'Apropie', exact: true })
+    for (let step = 0; step < 3; step++) await zoomIn.tap()
+    const map = panel.locator('[data-uat-map]')
+    // At 8×, the city's northwest polygon is still visible at the bottom right. Its label point is outside.
+    const edge = await mapPoint(map, 1398, 878)
+    const label = await mapPoint(map, 1421, 898)
+    const bounds = (await map.boundingBox())!
+    expect(label.x).toBeGreaterThan(bounds.x + bounds.width)
+    expect(edge.x).toBeLessThan(bounds.x + bounds.width)
+    expect(edge.y).toBeLessThan(bounds.y + bounds.height)
+    await page.touchscreen.tap(edge.x, edge.y)
+    const link = panel.locator('[data-uat-tooltip="pinned"]').getByRole('link', { name: 'Pagina localității →' })
+    await expect(link).toHaveAttribute('href', '/alegeri/loc/54975')
+    await expect(link).toBeInViewport()
+    await link.tap()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Municipiul Cluj-Napoca')
   })
 })
 

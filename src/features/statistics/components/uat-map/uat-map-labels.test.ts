@@ -15,6 +15,26 @@ describe('visibleLabels', () => {
     expect(labels.map((label) => label.text)).toEqual(['Ccc', 'Aaa'])
   })
 
+  it('fits a complete formatted value with its name, falling back to the name in less room', () => {
+    const options = { valueAt: () => '34,75%', fitText: true }
+    expect(visibleLabels(geometry, [0, 0, 500, 500], 3, options).map((label) => label.text)).toContain('Ccc · 34,75%')
+    expect(visibleLabels(geometry, [0, 0, 500, 500], 0.6, options).map((label) => label.text)).toEqual(['Ccc'])
+  })
+
+  it('measures a candidate’s name only if the value is absent or the complete reading does not fit', () => {
+    const measured: string[] = []
+    const labels = visibleLabels(geometry, [0, 0, 500, 500], 1, {
+      valueAt: (i) => i === 2 ? '0' : i === 0 ? undefined : '12%',
+      fitText: true,
+      measureText: (text) => {
+        measured.push(text)
+        return text.includes('12%') ? 100 : 12
+      },
+    })
+    expect(measured).toEqual(['Ccc · 0', 'Aaa', 'Bbb · 12%', 'Bbb'])
+    expect(labels.map(({ text }) => text)).toEqual(['Ccc · 0', 'Aaa'])
+  })
+
   it('skips a name without room at this zoom, and keeps to `only` and `max`', () => {
     expect(visibleLabels(geometry, [0, 0, 500, 500], 0.3).map((label) => label.text)).toEqual(['Ccc'])
     expect(visibleLabels(geometry, [0, 0, 500, 500], 1, { only: (i) => i !== 2 }).map((label) => label.text)).toEqual(['Aaa'])

@@ -6,7 +6,7 @@ const QUERY = 'query ElectionsIssueDescriptions { electionIssueDescriptions { co
 const responseSchema = z.object({ electionIssueDescriptions: z.array(z.object({ code: z.string(), description: z.string() })) })
 
 /** One shared browser dictionary. A missing entry or an unavailable dictionary leaves the public code readable. */
-export function useIssueDescriptions(codes: readonly string[]): readonly string[] {
+export function useIssueDescriptionMap(codes: readonly string[]): ReadonlyMap<string, string> {
   const { data } = useQuery({
     queryKey: ['elections', 'issue-descriptions'],
     queryFn: async (): Promise<Record<string, string>> => {
@@ -21,9 +21,13 @@ export function useIssueDescriptions(codes: readonly string[]): readonly string[
     staleTime: Infinity,
     gcTime: Infinity,
   })
-  return [...new Set(codes)].sort().map(code => {
+  return new Map([...new Set(codes)].sort().map(code => {
     const [base, ...scope] = code.split(':')
     const description = data?.[base]
-    return description && scope.length ? `${description} (${scope.join(':')})` : description ?? code
-  })
+    return [code, description && scope.length ? `${description} (${scope.join(':')})` : description ?? code]
+  }))
+}
+
+export function useIssueDescriptions(codes: readonly string[]): readonly string[] {
+  return [...useIssueDescriptionMap(codes).values()]
 }

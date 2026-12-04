@@ -1,9 +1,8 @@
 import type { CountyShapes } from '@/features/statistics/lib/county-shapes'
 import { COUNTY_MAP_WIDTH } from '@/features/statistics/lib/county-map'
-import { useMemo, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { ChevronRight } from 'lucide-react'
-import type { UatMapGeometry } from '@/features/statistics/lib/uat-map-snapshot'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn } from '@/lib/utils'
 
@@ -20,8 +19,6 @@ export type MapCell = {
   /** What the shape says on hover and to a screen reader: the place's name and its figure. */
   readonly label: string
 }
-
-const MISSING = 'fill-background stroke-muted-foreground [stroke-dasharray:12_8]'
 
 /** Read-only overview on the front door and standalone referendum panels. Hartă uses HartaCountyMap. */
 export function CountyShapesMap({
@@ -44,43 +41,6 @@ export function CountyShapesMap({
           <title>{cell?.label ?? t`${name}: nu e în date`}</title>
         </path>
       })}
-    </svg>
-  )
-}
-
-/** Today's localities, framed on the selected county or Romania. */
-export function CountyPlacesShapes({
-  geometry,
-  county,
-  cells,
-  label,
-}: {
-  readonly geometry: UatMapGeometry
-  readonly county?: string
-  readonly cells: ReadonlyMap<string, MapCell>
-  readonly label: string
-}) {
-  const places = useMemo(
-    () => geometry.paths.flatMap((d, index) => ((!county || geometry.county[index] === county) ? [{ siruta: geometry.siruta[index] ?? '', name: geometry.name[index] ?? '', d }] : [])),
-    [geometry, county],
-  )
-  const box = county ? geometry.counties[county] : [0, 0, geometry.width, geometry.height]
-  if (!box || places.length === 0) return null
-  const pad = 20
-  const [x0, y0, x1, y1] = box
-  return (
-    <svg viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`} className="h-auto max-h-[36rem] w-full" role="img" aria-label={label}>
-      {places.map((place) => {
-        const cell = cells.get(place.siruta)
-        return (
-          <a key={place.siruta} href={`/alegeri/loc/${place.siruta}`} tabIndex={-1} aria-label={cell?.label ?? place.name}>
-            <path d={place.d} data-siruta={place.siruta} className={cell?.className ? cn(cell.className, 'stroke-background') : MISSING} strokeWidth={cell?.className ? 1.5 : 2}>
-              <title>{cell?.label ?? t`${place.name}: nu e în date`}</title>
-            </path>
-          </a>
-        )
-      })}
-      {!county && <path d={geometry.countyBorders} className="pointer-events-none fill-none stroke-foreground/60" strokeWidth={4} />}
     </svg>
   )
 }

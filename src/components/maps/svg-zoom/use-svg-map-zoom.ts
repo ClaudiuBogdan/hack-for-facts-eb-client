@@ -92,6 +92,7 @@ export function useSvgMapZoom({
   full,
   initial = full,
   enabled = true,
+  requireStationaryPress = false,
   onWholeCountry,
   onGesture,
 }: {
@@ -103,6 +104,8 @@ export function useSvgMapZoom({
   /** Where the map opens. */
   readonly initial?: ViewBox
   readonly enabled?: boolean
+  /** Track mouse and pen presses from pointer-down, even at full extent, so only a stationary press activates a place. */
+  readonly requireStationaryPress?: boolean
   /** The map came to rest on the whole map, by any route. */
   readonly onWholeCountry?: () => void
   /** A gesture started moving the map: what was under the pointer no longer is. */
@@ -310,6 +313,7 @@ export function useSvgMapZoom({
       }
       return
     }
+    if (requireStationaryPress && (event.type === 'touchcancel' || (gesture.mode === 'tap' && gesture.moved >= DRAG_THRESHOLD))) dragged.current = true
     touch.current = { mode: 'idle' }
     // Whatever moved the map — this gesture, or one it interrupted — ends here; a running animation ends itself.
     settleIfLeft()
@@ -396,10 +400,13 @@ export function useSvgMapZoom({
     [],
   )
 
-  // ── mouse (touch is handled above) ─────────────────────────────────────
+  // ── mouse and pen (touch is handled above) ─────────────────────────────────────
+  const tracksPointer = (type: string) => enabled && (type === 'mouse' || (requireStationaryPress && type === 'pen'))
   const pointer = {
     onPointerDown: (event: PointerEvent) => {
-      if (!enabled || event.pointerType !== 'mouse' || event.button !== 0) return
+      if (!tracksPointer(event.pointerType) || event.button !== 0) return
+      // Capture before the first move: it may land outside the surface and come straight back.
+      if (requireStationaryPress) event.currentTarget.setPointerCapture(event.pointerId)
       // A press alone leaves an animation running: a click must not freeze it halfway.
       dragged.current = false
       const at = { x: event.clientX, y: event.clientY }
@@ -407,16 +414,20 @@ export function useSvgMapZoom({
     },
     onPointerMove: (event: PointerEvent): boolean => {
       const press = mouse.current
-      if (!enabled || event.pointerType !== 'mouse' || !press || event.buttons === 0) return false
+      if (!tracksPointer(event.pointerType) || !press || event.buttons === 0) return false
       const at = { x: event.clientX, y: event.clientY }
       press.moved = Math.max(press.moved, Math.hypot(at.x - press.start.x, at.y - press.start.y))
-      if (!dragged.current && (press.moved < DRAG_THRESHOLD || isFull(heading()))) {
+      const fullExtent = isFull(heading())
+      if (requireStationaryPress && fullExtent && press.moved >= DRAG_THRESHOLD) {
+        dragged.current = true
+        return true
+      }
+      if (!dragged.current && (press.moved < DRAG_THRESHOLD || fullExtent)) {
         press.last = at
         return false
       }
       if (!dragged.current) {
-        // Now a drag: captured, so its release is heard even off the map.
-        ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
+        if (!requireStationaryPress) event.currentTarget.setPointerCapture?.(event.pointerId)
         dragged.current = true
       }
       takeOver('gesturing')
@@ -427,7 +438,8 @@ export function useSvgMapZoom({
       return true
     },
     onPointerEnd: (event: PointerEvent) => {
-      if (!enabled || event.pointerType !== 'mouse') return
+      if (!tracksPointer(event.pointerType)) return
+      if (requireStationaryPress && mouse.current && (event.type === 'pointercancel' || Math.hypot(event.clientX - mouse.current.start.x, event.clientY - mouse.current.start.y) >= DRAG_THRESHOLD)) dragged.current = true
       mouse.current = null
       settleIfLeft()
     },
