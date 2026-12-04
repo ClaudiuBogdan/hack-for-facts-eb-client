@@ -1,5 +1,21 @@
 {
   "paths": ["/", "/primarie", "/provocare", "/ins", "/parlament"],
+  "productionHomepage": {
+    "hostname": "transparenta.eu",
+    "path": "/",
+    "defaultCacheKeyHeaders": [
+      "origin",
+      "x-http-method-override",
+      "x-http-method",
+      "x-method-override",
+      "x-forwarded-host",
+      "x-host",
+      "x-forwarded-scheme",
+      "x-original-url",
+      "x-rewrite-url",
+      "forwarded"
+    ]
+  },
   "preferences": {
     "user-locale": "ro",
     "ui-theme": "light",

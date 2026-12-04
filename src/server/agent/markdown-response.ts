@@ -6,7 +6,7 @@ import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/co
 import { renderLandingMarkdown } from '@/features/landing/agent/landing-markdown'
 import type { SeoLocale } from '@/lib/page-head'
 import { holdsValidCnp } from '@/lib/privacy/cnp'
-import { canSharePublicHtml } from '@/server/public-html-cache'
+import { getPublicHtmlCacheMode } from '@/server/public-html-cache'
 import type { MarkdownRequest } from './representation'
 
 /**
@@ -79,13 +79,12 @@ function rendererFor(leaf: MatchLike | undefined): MarkdownRenderer | undefined 
 /**
  * Whether the HTML answer of a page with a markdown twin names `Vary: Accept`.
  *
- * A render the paired Cloudflare rule may share (`CLOUDFLARE_PUBLIC_HTML=true` and `canSharePublicHtml`, the landing
- * among them) does not. That rule bypasses any Accept that names markdown, the negotiated markdown is always
- * `private, no-store`, and browsers keep no HTML, so no cache can hand one representation for the other. The header
- * would only cost that page its shared HTML (`finalizePublicHtml` shares only a `Vary` of `Accept-Encoding`).
+ * The paired edge rule bypasses requests for Markdown. Use the same mode-aware gate as the
+ * render so only an eligible HTML response omits `Vary: Accept`. Negotiated Markdown and
+ * the ordinary HTML variants retain their representation and no-store policy.
  */
 export function htmlVariesOnAccept(request: Request, env: Readonly<Record<string, string | undefined>>): boolean {
-  return !(env.CLOUDFLARE_PUBLIC_HTML === 'true' && canSharePublicHtml(request))
+  return getPublicHtmlCacheMode(request, env.CLOUDFLARE_PUBLIC_HTML) === undefined
 }
 
 /** The site's guide for agents, named on every page and markdown answer. */

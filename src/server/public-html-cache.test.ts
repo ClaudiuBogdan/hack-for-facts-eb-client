@@ -11,6 +11,30 @@ const candidate = {
 const cf = 'Cloudflare-CDN-Cache-Control'
 
 describe('canonical public HTML', () => {
+  it('limits homepage mode to cookie-free canonical production homepage GETs', () => {
+    const homepage = 'https://transparenta.eu/'
+    expect(canSharePublicHtml(new Request(homepage, { headers: { accept: 'text/html' } }), true)).toBe(true)
+    const excluded = [
+      new Request('https://dev-chronos.transparenta.eu/'),
+      new Request('https://transparenta.eu/primarie'),
+      new Request('https://transparenta.eu/?q=test'),
+      new Request(homepage, { headers: { cookie: '__session=test-only' } }),
+      new Request(homepage, { headers: { cookie: 'ui-theme=dark' } }),
+      new Request(homepage, { headers: { authorization: 'Bearer test-only' } }),
+      new Request(homepage, { headers: { accept: 'text/markdown' } }),
+      new Request(homepage, { method: 'HEAD' }),
+    ]
+    for (const alternate of excluded) expect(canSharePublicHtml(alternate, true)).toBe(false)
+  })
+
+  it('enforces expiry on the production homepage even if origin is unavailable', () => {
+    const headers = finalizePublicHtml(new Response(null, { headers: candidate }), true, true).headers
+    expect(headers.get(cf)).toBe('public, max-age=300, must-revalidate, stale-if-error=0')
+    expect(headers.get('Cache-Control')).toBe('private, no-store')
+    expect(headers.get('CDN-Cache-Control')).toBe('no-store')
+    expect(headers.has(HTML_CACHE_CANDIDATE)).toBe(false)
+  })
+
   it('shares an address across Clerk sessions after default preference cookies have expired', () => {
     for (const cookie of ['', '__session=test-only; __client_uat=123']) {
       expect(canSharePublicHtml(request('/primarie', { cookie }))).toBe(true)
