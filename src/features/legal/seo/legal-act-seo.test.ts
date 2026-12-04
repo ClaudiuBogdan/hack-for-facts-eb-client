@@ -104,7 +104,8 @@ describe('the act head', () => {
       name: 'Legea nr. 2/2020',
       legislationType: 'Lege',
       legislationJurisdiction: { '@type': 'Country', name: 'România' },
-      legislationPassedBy: { '@type': 'GovernmentOrganization', name: 'Parlamentul României' },
+      // Organization: the issuers include professional bodies (Colegiul Medicilor, UNBR), not only public authorities.
+      legislationPassedBy: { '@type': 'Organization', name: 'Parlamentul României' },
       legislationLegalForce: 'https://schema.org/InForce',
       datePublished: '2020-01-07',
       inLanguage: 'ro',

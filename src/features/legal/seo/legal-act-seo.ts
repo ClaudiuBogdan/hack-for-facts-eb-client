@@ -201,7 +201,7 @@ export function buildLegalActRouteHead({
               inLanguage: 'ro',
               legislationJurisdiction: { '@type': 'Country', name: 'România' },
               legislationType: typeLabelOf(seo),
-              ...(issuer ? { legislationPassedBy: { '@type': 'GovernmentOrganization', name: issuer } } : {}),
+              ...(issuer ? { legislationPassedBy: { '@type': 'Organization', name: issuer } } : {}),
               ...(seo.publication?.issueDate ? { datePublished: seo.publication.issueDate } : {}),
               ...(legalForce ? { legislationLegalForce: legalForce } : {}),
               ...(seo.portalUrl ? { sameAs: seo.portalUrl } : {}),
