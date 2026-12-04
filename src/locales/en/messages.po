@@ -15468,10 +15468,6 @@ msgstr "Company figures are drawn as line or bar trends, or compared for a singl
 #~ msgid "Company status"
 #~ msgstr "Company status"
 
-#: src/features/statistics/components/territory/territory-tile-parts.tsx:129
-#~ msgid "Compară"
-#~ msgstr "Compare"
-
 #. placeholder {0}: nameOf(tile)
 #: src/features/statistics/components/territory-indicator-row.tsx:125
 #: src/features/statistics/components/territory-indicator-row.tsx:230
@@ -61717,3 +61713,19 @@ msgstr "See the projects"
 #: src/features/elections/analytics/components/election-county-overview.tsx:42
 msgid "Deschide localitățile pe hartă"
 msgstr "Open the localities on the map"
+
+#: src/features/statistics/components/detail/detail-body.tsx
+msgid "Acțiuni pentru serie"
+msgstr "Series actions"
+
+#: src/features/statistics/components/detail/detail-map-link.tsx
+msgid "Deschide setul pe o hartă a județelor"
+msgstr "Open the dataset on a map of counties"
+
+#: src/features/statistics/components/detail/detail-map-link.tsx
+msgid "Deschide setul pe o hartă a localităților"
+msgstr "Open the dataset on a map of localities"
+
+#: src/features/statistics/components/detail/detail-body.tsx
+msgid "Compară"
+msgstr "Compare"

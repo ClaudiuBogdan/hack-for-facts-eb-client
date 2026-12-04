@@ -3,7 +3,9 @@ import { Trans } from '@lingui/react/macro'
 import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { createLogger } from '@/lib/logger'
+import { cn } from '@/lib/utils'
 import type { InsObservation } from '@/schemas/ins'
 import {
   buildObservationsCsv,
@@ -26,6 +28,13 @@ type Props = {
    * toolbar stays one row of controls at any note length.
    */
   readonly showNote?: boolean
+  /**
+   * A segment of the series band's action bar: the short word „CSV" on screen, the whole action as its name.
+   * Without it, the standalone outline button.
+   */
+  readonly segmentClassName?: string
+  /** The segment's visible word, hidden where the bar keeps only its icons. */
+  readonly segmentLabelClassName?: string
 }
 
 /**
@@ -63,6 +72,8 @@ export function DetailExportButton({
   disabled,
   complete,
   showNote = true,
+  segmentClassName,
+  segmentLabelClassName,
 }: Props) {
   const handleExport = () => {
     try {
@@ -88,6 +99,38 @@ export function DetailExportButton({
     }
   }
 
+  const exportDisabled = disabled || !complete || !sourceDescriptor
+  if (segmentClassName) {
+    const name = t`Descarcă CSV`
+    // Why the export is off, when it is: the reader can see it on hover and on keyboard focus.
+    const reason = !complete
+      ? t`Restrânge selecția pentru a exporta toate observațiile.`
+      : exportDisabled
+        ? t`Nu există observații de exportat pentru această selecție.`
+        : null
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {/* aria-disabled, not disabled: the segment stays focusable and hoverable, so its tooltip can say why. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(segmentClassName, 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent')}
+            aria-disabled={exportDisabled || undefined}
+            onClick={exportDisabled ? undefined : handleExport}
+            aria-label={name}
+            data-testid="ins-detail-csv-segment"
+          >
+            <Download aria-hidden />
+            <span className={segmentLabelClassName}>CSV</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{reason ?? name}</TooltipContent>
+      </Tooltip>
+    )
+  }
+
   return (
     <div className="space-y-1">
       <Button
@@ -95,7 +138,7 @@ export function DetailExportButton({
         variant="outline"
         size="sm"
         className="gap-1.5"
-        disabled={disabled || !complete || !sourceDescriptor}
+        disabled={exportDisabled}
         onClick={handleExport}
       >
         <Download aria-hidden className="h-3.5 w-3.5" />
