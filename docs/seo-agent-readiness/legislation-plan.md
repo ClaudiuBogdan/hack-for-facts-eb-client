@@ -192,10 +192,39 @@ Conditions:
 
 ## 10. The owner's decisions (4 Dec 2026, question tool, after the review package)
 
-1. Layout: **"C · Subject + AI (Recommended)"**, already `LEGAL_ACT_DEFAULT_LAYOUT = 'both'`.
+1. Layout: **"C · Subject + AI (Recommended)"** at first; the owner then chose **layout A** from the contact sheet
+   (later the same day, with a picture: "For the image, I want you to use this design option"). Asked what A shows for
+   an act with no subject, the owner chose **"1 · AI summary in its place"**. `LEGAL_ACT_DEFAULT_LAYOUT = 'subject'`.
 2. Description until the signal: **"Factual sentence (Recommended)"**, as built.
 3. Unnumbered citations until the signal: **"Type and year (Recommended)"**, as built.
 4. Server work: **"(a) + (b) now (Recommended)"**: legislation-prod builds the per-act category and indexing flag (a)
    and the subject field (b). (c) is not approved. Once (a) and (b) are on dev, the per-act opening test that
    replaces `LEGAL_ACT_TEXT_OPEN` goes to personal-data first (condition 1), then to the owner.
+
+## 11. Agents (owner, 4 Dec 2026, follow-up branch `feat/legislation-agents-20261204`)
+
+The owner's request: "include in the legislation the optimization for the agents, like the markdown, the information
+with the LLM text to how to use the site and so on."
+
+- **Act markdown:** asked whether to ship it now with facts only, the owner chose **"Wait and do it all at once"**: the
+  act's markdown comes with its text, once the texts open. personal-data cleared its field list (G6, 4 Dec): every act
+  named through `publicCitation` (related acts too), edition kinds in the page's vocabulary, the HTML's robots, an
+  allowlist test on a numbered decree and a court decision. The text and the subject follow condition 1; the subject
+  only from the server's `canonical.subject` (null unless `indexing` is OPEN), never re-derived from the render.
+- **Built now:** `/ai/legislation-search-parameters.json` (the finder's parameters from its schema, each filter's
+  values from the page's own lists); the legislation sections of `llms.txt` and `api-guide.md` (pages, parameters,
+  what statuses, editions and summaries mean, the no-CNP rule, the WebMCP tools). personal-data reads the text before
+  the push.
+- **Not built:** markdown for search results. The search route has no loader data, `prepare` cannot see the query
+  without changing the shared registry, and every request would become a server-side search (crawl load, the
+  pagination rule). A design of its own, for the owner and root.
+
+**When the texts open** (server items (a) and (b), built by legislation-prod as b6b0d8b6, not on dev yet):
+- `indexing` OPEN on 136,310 of 227,202 public acts on production; 54,263 of them get a subject (78,704 write it as
+  plain lines the approved rule does not read; reading those is a new rule for the owner).
+- So on most open acts layout A falls back to the AI summary. personal-data's position (4 Dec): the AI summary, like
+  the text, waits for (c), which the owner has not approved. Until (c) or a new decision, an open act with no subject
+  draws the textless card.
+- personal-data's follow-up for client-legislation: once `indexing` is served, `get_act_provision` should not be
+  offered on CLOSED acts, as closed company pages offer no tools.
 

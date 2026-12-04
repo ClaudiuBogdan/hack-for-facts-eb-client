@@ -200,8 +200,8 @@ export function renderLegalActLayout({ model, theme, logo, layout: chosen }: { r
   )
 }
 
-/** The layout the image draws (the owner picks one of `LEGAL_ACT_LAYOUTS`; legislation-plan.md §5 recommends C). */
-export const LEGAL_ACT_DEFAULT_LAYOUT: LegalActLayout = 'both'
+/** The layout the image draws: A, the act's own subject, else the AI summary (owner, 4 Dec 2026; legislation-plan.md §10). */
+export const LEGAL_ACT_DEFAULT_LAYOUT: LegalActLayout = 'subject'
 
 export function renderLegalActShare({ data, assets }: { readonly data: LegalActShareModel; readonly locale: ShareImageLocale; readonly assets: ShareImageAssets }): ReactElement {
   return renderLegalActLayout({ model: data, theme: SHARE_THEMES.split, logo: assets.logo, layout: LEGAL_ACT_DEFAULT_LAYOUT })

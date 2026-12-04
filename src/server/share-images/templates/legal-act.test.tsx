@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { citationFit } from './legal-act'
+import { citationFit, LEGAL_ACT_DEFAULT_LAYOUT } from './legal-act'
 import { contentWidth, extraBoldWidth } from './parts'
 
 /** The citation is the card's title: never shrunk past reading on a phone (legislation-plan.md §4.2). */
@@ -24,3 +24,11 @@ describe('citationFit', () => {
     }
   })
 })
+
+/** The owner's choice (4 Dec 2026, from the contact sheet): layout A, the act's own subject; with no subject, the AI summary. */
+describe('the layout the image draws', () => {
+  it('is A, the subject', () => {
+    expect(LEGAL_ACT_DEFAULT_LAYOUT).toBe('subject')
+  })
+})
+

@@ -44,6 +44,7 @@ import { Route as AchizitiiCautareRouteImport } from './routes/achizitii/cautare
 import { Route as AchizitiiMetodologieRouteImport } from './routes/achizitii/metodologie'
 import { Route as AiCompaniesParametersDotjsonRouteImport } from './routes/ai/companies-parameters[.]json'
 import { Route as AiEntitiesParametersDotjsonRouteImport } from './routes/ai/entities-parameters[.]json'
+import { Route as AiLegislationSearchParametersDotjsonRouteImport } from './routes/ai/legislation-search-parameters[.]json'
 import { Route as AlegeriIndexRouteImport } from './routes/alegeri/index'
 import { Route as AlegeriElectionKeyRouteImport } from './routes/alegeri/$electionKey'
 import { Route as AlegeriAnalizeRouteImport } from './routes/alegeri/analize'
@@ -405,6 +406,12 @@ const AiEntitiesParametersDotjsonRoute =
   AiEntitiesParametersDotjsonRouteImport.update({
     id: '/ai/entities-parameters.json',
     path: '/ai/entities-parameters.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AiLegislationSearchParametersDotjsonRoute =
+  AiLegislationSearchParametersDotjsonRouteImport.update({
+    id: '/ai/legislation-search-parameters.json',
+    path: '/ai/legislation-search-parameters.json',
     getParentRoute: () => rootRouteImport,
   } as any)
 const AlegeriIndexRoute = AlegeriIndexRouteImport.update({
@@ -1678,6 +1685,7 @@ export interface FileRoutesByFullPath {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
+  '/ai/legislation-search-parameters.json': typeof AiLegislationSearchParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -1877,6 +1885,7 @@ export interface FileRoutesByTo {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
+  '/ai/legislation-search-parameters.json': typeof AiLegislationSearchParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -2084,6 +2093,7 @@ export interface FileRoutesById {
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
   '/ai/entities-parameters.json': typeof AiEntitiesParametersDotjsonRoute
+  '/ai/legislation-search-parameters.json': typeof AiLegislationSearchParametersDotjsonRoute
   '/alegeri/$electionKey': typeof AlegeriElectionKeyRoute
   '/alegeri/analize': typeof AlegeriAnalizeRoute
   '/alerts/new': typeof AlertsNewRoute
@@ -2297,6 +2307,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
+    | '/ai/legislation-search-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2496,6 +2507,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
+    | '/ai/legislation-search-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2702,6 +2714,7 @@ export interface FileRouteTypes {
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
     | '/ai/entities-parameters.json'
+    | '/ai/legislation-search-parameters.json'
     | '/alegeri/$electionKey'
     | '/alegeri/analize'
     | '/alerts/new'
@@ -2912,6 +2925,7 @@ export interface RootRouteChildren {
   PrimarieCuiRouteRoute: typeof PrimarieCuiRouteRouteWithChildren
   AiCompaniesParametersDotjsonRoute: typeof AiCompaniesParametersDotjsonRoute
   AiEntitiesParametersDotjsonRoute: typeof AiEntitiesParametersDotjsonRoute
+  AiLegislationSearchParametersDotjsonRoute: typeof AiLegislationSearchParametersDotjsonRoute
   AlertsNewRoute: typeof AlertsNewRoute
   BackendSplatRoute: typeof BackendSplatRoute
   CertificatesIdRoute: typeof CertificatesIdRoute
@@ -3240,6 +3254,13 @@ declare module '@tanstack/react-router' {
       path: '/ai/entities-parameters.json'
       fullPath: '/ai/entities-parameters.json'
       preLoaderRoute: typeof AiEntitiesParametersDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai/legislation-search-parameters.json': {
+      id: '/ai/legislation-search-parameters.json'
+      path: '/ai/legislation-search-parameters.json'
+      fullPath: '/ai/legislation-search-parameters.json'
+      preLoaderRoute: typeof AiLegislationSearchParametersDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alegeri/': {
@@ -4964,6 +4985,8 @@ const rootRouteChildren: RootRouteChildren = {
   PrimarieCuiRouteRoute: PrimarieCuiRouteRouteWithChildren,
   AiCompaniesParametersDotjsonRoute: AiCompaniesParametersDotjsonRoute,
   AiEntitiesParametersDotjsonRoute: AiEntitiesParametersDotjsonRoute,
+  AiLegislationSearchParametersDotjsonRoute:
+    AiLegislationSearchParametersDotjsonRoute,
   AlertsNewRoute: AlertsNewRoute,
   BackendSplatRoute: BackendSplatRoute,
   CertificatesIdRoute: CertificatesIdRoute,
