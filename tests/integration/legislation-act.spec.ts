@@ -201,7 +201,7 @@ test.describe('Act page, SEO contract', () => {
   })
 
   test('keeps a view of the act out of the index (D1)', async ({ page }) => {
-    const html = headOf(await (await page.request.get(`${ACT}?nod=1.10`)).text())
+    const html = headOf(await (await page.request.get(`${ACT}?nod=r10`)).text())
     expect(tag(html, /<meta name="robots" content="([^"]+)"/u)).toBe('noindex,follow')
     expect(html).not.toContain('rel="canonical"')
   })
@@ -210,8 +210,8 @@ test.describe('Act page, SEO contract', () => {
     for (const path of ['/legislation/acts/abc', '/legislation/acts/10000000001']) {
       expect((await page.request.get(path, { maxRedirects: 0 })).status(), path).toBe(404)
     }
-    const moved = await page.request.get('/legislation/acts/072159?nod=1.10', { maxRedirects: 0 })
+    const moved = await page.request.get('/legislation/acts/072159?nod=r10', { maxRedirects: 0 })
     expect(moved.status()).toBe(301)
-    expect(moved.headers()['location']).toBe('/legislation/acts/72159?nod=1.10')
+    expect(moved.headers()['location']).toBe('/legislation/acts/72159?nod=r10')
   })
 })
