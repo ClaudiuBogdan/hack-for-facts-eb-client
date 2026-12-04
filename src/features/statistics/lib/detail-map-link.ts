@@ -4,7 +4,7 @@ import {
   createAdvancedMapAnalyticsId,
   type AdvancedMapAnalyticsUrlState,
 } from '@/schemas/advanced-map-analytics'
-import type { InsDatasetDetails, InsPeriodicity } from '@/schemas/ins'
+import type { InsDatasetDetails, InsDimension, InsPeriodicity } from '@/schemas/ins'
 import { classificationTypeCode, dimensionsOfType, type EffectiveScope } from './dataset-selection'
 
 export type DetailMapOptions = {
@@ -36,10 +36,12 @@ export function detailMapOptions(params: {
   readonly unitWord: string
   readonly scope: EffectiveScope
   readonly periodicity: InsPeriodicity | null
-  /** The page's selection names every axis, unit and cadence. */
-  readonly complete: boolean
+  /** The axes the page could not resolve. A geography axis does not count: the map leaves the place out, so a place
+   * with no rows (its geography unresolved) still has a map of every other place. */
+  readonly unresolvedDimensions: readonly InsDimension[]
 }): DetailMapOptions | null {
-  const { dataset, title, unitWord, scope, periodicity, complete } = params
+  const { dataset, title, unitWord, scope, periodicity, unresolvedDimensions } = params
+  const complete = unresolvedDimensions.every((dimension) => dimension.type === 'TERRITORIAL')
   const geographyTypes = new Set(dimensionsOfType(dataset.dimensions, 'TERRITORIAL').map(classificationTypeCode))
   // The town map places rows by SIRUTA code (`has_siruta`: the set has town rows with one); the county map by county
   // code, which every county row has.

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { createLogger } from '@/lib/logger'
+import { cn } from '@/lib/utils'
 import type { InsObservation } from '@/schemas/ins'
 import {
   buildObservationsCsv,
@@ -101,26 +102,31 @@ export function DetailExportButton({
   const exportDisabled = disabled || !complete || !sourceDescriptor
   if (segmentClassName) {
     const name = t`Descarcă CSV`
+    // Why the export is off, when it is: the reader can see it on hover and on keyboard focus.
+    const reason = !complete
+      ? t`Restrânge selecția pentru a exporta toate observațiile.`
+      : exportDisabled
+        ? t`Nu există observații de exportat pentru această selecție.`
+        : null
     return (
       <Tooltip>
-        {/* A disabled button takes no pointer events: the tooltip hangs on this wrapper, so the reason still shows. */}
         <TooltipTrigger asChild>
-          <span className="inline-flex" data-testid="ins-detail-csv-segment">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className={segmentClassName}
-              disabled={exportDisabled}
-              onClick={handleExport}
-              aria-label={name}
-            >
-              <Download aria-hidden />
-              <span className={segmentLabelClassName}>CSV</span>
-            </Button>
-          </span>
+          {/* aria-disabled, not disabled: the segment stays focusable and hoverable, so its tooltip can say why. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(segmentClassName, 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent')}
+            aria-disabled={exportDisabled || undefined}
+            onClick={exportDisabled ? undefined : handleExport}
+            aria-label={name}
+            data-testid="ins-detail-csv-segment"
+          >
+            <Download aria-hidden />
+            <span className={segmentLabelClassName}>CSV</span>
+          </Button>
         </TooltipTrigger>
-        <TooltipContent>{complete ? name : t`Restrânge selecția pentru a exporta toate observațiile.`}</TooltipContent>
+        <TooltipContent>{reason ?? name}</TooltipContent>
       </Tooltip>
     )
   }

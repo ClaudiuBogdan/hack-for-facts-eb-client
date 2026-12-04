@@ -144,8 +144,7 @@ export function DetailBody({
     unitWord: labels.summaryUnitWord || labels.unitLabel || '',
     scope,
     periodicity: view.periodicity,
-    // The map drops the page's place, so its rows (or their absence) do not decide it.
-    complete: missingClassificationLabels.length === 0,
+    unresolvedDimensions,
   })
 
   // A read that answered with nothing is a fact to name, not a selection to

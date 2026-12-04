@@ -1,4 +1,3 @@
-import { i18n } from '@lingui/core'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +7,12 @@ import type { DetailMapOptions } from '../../lib/detail-map-link'
 import { DetailMapLink } from './detail-map-link'
 
 const navigate = vi.fn()
+// The page's language, as the root reads it from the address (the test catalogue's hook is fixed at English).
+const page = vi.hoisted(() => ({ locale: 'en' }))
+vi.mock('@lingui/react/macro', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@lingui/react/macro')>()
+  return { ...actual, useLingui: () => ({ ...actual.useLingui(), i18n: { ...actual.useLingui().i18n, locale: page.locale } }) }
+})
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigate,
@@ -56,8 +61,18 @@ describe('the dataset page’s map button', () => {
     renderLink({ ...options, mapViewType: 'County' })
     await userEvent.click(screen.getByRole('button', { name: 'Deschide setul pe o hartă a județelor' }))
     const [{ search }] = navigate.mock.calls[0] as [{ search: { cloneRef: string; lang?: string } }]
-    // The editor opens in the page's language: English only when the page is English (its address says so).
-    expect(search.lang).toBe(i18n.locale === 'en' ? 'en' : undefined)
     expect(consumeMapCloneHandoff(search.cloneRef)?.mapState).toMatchObject({ mapViewType: 'County' })
+  })
+
+  it.each(['ro', 'en'] as const)('opens the editor in the page’s language, never another (%s)', async (locale) => {
+    page.locale = locale
+    try {
+      renderLink(options)
+      await userEvent.click(screen.getByTestId('ins-detail-map-link'))
+      const [{ search }] = navigate.mock.calls[0] as [{ search: { cloneRef: string; lang?: string } }]
+      expect(search.lang).toBe(locale === 'en' ? 'en' : undefined)
+    } finally {
+      page.locale = 'en'
+    }
   })
 })

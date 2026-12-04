@@ -32,7 +32,7 @@ const base = {
   unitWord: 'persoane',
   scope: scope(),
   periodicity: 'ANNUAL' as const,
-  complete: true,
+  unresolvedDimensions: [],
 }
 
 describe('the dataset page’s selection as a map', () => {
@@ -70,7 +70,10 @@ describe('the dataset page’s selection as a map', () => {
   })
 
   it('offers no map until the selection is complete, the unit known and the cadence one the map reads', () => {
-    expect(detailMapOptions({ ...base, complete: false })).toBeNull()
+    const [geography, sex] = detailDataset().dimensions
+    expect(detailMapOptions({ ...base, unresolvedDimensions: [sex] })).toBeNull()
+    // A place with no rows leaves its geography unresolved; the map drops the place, so it still has a map.
+    expect(detailMapOptions({ ...base, unresolvedDimensions: [geography], scope: scope({ classifications: new Map([['D1', '105']]) }) })?.classificationSelections).toEqual({ D1: ['105'] })
     expect(detailMapOptions({ ...base, scope: scope({ unitCode: null }) })).toBeNull()
     expect(detailMapOptions({ ...base, periodicity: 'DAILY' as never })).toBeNull()
   })
