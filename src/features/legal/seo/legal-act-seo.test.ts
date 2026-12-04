@@ -1,0 +1,177 @@
+import { describe, expect, it, vi } from 'vitest'
+
+// `msg` is mocked to the interpolated Romanian source, and the stand-in translator marks what it translates for `en`:
+// the tests pin which strings go through Lingui, and in which language (as private-company-seo.test.ts does).
+const { translatorFor } = vi.hoisted(() => ({
+  translatorFor: vi.fn((locale: string) => ({
+    _: (message: string) => (locale === 'en' ? `[en] ${message}` : message),
+  })),
+}))
+vi.mock('@/lib/i18n', () => ({ translatorFor }))
+
+import { legalActDetailFixture, legalActDetailRichFixture } from '../mocks/fixtures/legal-act-detail'
+import type { LegalActDetail } from '@/schemas/legal'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
+import { buildLegalActRouteHead as buildHead, describeLegalAct as describe_, isLegalActPageVariant, legalActRouteId, LEGAL_ACT_TEXT_OPEN } from './legal-act-seo'
+import { buildLegalActSeoSnapshot } from './legal-act-seo-snapshot'
+
+// The head reads the loader's snapshot of the act; the tests build it from the act as the loader does.
+const buildLegalActRouteHead = ({ act, ...rest }: Omit<Parameters<typeof buildHead>[0], 'seo'> & { readonly act: LegalActDetail }) => buildHead({ seo: buildLegalActSeoSnapshot(act), ...rest })
+const describeLegalAct = ({ act, ...rest }: Omit<Parameters<typeof describe_>[0], 'seo'> & { readonly act: LegalActDetail }) => describe_({ seo: buildLegalActSeoSnapshot(act), ...rest })
+
+/**
+ * The act page's head (contract C1–C5, docs/seo-agent-readiness/legislation-plan.md §4.1): the citation names the
+ * page; the description says only what the head prints; no AI text and no subject anywhere until the API tells which
+ * acts are open (§3).
+ */
+
+const SITE = 'https://transparenta.eu'
+const ACT = legalActDetailFixture
+
+type Head = ReturnType<typeof buildLegalActRouteHead>
+const metaOf = (head: Head, key: string) => head.meta.find((entry) => entry.name === key || entry.property === key)?.content
+const titleOf = (head: Head) => head.meta.find((entry) => 'title' in entry)?.title
+const linksOf = (head: Head, rel: string) => head.links.filter((link) => link.rel === rel)
+const graphOf = (head: Head) => {
+  const script = head.scripts[0]?.children
+  return script ? (JSON.parse(script) as { '@graph': Array<Record<string, unknown>> })['@graph'] : []
+}
+const nodeOf = (head: Head, type: string) => graphOf(head).find((node) => node['@type'] === type)
+
+describe('legalActRouteId', () => {
+  it('keeps an act id as the API spells it', () => {
+    expect(legalActRouteId('6753')).toBe('6753')
+    expect(legalActRouteId('9223372036854775807')).toBe('9223372036854775807')
+  })
+
+  it('refuses what is no act id: text, zero, leading zeros, signs, a number past BigInt', () => {
+    for (const value of ['abc', '', '0', '007', '-5', '12a', '1.5', '9223372036854775808', '12345678901234567890']) {
+      expect(legalActRouteId(value)).toBeNull()
+    }
+  })
+})
+
+describe('the act head', () => {
+  const head = buildLegalActRouteHead({ act: ACT, locale: 'ro', siteUrl: SITE, search: {} })
+
+  it('titles the page with the citation, as the h1 says it', () => {
+    expect(titleOf(head)).toBe('Legea nr. 2/2020 — Transparenta.eu')
+    expect(metaOf(head, 'og:title')).toBe(titleOf(head))
+    expect(metaOf(head, 'twitter:title')).toBe(titleOf(head))
+  })
+
+  it('describes the act from the facts the head prints, in at most 160 characters', () => {
+    const description = metaOf(head, 'description') ?? ''
+    // The citation already says „Legea": the type is not repeated.
+    expect(description).toBe('Legea nr. 2/2020 — Parlamentul României. Stare: în vigoare. Intrare în vigoare: 10 ianuarie 2020. Publicat în Monitorul Oficial nr. 5 din 7 ianuarie 2020.')
+    expect(description.length).toBeLessThanOrEqual(160)
+    expect(metaOf(head, 'og:description')).toBe(description)
+  })
+
+  it('carries no AI text and no subject while the API serves no open signal', () => {
+    expect(LEGAL_ACT_TEXT_OPEN).toBe(false)
+    const everything = JSON.stringify(head)
+    expect(everything).not.toContain('aprobă Ordonanța')
+    expect(everything).not.toContain('încurajează românii')
+  })
+
+  it('is indexed under one canonical, with its language alternates', () => {
+    expect(metaOf(head, 'robots')).toBe('index,follow')
+    expect(linksOf(head, 'canonical')).toEqual([{ rel: 'canonical', href: `${SITE}/legislation/acts/103524` }])
+    expect(linksOf(head, 'alternate').map((link) => [link.hrefLang, link.href])).toEqual([
+      ['ro', `${SITE}/legislation/acts/103524`],
+      ['en', `${SITE}/legislation/acts/103524?lang=en`],
+      ['x-default', `${SITE}/legislation/acts/103524`],
+    ])
+    expect(metaOf(head, 'og:url')).toBe(`${SITE}/legislation/acts/103524`)
+  })
+
+  it('names its share image, in Romanian unless the page URL says English', () => {
+    expect(metaOf(head, 'og:image')).toBe(`${SITE}/legislation/acts/103524/share-image.png?iv=${SHARE_IMAGE_VERSIONS['legal-act']}`)
+    expect(metaOf(head, 'og:image:alt')).toBe(titleOf(head))
+    const english = buildLegalActRouteHead({ act: ACT, locale: 'en', siteUrl: SITE, search: {}, imageLang: 'en' })
+    expect(metaOf(english, 'og:image')).toBe(`${SITE}/legislation/acts/103524/share-image.png?lang=en&iv=${SHARE_IMAGE_VERSIONS['legal-act']}`)
+    // An English request language with a Romanian URL keeps the Romanian image (owner, 3 Dec 2026).
+    const cookieEnglish = buildLegalActRouteHead({ act: ACT, locale: 'en', siteUrl: SITE, search: {} })
+    expect(metaOf(cookieEnglish, 'og:image')).not.toContain('lang=en')
+  })
+
+  it('states the act as schema.org Legislation, beside the WebPage that is about it', () => {
+    const law = nodeOf(head, 'Legislation')
+    expect(law).toMatchObject({
+      '@id': `${SITE}/legislation/acts/103524#act`,
+      name: 'Legea nr. 2/2020',
+      legislationType: 'Lege',
+      legislationJurisdiction: { '@type': 'Country', name: 'România' },
+      legislationPassedBy: { '@type': 'GovernmentOrganization', name: 'Parlamentul României' },
+      legislationLegalForce: 'https://schema.org/InForce',
+      datePublished: '2020-01-07',
+      inLanguage: 'ro',
+    })
+    const page = nodeOf(head, 'WebPage')
+    expect(page).toMatchObject({ '@id': `${SITE}/legislation/acts/103524`, about: { '@id': `${SITE}/legislation/acts/103524#act` } })
+    expect(JSON.stringify(page)).toContain(`${SITE}/legislation`)
+  })
+})
+
+describe('the act head, other cases', () => {
+  it('makes ?doc= and ?nod= views noindex, with no canonical, alternates or JSON-LD (D1)', () => {
+    for (const search of [{ doc: '222901' }, { nod: '1.10' }]) {
+      const head = buildLegalActRouteHead({ act: ACT, locale: 'ro', siteUrl: SITE, search })
+      expect(metaOf(head, 'robots')).toBe('noindex,follow')
+      expect(linksOf(head, 'canonical')).toEqual([])
+      expect(linksOf(head, 'alternate')).toEqual([])
+      expect(head.scripts).toEqual([])
+      expect(metaOf(head, 'og:url')).toBeUndefined()
+    }
+    expect(isLegalActPageVariant({})).toBe(false)
+    expect(isLegalActPageVariant({ doc: undefined, nod: undefined })).toBe(false)
+  })
+
+  it('maps a partial repeal to PartiallyInForce, and states the consolidated text version', () => {
+    const head = buildLegalActRouteHead({ act: legalActDetailRichFixture, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(nodeOf(head, 'Legislation')).toMatchObject({ legislationLegalForce: 'https://schema.org/PartiallyInForce' })
+  })
+
+  it('says no status where the API knows none (legal_v2 acts not bridged yet)', () => {
+    const act: LegalActDetail = { ...ACT, status: null }
+    const head = buildLegalActRouteHead({ act, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(nodeOf(head, 'Legislation')).not.toHaveProperty('legislationLegalForce')
+    expect(metaOf(head, 'description')).not.toContain('Stare')
+  })
+
+  it('writes the English head through the translator', () => {
+    const head = buildLegalActRouteHead({ act: ACT, locale: 'en', siteUrl: SITE, search: {} })
+    // The citation and the page's own labels are not sentences: only the joining words go through the translator.
+    expect(metaOf(head, 'description')).toContain('[en] Stare: în vigoare.')
+    expect(metaOf(head, 'description')).toContain('January 10, 2020')
+    expect(linksOf(head, 'canonical')[0]?.href).toBe(`${SITE}/legislation/acts/103524?lang=en`)
+  })
+
+  it('drops whole parts, never a word, when the facts run past 160 characters', () => {
+    const act: LegalActDetail = { ...ACT, displayCitation: 'Ordonanța de urgență nr. 1234/2026', issuerSlug: 'autoritatea-nationala-de-supraveghere-a-prelucrarii-datelor-cu-caracter-personal' }
+    const description = describeLegalAct({ act, locale: 'ro', textOpen: false })
+    expect(description.length).toBeLessThanOrEqual(160)
+    expect(description.endsWith('.')).toBe(true)
+    expect(description).toContain('Ordonanța de urgență nr. 1234/2026')
+  })
+
+  it('names the type where the citation abbreviates it, and only there', () => {
+    const oug: LegalActDetail = { ...ACT, displayCitation: 'OUG nr. 41/2026', actType: 'oug', issuerSlug: null, status: null, entryIntoForce: null }
+    expect(describeLegalAct({ act: oug, locale: 'ro', textOpen: false })).toMatch(/^OUG nr\. 41\/2026 — Ordonanță de urgență\./u)
+    const hg: LegalActDetail = { ...ACT, displayCitation: 'Hotărârea nr. 24/2006', actType: 'hotarare', issuerSlug: null, status: null, entryIntoForce: null }
+    expect(describeLegalAct({ act: hg, locale: 'ro', textOpen: false })).toMatch(/^Hotărârea nr\. 24\/2006\. Publicat/u)
+  })
+
+  it('uses the AI description, clamped at a word, once acts are known to be open', () => {
+    const description = describeLegalAct({ act: legalActDetailRichFixture, locale: 'ro', textOpen: true })
+    expect(description.length).toBeLessThanOrEqual(160)
+    expect(legalActDetailRichFixture.summary?.description?.startsWith(description.replace(/…$/u, ''))).toBe(true)
+  })
+
+  it('escapes a citation that could close the script', () => {
+    const act: LegalActDetail = { ...ACT, displayCitation: 'Legea </script><b>x</b>' }
+    const head = buildLegalActRouteHead({ act, locale: 'ro', siteUrl: SITE, search: {} })
+    expect(head.scripts[0]?.children).not.toContain('</script>')
+  })
+})

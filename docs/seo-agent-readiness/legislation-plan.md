@@ -1,0 +1,142 @@
+# Legislation: SEO and share images (analysis and plan, 4 Dec 2026)
+
+**Request.** The owner, 4 Dec 2026, in client-seo-ssr: "work on the legislation seo, image generation, ideally also
+using the ai generate short text or the description from the law. Do an analysis first, test different layout, work
+also on the seo side and let me know at the end when is ready for me to review."
+
+**Status.** Built on branch `feat/legislation-seo-20261204` for the owner's review. Nothing is pushed before the
+review ([[owner-approves-each-implementation]]). Root, client-legislation (owner of the /legislation pages) and
+legislation-prod (the server's legal module) know about the work.
+
+## 1. What production serves today (measured 4 Dec on transparenta.eu)
+
+| Page | Finding |
+|---|---|
+| `/legislation/acts/$actId` | `<title>` is the citation ("Legea nr. 286/2009 — Transparenta.eu"). |
+| | The meta description is the AI `plainLanguageSummary` cut at 180 characters mid-word. Every act gets it, including individual acts (appointments, decorations, pardons). |
+| | `og:title`, `og:description` and `twitter:*` are the site's generic English ones ("Transparenta.eu - Romania Public Finance Data"). A shared law link shows nothing of the law. |
+| | The share image is the generic one. |
+| | No canonical, no hreflang, no robots meta, no JSON-LD of the act. |
+| | A missing act (`/legislation/acts/999999999`) and a malformed id (`/legislation/acts/abc`) answer 200. |
+| | The act's text is not in the server's HTML: the reader loads it in the browser. Search engines that run JavaScript see it; retrieval agents see only the summary. |
+| `/legislation`, `/search`, `/changes`, `/analytics` | Each page has its own title and description, but the generic English `og:*`, no canonical and no hreflang. `/legislation/search?q=…` is indexable, with no canonical. |
+
+## 2. What the data offers (dev API, 240 acts sampled across the six analytics groups)
+
+- **The AI summary** (`summary.description`, one or two formal sentences, 276 characters at the median, 351 at p90,
+  never 160 or fewer; `plainLanguageSummary`, 400–800 characters). It is bridged from the previous corpus, so it exists
+  for older acts: **120/120 acts before 2025 have it, 0/120 acts from 2025–2026 have it.** The page shows both texts
+  under „Pe scurt", with the line "generate de AI din textul actului — … nu textul legii".
+- **The act's own subject** („privind Codul penal"): the text's masthead (`subtitlu_act` block). The page lifts it into
+  its head once the text loads in the browser. It is in **no API field**: `canonical.title` is the Portal's index line
+  ("LEGE 286 17/07/2009") and `den` has no subject.
+  - Present on 119/120 acts from 2025–2026, and on 31/112 older acts (the older texts lack the block).
+  - Length: 158 characters at the median, 434 at p90, 1,339 at most.
+  - Reading it costs a render read: one ~3 KB chunk for a chunked text, else the whole document (8–150 KB at the
+    median, up to 458 KB), about 100 ms.
+- **Status** is null on all 120 acts from 2025–2026 (not bridged yet) and known on the older ones.
+- **Facts the page's head states:** type, issuer, „În vigoare din", „Publicat în Monitorul Oficial nr. … din …" (a
+  sure gazette match, else the Portal's masthead line). Citations received (`inDegree`) exist for older acts.
+- **The act detail read** takes 0.15–0.28 s on the dev API.
+
+So the two texts the owner named cover different halves of the corpus: **new acts have only the law's own subject,
+older acts mostly only the AI summary.** A card must work with either, both or neither.
+
+## 3. Privacy: which acts may carry more text
+
+personal-data's review of 1 Dec (approved by the owner with the child-sitemap design, "Approve as reviewed"):
+- GO for normative and general acts.
+- Kept out: individual acts (39,925), court decisions (25,999), acts with the "about persons" warning, acts whose text
+  needed the CNP placeholder.
+- G4: noindex on the pages kept out.
+
+**Measured on the sample:** 16 of 40 individual acts name a person in their subject („… domnului …"); 2 of 40 in their
+AI description.
+
+**The API serves no signal for any of this** (legislation-prod, 4 Dec):
+- the act's group and kind exist only in the analytics layer (`insight_act`), never on `LegalAct`;
+- the "about persons" warning does not exist in the API;
+- nothing records which acts needed the CNP placeholder (the API masks on the fly).
+
+Until a signal exists, this branch adds **nothing an individual act could leak**: no subject, no AI text, in any new
+surface. The switch is one constant, `LEGAL_ACT_TEXT_OPEN` (`src/features/legal/seo/legal-act-seo.ts`).
+
+## 4. What this branch builds
+
+### 4.1 The act page's head (`buildLegalActRouteHead`)
+
+- **Status (C1):** an id that is not a positive integer is a 404 before any read. The API's `legalAct: null` is a
+  404. A failed or thrown read stays an error, never a 404.
+- **Title:** the citation, as today ("Legea nr. 286/2009 — Transparenta.eu").
+- **Description:** a factual sentence from what the head prints: the citation, the type and issuer, the status, „în
+  vigoare din", the gazette issue; at most 160 characters, shortened by dropping parts, never cut mid-word.
+  - Today's AI text leaves the description, because it is the same text on every act, individual ones included.
+  - With `LEGAL_ACT_TEXT_OPEN`, the AI `description` comes back, clamped at a word.
+- **Canonical, hreflang ro/en/x-default, `og:*` and `twitter:*` of the page, `og:locale`.**
+- **Variants (D1):** `?doc=` (another form's text) and `?nod=` (a jump into the text) are `noindex,follow` with no
+  canonical. The bare act URL is the indexed page.
+- **JSON-LD** (indexed pages only): a `WebPage` with a breadcrumb (Acasă › Legislație › the act), `about` the act;
+  and a schema.org `Legislation`:
+  - `name` (the citation), `legislationType` (the page's type label), `legislationJurisdiction` România,
+    `legislationPassedBy` (the issuer, when the page names one), `datePublished` (the gazette issue's day), the
+    `legislationLegalForce` mapped from the status (in force / partly in force / not in force; nothing when the
+    status is unknown or „suspendat"), `legislationDateVersion` for a consolidated text, `inLanguage` ro, `sameAs`
+    the Portal's page when the head links it.
+  - No AI text in it.
+  - Google shows no rich result for `Legislation`; the node is for search engines' understanding and for agents.
+- **Share image** in `og:image` / `twitter:image`, with `lang=en` only when the page's URL has it.
+
+### 4.2 The act's share image (`/legislation/acts/$actId/share-image.png`)
+
+- On the share-image engine (worker pool, deadline, single flight, static fallback). Template `legal-act`, the
+  approved split v2 look.
+- The id is checked before anything else; anything else gets the static image with no read.
+- Data: the page's own act read. Cached a day at the edge and in memory, like the entity image.
+- **What it shows today:** status (the page's mark and word), the type and issuer, the citation, and the head's facts
+  (Monitorul Oficial issue and day, „în vigoare din", citations received).
+- **With the text switch on:** the subject and/or the AI description, in the layout the owner picks (below).
+
+### 4.3 The section pages' heads
+
+`/legislation`, `/legislation/search`, `/legislation/changes`, `/legislation/analytics` move to `buildRouteHead`:
+their own `og:*`, a canonical, hreflang. Search with a term and filtered views are `noindex,follow` (D1).
+
+## 5. The layouts (round 2, real data)
+
+Contact sheets: `agent-sessions/client-legislation-seo-20261204/design/round2/sheet-layouts.png` and
+`sheet-fallbacks.png`.
+
+| | Layout | Text it leads with | Falls back to |
+|---|---|---|---|
+| A | Titlul actului | the subject, large | the AI summary, then the citation alone |
+| B | Rezumatul AI | the AI description (4 lines) with its AI line | the subject |
+| C | Subiect + rezumat AI | the subject (2 lines) then the AI description (3 lines) with its AI line | A |
+| D | Subiect + citări | the subject, then citations received as the big figure | A |
+
+Every layout keeps the facts row. The AI text always carries the page's own disclosure ("Rezumat generat de AI din
+textul actului, nu textul legii"). In English the law's words stay Romanian, and the AI line says so.
+
+**Recommendation: C.** It uses both texts the owner named. It degrades to the law's own words on new acts (no AI text),
+and to the AI summary on older acts (no subject).
+
+## 6. For the owner to decide
+
+1. **Layout:** A, B, C or D (recommended: C).
+2. **Server items** (legislation-prod; each needs the owner's approval of that change):
+   - (a) the act's group/kind/weak plus a server-computed `indexing: OPEN | CLOSED` on `LegalAct` (about half a day);
+   - (b) `canonical.subject`, the masthead subject, CNP-masked (about half a day);
+   - (c) how to know which acts needed the CNP placeholder: a stored per-act set built at load (migration) or a scan
+     (1–2 days).
+   With (a) and (b): open acts get the subject in the title, the AI description back, and the full card; closed acts
+   get G4's noindex and the static image.
+3. **Until (a) exists:** the factual description (built here, closes today's AI-text exposure on individual acts), or
+   keep today's AI description on every act (one constant).
+
+## 7. Not in this branch
+
+- **The acts child sitemap** (rollout step 2). It needs the server's list under P1 (the signals above) and G5, then
+  G1/G3 and personal-data's GO.
+- **The act's markdown twin** (C8). The natural one carries the act's text; a design of its own.
+- **The text in the server's HTML** (C6). It means server-rendering the reader's first part; a change for
+  client-legislation, with a TTFB cost to measure.
+- **Constitution** (`47355`): its citation reads „Doc nr. 47355" until LEG-PDYY is fixed on the server.

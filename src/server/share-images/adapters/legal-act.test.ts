@@ -1,0 +1,98 @@
+import { describe, expect, it, vi } from 'vitest'
+import { legalActDetailFixture, legalActDetailRichFixture } from '@/features/legal/mocks/fixtures/legal-act-detail'
+import type { LegalActDetail } from '@/schemas/legal'
+
+const { fetchLegalActDetail, dynamicActivate } = vi.hoisted(() => ({ fetchLegalActDetail: vi.fn(), dynamicActivate: vi.fn(async () => undefined) }))
+vi.mock('@/features/legal/api/legal-act-api', () => ({ fetchLegalActDetail }))
+vi.mock('@/lib/i18n', () => ({ dynamicActivate }))
+
+import { legalActShareModel, loadLegalActShare } from './legal-act'
+import { renderLegalActShare } from '../templates/legal-act'
+import { checkedTree } from '../render'
+
+/**
+ * The act's share image shows what the page's head shows (legislation-plan.md §4.2): status, type and issuer, the
+ * citation, the head's facts. The act's own texts (AI summary, subject) only once the act is known to be open (§3).
+ */
+
+const ACT = legalActDetailFixture
+
+describe('legalActShareModel', () => {
+  it('draws the head\'s identity and facts, in Romanian', () => {
+    expect(legalActShareModel({ act: ACT, locale: 'ro', textOpen: false, subject: null })).toEqual({
+      section: 'Legislație',
+      period: '2020',
+      source: 'Portalul legislativ',
+      kind: 'Lege · Parlamentul României',
+      status: { word: 'În vigoare', shape: 'full', tone: 'live' },
+      citation: 'Legea nr. 2/2020',
+      subject: null,
+      summary: null,
+      cited: null,
+      facts: [
+        { label: 'Publicat în Monitorul Oficial nr. 5', value: '7 ianuarie 2020', wrap: true },
+        { label: 'În vigoare din', value: '10 ianuarie 2020' },
+      ],
+    })
+  })
+
+  it('leaves the AI summary and the subject out while acts are not known to be open', () => {
+    const model = legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: false, subject: 'privind achizițiile publice' })
+    expect(model.summary).toBeNull()
+    expect(model.subject).toBeNull()
+  })
+
+  it('carries the AI description with the page\'s own disclosure, and the subject, once open', () => {
+    const model = legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: true, subject: 'privind achizițiile publice' })
+    expect(model.subject).toBe('privind achizițiile publice')
+    expect(model.summary).toEqual({ text: legalActDetailRichFixture.summary?.description, label: 'Rezumat generat de AI din textul actului, nu textul legii' })
+  })
+
+  it('counts the citations the act receives, in the language\'s digits, only when there are some', () => {
+    expect(legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: false, subject: null }).cited).toEqual({ label: 'citări primite', value: '2.621' })
+    expect(legalActShareModel({ act: legalActDetailRichFixture, locale: 'en', textOpen: false, subject: null }).cited).toEqual({ label: 'citations received', value: '2,621' })
+    expect(legalActShareModel({ act: { ...ACT, inDegree: null }, locale: 'ro', textOpen: false, subject: null }).cited).toBeNull()
+  })
+
+  it('says no status where the API knows none, and marks a partial repeal as the page does', () => {
+    expect(legalActShareModel({ act: { ...ACT, status: null }, locale: 'ro', textOpen: false, subject: null }).status).toBeNull()
+    expect(legalActShareModel({ act: { ...ACT, status: 'necunoscut' }, locale: 'ro', textOpen: false, subject: null }).status).toBeNull()
+    expect(legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: false, subject: null }).status).toEqual({ word: 'Abrogat parțial', shape: 'half', tone: 'partial' })
+  })
+
+  it('writes its own labels in English for an English image; the law\'s words stay as written', () => {
+    const model = legalActShareModel({ act: ACT, locale: 'en', textOpen: true, subject: null })
+    expect(model).toMatchObject({ section: 'Legislation', source: 'Legislative Portal', citation: 'Legea nr. 2/2020' })
+    expect(model.facts[1]).toEqual({ label: 'In force since', value: 'January 10, 2020' })
+    expect(model.summary?.label).toBe('AI-generated summary of the act (in Romanian), not the law')
+  })
+
+  it('draws a card the engine accepts, under the 11-digit guard', () => {
+    const element = renderLegalActShare({ data: legalActShareModel({ act: legalActDetailRichFixture, locale: 'ro', textOpen: true, subject: 'privind achizițiile publice' }), locale: 'ro', assets: { logo: 'data:image/png;base64,' } })
+    expect(() => checkedTree(element)).not.toThrow()
+  })
+})
+
+describe('loadLegalActShare', () => {
+  const signal = new AbortController().signal
+
+  it('reads the act as the page does, in the image\'s language', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(ACT)
+    const model = await loadLegalActShare({ params: { actId: '103524' }, locale: 'en', signal })
+    expect(fetchLegalActDetail).toHaveBeenCalledWith('103524', signal)
+    expect(dynamicActivate).toHaveBeenCalledWith('en')
+    expect(model?.citation).toBe('Legea nr. 2/2020')
+    expect(model?.summary).toBeNull()
+  })
+
+  it('draws nothing for an act the API does not have (the static image)', async () => {
+    fetchLegalActDetail.mockResolvedValueOnce(null)
+    await expect(loadLegalActShare({ params: { actId: '999999999' }, locale: 'ro', signal })).resolves.toBeNull()
+  })
+
+  it('draws nothing for an act whose text is not on the page either', async () => {
+    const empty: LegalActDetail = { ...ACT, displayCitation: '' }
+    fetchLegalActDetail.mockResolvedValueOnce(empty)
+    await expect(loadLegalActShare({ params: { actId: '103524' }, locale: 'ro', signal })).resolves.toBeNull()
+  })
+})

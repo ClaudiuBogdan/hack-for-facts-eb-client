@@ -60,6 +60,14 @@ msgstr " și "
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
 
+#: src/features/legal/seo/legal-act-seo.ts:85
+msgid "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
+msgstr "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
+
+#: src/features/legal/seo/legal-act-seo.ts:85
+msgid "Publicat în Monitorul Oficial nr. {issueNumber}."
+msgstr "Publicat în Monitorul Oficial nr. {issueNumber}."
+
 #: src/features/legal/components/legislation-guide.tsx:236
 #~ msgid "— forma consolidată, în vigoare, a fiecărui act;"
 #~ msgstr "— forma consolidată, în vigoare, a fiecărui act;"
@@ -30629,6 +30637,10 @@ msgstr "Intră în totaluri."
 msgid "intră în vigoare la {0}"
 msgstr "intră în vigoare la {0}"
 
+#: src/features/legal/seo/legal-act-seo.ts:83
+msgid "Intrare în vigoare: {inForce}."
+msgstr "Intrare în vigoare: {inForce}."
+
 #: src/features/elections/components/elections-landing-page.tsx:90
 msgid "Intrarea geografica foloseste acum fixture-ul validat pentru Cluj-Napoca."
 msgstr "Intrarea geografică folosește acum fixture-ul validat pentru Cluj-Napoca."
@@ -49881,6 +49893,10 @@ msgstr "Stare sistem"
 #: src/features/statistics/components/detail/fact-tile.tsx:166
 msgid "stare:"
 msgstr "stare:"
+
+#: src/features/legal/seo/legal-act-seo.ts:82
+msgid "Stare: {statusWord}."
+msgstr "Stare: {statusWord}."
 
 #: src/features/ngos/organization/components/profile-parts.tsx:580
 msgid "starea"

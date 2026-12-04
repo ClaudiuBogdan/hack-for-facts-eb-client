@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { t } from '@lingui/core/macro'
+import { buildLegislationSectionHead } from '@/features/legal/seo/legislation-section-seo'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import type { LegalAnalyticsArgs } from '@/schemas/legal-analytics'
 
@@ -68,13 +68,5 @@ export const Route = createFileRoute('/legislation/analytics')({
   // reader's language from their cookie, and the CDN does not key on `Vary: Cookie`. The server's own memo of
   // the aggregate answers keeps the render fast.
   headers: () => ({ 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store' }),
-  head: () => ({
-    meta: [
-      { title: `${t`Analiza legislației`} — Transparenta.eu` },
-      {
-        name: 'description',
-        content: t`Legile României numărate: ce fac actele, cine le emite, cum se schimbă și cum se leagă între ele.`,
-      },
-    ],
-  }),
+  head: ({ match }) => buildLegislationSectionHead({ section: 'analytics', locale: match.context.locale, search: match.search as Record<string, unknown> }),
 })
