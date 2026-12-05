@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options)
 const notFoundError = new Error('not-found')
@@ -96,6 +96,14 @@ describe('/entities/group/$cuis address', () => {
     expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/entities/$cui', params: { cui: '4267117' }, search, hash: 'grafic', statusCode: 301 }))
   })
 
+  it('moves one CUI with a malformed part to its entity page in one hop', async () => {
+    const { beforeLoad } = await importRoute()
+
+    expect(() => beforeLoad({ params: { cuis: '4267117-abc' }, location: { search: {}, hash: '' } })).toThrow()
+    expect(redirectMock).toHaveBeenCalledTimes(1)
+    expect(redirectMock).toHaveBeenCalledWith(expect.objectContaining({ to: '/entities/$cui', params: { cui: '4267117' }, statusCode: 301 }))
+  })
+
   it('moves another spelling to the sorted address with a 301, keeping search', async () => {
     const { beforeLoad } = await importRoute()
     const search = { name: 'Zona', year: 2024 }
@@ -127,6 +135,11 @@ describe('/entities/group/$cuis loader', () => {
     vi.resetModules()
     getChartAnalyticsMock.mockReset()
     graphqlQueryMock.mockReset()
+  })
+
+  afterEach(() => {
+    // A failed assertion must not leave the short deadline to later cases.
+    vi.doUnmock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
   })
 
   it('reads nothing for more than 100 CUIs', async () => {
@@ -166,7 +179,6 @@ describe('/entities/group/$cuis loader', () => {
     expect(Date.now() - startedAt).toBeLessThan(1_000)
     // The late read leaves the server's cache, so the response carries nothing half-read and the browser reads again.
     expect(queryClient.getQueryCache().findAll({ queryKey: ['entity-group', 'series'] })).toEqual([])
-    vi.doUnmock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')
   })
 
   it('serves what it has when a read fails, and never throws', async () => {
@@ -207,6 +219,11 @@ describe('/entities/group/$cuis loader', () => {
     const data = await route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } })
 
     expect(data).toMatchObject({ tooMany: false, serverRead: 'complete' })
+    // Both reads were started; the page reads the same options and joins them.
+    await vi.waitFor(() => {
+      expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
+      expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1)
+    })
   })
 })
 
@@ -224,6 +241,15 @@ describe('/entities/group/$cuis head', () => {
     expect(head.meta?.find((entry) => 'title' in entry)?.title).toBe('Grup de 2 instituții publice — Transparenta.eu')
     expect(contentOf(head, 'description')).toBe('Bugetul însumat al unui grup de 2 instituții publice: venituri, cheltuieli și instituțiile din grup.')
     expect(head.scripts ?? []).toEqual([])
+  })
+
+  it('counts the members with „de" from twenty up', async () => {
+    const route = await importRoute()
+    const cuis = Array.from({ length: 25 }, (_, index) => String(4_000_001 + index))
+
+    const head = route.head({ match: { loaderData: { ...loaderData, cuis }, search: {}, context: { locale: 'ro' } } })
+
+    expect(contentOf(head, 'description')).toBe('Bugetul însumat al unui grup de 25 de instituții publice: venituri, cheltuieli și instituțiile din grup.')
   })
 
   it('names the page from ?name= as plain text', async () => {

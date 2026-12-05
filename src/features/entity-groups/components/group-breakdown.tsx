@@ -1,0 +1,165 @@
+import { useMemo, useState } from 'react'
+import { t } from '@lingui/core/macro'
+import { useQuery } from '@tanstack/react-query'
+
+import { BudgetTreemap } from '@/components/budget-explorer/BudgetTreemap'
+import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
+import { useTreemapDrilldown } from '@/components/budget-explorer/useTreemapDrilldown'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME, CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
+import { ChallengeEntityGroupedLineItems } from '@/features/challenges/components/analysis/challenge-entity-grouped-line-items'
+import type { ChallengeEntityMarkdownExportPageContext } from '@/features/challenges/components/analysis/challenge-entity-markdown-export'
+import type { ReportPeriodInput } from '@/schemas/reporting'
+import { groupBreakdownQueryOptions, toLineItems, type GroupFilterBase } from '../api/group-queries'
+import { GroupSectionError } from './group-messages'
+
+const PILL = 'h-auto rounded-full px-4 py-2 text-sm font-semibold'
+const NO_ROWS: readonly AggregatedNode[] = []
+
+function BreakdownSkeleton() {
+  return (
+    <div aria-busy="true" className="space-y-4">
+      <Skeleton className="h-[600px] w-full rounded-md" />
+      <div className="flex gap-2">
+        <Skeleton className="h-9 w-36 rounded-full" />
+        <Skeleton className="h-9 w-56 rounded-full" />
+      </div>
+      <Skeleton className="h-64 w-full" />
+    </div>
+  )
+}
+
+type GroupBreakdownProps = {
+  readonly base: GroupFilterBase
+  readonly reportPeriod: ReportPeriodInput
+  /** The report period's year, for the grouped lines and the export. */
+  readonly year: number
+  /** The page's title, for the Markdown export's entity line. */
+  readonly title: string
+  readonly locale: 'ro' | 'en'
+}
+
+/**
+ * The entity page's breakdown card on the group's rows: the treemap and the grouped lines, the income/expense and the
+ * functional/economic pills. The expense rows are the sum note's read too (one request); the income rows are read only
+ * once the reader asks for them.
+ */
+export function GroupBreakdown({ base, reportPeriod, year, title, locale }: GroupBreakdownProps) {
+  const [accountCategory, setAccountCategory] = useState<'ch' | 'vn'>('ch')
+  const [primary, setPrimary] = useState<'fn' | 'ec'>('fn')
+  const [path, setPath] = useState<string[]>([])
+  const rows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, accountCategory))
+
+  const readyRows = rows.data ?? NO_ROWS
+  const nodes = useMemo(() => [...readyRows], [readyRows])
+  const lineItems = useMemo(() => toLineItems(readyRows, accountCategory), [readyRows, accountCategory])
+
+  const { activePrimary, treemapData, breadcrumbs, excludedItemsSummary, onNodeClick, onBreadcrumbClick } = useTreemapDrilldown({
+    nodes,
+    preserveUnclassified: accountCategory === 'ch',
+    initialPrimary: primary,
+    initialPath: path,
+    rootDepth: 2,
+    onPathChange: setPath,
+  })
+
+  const isIncome = accountCategory === 'vn'
+  const toggleCategory = () => {
+    setAccountCategory(isIncome ? 'ch' : 'vn')
+    setPrimary('fn')
+    setPath([])
+  }
+  const togglePrimary = () => {
+    setPrimary(primary === 'fn' ? 'ec' : 'fn')
+    setPath([])
+  }
+
+  const subtitle = [
+    isIncome ? t`Cum sunt grupate veniturile` : activePrimary === 'ec' ? t`Pe ce s-au cheltuit banii` : t`Cum s-au cheltuit banii`,
+    ...(base.reportType === 'DETAILED' ? [t`Raport: detaliat`] : []),
+    ...(base.measure === 'per_capita' ? [t`Normalizare: per capita`] : []),
+  ].join(' · ')
+  const cardTitle = isIncome ? t`Distribuția veniturilor` : t`Distribuția cheltuielilor`
+
+  const exportContext: ChallengeEntityMarkdownExportPageContext = {
+    locale,
+    // The export's single-entity form: the group's title, and its CUIs on the CUI line.
+    entity: { name: title, cui: base.cuis.join(', ') },
+    filters: {
+      year,
+      reportType: base.reportType,
+      normalization: base.measure,
+      currency: 'RON',
+      inflationAdjusted: false,
+      treemapAccountCategory: accountCategory,
+      budgetTotal: readyRows.reduce((sum, row) => sum + row.amount, 0),
+      treemapPrimary: primary,
+      currentTreemapPrimary: activePrimary,
+      treemapDepth: 'chapter',
+      breadcrumbs,
+    },
+    treemap: { title: cardTitle, subtitle, visibleNodes: treemapData },
+  }
+
+  return (
+    <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME} data-testid="entity-group-breakdown">
+      <CardHeader>
+        <div className="space-y-1">
+          <CardTitle className="text-xl font-black tracking-tight">{cardTitle}</CardTitle>
+          <p className="text-sm font-medium text-muted-foreground">{subtitle}</p>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {rows.isError ? (
+          <GroupSectionError
+            className="min-h-[200px]"
+            text={isIncome ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
+            onRetry={() => void rows.refetch()}
+          />
+        ) : rows.data === undefined ? (
+          <BreakdownSkeleton />
+        ) : (
+          <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
+            <BudgetTreemap
+              data={treemapData}
+              primary={activePrimary}
+              onNodeClick={onNodeClick}
+              onBreadcrumbClick={onBreadcrumbClick}
+              path={breadcrumbs}
+              normalization={base.measure}
+              currency="RON"
+              inflationAdjusted={false}
+              excludedItemsSummary={excludedItemsSummary}
+            />
+          </div>
+        )}
+
+        <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
+          <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleCategory}>
+            {isIncome ? t`Arată cheltuieli` : t`Arată venituri`}
+          </Button>
+          {isIncome ? null : (
+            <Button type="button" variant="outline" size="sm" className={PILL} onClick={togglePrimary}>
+              {activePrimary === 'ec' ? t`Arată cum s-au cheltuit banii` : t`Arată pe ce s-au cheltuit banii`}
+            </Button>
+          )}
+        </div>
+
+        {rows.data === undefined ? null : (
+          <ChallengeEntityGroupedLineItems
+            accountTitle={isIncome ? t`Venituri` : t`Cheltuieli`}
+            lineItems={lineItems}
+            accountCategory={accountCategory}
+            groupBy={primary}
+            depth="chapter"
+            currentYear={year}
+            normalizationOptions={{ normalization: base.measure, currency: 'RON', inflation_adjusted: false }}
+            exportContext={exportContext}
+          />
+        )}
+      </CardContent>
+    </Card>
+  )
+}

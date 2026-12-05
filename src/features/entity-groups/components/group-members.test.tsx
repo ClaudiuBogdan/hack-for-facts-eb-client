@@ -1,0 +1,117 @@
+import type { ReactNode } from 'react'
+import userEvent from '@testing-library/user-event'
+import { i18n } from '@lingui/core'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { createTestQueryClient, render, screen, within } from '@/test/test-utils'
+import type { ReportPeriodInput } from '@/schemas/reporting'
+import type { GroupFilterBase, GroupIdentity } from '../api/group-queries'
+import type { GroupView } from '../lib/group-search'
+
+const fetchEntityAnalyticsMock = vi.fn()
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, to, params, search, className }: { readonly children: ReactNode; readonly to: string; readonly params: { readonly cui: string }; readonly search: Record<string, unknown>; readonly className?: string }) => (
+    <a className={className} href={`${to.replace('$cui', params.cui)}?${new URLSearchParams(Object.entries(search).map(([key, value]) => [key, String(value)])).toString()}`}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('@/lib/api/entity-analytics', () => ({ fetchEntityAnalytics: fetchEntityAnalyticsMock, fetchCompleteAggregatedLineItems: vi.fn() }))
+
+const { GroupMembers } = await import('./group-members')
+
+const PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
+const VIEW: GroupView = { name: null, year: 2025, periodType: 'YEAR', quarter: 'Q1', month: '01', reportType: 'PRINCIPAL_AGGREGATED', measure: 'total', mapKey: 'expenses' }
+
+const identity = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: true, category: 'uat_sector', territorialSirutaCode: null })
+const node = (cui: string, total: number) => ({ entity_cui: cui, population: 300_000, amount: total, total_amount: total })
+
+const BUCHAREST: readonly (readonly [string, string, number])[] = [
+  ['4204038', 'SECTORUL 2', 2_400_000_000],
+  ['4267117', 'MUNICIPIUL BUCURESTI', 10_220_000_000],
+  ['4316422', 'SECTORUL 3', 2_300_000_000],
+  ['4340730', 'SECTORUL 4', 2_100_000_000],
+  ['4420465', 'SECTORUL 5', 2_000_000_000],
+  ['4433953', 'SECTORUL 6', 2_080_000_000],
+  ['4505359', 'SECTORUL 1', 2_500_000_000],
+]
+
+function renderMembers(identities: readonly GroupIdentity[]) {
+  const base: GroupFilterBase = { cuis: identities.map((entry) => entry.cui), reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }
+  return render(<GroupMembers members={identities} base={base} reportPeriod={PERIOD} view={VIEW} locale="ro" />, { queryClient: createTestQueryClient() })
+}
+
+const rowsOf = () => within(screen.getByTestId('entity-group-members')).getAllByRole('listitem')
+
+describe('GroupMembers', () => {
+  // The page's figures in Romanian („43,3%"), as the app formats them for a Romanian reader.
+  const locale = Object.getOwnPropertyDescriptor(i18n, 'locale')
+  beforeAll(() => {
+    Object.defineProperty(i18n, 'locale', { value: 'ro', configurable: true })
+  })
+  afterAll(() => {
+    if (locale) Object.defineProperty(i18n, 'locale', locale)
+  })
+
+  beforeEach(() => {
+    fetchEntityAnalyticsMock.mockReset()
+  })
+
+  it('lists the seven members by spending, with each one’s share of the group', async () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: BUCHAREST.map(([cui, , total]) => node(cui, total)) })
+
+    renderMembers(BUCHAREST.map(([cui, name]) => identity(cui, name)))
+
+    expect(await screen.findByText('43,3%')).toBeInTheDocument()
+    const rows = rowsOf()
+    expect(rows).toHaveLength(7)
+    expect(rows[0]).toHaveTextContent('Municipiul Bucuresti')
+    expect(rows[0]).toHaveTextContent('43,3%')
+    expect(within(rows[0] as HTMLElement).getByRole('link')).toHaveAttribute('href', expect.stringContaining('/entities/4267117?'))
+  })
+
+  it('links each member to its page with the group’s period, report kind and measure', async () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: BUCHAREST.map(([cui, , total]) => node(cui, total)) })
+
+    renderMembers(BUCHAREST.map(([cui, name]) => identity(cui, name)))
+
+    await screen.findByText('43,3%')
+    const href = within(rowsOf()[0] as HTMLElement).getByRole('link').getAttribute('href') ?? ''
+    const search = new URLSearchParams(href.split('?')[1])
+    expect(Object.fromEntries(search)).toEqual({ year: '2025', period: 'YEAR', report_type: 'PRINCIPAL_AGGREGATED', normalization: 'total' })
+  })
+
+  it('shows the first eight of fourteen, and all after a click', async () => {
+    const identities = Array.from({ length: 14 }, (_, index) => identity(String(4_000_001 + index), `PRIMARIA ${String(index + 1)}`))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: identities.map((entry, index) => node(entry.cui, 1_000_000 * (index + 1))) })
+
+    renderMembers(identities)
+
+    await screen.findAllByText(/%$/u)
+    expect(rowsOf()).toHaveLength(8)
+    await userEvent.click(screen.getByRole('button', { name: 'Arată toate cele 14 instituții' }))
+    expect(rowsOf()).toHaveLength(14)
+  })
+
+  it('lists a member with no report of the kind last, marked', async () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [node('4267117', 900)] })
+
+    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('15531230', 'ADMINISTRATIA SPITALELOR')])
+
+    expect(await screen.findByText('fără raport de acest tip')).toBeInTheDocument()
+    const rows = rowsOf()
+    expect(rows[0]).toHaveTextContent('Municipiul Bucuresti')
+    expect(rows[1]).toHaveTextContent('fără raport de acest tip')
+  })
+
+  it('keeps the names when the amounts fail, with a retry', async () => {
+    fetchEntityAnalyticsMock.mockRejectedValue(new Error('API down'))
+
+    renderMembers(BUCHAREST.map(([cui, name]) => identity(cui, name)))
+
+    expect(await screen.findByRole('button', { name: 'Încearcă din nou' })).toBeInTheDocument()
+    expect(rowsOf()).toHaveLength(7)
+  })
+})

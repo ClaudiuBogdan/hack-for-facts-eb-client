@@ -1,53 +1,241 @@
+import { useMemo } from 'react'
 import { plural, t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
-import { useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Users } from 'lucide-react'
+
+import { EntityFinancialSummary } from '@/components/entities/EntityFinancialSummary'
+import { EntityFinancialSummarySkeleton } from '@/components/entities/EntityFinancialSummarySkeleton'
+import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
+import { EntityFinancialTrendsTable } from '@/components/entities/EntityFinancialTrendsTable'
+import { isPartialYear } from '@/components/entities/partial-year'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME, CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
 import { buildChallengeEntityAnalysisReportPeriod, buildChallengeEntityAnalysisTrendPeriod } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
+import type { ChallengeEntityReportControlsChange } from '@/features/challenges/components/analysis/challenge-entity-report-controls'
 import { ChallengesContentFrame } from '@/features/challenges/components/layout/challenges-content-frame'
-import { groupIdentityQueryOptions, groupSeriesQueryOptions, periodAnchor, splitMembers, valueAt } from '../api/group-queries'
-import { readGroupView, type GroupView } from '../lib/group-search'
+import { usePeriodLabel } from '@/hooks/use-period-label'
+import type { NormalizationOptions } from '@/lib/normalization'
+import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
+import type { AnalyticsSeries } from '@/schemas/charts'
+import type { TMonth, TQuarter } from '@/schemas/reporting'
+import { groupIdentityQueryOptions, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
+import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
+import { GroupBreakdown } from './group-breakdown'
+import { GroupHeader } from './group-header'
+import { GroupMembers } from './group-members'
+import { GroupLeftOutNotice, GroupSectionError, GroupTooFewMessage, GroupTooManyMessage } from './group-messages'
+import { GroupSumNote } from './group-sum-note'
+
+const PILL = 'h-auto rounded-full px-4 py-2 text-sm font-semibold'
 
 type GroupPageProps = {
   readonly cuis: readonly string[]
   readonly tooMany: boolean
 }
 
-/** The group page. A placeholder until the page's body lands (plan, Task 5): the title, the count, the read figures. */
+type Locale = 'ro' | 'en'
+
+/** „Grup de 7 instituții publice", „Grup de 25 de instituții publice": the route head's words. */
+const automaticTitle = (count: number): string =>
+  plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
+
+type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure'>>
+
+/**
+ * The next search: every key the address had (children merge over the root's search, so a dropped key comes back),
+ * the patch over it, a default as no value, and only the quarter or month key the period type reads.
+ */
+function patchGroupSearch<S extends GroupSearch>(previous: S, patch: GroupViewPatch): S {
+  const period = patch.periodType === undefined ? previous.period : patch.periodType === 'YEAR' ? undefined : patch.periodType
+  const changes: GroupSearch = {
+    ...(patch.year === undefined ? {} : { year: patch.year === DEFAULT_SELECTED_YEAR ? undefined : patch.year }),
+    period,
+    quarter: period === 'QUARTER' ? (patch.quarter ?? previous.quarter) : undefined,
+    month: period === 'MONTH' ? (patch.month ?? previous.month) : undefined,
+    ...(patch.reportType === undefined ? {} : { report_type: patch.reportType === 'PRINCIPAL_AGGREGATED' ? undefined : patch.reportType }),
+    ...(patch.measure === undefined ? {} : { normalization: patch.measure === 'total' ? undefined : patch.measure }),
+  }
+  return { ...previous, ...changes }
+}
+
+/** Income − expenses per period, only where both answered (never against a missing side). */
+function balanceSeries(figures: GroupKeyFigures): AnalyticsSeries {
+  const expenses = new Map(figures.expense.data.map((point) => [String(point.x), point.y]))
+  const data = figures.income.data.flatMap((point) => {
+    const expense = expenses.get(String(point.x))
+    return expense === undefined ? [] : [{ x: point.x, y: point.y - expense }]
+  })
+  const answered = new Set(data.map((point) => String(point.x)))
+  // Both series carry the trend period's labels: those that answered, and those missing.
+  const labels = [...figures.income.data.map((point) => String(point.x)), ...(figures.income.missingPeriods ?? [])]
+  return { ...figures.income, seriesId: 'balance', data, missingPeriods: labels.filter((label) => !answered.has(label)) }
+}
+
+/** The group page: a message page when nothing can be summed, else the budget view of the address's institutions. */
 export function GroupPage({ cuis, tooMany }: GroupPageProps) {
-  const view = readGroupView(useSearch({ from: '/entities/group/$cuis' }))
-  const count = cuis.length
-  const automatic = plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
+  const search = useSearch({ from: '/entities/group/$cuis' })
+  const view = readGroupView(search)
+  const locale: Locale = search.lang === 'en' ? 'en' : 'ro'
+  const addressTitle = view.name ?? automaticTitle(cuis.length)
   return (
     <ChallengesContentFrame>
-      <h1 className="text-3xl font-bold">{view.name ?? automatic}</h1>
-      {view.name === null ? null : <p className="text-muted-foreground">{automatic}</p>}
-      {tooMany ? null : <GroupFiguresDraft cuis={cuis} view={view} />}
+      <div className={CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME}>
+        {/* Over the cap no read is built (the options refuse the list). Keyed by the group: another group starts afresh. */}
+        {tooMany ? <GroupTooManyMessage title={addressTitle} count={cuis.length} /> : <GroupMembersGate key={cuis.join('-')} cuis={cuis} view={view} locale={locale} addressTitle={addressTitle} />}
+      </div>
     </ChallengesContentFrame>
   )
 }
 
-/** The two prefetched reads as plain values, so the server's HTML shows whether they arrived. */
-function GroupFiguresDraft({ cuis, view }: { readonly cuis: readonly string[]; readonly view: GroupView }) {
+/** The identity read decides: fewer than two institutions is a message page, and no money read is mounted. */
+function GroupMembersGate({ cuis, view, locale, addressTitle }: { readonly cuis: readonly string[]; readonly view: GroupView; readonly locale: Locale; readonly addressTitle: string }) {
   const identity = useQuery(groupIdentityQueryOptions(cuis))
-  const series = useQuery(
-    groupSeriesQueryOptions(
-      { cuis, reportType: view.reportType, measure: view.measure },
-      buildChallengeEntityAnalysisTrendPeriod({ periodType: view.periodType, selectedYear: view.year }),
-    ),
-  )
-  const anchor = periodAnchor(buildChallengeEntityAnalysisReportPeriod({ periodType: view.periodType, selectedYear: view.year, quarter: view.quarter, month: view.month }))
-  const split = identity.data === undefined ? null : splitMembers(identity.data, cuis)
-  const income = series.data === undefined ? null : valueAt(series.data.income, anchor)
-  const expense = series.data === undefined ? null : valueAt(series.data.expense, anchor)
+  if (identity.isError) return <GroupSectionError text={t`Nu am putut verifica ce instituții sunt în grup.`} onRetry={() => void identity.refetch()} />
+  if (identity.data === undefined) return <GroupPageSkeleton />
+  const { members, unknownCuis } = splitMembers(identity.data, cuis)
+  if (members.length < 2) return <GroupTooFewMessage title={addressTitle} unknownCuis={unknownCuis} />
+  return <GroupBudget cuis={cuis} members={members} unknownCuis={unknownCuis} view={view} locale={locale} />
+}
+
+function GroupPageSkeleton() {
   return (
-    <dl className="mt-4 grid grid-cols-2 gap-1 text-sm" data-testid="group-page-draft">
-      <dt>{t`Membri`}</dt>
-      <dd data-testid="group-members">{split === null ? '…' : `${String(split.members.length)} / ${String(split.unknownCuis.length)}`}</dd>
-      <dt>{t`Perioada`}</dt>
-      <dd>{anchor}</dd>
-      <dt>{t`Venituri`}</dt>
-      <dd data-testid="group-income">{income === null ? '…' : String(income)}</dd>
-      <dt>{t`Cheltuieli`}</dt>
-      <dd data-testid="group-expense">{expense === null ? '…' : String(expense)}</dd>
-    </dl>
+    <div className="space-y-4 sm:space-y-6" role="status" aria-busy="true" aria-label={t`Se încarcă…`}>
+      <div className="space-y-3 rounded-[32px] border border-border/50 px-5 py-5 sm:px-6 sm:py-7 md:px-8">
+        <Skeleton className="h-11 w-2/3" />
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-9 w-40 rounded-full" />
+      </div>
+      <EntityFinancialSummarySkeleton density="compact-desktop" />
+    </div>
+  )
+}
+
+type GroupBudgetProps = {
+  /** The address's list: every money read is built from it, as the loader's, so the server's reads are reused. */
+  readonly cuis: readonly string[]
+  readonly members: readonly GroupIdentity[]
+  readonly unknownCuis: readonly string[]
+  readonly view: GroupView
+  readonly locale: Locale
+}
+
+function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetProps) {
+  const navigate = useNavigate({ from: '/entities/group/$cuis' })
+  const { year, periodType, quarter, month, reportType, measure } = view
+  const base: GroupFilterBase = { cuis, reportType, measure }
+  // The loader's period builders: the series key is the one the server filled.
+  const reportPeriod = useMemo(() => buildChallengeEntityAnalysisReportPeriod({ periodType, selectedYear: year, quarter, month }), [periodType, year, quarter, month])
+  const trendPeriod = useMemo(() => buildChallengeEntityAnalysisTrendPeriod({ periodType, selectedYear: year }), [periodType, year])
+  const anchor = periodAnchor(reportPeriod)
+  const series = useQuery(groupSeriesQueryOptions(base, trendPeriod))
+  const balance = useMemo(() => (series.data === undefined ? null : balanceSeries(series.data)), [series.data])
+
+  const automatic = automaticTitle(members.length)
+  const title = view.name ?? automatic
+  const periodLabel = usePeriodLabel(reportPeriod)
+  const normalization: NormalizationOptions = { normalization: measure, currency: 'RON', inflation_adjusted: false, show_period_growth: false }
+  const trendLabel = periodType === 'QUARTER' ? 'QoQ' : periodType === 'MONTH' ? 'MoM' : undefined
+
+  const update = (patch: GroupViewPatch) => void navigate({ to: '.', search: (previous) => patchGroupSearch(previous, patch), replace: true, resetScroll: false })
+  const onControlsChange = (patch: ChallengeEntityReportControlsChange) =>
+    update({
+      year: patch.selectedYear,
+      periodType: patch.periodType,
+      quarter: patch.quarter,
+      month: patch.month,
+      reportType: patch.reportType === 'DETAILED' || patch.reportType === 'PRINCIPAL_AGGREGATED' ? patch.reportType : undefined,
+    })
+  // A bar of the evolution: a quarter or month of the selected year (the entity page's `handleSelectedPeriodChange`).
+  const onSelectPeriod = (label: string) => {
+    if (periodType === 'QUARTER' && /^Q[1-4]$/u.test(label)) update({ quarter: label as TQuarter })
+    if (periodType === 'MONTH' && /^(0[1-9]|1[0-2])$/u.test(label)) update({ month: label as TMonth })
+  }
+  const toggleMeasure = () => update({ measure: measure === 'total' ? 'per_capita' : 'total' })
+  const toggleReportType = () => update({ reportType: reportType === 'PRINCIPAL_AGGREGATED' ? 'DETAILED' : 'PRINCIPAL_AGGREGATED' })
+
+  const income = series.data === undefined ? null : valueAt(series.data.income, anchor)
+  const expenses = series.data === undefined ? null : valueAt(series.data.expense, anchor)
+
+  return (
+    <>
+      <GroupHeader
+        title={title}
+        automaticLine={view.name === null ? null : automatic}
+        base={base}
+        reportPeriod={reportPeriod}
+        periodLabel={periodLabel}
+        view={view}
+        locale={locale}
+        onControlsChange={onControlsChange}
+        onToggleMeasure={toggleMeasure}
+      />
+
+      {series.isError ? (
+        <GroupSectionError text={t`Nu am putut citi veniturile și cheltuielile grupului.`} onRetry={() => void series.refetch()} />
+      ) : (
+        <EntityFinancialSummary
+          totalIncome={income}
+          totalExpenses={expenses}
+          // The balance is the page's: income − expenses on the full figures, shown only when both answered.
+          budgetBalance={income === null || expenses === null ? null : income - expenses}
+          periodLabel={periodLabel}
+          isLoading={series.data === undefined}
+          normalizationOptions={normalization}
+          trends={
+            series.data === undefined || balance === null
+              ? undefined
+              : { income: trendAt(series.data.income, anchor), expenses: trendAt(series.data.expense, anchor), balance: trendAt(balance, anchor) }
+          }
+          trendLabel={trendLabel}
+          partial={isPartialYear(String(year), periodType)}
+          density="compact-desktop"
+        />
+      )}
+
+      <GroupSumNote base={base} reportPeriod={reportPeriod} memberCount={members.length} />
+
+      <GroupLeftOutNotice unknownCuis={unknownCuis} />
+
+      <GroupMembers members={members} base={base} reportPeriod={reportPeriod} view={view} locale={locale} />
+
+      {series.isError ? null : (
+        <>
+          <EntityFinancialTrends
+            incomeTrend={series.data?.income ?? null}
+            expenseTrend={series.data?.expense ?? null}
+            balanceTrend={balance}
+            isLoading={series.data === undefined}
+            currentYear={year}
+            entityName={title}
+            normalizationOptions={normalization}
+            onYearChange={(next) => update({ year: next })}
+            onSelectPeriod={onSelectPeriod}
+            periodType={periodType}
+            selectedQuarter={quarter}
+            selectedMonth={month}
+            showControls={false}
+            showChartEditorLink={false}
+          />
+          <EntityFinancialTrendsTable incomeTrend={series.data?.income ?? null} expenseTrend={series.data?.expense ?? null} balanceTrend={balance} normalizationOptions={normalization} />
+        </>
+      )}
+
+      {/* The entity page's shortcuts row under the evolution: report kind and per inhabitant, the header's state. */}
+      <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
+        <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleReportType}>
+          {reportType === 'PRINCIPAL_AGGREGATED' ? t`Arată doar entitatea` : t`Arată entitatea și instituțiile`}
+        </Button>
+        <Button type="button" variant="outline" size="sm" className={PILL} aria-pressed={measure === 'per_capita'} onClick={toggleMeasure}>
+          <Users className="mr-1.5 h-4 w-4" aria-hidden="true" />
+          {measure === 'total' ? t`Arată per capita` : t`Arată total`}
+        </Button>
+      </div>
+
+      {/* The map's slot (plan, Task 7): the group's map section goes here, between the pills and the breakdown. */}
+
+      <GroupBreakdown base={base} reportPeriod={reportPeriod} year={year} title={title} locale={locale} />
+    </>
   )
 }

@@ -72,12 +72,12 @@ async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly strin
 export const Route = createFileRoute('/entities/group/$cuis')({
   validateSearch: groupSearchSchema,
   // One address per group: the CUIs sorted, without duplicates, dashed. No CUI at all is a 404 before any read, one CUI
-  // is its entity page, and any other spelling moves to the canonical one (a part that is no CUI is dropped).
+  // is its entity page in one hop, and any other spelling moves to the canonical one (a part that is no CUI is dropped).
   beforeLoad: ({ params, location }) => {
-    const { cuis, rejected, isCanonical } = parseGroupCuis(params.cuis)
+    const { cuis, isCanonical } = parseGroupCuis(params.cuis)
     const [first] = cuis
     if (first === undefined) throw notFound()
-    if (cuis.length === 1 && rejected.length === 0) {
+    if (cuis.length === 1) {
       throw redirect({ to: '/entities/$cui', params: { cui: first }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
     }
     if (!isCanonical) {
@@ -114,7 +114,9 @@ export const Route = createFileRoute('/entities/group/$cuis')({
       locale,
       // A string, never markup: the framework escapes it.
       title: `${readGroupView(match.search).name ?? automatic} — Transparenta.eu`,
-      description: translator._(msg`Bugetul însumat al unui grup de ${count} instituții publice: venituri, cheltuieli și instituțiile din grup.`),
+      description: translator._(
+        msg`Bugetul însumat al unui ${plural(count, { one: 'grup de # instituție publică', few: 'grup de # instituții publice', other: 'grup de # de instituții publice' })}: venituri, cheltuieli și instituțiile din grup.`,
+      ),
       indexable: false,
     })
     // `buildRouteHead` names no canonical for a page kept out of the index; this one names its own normalised address
