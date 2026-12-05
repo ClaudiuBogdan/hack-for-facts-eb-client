@@ -271,6 +271,10 @@ with the LLM text to how to use the site and so on."
 - **Release order:** an API without the fields answers the read with a validation error, which reads as closed. So a
   client with this piece on an API without `indexingReason` noindexes every act. It ships to production only together
   with, or after, the server's cc3fe14e (root coordinates the promotion).
+- **Release order met (5 Dec 2026).** The owner: "The last production check confirmed that both referenced legislation
+  server commits were deployed and the API accepted the fields the client needs." A read of `api.transparenta.eu` the
+  same day answered `indexing`, `indexingReason` and `canonical { subject }` with no error: act 72159 OPEN/OPEN with its
+  subject, act 224555 CLOSED/PERSON_MARKER. The client piece no longer waits on the server.
 
 **Checks:**
 - Live renders on a local build against the dev API: 5 person-marked acts (noindex, no canonical or JSON-LD, the
