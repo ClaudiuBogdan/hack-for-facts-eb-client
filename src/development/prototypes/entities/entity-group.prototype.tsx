@@ -13,7 +13,9 @@ export const prototype = {
   spec: 'docs/superpowers/specs/2026-12-05-entity-groups-design.md',
   variants: {
     nota: { title: 'Notă în spatele unui marcaj', component: EntityGroupNota, note: 'forma aprobată: fără control pentru transferuri' },
-    banda: { title: 'Bandă cu transferuri', component: EntityGroupBanda, note: 'copie de comparație a benzii de pe /entities/$cui' },
+    // Superseded (owner, 5 Dec, in the client-dev-polish session): /entities/$cui gets two lines in its info card, not a
+    // strip. Kept only to show what excluding the transfer codes does to the breakdown.
+    banda: { title: 'Bandă cu transferuri (înlocuită)', component: EntityGroupBanda, note: 'înlocuită: pagina instituției primește două rânduri în cardul de informații' },
   },
-  compare: ['nota', 'banda'],
+  compare: ['nota'],
 } satisfies PrototypeDefinition

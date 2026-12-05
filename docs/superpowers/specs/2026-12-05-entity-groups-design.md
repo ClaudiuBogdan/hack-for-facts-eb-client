@@ -22,10 +22,12 @@ entities/:cui page."
 - **Report kind:** one kind for the whole group. Opens on the principal aggregate, with the entity page's switch to
   detailed. A member with no report of the chosen kind stays in the members list, marked as such.
 - **Transfers:** no control; the figures are the plain sum of the members' reports. One info marker opens a short note
-  that says so and gives the amount on transfer codes. Later the same day the owner asked client-dev-polish to build a
-  transfers strip for `/entities/$cui` (the total, a button to exclude them, and a way to show only the institution's
-  detailed data when it has a main creditor). The group page reuses that strip when it exists; the prototype shows
-  both forms so the owner can keep the two pages consistent.
+  that says so and gives the amount on transfer codes. Later the same day the owner approved, in the client-dev-polish
+  session, the form for `/entities/$cui`: two short lines in its info card (a report line with „Arată doar primăria"
+  and a transfers line with „Exclude transferurile"); excluding changes the expenses card and the breakdown, never the
+  balance or the trend. That session will offer a figures hook taking a CUI list and the two lines as components.
+  Whether the group page takes those lines in place of its note is the owner's call when they exist; the prototype's
+  strip variant is superseded.
 - **Size:** one client constant, 100 to start.
 - **First version:** the budget view only. The structure leaves room for more views later (owner: "we may decide to
   add custom views if we want to in the future").
@@ -44,11 +46,13 @@ the members list is ordered by spending.
 1. Header: the name (or the automatic title), the member count, the combined population, the period and report-kind
    controls of the entity page.
 2. Key figures: income, expenses, balance for the period (`EntityFinancialSummary`).
-3. Evolution chart and its table (`EntityFinancialTrends`, `EntityFinancialTrendsTable`).
-4. The note on what the sum means (behind a marker), or the transfers strip.
-5. Breakdown: treemap and grouped lines (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
-6. Evolution by category (`ChallengeEntityCategoryEvolution`, after it takes a list).
-7. Members: each with its name, population, amount and a link to `/entities/$cui`.
+3. The note on what the sum means, behind a marker.
+4. Members: each with its name, population, amount, share and a link to `/entities/$cui`; the first eight, the rest
+   behind „Arată toate".
+5. Evolution chart and its table (`EntityFinancialTrends`, `EntityFinancialTrendsTable`), then the report-kind and
+   per-inhabitant pills.
+6. Breakdown: treemap and grouped lines (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
+7. Evolution by category (`ChallengeEntityCategoryEvolution`, after it takes a list).
 
 Procurement, commitments, INS, public enterprises, PNRR and contact are reached through each member's own page.
 
@@ -78,8 +82,10 @@ wanted) or one read per member (50 aliases a request).
   prefixes match nothing here), so a balance computed after the exclusion would rise from +0.01 to +1.49 bn: the
   balance always stays on the full figures.
 - **Population is the API's, never a sum of member rows.** Per inhabitant the API divides by the combined territory:
-  2,143,578 for this group (the members' rows add up to 4.29 M); a county council with one of its communes uses the
-  county's population; two separate communes use their sum.
+  2,124,150 for this group in 2025 (2,143,578 in 2024; the members' rows add up to twice that); a county council with
+  one of its communes uses the county's population; two separate communes use their sum. The prototype recovers the
+  figure by dividing the total by the per-inhabitant amount; the real page needs a proper field or the same rule,
+  stated.
 - **A parent with its own subordinate.** On the principal aggregate the subordinate has no report and adds nothing; on
   detailed reports both are counted. Whether a parent's transfer line funds that subordinate cannot be read from the
   data.

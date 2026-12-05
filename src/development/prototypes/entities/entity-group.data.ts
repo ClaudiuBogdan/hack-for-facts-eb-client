@@ -78,11 +78,13 @@ const IDENTITY_QUERY = /* GraphQL */ `
 `
 
 /** Which of the CUIs are public institutions. A company or an unknown code is simply absent from the answer. */
+// Prototype only: the reads do not take the query's abort signal. On the dev server a cancelled proxied request raises
+// Vite's error overlay over the page; the real page passes the signal, as the entity page does.
 export function useGroupIdentity(cuis: readonly string[], enabled: boolean): ReadState<readonly GroupIdentity[]> {
   const query = useQuery({
     queryKey: [...KEY, 'identity', cuis.join('-')],
-    queryFn: async ({ signal }) => {
-      const response = await graphqlQuery<unknown>(IDENTITY_QUERY, { filter: { cui: { in: [...cuis] } }, limit: 100 }, { signal, auth: 'none' })
+    queryFn: async () => {
+      const response = await graphqlQuery<unknown>(IDENTITY_QUERY, { filter: { cui: { in: [...cuis] } }, limit: 100 }, { auth: 'none' })
       return IdentityResponseSchema.parse(response).referencePublicEntities.edges.map(({ node }) => node)
     },
     enabled,
@@ -122,13 +124,12 @@ function shapeSeries(id: string, unit: string, period: ReportPeriodInput, labels
 export function useGroupSeries(base: GroupFilterBase, trendPeriod: ReportPeriodInput, enabled: boolean): ReadState<GroupSeries> {
   const query = useQuery({
     queryKey: [...KEY, 'series', ...baseKey(base), periodKey(trendPeriod)],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       const answer = await getChartAnalytics(
         [
           { seriesId: 'income', filter: groupFilter(base, 'vn', trendPeriod) },
           { seriesId: 'expense', filter: groupFilter(base, 'ch', trendPeriod) },
         ],
-        signal,
       )
       const income = answer.find((series) => series.seriesId === 'income')
       const expense = answer.find((series) => series.seriesId === 'expense')
@@ -183,13 +184,12 @@ export function trendAt(series: AnalyticsSeries, label: string): { readonly prev
 export function useGroupPopulation(base: GroupFilterBase, reportPeriod: ReportPeriodInput, enabled: boolean): ReadState<number | null> {
   const query = useQuery({
     queryKey: [...KEY, 'population', base.cuis.join('-'), base.reportType, periodKey(reportPeriod)],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       const answer = await getChartAnalytics(
         [
           { seriesId: 'total', filter: groupFilter(base, 'ch', reportPeriod, 'total') },
           { seriesId: 'per-capita', filter: groupFilter(base, 'ch', reportPeriod, 'per_capita') },
         ],
-        signal,
       )
       const read = (id: string) => {
         const series = answer.find((entry) => entry.seriesId === id)
@@ -213,7 +213,7 @@ export function useGroupPopulation(base: GroupFilterBase, reportPeriod: ReportPe
 export function useGroupBreakdown(base: GroupFilterBase, reportPeriod: ReportPeriodInput, accountCategory: 'ch' | 'vn', enabled: boolean): ReadState<readonly AggregatedNode[]> {
   const query = useQuery({
     queryKey: [...KEY, 'breakdown', ...baseKey(base), periodKey(reportPeriod), accountCategory],
-    queryFn: async ({ signal }) => (await fetchCompleteAggregatedLineItems(groupFilter(base, accountCategory, reportPeriod), signal)).nodes,
+    queryFn: async () => (await fetchCompleteAggregatedLineItems(groupFilter(base, accountCategory, reportPeriod))).nodes,
     enabled,
     staleTime: STALE_TIME,
   })
@@ -271,12 +271,11 @@ export type GroupMemberAmount = {
 export function useGroupMemberAmounts(base: GroupFilterBase, reportPeriod: ReportPeriodInput, enabled: boolean): ReadState<readonly GroupMemberAmount[]> {
   const query = useQuery({
     queryKey: [...KEY, 'members', ...baseKey(base), periodKey(reportPeriod)],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       const answer = await fetchEntityAnalytics({
         filter: groupFilter(base, 'ch', reportPeriod),
         sort: { by: 'total_amount', order: 'DESC' },
         limit: 100,
-        signal,
       })
       return answer.nodes.map((node) => ({
         cui: String(node.entity_cui),
