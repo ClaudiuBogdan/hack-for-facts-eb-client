@@ -7,7 +7,8 @@
  *   A publish moves the key, so no entry answers under another publication, and the caller's fresh check after the
  *   read still drops every name when the publication moved meanwhile.
  * - The accepted window (design §24.5a): no key covers a supplier's name (API 22a47bb2), so a name or privacy change
- *   in the registry that moves no key can still show for up to five minutes per pod.
+ *   in the registry that moves no key can still show for up to five minutes per pod. A render is given a kept name
+ *   only while `DA_SUPPLIER_NAME_RENDER_MARGIN_MS` of its window is left, so that render finishes inside it too.
  * - It holds only what `readNames` returned: an answer served under the plan and still current after the fresh check,
  *   or `null` where that answer shows no name. Masked and code-only values are kept as served.
  * - Past its window an entry is gone, never served stale while it is read again (unlike `createServerMemo`). The
@@ -16,6 +17,12 @@
  * - Server only: in the browser a supplier's name is kept no longer than the page showing it (`DA_QUERY_CACHE`).
  */
 export const DA_SUPPLIER_NAME_TTL_MS = 5 * 60 * 1000
+/**
+ * How much of its window a kept name must still have to be given to a render (root, 5 December 2026): the analytics
+ * render's reads are held to a 3.5 s budget (`SSR_BUDGET_MS`), and its HTML follows. With this left, a document that
+ * names a supplier from memory is finished inside the five minutes, end to end.
+ */
+export const DA_SUPPLIER_NAME_RENDER_MARGIN_MS = 10 * 1000
 /** Codes are an open set: past this many entries, the oldest go. */
 const DA_SUPPLIER_NAME_MAX_ENTRIES = 2_000
 

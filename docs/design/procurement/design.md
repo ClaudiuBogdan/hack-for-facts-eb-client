@@ -3696,15 +3696,16 @@ a name; the API asks clients not to keep one past its response) and an unproven 
   (`da-supplier-name-cache.ts`, 2,000 entries). The entry is keyed by the planned disclosure key and the code as the
   address gives it, and holds a company's name, a masked name, '' for a code shown alone, or no name.
 - **Accepted window:** a name or privacy change in the registry that moves no key can still show for up to five
-  minutes per pod.
+  minutes per pod, end to end: the document that carries the name is finished inside the five minutes.
 - A publish still ends it at once. The key moves, and the fresh publication check after each read drops every name
   when the publication changed.
 - Only what a render returned is kept, and only after that check. An answer served under another key, or an
   alias with no answer, is not kept.
-- A name from memory is given only inside its window, checked again when `readNames` returns, never served stale
-  while it is read again. The window runs on a monotonic clock (`performance.now()`). A render that took a name just
-  before the end can still be finishing its other reads for up to its own budget (3.5 s), so the bound is five
-  minutes plus that.
+- A name from memory is given only while at least `DA_SUPPLIER_NAME_RENDER_MARGIN_MS` (10 s) of its window is
+  left, checked when the render looks it up and again when `readNames` returns (root, 5 December 2026). The
+  margin covers the rest of the render: its reads are held to a 3.5 s budget, and its HTML follows. One nearer its
+  end is read again. A name is never served stale while it is read again, and the window runs on a monotonic clock
+  (`performance.now()`).
 - A render that names a supplier from memory is marked as one that read it (§24.5 (a)), so it goes out
   `no-store`, CDN included. The CDN adds nothing to the window.
 - The browser keeps no name in it (§24.5 (b) stands).

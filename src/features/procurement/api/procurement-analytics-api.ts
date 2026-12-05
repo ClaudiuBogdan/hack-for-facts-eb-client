@@ -1,5 +1,5 @@
 import { assertServedUnder, daSupplierReads, disclosureVersion, servedAsPlanned } from './procurement-da-release-status'
-import { daSupplierNameCache } from './da-supplier-name-cache'
+import { DA_SUPPLIER_NAME_RENDER_MARGIN_MS, daSupplierNameCache } from './da-supplier-name-cache'
 import { markDaSupplierNamed } from '@/lib/da-supplier-name-mark'
 import { LEGACY_RECORD_PAGES_HIDDEN } from '../lib/legacy-pages'
 import { withoutLeadingZeros } from '../lib/fiscal-code'
@@ -389,7 +389,8 @@ function servedUnderPlan(planned: string | null, served: unknown): boolean {
  * On the server, what this returns for a supplier is kept five minutes under
  * the planned publication (owner, 5 December 2026: `da-supplier-name-cache.ts`),
  * and a later render reads only the suppliers it does not hold; the fresh check
- * runs either way, and a name from memory is shown only inside its window.
+ * runs either way, and a name from memory is given only with a render's margin
+ * still left on its window.
  */
 export async function readNames(cuis: readonly string[], codes: readonly string[], signal: AbortSignal, daSuppliers: readonly string[] = [], disclosure: string | null = null, disclosureSeen?: string | null): Promise<Names> {
   // A render past its budget reads nothing, names from memory included (as the read itself would fail).
@@ -401,7 +402,8 @@ export async function readNames(cuis: readonly string[], codes: readonly string[
   const now = performance.now()
   const hits = new Map<string, { readonly name: string | null; readonly expires: number }>()
   for (const cui of asked) {
-    const hit = kept?.get(disclosure!, cui, now)
+    // Held only with a render's margin still left on it: one nearer its end is read again.
+    const hit = kept?.get(disclosure!, cui, now + DA_SUPPLIER_NAME_RENDER_MARGIN_MS)
     if (hit) hits.set(cui, hit)
   }
   const missing = asked.filter((cui) => !hits.has(cui))
@@ -439,11 +441,12 @@ export async function readNames(cuis: readonly string[], codes: readonly string[
   // Kept only once the publication is confirmed current: what was just returned, nothing else.
   for (const [cui, name] of read) kept?.set(disclosure!, cui, name, now)
   const daSuppliersNamed = new Map<string, string>()
-  // A name from memory is given only while it is still inside its window, however long the reads above took.
+  // A name from memory is given only with a render's margin still left on its window, however long the reads above took:
+  // the document that carries it is finished inside the five minutes.
   const returning = performance.now()
   for (const cui of asked) {
     const hit = hits.get(cui)
-    const name = hit ? (hit.expires > returning ? hit.name : null) : read.get(cui)
+    const name = hit ? (hit.expires > returning + DA_SUPPLIER_NAME_RENDER_MARGIN_MS ? hit.name : null) : read.get(cui)
     if (name !== undefined && name !== null) daSuppliersNamed.set(cui, name)
   }
   // A name from memory is a decision to name, as `daSupplierShown` marks a read one: the render is kept by no cache (§24.5).

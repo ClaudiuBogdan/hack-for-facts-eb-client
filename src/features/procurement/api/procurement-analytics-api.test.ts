@@ -7,7 +7,8 @@ import { newestKey } from '@/lib/disclosure-key'
 import { queryOf } from '../lib/analytics-model'
 import { whileServed } from '../lib/analytics-served.fixture'
 import { DisclosureMismatchError, resetDaReleaseForTests } from './procurement-da-release-status'
-import { DA_SUPPLIER_NAME_TTL_MS, resetDaSupplierNamesForTests } from './da-supplier-name-cache'
+import { DA_SUPPLIER_NAME_RENDER_MARGIN_MS, DA_SUPPLIER_NAME_TTL_MS, resetDaSupplierNamesForTests } from './da-supplier-name-cache'
+import { SSR_BUDGET_MS } from './procurement-analytics-ssr'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { isStaleBuild, planAnswer, planRecords, readConcentration, readCaSupplierNames, readFigures, readNames, readRanking, readRecords, scopeOf, type AnalyticsCutoff } from './procurement-analytics-api'
 /** The publication with D6 off, as the release's status names it. */
@@ -487,15 +488,18 @@ describe('a server render keeps the supplier names it read, a few minutes, under
     expect(askedCodes()).toEqual([['14837428'], ['14837428']])
   })
 
-  it('forgets a name at the end of its window', async () => {
+  it('gives a kept name only while a render’s margin is left on its five minutes, and reads it again after', async () => {
+    // The margin covers at least the render's read budget, so the document is finished inside the five minutes.
+    expect(DA_SUPPLIER_NAME_RENDER_MARGIN_MS).toBeGreaterThanOrEqual(SSR_BUDGET_MS)
     const now = vi.spyOn(performance, 'now').mockReturnValue(1_000_000)
     try {
       graphql.query.mockResolvedValue({ da0: company('14837428', 'SERVED NAME SRL') })
       await readNames([], [], signal, ['14837428'], 'v1')
-      now.mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - 1)
-      await readNames([], [], signal, ['14837428'], 'v1')
+      now.mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS - 1)
+      expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.get('14837428')).toBe('SERVED NAME SRL')
       expect(graphql.query).toHaveBeenCalledTimes(1)
-      now.mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS)
+      // Exactly the margin left: read again, never given from memory.
+      now.mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS)
       await readNames([], [], signal, ['14837428'], 'v1')
       expect(graphql.query).toHaveBeenCalledTimes(2)
     } finally {
@@ -508,8 +512,8 @@ describe('a server render keeps the supplier names it read, a few minutes, under
     try {
       graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
       await readNames([], [], signal, ['14837428'], 'v1')
-      // Read 1 ms before the end of the window; the fresh check returns after it.
-      now.mockReturnValueOnce(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - 1).mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS)
+      // Looked up 1 ms before its margin began; the fresh check returns inside the margin.
+      now.mockReturnValueOnce(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS - 1).mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS)
       expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.size).toBe(0)
       expect(graphql.query).toHaveBeenCalledTimes(1)
     } finally {

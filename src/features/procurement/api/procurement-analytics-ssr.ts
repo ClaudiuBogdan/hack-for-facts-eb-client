@@ -49,7 +49,7 @@ import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
  */
 
 // Short: a slow read is better read in the browser, under the painted page, than held against the whole document.
-const SSR_BUDGET_MS = 3_500
+export const SSR_BUDGET_MS = 3_500
 const KEEP_REFERENCE_MS = 6 * 60 * 60 * 1000
 
 export interface ProcurementAnalyticsServerRead {
