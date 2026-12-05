@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
@@ -12,6 +12,8 @@ const useMapLocalSnapshotsMock = vi.fn();
 const useUploadedMapDatasetPublicGuardMock = vi.fn();
 const getLatestLocalMapSnapshotMock = vi.fn();
 const workspaceMock = vi.fn();
+const workspaceMountMock = vi.fn();
+const workspaceUnmountMock = vi.fn();
 const ownerConfigModalMock = vi.fn();
 const saveSnapshotDialogMock = vi.fn();
 const localSnapshotsModalMock = vi.fn();
@@ -72,7 +74,20 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('./map-analytics-workspace', () => ({
   MapAnalyticsWorkspace: (props: unknown) => {
     workspaceMock(props);
-    return <div data-testid="map-workspace" />;
+    // Stands for the workspace's own state, such as an open delete confirmation or a pending undo.
+    const [hasPendingConfirmation, setHasPendingConfirmation] = useState(false);
+    useEffect(() => {
+      workspaceMountMock();
+      return () => workspaceUnmountMock();
+    }, []);
+    return (
+      <div data-testid="map-workspace">
+        <button type="button" onClick={() => setHasPendingConfirmation(true)}>
+          Open pending confirmation
+        </button>
+        {hasPendingConfirmation ? <div role="alertdialog" aria-label="Pending confirmation" /> : null}
+      </div>
+    );
   },
 }));
 
@@ -143,6 +158,8 @@ describe('MapAnalyticsEditorPage', () => {
     });
     getLatestLocalMapSnapshotMock.mockReset();
     workspaceMock.mockReset();
+    workspaceMountMock.mockReset();
+    workspaceUnmountMock.mockReset();
     ownerConfigModalMock.mockReset();
     saveSnapshotDialogMock.mockReset();
     localSnapshotsModalMock.mockReset();
@@ -421,6 +438,42 @@ describe('MapAnalyticsEditorPage', () => {
     await waitFor(() => {
       expect(setMapState).toHaveBeenNthCalledWith(2, secondSnapshotConfig);
     });
+  });
+
+  it('mounts a fresh workspace for another map, so nothing pending carries over', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockImplementation((mapId: string) => ({
+      isLoading: false,
+      error: null,
+      data: {
+        publicId: null,
+        title: mapId === 'map1' ? 'Map one' : 'Map two',
+        description: null,
+        state: 'private',
+        lastSnapshot: {
+          config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: mapId }),
+        },
+      },
+    }));
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    const { rerender } = render(
+      <MapAnalyticsEditorPage mapId="map1" mapState={AdvancedMapAnalyticsUrlStateSchema.parse({})} setMapState={vi.fn()} />
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Open pending confirmation' }));
+    expect(screen.getByRole('alertdialog', { name: 'Pending confirmation' })).toBeInTheDocument();
+    expect(workspaceMountMock).toHaveBeenCalledTimes(1);
+
+    window.history.replaceState(null, '', '/maps/editor/map2');
+    rerender(
+      <MapAnalyticsEditorPage mapId="map2" mapState={AdvancedMapAnalyticsUrlStateSchema.parse({})} setMapState={vi.fn()} />
+    );
+
+    await waitFor(() => {
+      expect(workspaceUnmountMock).toHaveBeenCalledTimes(1);
+    });
+    expect(workspaceMountMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alertdialog', { name: 'Pending confirmation' })).not.toBeInTheDocument();
   });
 
   it('loads latest local snapshot when URL state is absent and local is newer than server', async () => {

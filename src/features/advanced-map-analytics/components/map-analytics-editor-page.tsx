@@ -315,6 +315,9 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
       />
 
       <MapAnalyticsWorkspace
+        // Moving to another map through history reuses this page; a fresh workspace drops a pending
+        // confirmation or undo that belongs to the previous map.
+        key={mapId}
         mode="owner"
         mapState={mapState}
         setMapState={setMapState}
