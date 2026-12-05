@@ -16,7 +16,7 @@ export function PnrrWayHome() {
       <Link
         to="/"
         search={siteKeys as never}
-        className="group -my-3 inline-flex items-center gap-1.5 py-3 font-medium transition-colors hover:text-[var(--pnrr-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-green)]/60"
+        className="group -my-3 inline-flex items-center gap-1.5 py-3 font-medium transition-colors hover:text-[var(--pnrr-fg)] rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pnrr-fg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--pnrr-bg)]"
       >
         <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
         <Trans>Home</Trans>
