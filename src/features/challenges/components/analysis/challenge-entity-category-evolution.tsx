@@ -33,6 +33,8 @@ import type {
 type ChallengeCategoryEvolutionProps = {
   readonly locale: ChallengeLocale
   readonly entityCui: string
+  /** A group's CUIs (the group page): when non-empty the series read the list instead of `entityCui` alone. */
+  readonly entityCuis?: readonly string[]
   readonly mainCreditorCui?: string
   readonly lineItems: ExecutionLineItem[] | undefined
   readonly reportPeriod?: ReportPeriodInput
@@ -172,6 +174,7 @@ function getEvolutionChartTitle(
 export function ChallengeEntityCategoryEvolution({
   locale,
   entityCui,
+  entityCuis,
   mainCreditorCui,
   lineItems,
   reportPeriod,
@@ -240,9 +243,12 @@ export function ChallengeEntityCategoryEvolution({
     [aggregatedNodes, primary],
   )
 
+  // An empty list is no list: the single entity's filter, scope and link stay exactly as they were.
+  const listCuis = entityCuis !== undefined && entityCuis.length > 0 ? entityCuis : undefined
+
   const trendFilterInput = useMemo(
     () => ({
-      entity_cuis: [entityCui],
+      entity_cuis: listCuis ? [...listCuis] : [entityCui],
       ...(mainCreditorCui ? { main_creditor_cui: mainCreditorCui } : {}),
       account_category: accountCategory,
       report_period: trendPeriod,
@@ -255,6 +261,7 @@ export function ChallengeEntityCategoryEvolution({
     [
       accountCategory,
       entityCui,
+      listCuis,
       mainCreditorCui,
       queryNormalizationOptions.currency,
       queryNormalizationOptions.inflation_adjusted,
@@ -360,7 +367,7 @@ export function ChallengeEntityCategoryEvolution({
         : currentYear
   const pending = lineItems === undefined || isLoadingData
   const failed = hasLineItemsError || Boolean(dataError)
-  const scope = JSON.stringify([entityCui, accountCategory, primary, reportType, mainCreditorCui, displayNormalizationOptions])
+  const scope = JSON.stringify([entityCui, accountCategory, primary, reportType, mainCreditorCui, displayNormalizationOptions, ...(listCuis ? [listCuis] : [])])
   const previousChart = useRef<{
     readonly scope: string
     readonly reportPeriod: ReportPeriodInput

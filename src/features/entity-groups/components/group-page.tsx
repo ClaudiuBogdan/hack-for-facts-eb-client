@@ -235,7 +235,19 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
 
       {/* The map's slot (plan, Task 7): the group's map section goes here, between the pills and the breakdown. */}
 
-      <GroupBreakdown base={base} reportPeriod={reportPeriod} year={year} title={title} locale={locale} />
+      <GroupBreakdown
+        base={base}
+        reportPeriod={reportPeriod}
+        year={year}
+        trendPeriod={trendPeriod}
+        periodType={periodType}
+        quarter={quarter}
+        month={month}
+        normalization={normalization}
+        onPeriodChange={onControlsChange}
+        title={title}
+        locale={locale}
+      />
     </>
   )
 }

@@ -9,9 +9,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME, CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
+import { ChallengeEntityCategoryEvolution } from '@/features/challenges/components/analysis/challenge-entity-category-evolution'
 import { ChallengeEntityGroupedLineItems } from '@/features/challenges/components/analysis/challenge-entity-grouped-line-items'
 import type { ChallengeEntityMarkdownExportPageContext } from '@/features/challenges/components/analysis/challenge-entity-markdown-export'
-import type { ReportPeriodInput } from '@/schemas/reporting'
+import type { ChallengeEntityReportControlsChange } from '@/features/challenges/components/analysis/challenge-entity-report-controls'
+import type { NormalizationOptions } from '@/lib/normalization'
+import type { ReportPeriodInput, ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
 import { groupBreakdownQueryOptions, toLineItems, type GroupFilterBase } from '../api/group-queries'
 import { GroupSectionError } from './group-messages'
 
@@ -36,6 +39,15 @@ type GroupBreakdownProps = {
   readonly reportPeriod: ReportPeriodInput
   /** The report period's year, for the grouped lines and the export. */
   readonly year: number
+  /** The evolution's period and the view's period, for the evolution by category. */
+  readonly trendPeriod: ReportPeriodInput
+  readonly periodType: ReportPeriodType
+  readonly quarter: TQuarter
+  readonly month: TMonth
+  /** The page's normalization (the measure, RON, nominal), as its other sections get it. */
+  readonly normalization: NormalizationOptions
+  /** The page's period controls' handler: a period picked on the evolution by category writes the address. */
+  readonly onPeriodChange: (patch: ChallengeEntityReportControlsChange) => void
   /** The page's title, for the Markdown export's entity line. */
   readonly title: string
   readonly locale: 'ro' | 'en'
@@ -44,13 +56,22 @@ type GroupBreakdownProps = {
 /**
  * The entity page's breakdown card on the group's rows: the treemap and the grouped lines, the income/expense and the
  * functional/economic pills. The expense rows are the sum note's read too (one request); the income rows are read only
- * once the reader asks for them.
+ * once the reader asks for them. After it, the entity page's evolution by category, on the whole list.
  */
-export function GroupBreakdown({ base, reportPeriod, year, title, locale }: GroupBreakdownProps) {
+export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodType, quarter, month, normalization, onPeriodChange, title, locale }: GroupBreakdownProps) {
   const [accountCategory, setAccountCategory] = useState<'ch' | 'vn'>('ch')
   const [primary, setPrimary] = useState<'fn' | 'ec'>('fn')
   const [path, setPath] = useState<string[]>([])
   const rows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, accountCategory))
+  // The evolution's own toggles, local as the treemap's; its rows are the same breakdown read (one key per category).
+  const [evolutionCategory, setEvolutionCategory] = useState<'ch' | 'vn'>('ch')
+  const [evolutionPrimary, setEvolutionPrimary] = useState<'fn' | 'ec'>('fn')
+  const evolutionRows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, evolutionCategory))
+  const evolutionLineItems = useMemo(
+    () => (evolutionRows.data === undefined ? undefined : [...toLineItems(evolutionRows.data, evolutionCategory)]),
+    [evolutionRows.data, evolutionCategory],
+  )
+  const [firstCui = ''] = base.cuis
 
   const readyRows = rows.data ?? NO_ROWS
   const nodes = useMemo(() => [...readyRows], [readyRows])
@@ -104,62 +125,97 @@ export function GroupBreakdown({ base, reportPeriod, year, title, locale }: Grou
   }
 
   return (
-    <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME} data-testid="entity-group-breakdown">
-      <CardHeader>
-        <div className="space-y-1">
-          <CardTitle className="text-xl font-black tracking-tight">{cardTitle}</CardTitle>
-          <p className="text-sm font-medium text-muted-foreground">{subtitle}</p>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {rows.isError ? (
-          <GroupSectionError
-            className="min-h-[200px]"
-            text={isIncome ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
-            onRetry={() => void rows.refetch()}
-          />
-        ) : rows.data === undefined ? (
-          <BreakdownSkeleton />
-        ) : (
-          <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
-            <BudgetTreemap
-              data={treemapData}
-              primary={activePrimary}
-              onNodeClick={onNodeClick}
-              onBreadcrumbClick={onBreadcrumbClick}
-              path={breadcrumbs}
-              normalization={base.measure}
-              currency="RON"
-              inflationAdjusted={false}
-              excludedItemsSummary={excludedItemsSummary}
-            />
+    <>
+      <Card className={CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME} data-testid="entity-group-breakdown">
+        <CardHeader>
+          <div className="space-y-1">
+            <CardTitle className="text-xl font-black tracking-tight">{cardTitle}</CardTitle>
+            <p className="text-sm font-medium text-muted-foreground">{subtitle}</p>
           </div>
-        )}
-
-        <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
-          <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleCategory}>
-            {isIncome ? t`Arată cheltuieli` : t`Arată venituri`}
-          </Button>
-          {isIncome ? null : (
-            <Button type="button" variant="outline" size="sm" className={PILL} onClick={togglePrimary}>
-              {activePrimary === 'ec' ? t`Arată cum s-au cheltuit banii` : t`Arată pe ce s-au cheltuit banii`}
-            </Button>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {rows.isError ? (
+            <GroupSectionError
+              className="min-h-[200px]"
+              text={isIncome ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
+              onRetry={() => void rows.refetch()}
+            />
+          ) : rows.data === undefined ? (
+            <BreakdownSkeleton />
+          ) : (
+            <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
+              <BudgetTreemap
+                data={treemapData}
+                primary={activePrimary}
+                onNodeClick={onNodeClick}
+                onBreadcrumbClick={onBreadcrumbClick}
+                path={breadcrumbs}
+                normalization={base.measure}
+                currency="RON"
+                inflationAdjusted={false}
+                excludedItemsSummary={excludedItemsSummary}
+              />
+            </div>
           )}
-        </div>
 
-        {rows.data === undefined ? null : (
-          <ChallengeEntityGroupedLineItems
-            accountTitle={isIncome ? t`Venituri` : t`Cheltuieli`}
-            lineItems={lineItems}
-            accountCategory={accountCategory}
-            groupBy={primary}
-            depth="chapter"
-            currentYear={year}
-            normalizationOptions={{ normalization: base.measure, currency: 'RON', inflation_adjusted: false }}
-            exportContext={exportContext}
-          />
-        )}
-      </CardContent>
-    </Card>
+          <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
+            <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleCategory}>
+              {isIncome ? t`Arată cheltuieli` : t`Arată venituri`}
+            </Button>
+            {isIncome ? null : (
+              <Button type="button" variant="outline" size="sm" className={PILL} onClick={togglePrimary}>
+                {activePrimary === 'ec' ? t`Arată cum s-au cheltuit banii` : t`Arată pe ce s-au cheltuit banii`}
+              </Button>
+            )}
+          </div>
+
+          {rows.data === undefined ? null : (
+            <ChallengeEntityGroupedLineItems
+              accountTitle={isIncome ? t`Venituri` : t`Cheltuieli`}
+              lineItems={lineItems}
+              accountCategory={accountCategory}
+              groupBy={primary}
+              depth="chapter"
+              currentYear={year}
+              normalizationOptions={{ normalization: base.measure, currency: 'RON', inflation_adjusted: false }}
+              exportContext={exportContext}
+            />
+          )}
+        </CardContent>
+      </Card>
+
+      <ChallengeEntityCategoryEvolution
+        locale={locale}
+        entityCui={firstCui}
+        entityCuis={base.cuis}
+        lineItems={evolutionLineItems}
+        reportPeriod={reportPeriod}
+        lineItemsFallback={
+          evolutionRows.isError ? (
+            <GroupSectionError
+              className="min-h-[200px]"
+              text={evolutionCategory === 'vn' ? t`Nu am putut citi distribuția veniturilor.` : t`Nu am putut citi distribuția cheltuielilor.`}
+              onRetry={() => void evolutionRows.refetch()}
+            />
+          ) : undefined
+        }
+        hasLineItemsError={evolutionRows.isError}
+        currentYear={year}
+        reportType={base.reportType}
+        periodType={periodType}
+        trendPeriod={trendPeriod}
+        queryNormalizationOptions={normalization}
+        displayNormalizationOptions={normalization}
+        onPeriodChange={onPeriodChange}
+        selectedQuarter={quarter}
+        selectedMonth={month}
+        accountCategory={evolutionCategory}
+        primary={evolutionPrimary}
+        onStateChange={(patch) => {
+          if (patch.evolutionAccountCategory !== undefined) setEvolutionCategory(patch.evolutionAccountCategory)
+          if (patch.evolutionPrimary !== undefined) setEvolutionPrimary(patch.evolutionPrimary)
+        }}
+      />
+    </>
   )
 }

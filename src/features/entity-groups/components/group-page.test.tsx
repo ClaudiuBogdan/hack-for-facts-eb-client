@@ -3,7 +3,7 @@ import { i18n } from '@lingui/core'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatNumber } from '@/lib/utils'
-import { createTestQueryClient, render, screen, within } from '@/test/test-utils'
+import { createTestQueryClient, render, screen, waitFor, within } from '@/test/test-utils'
 import type { GroupSearch } from '../lib/group-search'
 
 const graphqlQueryMock = vi.fn()
@@ -59,6 +59,11 @@ function renderPage(cuis: readonly string[], tooMany = false) {
 }
 
 const analyticsMocks = () => [getChartAnalyticsMock, fetchEntityAnalyticsMock, fetchCompleteAggregatedLineItemsMock]
+
+type SeriesInput = { readonly seriesId: string; readonly filter: Readonly<Record<string, unknown>> }
+/** The evolution by category's series: the only reads by functional chapter. */
+const categoryReads = (): readonly SeriesInput[] =>
+  getChartAnalyticsMock.mock.calls.flatMap(([inputs]) => inputs as readonly SeriesInput[]).filter((input) => input.filter.functional_prefixes !== undefined)
 
 describe('GroupPage', () => {
   // The page's figures in Romanian („43,3%"), as the app formats them for a Romanian reader.
@@ -136,6 +141,22 @@ describe('GroupPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'București cu sectoare' })).toBeInTheDocument()
     expect(screen.getByText('Grup de 2 instituții publice')).toBeInTheDocument()
     expect(await screen.findByText(`${formatNumber(Math.round(23_610_000_000 / 11_115), 'standard')} locuitori`)).toBeInTheDocument()
+  })
+
+  it('reads the evolution by category for the whole list, with one report kind and no main creditor', async () => {
+    graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderPage(['4267117', '4505359'])
+
+    expect(await screen.findByText('Evoluția Cheltuielilor')).toBeInTheDocument()
+    await waitFor(() => expect(categoryReads()).not.toHaveLength(0))
+    for (const { filter } of categoryReads()) {
+      expect(filter.entity_cuis).toEqual(['4267117', '4505359'])
+      expect(filter.report_type).toBe('Executie bugetara agregata la nivel de ordonator principal')
+      expect(filter.account_category).toBe('ch')
+      expect(filter).not.toHaveProperty('main_creditor_cui')
+    }
   })
 
   it('writes a change into the address keeping every other key, and no default', async () => {
