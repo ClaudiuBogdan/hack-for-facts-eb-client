@@ -8,6 +8,7 @@ import type { RouterContext } from "@/router-context";
 import appCss from "@/index.css?url";
 import interLatinFont from "@/assets/fonts/inter-latin.woff2?url";
 import { env, getRuntimeConfigBootstrapScript, getSiteUrl } from "@/config/env";
+import { siteOrganizationId } from "@/lib/site-organization";
 import {
   DEFAULT_LOCALE,
   dynamicActivate,
@@ -205,7 +206,7 @@ function getGlobalHead() {
         children: serializeForInlineScript({
           "@context": "https://schema.org",
           "@type": "Organization",
-          "@id": `${site}#organization`,
+          "@id": siteOrganizationId(),
           name: "Transparenta.eu",
           alternateName: "Romanian Budget Transparency Platform",
           url: site,

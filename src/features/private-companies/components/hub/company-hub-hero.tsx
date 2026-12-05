@@ -8,6 +8,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { CornerTicks, CruxMarks, TwoLayerLattice } from '@/features/landing/components/hero-chrome'
 import { cn } from '@/lib/utils'
 import { urlSearchOfText } from '../../lib/company-analytics-search'
+import { ONRC_OPEN_DATA_URL } from '../../lib/company-source-urls'
 import { STATUS_ACTIVE } from '../../lib/company-status-codes'
 import { LEADER_META_CLASS, LEADER_ROW_CLASS } from './company-hub-sections'
 
@@ -29,7 +30,7 @@ function HeadSources({ className }: { readonly className?: string }) {
   return (
     <p className={cn('text-sm text-muted-foreground', className)}>
       {t`Surse:`}{' '}
-      <a href="https://data.gov.ro/ro/organization/onrc" target="_blank" rel="noreferrer" className={SOURCE_LINK_CLASS}>
+      <a href={ONRC_OPEN_DATA_URL} target="_blank" rel="noreferrer" className={SOURCE_LINK_CLASS}>
         ONRC
       </a>
       ,{' '}

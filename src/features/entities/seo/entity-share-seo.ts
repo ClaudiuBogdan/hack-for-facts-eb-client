@@ -11,8 +11,16 @@ import { formatEntityDisplayName } from "@/features/entities/lib/entity-display-
 import { isPartialYear } from "@/components/entities/partial-year";
 import { translatorFor } from "@/lib/i18n";
 import { buildRouteHead, DESCRIPTION_MAX_LENGTH, formatCompactAmount, localizedPageUrl, type SeoLocale } from "@/lib/page-head";
+import { siteOrganizationId } from "@/lib/site-organization";
 
 export type ShareLocale = "ro" | "en";
+
+/**
+ * ANAF's Forexebug reports, where public institutions' budget execution is published: the source the entity page's
+ * figures come from, cited in its JSON-LD. (ANAF's „Alte rapoarte" page supplies the list of institutions, not the
+ * budgets.)
+ */
+const FOREXEBUG_REPORTS_URL = "https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/Rapoarte_Forexe/";
 
 export type EntityShareFilterContext = {
   readonly year: number;
@@ -264,14 +272,12 @@ export function buildEntityRouteHead({ contract, locale: requestLocale, isStateV
               inLanguage: locale,
               isPartOf: { "@type": "WebSite", name: SITE_NAME, url: siteUrl },
               about: { "@id": entityId },
-              // The source the figures come from (official Romanian names, untranslated); no dateModified, as the API
-              // serves no reliable date for the data.
-              isBasedOn: {
-                "@type": "Dataset",
-                // The words the page's markdown uses for its source.
-                name: "Execuțiile bugetare raportate de entitățile publice",
-                publisher: { "@type": "GovernmentOrganization", name: "Ministerul Finanțelor" },
-              },
+              // The source the figures come from, by its official address. An address, not an inline object: Search
+              // Console read the inline source as a Dataset item and flagged it (5 Dec 2026). No dateModified, as the
+              // API serves no reliable date for the data.
+              isBasedOn: FOREXEBUG_REPORTS_URL,
+              // Transparenta.eu is the root route's Organization node, named by its @id only.
+              publisher: { "@id": siteOrganizationId() },
               breadcrumb: {
                 "@type": "BreadcrumbList",
                 itemListElement: [

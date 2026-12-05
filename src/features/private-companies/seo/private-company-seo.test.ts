@@ -9,6 +9,8 @@ const { translatorFor } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/i18n', () => ({ translatorFor }))
 
+import { siteOrganizationId } from '@/lib/site-organization'
+import { jsonLdNodes, jsonLdNodesOfType } from '@/test/json-ld'
 import type { CompanySeoSnapshot } from './company-seo-snapshot'
 import { buildPrivateCompanyDocumentTitle, buildPrivateCompanyRouteHead } from './private-company-seo'
 
@@ -85,6 +87,41 @@ describe('the open company head', () => {
     })
     expect(graph.find((node) => node['@type'] === 'WebPage')).toMatchObject({ url: `${SITE}/companies/1590082`, about: { '@id': company?.['@id'] } })
     expect(jsonLd).not.toMatch(/streetAddress|foundingDate|employee/u)
+  })
+
+  // Search Console (5 Dec 2026) read the inline sources as Dataset items: no description, a GovernmentOrganization
+  // publisher. The sources are now the official addresses, and the site is the root's Organization node, by its @id.
+  it('cites the ONRC catalogue and the statements’ sources by address, with no Dataset item at any depth', () => {
+    const nodes = jsonLdNodes(head.scripts)
+    const page = nodes.find((node) => node['@type'] === 'WebPage')
+
+    expect(nodes.filter((node) => node['@type'] === 'Dataset')).toEqual([])
+    expect(page?.isBasedOn).toEqual([
+      'https://data.gov.ro/ro/organization/onrc',
+      'https://data.gov.ro/organization/mfp',
+      'https://static.anaf.ro/static/10/Anaf/Informatii_R/doc_WS_Bilant_V1.txt',
+    ])
+    // The root's node is built on the configured site URL (`http://localhost:3000` in the test setup), not on the
+    // request's origin (`SITE` here): the publisher must name that same node.
+    expect(page?.publisher).toEqual({ '@id': 'http://localhost:3000#organization' })
+    expect(page?.publisher).toEqual({ '@id': siteOrganizationId() })
+  })
+
+  it('names no government body: a company is an Organization, and the site only by reference', () => {
+    expect(jsonLdNodesOfType(head.scripts, 'GovernmentOrganization')).toEqual([])
+    expect(jsonLdNodesOfType(head.scripts, 'Organization').map((node) => node['@id'])).toEqual([`${SITE}/companies/1590082#company`])
+  })
+
+  it('keeps its breadcrumbs: home, companies, the company', () => {
+    const page = jsonLdNodesOfType(head.scripts, 'WebPage')[0]
+    expect(page?.breadcrumb).toMatchObject({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { position: 1, item: `${SITE}/` },
+        { position: 2, item: `${SITE}/companies` },
+        { position: 3, item: `${SITE}/companies/1590082` },
+      ],
+    })
   })
 })
 

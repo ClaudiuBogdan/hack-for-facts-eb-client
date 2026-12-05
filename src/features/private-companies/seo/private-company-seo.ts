@@ -3,8 +3,10 @@ import type { MessageDescriptor } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
 import { buildRouteHead, DESCRIPTION_MAX_LENGTH, formatCompactAmount, localizedPageUrl, type SeoLocale } from '@/lib/page-head'
+import { siteOrganizationId } from '@/lib/site-organization'
 import type { PrivateCompanySearchState } from '@/schemas/private-company-profile-search'
 import { legalFormName } from '../lib/company-legal-forms'
+import { ANAF_STATEMENTS_SERVICE_URL, MF_OPEN_DATA_URL, ONRC_OPEN_DATA_URL } from '../lib/company-source-urls'
 import { isCompanyProfileStateVariant } from './company-profile-variants'
 import type { CompanySeoSnapshot } from './company-seo-snapshot'
 
@@ -118,12 +120,13 @@ export function buildPrivateCompanyRouteHead({
               inLanguage: locale,
               isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: siteUrl },
               about: { '@id': companyId },
-              // The sources the page names (official Romanian names, untranslated); no dateModified: the API serves no
+              // The sources, by their official addresses: ONRC's catalogue for the registration, the Ministry of
+              // Finance's and ANAF's for the annual statements. Addresses, not inline objects: Search Console read an
+              // inline source as a Dataset item and flagged it (5 Dec 2026). No dateModified: the API serves no
               // reliable date for the data.
-              isBasedOn: [
-                { '@type': 'Dataset', name: 'Registrul comerțului', publisher: { '@type': 'GovernmentOrganization', name: 'Oficiul Național al Registrului Comerțului' } },
-                { '@type': 'Dataset', name: 'Situațiile financiare anuale', publisher: { '@type': 'GovernmentOrganization', name: 'Ministerul Finanțelor' } },
-              ],
+              isBasedOn: [ONRC_OPEN_DATA_URL, MF_OPEN_DATA_URL, ANAF_STATEMENTS_SERVICE_URL],
+              // Transparenta.eu is the root route's Organization node, named by its @id only.
+              publisher: { '@id': siteOrganizationId() },
               breadcrumb: {
                 '@type': 'BreadcrumbList',
                 itemListElement: [

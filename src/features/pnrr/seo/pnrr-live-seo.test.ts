@@ -1,6 +1,7 @@
 import { i18n, type I18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 
+import { jsonLdNodesOfType } from "@/test/json-ld";
 import type { PnrrLiveHeadFacts } from "../lib/pnrr-live-route-loader";
 import { buildPnrrLiveRouteHead } from "./pnrr-live-seo";
 
@@ -32,6 +33,20 @@ const dataset = (head: Head) =>
   JSON.parse(head.scripts[0]!.children) as Record<string, unknown>;
 
 describe("buildPnrrLiveRouteHead", () => {
+  // The positive control for the profiles' "no Dataset at any depth" tests (Search Console, 5 Dec 2026): /pnrr is a
+  // dataset's landing page, and the same walker finds its Dataset, with the fields Google requires, wherever it sits
+  // (its own script, and again as the WebPage's `about`).
+  it("publishes /pnrr as a Dataset, with a description and Transparenta.eu as its Organization publisher", () => {
+    const head = buildPnrrLiveRouteHead({ facts, locale: "ro", translator, siteUrl: SITE });
+    const datasets = jsonLdNodesOfType(head.scripts, "Dataset");
+
+    expect(datasets.length).toBeGreaterThan(0);
+    for (const dataset of datasets) {
+      expect(String(dataset.description ?? "").length).toBeGreaterThanOrEqual(50);
+      expect(dataset.publisher).toMatchObject({ "@type": "Organization", "@id": `${SITE}#organization` });
+    }
+  });
+
   it("versions the share card by the active release and dates the dataset by the MIPE snapshot", () => {
     const head = buildPnrrLiveRouteHead({
       facts,

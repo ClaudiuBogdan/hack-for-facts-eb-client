@@ -22,6 +22,7 @@ import {
   type CompanyHubYearMeasure,
 } from '@/schemas/private-company-search'
 import { activityDerivationText } from '../../lib/company-activity-text'
+import { ONRC_OPEN_DATA_URL } from '../../lib/company-source-urls'
 import { DISSOLUTION_STATUSES, INSOLVENCY_STATUSES, STATUS_ACTIVE } from '../../lib/company-status-codes'
 import { HUB_EMPLOYEE_CEILING, hubAnalysisSearch, hubCompaniesSearch, hubCountySearch, withHubHeadcounts } from '../../lib/hub-analysis-links'
 import { ANAF_FIRST_YEAR, ECONOMY_MEASURE, ECONOMY_METRIC } from '../../lib/hub-economy'
@@ -82,9 +83,6 @@ const DEFAULT_YEAR_MEASURE: CompanyHubYearMeasure = 'cifra-de-afaceri'
 
 /** A caption over a table or a chart: a sentence, so plain text in its own casing, never a mono capital line. */
 const CAPTION_CLASS = 'text-xs leading-relaxed text-muted-foreground'
-
-/** The registry's open data, where the counts of companies come from. */
-const ONRC_OPEN_DATA_URL = 'https://data.gov.ro/ro/organization/onrc'
 
 const ACTIVITY_MEASURE: Record<CompanyHubSectorMetric, ActivityMeasure> = {
   'cifra-de-afaceri': 'turnover',

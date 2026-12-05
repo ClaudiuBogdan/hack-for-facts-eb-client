@@ -11,6 +11,8 @@ const { translatorFor } = vi.hoisted(() => ({
   })),
 }))
 vi.mock('@/lib/i18n', () => ({ translatorFor }))
+import { siteOrganizationId } from '@/lib/site-organization'
+import { jsonLdNodes, jsonLdNodesOfType } from '@/test/json-ld'
 import {
   buildEntityRouteHead,
   buildEntityShareImageUrl,
@@ -271,13 +273,53 @@ describe('buildEntityRouteHead', () => {
       url: 'https://transparenta.eu/entities/4267117',
       inLanguage: 'ro',
       about: { '@id': entity?.['@id'] },
-      isBasedOn: { '@type': 'Dataset', publisher: { name: 'Ministerul Finanțelor' } },
     })
     expect(entity).toMatchObject({
       legalName: name,
       taxID: '4267117',
       identifier: { '@type': 'PropertyValue', propertyID: 'CUI', value: '4267117' },
       address: { addressRegion: 'Municipiul București', addressCountry: 'RO' },
+    })
+  })
+
+  // Search Console (5 Dec 2026) read the inline source as a Dataset item: no description, a GovernmentOrganization
+  // publisher. The source is now the official address, and the site is the root's Organization node, by its @id.
+  it('cites ANAF’s Forexebug reports by address and publishes no Dataset item, at any depth', () => {
+    const head = headFor({ snapshot: BUCHAREST })
+    const nodes = jsonLdNodes(head.scripts)
+    const page = nodes.find((node) => node['@type'] === 'WebPage')
+
+    expect(nodes.filter((node) => node['@type'] === 'Dataset')).toEqual([])
+    expect(page?.isBasedOn).toBe('https://extranet.anaf.mfinante.gov.ro/anaf/extranet/EXECUTIEBUGETARA/Rapoarte_Forexe/')
+    // The root's node is built on the configured site URL (`http://localhost:3000` in the test setup), not on the
+    // request's origin (`https://transparenta.eu` here): the publisher must name that same node.
+    expect(page?.publisher).toEqual({ '@id': 'http://localhost:3000#organization' })
+    expect(page?.publisher).toEqual({ '@id': siteOrganizationId() })
+  })
+
+  it('types only the institution the page is about as a GovernmentOrganization', () => {
+    const head = headFor({ snapshot: BUCHAREST })
+    const page = jsonLdNodesOfType(head.scripts, 'WebPage')[0]
+    const governmentBodies = jsonLdNodesOfType(head.scripts, 'GovernmentOrganization')
+
+    expect(governmentBodies).toHaveLength(1)
+    expect(governmentBodies[0]?.['@id']).toBe((page?.about as { readonly '@id': string })['@id'])
+    // A school is no government body, and no source makes one appear.
+    expect(jsonLdNodesOfType(headFor({ snapshot: { ...BUCHAREST, entityType: 'education' } }).scripts, 'GovernmentOrganization')).toEqual([])
+  })
+
+  it('keeps the bare page’s canonical, language alternates and breadcrumbs', () => {
+    const head = headFor({ snapshot: BUCHAREST })
+    const page = jsonLdNodesOfType(head.scripts, 'WebPage')[0]
+
+    expect(head.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/entities/4267117' }])
+    expect(head.links.filter((link) => link.rel === 'alternate').map((link) => link.hrefLang ?? link.type)).toEqual(['ro', 'en', 'x-default', 'text/markdown'])
+    expect(page?.breadcrumb).toMatchObject({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { position: 1, item: 'https://transparenta.eu/' },
+        { position: 2, item: 'https://transparenta.eu/entities/4267117' },
+      ],
     })
   })
 })
