@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import { toast } from 'sonner';
@@ -473,6 +474,101 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         })
       );
     });
+  });
+
+  it('imports the same configuration file twice and empties the file field after each import', async () => {
+    const user = userEvent.setup();
+    const onApplyImportedConfig = vi.fn().mockResolvedValue(undefined);
+    const configFile = new File(
+      [
+        JSON.stringify({
+          type: 'advanced-map-analytics-config',
+          version: 1,
+          mapState: {
+            mapName: 'Imported from file',
+            activeView: 'table',
+          },
+          mapDescription: 'File description',
+        }),
+      ],
+      'map-config.json',
+      { type: 'application/json' }
+    );
+
+    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
+    render(
+      <MapAnalyticsOwnerConfigModal
+        open
+        mapId="map_1"
+        currentMapState={baseMapState}
+        mapName="My map"
+        currentVisibility="private"
+        currentPublicId={null}
+        onOpenChange={vi.fn()}
+        onMapNameChange={vi.fn()}
+        onRequestSaveSnapshot={vi.fn()}
+        onLoadSnapshot={vi.fn()}
+        onApplyImportedConfig={onApplyImportedConfig}
+        onDeleted={vi.fn()}
+      />
+    );
+
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(fileInput).not.toBeNull();
+
+    await user.upload(fileInput!, configFile);
+    await waitFor(() => {
+      expect(onApplyImportedConfig).toHaveBeenCalledTimes(1);
+      expect(fileInput!.value).toBe('');
+    });
+
+    await user.upload(fileInput!, configFile);
+    await waitFor(() => {
+      expect(onApplyImportedConfig).toHaveBeenCalledTimes(2);
+      expect(fileInput!.value).toBe('');
+    });
+
+    expect(onApplyImportedConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        mapDescription: 'File description',
+        mapState: expect.objectContaining({ mapName: 'Imported from file', activeView: 'table' }),
+      })
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('empties the file field after a malformed configuration file', async () => {
+    const user = userEvent.setup();
+    const onApplyImportedConfig = vi.fn();
+    const malformedFile = new File(['{ not json'], 'broken.json', { type: 'application/json' });
+
+    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
+    render(
+      <MapAnalyticsOwnerConfigModal
+        open
+        mapId="map_1"
+        currentMapState={baseMapState}
+        mapName="My map"
+        currentVisibility="private"
+        currentPublicId={null}
+        onOpenChange={vi.fn()}
+        onMapNameChange={vi.fn()}
+        onRequestSaveSnapshot={vi.fn()}
+        onLoadSnapshot={vi.fn()}
+        onApplyImportedConfig={onApplyImportedConfig}
+        onDeleted={vi.fn()}
+      />
+    );
+
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(fileInput).not.toBeNull();
+
+    await user.upload(fileInput!, malformedFile);
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to import configuration file');
+      expect(fileInput!.value).toBe('');
+    });
+    expect(onApplyImportedConfig).not.toHaveBeenCalled();
   });
 
   it('creates local snapshot hook before exporting config', async () => {

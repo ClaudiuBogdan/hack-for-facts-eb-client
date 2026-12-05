@@ -609,12 +609,14 @@ export function MapAnalyticsWorkspace({
     setSelectedSeriesId(nextSeries.id);
 
     updateState((draft) => {
-      const isFirstSeriesInActiveGrouping =
-        filterSeriesByGroupWorkspace(draft.series, draft.activeGroupWorkspaceId).length === 0;
+      const hasNoEnabledSeriesInActiveGrouping = !filterSeriesByGroupWorkspace(
+        draft.series,
+        draft.activeGroupWorkspaceId
+      ).some((series) => series.enabled);
       nextSeries.label = t`Data series ${draft.series.length + 1}`;
       draft.series.push(nextSeries);
 
-      if (isFirstSeriesInActiveGrouping) {
+      if (hasNoEnabledSeriesInActiveGrouping) {
         draft.activeSeriesId = nextSeries.id;
       }
     });
@@ -875,7 +877,7 @@ export function MapAnalyticsWorkspace({
 
   const updateManualGroupWorkspaceLabel = useCallback(
     (workspaceId: string, nextLabel: string) => {
-      if (isReadOnly || isPreviewLayout) {
+      if (isReadOnly || isPreviewLayout || nextLabel.trim().length === 0) {
         return;
       }
 
@@ -885,7 +887,7 @@ export function MapAnalyticsWorkspace({
           return;
         }
 
-        workspace.label = nextLabel.trim().length > 0 ? nextLabel : workspace.id;
+        workspace.label = nextLabel;
       });
     },
     [isPreviewLayout, isReadOnly, updateState]
@@ -1041,7 +1043,7 @@ export function MapAnalyticsWorkspace({
 
   const updateManualGroupLabel = useCallback(
     (workspaceId: string, groupId: string, nextLabel: string) => {
-      if (isReadOnly || isPreviewLayout) {
+      if (isReadOnly || isPreviewLayout || nextLabel.trim().length === 0) {
         return;
       }
 
@@ -1052,7 +1054,7 @@ export function MapAnalyticsWorkspace({
           return;
         }
 
-        group.label = nextLabel.trim().length > 0 ? nextLabel : group.id;
+        group.label = nextLabel;
       });
     },
     [isPreviewLayout, isReadOnly, updateState]
@@ -1210,6 +1212,17 @@ export function MapAnalyticsWorkspace({
           ? grouping.groups.find((group) => group.id === activeManualGroupId)
           : undefined;
         if (!targetGroup) {
+          const existingGroup = grouping.groups.find(
+            (group) =>
+              group.memberSirutaCodes.length === selectedSirutaCodes.length &&
+              selectedSirutaCodes.every((code) => group.memberSirutaCodes.includes(code))
+          );
+          if (existingGroup) {
+            nextActiveGroupId = existingGroup.id;
+            nextMemberCount = existingGroup.memberSirutaCodes.length;
+            return;
+          }
+
           isNewGroup = true;
           targetGroup = {
             id: createManualGroupId(selectedSirutaCodes),
@@ -1258,7 +1271,7 @@ export function MapAnalyticsWorkspace({
         const selectedSirutaCodeSet = new Set(selectedSirutaCodes);
         for (let groupIndex = grouping.groups.length - 1; groupIndex >= 0; groupIndex -= 1) {
           const group = grouping.groups[groupIndex];
-          if (!group || group.id === targetGroup.id) {
+          if (!group || group.id === targetGroup.id || group.memberSirutaCodes.length === 0) {
             continue;
           }
 
@@ -1890,9 +1903,12 @@ export function MapAnalyticsWorkspace({
           updatedAt: new Date().toISOString(),
         });
 
-        if (!draft.activeSeriesId) {
-          draft.activeSeriesId = currentSeries.id;
-        }
+        const ensuredSelection = ensureActiveSeriesSelectionForGroupWorkspace(
+          draft.series,
+          draft.activeSeriesId ?? currentSeries.id,
+          draft.activeGroupWorkspaceId
+        );
+        draft.activeSeriesId = ensuredSelection.activeSeriesId;
       });
     },
     [isReadOnly, updateState]
@@ -4039,8 +4055,9 @@ export function MapAnalyticsWorkspace({
       <AdvancedMapAnalyticsBinsModal
         open={!isReadOnly && binsEditorState != null && modalBinsPreset != null}
         preset={modalBinsPreset}
+        isNewPreset={binsEditorState?.mode === 'add'}
         activeSeriesLabel={activeSeriesDisplayLabel}
-        activeSeriesValues={activeValues}
+        activeSeriesValues={activeBinsValues}
         onOpenChange={(open) => {
           if (!open) {
             closeBinsEditor();
@@ -4465,6 +4482,7 @@ function ManualGroupWorkspaceConfigPanel({
   onSetPrimaryMember,
 }: Readonly<ManualGroupWorkspaceConfigPanelProps>) {
   const [isEditingWorkspaceTitle, setIsEditingWorkspaceTitle] = useState(false);
+  const [workspaceTitleDraft, setWorkspaceTitleDraft] = useState<string | undefined>(undefined);
   const [editingGroupId, setEditingGroupId] = useState<string | undefined>(undefined);
   const [groupSearchQuery, setGroupSearchQuery] = useState('');
   const deferredGroupSearchQuery = useDeferredValue(groupSearchQuery);
@@ -4614,9 +4632,15 @@ function ManualGroupWorkspaceConfigPanel({
             {isEditingWorkspaceTitle ? (
               <input
                 type="text"
-                value={workspace.label ?? workspace.id}
-                onChange={(event) => onWorkspaceLabelChange(workspace.id, event.target.value)}
-                onBlur={() => setIsEditingWorkspaceTitle(false)}
+                value={workspaceTitleDraft ?? workspace.label ?? workspace.id}
+                onChange={(event) => setWorkspaceTitleDraft(event.target.value)}
+                onBlur={() => {
+                  if (workspaceTitleDraft !== undefined && workspaceTitleDraft.trim().length > 0) {
+                    onWorkspaceLabelChange(workspace.id, workspaceTitleDraft);
+                  }
+                  setWorkspaceTitleDraft(undefined);
+                  setIsEditingWorkspaceTitle(false);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === 'Escape') {
                     event.currentTarget.blur();
@@ -4844,6 +4868,7 @@ const ManualGroupItemCard = memo(forwardRef<HTMLDivElement, Readonly<ManualGroup
     onSetPrimaryMember,
     setEditingGroupId,
   }, ref) {
+    const [groupLabelDraft, setGroupLabelDraft] = useState<string | undefined>(undefined);
     const orderedMembers = getOrderedManualGroupMemberCodes(group);
     const groupLabel = group.label?.trim() || group.id;
     const isActiveGroup = group.id === activeGroupId;
@@ -4894,9 +4919,16 @@ const ManualGroupItemCard = memo(forwardRef<HTMLDivElement, Readonly<ManualGroup
               />
               <input
                 type="text"
-                value={group.label ?? group.id}
-                onChange={(event) => onGroupLabelChange(workspaceId, group.id, event.target.value)}
-                onBlur={() => setEditingGroupId(undefined)}
+                value={groupLabelDraft ?? group.label ?? ''}
+                placeholder={t`Group name`}
+                onChange={(event) => setGroupLabelDraft(event.target.value)}
+                onBlur={() => {
+                  if (groupLabelDraft !== undefined && groupLabelDraft.trim().length > 0) {
+                    onGroupLabelChange(workspaceId, group.id, groupLabelDraft);
+                  }
+                  setGroupLabelDraft(undefined);
+                  setEditingGroupId(undefined);
+                }}
                 onKeyDown={(event) => {
                   event.stopPropagation();
                   if (event.key === 'Enter' || event.key === 'Escape') {
@@ -4914,7 +4946,7 @@ const ManualGroupItemCard = memo(forwardRef<HTMLDivElement, Readonly<ManualGroup
                 tabIndex={isEditingGroupTitle ? undefined : -1}
                 autoFocus={isEditingGroupTitle}
                 className={cn(
-                  'h-7 w-full truncate border-0 bg-transparent px-0 text-sm font-semibold shadow-none outline-none transition-colors focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50',
+                  'h-7 w-full truncate border-0 bg-transparent px-0 text-sm font-semibold shadow-none outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50',
                   isEditingGroupTitle && 'rounded-md border border-input bg-background px-2 shadow-sm focus-visible:ring-2 focus-visible:ring-ring',
                   !isEditingGroupTitle && 'pointer-events-none'
                 )}

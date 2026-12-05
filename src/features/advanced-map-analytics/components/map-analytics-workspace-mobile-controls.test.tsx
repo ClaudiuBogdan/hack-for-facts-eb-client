@@ -42,6 +42,9 @@ let capturedGetTooltipContent:
   | undefined;
 let latestInteractiveMapProps: Record<string, unknown> | undefined;
 let latestSeriesPanelProps: Record<string, unknown> | undefined;
+let latestSeriesEditorModalProps: Record<string, unknown> | undefined;
+let latestBinsModalProps: Record<string, unknown> | undefined;
+let latestBinsHookArgs: Record<string, unknown> | undefined;
 let mockGeoJsonData: {
   data: unknown;
   isLoading: boolean;
@@ -82,7 +85,7 @@ const virtualizerMockState = vi.hoisted(() => ({
   scrollToOffset: vi.fn(),
 }));
 let mockBinsResult = {
-  binsEditorState: null,
+  binsEditorState: null as { mode: 'add' | 'edit'; presetId: string } | null,
   activeBinsPreset: undefined,
   modalBinsPreset: undefined,
   binsClassification: {
@@ -124,6 +127,58 @@ function clickEmptyGroupWorkspaceAddButton() {
     throw new Error('Expected an Add group button');
   }
   fireEvent.click(emptyStateButton);
+}
+
+async function renderEditableWorkspace(initialState: ReturnType<typeof createMapState>) {
+  const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+  let latestState = initialState;
+
+  function Harness() {
+    const [state, setState] = useState(initialState);
+    latestState = state;
+    return (
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={state}
+        setMapState={(updater) => {
+          setState((previousState) => {
+            const nextState = typeof updater === 'function' ? updater(previousState) : updater;
+            latestState = nextState;
+            return nextState;
+          });
+        }}
+        capabilities={{ readOnly: false }}
+        mobileControlsDefaultCollapsed={true}
+      />
+    );
+  }
+
+  render(<Harness />);
+  return { getState: () => latestState };
+}
+
+function createWorkspaceWithEmptyGroups() {
+  return createMapState({
+    activeView: 'map',
+    groupWorkspaces: [
+      {
+        id: 'manual-map-groups',
+        key: 'manual',
+        label: 'Manual groups',
+        groups: [
+          { id: 'grp_alpha', label: 'Alpha cluster', memberSirutaCodes: ['1001'] },
+          { id: 'grp_beta', label: 'Beta cluster', memberSirutaCodes: [] },
+          { id: 'grp_gamma', label: 'Gamma cluster', memberSirutaCodes: [] },
+        ],
+      },
+    ],
+  });
+}
+
+async function startAddingUatsToGroupByIndex(groupIndex: number) {
+  await openFirstGroupWorkspaceConfig();
+  fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open group menu' })[groupIndex]);
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs to this group' }));
 }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -231,7 +286,10 @@ vi.mock('@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-payloa
 }));
 
 vi.mock('@/hooks/useAdvancedMapAnalyticsBins', () => ({
-  useAdvancedMapAnalyticsBins: () => mockBinsResult,
+  useAdvancedMapAnalyticsBins: (args: Readonly<Record<string, unknown>>) => {
+    latestBinsHookArgs = args;
+    return mockBinsResult;
+  },
 }));
 
 vi.mock('@/hooks/useAdvancedMapAnalyticsTableBinsFilter', () => ({
@@ -363,7 +421,10 @@ vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-pa
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal', () => ({
-  AdvancedMapAnalyticsSeriesEditorModal: () => null,
+  AdvancedMapAnalyticsSeriesEditorModal: (props: Readonly<Record<string, unknown>>) => {
+    latestSeriesEditorModalProps = props;
+    return null;
+  },
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal', () => ({
@@ -371,7 +432,10 @@ vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-value-f
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal', () => ({
-  AdvancedMapAnalyticsBinsModal: () => null,
+  AdvancedMapAnalyticsBinsModal: (props: Readonly<Record<string, unknown>>) => {
+    latestBinsModalProps = props;
+    return null;
+  },
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-warnings-modal', () => ({
@@ -412,6 +476,9 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     capturedGetTooltipContent = undefined;
     latestInteractiveMapProps = undefined;
     latestSeriesPanelProps = undefined;
+    latestSeriesEditorModalProps = undefined;
+    latestBinsModalProps = undefined;
+    latestBinsHookArgs = undefined;
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: {
@@ -996,9 +1063,11 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     await openFirstGroupWorkspaceConfig();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Open group menu' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
-    fireEvent.change(await screen.findByLabelText('Group name'), {
+    const groupNameInput = await screen.findByLabelText('Group name');
+    fireEvent.change(groupNameInput, {
       target: { value: 'Central cluster' },
     });
+    fireEvent.blur(groupNameInput);
 
     await waitFor(() => {
       expect(latestState.groupWorkspaces[0]?.groups[0]?.label).toBe('Central cluster');
@@ -1025,6 +1094,319 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     await waitFor(() => {
       expect(latestState.groupWorkspaces[0]?.groups).toHaveLength(0);
     });
+  });
+
+  it('keeps groups that were already empty when map clicks move UATs into another group', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(createWorkspaceWithEmptyGroups());
+
+    await startAddingUatsToGroupByIndex(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click second UAT' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.label)).toEqual([
+        'Alpha cluster',
+        'Beta cluster',
+        'Gamma cluster',
+      ]);
+    });
+    expect(getState().groupWorkspaces[0]?.groups[1]).toMatchObject({
+      id: 'grp_beta',
+      label: 'Beta cluster',
+      memberSirutaCodes: [],
+    });
+    expect(getState().groupWorkspaces[0]?.groups[2]?.memberSirutaCodes).toEqual(['2002']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Map click with CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.label)).toEqual([
+        'Beta cluster',
+        'Gamma cluster',
+      ]);
+    });
+    expect(getState().groupWorkspaces[0]?.groups[0]).toMatchObject({
+      id: 'grp_beta',
+      label: 'Beta cluster',
+      memberSirutaCodes: [],
+    });
+    expect(getState().groupWorkspaces[0]?.groups[1]?.memberSirutaCodes).toEqual(['2002', '1001']);
+    expect(AdvancedMapAnalyticsUrlStateSchema.safeParse(getState()).success).toBe(true);
+  });
+
+  it('keeps groups that were already empty when a box selection moves UATs into another group', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(createWorkspaceWithEmptyGroups());
+
+    await startAddingUatsToGroupByIndex(2);
+    fireEvent.click(await screen.findByRole('button', { name: 'Map command drag select UATs' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.label)).toEqual([
+        'Beta cluster',
+        'Gamma cluster',
+      ]);
+    });
+    expect(getState().groupWorkspaces[0]?.groups[0]).toMatchObject({
+      id: 'grp_beta',
+      label: 'Beta cluster',
+      memberSirutaCodes: [],
+    });
+    expect(getState().groupWorkspaces[0]?.groups[1]?.memberSirutaCodes).toEqual(['1001', '2002']);
+    expect(AdvancedMapAnalyticsUrlStateSchema.safeParse(getState()).success).toBe(true);
+  });
+
+  it('activates the existing group instead of duplicating it when its only UAT is picked again', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+
+    clickEmptyGroupWorkspaceAddButton();
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(['1001']);
+    });
+    const existingGroup = getState().groupWorkspaces[0]?.groups[0];
+
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups).toEqual([existingGroup]);
+    });
+    expect(AdvancedMapAnalyticsUrlStateSchema.safeParse(getState()).success).toBe(true);
+    expect(toastSuccessMock).toHaveBeenLastCalledWith('Selected UATs are already in group.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Map click second UAT' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups).toHaveLength(1);
+      expect(getState().groupWorkspaces[0]?.groups[0]?.label).toBe(existingGroup?.label);
+      expect(getState().groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(['1001', '2002']);
+    });
+  });
+
+  it('activates the existing group instead of duplicating it when a box selection matches its UATs', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(createMapState({ activeView: 'map' }));
+
+    clickEmptyGroupWorkspaceAddButton();
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map command drag select UATs' }));
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(['1001', '2002']);
+    });
+    const existingGroup = getState().groupWorkspaces[0]?.groups[0];
+
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map command drag select UATs' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups).toEqual([existingGroup]);
+    });
+    expect(AdvancedMapAnalyticsUrlStateSchema.safeParse(getState()).success).toBe(true);
+    expect(toastSuccessMock).toHaveBeenLastCalledWith('Selected UATs are already in group.');
+  });
+
+  it('keeps a cleared group name empty while typing and restores it when left empty', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(
+      createMapState({
+        activeView: 'map',
+        groupWorkspaces: [
+          {
+            id: 'manual-map-groups',
+            key: 'manual',
+            label: 'Manual groups',
+            groups: [{ id: 'grp_alpha', label: 'Alpha cluster', memberSirutaCodes: ['1001'] }],
+          },
+        ],
+      })
+    );
+    const getGroupLabel = () => getState().groupWorkspaces[0]?.groups[0]?.label;
+    const startRename = async () => {
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Open group menu' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      return screen.getByLabelText('Group name');
+    };
+
+    await openFirstGroupWorkspaceConfig();
+
+    let groupNameInput = await startRename();
+    fireEvent.change(groupNameInput, { target: { value: 'Central' } });
+    fireEvent.change(groupNameInput, { target: { value: '' } });
+    expect(groupNameInput).toHaveValue('');
+    expect(getGroupLabel()).toBe('Alpha cluster');
+    fireEvent.blur(groupNameInput);
+    expect(groupNameInput).toHaveValue('Alpha cluster');
+    expect(getGroupLabel()).toBe('Alpha cluster');
+
+    groupNameInput = await startRename();
+    fireEvent.change(groupNameInput, { target: { value: '   ' } });
+    fireEvent.blur(groupNameInput);
+    expect(groupNameInput).toHaveValue('Alpha cluster');
+    expect(getGroupLabel()).toBe('Alpha cluster');
+
+    groupNameInput = await startRename();
+    fireEvent.change(groupNameInput, { target: { value: '' } });
+    fireEvent.change(groupNameInput, { target: { value: 'Central cluster' } });
+    act(() => {
+      groupNameInput.focus();
+    });
+    fireEvent.keyDown(groupNameInput, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(getGroupLabel()).toBe('Central cluster');
+    });
+    expect(groupNameInput).toHaveValue('Central cluster');
+    expect(getGroupLabel()).not.toBe('grp_alpha');
+  });
+
+  it('activates an imported group instead of replacing it when its only UAT is picked again', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(
+      createMapState({
+        activeView: 'map',
+        groupWorkspaces: [
+          {
+            id: 'manual-map-groups',
+            key: 'manual',
+            label: 'Manual groups',
+            groups: [
+              {
+                id: 'grp_0a1b2c3d',
+                label: 'North',
+                memberSirutaCodes: ['1001'],
+                memberOrder: ['1001'],
+                primarySirutaCode: '1001',
+              },
+            ],
+          },
+        ],
+      })
+    );
+    const importedGroup = getState().groupWorkspaces[0]?.groups[0];
+
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map click with CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups).toEqual([importedGroup]);
+    });
+    expect(toastSuccessMock).toHaveBeenLastCalledWith('Selected UATs are already in group.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Map click second UAT' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups).toHaveLength(1);
+      expect(getState().groupWorkspaces[0]?.groups[0]?.label).toBe('North');
+      expect(getState().groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(['1001', '2002']);
+    });
+  });
+
+  it('activates an imported group when a box selection matches its UATs in another order', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(
+      createMapState({
+        activeView: 'map',
+        groupWorkspaces: [
+          {
+            id: 'manual-map-groups',
+            key: 'manual',
+            label: 'Manual groups',
+            groups: [{ id: 'cluster_north', label: 'North', memberSirutaCodes: ['2002', '1001'] }],
+          },
+        ],
+      })
+    );
+    const importedGroup = getState().groupWorkspaces[0]?.groups[0];
+
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map command drag select UATs' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups).toEqual([importedGroup]);
+    });
+    expect(toastSuccessMock).toHaveBeenLastCalledWith('Selected UATs are already in group.');
+  });
+
+  it('shows an empty group name field with a placeholder for a group without a stored name', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+    const { getState } = await renderEditableWorkspace(
+      createMapState({
+        activeView: 'map',
+        groupWorkspaces: [
+          {
+            id: 'manual-map-groups',
+            key: 'manual',
+            label: 'Manual groups',
+            groups: [{ id: 'grp_0a1b2c3d', memberSirutaCodes: ['1001'] }],
+          },
+        ],
+      })
+    );
+    const getGroupLabel = () => getState().groupWorkspaces[0]?.groups[0]?.label;
+    const startRename = async () => {
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Open group menu' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      return screen.getByLabelText('Group name');
+    };
+
+    await openFirstGroupWorkspaceConfig();
+    expect(screen.getByLabelText('Group name')).toHaveValue('');
+    expect(screen.getByLabelText('Group name')).toHaveAttribute('placeholder', 'Group name');
+
+    let groupNameInput = await startRename();
+    expect(groupNameInput).toHaveValue('');
+    fireEvent.change(groupNameInput, { target: { value: 'North' } });
+    fireEvent.change(groupNameInput, { target: { value: ' ' } });
+    fireEvent.blur(groupNameInput);
+    expect(groupNameInput).toHaveValue('');
+    expect(getGroupLabel()).toBeUndefined();
+
+    groupNameInput = await startRename();
+    fireEvent.change(groupNameInput, { target: { value: 'North' } });
+    act(() => {
+      groupNameInput.focus();
+    });
+    fireEvent.keyDown(groupNameInput, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(getGroupLabel()).toBe('North');
+    });
+    expect(groupNameInput).toHaveValue('North');
   });
 
   it('filters group items by group name, UAT name, CUI, and SIRUTA', async () => {
@@ -3065,6 +3447,66 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(firstMemberStyle.opacity).toBe(1);
   });
 
+  it('gives the colour-class dialog the same grouped values the map classifies', async () => {
+    mockGeoJsonData = {
+      data: { type: 'FeatureCollection', features: [] },
+      isLoading: false,
+      error: null,
+    };
+
+    const activeSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    activeSeries.id = 'series_group_bins';
+    activeSeries.enabled = true;
+    activeSeries.groupWorkspaceId = 'manual-map-groups';
+    const activeValues = new Map<string, string | undefined>([
+      ['1001', '10'],
+      ['2002', '20'],
+    ]);
+    const valuesBySeriesId = new Map([[activeSeries.id, activeValues]]);
+    mockSeriesDataResult = {
+      valuesBySeriesId,
+      mapValuesBySeriesId: valuesBySeriesId,
+      domainsBySeriesId: new Map([[activeSeries.id, { type: 'uat' }]]),
+      unitsBySeriesId: new Map([[activeSeries.id, undefined]]),
+      warnings: [],
+      activeSeriesId: activeSeries.id,
+      activeValues,
+      isLoading: false,
+      error: null,
+    };
+
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState({
+          activeView: 'map',
+          series: [activeSeries],
+          activeSeriesId: activeSeries.id,
+          activeGroupWorkspaceId: 'manual-map-groups',
+          groupWorkspaces: [
+            {
+              id: 'manual-map-groups',
+              key: 'manual',
+              label: 'Manual groups',
+              groups: [{ id: 'grp_1', label: 'Group 1', memberSirutaCodes: ['1001', '2002'] }],
+            },
+          ],
+        })}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+        mobileControlsDefaultCollapsed={true}
+      />
+    );
+
+    await screen.findByTestId('interactive-map');
+
+    const classifiedValues = latestBinsHookArgs?.activeValues as Map<string, unknown> | undefined;
+    expect(classifiedValues?.has('grp_1')).toBe(true);
+    expect(latestBinsModalProps?.activeSeriesValues).toEqual(classifiedValues);
+  });
+
   it('shows absolute min and max values in the default range legend', async () => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = {
@@ -3451,6 +3893,129 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(nextState?.series).toHaveLength(2);
     expect(nextState?.series[1]?.label).toContain('(copy)');
     expect(nextState?.series[1]?.id).not.toBe(baseSeries.id);
+  });
+
+  it('makes a new series active when every series of the workspace is switched off', async () => {
+    const disabledSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    disabledSeries.id = 'series_1';
+    disabledSeries.enabled = false;
+
+    const initialState = createMapState({
+      activeView: 'map',
+      series: [disabledSeries],
+      activeSeriesId: undefined,
+    });
+
+    const setMapState = vi.fn();
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={initialState}
+        setMapState={setMapState}
+        capabilities={{ readOnly: false }}
+      />
+    );
+
+    const onAddSeries = latestSeriesPanelProps?.onAddSeries as (() => void) | undefined;
+    expect(onAddSeries).toBeTypeOf('function');
+
+    act(() => {
+      onAddSeries?.();
+    });
+
+    const updateCall = setMapState.mock.lastCall?.[0] as
+      | ((previousState: ReturnType<typeof createMapState>) => ReturnType<typeof createMapState>)
+      | undefined;
+    expect(typeof updateCall).toBe('function');
+
+    const nextState = updateCall?.(initialState);
+    const addedSeries = nextState?.series[1];
+    expect(addedSeries?.enabled).toBe(true);
+    expect(nextState?.activeSeriesId).toBe(addedSeries?.id);
+  });
+
+  it('does not make a switched-off series active when a dataset is assigned to it', async () => {
+    const disabledSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    disabledSeries.id = 'series_1';
+    disabledSeries.enabled = false;
+
+    const initialState = createMapState({
+      activeView: 'map',
+      series: [disabledSeries],
+      activeSeriesId: undefined,
+    });
+
+    const setMapState = vi.fn();
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={initialState}
+        setMapState={setMapState}
+        capabilities={{ readOnly: false }}
+      />
+    );
+
+    const onAssignUploadedDatasetSeries = latestSeriesEditorModalProps?.onAssignUploadedDatasetSeries as
+      | ((
+          seriesId: string,
+          selection: { source: 'owner'; datasetId: string },
+          dataset: { title: string; description: null; unit: string }
+        ) => void)
+      | undefined;
+    expect(onAssignUploadedDatasetSeries).toBeTypeOf('function');
+
+    act(() => {
+      onAssignUploadedDatasetSeries?.(
+        disabledSeries.id,
+        { source: 'owner', datasetId: '11111111-1111-4111-8111-111111111111' },
+        { title: 'Population', description: null, unit: 'people' }
+      );
+    });
+
+    const updateCall = setMapState.mock.lastCall?.[0] as
+      | ((previousState: ReturnType<typeof createMapState>) => ReturnType<typeof createMapState>)
+      | undefined;
+    expect(typeof updateCall).toBe('function');
+
+    const nextState = updateCall?.(initialState);
+    expect(nextState?.series[0]).toMatchObject({
+      id: disabledSeries.id,
+      type: 'uploaded-map-dataset',
+      enabled: false,
+      label: 'Population',
+    });
+    expect(nextState?.activeSeriesId).toBeUndefined();
+  });
+
+  it('tells the colour-class dialog whether the preset is new', async () => {
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+    const mapState = createMapState({ activeView: 'map' });
+
+    mockBinsResult = { ...mockBinsResult, binsEditorState: { mode: 'add', presetId: 'preset_new' } };
+    const { rerender } = render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={mapState}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+      />
+    );
+    expect(latestBinsModalProps?.isNewPreset).toBe(true);
+
+    mockBinsResult = { ...mockBinsResult, binsEditorState: { mode: 'edit', presetId: 'preset_new' } };
+    rerender(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={mapState}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+      />
+    );
+    expect(latestBinsModalProps?.isNewPreset).toBe(false);
   });
 
   it('promotes first enabled series when deleting the active one', async () => {

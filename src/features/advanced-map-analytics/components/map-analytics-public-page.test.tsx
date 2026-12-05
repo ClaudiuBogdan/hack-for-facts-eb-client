@@ -1,10 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
+import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport';
 
 const useAdvancedMapAnalyticsPublicMapQueryMock = vi.fn();
 const mapAnalyticsPublicViewMock = vi.fn();
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: Readonly<{ to: string; children: ReactNode }>) => <a href={to}>{children}</a>,
+}));
 
 vi.mock('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics', () => ({
   useAdvancedMapAnalyticsPublicMapQuery: (...args: unknown[]) =>
@@ -169,7 +175,7 @@ describe('MapAnalyticsPublicPage', () => {
     expect(onMapViewportChange).not.toHaveBeenCalled();
   });
 
-  it('shows API error when bundled grouped-series data is missing', async () => {
+  it('shows a generic sentence, not the raw message, when the read fails for another reason', async () => {
     useAdvancedMapAnalyticsPublicMapQueryMock.mockReturnValue({
       isLoading: false,
       data: null,
@@ -179,9 +185,31 @@ describe('MapAnalyticsPublicPage', () => {
     const { MapAnalyticsPublicPage } = await import('./map-analytics-public-page');
     render(<MapAnalyticsPublicPage publicId="map1" />);
 
+    expect(screen.getByText('Public map unavailable')).toBeInTheDocument();
+    expect(screen.getByText('The map could not be loaded. Try again later.')).toBeInTheDocument();
     expect(
-      screen.getByText('Public map detail response missing grouped-series bundled data.')
-    ).toBeInTheDocument();
+      screen.queryByText('Public map detail response missing grouped-series bundled data.')
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to homepage' })).toHaveAttribute('href', '/');
+  });
+
+  it('shows the not-found card, without the API message, when the read answers 404', async () => {
+    useAdvancedMapAnalyticsPublicMapQueryMock.mockReturnValue({
+      isLoading: false,
+      data: null,
+      error: new AdvancedMapAnalyticsApiError(
+        'Public map not found. The provided ID looks like an internal map ID (ama_...). Use the map public ID from a published map URL.',
+        404
+      ),
+    });
+
+    const { MapAnalyticsPublicPage } = await import('./map-analytics-public-page');
+    render(<MapAnalyticsPublicPage publicId="map1" />);
+
+    expect(screen.getByText('Public map unavailable')).toBeInTheDocument();
+    expect(screen.getByText('This map does not exist or is no longer public.')).toBeInTheDocument();
+    expect(screen.queryByText(/internal map ID/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to homepage' })).toHaveAttribute('href', '/');
   });
 });
 
