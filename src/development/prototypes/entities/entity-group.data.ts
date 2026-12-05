@@ -62,6 +62,10 @@ const IdentityNodeSchema = z.object({
   name: z.string(),
   entityType: z.string().nullable(),
   isUat: z.boolean().nullable(),
+  /** „uat_commune", „uat_sector", „uat_county", „health_hospital"…: an open set. */
+  category: z.string().nullish(),
+  /** The territory's SIRUTA code: the key of the UAT GeoJSON (`natcode`). A hospital carries its town's. */
+  territorialSirutaCode: z.union([z.string(), z.number()]).nullish().transform((value) => (value === null || value === undefined ? null : String(value).trim() || null)),
 })
 const IdentityResponseSchema = z.object({
   referencePublicEntities: z.object({ edges: z.array(z.object({ node: IdentityNodeSchema })) }),
@@ -72,7 +76,7 @@ export type GroupIdentity = z.infer<typeof IdentityNodeSchema>
 const IDENTITY_QUERY = /* GraphQL */ `
   query EntityGroupIdentity($filter: ReferencePublicEntityFilter!, $limit: Int!) {
     referencePublicEntities(filter: $filter, first: $limit) {
-      edges { node { cui name entityType isUat } }
+      edges { node { cui name entityType isUat category territorialSirutaCode } }
     }
   }
 `

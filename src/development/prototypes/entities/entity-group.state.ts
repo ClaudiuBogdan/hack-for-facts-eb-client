@@ -8,6 +8,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 
 import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
+import { normalizeChallengeEntityMapPreviewKey, type ChallengeEntityMapPreviewKey } from '@/features/challenges/components/analysis/challenge-entity-map-preview-keys'
 import { monthSearchValue } from '@/lib/router-search'
 import type { ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
 import { defaultYearRange, DEFAULT_SELECTED_YEAR } from '@/schemas/charts'
@@ -88,6 +89,8 @@ export type GroupState = {
   readonly reportType: GroupReportType
   readonly measure: GroupMeasure
   readonly cap: number
+  /** `?harta=`: the map kind (expenses, income, balance, local-taxes), as the entity page's map switch. */
+  readonly mapKey: ChallengeEntityMapPreviewKey
 }
 
 export type GroupStatePatch = {
@@ -98,6 +101,7 @@ export type GroupStatePatch = {
   readonly month?: TMonth
   readonly reportType?: GroupReportType
   readonly measure?: GroupMeasure
+  readonly mapKey?: ChallengeEntityMapPreviewKey
 }
 
 /** Search values arrive JSON-parsed: „4267117" is a number, „true" a boolean. Only strings and numbers are text. */
@@ -149,6 +153,7 @@ export function readGroupState(search: Readonly<Record<string, unknown>>): Group
     reportType: search.raport === 'detaliat' ? 'DETAILED' : 'PRINCIPAL_AGGREGATED',
     measure: search.masura === 'locuitor' ? 'per_capita' : 'total',
     cap: cap !== null && cap >= 1 ? cap : MAX_GROUP_MEMBERS,
+    mapKey: normalizeChallengeEntityMapPreviewKey(asText(search.harta) ?? undefined),
   }
 }
 
@@ -183,6 +188,8 @@ export function useGroupState(): GroupState & { readonly update: (patch: GroupSt
           if (next.year === DEFAULT_SELECTED_YEAR) delete next.year
           if (next.raport === 'principal') delete next.raport
           if (next.masura === 'total') delete next.masura
+          if (patch.mapKey !== undefined) next.harta = patch.mapKey
+          if (next.harta === 'expenses') delete next.harta
           return next
         },
         replace: true,

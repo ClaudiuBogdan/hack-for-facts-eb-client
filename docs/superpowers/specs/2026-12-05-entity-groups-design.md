@@ -26,16 +26,22 @@ entities/:cui page."
   session, the form for `/entities/$cui`: two short lines in its info card (a report line with „Arată doar primăria"
   and a transfers line with „Exclude transferurile"); excluding changes the expenses card and the breakdown, never the
   balance or the trend. That session will offer a figures hook taking a CUI list and the two lines as components.
-  Whether the group page takes those lines in place of its note is the owner's call when they exist; the prototype's
-  strip variant is superseded.
+  The group page ships with its note and takes those lines once they are on dev (owner, after the prototype review:
+  "Note now, the two lines later"); the prototype's strip variant is superseded.
 - **Size:** one client constant, 100 to start.
-- **First version:** the budget view only. The structure leaves room for more views later (owner: "we may decide to
+- **First version:** the budget view only (with the map, see below). The structure leaves room for more views later (owner: "we may decide to
   add custom views if we want to in the future").
 - **Search and sharing:** noindex, no sitemap entry, canonical on the normalised address, the site's generic share
   image. No JSON-LD, Markdown twin or agent tools in the first version.
 - **Ready-made groups:** none for now.
 - **Next step approved:** a prototype on a `/development` page with Bucharest City Hall and its six sectors on real
   dev data. No production code before the owner approves the prototype.
+- **Map (owner, on reviewing the prototype):** "I want you to also implement the map, as we have groups in the
+  advanced map that we could reuse for this usecase". The page gets the entity page's map section, with the group
+  drawn through the advanced map's own group support (`MapGroupSchema`: member SIRUTA codes under one label). Only
+  members with a territory on the UAT map appear; the others are named in one line under it.
+- **Loading (owner, same review):** the members' names and the three key figures are read on the server, with the
+  entity page's time limit; chart, breakdown, members' amounts and map load in the browser.
 
 Calls made by the implementer, open to correction: an unknown CUI, a company or a malformed code is left out and
 named in a notice; fewer than two valid members, or more than the cap, gives a message page and never a partial sum;
@@ -51,8 +57,9 @@ the members list is ordered by spending.
    behind „Arată toate".
 5. Evolution chart and its table (`EntityFinancialTrends`, `EntityFinancialTrendsTable`), then the report-kind and
    per-inhabitant pills.
-6. Breakdown: treemap and grouped lines (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
-7. Evolution by category (`ChallengeEntityCategoryEvolution`, after it takes a list).
+6. Map: the entity page's map card and its map-kind pills, fitted to the members and with the group's outline.
+7. Breakdown: treemap and grouped lines (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
+8. Evolution by category (`ChallengeEntityCategoryEvolution`, after it takes a list).
 
 Procurement, commitments, INS, public enterprises, PNRR and contact are reached through each member's own page.
 
@@ -107,7 +114,8 @@ wanted) or one read per member (50 aliases a request).
 - A new route file under `src/routes/` and its entry in the generated route tree.
 - `ChallengeEntityCategoryEvolution` and the budget-line analytics take one `entityCui` and already send
   `entity_cuis: [cui]`: accept a list, single-entity behaviour unchanged.
-- The transfers strip from client-dev-polish, reused as it is.
+- The figures hook and the two transfers lines from client-dev-polish, reused as they are, when they are on dev.
+- The reads keep passing the query's abort signal in production (root, 5 Dec); only the prototype drops it.
 
 ## Left to the builder
 

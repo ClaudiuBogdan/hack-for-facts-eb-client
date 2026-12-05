@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 
 import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
@@ -30,6 +30,7 @@ import {
   type GroupIdentity,
   type ReadState,
 } from './entity-group.data'
+import { GroupMapSection } from './entity-group.map'
 import { GroupMembersSection } from './entity-group.members'
 import {
   automaticTitle,
@@ -155,8 +156,9 @@ function GroupBudget({ state, members, transfers }: { readonly state: GroupState
   const [excludeTransfers, setExcludeTransfers] = useState(false)
 
   // One report period for every read; the evolution reads the trend period (the years, or the year's quarters or months).
-  const reportPeriod = buildChallengeEntityAnalysisReportPeriod({ periodType, selectedYear: year, quarter, month })
-  const trendPeriod = buildChallengeEntityAnalysisTrendPeriod({ periodType, selectedYear: year })
+  // Memoised: the map card resets its own state whenever the period it is given changes identity.
+  const reportPeriod = useMemo(() => buildChallengeEntityAnalysisReportPeriod({ periodType, selectedYear: year, quarter, month }), [periodType, year, quarter, month])
+  const trendPeriod = useMemo(() => buildChallengeEntityAnalysisTrendPeriod({ periodType, selectedYear: year }), [periodType, year])
   const anchor = periodAnchor(reportPeriod)
 
   const series = useGroupSeries(base, trendPeriod, true)
@@ -275,6 +277,18 @@ function GroupBudget({ state, members, transfers }: { readonly state: GroupState
           {measure === 'total' ? t`Arată per capita` : t`Arată total`}
         </Button>
       </div>
+
+      <GroupMapSection
+        members={members}
+        title={title}
+        reportPeriod={reportPeriod}
+        year={year}
+        reportType={reportType}
+        measure={measure}
+        periodLabel={periodLabel}
+        mapKey={state.mapKey}
+        onMapKeyChange={(key) => update({ mapKey: key })}
+      />
 
       <GroupBreakdownCard base={base} reportPeriod={reportPeriod} year={year} title={title} expenseRows={expenseRows} excludeTransfers={excludeTransfers} />
     </>
