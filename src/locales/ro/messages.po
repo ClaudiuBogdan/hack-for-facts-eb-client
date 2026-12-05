@@ -3033,7 +3033,7 @@ msgstr "{enabled} afișate"
 #~ msgstr "{euBranchCount} sucursale UE"
 
 #: src/features/ngos/organization/components/years-matrix.tsx:25
-#: src/features/private-companies/components/profile/company-years-band.tsx:299
+#: src/features/private-companies/components/profile/company-years-band.tsx:303
 msgid "{exact} lei"
 msgstr "{exact} lei"
 
@@ -3182,7 +3182,7 @@ msgstr "{held, plural, one {O valoare reținută la verificare nu intră în sum
 msgid "{hidden, plural, one {Încă un județ} few {Încă # județe} other {Încă # de județe}}"
 msgstr "{hidden, plural, one {Încă un județ} few {Încă # județe} other {Încă # de județe}}"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:203
+#: src/features/private-companies/components/profile/company-years-band.tsx:204
 msgid "{hiddenRows, plural, one {Încă un rând} few {Încă # rânduri} other {Încă # de rânduri}}"
 msgstr "{hiddenRows, plural, one {Încă un rând} few {Încă # rânduri} other {Încă # de rânduri}}"
 
@@ -3190,7 +3190,7 @@ msgstr "{hiddenRows, plural, one {Încă un rând} few {Încă # rânduri} other
 msgid "{hiddenUngroupedUatCount} ungrouped UATs hidden."
 msgstr "{hiddenUngroupedUatCount} UAT-uri negrupate ascunse."
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:216
+#: src/features/private-companies/components/profile/company-years-band.tsx:217
 msgid "{hiddenYears, plural, one {Încă un an} few {Încă # ani} other {Încă # de ani}}"
 msgstr "{hiddenYears, plural, one {Încă un an} few {Încă # ani} other {Încă # de ani}}"
 
@@ -3801,7 +3801,7 @@ msgstr "{range} salariați"
 msgid "{range} și fără an"
 msgstr "{range} și fără an"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:256
+#: src/features/private-companies/components/profile/company-years-band.tsx:257
 msgid "{range}: nicio valoare disponibilă aici"
 msgstr "{range}: nicio valoare disponibilă aici"
 
@@ -3968,7 +3968,7 @@ msgstr "{shownCount, plural, one {cel puțin # trimitere} few {cel puțin # trim
 #~ msgid "{staleCount} surse incarcate dar vechi"
 #~ msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:120
+#: src/features/private-companies/components/profile/company-years-band.tsx:121
 msgid "{statementColumns, plural, one {Un bilanț cu valori.} few {# bilanțuri cu valori, cel mai nou primul.} other {# de bilanțuri cu valori, cel mai nou primul.}}"
 msgstr "{statementColumns, plural, one {Un bilanț cu valori.} few {# bilanțuri cu valori, cel mai nou primul.} other {# de bilanțuri cu valori, cel mai nou primul.}}"
 
@@ -8147,7 +8147,7 @@ msgstr "A apărut o eroare neașteptată"
 #: src/features/ngos/organization/components/profile-parts.tsx:653
 #: src/features/private-companies/components/analytics/analytics-source.tsx:31
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:139
-#: src/features/private-companies/components/profile/company-years-band.tsx:242
+#: src/features/private-companies/components/profile/company-years-band.tsx:243
 #: src/features/private-companies/lib/company-profile-text.ts:673
 #: src/features/public-institutions/components/public-institutions-head.tsx:185
 msgid "ANAF"
@@ -8537,7 +8537,7 @@ msgstr "Anii nu s-au putut citi acum."
 msgid "Anii: {period}."
 msgstr "Anii: {period}."
 
-#: src/features/private-companies/components/profile/company-years-chart.tsx:352
+#: src/features/private-companies/components/profile/company-years-chart.tsx:350
 msgid "Anii: săgețile stânga și dreapta trec de la un an la altul"
 msgstr "Anii: săgețile stânga și dreapta trec de la un an la altul"
 
@@ -10219,7 +10219,7 @@ msgstr "Ofertele sunt în evaluare."
 msgid "Bilanț"
 msgstr "Bilanț"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:233
+#: src/features/private-companies/components/profile/company-years-band.tsx:234
 msgctxt "the balance sheet lines of a statement"
 msgid "Bilanț"
 msgstr "Bilanț"
@@ -10271,9 +10271,8 @@ msgstr "bilanțul pe {first} (ANAF)"
 msgid "bilanțul pe {first} (Ministerul Finanțelor)"
 msgstr "bilanțul pe {first} (Ministerul Finanțelor)"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:271
-#: src/features/private-companies/components/profile/company-years-band.tsx:455
-#: src/features/private-companies/components/profile/company-years-band.tsx:460
+#: src/features/private-companies/components/profile/company-years-band.tsx:459
+#: src/features/private-companies/components/profile/company-years-band.tsx:464
 msgid "Bilanțul pe {year}"
 msgstr "Bilanțul pe {year}"
 
@@ -10350,7 +10349,7 @@ msgstr "Bilanțurile pe {YEAR}, după numărul de salariați"
 msgid "bilanțurile publicate de Ministerul Finanțelor"
 msgstr "bilanțurile publicate de Ministerul Finanțelor"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:119
+#: src/features/private-companies/components/profile/company-years-band.tsx:120
 msgid "Bilanțurile, an cu an"
 msgstr "Bilanțurile, an cu an"
 
@@ -13956,7 +13955,7 @@ msgstr "cifra de afaceri"
 #: src/features/private-companies/components/profile/company-balance-trend.tsx:103
 #: src/features/private-companies/components/profile/company-balance-trend.tsx:173
 #: src/features/private-companies/components/profile/company-years-chart.tsx:294
-#: src/features/private-companies/components/profile/company-years-chart.tsx:313
+#: src/features/private-companies/components/profile/company-years-chart.tsx:311
 #: src/features/private-companies/components/profile/company-years-chart.tsx:482
 #: src/features/private-companies/lib/company-analytics-text.ts:33
 #: src/features/private-companies/lib/company-profile-text.ts:235
@@ -14025,7 +14024,7 @@ msgstr "Cifra de afaceri, rezultatul net și salariații"
 #~ msgid "Cifra de afaceri, rezultatul net și salariații, {0}–{1}"
 #~ msgstr "Cifra de afaceri, rezultatul net și salariații, {0}–{1}"
 
-#: src/features/private-companies/components/profile/company-years-chart.tsx:301
+#: src/features/private-companies/components/profile/company-years-chart.tsx:299
 msgid "Cifra de afaceri, rezultatul net și salariații, pe ani"
 msgstr "Cifra de afaceri, rezultatul net și salariații, pe ani"
 
@@ -20253,7 +20252,7 @@ msgstr "Despre aceste numere"
 msgid "Despre aceste procente"
 msgstr "Despre aceste procente"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:140
+#: src/features/private-companies/components/profile/company-years-band.tsx:141
 msgid "Despre aceste valori"
 msgstr "Despre aceste valori"
 
@@ -21519,7 +21518,7 @@ msgstr "Doar primele și ultimele {phoneEdge}"
 msgid "Doar punctele în care vorbesc vorbitorii selectați. Fiecare duce la prima lor luare de cuvânt din acel punct."
 msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:203
+#: src/features/private-companies/components/profile/company-years-band.tsx:204
 msgid "Doar rândurile principale"
 msgstr "Doar rândurile principale"
 
@@ -21539,7 +21538,7 @@ msgstr "Doar șomerii înregistrați: cine nu se înscrie nu apare."
 #~ msgid "Doar tabel"
 #~ msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:216
+#: src/features/private-companies/components/profile/company-years-band.tsx:217
 msgid "Doar ultimii {RECENT_YEARS} ani"
 msgstr "Doar ultimii {RECENT_YEARS} ani"
 
@@ -26359,15 +26358,15 @@ msgstr ""
 msgid "Fișier tabelar"
 msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:413
+#: src/features/private-companies/components/profile/company-years-band.tsx:417
 msgid "Fișierele MF ale acestui an nu s-au încărcat."
 msgstr "Fișierele MF ale acestui an nu s-au încărcat."
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:389
+#: src/features/private-companies/components/profile/company-years-band.tsx:393
 msgid "Fișierul {ordinal}"
 msgstr "Fișierul {ordinal}"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:386
+#: src/features/private-companies/components/profile/company-years-band.tsx:390
 msgid "Fișierul {ordinal} pe data.gov.ro"
 msgstr "Fișierul {ordinal} pe data.gov.ro"
 
@@ -26387,8 +26386,8 @@ msgstr "Fișierul {year}"
 msgid "Fișierul nu a putut fi făcut. Încearcă din nou."
 msgstr "Fișierul nu a putut fi făcut. Încearcă din nou."
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:516
-#: src/features/private-companies/components/profile/company-years-chart.tsx:296
+#: src/features/private-companies/components/profile/company-years-band.tsx:522
+#: src/features/private-companies/components/profile/company-years-chart.tsx:466
 msgid "Fișierul pe data.gov.ro"
 msgstr "Fișierul pe data.gov.ro"
 
@@ -29259,7 +29258,7 @@ msgstr "Încasări proprii"
 #: src/features/private-companies/components/analytics/analytics-records.tsx:146
 #: src/features/private-companies/components/hub/company-county-map.tsx:120
 #: src/features/private-companies/components/profile/company-profile-states.tsx:230
-#: src/features/private-companies/components/profile/company-years-band.tsx:426
+#: src/features/private-companies/components/profile/company-years-band.tsx:427
 #: src/features/procurement/components/analytics/analytics-answer.tsx:371
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:231
 #: src/features/public-institutions/components/public-institutions-figures.tsx:95
@@ -29360,7 +29359,7 @@ msgstr "Închide"
 msgid "Închide {0}"
 msgstr "Închide {0}"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:475
+#: src/features/private-companies/components/profile/company-years-band.tsx:479
 msgid "Închide bilanțul pe {year}"
 msgstr "Închide bilanțul pe {year}"
 
@@ -30517,8 +30516,8 @@ msgstr "Intermedieri financiare, cu excepţia activităţilor de asigurări şi 
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:516
 #: src/features/private-companies/components/profile/company-years-chart.tsx:296
-msgid "Interoghează ANAF pentru {year}"
-msgstr "Interoghează ANAF pentru {year}"
+#~ msgid "Interoghează ANAF pentru {year}"
+#~ msgstr "Interoghează ANAF pentru {year}"
 
 #: src/components/entities/views/ins-stats-view.derived.ts:104
 msgid "Interpret together with birth rate and local age profile; short-term spikes can occur in crisis years."
@@ -31921,8 +31920,8 @@ msgid "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data
 msgstr "Legătura duce la text pentru <0>{dated}</0> din {total}, fiecare cu data formei lui."
 
 #: src/features/private-companies/components/profile/company-years-band.tsx:525
-msgid "Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici."
-msgstr "Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici."
+#~ msgid "Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici."
+#~ msgstr "Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici."
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:854
 #~ msgid "Legătură ONRC"
@@ -34664,7 +34663,7 @@ msgstr ""
 msgid "metrică"
 msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:243
+#: src/features/private-companies/components/profile/company-years-band.tsx:244
 msgid "MF"
 msgstr "MF"
 
@@ -35347,7 +35346,7 @@ msgid "Most shortcuts work on both Windows/Linux (Ctrl) and macOS (⌘). Some sh
 msgstr "Majoritatea comenzilor rapide funcționează atât pe Windows/Linux (Ctrl), cât și pe macOS (⌘). Unele comenzi rapide pot intra în conflict cu setările implicite ale browserului."
 
 #. placeholder {0}: statement.holdReason
-#: src/features/private-companies/components/profile/company-years-band.tsx:467
+#: src/features/private-companies/components/profile/company-years-band.tsx:471
 msgid "Motivul înregistrat: {0}"
 msgstr "Motivul înregistrat: {0}"
 
@@ -36401,7 +36400,7 @@ msgstr "Nicio sumă pe toate întreprinderile: populația e provizorie, iar bila
 msgid "nicio valoare"
 msgstr "nicio valoare"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:505
+#: src/features/private-companies/components/profile/company-years-band.tsx:509
 msgid "Nicio valoare a bilanțului nu e disponibilă aici."
 msgstr "Nicio valoare a bilanțului nu e disponibilă aici."
 
@@ -36417,7 +36416,7 @@ msgstr "Nicio valoare din bilanțuri în datele de aici: cifra de afaceri, rezul
 msgid "nicio valoare disponibilă aici"
 msgstr "nicio valoare disponibilă aici"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:322
+#: src/features/private-companies/components/profile/company-years-band.tsx:326
 msgid "nicio valoare disponibilă aici în acest an"
 msgstr "nicio valoare disponibilă aici în acest an"
 
@@ -39209,7 +39208,7 @@ msgstr "o sumă maximă"
 msgid "o sumă minimă"
 msgstr "o sumă minimă"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:144
+#: src/features/private-companies/components/profile/company-years-band.tsx:145
 msgid "O valoare estompată și subliniată e publicată de sursă, dar nu intră în cifrele paginii; motivul apare în dreptul ei și sub tabel, la anul ei. O celulă goală: nicio valoare disponibilă aici pentru rând în acel an. O coloană umbrită: ani fără valori disponibile aici — nu neapărat ani fără bilanț."
 msgstr "O valoare estompată și subliniată e publicată de sursă, dar nu intră în cifrele paginii; motivul apare în dreptul ei și sub tabel, la anul ei. O celulă goală: nicio valoare disponibilă aici pentru rând în acel an. O coloană umbrită: ani fără valori disponibile aici — nu neapărat ani fără bilanț."
 
@@ -41816,7 +41815,7 @@ msgstr "Persoanele juridice străine"
 #~ msgid "Persoanele și părțile necunoscute nu sunt afișate nominal."
 #~ msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:234
+#: src/features/private-companies/components/profile/company-years-band.tsx:235
 msgid "Personal"
 msgstr "Personal"
 
@@ -41950,7 +41949,7 @@ msgstr "Pierdere"
 msgid "Pierdere brută"
 msgstr "Pierdere brută"
 
-#: src/features/private-companies/components/profile/company-years-chart.tsx:322
+#: src/features/private-companies/components/profile/company-years-chart.tsx:320
 #: src/features/private-companies/lib/company-profile-text.ts:586
 msgid "Pierdere netă"
 msgstr "Pierdere netă"
@@ -43579,7 +43578,7 @@ msgstr "Profit brut"
 msgid "Profit net"
 msgstr "Profit net"
 
-#: src/features/private-companies/components/profile/company-years-chart.tsx:328
+#: src/features/private-companies/components/profile/company-years-chart.tsx:326
 msgid "Profit net (rezultatul net reținut)"
 msgstr "Profit net (rezultatul net reținut)"
 
@@ -44237,7 +44236,7 @@ msgstr "rambursări și prefinanțări de la UE, în afara cadrului 2014–2020"
 msgid "Rand"
 msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:381
+#: src/features/private-companies/components/profile/company-years-band.tsx:385
 msgid "rând neînregistrat"
 msgstr "rând neînregistrat"
 
@@ -44252,7 +44251,7 @@ msgid "Rândul „Venituri – total\" al fiecărui buget. Patru bugete separate
 msgstr "Rândul „Venituri – total\" al fiecărui buget. Patru bugete separate: nu se adună (transferurile dintre ele s-ar număra de două ori)."
 
 #. placeholder {0}: line.rowNumber
-#: src/features/private-companies/components/profile/company-years-band.tsx:381
+#: src/features/private-companies/components/profile/company-years-band.tsx:385
 msgid "rândul {0}"
 msgstr "rândul {0}"
 
@@ -46064,7 +46063,7 @@ msgstr "Rezultat"
 msgid "Rezultat de vot"
 msgstr ""
 
-#: src/features/private-companies/components/profile/company-years-chart.tsx:317
+#: src/features/private-companies/components/profile/company-years-chart.tsx:315
 #: src/features/private-companies/lib/company-profile-text.ts:237
 #: src/features/private-companies/lib/company-profile-text.ts:258
 #: src/features/private-companies/lib/company-profile-text.ts:311
@@ -46072,8 +46071,8 @@ msgstr ""
 msgid "Rezultat net"
 msgstr "Rezultat net"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:238
-#: src/features/private-companies/components/profile/company-years-band.tsx:495
+#: src/features/private-companies/components/profile/company-years-band.tsx:239
+#: src/features/private-companies/components/profile/company-years-band.tsx:499
 msgid "Rezultat net calculat"
 msgstr "Rezultat net calculat"
 
@@ -46104,7 +46103,7 @@ msgstr "Rezultat, {year}"
 #: src/features/landing/components/search/landing-search.tsx:834
 #: src/features/legal/components/legislation-act-finder.tsx:623
 #: src/features/private-companies/components/profile/company-main-activity.tsx:379
-#: src/features/private-companies/components/profile/company-years-band.tsx:232
+#: src/features/private-companies/components/profile/company-years-band.tsx:233
 #: src/features/statistics/components/explorer/dataset-explorer-results.tsx:117
 msgid "Rezultate"
 msgstr "Rezultate"
@@ -46443,8 +46442,8 @@ msgstr "salariați"
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:611
 #: src/features/private-companies/components/profile/company-balance-trend.tsx:115
 #: src/features/private-companies/components/profile/company-balance-trend.tsx:133
-#: src/features/private-companies/components/profile/company-years-chart.tsx:309
-#: src/features/private-companies/components/profile/company-years-chart.tsx:454
+#: src/features/private-companies/components/profile/company-years-chart.tsx:307
+#: src/features/private-companies/components/profile/company-years-chart.tsx:452
 #: src/features/private-companies/components/profile/company-years-chart.tsx:484
 #: src/features/private-companies/lib/company-profile-text.ts:239
 #: src/features/private-companies/lib/company-profile-text.ts:588
@@ -50638,7 +50637,7 @@ msgid "Sume în curs de distribuire"
 msgstr "Sume în curs de distribuire"
 
 #: src/features/ngos/organization/components/years-matrix.tsx:57
-#: src/features/private-companies/components/profile/company-years-band.tsx:138
+#: src/features/private-companies/components/profile/company-years-band.tsx:139
 msgid "Sume în lei"
 msgstr "Sume în lei"
 
@@ -51246,7 +51245,7 @@ msgstr "Tabel de comparație: valorile indicatorului pentru fiecare teritoriu ș
 msgid "Tabelul arată primele {0} de înregistrări: pentru celelalte, restrânge selecția cu filtrele."
 msgstr "Tabelul arată primele {0} de înregistrări: pentru celelalte, restrânge selecția cu filtrele."
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:124
+#: src/features/private-companies/components/profile/company-years-band.tsx:125
 msgid "Tabelul bilanțurilor"
 msgstr "Tabelul bilanțurilor"
 
@@ -55528,7 +55527,7 @@ msgid "Valorificarea unor bunuri"
 msgstr "Valorificarea unor bunuri"
 
 #. placeholder {0}: lines.length
-#: src/features/private-companies/components/profile/company-years-band.tsx:376
+#: src/features/private-companies/components/profile/company-years-band.tsx:380
 msgid "Valorile acestui an provin din {0} fișiere MF publicate separat; fiecare indicator se verifică în fișierul lui:"
 msgstr "Valorile acestui an provin din {0} fișiere MF publicate separat; fiecare indicator se verifică în fișierul lui:"
 
@@ -55577,7 +55576,7 @@ msgstr "valorile publicate admise; rezultatul net reținut"
 #~ msgid "Valorile publicate de sursă, pe bilanțuri, cu starea fiecăreia:"
 #~ msgstr "Valorile publicate de sursă, pe bilanțuri, cu starea fiecăreia:"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:132
+#: src/features/private-companies/components/profile/company-years-band.tsx:133
 msgid "Valorile publicate în bilanțuri, pe ani"
 msgstr "Valorile publicate în bilanțuri, pe ani"
 
@@ -59582,11 +59581,11 @@ msgstr "{name}, {form} din {place}."
 msgid "{name}, {form}."
 msgstr "{name}, {form}."
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:273
+#: src/features/private-companies/components/profile/company-years-band.tsx:274
 msgid "{year} {publisher}: bilanțul pe {year}"
 msgstr "{year} {publisher}: bilanțul pe {year}"
 
-#: src/features/private-companies/components/profile/company-years-band.tsx:273
+#: src/features/private-companies/components/profile/company-years-band.tsx:274
 msgid "{year} {publisher}: bilanțul pe {year}, de verificat"
 msgstr "{year} {publisher}: bilanțul pe {year}, de verificat"
 

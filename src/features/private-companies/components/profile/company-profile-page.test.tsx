@@ -9,7 +9,7 @@ import { rawRow, rawWinnerAwards } from '@/features/procurement/lib/contract-awa
 import { FINANCIAL_METRICS, type PrivateCompanyProfile, type PrivateCompanySearchState } from '@/schemas/private-company'
 import type { CompanyCaenClassState } from '@/schemas/private-company-registry'
 import { mapCompanyProfile, mapCompanyStatementFiles } from '../../api/graphql/company-mappers'
-import type { RawCompanyFinancialYear, RawLongFormStatement, RawStatementQualification } from '../../api/graphql/company-queries'
+import type { RawCompanyFinancialYear, RawIfrsFormYear, RawLongFormStatement, RawStatementQualification } from '../../api/graphql/company-queries'
 import { buildCompanyProfileModel } from '../../lib/company-profile-model'
 import {
   authorityRow,
@@ -24,7 +24,7 @@ import {
 import { monthText } from '../../lib/company-profile-format'
 import { notAssessed } from '../../lib/financial-qualification'
 import { ACTIVITY_SELECTIONS } from '../../mocks/fixtures/activity-selection'
-import { MAIN_ACTIVITIES, assignedRead } from '../../mocks/fixtures/main-activity'
+import { MAIN_ACTIVITIES, assignedRead, mainActivityFixture, mainAnafFixture } from '../../mocks/fixtures/main-activity'
 import { admittedQualification } from '../../mocks/fixtures/qualification'
 import { mockRegistryEvidence } from '../../mocks/fixtures/registry'
 import { CompanyProfilePage } from './company-profile-page'
@@ -1052,7 +1052,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
   })
 
   /** A live-API response through the real mapper: no fixture default can stand in for a missing qualification. */
-  const mapped = (years: RawCompanyFinancialYear[], longFormOnly?: RawLongFormStatement[] | null): PrivateCompanyProfile => {
+  const mapped = (years: RawCompanyFinancialYear[], longFormOnly?: RawLongFormStatement[] | null, ifrsFormYears?: RawIfrsFormYear[]): PrivateCompanyProfile => {
     const profile = mapCompanyProfile({
       company: {
         cui: '22202108',
@@ -1079,7 +1079,7 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
         publicMoney: null,
         asOf: { onrc: '2026-07-08', anaf: null },
       },
-      companyFinancials: { years, trajectory: null, ...(longFormOnly === undefined ? {} : { longFormOnly }) },
+      companyFinancials: { years, trajectory: null, ...(longFormOnly === undefined ? {} : { longFormOnly }), ...(ifrsFormYears === undefined ? {} : { ifrsFormYears }) },
     })
     if (!profile) throw new Error('unmapped')
     return profile
@@ -1279,18 +1279,97 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     expect(buildCompanyProfileModel(mapped([ANAF_2024], LONG_FORM)).span).toEqual([2024])
   })
 
-  it('names the ANAF link as a query asked now, with what it can and cannot show', async () => {
+  // Owner, 5 December 2026: ANAF's web service answers the API, not readers — an ANAF year names its publisher and links nothing.
+  it('names ANAF as the publisher of its year, as plain text, and links none of its web service', async () => {
     render(page(mapped([ANAF_2024], [])))
     await registryPinned()
     fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /: bilanțul pe 2024/u }))
-    const detail = within(screen.getByRole('region', { name: 'Bilanțul pe 2024' }))
-    expect(detail.getByRole('link', { name: 'Interoghează ANAF pentru 2024' })).toHaveAttribute('href', 'https://webservicesp.anaf.ro/bilant?an=2024&cui=22202108')
-    expect(
-      detail.getByText('Legătura îi cere acum ANAF-ului bilanțul pe 2024 al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici.'),
-    ).toBeInTheDocument()
+    const section = screen.getByRole('region', { name: 'Bilanțul pe 2024' })
+    const detail = within(section)
+    expect(detail.getByText(/· ANAF$/u)).toBeInTheDocument()
+    expect(detail.queryByRole('link')).toBeNull()
+    expect(section.textContent).not.toMatch(/Interoghează ANAF|Legătura îi cere/u)
     expect(document.body.textContent).not.toMatch(/Bilanțul la ANAF|custodie|amprent/u)
     // Known none: nothing is said about long-format statements.
     expect(longForm()).toBeNull()
+  })
+
+  // Owner, 5 December 2026: whatever field the API sends it in (a statement's link, an IFRS file year's, the main activity's
+  // evidence), no address on ANAF's web service reaches the page: not in the server render, a chart reading or a statement.
+  it('renders no address on ANAF’s web service anywhere, server or browser, in any reading or statement', async () => {
+    const SERVICE = 'webservicesp.anaf.ro'
+    const service = (year: number) => `https://${SERVICE}/bilant?an=${year}&cui=22202108`
+    const qualified = rawQualification({ turnover: 'REPORTED', employees: 'REPORTED', net_profit: 'REPORTED', net_result: 'HELD_PROFILE' })
+    const typed = (year: number, sourceSystem: string, source: RawCompanyFinancialYear['source']): RawCompanyFinancialYear => ({
+      year,
+      sourceSystem,
+      turnover: '1000.00',
+      netProfit: '10.00',
+      netLoss: null,
+      employees: '12',
+      qualification: qualified,
+      source,
+    })
+    const ifrsYear = (year: number, sourceSystem: string): RawIfrsFormYear => ({ year, sourceSystem, turnover: '500.00', netResult: '5.00', employees: '4', sourceUrl: service(year) })
+    const base = mapped(
+      [
+        typed(2024, 'anaf', { url: service(2024), urlKind: 'anaf_statement' }),
+        // An address on the service under the Ministry's kind, scheme-relative: still no link.
+        typed(2023, 'mfp', { url: `//${SERVICE}/bilant?an=2023&cui=22202108`, urlKind: 'mfp_resource' }),
+        typed(2019, 'mfp', { url: OMV_2013_URL, urlKind: 'mfp_resource' }),
+      ],
+      undefined,
+      [ifrsYear(2021, 'anaf'), ifrsYear(2020, 'other')],
+    )
+    const profile: PrivateCompanyProfile = {
+      ...base,
+      activitySelection: ACTIVITY_SELECTIONS.onrcSingleClass,
+      mainActivity: assignedRead(mainActivityFixture({ anaf: mainAnafFixture({ sourceUrl: 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva' }) })),
+    }
+    // The mapper keeps the years and their publishers, without the service's addresses.
+    expect(base.financials.map((year) => [year.fiscalYear, year.sourceSystem, year.source?.url ?? null])).toEqual([
+      [2024, 'anaf', null],
+      [2023, 'mfp', null],
+      [2019, 'mfp', OMV_2013_URL],
+    ])
+    expect(profile.ifrsFormYears?.map((entry) => [entry.fiscalYear, entry.sourceUrl])).toEqual([
+      [2020, null],
+      [2021, null],
+    ])
+    expect(JSON.stringify(base)).not.toContain(SERVICE)
+    expect(renderToStaticMarkup(page(profile))).not.toContain(SERVICE)
+
+    render(page(profile))
+    await registryPinned()
+    expect(document.body.innerHTML).not.toContain(SERVICE)
+    // Every year's reading in the chart, 2019 to 2024, from the keyboard: each read, none with the service's address.
+    const band = within(document.getElementById('afacerea') as HTMLElement)
+    const years = band.getByRole('group', { name: /^Anii:/u })
+    fireEvent.keyDown(years, { key: 'Home' })
+    const read: string[] = []
+    for (let step = 0; step < 6; step += 1) {
+      const reading = band.getByTestId('company-years-reading').parentElement as HTMLElement
+      const year = within(reading).getByText(/^20\d\d$/u).textContent ?? ''
+      read.push(year)
+      expect(reading.innerHTML).not.toContain(SERVICE)
+      // Only the Ministry's 2019 file is linked.
+      expect(within(reading).queryAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(year === '2019' ? [OMV_2013_URL] : [])
+      fireEvent.keyDown(years, { key: 'ArrowRight' })
+    }
+    expect(read).toEqual(['2019', '2020', '2021', '2022', '2023', '2024'])
+    // Every statement's detail: the ANAF one names ANAF and links nothing; the Ministry's links only its file.
+    const statements = within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' }))
+    for (const year of [2024, 2023, 2019]) {
+      fireEvent.click(statements.getByRole('button', { name: new RegExp(`: bilanțul pe ${year}`, 'u') }))
+      const section = screen.getByRole('region', { name: `Bilanțul pe ${year}` })
+      expect(section.innerHTML).not.toContain(SERVICE)
+      const links = within(section).queryAllByRole('link')
+      if (year === 2019) expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([['Fișierul pe data.gov.ro', OMV_2013_URL]])
+      else expect(links).toEqual([])
+      if (year === 2024) expect(within(section).getByText(/· ANAF$/u)).toBeInTheDocument()
+    }
+    expect(document.body.innerHTML).not.toContain(SERVICE)
+    expect(document.body.textContent).not.toMatch(/Interoghează ANAF/u)
   })
 
   // The files come from their own read when a Ministry year opens (trim step 2a); the profile carries none.
@@ -1364,6 +1443,27 @@ describe('CompanyProfilePage — only qualified figures (CD-14)', () => {
     expect(detail.queryByRole('link', { name: 'Fișierul 2 pe data.gov.ro' })).toBeNull()
     expect(detail.getByText(/^Fișierul 2 \(rând neînregistrat\): B$/u)).toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain('javascript:')
+  })
+
+  // Owner, 5 December 2026: ANAF's web service answers the API, not readers — a contributing line on it is named, never linked.
+  it('never links a contributing file on ANAF’s web service', async () => {
+    const lines = [
+      { rowNumber: '1', url: 'https://data.gov.ro/a.txt', indicators: [{ code: 'I1', name: 'A' }] },
+      { rowNumber: '2', url: 'https://webservicesp.anaf.ro/bilant?an=2009&cui=22202108', indicators: [{ code: 'I3', name: 'B' }] },
+    ]
+    const read = filesRead([{ year: 2009, url: 'https://data.gov.ro/a.txt', lines }])
+    expect(read[0]?.lines.map((line) => line.url)).toEqual(['https://data.gov.ro/a.txt', null])
+    // A statement anchored on the service brings no files at all: its dropped link can match no other.
+    expect(filesRead([{ year: 2009, url: 'https://webservicesp.anaf.ro/bilant?an=2009&cui=22202108', lines }])).toEqual([])
+    statementFiles.current = read
+    render(page(mapped([mfpYear(2009, 'https://data.gov.ro/a.txt')], [])))
+    await registryPinned()
+    fireEvent.click(within(screen.getByRole('region', { name: 'Bilanțurile, an cu an' })).getByRole('button', { name: /: bilanțul pe 2009/u }))
+    const detail = within(screen.getByRole('region', { name: 'Bilanțul pe 2009' }))
+    expect(detail.getByRole('link', { name: 'Fișierul 1 pe data.gov.ro' })).toHaveAttribute('href', 'https://data.gov.ro/a.txt')
+    expect(detail.queryByRole('link', { name: 'Fișierul 2 pe data.gov.ro' })).toBeNull()
+    expect(detail.getByText(/^Fișierul 2 \(rândul 2\): B$/u)).toBeInTheDocument()
+    expect(document.body.innerHTML).not.toContain('webservicesp.anaf.ro')
   })
 
   // Owner, 25 November 2026: nothing the page cannot read is listed. A CUI whose statements are all in long format

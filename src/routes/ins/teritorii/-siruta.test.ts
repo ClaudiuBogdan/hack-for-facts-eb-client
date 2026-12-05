@@ -17,12 +17,18 @@ vi.mock('@/features/statistics/api/statistics-api', () => ({
 vi.mock('@/features/statistics/hooks/use-statistics', () => ({
   prefetchStatisticsTerritoryHub: prefetchMock,
 }))
+const readRequestOriginMock = vi.fn<() => string | undefined>()
+vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: readRequestOriginMock }))
+
 vi.mock('@/lib/http-cache', () => ({
   createNoStoreHeaders: () => ({ 'Cache-Control': 'no-store' }),
   createPublicPageCacheHeaders: () => ({ 'Cache-Control': 'public' }),
 }))
 
-type LoaderData = { readonly hub?: unknown; readonly failed: boolean }
+type LoaderData = { readonly hub?: unknown; readonly siteUrl?: string; readonly failed: boolean }
+type HeadMatch = { readonly context: { readonly locale: string }; readonly search: Record<string, unknown> }
+const DEV_ORIGIN = 'https://dev-chronos.transparenta.eu'
+const ROMANIAN = { context: { locale: 'ro' }, search: {} } as const
 type LoaderInput = {
   readonly context: { readonly queryClient: unknown }
   readonly params: { readonly siruta: string }
@@ -34,7 +40,8 @@ async function importRoute() {
   return Route as unknown as {
     loader: (input: LoaderInput) => Promise<LoaderData>
     headers: (input: { readonly loaderData?: LoaderData }) => Record<string, string>
-    head: (input: { readonly loaderData?: LoaderData }) => {
+    head: (input: { readonly loaderData?: LoaderData; readonly match: HeadMatch }) => {
+      readonly links?: ReadonlyArray<Record<string, unknown>>
       readonly meta: ReadonlyArray<Record<string, unknown>>
     }
   }
@@ -61,6 +68,7 @@ describe('/ins/teritorii/$siruta loader', () => {
   beforeEach(() => {
     vi.resetModules()
     routeStub.mockClear()
+    readRequestOriginMock.mockReset()
     notFoundMock.mockClear()
     fetchStatisticsTerritoryHubMock.mockReset()
     prefetchMock.mockReset()
@@ -84,10 +92,11 @@ describe('/ins/teritorii/$siruta loader', () => {
   it('awaits the hub while server-rendering and caches that page', async () => {
     const hub = territoryHubFixture('54975')
     fetchStatisticsTerritoryHubMock.mockResolvedValue(hub)
+    readRequestOriginMock.mockReturnValue(DEV_ORIGIN)
     const route = await importRoute()
     const data = await asServerRender(() => route.loader(input(' 54975 ')))
     expect(fetchStatisticsTerritoryHubMock).toHaveBeenCalledWith('54975', expect.any(AbortSignal))
-    expect(data).toEqual({ hub, failed: false })
+    expect(data).toEqual({ hub, siteUrl: DEV_ORIGIN, failed: false })
     expect(route.headers({ loaderData: data })).toEqual({ 'Cache-Control': 'public' })
     expect(prefetchMock).not.toHaveBeenCalled()
   })
@@ -117,15 +126,32 @@ describe('/ins/teritorii/$siruta loader', () => {
 
   it('names the place in the document head, and a placeholder before the place is known', async () => {
     const route = await importRoute()
-    const { meta } = route.head({ loaderData: { hub: territoryHubFixture('54975'), failed: false } })
+    const loaderData = { hub: territoryHubFixture('54975'), siteUrl: DEV_ORIGIN, failed: false }
+    const { links, meta } = route.head({ loaderData, match: ROMANIAN })
+    expect(links).toEqual([{ rel: 'canonical', href: `${DEV_ORIGIN}/ins/teritorii/54975` }])
     expect(meta[0]).toEqual({ title: 'Cluj-Napoca · Statistici INS — Transparenta.eu' })
     // The card a shared link unfurls into names the place too, not the site.
     expect(meta).toContainEqual({ property: 'og:title', content: 'Cluj-Napoca · Statistici INS — Transparenta.eu' })
     expect(String(meta.find((tag) => tag.property === 'og:description')?.content)).toContain('Cluj-Napoca')
-    expect(route.head({ loaderData: { failed: false } }).meta).toEqual([
+    expect(route.head({ loaderData: { failed: false }, match: ROMANIAN }).meta).toEqual([
       { title: 'Statistici teritoriu — Transparenta.eu' },
       { property: 'og:title', content: 'Statistici teritoriu — Transparenta.eu' },
       { name: 'twitter:title', content: 'Statistici teritoriu — Transparenta.eu' },
     ])
+  })
+
+  it('gives the default territory view a localized canonical and omits it from historical views', async () => {
+    const route = await importRoute()
+    const hub = territoryHubFixture('54975')
+    const loaderData = { hub, siteUrl: DEV_ORIGIN, failed: false }
+    const match = { context: { locale: 'en' }, search: { lang: 'en', period: 'latest' } }
+    expect(route.head({ match, loaderData }).links).toEqual([
+      { rel: 'canonical', href: `${DEV_ORIGIN}/ins/teritorii/54975?lang=en` },
+    ])
+    const historical = route.head({ match: { ...match, search: { period: '2024' } }, loaderData })
+    expect(historical.links).toBeUndefined()
+    expect(historical.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(route.head({ match, loaderData: { ...loaderData, hub: { ...hub, benchmarksUnavailable: true } } }).links).toBeUndefined()
+    expect(route.head({ match })).toEqual({})
   })
 })
