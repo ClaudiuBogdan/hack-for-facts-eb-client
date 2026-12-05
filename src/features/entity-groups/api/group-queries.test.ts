@@ -3,7 +3,22 @@ import { describe, expect, it } from 'vitest'
 import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
 import type { AnalyticsSeries } from '@/schemas/charts'
 import { toReportTypeValue, type ReportPeriodInput } from '@/schemas/reporting'
-import { combinedPopulation, groupFilter, splitMembers, toLineItems, transferFigures, trendAt, valueAt, type GroupFilterBase, type GroupIdentity } from './group-queries'
+import {
+  combinedPopulation,
+  groupBreakdownQueryOptions,
+  groupFilter,
+  groupIdentityQueryOptions,
+  groupMemberAmountsQueryOptions,
+  groupPopulationQueryOptions,
+  groupSeriesQueryOptions,
+  splitMembers,
+  toLineItems,
+  transferFigures,
+  trendAt,
+  valueAt,
+  type GroupFilterBase,
+  type GroupIdentity,
+} from './group-queries'
 
 const PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
 const BASE: GroupFilterBase = { cuis: ['4204038', '4267117'], reportType: 'DETAILED', measure: 'total' }
@@ -76,6 +91,28 @@ describe('splitMembers', () => {
     const { members, unknownCuis } = splitMembers([identity('4505359'), identity('4204038')], ['4204038', '4267117', '4505359'])
     expect(members.map((member) => member.cui)).toEqual(['4204038', '4505359'])
     expect(unknownCuis).toEqual(['4267117'])
+  })
+})
+
+describe('the group size rule', () => {
+  const cuisOf = (count: number) => Array.from({ length: count }, (_, index) => String(4_000_000 + index))
+  const optionsFor = (cuis: readonly string[]) => {
+    const base: GroupFilterBase = { ...BASE, cuis }
+    return [
+      () => groupIdentityQueryOptions(cuis),
+      () => groupSeriesQueryOptions(base, PERIOD),
+      () => groupPopulationQueryOptions(base, PERIOD),
+      () => groupBreakdownQueryOptions(base, PERIOD, 'ch'),
+      () => groupMemberAmountsQueryOptions(base, PERIOD),
+    ]
+  }
+
+  it('builds every read for 100 CUIs', () => {
+    for (const build of optionsFor(cuisOf(100))) expect(build).not.toThrow()
+  })
+
+  it('refuses 101 CUIs, and none, in every read', () => {
+    for (const build of [...optionsFor(cuisOf(101)), ...optionsFor([])]) expect(build).toThrow(Error)
   })
 })
 

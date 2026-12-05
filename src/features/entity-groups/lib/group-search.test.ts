@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { droppedSearchKeys } from '@/lib/route-contract'
 import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import { groupSearchSchema, readGroupView, type GroupView } from './group-search'
 
@@ -23,10 +24,11 @@ describe('groupSearchSchema', () => {
 
   it.each([
     ['year', { year: 'abc' }],
+    ['year', { year: 2024.5 }],
     ['report_type', { report_type: 'x' }],
     ['normalization', { normalization: 'percent_gdp' }],
     ['map', { map: 'nope' }],
-  ])('drops a %s it cannot use without throwing', (_key, search) => {
+  ])('drops a %s it cannot read without throwing', (_key, search) => {
     expect(() => groupSearchSchema.parse(search)).not.toThrow()
     expect(view(search)).toEqual(DEFAULTS)
   })
@@ -51,6 +53,23 @@ describe('groupSearchSchema', () => {
     expect(result.value).toMatchObject({ year: undefined, report_type: 'DETAILED' })
   })
 
+  it.each([
+    ['report_type', { report_type: 'SECONDARY_AGGREGATED' }],
+    ['report_type', { report_type: 'COMMITMENT_DETAILED' }],
+    ['normalization', { normalization: 'percent_gdp' }],
+    ['normalization', { normalization: 'per_capita_euro' }],
+    ['year', { year: 2024.5 }],
+  ])('drops a %s the page does not read, and the route sees it dropped', (key, search) => {
+    const parsed = groupSearchSchema.parse(search)
+    expect(parsed[key as keyof typeof parsed]).toBeUndefined()
+    expect(droppedSearchKeys(groupSearchSchema, search, parsed)).toEqual([key])
+  })
+
+  it('reports no dropped key for values the page reads', () => {
+    const search = { report_type: 'DETAILED', normalization: 'per_capita', year: 2024 }
+    expect(droppedSearchKeys(groupSearchSchema, search, groupSearchSchema.parse(search))).toEqual([])
+  })
+
   it('gives the defaults for an empty search', () => {
     expect(view({})).toEqual(DEFAULTS)
   })
@@ -63,7 +82,7 @@ describe('readGroupView', () => {
     ).toEqual({ name: 'Zona Cluj', year: 2024, periodType: 'MONTH', quarter: 'Q3', month: '03', reportType: 'DETAILED', measure: 'per_capita', mapKey: 'income' })
   })
 
-  it('keeps the default report kind for one the group does not read', () => {
+  it('shows the default report kind for one the group does not read', () => {
     expect(view({ report_type: 'SECONDARY_AGGREGATED' }).reportType).toBe('PRINCIPAL_AGGREGATED')
   })
 })

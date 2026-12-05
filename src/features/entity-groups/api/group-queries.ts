@@ -40,8 +40,19 @@ export function groupFilter(base: GroupFilterBase, accountCategory: 'ch' | 'vn',
   }
 }
 
+/**
+ * One rule for every read: between one and `MAX_GROUP_MEMBERS` codes. The identity and member reads ask for at most
+ * that many rows, so a longer list would come back cut without a sign; the page caps the address before it reads.
+ */
+function assertGroupSize(cuis: readonly string[]): void {
+  if (cuis.length === 0 || cuis.length > MAX_GROUP_MEMBERS) throw new Error(`A group read needs 1 to ${String(MAX_GROUP_MEMBERS)} CUIs, not ${String(cuis.length)}.`)
+}
+
 /** The filter values of a key; the query client hashes objects with sorted keys, so the order of building is free. */
-const baseKey = (base: GroupFilterBase) => ({ cuis: base.cuis.join('-'), reportType: base.reportType, measure: base.measure })
+const baseKey = (base: GroupFilterBase) => {
+  assertGroupSize(base.cuis)
+  return { cuis: base.cuis.join('-'), reportType: base.reportType, measure: base.measure }
+}
 
 // ──────────────────────────────────────────────────────────── identity ──
 
@@ -66,7 +77,7 @@ export type GroupIdentity = {
   readonly territorialSirutaCode: string | null
 }
 
-const IDENTITY_QUERY = /* GraphQL */ `
+export const GROUP_IDENTITY_QUERY = /* GraphQL */ `
   query EntityGroupIdentity($filter: ReferencePublicEntityFilter!, $limit: Int!) {
     referencePublicEntities(filter: $filter, first: $limit) {
       edges { node { cui name isUat category territorialSirutaCode } }
@@ -74,16 +85,22 @@ const IDENTITY_QUERY = /* GraphQL */ `
   }
 `
 
+/** The identity read's variables: the CUIs, and room for all of them. */
+export const groupIdentityVariables = (cuis: readonly string[]) => ({ filter: { cui: { in: [...cuis] } }, limit: MAX_GROUP_MEMBERS })
+
+/** The identity answer, checked; a bad shape fails the read instead of being taken as no institutions. */
+export const parseGroupIdentities = (response: unknown): readonly GroupIdentity[] => IdentityResponseSchema.parse(response).referencePublicEntities.edges.map(({ node }) => node)
+
 /** Which of the CUIs are public institutions. A company or an unknown code is simply absent from the answer. */
-export const groupIdentityQueryOptions = (cuis: readonly string[]) =>
-  queryOptions({
+export const groupIdentityQueryOptions = (cuis: readonly string[]) => {
+  assertGroupSize(cuis)
+  return queryOptions({
     queryKey: [KEY, 'identity', cuis.join('-')],
-    queryFn: async ({ signal }): Promise<readonly GroupIdentity[]> => {
-      const response = await graphqlQuery<unknown>(IDENTITY_QUERY, { filter: { cui: { in: [...cuis] } }, limit: MAX_GROUP_MEMBERS }, { signal, auth: 'none' })
-      return IdentityResponseSchema.parse(response).referencePublicEntities.edges.map(({ node }) => node)
-    },
+    queryFn: async ({ signal }): Promise<readonly GroupIdentity[]> =>
+      parseGroupIdentities(await graphqlQuery<unknown>(GROUP_IDENTITY_QUERY, groupIdentityVariables(cuis), { signal, auth: 'none' })),
     staleTime: STALE_TIME,
   })
+}
 
 /** The members in the address's order; a CUI the identity read did not return is no member. */
 export function splitMembers(identities: readonly GroupIdentity[], cuis: readonly string[]): { readonly members: readonly GroupIdentity[]; readonly unknownCuis: readonly string[] } {
@@ -103,13 +120,14 @@ export function splitMembers(identities: readonly GroupIdentity[], cuis: readonl
 /** The trend series; the period's figures are read from them. */
 export type GroupKeyFigures = { readonly income: AnalyticsSeries; readonly expense: AnalyticsSeries }
 
-const answeredPoints = (series: AnalyticsSeries): ReadonlyMap<string, number> => {
+/** A series' points by period label, without the periods the API says are missing. */
+export const answeredPoints = (series: AnalyticsSeries): ReadonlyMap<string, number> => {
   const missing = new Set(series.missingPeriods ?? [])
   return new Map(series.data.flatMap((point) => (missing.has(String(point.x)) ? [] : [[String(point.x), point.y] as const])))
 }
 
 /** As `toAnalyticsSeries` in entities-redesign shapes a trend: x the period label, in the period's order, only what answered. */
-function shapeSeries(id: string, unit: string, period: ReportPeriodInput, labels: readonly string[], values: ReadonlyMap<string, number>): AnalyticsSeries {
+export function shapeSeries(id: string, unit: string, period: ReportPeriodInput, labels: readonly string[], values: ReadonlyMap<string, number>): AnalyticsSeries {
   return {
     seriesId: id,
     xAxis: { name: 'Period', type: 'STRING', unit: period.type },
@@ -151,7 +169,7 @@ export const groupSeriesQueryOptions = (base: GroupFilterBase, trendPeriod: Repo
   })
 
 /** The report period's label: „2025", „2025-Q2", „2025-03". */
-const periodAnchor = (period: ReportPeriodInput): string => String(period.selection.interval?.start ?? period.selection.dates?.[0] ?? '')
+export const periodAnchor = (period: ReportPeriodInput): string => String(period.selection.interval?.start ?? period.selection.dates?.[0] ?? '')
 
 /** A period's value in a series; null when it did not answer (never a zero). */
 export function valueAt(series: AnalyticsSeries, label: string): number | null {
@@ -183,8 +201,9 @@ export function combinedPopulation(total: number | null, perInhabitant: number |
 }
 
 /** Independent of the measure shown, so it does not reread on the per-inhabitant toggle. */
-export const groupPopulationQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) =>
-  queryOptions({
+export const groupPopulationQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) => {
+  assertGroupSize(base.cuis)
+  return queryOptions({
     queryKey: [KEY, 'population', { cuis: base.cuis.join('-'), reportType: base.reportType }, reportPeriod],
     queryFn: async ({ signal }): Promise<number | null> => {
       const answer = await getChartAnalytics(
@@ -202,6 +221,7 @@ export const groupPopulationQueryOptions = (base: GroupFilterBase, reportPeriod:
     },
     staleTime: STALE_TIME,
   })
+}
 
 // ──────────────────────────────────────────────────────────── breakdown ──
 
@@ -214,7 +234,7 @@ export const groupBreakdownQueryOptions = (base: GroupFilterBase, reportPeriod: 
   })
 
 /** A row on a transfer code (51.01, 51.02): the same prefixes as the app's „exclude transfers" option. */
-const isTransferRow = (row: Pick<AggregatedNode, 'ec_c'>): boolean => {
+export const isTransferRow = (row: Pick<AggregatedNode, 'ec_c'>): boolean => {
   const code = row.ec_c ?? ''
   return DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES.some((prefix) => code === prefix || code.startsWith(`${prefix}.`))
 }
@@ -260,6 +280,17 @@ export type GroupMemberAmount = {
   readonly totalAmount: number
 }
 
+type EntityAnalyticsNode = Awaited<ReturnType<typeof fetchEntityAnalytics>>['nodes'][number]
+
+/** One member's row of the entity analytics answer. */
+export const toGroupMemberAmounts = (nodes: readonly EntityAnalyticsNode[]): readonly GroupMemberAmount[] =>
+  nodes.map((node) => ({
+    cui: String(node.entity_cui),
+    population: typeof node.population === 'number' ? node.population : null,
+    amount: typeof node.amount === 'number' && Number.isFinite(node.amount) ? node.amount : null,
+    totalAmount: Number(node.total_amount ?? 0),
+  }))
+
 /** The members' expenses in the selected measure. A member with no report of the kind is not in the answer. */
 export const groupMemberAmountsQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) =>
   queryOptions({
@@ -271,12 +302,7 @@ export const groupMemberAmountsQueryOptions = (base: GroupFilterBase, reportPeri
         limit: MAX_GROUP_MEMBERS,
         signal,
       })
-      return answer.nodes.map((node) => ({
-        cui: String(node.entity_cui),
-        population: typeof node.population === 'number' ? node.population : null,
-        amount: typeof node.amount === 'number' && Number.isFinite(node.amount) ? node.amount : null,
-        totalAmount: Number(node.total_amount ?? 0),
-      }))
+      return toGroupMemberAmounts(answer.nodes)
     },
     staleTime: STALE_TIME,
   })

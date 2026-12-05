@@ -38,11 +38,19 @@ export function parseGroupCuis(raw: string): ParsedGroupCuis {
 /** The page's address: sorted, deduplicated, dashed. */
 export const groupPath = (cuis: readonly string[]): string => `/entities/group/${cuis.join('-')}`
 
-/** Plain text, one line, at most 80 characters; empty or not a string is no name. Rendered as text, never markup. */
+/**
+ * Plain text, one line, at most 80 characters; empty or not a string is no name. Rendered as text, never markup.
+ * The name is echoed into the page head: every control character (C0, DEL and C1) becomes a space, and the
+ * bidirectional embeddings, overrides and isolates (U+202A–U+202E, U+2066–U+2069) are removed, so a name cannot
+ * reorder the text around it.
+ */
 export function cleanGroupName(value: unknown): string | null {
   if (typeof value !== 'string') return null
-  // eslint-disable-next-line no-control-regex -- control characters are dropped from a title on purpose
-  const flat = value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim()
+  const flat = value
+    .replace(/\p{Cc}/gu, ' ')
+    .replace(/[‪-‮⁦-⁩]/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim()
   const cut = Array.from(flat).slice(0, MAX_GROUP_NAME_LENGTH).join('').trim()
   return cut === '' ? null : cut
 }

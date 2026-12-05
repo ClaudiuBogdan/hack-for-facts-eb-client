@@ -52,6 +52,17 @@ describe('cleanGroupName', () => {
     expect(cleanGroupName('   ')).toBeNull()
   })
 
+  it('drops C1 controls and bidirectional overrides and isolates', () => {
+    expect(cleanGroupName('Zona\u0085Cluj')).toBe('Zona Cluj')
+    expect(cleanGroupName('Sector‮ 1')).toBe('Sector 1')
+    expect(cleanGroupName('⁦Iași⁩ ‪Nord‬')).toBe('Iași Nord')
+  })
+
+  it('keeps Romanian diacritics and punctuation', () => {
+    const name = 'Țara Bârsei, Ștefănești și Brașov: „primării" (2024) — 7/7 · 100%!'
+    expect(cleanGroupName(name)).toBe(name)
+  })
+
   it('keeps markup as text', () => {
     expect(cleanGroupName('<b>x</b>')).toBe('<b>x</b>')
   })
