@@ -25,6 +25,7 @@ import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { toReportTypeValue, type ReportPeriodInput } from '@/schemas/reporting'
 import type { GroupIdentity } from '../api/group-queries'
+import { localizedMapName, localizeMapState } from '../lib/group-map-copy'
 import { geoJsonSirutaCodes, GROUP_WORKSPACE_ID, groupMapState, groupViewport, isMapUat, splitMembersByMap, VIEWPORT_WIDTH } from '../lib/group-map'
 import type { GroupView } from '../lib/group-search'
 import { GroupSectionError } from './group-messages'
@@ -125,7 +126,9 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
     inflationAdjusted: false,
     reportType: view.reportType,
   })
-  const mapState = useMemo(() => groupMapState(definition.mapState, title, sirutaCodes), [definition, title, sirutaCodes])
+  const mapState = useMemo(() => groupMapState(localizeMapState(definition.key, definition.mapState, locale), title, sirutaCodes), [definition, locale, title, sirutaCodes])
+  // As the entity page: the description stands in for the loading map only in Romanian, the language it is written in.
+  const fallbackDescription = locale === 'ro' ? copy.mapDescription : undefined
 
   if (!possible) return null
   if (geo.isError) return <GroupSectionError text={t`Nu am putut încărca harta.`} onRetry={() => void geo.refetch()} />
@@ -147,7 +150,7 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
       data-map-members={sirutaKey}
     >
       {ready ? (
-        <Suspense fallback={<MapFallback description={copy.mapDescription} />}>
+        <Suspense fallback={<MapFallback description={fallbackDescription} />}>
           <DeferredMapCard
             mapKey={`entity-group-${definition.key}`}
             mapDescription={copy.mapDescription}
@@ -158,7 +161,7 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
             normalizationOverride={view.measure}
             currencyOverride="RON"
             inflationAdjustedOverride={false}
-            mapNameOverride={copy.mapName}
+            mapNameOverride={localizedMapName(definition.key, locale, periodLabel)}
             mapZoomOverride={viewport.mapZoom}
             mapCenterOverride={viewport.mapCenter}
             mapViewType="UAT"
@@ -168,7 +171,7 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
           />
         </Suspense>
       ) : (
-        <MapFallback description={copy.mapDescription} />
+        <MapFallback description={fallbackDescription} />
       )}
 
       {offCount > 0 && geo.data !== undefined ? (

@@ -15,11 +15,23 @@ type GeoResult = { data: unknown; isError: boolean; refetch: () => void }
 const navigateMock = vi.fn()
 const geoJsonMock = vi.fn<(type: string, options?: { enabled?: boolean }) => GeoResult>()
 const cardPropsMock = vi.fn()
+const lingui = vi.hoisted(() => ({ locale: 'en' }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigateMock,
 }))
+// The page's language, as Lingui gives it (the shared mock answers `en`).
+vi.mock('@lingui/react', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@lingui/react')>()
+  return {
+    ...original,
+    useLingui: () => {
+      const value = original.useLingui()
+      return { ...value, i18n: { ...value.i18n, locale: lingui.locale } }
+    },
+  }
+})
 vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: (type: string, options?: { enabled?: boolean }) => geoJsonMock(type, options) }))
 // The map draws nothing in jsdom: the section's own decisions are under test, and the card's props.
 vi.mock('@/features/advanced-map-analytics/components/map-analytics-public-preview-card', () => ({
@@ -78,6 +90,7 @@ function renderSection(members: readonly GroupIdentity[], view: GroupView = VIEW
 }
 
 beforeEach(() => {
+  lingui.locale = 'en'
   navigateMock.mockReset()
   cardPropsMock.mockReset()
   geoJsonMock.mockReset()
@@ -178,6 +191,28 @@ describe('GroupMapSection', () => {
     expect(props.mapCenterOverride?.[0]).toBeCloseTo(44.405, 2)
     expect(props.mapCenterOverride?.[1]).toBeCloseTo(26.03, 1)
     expect(props.mapZoomOverride).toBeGreaterThan(7)
+  })
+
+  it('names the map and its series in the page’s language', async () => {
+    lingui.locale = 'en'
+    renderSection(SECTORS)
+    await screen.findByTestId('group-map-card')
+    const english = cardPropsMock.mock.lastCall?.[0] as { mapNameOverride: string; mapStateDefinition: AdvancedMapAnalyticsUrlState }
+    expect(english.mapNameOverride).toBe('Expenses by UAT (2025)')
+    expect(english.mapStateDefinition.series.map((series) => series.label)).toContain('Expenses')
+  })
+
+  it('shows the map’s description while it loads in Romanian only, as the entity page', () => {
+    geoJsonMock.mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
+    lingui.locale = 'ro'
+    const { container, unmount } = renderSection(SECTORS)
+    expect(container.querySelector('p.line-clamp-3')?.textContent).toMatch(/\S/u)
+    unmount()
+
+    lingui.locale = 'en'
+    const english = renderSection(SECTORS)
+    expect(english.container.querySelector('p.line-clamp-3')).toBeNull()
+    expect(screen.getByText('Loading map...')).toBeInTheDocument()
   })
 
   it('opens a locality’s entity page with the period, report kind and measure', async () => {
