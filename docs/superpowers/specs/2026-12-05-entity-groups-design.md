@@ -1,0 +1,109 @@
+# Group of public institutions page (design, 5 Dec 2026)
+
+A new page in the entities section that shows the combined budget of an arbitrary list of public institutions, named
+by their CUIs in the address. Worktree `client-entity-groups`, branch `feat/entity-groups-20261205`.
+
+## Intent
+
+The owner, 5 Dec: "a new page in the entities (public institutions) where we can create an arbitrary group of
+institutions, by providing the cui array in the url. We can use it to calculate for example metropolitan areas,
+bucharest with sectors, etc. We need a dedicated page for the group [and] reuse when possible ui elements from
+entities/:cui page."
+
+## Decisions (owner, 5 Dec, question dialog)
+
+- **Address:** `/entities/group/<CUIs joined by dashes>`, e.g.
+  `/entities/group/4204038-4267117-4316422-4340730-4420465-4433953-4505359`. The owner chose this over the app's
+  comma-list query form and over repeated keys. Each member is read with `canonicalEntityCui`; the canonical address
+  has the CUIs sorted ascending with duplicates dropped; any other spelling redirects to it; one CUI redirects to
+  `/entities/$cui`. Route matching for the path form is still to be confirmed when the route is built.
+- **Name:** optional `?name=` (plain text, 80 characters at most), shown as the page title above the automatic line
+  („Grup de 7 instituții publice"). Without it the title is automatic.
+- **Report kind:** one kind for the whole group. Opens on the principal aggregate, with the entity page's switch to
+  detailed. A member with no report of the chosen kind stays in the members list, marked as such.
+- **Transfers:** no control; the figures are the plain sum of the members' reports. One info marker opens a short note
+  that says so and gives the amount on transfer codes. Later the same day the owner asked client-dev-polish to build a
+  transfers strip for `/entities/$cui` (the total, a button to exclude them, and a way to show only the institution's
+  detailed data when it has a main creditor). The group page reuses that strip when it exists; the prototype shows
+  both forms so the owner can keep the two pages consistent.
+- **Size:** one client constant, 100 to start.
+- **First version:** the budget view only. The structure leaves room for more views later (owner: "we may decide to
+  add custom views if we want to in the future").
+- **Search and sharing:** noindex, no sitemap entry, canonical on the normalised address, the site's generic share
+  image. No JSON-LD, Markdown twin or agent tools in the first version.
+- **Ready-made groups:** none for now.
+- **Next step approved:** a prototype on a `/development` page with Bucharest City Hall and its six sectors on real
+  dev data. No production code before the owner approves the prototype.
+
+Calls made by the implementer, open to correction: an unknown CUI, a company or a malformed code is left out and
+named in a notice; fewer than two valid members, or more than the cap, gives a message page and never a partial sum;
+the members list is ordered by spending.
+
+## What the page shows (budget view)
+
+1. Header: the name (or the automatic title), the member count, the combined population, the period and report-kind
+   controls of the entity page.
+2. Key figures: income, expenses, balance for the period (`EntityFinancialSummary`).
+3. Evolution chart and its table (`EntityFinancialTrends`, `EntityFinancialTrendsTable`).
+4. The note on what the sum means (behind a marker), or the transfers strip.
+5. Breakdown: treemap and grouped lines (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
+6. Evolution by category (`ChallengeEntityCategoryEvolution`, after it takes a list).
+7. Members: each with its name, population, amount and a link to `/entities/$cui`.
+
+Procurement, commitments, INS, public enterprises, PNRR and contact are reached through each member's own page.
+
+## Data (dev API, checked 5 Dec 2026 with Bucharest City Hall 4267117 and sectors 4505359, 4204038, 4420465, 4316422, 4433953, 4340730)
+
+| Part | Read | Checked |
+|---|---|---|
+| Identity of the members | `referencePublicEntities(filter: { cui: { in } }, first: 100)` | one read; at most 100 rows whatever `first` says; a company or an unknown CUI is simply absent |
+| Key figures and evolution | `executionAnalytics` with `entity_cuis`, one input per series | 10 series in 0.6 s; total, per inhabitant, EUR, real prices, quarter and month all answer |
+| Breakdown | `aggregatedLineItems` with `entity_cuis`, `limit: 100000` | 1,679 rows in 0.2 s; rows sum to the series total in every mode above and with `expense_types` |
+| Members with amounts | `entityAnalytics` with `entity_cuis` | one read; a member with no report of the chosen kind is not returned, so the list starts from the identity read |
+| Reports | `budgetReports` with `entityCui: { in }` | answers for the list |
+
+Not available for a list: `budgetEntitySummary`, `budgetTimeseries`, `budgetCommitmentSummary` and
+`budgetCommitmentTimeseries` take one CUI. Commitments for a group need an API change (asked through root when
+wanted) or one read per member (50 aliases a request).
+
+## Rules found in the data
+
+- **Always send one report kind.** 2025 expenses of the group: 23.61 bn lei on principal-aggregate reports, 14.38 bn
+  on detailed ones, 37.99 bn with no kind sent (the API adds both).
+- **The plain sum equals the members' pages.** 2025: income 23.62 bn, expenses 23.61 bn, the same as the seven single
+  pages added up.
+- **Transfers.** Codes 51.01 and 51.02 hold 1.48 bn of those expenses (City Hall 0.85, sectors 0.63), mostly a city
+  hall funding its own institutions (City Hall's 51.01.01, 0.59 bn, equals its own income line 43.09). The data names
+  no recipient, so money between two members cannot be isolated. Excluding the codes moves expenses only (the income
+  prefixes match nothing here), so a balance computed after the exclusion would rise from +0.01 to +1.49 bn: the
+  balance always stays on the full figures.
+- **Population is the API's, never a sum of member rows.** Per inhabitant the API divides by the combined territory:
+  2,143,578 for this group (the members' rows add up to 4.29 M); a county council with one of its communes uses the
+  county's population; two separate communes use their sum.
+- **A parent with its own subordinate.** On the principal aggregate the subordinate has no report and adds nothing; on
+  detailed reports both are counted. Whether a parent's transfer line funds that subordinate cannot be read from the
+  data.
+- **Bad input is silent in the API.** Unknown, company and malformed CUIs are ignored by the totals, so the page
+  checks identities itself and says what it left out.
+
+## Approaches
+
+- **A new small page composed from the entity page's parts (chosen).** The single-entity component (3,600 lines, also
+  `/primarie/$cui`) is tied to one CUI in its SSR placeholders, default report kind, main-creditor inference, map and
+  connected views. Leaving it alone keeps `/entities/$cui` exactly as it is.
+- **A CUI list on the existing component.** Reuses everything, but every single-CUI assumption above would need a
+  branch, on the page the brief says must not change.
+- **Send groups to `/public-institutions` with an `entity_cuis` filter.** That page already sums a selection, but it is
+  a filter page with a ranking, not an institution-style page with an evolution chart and members.
+
+## Shared changes expected at implementation (root is told before each)
+
+- A new route file under `src/routes/` and its entry in the generated route tree.
+- `ChallengeEntityCategoryEvolution` and the budget-line analytics take one `entityCui` and already send
+  `entity_cuis: [cui]`: accept a list, single-entity behaviour unchanged.
+- The transfers strip from client-dev-polish, reused as it is.
+
+## Left to the builder
+
+Component layout, the group header's exact form (it follows the entity header decision of 29 Nov: whole name, large
+title, one-line bar on scroll), loading, empty and error states, tests, Lingui texts in both catalogues.
