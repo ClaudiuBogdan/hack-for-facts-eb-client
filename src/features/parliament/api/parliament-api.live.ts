@@ -586,7 +586,8 @@ export async function fetchParliamentVoteDetailLive(
 
   // Every current vote fits in one measured 500-row page. Keep the cursor
   // fallback for future larger votes so the member list is never silently
-  // truncated.
+  // truncated. One vote's ballots are that record's own content, public in
+  // full: every page is read as the first was, without the visitor's session.
   const vote = parsed.parliamentVote
   const allBallotEdges = [...vote.ballots.edges]
   let pageInfo = vote.ballots.pageInfo
@@ -594,7 +595,7 @@ export async function fetchParliamentVoteDetailLive(
     const moreData = await graphqlQuery<unknown>(
       PARLIAMENT_VOTE_BALLOTS_QUERY,
       { voteKey: voteId, first: BALLOTS_PAGE_SIZE, after: pageInfo.endCursor },
-      { auth: 'gated', operationName: 'parliamentVoteBallots' },
+      { auth: 'none', operationName: 'parliamentVoteBallots' },
     )
     const moreParsed = parliamentVoteBallotsResponseSchema.parse(moreData)
     if (!moreParsed.parliamentVote) break
