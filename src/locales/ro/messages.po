@@ -2784,6 +2784,10 @@ msgstr "{count, plural, one {# an} few {# ani} other {# de ani}}"
 msgid "{count, plural, one {# atenționare} few {# atenționări} other {# de atenționări}}"
 msgstr "{count, plural, one {# atenționare} few {# atenționări} other {# de atenționări}}"
 
+#: src/features/entity-groups/components/group-messages.tsx:19
+msgid "{count, plural, one {# cod nu este o instituție publică cunoscută și a fost lăsat deoparte: {codes}} few {# coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}} other {# de coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}}}"
+msgstr "{count, plural, one {# cod nu este o instituție publică cunoscută și a fost lăsat deoparte: {codes}} few {# coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}} other {# de coduri nu sunt instituții publice cunoscute și au fost lăsate deoparte: {codes}}}"
+
 #: src/features/private-companies/lib/public-money-display.ts:92
 msgid "{count, plural, one {# commitment} few {# commitments} other {# commitments}}"
 msgstr "{count, plural, one {# angajament} few {# angajamente} other {# de angajamente}}"
@@ -2824,6 +2828,10 @@ msgstr "{count, plural, one {# instanță} few {# instanțe} other {# de instan�
 #: src/features/justice/lib/judicial-labels.ts:130
 msgid "{count, plural, one {# instituție publică} few {# instituții publice} other {# de instituții publice}}"
 msgstr "{count, plural, one {# instituție publică} few {# instituții publice} other {# de instituții publice}}"
+
+#: src/features/entity-groups/components/group-members.tsx:84
+msgid "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
+msgstr "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 
 #: src/features/justice/lib/judicial-labels.ts:154
 msgid "{count, plural, one {# legătură} few {# legături} other {# de legături}}"
@@ -2876,6 +2884,11 @@ msgstr "{count, plural, one {+# cerere} few {+# cereri} other {+# de cereri}}"
 #: src/features/legal/components/act-versions-band.tsx:161
 msgid "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
 msgstr "{count, plural, one {Arată versiunea} few {Arată toate cele # versiuni} other {Arată toate cele # de versiuni}}"
+
+#: src/features/entity-groups/components/group-page.tsx:42
+#: src/routes/entities.group.$cuis.tsx:108
+msgid "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
+msgstr "{count, plural, one {Grup de # instituție publică} few {Grup de # instituții publice} other {Grup de # de instituții publice}}"
 
 #: src/features/ngos/registry/components/registry-county-map.tsx:84
 msgid "{count, plural, one {înregistrare} few {înregistrări} other {de înregistrări}}"
@@ -9255,6 +9268,14 @@ msgstr "Arată {0}"
 msgid "Arată {shown}"
 msgstr "Arată {shown}"
 
+#: src/features/entity-groups/components/group-breakdown.tsx:141
+msgid "Arată cheltuieli"
+msgstr "Arată cheltuieli"
+
+#: src/features/entity-groups/components/group-breakdown.tsx:145
+msgid "Arată cum s-au cheltuit banii"
+msgstr "Arată cum s-au cheltuit banii"
+
 #: src/features/legal/components/legislation-gazette-directory.tsx:380
 #~ msgid "arată cuprinsul"
 #~ msgstr "arată cuprinsul"
@@ -9267,6 +9288,14 @@ msgstr "Arată datele actuale"
 #: src/features/ngos/registry/components/registry-county-map.tsx:98
 msgid "Arată doar acest județ"
 msgstr "Arată doar acest județ"
+
+#: src/features/entity-groups/components/group-page.tsx:228
+msgid "Arată doar entitatea"
+msgstr "Arată doar entitatea"
+
+#: src/features/entity-groups/components/group-page.tsx:228
+msgid "Arată entitatea și instituțiile"
+msgstr "Arată entitatea și instituțiile"
 
 #: src/components/charts/redesign/series-section.tsx:177
 msgid "Arată etichetele de date"
@@ -9340,6 +9369,15 @@ msgstr "Arată mai puține"
 msgid "Arată mai puține rânduri"
 msgstr "Arată mai puține rânduri"
 
+#: src/features/entity-groups/components/group-breakdown.tsx:145
+msgid "Arată pe ce s-au cheltuit banii"
+msgstr "Arată pe ce s-au cheltuit banii"
+
+#: src/features/entity-groups/components/group-header.tsx:107
+#: src/features/entity-groups/components/group-page.tsx:232
+msgid "Arată per capita"
+msgstr "Arată per capita"
+
 #. placeholder {0}: Math.min(ANSWER_TOP_EXPANDED, data.groupCount)
 #: src/features/private-companies/components/analytics/analytics-axis.tsx:97
 msgid "Arată primele {0}"
@@ -9367,6 +9405,10 @@ msgstr "Arată toate ({rowCount})"
 msgid "Arată toate cele {0} evenimente"
 msgstr "Arată toate cele {0} evenimente"
 
+#: src/features/entity-groups/components/group-members.tsx:133
+msgid "Arată toate cele {count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
+msgstr "Arată toate cele {count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
+
 #: src/features/ngos/organization/components/service-lists.tsx:180
 msgid "Arată toate cele {count}"
 msgstr "Arată toate cele {count}"
@@ -9387,6 +9429,11 @@ msgstr "Arată tot"
 #: src/features/statistics/components/detail/detail-empty-state.tsx:43
 msgid "Arată tot intervalul"
 msgstr "Arată tot intervalul"
+
+#: src/features/entity-groups/components/group-header.tsx:107
+#: src/features/entity-groups/components/group-page.tsx:232
+msgid "Arată total"
+msgstr "Arată total"
 
 #: src/features/public-investments/lib/display.ts:106
 msgid "ArcGIS API"
@@ -10778,6 +10825,10 @@ msgstr "Bugetul general consolidat: toate bugetele publice, fără transferurile
 #: src/features/procurement/components/buyer/buyer-head.tsx:143
 msgid "Bugetul instituției"
 msgstr "Bugetul instituției"
+
+#: src/routes/entities.group.$cuis.tsx:118
+msgid "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
+msgstr "Bugetul însumat al unui {count, plural, one {grup de # instituție publică} few {grup de # instituții publice} other {grup de # de instituții publice}}: venituri, cheltuieli și instituțiile din grup."
 
 #: src/components/errors/not-found-page.tsx:11
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:365
@@ -12734,6 +12785,10 @@ msgstr "Ce iese în evidență în {year}"
 #: src/features/procurement/components/analytics/analytics-head.tsx:275
 msgid "Ce înregistrări"
 msgstr "Ce înregistrări"
+
+#: src/features/entity-groups/components/group-sum-note.tsx:21
+msgid "Ce înseamnă suma"
+msgstr "Ce înseamnă suma"
 
 #: src/features/public-enterprises/components/public-enterprises-pages.tsx:1453
 #~ msgid "Ce înseamnă indicatorii?"
@@ -17961,6 +18016,10 @@ msgstr "Cum s-a făcut"
 msgid "Cum s-a schimbat planul pentru "
 msgstr "Cum s-a schimbat planul pentru "
 
+#: src/features/entity-groups/components/group-breakdown.tsx:80
+msgid "Cum s-au cheltuit banii"
+msgstr "Cum s-au cheltuit banii"
+
 #: src/features/procurement/components/procedure/procedure-block.tsx:356
 msgid "Cum s-au punctat ofertele"
 msgstr "Cum s-au punctat ofertele"
@@ -20035,6 +20094,10 @@ msgstr ""
 msgid "Deschide ediția curentă"
 msgstr "Deschide ediția curentă"
 
+#: src/features/entity-groups/components/group-header.tsx:167
+msgid "Deschide filtrele de raportare"
+msgstr "Deschide filtrele de raportare"
+
 #: src/features/private-companies/components/hub/private-company-hub-page.tsx:407
 msgid "Deschide în analiza bilanțurilor"
 msgstr "Deschide în analiza bilanțurilor"
@@ -20313,6 +20376,10 @@ msgstr "Despre modificări"
 #: src/features/private-companies/components/profile/company-profile-head.tsx:323
 msgid "Despre starea din registru"
 msgstr "Despre starea din registru"
+
+#: src/features/entity-groups/components/group-sum-note.tsx:26
+msgid "Despre suma grupului și transferuri"
+msgstr "Despre suma grupului și transferuri"
 
 #: src/features/legal/components/reader/act-text-about.tsx:35
 msgid "Despre textul afișat"
@@ -21244,6 +21311,14 @@ msgstr ""
 #: src/components/charts/redesign/chart-toolbar.tsx:73
 msgid "Distribuie"
 msgstr "Distribuie"
+
+#: src/features/entity-groups/components/group-breakdown.tsx:84
+msgid "Distribuția cheltuielilor"
+msgstr "Distribuția cheltuielilor"
+
+#: src/features/entity-groups/components/group-breakdown.tsx:84
+msgid "Distribuția veniturilor"
+msgstr "Distribuția veniturilor"
 
 #: src/features/ngos/registry/registry-page.tsx:293
 #~ msgid "Dissolved"
@@ -24588,6 +24663,10 @@ msgstr "Fără o valoare raportată în selecție:"
 msgid "Fără o valoare recentă pentru selecția curentă."
 msgstr "Fără o valoare recentă pentru selecția curentă."
 
+#: src/features/entity-groups/components/group-members.tsx:113
+msgid "fără populație proprie"
+msgstr "fără populație proprie"
+
 #: src/features/justice/components/case-results-table.tsx:186
 #~ msgid "Fără părți publicabile în previzualizare"
 #~ msgstr ""
@@ -24653,6 +24732,10 @@ msgstr "Fără rând în registru pe {year}"
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:135
 msgid "Fără rând la AMEPIP"
 msgstr "Fără rând la AMEPIP"
+
+#: src/features/entity-groups/components/group-members.tsx:144
+msgid "fără raport de acest tip"
+msgstr "fără raport de acest tip"
 
 #: src/features/procurement/components/direct-purchase/direct-purchase-block.tsx:329
 msgid "fără răspuns în SEAP"
@@ -24793,6 +24876,10 @@ msgstr "Fără starea"
 #: src/features/privacy/components/consent-card.tsx:121
 msgid "Fără statistici și fără rapoarte detaliate de erori. Te poți răzgândi oricând din Setări cookie-uri."
 msgstr "Fără statistici și fără rapoarte detaliate de erori. Te poți răzgândi oricând din Setări cookie-uri."
+
+#: src/features/entity-groups/components/group-members.tsx:147
+msgid "fără sumă pe locuitor"
+msgstr "fără sumă pe locuitor"
 
 #: src/features/legal/components/reader/legal-reader-page.tsx:751
 msgid "Fără text încă"
@@ -25219,6 +25306,10 @@ msgstr "Fiecare grupă e suma rândurilor de sub ea în anii cu buletin Excel (2
 #: src/features/national-budget/analytics/components/analytics-execution.tsx:400
 msgid "Fiecare grupă, cu rândurile ei dedesubt, de la cel mai mare; o grupă e suma rândurilor ei și se restrânge cu un clic. Un rând își arată anii; cotele, din total."
 msgstr "Fiecare grupă, cu rândurile ei dedesubt, de la cel mai mare; o grupă e suma rândurilor ei și se restrânge cu un clic. Un rând își arată anii; cotele, din total."
+
+#: src/features/entity-groups/components/group-members.tsx:88
+msgid "Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului."
+msgstr "Fiecare instituție cu cheltuielile raportate pentru perioada selectată și partea ei din cheltuielile grupului."
 
 #: src/features/statistics/pages/statistics-territory-hub-page.tsx:272
 #~ msgid "Fiecare indicator păstrează perioada, unitatea și starea disponibilității la nivel de set."
@@ -30477,6 +30568,10 @@ msgstr "Instituțiile cu cele mai mari venituri"
 #: src/features/procurement/lib/supplier-text.ts:176
 msgid "Instituțiile din {where}, județul firmei, au cumpărat {share} din valoarea vânzărilor ei directe; restul, cele din {others}."
 msgstr "Instituțiile din {where}, județul firmei, au cumpărat {share} din valoarea vânzărilor ei directe; restul, cele din {others}."
+
+#: src/features/entity-groups/components/group-members.tsx:82
+msgid "Instituțiile din grup"
+msgstr "Instituțiile din grup"
 
 #: src/features/public-institutions/components/public-institutions-breakdown.tsx:57
 msgid "Instituțiile trimit bani altor bugete publice (de exemplu, de la bugetul de stat la bugetele locale). Adunați cu cheltuielile celor care îi primesc, aceiași bani se numără de două ori."
@@ -37567,6 +37662,10 @@ msgstr "Normă metodologică"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/features/entity-groups/components/group-breakdown.tsx:82
+msgid "Normalizare: per capita"
+msgstr "Normalizare: per capita"
+
 #: src/components/budget-explorer/BudgetExplorerHeader.tsx:110
 #: src/components/charts/components/series-config/SeriesFilter.tsx:743
 #: src/components/filters/EntityAnalyticsFilter.tsx:445
@@ -37964,6 +38063,14 @@ msgstr "Nu am putut citi și verifica observațiile INS. Reîncearcă încărcar
 msgid "Nu am putut citi starea registrului comerțului; datele de registru nu sunt afișate."
 msgstr "Nu am putut citi starea registrului comerțului; datele de registru nu sunt afișate."
 
+#: src/features/entity-groups/components/group-members.tsx:123
+msgid "Nu am putut citi sumele instituțiilor din grup."
+msgstr "Nu am putut citi sumele instituțiilor din grup."
+
+#: src/features/entity-groups/components/group-page.tsx:176
+msgid "Nu am putut citi veniturile și cheltuielile grupului."
+msgstr "Nu am putut citi veniturile și cheltuielile grupului."
+
 #: src/features/parliament/components/parliament-stenogram-failure.tsx:158
 msgid "Nu am putut contacta serverul"
 msgstr ""
@@ -38144,6 +38251,10 @@ msgstr ""
 #: src/features/statistics/api/statistics-api.live.ts:242
 msgid "Nu am putut trimite cererea. Încearcă din nou mai târziu."
 msgstr "Nu am putut trimite cererea. Încearcă din nou mai târziu."
+
+#: src/features/entity-groups/components/group-page.tsx:95
+msgid "Nu am putut verifica ce instituții sunt în grup."
+msgstr "Nu am putut verifica ce instituții sunt în grup."
 
 #: src/features/procurement/lib/buyer-text.ts:96
 msgid "Nu apare ca cumpărător în SEAP din {DIRECT_COMPARABLE_FROM} încoace."
@@ -41025,6 +41136,10 @@ msgstr "Pe ce merg banii pentru "
 msgid "Pe ce s-a cheltuit din "
 msgstr "Pe ce s-a cheltuit din "
 
+#: src/features/entity-groups/components/group-breakdown.tsx:80
+msgid "Pe ce s-au cheltuit banii"
+msgstr "Pe ce s-au cheltuit banii"
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:439
 msgid "Pe ce s-au cheltuit banii publici în {when}?"
 msgstr "Pe ce s-au cheltuit banii publici în {when}?"
@@ -41685,6 +41800,10 @@ msgstr "Perioada nu este inclusă în istoricul încărcat. Verifică seria comp
 msgid "Perioada privește schimbările intrate deja în vigoare; cele care urmează sunt mereu sus."
 msgstr "Perioada privește schimbările intrate deja în vigoare; cele care urmează sunt mereu sus."
 
+#: src/features/entity-groups/components/group-header.tsx:162
+msgid "Perioadă și tip de raport"
+msgstr "Perioadă și tip de raport"
+
 #: src/features/parliament/components/parliament-speech-activity-panel.tsx:225
 msgid "Perioada următoare"
 msgstr ""
@@ -42338,6 +42457,10 @@ msgstr "populația după domiciliu la 1 iulie {to}"
 #: src/features/procurement/components/home/home-context-bands.tsx:148
 msgid "Populația județelor pentru {year} nu e încă în datele paginii, iar o rată pe locuitor cere populația aceluiași an. Harta revine odată cu ea."
 msgstr "Populația județelor pentru {year} nu e încă în datele paginii, iar o rată pe locuitor cere populația aceluiași an. Harta revine odată cu ea."
+
+#: src/features/entity-groups/components/group-header.tsx:123
+msgid "Populația nu s-a putut citi."
+msgstr "Populația nu s-a putut citi."
 
 #: src/features/statistics/lib/landing-constants.ts:59
 msgid "Populația rezidentă"
@@ -44456,6 +44579,10 @@ msgstr "rapoartele ordonatorilor secundari de credite, cu instituțiile din subo
 #: src/features/legal/lib/legal-vocabulary.ts:129
 msgid "Raport"
 msgstr "Raport"
+
+#: src/features/entity-groups/components/group-breakdown.tsx:81
+msgid "Raport: detaliat"
+msgstr "Raport: detaliat"
 
 #: src/features/private-companies/lib/company-analytics-text.ts:139
 msgid "raportat"
@@ -50642,6 +50769,10 @@ msgstr "Sume în lei"
 msgid "sume primite de la Uniunea Europeană și alți donatori, granturile PNRR incluse"
 msgstr "sume primite de la Uniunea Europeană și alți donatori, granturile PNRR incluse"
 
+#: src/features/entity-groups/components/group-sum-note.tsx:34
+msgid "Sumele adună rapoartele {memberCount, plural, one {celei # instituții} few {celor # instituții} other {celor # de instituții}}, așa cum apar pe paginile lor."
+msgstr "Sumele adună rapoartele {memberCount, plural, one {celei # instituții} few {celor # instituții} other {celor # de instituții}}, așa cum apar pe paginile lor."
+
 #: src/features/procurement/components/buyer/buyer-awards-band.tsx:243
 msgid "Sumele în lei nu sunt disponibile acum."
 msgstr "Sumele în lei nu sunt disponibile acum."
@@ -53495,6 +53626,10 @@ msgstr "Transferuri între unități ale administrației publice"
 msgid "Transferuri: titlurile economice 51.01 și 51.02."
 msgstr "Transferuri: titlurile economice 51.01 și 51.02."
 
+#: src/features/entity-groups/components/group-sum-note.tsx:35
+msgid "Transferurile către instituții publice sunt incluse: {amount} din cheltuieli (codurile 51.01 și 51.02)."
+msgstr "Transferurile către instituții publice sunt incluse: {amount} din cheltuieli (codurile 51.01 și 51.02)."
+
 #: src/features/landing/components/landing-page.tsx:268
 #~ msgid "Transformăm date publice în informații clare, pentru a înțelege și decide mai bine."
 #~ msgstr "Transformăm date publice în informații clare, pentru a înțelege și decide mai bine."
@@ -54197,6 +54332,14 @@ msgstr "Un filtru de valoare păstrează doar înregistrările cu valoare public
 #: src/features/private-companies/lib/company-analytics-text.ts:81
 msgid "Un flux pe anul fiscal, în lei nominali."
 msgstr "Un flux pe anul fiscal, în lei nominali."
+
+#: src/features/entity-groups/components/group-messages.tsx:50
+msgid "Un grup are nevoie de cel puțin două instituții publice."
+msgstr "Un grup are nevoie de cel puțin două instituții publice."
+
+#: src/features/entity-groups/components/group-messages.tsx:44
+msgid "Un grup poate avea cel mult {max} de instituții. Adresa are {count}."
+msgstr "Un grup poate avea cel mult {max} de instituții. Adresa are {count}."
 
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:349
 #: src/routes/ins/comparatii/index.tsx:11
@@ -58095,6 +58238,14 @@ msgstr "între primii doi"
 msgid "Nu am putut citi cursele."
 msgstr "Nu am putut citi cursele."
 
+#: src/features/entity-groups/components/group-breakdown.tsx:118
+msgid "Nu am putut citi distribuția cheltuielilor."
+msgstr "Nu am putut citi distribuția cheltuielilor."
+
+#: src/features/entity-groups/components/group-breakdown.tsx:118
+msgid "Nu am putut citi distribuția veniturilor."
+msgstr "Nu am putut citi distribuția veniturilor."
+
 #: src/features/elections/analytics/components/curse-view.tsx:80
 msgid "Nu am putut citi felul localităților."
 msgstr "Nu am putut citi felul localităților."
@@ -60857,6 +61008,10 @@ msgstr "Arată valori reale ({realValuesYear})"
 msgid "Arată valorile nominale"
 msgstr "Arată valorile nominale"
 
+#: src/features/entity-groups/components/group-breakdown.tsx:141
+msgid "Arată venituri"
+msgstr "Arată venituri"
+
 #: src/features/challenges/components/analysis/challenge-entity-analysis-explainer.tsx:60
 msgid "Sumele sunt în termeni reali (prețuri {realBaseYear}), ajustate cu inflația."
 msgstr "Sumele sunt în termeni reali (prețuri {realBaseYear}), ajustate cu inflația."
@@ -61050,6 +61205,10 @@ msgstr "Contractele atribuite organizației →"
 #: src/features/ngos/organization/components/ngo-organization-page.tsx:147
 msgid "Cum stau finanțele"
 msgstr "Cum stau finanțele"
+
+#: src/features/entity-groups/components/group-breakdown.tsx:80
+msgid "Cum sunt grupate veniturile"
+msgstr "Cum sunt grupate veniturile"
 
 #: src/features/ngos/organization/components/public-money-band.tsx:261
 msgid "Cumpărător în achiziții publice"
@@ -61513,6 +61672,10 @@ msgstr "cumpără prin SEAP"
 #: src/features/challenges/components/analysis/connected/entity-pnrr-view.tsx:84
 msgid "Datele MIPE din {asOf}."
 msgstr "Datele MIPE din {asOf}."
+
+#: src/features/entity-groups/components/group-sum-note.tsx:36
+msgid "Datele nu arată cine a primit un transfer, așa că banii trecuți de la un membru la altul nu pot fi separați."
+msgstr "Datele nu arată cine a primit un transfer, așa că banii trecuți de la un membru la altul nu pot fi separați."
 
 #: src/features/challenges/components/analysis/connected/entity-connected-format.ts:60
 msgid "de proiecte"
