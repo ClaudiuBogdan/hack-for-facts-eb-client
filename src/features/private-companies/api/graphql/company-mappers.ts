@@ -57,6 +57,7 @@ import {
   type CompanyMainActivityRead,
 } from '@/schemas/private-company-main-activity'
 import { withAnafWithdrawn } from '../../lib/company-main-activity-model'
+import { isAnafWebServiceUrl } from '../../lib/company-source-urls'
 import { COMPANY_REGISTRY_COVERAGES, type CompanyRegistryEnvelope } from '@/schemas/private-company-registry'
 import {
   COMPANY_RESOLVE_LABEL_SOURCES,
@@ -282,7 +283,15 @@ export function mapMainActivity(raw: unknown, registry: CompanyRegistryEnvelope)
   if (!mainActivityProvenanceReadable(provenance) || !heldAsServed(read.activity)) return MAIN_UNREADABLE
   const activity = withheld(read.activity)
   if (!mainHoldsTogether(activity, registry)) return MAIN_UNREADABLE
-  return { read: { ...read, activity }, unreadable: false }
+  return { read: { ...read, activity: withoutAnafWebService(activity) }, unreadable: false }
+}
+
+/**
+ * ANAF's evidence without the address of its web service, once its provenance has been judged: that address serves the
+ * API, not readers, and the mapped profile is serialized into the page (owner, 5 December 2026).
+ */
+function withoutAnafWebService(activity: CompanyMainActivity): CompanyMainActivity {
+  return activity.anaf && isAnafWebServiceUrl(activity.anaf.sourceUrl) ? { ...activity, anaf: { ...activity.anaf, sourceUrl: null } } : activity
 }
 
 /** The assignment whose flags a CAEN row may carry: current, in the pinned published edition, its ANAF source public. */
@@ -436,10 +445,12 @@ function mapQualification(raw: RawStatementQualification | null | undefined): Pr
 
 function mapStatementSource(raw: RawCompanyFinancialYear['source']): PrivateCompanyStatementSource | null {
   if (!raw) return null
-  const urlKind = raw.urlKind === 'anaf_statement' || raw.urlKind === 'mfp_resource' ? raw.urlKind : null
+  // ANAF's statement link is a query to its web service, for the API, not readers: the client keeps none (owner, 5 December 2026).
+  if (raw.urlKind === 'anaf_statement' || isAnafWebServiceUrl(raw.url)) return { url: null, urlKind: null }
+  const urlKind = raw.urlKind === 'mfp_resource' ? raw.urlKind : null
   return {
-    // A URL only with the kind that says which publisher's it is.
-    url: urlKind === null ? null : raw.url,
+    // A URL only with the kind that says which publisher's it is, and only as an absolute https address.
+    url: urlKind === null || raw.url === null || !HTTPS_URL.test(raw.url) ? null : raw.url,
     urlKind,
   }
 }
@@ -452,12 +463,18 @@ function mapStatementSource(raw: RawCompanyFinancialYear['source']): PrivateComp
 export function mapCompanyStatementFiles(raw: RawCompanyStatementFiles): readonly PrivateCompanyStatementFiles[] {
   return (raw.companyFinancials?.years ?? []).flatMap((year) => {
     const lines = year.source?.contributingSources ?? []
-    if (lines.length === 0) return []
+    // No files for a statement anchored on ANAF's web service: its link is dropped (owner, 5 December 2026), and a
+    // dropped link must not match another statement's missing one.
+    if (lines.length === 0 || isAnafWebServiceUrl(year.source?.url)) return []
     return [
       {
         fiscalYear: year.year,
         sourceUrl: year.source?.url ?? null,
-        lines: lines.map((line) => ({ rowNumber: line.rowNumber, url: line.url?.startsWith('https://') ? line.url : null, indicators: line.indicators })),
+        lines: lines.map((line) => ({
+          rowNumber: line.rowNumber,
+          url: line.url?.startsWith('https://') && !isAnafWebServiceUrl(line.url) ? line.url : null,
+          indicators: line.indicators,
+        })),
       },
     ]
   })
@@ -503,7 +520,7 @@ function mapIfrsFormYears(raw: readonly RawIfrsFormYear[] | null | undefined): P
       turnover: exactText(entry.turnover),
       netResult: exactText(entry.netResult),
       employees: exactText(entry.employees),
-      sourceUrl: entry.sourceUrl !== null && HTTPS_URL.test(entry.sourceUrl) ? entry.sourceUrl : null,
+      sourceUrl: entry.sourceUrl !== null && HTTPS_URL.test(entry.sourceUrl) && !isAnafWebServiceUrl(entry.sourceUrl) ? entry.sourceUrl : null,
     }))
     .sort((a, b) => a.fiscalYear - b.fiscalYear)
 }
@@ -547,7 +564,7 @@ function mapLongFormStatements(raw: readonly RawLongFormStatement[] | null | und
     publisher: mapPublisher(statement.sourceSystem),
     filerClass: statement.filerClass,
     sourceSnapshotId: statement.sourceSnapshotId,
-    resourceUrl: statement.resourceUrl !== null && HTTPS_URL.test(statement.resourceUrl) ? statement.resourceUrl : null,
+    resourceUrl: statement.resourceUrl !== null && HTTPS_URL.test(statement.resourceUrl) && !isAnafWebServiceUrl(statement.resourceUrl) ? statement.resourceUrl : null,
   }))
 }
 
