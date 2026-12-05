@@ -31,6 +31,8 @@ export interface EntityTransfersViewInput {
   readonly lineItems: readonly ExecutionLineItem[] | 'loading' | 'unavailable'
   /** The cards show the requested period and settings (no older overview held): figures read for them may show. */
   readonly settled: boolean
+  /** The cards' read for the requested period failed (an older overview may be kept): figures for it never come. */
+  readonly overviewFailed: boolean
   readonly reportType: ExecutionGqlReportType
   /** The report the report line switches to; absent: no report line (not a main creditor, or the page forces one). */
   readonly otherReportType?: ExecutionGqlReportType
@@ -79,7 +81,9 @@ export function useEntityTransfersView(input: EntityTransfersViewInput) {
   })
 
   // The figure the switch will show: the other report, without its transfers while they are left out.
-  const otherExpenses: OtherReportExpenses = !input.settled || other.kind === 'loading'
+  const otherExpenses: OtherReportExpenses = input.overviewFailed
+    ? { kind: 'unknown' }
+    : !input.settled || other.kind === 'loading'
     ? { kind: 'loading' }
     : other.kind === 'ready'
       ? { kind: 'ready', value: excluded ? other.totals.expenses - other.totals.expenseTransfers : other.totals.expenses }

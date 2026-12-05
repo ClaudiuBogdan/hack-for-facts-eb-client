@@ -34,6 +34,7 @@ const base = {
   normalization: { normalization: 'total' as const, currency: 'RON' as const },
   money: (value: number) => `${value} RON`,
   settled: true,
+  overviewFailed: false,
   overview: { totalIncome: 120, totalExpenses: 100, budgetBalance: 20 },
   trends: { income: { currentValue: 120, previousValue: 110 }, expenses: { currentValue: 100, previousValue: 90 }, balance: { currentValue: 20, previousValue: 20 } },
 }
@@ -115,4 +116,15 @@ describe('useEntityTransfersView', () => {
     expect(screen.getByTestId('explainer-report-line')).not.toHaveTextContent('60 RON')
     expect(screen.getByTestId('explainer-report-line')).toHaveAttribute('aria-busy', 'true')
   })
+
+  it('drops the other report\'s figure, never pulsing, when the cards could not be read for this period', () => {
+    figures.mockImplementation((input?: { reportType: string }) => input?.reportType === 'DETAILED' ? ready({ expenses: 60 }) : { kind: 'loading' })
+    const { result } = renderHook(() => useEntityTransfersView({ ...base, settled: false, overviewFailed: true }))
+    render(<>{result.current.reportLine}</>)
+    const line = screen.getByTestId('explainer-report-line')
+    expect(line).not.toHaveAttribute('aria-busy')
+    expect(line).not.toHaveTextContent('a cheltuit')
+    expect(screen.getByRole('button', { name: 'Arată doar primăria' })).toBeInTheDocument()
+  })
 })
+

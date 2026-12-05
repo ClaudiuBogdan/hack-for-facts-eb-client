@@ -54,7 +54,7 @@ export function TransfersLine({ totals, excluded, onExcludedChange, periodLabel,
   const includeBack = <SwitchButton onClick={() => onExcludedChange(false)}>{t`Include transferurile`}</SwitchButton>
   if (totals === 'unavailable') {
     // Not knowing is never a zero; while they are left out, the reader keeps the way back.
-    return excluded ? <SwitchLine testId="explainer-transfers-line" action={includeBack}>{t`Transferurile nu s-au putut citi acum.`}</SwitchLine> : null
+    return excluded ? <SwitchLine testId="explainer-transfers-line" action={includeBack}>{t`Transferurile nu sunt disponibile pentru aceste date.`}</SwitchLine> : null
   }
   if (totals === 'loading') {
     const amount = <Pulse />

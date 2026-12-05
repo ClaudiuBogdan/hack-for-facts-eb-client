@@ -61851,5 +61851,5 @@ msgid "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: t
 msgstr "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:61
-msgid "Transferurile nu s-au putut citi acum."
-msgstr "Transferurile nu s-au putut citi acum."
+msgid "Transferurile nu sunt disponibile pentru aceste date."
+msgstr "Transferurile nu sunt disponibile pentru aceste date."

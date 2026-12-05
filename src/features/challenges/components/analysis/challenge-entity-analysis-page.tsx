@@ -1499,10 +1499,12 @@ export function ChallengeEntityAnalysisPage({
     excluded: excludeTransfers,
     // A drilled treemap path may point at rows the switch removes: start the breakdown from its top.
     onExcludedChange: (excluded) => onStateChange({ excludeTransfers: excluded, treemapPath: [] }),
-    lineItems: entityLineItemsQuery.isError || (entityDetailsQuery.isError && retainedOverview)
+    // A failed details read never enables the line items (real values wait for it): not knowing, not loading.
+    lineItems: entityLineItemsQuery.isError || entityDetailsQuery.isError
       ? 'unavailable'
       : isLineItemsUnavailable || !entityLineItemsQuery.data ? 'loading' : entityLineItemsQuery.data.nodes,
     settled: !retainedOverview,
+    overviewFailed: entityDetailsQuery.isError,
     reportType: selectedReportType,
     otherReportType: showsReportLine
       ? selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE ? aggregateReportType : CHALLENGE_ENTITY_DETAILED_REPORT_TYPE

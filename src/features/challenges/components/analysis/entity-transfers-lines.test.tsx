@@ -38,11 +38,11 @@ describe('TransfersLine', () => {
     expect(onExcludedChange).toHaveBeenCalledWith(false)
   })
 
-  it('says the transfers could not be read, with the way back, only while they are left out', () => {
+  it('says the transfers are not available, with the way back, only while they are left out', () => {
     const { container } = render(<TransfersLine totals="unavailable" excluded={false} onExcludedChange={vi.fn()} periodLabel="2025" money={money} />)
     expect(container).toBeEmptyDOMElement()
     render(<TransfersLine totals="unavailable" excluded onExcludedChange={vi.fn()} periodLabel="2025" money={money} />)
-    expect(screen.getByTestId('explainer-transfers-line')).toHaveTextContent('Transferurile nu s-au putut citi acum.')
+    expect(screen.getByTestId('explainer-transfers-line')).toHaveTextContent('Transferurile nu sunt disponibile pentru aceste date.')
     expect(screen.getByRole('button', { name: 'Include transferurile' })).toBeInTheDocument()
   })
 
