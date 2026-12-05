@@ -56,7 +56,8 @@ export function splitMembersByMap(members: readonly GroupIdentity[], codes: Read
 }
 
 /** Could any member be on the map, before the GeoJSON is read: decides whether the section holds its room. */
-const mayBeOnMap = (members: readonly GroupIdentity[]) => members.some((member) => member.isUat === true && member.category !== 'uat_county' && member.territorialSirutaCode !== null)
+const isMapUat = (member: GroupIdentity) => member.isUat === true && member.category !== 'uat_county' && member.territorialSirutaCode !== null
+const mayBeOnMap = (members: readonly GroupIdentity[]) => members.some(isMapUat)
 
 // ──────────────────────────────────────────────────────────── viewport ──
 
@@ -109,6 +110,9 @@ export function groupViewport(geoJson: GeoJsonObject | undefined, codes: readonl
 // ────────────────────────────────────────────────────────── map state ──
 
 /**
+ * Only codes with a shape on the map go into the group: tried 5 Dec with the Bucharest City Hall's code (no shape)
+ * added, and the map then gave the whole group no value (legend „0 RON", no fill).
+ *
  * How the group goes into the map state. `active`: one workspace holding one group (the on-map members), active, so
  * the editor's own outline is drawn; the editor then shows only the active workspace's series, so each series is
  * scoped to it (`groupWorkspaceId`), as the editor scopes a series created inside a workspace, and every member shows
@@ -180,7 +184,7 @@ export function GroupMapSection({
   // The section's own width, read once it is in the page: the frame the group is fitted to.
   const [mapWidth, setMapWidth] = useState<number | null>(null)
   const measureWidth = useCallback((node: HTMLDivElement | null) => {
-    if (node && node.clientWidth > 0) setMapWidth(node.clientWidth)
+    if (node) setMapWidth(node.clientWidth > 0 ? node.clientWidth : VIEWPORT_WIDTH)
   }, [])
   const fitted = useMemo(() => (mapWidth === null ? null : groupViewport(geo.data, sirutaCodes, mapWidth)), [geo.data, sirutaCodes, mapWidth])
 
