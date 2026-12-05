@@ -8,6 +8,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 
 import { canonicalEntityCui } from '@/features/entities/lib/entity-page-views'
+import { cleanGroupName, groupPath, MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH, parseGroupCuis, type ParsedGroupCuis } from '@/features/entity-groups/lib/group-address'
 import { normalizeChallengeEntityMapPreviewKey, type ChallengeEntityMapPreviewKey } from '@/features/challenges/components/analysis/challenge-entity-map-preview-keys'
 import { monthSearchValue } from '@/lib/router-search'
 import type { ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
@@ -16,45 +17,24 @@ import { defaultYearRange, DEFAULT_SELECTED_YEAR } from '@/schemas/charts'
 /** Literal marker. `yarn build:validate` fails if this reaches `.output/`. */
 export const PROTOTYPE_MARKER = 'TRANSPARENTA_PROTOTYPE_MUST_NOT_SHIP'
 
-/** The most members a group may have (owner, 5 Dec: one client constant, 100 to start). */
-export const MAX_GROUP_MEMBERS = 100
-
-/** The longest `?name=` kept. */
-export const MAX_GROUP_NAME_LENGTH = 80
+export { groupPath, MAX_GROUP_MEMBERS, MAX_GROUP_NAME_LENGTH }
 
 // ──────────────────────────────────────────────────────────── parse ──
 
-export type ParsedGroupCuis = {
-  /** Valid codes, canonical, without duplicates, sorted ascending as numbers. */
-  readonly cuis: readonly string[]
-  /** The parts that are not a CUI at all, as written. */
-  readonly malformed: readonly string[]
+/** The real page redirects a repeated code away; the prototype has no redirect, so it names the repeats instead. */
+export type PrototypeParsedCuis = ParsedGroupCuis & {
   /** The canonical codes written more than once (each named once). */
   readonly duplicates: readonly string[]
 }
 
-/** A dashed list („4267117-4505359") read part by part with `canonicalEntityCui`. Empty parts are ignored. */
-export function parseGroupCuis(raw: string): ParsedGroupCuis {
-  const seen = new Set<string>()
-  const duplicates = new Set<string>()
-  const malformed: string[] = []
+function parsePrototypeCuis(raw: string): PrototypeParsedCuis {
+  const counts = new Map<string, number>()
   for (const part of raw.split('-')) {
-    const trimmed = part.trim()
-    if (trimmed === '') continue
-    const cui = canonicalEntityCui(trimmed)
-    if (cui === null) {
-      malformed.push(trimmed)
-      continue
-    }
-    if (seen.has(cui)) duplicates.add(cui)
-    else seen.add(cui)
+    const cui = canonicalEntityCui(part.trim())
+    if (cui !== null) counts.set(cui, (counts.get(cui) ?? 0) + 1)
   }
-  const cuis = [...seen].sort((a, b) => Number(a) - Number(b))
-  return { cuis, malformed, duplicates: [...duplicates] }
+  return { ...parseGroupCuis(raw), duplicates: [...counts].flatMap(([cui, count]) => (count > 1 ? [cui] : [])) }
 }
-
-/** The address the real page will answer at: sorted, deduplicated, dashed. */
-export const groupPath = (cuis: readonly string[]): string => `/entities/group/${cuis.join('-')}`
 
 // ────────────────────────────────────────────────────────── presets ──
 
@@ -80,7 +60,7 @@ export type GroupMeasure = 'total' | 'per_capita'
 export type GroupState = {
   /** The preset in use, or null when `?cuis=` overrides it. */
   readonly preset: GroupPreset | null
-  readonly parsed: ParsedGroupCuis
+  readonly parsed: PrototypeParsedCuis
   readonly name: string | null
   readonly year: number
   readonly periodType: ReportPeriodType
@@ -127,16 +107,6 @@ export function readPeriod(search: Readonly<Record<string, unknown>>): { readonl
   }
 }
 
-/** Plain text, one line, at most 80 characters; empty is no name. */
-export function cleanGroupName(value: unknown): string | null {
-  const text = asText(value)
-  if (text === null) return null
-  // eslint-disable-next-line no-control-regex -- control characters are dropped from a title on purpose
-  const flat = text.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim()
-  const cut = Array.from(flat).slice(0, MAX_GROUP_NAME_LENGTH).join('').trim()
-  return cut === '' ? null : cut
-}
-
 /** Read from a plain search object (pure, so a test can feed it). */
 export function readGroupState(search: Readonly<Record<string, unknown>>): GroupState {
   const preset = GROUP_PRESETS.find((entry) => entry.key === search.grup) ?? GROUP_PRESETS[0]
@@ -146,7 +116,7 @@ export function readGroupState(search: Readonly<Record<string, unknown>>): Group
   const cap = asInteger(search.max)
   return {
     preset: usesOverride ? null : preset,
-    parsed: parseGroupCuis(usesOverride ? override : preset.raw),
+    parsed: parsePrototypeCuis(usesOverride ? override : preset.raw),
     name: search.name !== undefined ? cleanGroupName(search.name) : usesOverride ? null : preset.name,
     year: year !== null && year >= defaultYearRange.start && year <= defaultYearRange.end ? year : DEFAULT_SELECTED_YEAR,
     ...readPeriod(search),

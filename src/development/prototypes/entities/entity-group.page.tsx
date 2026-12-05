@@ -110,7 +110,7 @@ function leftOutLines(state: GroupState, members: readonly GroupIdentity[] | nul
   const known = new Set((members ?? []).map((member) => member.cui))
   const notInstitutions = members === null ? [] : state.parsed.cuis.filter((cui) => !known.has(cui))
   return [
-    ...state.parsed.malformed.map((part) => t`„${part}" nu este un cod CUI.`),
+    ...state.parsed.rejected.map((part) => t`„${part}" nu este un cod CUI.`),
     ...state.parsed.duplicates.map((cui) => t`${cui} apare de mai multe ori; l-am numărat o dată.`),
     ...notInstitutions.map((cui) => t`${cui} nu este o instituție publică sau nu o cunoaștem.`),
   ]
