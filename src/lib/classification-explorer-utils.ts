@@ -8,10 +8,7 @@ import type {
   ClassificationNode,
   FlatClassification,
 } from '@/types/classification-explorer'
-import classificationsRO from '@/assets/functional-classifications-general-ro.json'
-import classificationsEN from '@/assets/functional-classifications-general-en.json'
-import economicClassificationsRO from '@/assets/economic-classifications-general-ro.json'
-import economicClassificationsEN from '@/assets/economic-classifications-general-en.json'
+import { classificationTree } from '#classification-trees'
 import { getUserLocale } from '@/lib/utils'
 
 type RawClassificationNode = {
@@ -121,7 +118,7 @@ function flattenClassifications(
  * Get all functional classifications for a locale
  */
 function getFunctionalClassifications(locale: 'en' | 'ro'): readonly FlatClassification[] {
-  const json = locale === 'ro' ? classificationsRO : classificationsEN
+  const json = classificationTree('functional', locale)
   return flattenClassifications(json as unknown as RawClassificationNode[])
 }
 
@@ -129,7 +126,7 @@ function getFunctionalClassifications(locale: 'en' | 'ro'): readonly FlatClassif
  * Get all economic classifications for a locale
  */
 function getEconomicClassifications(locale: 'en' | 'ro'): readonly FlatClassification[] {
-  const json = locale === 'ro' ? economicClassificationsRO : economicClassificationsEN
+  const json = classificationTree('economic', locale)
 
   // Economic classifications may have a wrapper structure
   if (Array.isArray(json) && json.length > 0) {

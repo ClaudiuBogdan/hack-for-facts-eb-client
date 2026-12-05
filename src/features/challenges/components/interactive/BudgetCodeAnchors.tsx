@@ -1,3 +1,4 @@
+import { chapterDescriptions } from './chapter-descriptions'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,10 +13,6 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { GroupedItemsDisplay } from '@/components/entities/FinancialDataCard'
 import type { GroupedChapter } from '@/schemas/financial'
 import { buildTreemapDataV2, type AggregatedNode } from '@/components/budget-explorer/budget-transform'
-import functionalClassificationsEn from '@/assets/functional-classifications-general-en.json'
-import functionalClassificationsRo from '@/assets/functional-classifications-general-ro.json'
-import economicClassificationsEn from '@/assets/economic-classifications-general-en.json'
-import economicClassificationsRo from '@/assets/economic-classifications-general-ro.json'
 import {
   getExpenseEconomicExplanation,
   localBudgetCodeAnchorGroups,
@@ -50,52 +47,12 @@ type ResolvedDistributionRow = {
   readonly explanation: string
 }
 
-type ClassificationNode = {
-  readonly code?: string
-  readonly description: string
-  readonly children?: readonly ClassificationNode[]
-}
-
-function buildChapterDescriptionMap(source: readonly ClassificationNode[]): Map<string, string> {
-  const descriptionMap = new Map<string, string>()
-  const stack = [...source]
-
-  while (stack.length > 0) {
-    const node = stack.pop()
-    if (!node) continue
-
-    if (typeof node.code === 'string' && /^\d{2}$/.test(node.code)) {
-      descriptionMap.set(node.code, node.description)
-    }
-
-    if (Array.isArray(node.children)) {
-      stack.push(...node.children)
-    }
-  }
-
-  return descriptionMap
-}
-
-const functionalChapterDescriptionMaps = {
-  ro: buildChapterDescriptionMap(functionalClassificationsRo as unknown as ClassificationNode[]),
-  en: buildChapterDescriptionMap(functionalClassificationsEn as unknown as ClassificationNode[]),
-} as const
-
-const economicChapterDescriptionMaps = {
-  ro: buildChapterDescriptionMap(economicClassificationsRo as unknown as ClassificationNode[]),
-  en: buildChapterDescriptionMap(economicClassificationsEn as unknown as ClassificationNode[]),
-} as const
-
 function resolveChapterLabel(
   grouping: 'functional' | 'economic',
   code: string,
   locale: 'ro' | 'en',
 ) {
-  const descriptionMap = grouping === 'functional'
-    ? functionalChapterDescriptionMaps[locale]
-    : economicChapterDescriptionMaps[locale]
-
-  return descriptionMap.get(code) ?? code
+  return chapterDescriptions(grouping, locale).get(code) ?? code
 }
 
 function formatPercentage(value: number, locale: 'ro' | 'en') {

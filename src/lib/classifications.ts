@@ -1,5 +1,4 @@
-import classificationsRO from '@/assets/functional-classifications-general-ro.json';
-import classificationsEN from '@/assets/functional-classifications-general-en.json';
+import { classificationTree } from '#classification-trees';
 import { getUserLocale } from '@/lib/utils';
 
 type ClassificationNode = {
@@ -8,8 +7,7 @@ type ClassificationNode = {
     children?: ClassificationNode[];
 };
 
-const roMap = new Map<string, string>();
-const enMap = new Map<string, string>();
+const maps = new Map<string, Map<string, string>>();
 
 function flattenClassifications(nodes: ClassificationNode[], map: Map<string, string>) {
     for (const node of nodes) {
@@ -22,12 +20,15 @@ function flattenClassifications(nodes: ClassificationNode[], map: Map<string, st
     }
 }
 
-flattenClassifications(classificationsRO as unknown as ClassificationNode[], roMap);
-flattenClassifications(classificationsEN as unknown as ClassificationNode[], enMap);
-
 function getActiveMap(): Map<string, string> {
     const locale = getUserLocale();
-    return locale === 'ro' ? roMap : enMap;
+    let map = maps.get(locale);
+    if (!map) {
+        map = new Map();
+        flattenClassifications(classificationTree('functional', locale), map);
+        maps.set(locale, map);
+    }
+    return map;
 }
 
 export function getClassificationName(code: string): string | undefined {

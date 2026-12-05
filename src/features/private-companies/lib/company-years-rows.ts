@@ -1,9 +1,13 @@
 import type { CompanyProfileModel, NetPoint } from './company-profile-model'
+import { isAnafWebServiceUrl } from './company-source-urls'
 
-/** Where a year's figures can be read at their source: ANAF's answer for the year, or the Ministry's file. */
+/**
+ * Where a year's figures can be read at their source: the Ministry's file on data.gov.ro. ANAF's years link nothing:
+ * its web service answers the API, not readers (owner, 5 December 2026); its name stays as the year's publisher.
+ */
 export interface YearSource {
   readonly url: string
-  readonly kind: 'anaf_statement' | 'mfp_resource'
+  readonly kind: 'mfp_resource'
 }
 
 /**
@@ -25,8 +29,8 @@ export interface YearRow {
   readonly source: YearSource | null
 }
 
-/** Only a web address is linked. */
-const linkable = (url: string | null | undefined): url is string => typeof url === 'string' && /^https:\/\/\S+$/u.test(url)
+/** Only a web address is linked, and never ANAF's web service. */
+const linkable = (url: string | null | undefined): url is string => typeof url === 'string' && /^https:\/\/\S+$/u.test(url) && !isAnafWebServiceUrl(url)
 
 const hasValues = (row: YearRow) => row.turnover !== null || row.net.value !== null || row.employees !== null
 
@@ -49,7 +53,7 @@ export function yearRowsOf(model: CompanyProfileModel): readonly YearRow[] {
       turnover: model.series.turnover[index]?.value ?? null,
       net: model.series.net[index] ?? { year, value: null, kind: null },
       employees: model.series.employees[index]?.value ?? null,
-      source: linkable(url) && kind ? { url, kind } : null,
+      source: linkable(url) && kind === 'mfp_resource' ? { url, kind } : null,
     })
   })
   // The model keeps only file years without a typed statement: one selection per CUI and year.
@@ -62,7 +66,7 @@ export function yearRowsOf(model: CompanyProfileModel): readonly YearRow[] {
       turnover: file.turnover,
       net: { year: file.year, value: file.netResult, kind: 'result' },
       employees: file.employees,
-      source: linkable(file.sourceUrl) ? { url: file.sourceUrl, kind: file.publisher === 'anaf' ? 'anaf_statement' : 'mfp_resource' } : null,
+      source: linkable(file.sourceUrl) && file.publisher !== 'anaf' ? { url: file.sourceUrl, kind: 'mfp_resource' } : null,
     })
   }
   const years = [...rows.keys()]

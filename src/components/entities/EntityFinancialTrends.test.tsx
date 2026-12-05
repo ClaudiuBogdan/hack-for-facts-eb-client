@@ -25,6 +25,8 @@ import type { NormalizationOptions } from '@/lib/normalization'
 // MOCKS
 // ============================================================================
 
+vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => {}, inView: true }) }))
+
 // Mock Lingui
 vi.mock('@lingui/react/macro', () => ({
   Trans: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -269,7 +271,7 @@ describe('EntityFinancialTrends', () => {
       expect(screen.queryByLabelText('Open in chart editor')).not.toBeInTheDocument()
     })
 
-    it('renders chart components when data available', () => {
+    it('renders chart components when data available', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -280,13 +282,12 @@ describe('EntityFinancialTrends', () => {
           onNormalizationChange={mockOnNormalizationChange}
         />
       )
-
-      expect(screen.getByTestId('composed-chart')).toBeInTheDocument()
+      expect(await screen.findByTestId('composed-chart')).toBeInTheDocument()
       expect(screen.getByTestId('bar-income')).toBeInTheDocument()
       expect(screen.getByTestId('bar-expense')).toBeInTheDocument()
     })
 
-    it('renders balance line chart', () => {
+    it('renders balance line chart', async () => {
       render(
         <EntityFinancialTrends
           balanceTrend={createMockTrendSeries('balance')}
@@ -296,6 +297,7 @@ describe('EntityFinancialTrends', () => {
           onNormalizationChange={mockOnNormalizationChange}
         />
       )
+      await screen.findByTestId('composed-chart')
 
       expect(screen.getByTestId('line-balance')).toBeInTheDocument()
     })
@@ -453,7 +455,7 @@ describe('EntityFinancialTrends', () => {
   })
 
   describe('chart interactions', () => {
-    it('uses the new hover callback even when chart data is unchanged', () => {
+    it('uses the new hover callback even when chart data is unchanged', async () => {
       const props = {
         currentYear: 2024,
         entityName: 'Test Entity',
@@ -462,6 +464,7 @@ describe('EntityFinancialTrends', () => {
       }
       const nextPrefetch = vi.fn()
       const view = render(<EntityFinancialTrends {...props} onPrefetchPeriod={mockOnPrefetchPeriod} />)
+      await screen.findByTestId('composed-chart')
       const chart = screen.getByTestId('composed-chart')
       fireEvent.mouseMove(chart)
       view.rerender(<EntityFinancialTrends {...props} onPrefetchPeriod={nextPrefetch} />)
@@ -470,7 +473,7 @@ describe('EntityFinancialTrends', () => {
       expect(nextPrefetch).toHaveBeenCalledExactlyOnceWith('2023')
     })
 
-    it('calls onYearChange when chart is clicked in YEAR mode', () => {
+    it('calls onYearChange when chart is clicked in YEAR mode', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -482,14 +485,13 @@ describe('EntityFinancialTrends', () => {
           periodType="YEAR"
         />
       )
-
-      const chart = screen.getByTestId('composed-chart')
+      const chart = await screen.findByTestId('composed-chart')
       fireEvent.click(chart)
 
       expect(mockOnYearChange).toHaveBeenCalledWith(2024)
     })
 
-    it('calls onPrefetchPeriod on chart hover', () => {
+    it('calls onPrefetchPeriod on chart hover', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -501,8 +503,7 @@ describe('EntityFinancialTrends', () => {
           periodType="YEAR"
         />
       )
-
-      const chart = screen.getByTestId('composed-chart')
+      const chart = await screen.findByTestId('composed-chart')
       fireEvent.mouseMove(chart)
 
       expect(mockOnPrefetchPeriod).toHaveBeenCalledWith('2023')
@@ -510,7 +511,7 @@ describe('EntityFinancialTrends', () => {
   })
 
   describe('reference lines', () => {
-    it('renders reference line for current year in YEAR mode', () => {
+    it('renders reference line for current year in YEAR mode', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -521,13 +522,14 @@ describe('EntityFinancialTrends', () => {
           periodType="YEAR"
         />
       )
+      await screen.findByTestId('composed-chart')
 
       const referenceLines = screen.getAllByTestId('reference-line')
       const yearLine = referenceLines.find((el) => el.getAttribute('data-x') === '2024')
       expect(yearLine).toBeInTheDocument()
     })
 
-    it('renders reference line at y=0', () => {
+    it('renders reference line at y=0', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -537,6 +539,7 @@ describe('EntityFinancialTrends', () => {
           onNormalizationChange={mockOnNormalizationChange}
         />
       )
+      await screen.findByTestId('composed-chart')
 
       const referenceLines = screen.getAllByTestId('reference-line')
       const zeroLine = referenceLines.find((el) => el.getAttribute('data-y') === '0')
@@ -545,7 +548,7 @@ describe('EntityFinancialTrends', () => {
   })
 
   describe('period types', () => {
-    it('accepts QUARTER period type', () => {
+    it('accepts QUARTER period type', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -557,11 +560,10 @@ describe('EntityFinancialTrends', () => {
           selectedQuarter="Q2"
         />
       )
-
-      expect(screen.getByTestId('composed-chart')).toBeInTheDocument()
+      expect(await screen.findByTestId('composed-chart')).toBeInTheDocument()
     })
 
-    it('accepts MONTH period type', () => {
+    it('accepts MONTH period type', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -573,8 +575,7 @@ describe('EntityFinancialTrends', () => {
           selectedMonth="06"
         />
       )
-
-      expect(screen.getByTestId('composed-chart')).toBeInTheDocument()
+      expect(await screen.findByTestId('composed-chart')).toBeInTheDocument()
     })
   })
 
@@ -597,7 +598,7 @@ describe('EntityFinancialTrends', () => {
   })
 
   describe('data merging', () => {
-    it('renders correct number of data points', () => {
+    it('renders correct number of data points', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -609,8 +610,7 @@ describe('EntityFinancialTrends', () => {
           onNormalizationChange={mockOnNormalizationChange}
         />
       )
-
-      const chart = screen.getByTestId('composed-chart')
+      const chart = await screen.findByTestId('composed-chart')
       expect(chart).toHaveAttribute('data-points', '3')
     })
   })
@@ -631,7 +631,7 @@ describe('EntityFinancialTrends', () => {
       expect(screen.getByLabelText('Open in chart editor')).toBeInTheDocument()
     })
 
-    it('names the chart by its title (its surface is role="application")', () => {
+    it('names the chart by its title (its surface is role="application")', async () => {
       render(
         <EntityFinancialTrends
           incomeTrend={createMockTrendSeries('income')}
@@ -641,6 +641,7 @@ describe('EntityFinancialTrends', () => {
           onNormalizationChange={mockOnNormalizationChange}
         />
       )
+      await screen.findByTestId('composed-chart')
 
       const id = screen.getByTestId('composed-chart').getAttribute('aria-labelledby')
       expect(id).toBeTruthy()
@@ -667,11 +668,12 @@ describe('EntityFinancialTrends', () => {
 
 describe('financial trend availability', () => {
   const props = { currentYear: 2024, entityName: 'Test', normalizationOptions: createDefaultNormalizationOptions() };
-  it('keeps explicit gaps, preserves real zero and takes labels from all series', () => {
+  it('keeps explicit gaps, preserves real zero and takes labels from all series', async () => {
     render(<EntityFinancialTrends {...props}
       incomeTrend={createMockTrendSeries('income', {data: [{x:'2024-06',y:0}, {x:'2024-09',y:10}], missingPeriods:['2024-07','2024-08']})}
       expenseTrend={createMockTrendSeries('expense', {data: [{x:'2024-09',y:5}, {x:'2024-10',y:8}], missingPeriods:['2024-07','2024-08']})}
     />);
+    await screen.findByTestId('composed-chart')
     expect(JSON.parse(screen.getByTestId('composed-chart').getAttribute('data-values') ?? '[]')).toEqual([
       {label:'2024-06',income:0,expense:null,balance:null},
       {label:'2024-07',income:null,expense:null,balance:null},
@@ -681,19 +683,21 @@ describe('financial trend availability', () => {
     ]);
     expect(screen.getByRole('status')).toHaveTextContent('Some periods are unavailable');
   });
-  it('preserves the first point when labels repeat', () => {
+  it('preserves the first point when labels repeat', async () => {
     render(<EntityFinancialTrends {...props}
       incomeTrend={createMockTrendSeries('income', {
         data: [{ x: '2024', y: 0 }, { x: '2024', y: 50 }],
       })}
     />);
+    await screen.findByTestId('composed-chart')
     expect(JSON.parse(screen.getByTestId('composed-chart').getAttribute('data-values') ?? '[]')).toEqual([
       { label: '2024', income: 0, expense: null, balance: null },
     ]);
   });
-  it('updates when only coverage changes and shows a notice for an all-gap series', () => {
+  it('updates when only coverage changes and shows a notice for an all-gap series', async () => {
     const series=createMockTrendSeries('income', {data:[{x:'2024',y:0}],missingPeriods:[]});
     const {rerender}=render(<EntityFinancialTrends {...props} incomeTrend={series}/>);
+    await screen.findByTestId('composed-chart')
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     rerender(<EntityFinancialTrends {...props} incomeTrend={{...series, missingPeriods:['2024']}}/>);
     expect(screen.getByRole('status')).toHaveTextContent('Some periods are unavailable');
@@ -745,10 +749,11 @@ describe('a year not yet over', () => {
     expect(isPartialYear('2026', 'YEAR', january, null)).toBe(false)
   })
 
-  it('marks the year after the newest complete one when the page passes it', () => {
+  it('marks the year after the newest complete one when the page passes it', async () => {
     vi.setSystemTime(new Date('2027-01-15T12:00:00Z'))
     const chartProps = { ...props, currentYear: 2027, incomeTrend: years('income', ['2025', '2026']), expenseTrend: years('expense', ['2025', '2026']) }
     const { rerender } = render(<EntityFinancialTrends {...chartProps} latestCompleteYear={2025} />)
+    await screen.findByTestId('composed-chart')
     expect(tickLines('2026')).toEqual(['2026', '(parțial)'])
     expect(tickLines('2025')).toEqual(['2025'])
 
@@ -757,8 +762,9 @@ describe('a year not yet over', () => {
     expect(tickLines('2026')).toEqual(['2026'])
   })
 
-  it('says „(parțial)” under its tick and in the tooltip, and dashes its bars', () => {
+  it('says „(parțial)” under its tick and in the tooltip, and dashes its bars', async () => {
     render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} expenseTrend={years('expense', ['2024', '2025', '2026'])} />)
+    await screen.findByTestId('composed-chart')
     expect(tickLines('2026')).toEqual(['2026', '(parțial)'])
     expect(tickLines('2025')).toEqual(['2025'])
     // Recharts reads the tick's font size from the default tick's class to decide which ticks fit.
@@ -769,7 +775,7 @@ describe('a year not yet over', () => {
     expect(dashes('bar-expense')).toEqual(['', '', '5 3'])
   })
 
-  it('leaves whole years and the quarter and month views as they were', () => {
+  it('leaves whole years and the quarter and month views as they were', async () => {
     const views = [
       { periodType: 'YEAR', labels: ['2023', '2024', '2025'] },
       { periodType: 'QUARTER', labels: ['2026-Q1', '2026-Q2', '2026-Q3'] },
@@ -777,6 +783,7 @@ describe('a year not yet over', () => {
     ] as const
     for (const { periodType, labels } of views) {
       const { unmount } = render(<EntityFinancialTrends {...props} periodType={periodType} incomeTrend={years('income', labels)} />)
+      await screen.findByTestId('composed-chart')
       for (const label of labels) expect(tickLines(label)).toEqual([label])
       expect(screen.getByTestId('x-axis')).toHaveAttribute('data-height', '30')
       expect(screen.queryByText(/parțial/)).not.toBeInTheDocument()
@@ -785,9 +792,10 @@ describe('a year not yet over', () => {
     }
   })
 
-  it('is whole again from 1 January, in the bars, the tick and the tooltip alike', () => {
+  it('is whole again from 1 January, in the bars, the tick and the tooltip alike', async () => {
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'))
     render(<EntityFinancialTrends {...props} incomeTrend={years('income', ['2024', '2025', '2026'])} />)
+    await screen.findByTestId('composed-chart')
     expect(tickLines('2026')).toEqual(['2026'])
     expect(dashes('bar-income')).toEqual(['', '', ''])
     expect(screen.getByTestId('tooltip')).toHaveTextContent(/^Year: 2026/)
@@ -804,29 +812,33 @@ describe('the evolution axis unit', () => {
     entityName: 'Test Entity',
   }
 
-  it('names real values and the API base year, on the axis and in the tooltip', () => {
+  it('names real values and the API base year, on the axis and in the tooltip', async () => {
     render(<EntityFinancialTrends {...props} normalizationOptions={createDefaultNormalizationOptions({ inflation_adjusted: true })} realBaseYear={2025} />)
+    await screen.findByTestId('composed-chart')
     expect(screen.getByTestId('y-axis')).toHaveTextContent('RON (real 2025)')
     expect(screen.getByTestId('tooltip')).toHaveTextContent('1 RON (real 2025)')
   })
 
-  it('says plain RON for nominal values', () => {
+  it('says plain RON for nominal values', async () => {
     render(<EntityFinancialTrends {...props} normalizationOptions={createDefaultNormalizationOptions()} realBaseYear={2025} />)
+    await screen.findByTestId('composed-chart')
     expect(screen.getByTestId('y-axis')).toHaveTextContent(/RON$/)
     expect(screen.getByTestId('y-axis')).not.toHaveTextContent('real')
   })
 
-  it('updates the unit when the base year arrives later with the same points (the memo sees it)', () => {
+  it('updates the unit when the base year arrives later with the same points (the memo sees it)', async () => {
     const options = createDefaultNormalizationOptions({ inflation_adjusted: true })
     const { rerender } = render(<EntityFinancialTrends {...props} normalizationOptions={options} realBaseYear={null} />)
+    await screen.findByTestId('composed-chart')
     expect(screen.getByTestId('y-axis')).toHaveTextContent(/RON \(real\)$/)
     rerender(<EntityFinancialTrends {...props} normalizationOptions={options} realBaseYear={2025} />)
     expect(screen.getByTestId('y-axis')).toHaveTextContent('RON (real 2025)')
     expect(screen.getByTestId('tooltip')).toHaveTextContent('RON (real 2025)')
   })
 
-  it('keeps per capita and EUR in the real unit', () => {
+  it('keeps per capita and EUR in the real unit', async () => {
     render(<EntityFinancialTrends {...props} normalizationOptions={createDefaultNormalizationOptions({ inflation_adjusted: true, normalization: 'per_capita', currency: 'EUR' })} realBaseYear={2025} />)
+    await screen.findByTestId('composed-chart')
     expect(screen.getByTestId('y-axis')).toHaveTextContent('EUR/capita (real 2025)')
   })
 })

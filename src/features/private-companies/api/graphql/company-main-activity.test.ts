@@ -215,6 +215,19 @@ describe('mapMainActivity', () => {
     expect(mapped).toMatchObject({ currentness: 'ONRC_UNAVAILABLE', edition: null, status: null, resolved: null, candidates: null })
     expect(mapped?.anaf?.originalToken).toBe('4711')
   })
+
+  // Owner, 5 December 2026: ANAF's web service serves the API, not readers, and the mapped profile is serialized into
+  // the page: its evidence stays, judged as served, without that address.
+  it('keeps ANAF’s evidence but not the address of its web service', () => {
+    const served = assignedRead(mainActivityFixture({ anaf: mainAnafFixture({ sourceUrl: 'https://webservicesp.anaf.ro/api/PlatitorTvaRest/v9/tva' }) }))
+    const mapped = mapMainActivity(served, REGISTRY)
+    expect(mapped.unreadable).toBe(false)
+    expect(mapped.read?.activity?.anaf).toMatchObject({ sourceSnapshotId: 'mock-fiscal-2026-09-21', statusDate: '2026-09-20', sourceUrl: null })
+    expect(JSON.stringify(mapped)).not.toContain('webservicesp.anaf.ro')
+    // Any other address stays as served.
+    const elsewhere = assignedRead(mainActivityFixture({ anaf: mainAnafFixture({ sourceUrl: 'https://data.gov.ro/x.csv' }) }))
+    expect(mapMainActivity(elsewhere, REGISTRY).read?.activity?.anaf?.sourceUrl).toBe('https://data.gov.ro/x.csv')
+  })
 })
 
 describe('the activity rows’ main flags, from the same answer as the main activity', () => {

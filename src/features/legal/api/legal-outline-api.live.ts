@@ -66,7 +66,8 @@ export async function fetchLegalOutlineLive(
         first: OUTLINE_PAGE_SIZE,
         after,
       },
-      { operationName: 'legalDocumentOutline', auth: after ? 'gated' : 'none', signal },
+      // One document's own outline is public in full: every page is read as the first.
+      { operationName: 'legalDocumentOutline', auth: 'none', signal },
     )
 
     const connection = data.legalDocumentOutline

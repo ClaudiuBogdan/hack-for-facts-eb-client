@@ -90,6 +90,7 @@ const CONVERGE_RANGE_PX = 340
  * glide to a halt fades once at the end rather than flickering through it.
  */
 const IDLE_MS = 220
+const FADE_MS = 550
 
 /**
  * Velocity decay per frame while the scroll is idle, so the trail retracts.
@@ -178,7 +179,7 @@ const CSS = `
 
 .tpz-light.is-idle {
   opacity: 0;
-  transition: opacity 550ms ease;
+  transition: opacity ${FADE_MS}ms ease;
 }
 
 .tpz-light-rail {
@@ -268,6 +269,8 @@ export function ScrollLightStyles() {
 }
 
 type Geometry = {
+  viewportHeight: number
+  scrollable: number
   /** x of the centre of each frame rule, relative to the root's left edge. */
   rails: readonly number[]
   /** Document y of every band boundary — the stops. */
@@ -282,8 +285,9 @@ type Geometry = {
   claims: readonly (readonly [number, number])[]
 }
 
-function measure(root: HTMLElement | null): Geometry {
-  if (!root) return { rails: [], stops: [], bounds: [0, 0], claims: [] }
+function measure(root: HTMLElement, scrollY: number): Geometry {
+  const viewportHeight = window.innerHeight
+  const scrollable = Math.max(1, document.documentElement.scrollHeight - viewportHeight)
   const rootBox = root.getBoundingClientRect()
   /*
    * Everything the host draws is positioned against the root, so the rails are
@@ -321,20 +325,20 @@ function measure(root: HTMLElement | null): Geometry {
     rails.push(Math.round(box.left) + 0.5 - originX, Math.round(box.right) - 0.5 - originX)
   }
   const stops = Array.from(root.querySelectorAll('section')).map(
-    (section) => section.getBoundingClientRect().top + window.scrollY,
+    (section) => section.getBoundingClientRect().top + scrollY,
   )
   // Kept in document space so the per-frame conversion is a subtraction rather
   // than another layout read.
   const bounds: [number, number] = [
-    rootBox.top + window.scrollY,
-    rootBox.bottom + window.scrollY,
+    rootBox.top + scrollY,
+    rootBox.bottom + scrollY,
   ]
   const claims = Array.from(root.querySelectorAll(`[${SECTION_LIGHT_ATTR}]`)).map((card) => {
     const rect = card.getBoundingClientRect()
-    const top = rect.top + window.scrollY
+    const top = rect.top + scrollY
     return [top, top + rect.height] as const
   })
-  return { rails, stops, bounds, claims }
+  return { viewportHeight, scrollable, rails, stops, bounds, claims }
 }
 
 /**
@@ -354,25 +358,27 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
     const host = root.querySelector<HTMLElement>('.tpz-light')
     if (!host) return
 
-    let geometry = measure(root)
-    let lastY = window.scrollY
+    let geometry: Geometry
+    let y = window.scrollY
+    let lastY = y
     let velocity = 0
     let frame = 0
     let idleTimer = 0
+    let fadeEndsAt = 0
     /** Last claim written, in thirty-seconds. Writing it unchanged is 13 style
         invalidations for every one that says anything. */
     let lastClaim = -1
 
-    const paint = () => {
+    const paint = (now: number) => {
       frame = 0
-      const y = window.scrollY
+      if (now >= fadeEndsAt) return
       const delta = y - lastY
       lastY = y
       // Decay rather than snap to zero, so the trail retracts over a few frames
       // instead of vanishing the instant the wheel stops.
       velocity = Math.abs(delta) > Math.abs(velocity) ? delta : velocity * VELOCITY_DECAY
 
-      const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      const { scrollable, viewportHeight } = geometry
       const progress = Math.min(1, Math.max(0, y / scrollable))
       /*
        * The playhead rides the viewport, but the rails belong to the landing —
@@ -384,7 +390,7 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
        */
       const [topDoc, bottomDoc] = geometry.bounds
       const headViewport = Math.min(
-        Math.max(progress * window.innerHeight, topDoc - y),
+        Math.max(progress * viewportHeight, topDoc - y),
         bottomDoc - y,
       )
       /*
@@ -422,7 +428,7 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
        * had the clamp not stopped it. It is zero until the head is parked on
        * the corner, which is exactly the moment the turn should begin.
        */
-      const overshoot = progress * window.innerHeight - (bottomDoc - y)
+      const overshoot = progress * viewportHeight - (bottomDoc - y)
       const converge =
         geometry.rails.length === 2
           ? Math.min(1, Math.max(0, overshoot / CONVERGE_RANGE_PX))
@@ -466,7 +472,7 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
        * and every write is a style invalidation for this light's own subtree.
        */
       const claim = Math.round(
-        sectionClaimAt(geometry.claims, y + window.innerHeight * FOCUS_RATIO) * 32,
+        sectionClaimAt(geometry.claims, y + viewportHeight * FOCUS_RATIO) * 32,
       )
       if (claim !== lastClaim) {
         lastClaim = claim
@@ -489,15 +495,22 @@ export function useScrollLight(rootRef: RefObject<HTMLElement | null>) {
      * actually stopping does.
      */
     const wake = () => {
+      y = window.scrollY
+      if (performance.now() >= fadeEndsAt) velocity = 0
+      fadeEndsAt = Infinity
       host.classList.remove('is-idle')
       window.clearTimeout(idleTimer)
-      idleTimer = window.setTimeout(() => host.classList.add('is-idle'), IDLE_MS)
+      idleTimer = window.setTimeout(() => {
+        host.classList.add('is-idle')
+        fadeEndsAt = performance.now() + FADE_MS
+      }, IDLE_MS)
       schedule()
     }
 
     let railEls: HTMLElement[] = []
     const onResize = () => {
-      geometry = measure(root)
+      y = window.scrollY
+      geometry = measure(root, y)
       railEls = []
       for (const [i, x] of geometry.rails.entries()) {
         const rail = host.children[i] as HTMLElement | undefined

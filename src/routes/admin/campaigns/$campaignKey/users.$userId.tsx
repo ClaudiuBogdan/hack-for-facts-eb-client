@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSiteUrl } from "@/config/env";
-import { campaignAdminUserPageRouteSearchSchema } from "@/features/campaigns/buget/admin/schemas/search-schema";
+import { campaignAdminUserPageRouteSearchSchema } from "@/features/campaigns/buget/admin/schemas/route-search";
 import { createNoStoreHeaders } from "@/lib/http-cache";
 
 export const Route = createFileRoute("/admin/campaigns/$campaignKey/users/$userId")({
