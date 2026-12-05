@@ -5,12 +5,12 @@ import {
   getProjectIdentity,
   groupPnrrProjects,
   PNRR_FILESET_ID,
-  PNRR_MIPE_SOURCE_URL,
   processPnrrApiObservations,
   processPnrrBeneficiaryPayments,
   processPnrrData,
   processPnrrOfficialIndicators,
 } from '../lib/data-transform'
+import { pnrrSourcePageUrl } from '../lib/pnrr-source-url'
 import type { PnrrLiveProgram, PnrrDashboardObservation } from '@/schemas/pnrr-live'
 import { PNRR_COMPONENTS } from '../data/component-definitions'
 import {
@@ -1498,7 +1498,8 @@ export function buildCsv(
     search.sortOrder ?? 'desc',
   ).map((project) => [
     sourceId,
-    project.sourceUrl ?? PNRR_MIPE_SOURCE_URL,
+    // The dashboard page, never MIPE's JSON file (owner, 5 Dec 2026).
+    pnrrSourcePageUrl(project.sourceUrl),
     'Grouped project; listed EU funding includes only MIPE record slices matching the active filters',
     project.engagementId ?? '',
     project.contractNumber ?? '',

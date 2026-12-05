@@ -3,6 +3,7 @@ import type {
   PnrrLiveRelease,
   PnrrLiveVerification,
 } from "@/schemas/pnrr-live";
+import { pnrrSourcePageUrl } from "./pnrr-source-url";
 
 const csvCell = (value: string | number | null): string => {
   const raw = value === null ? "" : String(value);
@@ -69,7 +70,8 @@ export function buildPnrrProjectPageCsv(
     project.physicalProgressRatio,
     project.financialProgressRatio,
     project.sourceSystem,
-    project.sourceUrl,
+    // The dashboard page, never MIPE's JSON file (owner, 5 Dec 2026).
+    pnrrSourcePageUrl(project.sourceUrl),
     project.retrievedAt,
   ]);
 

@@ -44,9 +44,8 @@ describe('toElicitatieClientUrl', () => {
     expect(toElicitatieClientUrl('   ')).toBeNull()
   })
 
-  it('does not rewrite unrecognized api-pub list endpoints', () => {
-    const list =
-      'https://e-licitatie.ro/api-pub/NoticeCommon/GetCANoticeList/'
-    expect(toElicitatieClientUrl(list)).toBe(list)
+  it('gives no address for an api-pub read without a public page: the page names SEAP instead', () => {
+    expect(toElicitatieClientUrl('https://e-licitatie.ro/api-pub/NoticeCommon/GetCANoticeList/')).toBeNull()
+    expect(toElicitatieClientUrl('//sicap-prod.e-licitatie.ro./api-pub/Entity/getSUEntityView/7001')).toBeNull()
   })
 })

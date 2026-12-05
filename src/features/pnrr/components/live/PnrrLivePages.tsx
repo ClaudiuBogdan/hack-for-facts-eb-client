@@ -53,7 +53,9 @@ import {
   downloadPnrrVerificationCsv,
 } from "../../lib/pnrr-live-export";
 import { formatPnrrSourceDate } from "../../lib/pnrr-release-context";
+import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
 import { PnrrReleaseSourceDates } from "./PnrrReleaseSourceDates";
+import { PnrrSourceCard } from "./pnrr-source-card";
 
 export { PnrrReleaseSourceDates };
 
@@ -1752,7 +1754,7 @@ export function PnrrLiveProjectPage({
                   </div>
                 </div>
                 <a
-                  href={projectData.sourceUrl}
+                  href={pnrrSourcePageUrl(projectData.sourceUrl)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex shrink-0 items-center gap-2 border-2 border-[var(--pnrr-border)] bg-[var(--pnrr-card)] px-4 py-3 font-black"
@@ -2099,12 +2101,12 @@ export function PnrrLiveProjectPage({
               </dl>
               <div className="border-t border-[var(--pnrr-border)] p-4">
                 <a
-                  href={projectData.sourceUrl}
+                  href={pnrrSourcePageUrl(projectData.sourceUrl)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 font-black underline"
                 >
-                  <Trans>Open the original source observation</Trans>
+                  <Trans>Open the official MIPE dashboard</Trans>
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
@@ -2851,12 +2853,10 @@ export function PnrrLiveSourcesPage() {
                 >
                   <div className="grid gap-3 md:grid-cols-2">
                     {revisionEdges.map(({ node }) => (
-                      <a
+                      <PnrrSourceCard
                         key={node.revisionId}
-                        href={node.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="border border-[var(--pnrr-border)] p-4"
+                        source={node.sourceUrl}
+                        sourceName={node.sourceAuthority}
                       >
                         <div className="flex flex-wrap justify-between gap-3">
                           <span className="font-black">
@@ -2886,7 +2886,7 @@ export function PnrrLiveSourcesPage() {
                             OCR: {formatInteger(node.ocrRequiredDocumentCount)}
                           </Trans>
                         </p>
-                      </a>
+                      </PnrrSourceCard>
                     ))}
                   </div>
                   <SourcePager
@@ -2917,12 +2917,10 @@ export function PnrrLiveSourcesPage() {
                 >
                   <div className="grid gap-3 md:grid-cols-2">
                     {callEdges.map(({ node }) => (
-                      <a
+                      <PnrrSourceCard
                         key={node.callId}
-                        href={node.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="border border-[var(--pnrr-border)] p-4"
+                        source={node.sourceUrl}
+                        sourceName="proiecte.pnrr.gov.ro"
                       >
                         <p className="font-black">{node.title}</p>
                         <p className="mt-2 font-mono text-xs">{node.callId}</p>
@@ -2934,7 +2932,7 @@ export function PnrrLiveSourcesPage() {
                         <p className="mt-1 text-sm text-[var(--pnrr-muted)]">
                           {t`Eligible envelope: ${formatExactMoney(node.totalEligibleValueRon, "RON")}`}
                         </p>
-                      </a>
+                      </PnrrSourceCard>
                     ))}
                   </div>
                   <SourcePager
@@ -2970,12 +2968,10 @@ export function PnrrLiveSourcesPage() {
                         node.sourceRequestCallId !== null &&
                         node.callId !== node.sourceRequestCallId;
                       return (
-                        <a
+                        <PnrrSourceCard
                           key={node.listingId}
-                          href={node.sourceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="border border-[var(--pnrr-border)] p-4"
+                          source={node.sourceUrl}
+                          sourceName="proiecte.pnrr.gov.ro"
                         >
                           <div className="flex flex-wrap justify-between gap-3">
                             <span className="font-black">
@@ -2998,7 +2994,7 @@ export function PnrrLiveSourcesPage() {
                               <Trans>Source call-ID mismatch</Trans>
                             </p>
                           )}
-                        </a>
+                        </PnrrSourceCard>
                       );
                     })}
                   </div>
@@ -3030,12 +3026,11 @@ export function PnrrLiveSourcesPage() {
                 >
                   <div className="grid gap-3 md:grid-cols-2">
                     {catalogEdges.map(({ node }) => (
-                      <a
+                      <PnrrSourceCard
                         key={node.resourceId}
-                        href={node.fileUrl ?? node.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="border border-[var(--pnrr-border)] p-4"
+                        // The downloadable file; the CKAN record is an API read and never a link (owner, 5 Dec 2026).
+                        source={node.fileUrl ?? node.sourceUrl}
+                        sourceName="data.gov.ro"
                       >
                         <p className="font-black">
                           {node.resourceName ?? node.resourceId}
@@ -3046,7 +3041,7 @@ export function PnrrLiveSourcesPage() {
                             ? t`CKAN datastore active`
                             : t`file resource`}
                         </p>
-                      </a>
+                      </PnrrSourceCard>
                     ))}
                   </div>
                   <SourcePager
@@ -3078,12 +3073,10 @@ export function PnrrLiveSourcesPage() {
                 >
                   <div className="grid gap-3 md:grid-cols-2">
                     {documentEdges.map(({ node }) => (
-                      <a
+                      <PnrrSourceCard
                         key={node.documentKey}
-                        href={node.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="border border-[var(--pnrr-border)] p-4"
+                        source={node.sourceUrl}
+                        sourceName="proiecte.pnrr.gov.ro"
                       >
                         <p className="font-black">
                           {node.fileName ?? node.documentKey}
@@ -3102,7 +3095,7 @@ export function PnrrLiveSourcesPage() {
                             {node.documentRole ? ` · ${node.documentRole}` : ""}
                           </p>
                         )}
-                      </a>
+                      </PnrrSourceCard>
                     ))}
                   </div>
                   <SourcePager

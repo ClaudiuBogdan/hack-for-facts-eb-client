@@ -41,7 +41,7 @@ import {
 import { cn, formatNumber, getUserLocale } from "@/lib/utils";
 import { PnrrEntityShortcutLinks } from "../PnrrEntityShortcutLinks";
 import { formatCurrency } from "@/lib/utils";
-import { PNRR_MIPE_SOURCE_URL } from "../../lib/snapshot";
+import { pnrrSourcePageUrl } from "../../lib/pnrr-source-url";
 import { usePnrrDashboardReleaseId } from "../../lib/pnrr-release-context";
 
 export function PnrrProjectDrawer({
@@ -276,7 +276,7 @@ export function PnrrProjectDrawer({
               </Trans>
             </p>
             <a
-              href={project.sourceUrl ?? PNRR_MIPE_SOURCE_URL}
+              href={pnrrSourcePageUrl(project.sourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-3 inline-flex items-center gap-2 text-sm font-black text-[var(--pnrr-fg)] underline underline-offset-4"

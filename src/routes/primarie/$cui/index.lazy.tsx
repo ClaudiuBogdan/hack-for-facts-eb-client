@@ -116,6 +116,7 @@ function toPageState(
     activeView: searchState.view,
     treemapAccountCategory: searchState.treemap_account,
     expenseType: searchState.expense_type,
+    excludeTransfers: searchState.transferFilter === 'no-transfers',
     treemapPrimary: searchState.treemap_primary,
     treemapDepth: searchState.treemap_depth,
     treemapPath: searchState.treemap_path?.split(',').filter(Boolean) ?? [],
@@ -280,6 +281,10 @@ export function PrimarieEntityRoutePage() {
 
       if (Object.prototype.hasOwnProperty.call(patch, 'expenseType')) {
         searchPatch.expense_type = patch.expenseType
+      }
+
+      if (patch.excludeTransfers !== undefined) {
+        searchPatch.transferFilter = patch.excludeTransfers ? 'no-transfers' : undefined
       }
 
       if (patch.treemapPrimary !== undefined) {

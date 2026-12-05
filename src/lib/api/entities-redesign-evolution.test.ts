@@ -455,3 +455,15 @@ describe("the selected year with no price index yet, real values on", () => {
     expect(graphqlQuery).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("the entity's own report type", () => {
+  it("stays the entity's own when the page asks for another report", async () => {
+    vi.mocked(graphqlQuery)
+      .mockResolvedValueOnce({ entity: { ...metadata.entity, budget: { presence: true, reportType: "EXECUTION_AGG_PRINCIPAL" } } })
+      .mockResolvedValueOnce(series([{ periodLabel: "2025", amount: "10" }]));
+    const result = await fetchRedesignEntityDetails({ ...params, reportType: "DETAILED" });
+    expect(result?.default_report_type).toBe("DETAILED");
+    expect(result?.entity_report_type).toBe("PRINCIPAL_AGGREGATED");
+  });
+});
+

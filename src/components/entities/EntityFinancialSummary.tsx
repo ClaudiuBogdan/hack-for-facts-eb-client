@@ -29,6 +29,11 @@ interface EntityFinancialSummaryCardProps {
   metricKind: EntityFinancialSummaryMetricKind;
   readonly isRefreshing?: boolean;
   readonly partial?: boolean;
+  /** A quiet line under the amount; `showNote` reserves it (empty) so the cards in a row keep one height. */
+  readonly note?: React.ReactNode;
+  readonly showNote?: boolean;
+  /** The amount is being worked out (the transfers' rows still loading): a pulse, never the old figure. */
+  readonly pending?: boolean;
 }
 
 export type EntityFinancialSummaryTrend = {
@@ -150,7 +155,7 @@ function toCompactDesktopTitle(title: string): string {
     .trim()
 }
 
-export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProps> = ({ title, value, icon: Icon, color, periodLabel, currency, format, unit, trend, trendLabel, density = 'default', metricKind, isRefreshing, partial = false }) => {
+export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProps> = ({ title, value, icon: Icon, color, periodLabel, currency, format, unit, trend, trendLabel, density = 'default', metricKind, isRefreshing, partial = false, note, showNote = false, pending = false }) => {
   const showPendingAmount = isRefreshing && value == null;
   const displayValueCompact = showPendingAmount ? '—' : formatDisplayValue(value, 'compact', format, currency, unit);
   const displayValueStandard = showPendingAmount ? '—' : formatDisplayValue(value, 'standard', format, currency, unit);
@@ -161,7 +166,7 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
   const compactPeriodLabel = partial ? partialPeriodLabel(yearLabel) : yearLabel;
   // The compact card sets the amount large and its unit under it, in every language (an amount alone is no figure).
   const compactCurrencyValueParts =
-    isCompactDesktop && format === 'currency' && !showPendingAmount && value != null
+    isCompactDesktop && format === 'currency' && !showPendingAmount && !pending && value != null
       ? { amountLabel: formatNumber(value, 'compact'), unitLabel: unit }
       : null
   const frameClassNames = getEntityFinancialSummaryClassNames(density)
@@ -198,7 +203,13 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
       </CardHeader>
       <CardContent className={cn(frameClassNames.content, isRefreshing && 'opacity-65')}>
         <div className={cn(isCompactDesktop && 'flex w-full min-w-0 items-baseline lg:min-h-[3rem]')}>
-          {compactCurrencyValueParts ? (
+          {pending ? (
+            <p className={cn('flex max-w-full flex-col items-center', isCompactDesktop && 'min-w-0 w-full items-start')}>
+              {/* The amount's own line box: text-base, sm:text-2xl and xl:text-[1.75rem] at leading-tight. */}
+              <span data-testid="summary-card-pending" aria-hidden="true" className="inline-block h-5 w-20 animate-pulse rounded-md bg-muted sm:h-[1.875rem] xl:h-[2.1875rem]" />
+              <span className={cn('mt-1 text-sm font-semibold text-muted-foreground', isCompactDesktop && 'mt-0.5 text-[10px] sm:mt-1 sm:text-sm')}>{unit}</span>
+            </p>
+          ) : compactCurrencyValueParts ? (
             <p
               className={cn(
                 'text-center text-3xl font-bold leading-none text-foreground sm:text-3xl',
@@ -228,7 +239,12 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
             </p>
           )}
         </div>
-        {isCompactDesktop ? null : (
+        {showNote ? (
+          <p data-testid="summary-card-note" className={cn('mt-1 min-h-4 text-xs leading-tight text-muted-foreground', isCompactDesktop && 'self-start text-[10px] sm:text-xs')}>
+            {note}
+          </p>
+        ) : null}
+        {isCompactDesktop || pending ? null : (
           <p className="mt-2 flex items-center gap-1">
             <span className="text-sm text-muted-foreground">
               {displayValueStandard}
@@ -275,10 +291,13 @@ interface EntityFinancialSummaryProps {
   density?: EntityFinancialSummaryDensity;
   /** The period is a year not yet over (`isPartialYear`): its label says so, and no card compares it with the year before. */
   readonly partial?: boolean;
+  /** One quiet line per card (transfers left out): given, every card reserves the line. */
+  readonly notes?: { readonly income?: React.ReactNode; readonly expenses?: React.ReactNode; readonly balance?: React.ReactNode };
+  readonly pending?: { readonly expenses?: boolean };
 }
 
 export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
-  { totalIncome, totalExpenses, budgetBalance, periodLabel, isLoading, isRefreshing, normalizationOptions, realBaseYear, trends, trendLabel, density = 'default', partial = false }
+  { totalIncome, totalExpenses, budgetBalance, periodLabel, isLoading, isRefreshing, normalizationOptions, realBaseYear, trends, trendLabel, density = 'default', partial = false, notes, pending }
 ) => {
   if (isLoading) {
     return <EntityFinancialSummarySkeleton density={density} />;
@@ -295,9 +314,9 @@ export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
 
   return (
     <section className={getEntityFinancialSummaryClassNames(density).section} aria-busy={isRefreshing || undefined}>
-      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} />
-      <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} partial={partial} />
-      <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} partial={partial} />
+      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.income} />
+      <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.expenses} pending={pending?.expenses} />
+      <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.balance} />
     </section>
   );
 }; 

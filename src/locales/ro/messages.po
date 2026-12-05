@@ -9435,9 +9435,8 @@ msgstr "Arată tot intervalul"
 msgid "Arată total"
 msgstr "Arată total"
 
-#: src/features/public-investments/lib/display.ts:106
-msgid "ArcGIS API"
-msgstr ""
+#~ msgid "ArcGIS API"
+#~ msgstr ""
 
 #: src/features/notifications/components/alerts/AlertCard.tsx:115
 #: src/routes/alerts/$alertId/index.lazy.tsx:310
@@ -39474,6 +39473,10 @@ msgstr "Observații"
 msgid "Observations (optional)"
 msgstr "Observații (opțional)"
 
+#: src/features/public-investments/lib/display.ts:107
+msgid "Observatorul MDLPA"
+msgstr "Observatorul MDLPA"
+
 #: src/features/national-budget/home/lib/home-format.ts:209
 msgid "oct."
 msgstr "oct."
@@ -61916,3 +61919,107 @@ msgstr "Deschide setul pe o hartă a localităților"
 #: src/features/statistics/components/detail/detail-body.tsx
 msgid "Compară"
 msgstr "Compară"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:116
+msgid "Arată doar instituția"
+msgstr "Arată doar instituția"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:116
+msgid "Arată doar primăria"
+msgstr "Arată doar primăria"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:88
+msgid "Cheltuielile includ {amount} transferuri către alte bugete ({share})."
+msgstr "Cheltuielile includ {amount} transferuri către alte bugete ({share})."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:70
+msgid "Cheltuielile includ {amount} transferuri către alte bugete."
+msgstr "Cheltuielile includ {amount} transferuri către alte bugete."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:66
+msgid "Cheltuielile sunt arătate fără cele {amount} transferuri către alte bugete. Soldul rămâne pe cifrele întregi."
+msgstr "Cheltuielile sunt arătate fără cele {amount} transferuri către alte bugete. Soldul rămâne pe cifrele întregi."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:108
+msgid "Cu instituțiile pe care le finanțează, cheltuielile sunt {amount}."
+msgstr "Cu instituțiile pe care le finanțează, cheltuielile sunt {amount}."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:153
+msgid "cu transferuri"
+msgstr "cu transferuri"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:139
+msgid "De aceea soldul rămâne pe cifrele întregi: scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}."
+msgstr "De aceea soldul rămâne pe cifrele întregi: scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:159
+msgid "De ce soldul nu se schimbă"
+msgstr "De ce soldul nu se schimbă"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:119
+msgid "Doar instituția a cheltuit {amount}."
+msgstr "Doar instituția a cheltuit {amount}."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:119
+msgid "Doar primăria a cheltuit {amount}."
+msgstr "Doar primăria a cheltuit {amount}."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:87
+msgid "Exclude transferurile"
+msgstr "Exclude transferurile"
+
+#: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:111
+msgid "fără schimbare"
+msgstr "fără schimbare"
+
+#: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:111
+msgid "fără transferuri"
+msgstr "fără transferuri"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:75
+msgid "În {periodLabel}, cheltuielile nu includ transferuri către alte bugete, așa că nu e nimic de exclus."
+msgstr "În {periodLabel}, cheltuielile nu includ transferuri către alte bugete, așa că nu e nimic de exclus."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:106
+msgid "Include instituțiile finanțate"
+msgstr "Include instituțiile finanțate"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:80
+msgid "Include transferurile"
+msgstr "Include transferurile"
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:170
+msgid "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o diferență care nu există în buget."
+msgstr "Scăzute doar dintr-o parte, ar da {filtered} în loc de {whole}: o diferență care nu există în buget."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:167
+msgid "Soldul rămâne pe cifrele întregi: transferurile scad doar din cheltuieli, nu și din venituri."
+msgstr "Soldul rămâne pe cifrele întregi: transferurile scad doar din cheltuieli, nu și din venituri."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:107
+msgid "Totalurile arată doar instituția."
+msgstr "Totalurile arată doar instituția."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:107
+msgid "Totalurile arată doar primăria."
+msgstr "Totalurile arată doar primăria."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:118
+msgid "Totalurile includ instituția și instituțiile pe care le finanțează."
+msgstr "Totalurile includ instituția și instituțiile pe care le finanțează."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:118
+msgid "Totalurile includ primăria și instituțiile pe care le finanțează."
+msgstr "Totalurile includ primăria și instituțiile pe care le finanțează."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:137
+msgid "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
+msgstr "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:61
+msgid "Transferurile nu sunt disponibile pentru aceste date."
+msgstr "Transferurile nu sunt disponibile pentru aceste date."
+
+#: src/components/footer/AppFooter.tsx:189
+msgid "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
+msgstr "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."

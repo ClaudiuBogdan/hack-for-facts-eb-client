@@ -216,14 +216,17 @@ function AwardSheet({ award }: { readonly award: ContractAward }) {
               )}
             </Fact>
           ) : null}
-          {award.sourceUrl ? (
-            <Fact term={<Trans>Sursa</Trans>}>
+          <Fact term={<Trans>Sursa</Trans>}>
+            {award.sourceUrl ? (
               <a href={award.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-4">
                 <Trans>Anunțul în SEAP</Trans>
                 <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
-            </Fact>
-          ) : null}
+            ) : (
+              // No SEAP page for this notice (an api-pub read, or none): the source is named, never an API link.
+              <Trans>Anunțul în SEAP</Trans>
+            )}
+          </Fact>
         </dl>
         {notes.length > 0 ? (
           <ul className="mt-6 max-w-[70ch] space-y-2 text-sm text-muted-foreground">

@@ -155,7 +155,19 @@ describe('renderEntityMarkdown', () => {
     const markdown = render()
 
     expect(markdown).toContain('agregate la nivel de ordonator principal de credite')
-    expect(markdown).toContain('[Populația, INS](http://statistici.insse.ro:8077/tempo-ins/matrix/POP107D?lang=ro)')
+    expect(markdown).toContain('[Populația, INS](https://transparenta.eu/ins/seturi/POP107D)')
+  })
+
+  it('never cites INS’s matrix API: our dataset page, another table’s TEMPO page, or the name alone (owner, 5 Dec 2026)', () => {
+    const withSource = (sourceUrl: string) => render({ details: { ...DETAILS, annualPopulation: { metadata: { sourceUrl } } } })
+    expect(render()).not.toContain('tempo-ins')
+    expect(render({ locale: 'en' })).toContain('(https://transparenta.eu/ins/seturi/POP107D?lang=en)')
+    expect(withSource('http://statistici.insse.ro:8077/tempo-ins/matrix/ACC101B')).toContain(
+      '(http://statistici.insse.ro/tempoins/index.jsp?ind=ACC101B&lang=ro&page=tempo3)',
+    )
+    const apiOnly = withSource('https://example.org/population.json')
+    expect(apiOnly).toContain('- Populația, INS\n')
+    expect(apiOnly).not.toContain('population.json')
   })
 
   it('never prints a field the page does not show', () => {

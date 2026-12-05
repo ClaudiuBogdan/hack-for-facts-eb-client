@@ -1726,13 +1726,13 @@ msgstr "Open project details: {0}"
 msgid "Open the complete project page"
 msgstr "Open the complete project page"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:281
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2109
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:284
 msgid "Open the official MIPE dashboard"
 msgstr "Open the official MIPE dashboard"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2054
-msgid "Open the original source observation"
-msgstr "Open the original source observation"
+#~ msgid "Open the original source observation"
+#~ msgstr "Open the original source observation"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1892
 msgid "Open to inspect source updates"
@@ -3027,3 +3027,11 @@ msgstr "Without micro-projects"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:713
 msgid "Without micro-projects (<€5k)"
 msgstr "Without micro-projects (<€5k)"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:22
+msgid "Home"
+msgstr "Home"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:15
+msgid "You are here"
+msgstr "You are here"

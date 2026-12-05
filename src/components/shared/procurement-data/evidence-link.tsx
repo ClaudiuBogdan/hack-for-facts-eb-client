@@ -2,6 +2,7 @@ import { Trans } from '@lingui/react/macro'
 import { t } from '@lingui/core/macro'
 import { ExternalLink, FileText, Database } from 'lucide-react'
 import { toElicitatieClientUrl } from '@/features/procurement/lib/elicitatie-client-url'
+import { outsideSourceName } from '@/lib/outside-source-url'
 import { cn } from '@/lib/utils'
 
 type Kind = 'source' | 'document' | 'record'
@@ -35,8 +36,13 @@ const DEFAULT_LABEL: Record<Kind, string> = {
 export function EvidenceLink({ href, label, kind = 'source', className }: Props) {
   const Icon = KIND_ICON[kind]
   const text = label ?? DEFAULT_LABEL[kind]
-  // Defense in depth: GraphQL may still return api-pub custody URLs; never open those.
-  const clientHref = toElicitatieClientUrl(href) ?? href
+  // Defense in depth: GraphQL may still return api-pub custody URLs. One with a /pub/ page opens that page; any other
+  // outside API is named as text, never linked (owner, 5 Dec 2026).
+  const clientHref = toElicitatieClientUrl(href)
+  if (!clientHref) {
+    const name = outsideSourceName(href)
+    return name ? <span className={cn('text-sm text-muted-foreground', className)}>{name}</span> : null
+  }
   return (
     <a
       href={clientHref}

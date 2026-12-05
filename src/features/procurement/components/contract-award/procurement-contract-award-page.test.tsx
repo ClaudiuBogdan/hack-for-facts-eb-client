@@ -65,6 +65,13 @@ describe('ProcurementContractAwardPage', () => {
     expect(html).toContain('href="https://www.e-licitatie.ro/pub/notices/contract-award-notices/view/100234"')
   })
 
+  it('names the SEAP notice as text when its address is an API read without a page (owner, 5 Dec 2026)', () => {
+    const html = renderToStaticMarkup(page({ id: RECORD_ID, read: found(rawAward({ record: { sourceUrl: 'https://e-licitatie.ro/api-pub/NoticeCommon/GetCANoticeList/' } })) }))
+    expect(html).toContain('Sursa')
+    expect(html).toContain('Anunțul în SEAP')
+    expect(html).not.toContain('api-pub')
+  })
+
   it('renders only the labelled notice and matching lot text on the detail page', () => {
     const base = rawAward().award
     const raw = {

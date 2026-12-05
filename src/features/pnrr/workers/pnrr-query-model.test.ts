@@ -331,4 +331,10 @@ describe('buildCsv', () => {
     expect(csv).toContain("'\tCMD")
     expect(csv).toContain('\r\n')
   })
+
+  it('names MIPE’s dashboard page in source_url, never the JSON file it reads (owner, 5 Dec 2026)', () => {
+    const csv = buildCsv([makeProject(1, { sourceUrl: 'https://mfe.gov.ro/pnrr-dashboard/generator/data/20261015-progres_tehnic_proiecte.json.gz' })])
+    expect(csv).toContain(',https://mfe.gov.ro/pnrr-dashboard,')
+    expect(csv).not.toContain('.json')
+  })
 })

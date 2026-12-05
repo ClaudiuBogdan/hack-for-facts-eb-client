@@ -1726,13 +1726,13 @@ msgstr "Deschide detaliile proiectului: {0}"
 msgid "Open the complete project page"
 msgstr "Deschide pagina completă a proiectului"
 
-#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:281
+#: src/features/pnrr/components/live/PnrrLivePages.tsx:2109
+#: src/features/pnrr/components/table/PnrrProjectDrawer.tsx:284
 msgid "Open the official MIPE dashboard"
 msgstr "Deschide tabloul de bord oficial MIPE"
 
-#: src/features/pnrr/components/live/PnrrLivePages.tsx:2054
-msgid "Open the original source observation"
-msgstr "Deschide observația în sursa originală"
+#~ msgid "Open the original source observation"
+#~ msgstr "Deschide observația în sursa originală"
 
 #: src/features/pnrr/components/live/PnrrLivePages.tsx:1892
 msgid "Open to inspect source updates"
@@ -3027,3 +3027,11 @@ msgstr "Fără micro-proiecte"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:713
 msgid "Without micro-projects (<€5k)"
 msgstr "Fără micro-proiecte (<€5k)"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:22
+msgid "Home"
+msgstr "Acasă"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:15
+msgid "You are here"
+msgstr "Ești aici"
