@@ -8,7 +8,7 @@ import type { ProcurementContractAwardInitialData } from '@/features/procurement
 import type { ContractAwardRead } from '@/features/procurement/api/procurement-contract-award-api'
 import { DA_ROUTE_CACHE } from '@/features/procurement/lib/disclosure-cache'
 import { procurementContractAwardKeys } from '@/features/procurement/lib/contract-award-keys'
-import { authorityNameOf } from '@/features/procurement/lib/contract-award-model'
+import { authorityNameOf } from '@/features/procurement/lib/contract-award-identity'
 import { buildContractAwardDocumentTitle } from '@/features/procurement/lib/procurement-page-titles'
 
 /**

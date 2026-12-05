@@ -126,7 +126,7 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
 	      real_base_year: realBaseYear,
 	    } as const
 
-	    const TotalValueComponent = () => (
+	    const totalSummary = (
 	      <div className="flex flex-col">
         <p className='flex justify-end items-center m-4 mb-0 font-semibold'>
           <Trans>Total:</Trans>{" "}
@@ -150,7 +150,7 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
         value={resolvedOpenChapters}
         onValueChange={handleAccordionChange}
       >
-        {showTotalValueHeader && <TotalValueComponent />}
+        {showTotalValueHeader && totalSummary}
         {sortedGroups.map((ch) => (
           <GroupedChapterAccordion
             key={ch.prefix}
@@ -176,7 +176,7 @@ export const GroupedItemsDisplay: React.FC<GroupedItemsDisplayProps> = React.mem
             }
           />
         ))}
-        <TotalValueComponent />
+        {totalSummary}
       </Accordion>
     );
   }

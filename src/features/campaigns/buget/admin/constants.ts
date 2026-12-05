@@ -26,9 +26,8 @@ import type {
   CampaignAdminUserInteractionsSortKey,
 } from "./types";
 
-export const FUNKY_CAMPAIGN_KEY = "funky" as const;
-
-export const DEFAULT_CAMPAIGN_ADMIN_PAGE_LIMIT = 50;
+import { FUNKY_CAMPAIGN_KEY } from "./route-defaults";
+export { FUNKY_CAMPAIGN_KEY, DEFAULT_CAMPAIGN_ADMIN_PAGE_LIMIT } from "./route-defaults";
 
 export const CAMPAIGN_ADMIN_PAGE_LIMIT_VALUES = [25, 50, 100] as const;
 export const CAMPAIGN_ADMIN_ENTITY_CONFIG_PAGE_LIMIT_VALUES = [

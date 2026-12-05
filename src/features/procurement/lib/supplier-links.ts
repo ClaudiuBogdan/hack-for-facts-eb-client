@@ -15,7 +15,7 @@ import {
   type PopulationId,
   type Query,
 } from './analytics-model'
-import { isCaWinnerCode } from './contract-award-model'
+import { isCaWinnerCode } from './contract-award-identity'
 import { READER_CATEGORIES, type ReaderCategory } from './home-categories'
 import { DIRECT_COMPARABLE_FROM } from './home-model'
 import type { ProfilePeriod } from './profile-period'

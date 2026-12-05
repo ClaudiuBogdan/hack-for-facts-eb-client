@@ -1,5 +1,5 @@
 import type { AnalyticsUrlSearch } from './analytics-model'
-import { isCaWinnerCode } from './contract-award-model'
+import { isCaWinnerCode } from './contract-award-identity'
 import type { HomeGrain } from './home-model'
 import { analyticsLinkOf, type AnalyticsAsk, type LinkPeriod } from './supplier-links'
 import { isLinkedSupplierBucket, supplierBucketName, unnamedSupplierLabel } from './withheld-party'

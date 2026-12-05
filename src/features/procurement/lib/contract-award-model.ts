@@ -1,3 +1,5 @@
+import { isCaWinnerCode } from './contract-award-identity'
+export { authorityNameOf, isCaWinnerCode } from './contract-award-identity'
 import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
@@ -124,13 +126,6 @@ export function caBuyerShown(buyer: Pick<RawCaBuyer, 'displayKind' | 'fiscalCode
   if (buyer.displayKind === 'authority') return { kind: 'company', name, code, authority: code !== null && /^\d{1,12}$/u.test(code) }
   if (buyer.displayKind === 'person_masked' && name) return { kind: 'masked', name, code, authority: false }
   return code ? { kind: 'code', code, authority: false } : { kind: 'withheld', authority: false }
-}
-
-/** A winner code the API takes for a by-winner list: 2–10 digits, no leading zero (server `ca-records-usecases.ts`). */
-const WINNER_CODE = /^[1-9]\d{1,9}$/u
-
-export function isCaWinnerCode(code: string): boolean {
-  return WINNER_CODE.test(code)
 }
 
 /**
@@ -410,12 +405,6 @@ export function caRecordNotes(record: Pick<CaRecordRow, 'flags' | 'underReview' 
   if (flags.has('zero')) notes.push(t`Valoarea publicată în SEAP e zero.`)
   if (flags.has('negative')) notes.push(t`Valoarea publicată în SEAP e negativă, o greșeală a sursei.`)
   return notes
-}
-
-/** The buyer's name for a title or a description: an authority's only, never a person's masked name. */
-export function authorityNameOf(award: Pick<ContractAward, 'buyer'> | null | undefined): string | null {
-  const buyer = award?.buyer
-  return buyer && buyer.kind === 'company' && buyer.authority ? buyer.name : null
 }
 
 /**

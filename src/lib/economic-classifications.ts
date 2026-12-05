@@ -1,5 +1,4 @@
-import economicClassificationsRO from '@/assets/economic-classifications-general-ro.json'
-import economicClassificationsEN from '@/assets/economic-classifications-general-en.json'
+import { classificationTree } from '#classification-trees'
 import { getUserLocale } from '@/lib/utils'
 
 type ClassificationNode = {
@@ -14,17 +13,7 @@ type ClassificationMaps = {
     subchapterToDescription: Map<string, string>
 }
 
-const roMaps: ClassificationMaps = {
-    codeToDescription: new Map<string, string>(),
-    chapterToDescription: new Map<string, string>(),
-    subchapterToDescription: new Map<string, string>()
-}
-
-const enMaps: ClassificationMaps = {
-    codeToDescription: new Map<string, string>(),
-    chapterToDescription: new Map<string, string>(),
-    subchapterToDescription: new Map<string, string>()
-}
+const mapsByLocale = new Map<string, ClassificationMaps>()
 
 const clean = (val?: string | null) => (val ?? '').replace(/[^0-9.]/g, '')
 
@@ -63,13 +52,15 @@ function buildFromJson(json: unknown, maps: ClassificationMaps) {
     buildMaps(json as unknown as ClassificationNode[], maps)
 }
 
-// Build both locale maps at module init
-buildFromJson(economicClassificationsRO as unknown, roMaps)
-buildFromJson(economicClassificationsEN as unknown, enMaps)
-
 function getActiveMaps(): ClassificationMaps {
     const locale = getUserLocale()
-    return locale === 'ro' ? roMaps : enMaps
+    let maps = mapsByLocale.get(locale)
+    if (!maps) {
+        maps = { codeToDescription: new Map(), chapterToDescription: new Map(), subchapterToDescription: new Map() }
+        buildFromJson(classificationTree('economic', locale), maps)
+        mapsByLocale.set(locale, maps)
+    }
+    return maps
 }
 
 export function getEconomicClassificationName(code: string): string | undefined {

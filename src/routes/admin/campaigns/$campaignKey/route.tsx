@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, Outlet } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
-import { FUNKY_CAMPAIGN_KEY } from '@/features/campaigns/buget/admin/constants'
+import { FUNKY_CAMPAIGN_KEY } from '@/features/campaigns/buget/admin/route-defaults'
 import { createNoStoreHeaders } from '@/lib/http-cache'
 
 export const Route = createFileRoute('/admin/campaigns/$campaignKey')({
