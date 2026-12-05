@@ -13,6 +13,8 @@ import { EntityFinancialTrendsTable } from './EntityFinancialTrendsTable'
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
 vi.mock('@/hooks/use-media-query', () => ({ useMediaQuery: () => false }))
+// The chart draws once in view (PG-004); jsdom has no IntersectionObserver.
+vi.mock('react-intersection-observer', () => ({ useInView: () => ({ ref: () => {}, inView: true }) }))
 
 // Recharts, reduced to what decides the ticks: the x-axis draws one tick per point of the chart's data.
 vi.mock('recharts', async () => {
@@ -63,7 +65,8 @@ describe('the real evolution without a year that has no price index', () => {
     )
 
     expect(details?.notInflationAdjustedYear).toBe(2026)
-    expect(screen.getByTestId('x-axis')).toHaveTextContent('20242025')
+    // The chart loads with its section (PG-004): wait for it.
+    expect(await screen.findByTestId('x-axis')).toHaveTextContent('20242025')
     const rows = within(screen.getByRole('table')).getAllByRole('row').map((row) => row.textContent ?? '')
     expect(rows.some((row) => row.startsWith('2024'))).toBe(true)
     expect(rows.some((row) => row.startsWith('2026'))).toBe(false)

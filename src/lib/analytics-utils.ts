@@ -1,7 +1,6 @@
 import { ExecutionLineItem } from '@/lib/api/entities';
 import { getUserLocale } from './utils';
-import functionalClassificationsRo from '@/assets/functional-classifications-general-ro.json';
-import functionalClassificationsEn from '@/assets/functional-classifications-general-en.json';
+import { classificationTree } from '#classification-trees';
 
 interface BudgetNode {
   description: string;
@@ -9,12 +8,7 @@ interface BudgetNode {
   children?: BudgetNode[];
 }
 
-type FunctionalTree = BudgetNode[];
 type ClassificationLocale = 'ro' | 'en';
-
-/** The bundled classification for a locale; the module imports both, so reading one is synchronous. */
-const functionalTree = (locale: ClassificationLocale): FunctionalTree =>
-  (locale === 'ro' ? functionalClassificationsRo : functionalClassificationsEn) as FunctionalTree;
 
 /** Trim + normalize odd spaces/BOM. */
 const tidy = (s: string | null | undefined) =>
@@ -120,7 +114,7 @@ const classificationLocale = (): ClassificationLocale => (getUserLocale() === 'r
 export const getChapterMap = (locale: ClassificationLocale = classificationLocale()): Map<string, string> => {
   let map = chapterMaps.get(locale);
   if (!map) {
-    map = buildChapterMapFromTree(functionalTree(locale));
+    map = buildChapterMapFromTree(classificationTree('functional', locale));
     chapterMaps.set(locale, map);
   }
   return map;
@@ -129,7 +123,7 @@ export const getChapterMap = (locale: ClassificationLocale = classificationLocal
 export const getIncomeSubchapterMap = (locale: ClassificationLocale = classificationLocale()): Map<string, string> => {
   let map = incomeSubchapterMaps.get(locale);
   if (!map) {
-    map = buildIncomeSubchapterMapFromTree(functionalTree(locale));
+    map = buildIncomeSubchapterMapFromTree(classificationTree('functional', locale));
     incomeSubchapterMaps.set(locale, map);
   }
   return map;

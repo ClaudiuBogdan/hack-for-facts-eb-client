@@ -3,7 +3,8 @@ import { GroupedChapter, GroupedFunctional, GroupedEconomic, GroupedSubchapter }
 import { ExecutionLineItem } from '@/lib/api/entities';
 import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { match } from '@/components/entities/highlight-utils';
-import { useChapterMap, useIncomeSubchapterMap } from '@/lib/analytics-utils';
+import { getChapterMap, getIncomeSubchapterMap } from '@/lib/analytics-utils';
+import { getUserLocale } from '@/lib/utils';
 import { getEconomicChapterName, getEconomicSubchapterName } from '@/lib/economic-classifications';
 
 // Keeping local type helpers minimal to avoid unused warnings
@@ -28,8 +29,6 @@ const twoGroupFromAnyCode = (codeLike: string | number | null | undefined): stri
   const m = raw.match(/^(\d{2})\.(\d{2})/);
   return m ? `${m[1]}.${m[2]}` : null;
 };
-
-// Chapter map and income subchapter map are now loaded lazily via React Query hooks
 
 export type MinimalExecutionLineItem = Pick<ExecutionLineItem, 'account_category' | 'amount' | 'functionalClassification' | 'economicClassification'>
 
@@ -471,9 +470,7 @@ export const useFinancialData = (
   initialIncomeSearchTerm?: string,
   options?: { computeEconomic?: boolean; searchDebounceMs?: number }
 ) => {
-  // Lazy maps
-  const { data: chapterMap = new Map<string, string>() } = useChapterMap();
-  const { data: incomeSubchapterMap = new Map<string, string>() } = useIncomeSubchapterMap();
+  const locale = getUserLocale();
 
   const [expenseSearchTerm, setExpenseSearchTerm] = useState(initialExpenseSearchTerm ?? '');
   const [incomeSearchTerm, setIncomeSearchTerm] = useState(initialIncomeSearchTerm ?? '');
@@ -506,8 +503,14 @@ export const useFinancialData = (
   const incomes = useMemo(() => lineItems.filter((li) => li.account_category === 'vn'), [lineItems]);
 
   // Group using lazily loaded maps
-  const expenseGroups = useMemo(() => groupByFunctional(expenses, chapterMap), [expenses, chapterMap]);
-  const incomeGroups = useMemo(() => groupIncomeBySubchapter(incomes, incomeSubchapterMap, chapterMap), [incomes, incomeSubchapterMap, chapterMap]);
+  const expenseGroups = useMemo(
+    () => expenses.length ? groupByFunctional(expenses, getChapterMap(locale)) : [],
+    [expenses, locale],
+  );
+  const incomeGroups = useMemo(
+    () => incomes.length ? groupIncomeBySubchapter(incomes, getIncomeSubchapterMap(locale), getChapterMap(locale)) : [],
+    [incomes, locale],
+  );
   const economicGroups = useMemo(() => (options?.computeEconomic ? groupByEconomic(expenses) : []), [expenses, options?.computeEconomic]);
 
   const filteredExpenseGroups = useMemo(

@@ -16,7 +16,6 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/sidebar/app-sidebar";
 import { Toaster } from "sonner";
 import { ErrorProvider } from "@/contexts/ErrorContext";
-import { HotkeysProvider } from "react-hotkeys-hook";
 import { AppFooter } from "@/components/footer/AppFooter";
 import { NavigationProgress } from "@/components/app/navigation-progress";
 import { useWarmRouteCodeOnIntent } from "@/hooks/use-warm-route-code";
@@ -107,48 +106,46 @@ export function AppShell({
         <QueryClientProvider client={queryClient}>
           <I18nProvider i18n={i18n}>
             <ThemeProvider defaultTheme="light" ssrTheme={ssrTheme}>
-              <HotkeysProvider>
-                <SidebarProvider>
-                  <NavigationProgress />
-                  <DisclosureWatch />
-                  <div className="flex min-h-screen min-w-full">
-                    <AppSidebar
-                      initialCurrency={ssrCurrency}
-                      initialInflationAdjusted={ssrInflationAdjusted}
-                    />
-                    {/* One main landmark: the inset is a plain <div>; the <main> below holds the page,
-                        and the footer, FAB, dock and consent card stay outside it (SEO pilot, SEO-018). */}
-                    <SidebarInset asChild>
-                      <div>
-                        <main
-                          role="main"
-                          className={cn(
-                            "flex min-h-0 min-w-0 flex-1 flex-col md:pb-0",
-                            hideMobileBottomDock
-                              ? "pb-0"
-                              : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"
-                          )}
-                        >
-                          <div className="flex min-h-full min-w-0 flex-1 flex-col">
-                            <AnalyticsPageviewBridge />
-                            {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026). */}
-                            {pageNotice && <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />}
-                            {/* D6: a retired publication's answers leave every view that shows them. */}
-                            <PublicationScope>
-                              <SessionOutlet />
-                            </PublicationScope>
-                            <Toaster />
-                          </div>
-                        </main>
-                        <AppFooter />
-                        <FeedbackFab />
-                        <MobileBottomDock />
-                        <ConsentCardHost />
-                      </div>
-                    </SidebarInset>
-                  </div>
-                </SidebarProvider>
-              </HotkeysProvider>
+              <SidebarProvider>
+                <NavigationProgress />
+                <DisclosureWatch />
+                <div className="flex min-h-screen min-w-full">
+                  <AppSidebar
+                    initialCurrency={ssrCurrency}
+                    initialInflationAdjusted={ssrInflationAdjusted}
+                  />
+                  {/* One main landmark: the inset is a plain <div>; the <main> below holds the page,
+                      and the footer, FAB, dock and consent card stay outside it (SEO pilot, SEO-018). */}
+                  <SidebarInset asChild>
+                    <div>
+                      <main
+                        role="main"
+                        className={cn(
+                          "flex min-h-0 min-w-0 flex-1 flex-col md:pb-0",
+                          hideMobileBottomDock
+                            ? "pb-0"
+                            : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"
+                        )}
+                      >
+                        <div className="flex min-h-full min-w-0 flex-1 flex-col">
+                          <AnalyticsPageviewBridge />
+                          {/* Every page but the landing and the no-data ones, for now (owner, 24 November 2026). */}
+                          {pageNotice && <PageNotice key={pageNotice} id={pageNotice} contentClassName="mx-auto max-w-6xl px-4 md:px-6" />}
+                          {/* D6: a retired publication's answers leave every view that shows them. */}
+                          <PublicationScope>
+                            <SessionOutlet />
+                          </PublicationScope>
+                          <Toaster />
+                        </div>
+                      </main>
+                      <AppFooter />
+                      <FeedbackFab />
+                      <MobileBottomDock />
+                      <ConsentCardHost />
+                    </div>
+                  </SidebarInset>
+                </div>
+              </SidebarProvider>
             </ThemeProvider>
           </I18nProvider>
         </QueryClientProvider>

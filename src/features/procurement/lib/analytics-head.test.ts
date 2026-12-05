@@ -4,7 +4,8 @@ import type { I18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 import { queryOf } from './analytics-model'
 import type { Namer } from './analytics-text'
-import { categoryLandingOf, documentTitleOf, landingName, landingTitle } from './analytics-head'
+import { documentTitleOf } from './analytics-document-title'
+import { categoryLandingOf, landingName, landingTitle } from './analytics-head'
 
 describe('categoryLandingOf', () => {
   it('takes a category alone, in any population, at its one address', () => {

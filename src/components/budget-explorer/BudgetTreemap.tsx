@@ -9,6 +9,7 @@ import { useNavigate } from '@tanstack/react-router'
 
 import { yValueFormatter } from '@/components/charts/components/chart-renderer/utils'
 import { SafeResponsiveContainer } from '@/components/charts/safe-responsive-container'
+import { TreemapPlotFrame, TreemapToolbar, TreemapTotal } from './budget-treemap-frame'
 import { Button } from '@/components/ui/button'
 import type { TreemapInput, ExcludedItemsSummary } from './budget-transform'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -1034,96 +1035,90 @@ function BudgetTreemapView({
 
   return (
     <div className="w-full space-y-0.75">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="overflow-x-auto max-w-[calc(100vw-2rem)] sm:max-w-[calc(100vw-8rem)] md:max-w-[calc(100vw-12rem)]">
-          <div className="flex items-center w-fit">
+      <TreemapToolbar
+        actions={showViewDetails && (
+          <Button variant="outline" size="sm" onClick={onViewDetails}>
+            <Trans>View Details</Trans>
+          </Button>
+        )}
+      >
+        <div
+          onClick={() => onBreadcrumbClick?.(null)}
+          className="group relative h-6 pl-4 pr-6 mr-1 flex items-center cursor-pointer transition-all duration-200"
+        >
+          <div
+            className="absolute inset-0 bg-foreground transition-colors duration-200"
+            style={{
+              clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 0 0)'
+            }}
+          />
+          <span className="relative whitespace-nowrap text-sm font-medium text-background">
+            <Trans>Main Categories</Trans>
+          </span>
+        </div>
+        {isMobile && path.length > 2 && (
+          <motion.div
+            initial={allowScaleAnimation ? { opacity: 0, scale: 0.1 } : { opacity: 0, scale: 1 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className="relative h-6 pl-5 pr-6 mr-1 flex items-center -ml-[12px]"
+          >
             <div
-              onClick={() => onBreadcrumbClick?.(null)}
-              className="group relative h-6 pl-4 pr-6 mr-1 flex items-center cursor-pointer transition-all duration-200"
+              className="absolute inset-0 bg-foreground/70 border-y-2 rounded-md"
+              style={{
+                clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)'
+              }}
+            />
+            <span className="relative z-10 text-sm font-medium text-background/80">...</span>
+          </motion.div>
+        )}
+        {displayPath.map((item, index) => {
+          const key = `${item.code}-${item.label}`
+          const actualIndex = isMobile && path.length > 2 ? path.length - 2 + index : index
+          const isLastCrumb = actualIndex === (path.length - 1)
+          const isClickable = !!item.code && /^[0-9.]+$/.test(item.code) && !isLastCrumb
+          const isLast = index === displayPath.length - 1
+
+          // Use the breadcrumb's originating type (pre/post pivot) to derive color.
+          const crumbType = item.type ?? primary
+          const itemColor = getColor(`${crumbType}-${item.code}`)
+
+          return (
+            <motion.div
+              key={key}
+              initial={allowScaleAnimation ? { opacity: 0, scale: 0.1 } : { opacity: 0, scale: 1 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.3, ease: 'easeOut', delay: 0.2 }}
+              onClick={() => {
+                if (!isClickable) return
+                startTransition(() => {
+                  onBreadcrumbClick?.(item.code, actualIndex)
+                })
+              }}
+              className={`group relative h-6 pl-5 pr-6 mr-1 flex items-center -ml-[12px] ${isClickable ? 'cursor-pointer' : 'cursor-default'
+                }`}
             >
               <div
-                className="absolute inset-0 bg-foreground transition-colors duration-200"
+                className={`absolute inset-0 transition-all duration-200 rounded-r-md`}
                 style={{
-                  clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 0 0)'
+                  backgroundColor: itemColor,
+                  clipPath: isLast
+                    ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%)'
+                    : 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)'
                 }}
               />
-              <span className="relative whitespace-nowrap text-sm font-medium text-background">
-                <Trans>Main Categories</Trans>
+              <span className="relative z-10 whitespace-nowrap text-sm font-medium text-background">
+                {isMobile && item.label && item.label.length > 20
+                  ? `${item.label.slice(0, 20)}...`
+                  : item.label ?? item.code}
               </span>
-            </div>
-            {isMobile && path.length > 2 && (
-              <motion.div
-                initial={allowScaleAnimation ? { opacity: 0, scale: 0.1 } : { opacity: 0, scale: 1 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-                className="relative h-6 pl-5 pr-6 mr-1 flex items-center -ml-[12px]"
-              >
-                <div
-                  className="absolute inset-0 bg-foreground/70 border-y-2 rounded-md"
-                  style={{
-                    clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)'
-                  }}
-                />
-                <span className="relative z-10 text-sm font-medium text-background/80">...</span>
-              </motion.div>
-            )}
-            {displayPath.map((item, index) => {
-              const key = `${item.code}-${item.label}`
-              const actualIndex = isMobile && path.length > 2 ? path.length - 2 + index : index
-              const isLastCrumb = actualIndex === (path.length - 1)
-              const isClickable = !!item.code && /^[0-9.]+$/.test(item.code) && !isLastCrumb
-              const isLast = index === displayPath.length - 1
-
-              // Use the breadcrumb's originating type (pre/post pivot) to derive color.
-              const crumbType = item.type ?? primary
-              const itemColor = getColor(`${crumbType}-${item.code}`)
-
-              return (
-                <motion.div
-                  key={key}
-                  initial={allowScaleAnimation ? { opacity: 0, scale: 0.1 } : { opacity: 0, scale: 1 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3, ease: 'easeOut', delay: 0.2 }}
-                  onClick={() => {
-                    if (!isClickable) return
-                    startTransition(() => {
-                      onBreadcrumbClick?.(item.code, actualIndex)
-                    })
-                  }}
-                  className={`group relative h-6 pl-5 pr-6 mr-1 flex items-center -ml-[12px] ${isClickable ? 'cursor-pointer' : 'cursor-default'
-                    }`}
-                >
-                  <div
-                    className={`absolute inset-0 transition-all duration-200 rounded-r-md`}
-                    style={{
-                      backgroundColor: itemColor,
-                      clipPath: isLast
-                        ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%)'
-                        : 'polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%)'
-                    }}
-                  />
-                  <span className="relative z-10 whitespace-nowrap text-sm font-medium text-background">
-                    {isMobile && item.label && item.label.length > 20
-                      ? `${item.label.slice(0, 20)}...`
-                      : item.label ?? item.code}
-                  </span>
-                </motion.div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="flex gap-2 flex-shrink-0">
-          {showViewDetails && (
-            <Button variant="outline" size="sm" onClick={onViewDetails}>
-              <Trans>View Details</Trans>
-            </Button>
-          )}
-        </div>
-      </div>
+            </motion.div>
+          )
+        })}
+      </TreemapToolbar>
 
       {(filteredData.length === 0) ? (
-        <div className="relative h-[600px] w-full flex flex-col items-center justify-center gap-4 rounded-md border border-dashed border-muted-foreground/40 p-6">
+        <TreemapPlotFrame className="flex flex-col items-center justify-center gap-4 rounded-md border border-dashed border-muted-foreground/40 p-6">
           <p className="text-lg text-muted-foreground text-center">
             <Trans>No data within the selected range.</Trans>
           </p>
@@ -1147,10 +1142,10 @@ function BudgetTreemapView({
               <Trans>Reset amount filter</Trans>
             </Button>
           )}
-        </div>
+        </TreemapPlotFrame>
       ) : (
         <>
-          <div className="relative h-[600px] w-full">
+          <TreemapPlotFrame>
             {path.length > 0 && (
               <Button
                 variant="ghost"
@@ -1198,16 +1193,9 @@ function BudgetTreemapView({
                 )}
               </Treemap>
             </SafeResponsiveContainer>
-          </div>
+          </TreemapPlotFrame>
           <div className="mt-4 space-y-2">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <div className="text-sm sm:text-xl font-semibold">
-                <Trans>Total</Trans>: <span className="font-bold">{yValueFormatter(totalValue, unit, 'compact')}</span>
-              </div>
-              <div className="text-sm text-muted-foreground">
-                <span className="font-mono">{yValueFormatter(totalValue, unit, 'standard')}</span>
-              </div>
-            </div>
+            <TreemapTotal total={totalValue} unit={unit} />
             {hasChartLink && (
               <div className="flex justify-end">
                 <Button variant="outline" size="sm" onClick={handleViewAsChart} className="gap-2">
