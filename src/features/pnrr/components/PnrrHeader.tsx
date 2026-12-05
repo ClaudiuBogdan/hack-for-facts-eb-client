@@ -5,6 +5,7 @@ import { cn, formatCurrency, formatNumber } from '@/lib/utils'
 import type { PnrrView } from '@/schemas/pnrr'
 import type { Currency } from '@/schemas/charts'
 import { PnrrTabNav } from './PnrrTabNav'
+import { PnrrWayHome } from './PnrrWayHome'
 import { PnrrActiveFilters } from './filters/PnrrActiveFilters'
 import { PnrrProjectSearchInput } from './filters/PnrrProjectSearchInput'
 import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
@@ -170,8 +171,10 @@ export function PnrrHeader({
         style={{ backgroundColor: 'var(--pnrr-bg)' }}
       >
         <div className="mx-auto max-w-7xl px-4 pb-6 pt-10 sm:px-6 sm:pt-14 lg:px-8">
+          <PnrrWayHome />
+
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 border-2 border-[var(--pnrr-border)] px-2.5 py-1.5 text-[11px] font-black uppercase tracking-widest text-[var(--pnrr-fg)]">
+          <div className="mt-5 inline-flex items-center gap-2 border-2 border-[var(--pnrr-border)] px-2.5 py-1.5 text-[11px] font-black uppercase tracking-widest text-[var(--pnrr-fg)]">
             <span className="h-2.5 w-2.5 bg-[var(--pnrr-green)]" />
             <Trans>MIPE project snapshot</Trans>
             <span>{formatPnrrSourceDate(snapshotDate)}</span>

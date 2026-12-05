@@ -3027,3 +3027,11 @@ msgstr "Without micro-projects"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:713
 msgid "Without micro-projects (<€5k)"
 msgstr "Without micro-projects (<€5k)"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:22
+msgid "Home"
+msgstr "Home"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:15
+msgid "You are here"
+msgstr "You are here"

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createTestQueryClient, render, screen, within } from '@/test/test-utils'
+import { copyrightYears } from './footer-copyright'
 
 const state = vi.hoisted(() => ({
   pathname: '/',
@@ -174,11 +176,33 @@ describe('AppFooter', () => {
     expect(html).toContain('href="/privacy"')
     // The server does not read the status feed: the dot starts unknown.
     expect(html).toContain('data-system-state="unknown"')
-    expect(html).toContain(`© ${new Date().getFullYear()} Transparenta.eu`)
+    expect(html).toContain(`© ${copyrightYears(new Date().getUTCFullYear())} Transparenta.eu`)
     expect(html).toMatch(/class="tpz-scene" aria-hidden="true"/)
     // The artwork is gated behind the observer; only the no-script copy ships
     // the image URLs unconditionally.
     expect(html).toContain('<noscript>')
     expect(html).not.toContain('MUST_NOT_SHIP')
   })
+
+  it('carries the disclaimer under the copyright, in Romanian and in English (owner, 5 Dec 2026)', async () => {
+    const { AppFooter } = await import('./AppFooter')
+    render(<AppFooter />)
+
+    const disclaimer = screen.getByText(DISCLAIMER_RO)
+    expect(disclaimer.closest('[data-testid="footer-legal-row"]')).toHaveTextContent(/^© 2025(–\d{4})? Transparenta\.eu/)
+    expect(catalogTranslation('ro', DISCLAIMER_RO)).toBe(DISCLAIMER_RO)
+    expect(catalogTranslation('en', DISCLAIMER_RO)).toBe(DISCLAIMER_EN)
+  })
 })
+
+const DISCLAIMER_RO =
+  'Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului.'
+const DISCLAIMER_EN =
+  'The information shown on transparenta.eu is for information purposes only and cannot be used as official documents. Transparenta.eu assumes no liability, express or implied, for information accessed through the site.'
+
+/** The msgstr a catalog holds for a msgid (both on one line, as the extractor writes short entries). */
+function catalogTranslation(locale: 'ro' | 'en', msgid: string): string | undefined {
+  const catalog = readFileSync(`src/locales/${locale}/messages.po`, 'utf8')
+  const entry = catalog.split('\n\n').find((block) => block.includes(`msgid "${msgid}"`))
+  return entry?.match(/^msgstr "(.*)"$/m)?.[1]
+}

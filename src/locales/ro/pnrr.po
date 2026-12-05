@@ -3027,3 +3027,11 @@ msgstr "Fără micro-proiecte"
 #: src/features/pnrr/components/filters/PnrrFilterSheet.tsx:713
 msgid "Without micro-projects (<€5k)"
 msgstr "Fără micro-proiecte (<€5k)"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:22
+msgid "Home"
+msgstr "Acasă"
+
+#: src/features/pnrr/components/PnrrWayHome.tsx:15
+msgid "You are here"
+msgstr "Ești aici"
