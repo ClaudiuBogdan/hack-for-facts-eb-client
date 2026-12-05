@@ -158,12 +158,22 @@ export function useAdvancedMapAnalyticsBins({
     const nextPreset = createDefaultAdvancedMapAnalyticsBinsPreset(presetLabel);
     nextPreset.id = createUniqueAdvancedMapAnalyticsId(mapState.binsPresets.map((preset) => preset.id));
 
+    const generatedBins = generateSequentialBins(
+      getFiniteValuesArray(activeValues),
+      nextPreset.config.defaultBinCount,
+      nextPreset.config.colorMode,
+      nextPreset.config.gradient
+    );
+    if (generatedBins.length > 0 && validateBinsConfig({ ...nextPreset.config, bins: generatedBins }).isValid) {
+      nextPreset.config.bins = generatedBins;
+    }
+
     setBinsEditorState({ mode: 'add', presetId: nextPreset.id });
 
     updateState((draft) => {
       draft.binsPresets.push(nextPreset);
     });
-  }, [mapState.binsPresets, updateState]);
+  }, [activeValues, mapState.binsPresets, updateState]);
 
   const editBinsPreset = useCallback((presetId: string) => {
     setBinsEditorState({ mode: 'edit', presetId });
@@ -299,8 +309,22 @@ export function useAdvancedMapAnalyticsBins({
   }, [binsEditorState, modalBinsPreset]);
 
   const closeBinsEditor = useCallback(() => {
+    if (binsEditorState?.mode === 'add') {
+      const addedPresetId = binsEditorState.presetId;
+      updateState((draft) => {
+        const addedPreset = draft.binsPresets.find((preset) => preset.id === addedPresetId);
+        if (!addedPreset || addedPreset.config.intervalMode !== 'discrete' || addedPreset.config.bins.length > 0) {
+          return;
+        }
+        draft.binsPresets = draft.binsPresets.filter((preset) => preset.id !== addedPresetId);
+        if (draft.activeBinPresetId === addedPresetId) {
+          draft.activeBinPresetId = undefined;
+        }
+        delete draft.tableBinFiltersByPresetId[addedPresetId];
+      });
+    }
     setBinsEditorState(null);
-  }, []);
+  }, [binsEditorState, updateState]);
 
   return {
     binsEditorState,
