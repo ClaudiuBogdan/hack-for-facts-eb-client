@@ -32,7 +32,23 @@ describe('groupSearchSchema', () => {
   })
 
   it('reads a name that is not text as no name', () => {
-    expect(view({ name: 12 }).name).toBeNull()
+    expect(view({ name: true }).name).toBeNull()
+    expect(view({ name: { a: 1 } }).name).toBeNull()
+    expect(view({ name: ['x'] }).name).toBeNull()
+  })
+
+  it('reads a number as a name (the router hands ?name=2024 over as a number)', () => {
+    expect(view({ name: 2024 }).name).toBe('2024')
+    expect(view({ name: 12 }).name).toBe('12')
+  })
+
+  it('keeps a good key beside a bad one', () => {
+    const search = { year: 'abc', report_type: 'DETAILED' }
+    expect(view(search).reportType).toBe('DETAILED')
+    // The router validates through the standard interface.
+    const result = groupSearchSchema['~standard'].validate(search)
+    if (result instanceof Promise || result.issues) throw new Error('The search did not validate.')
+    expect(result.value).toMatchObject({ year: undefined, report_type: 'DETAILED' })
   })
 
   it('gives the defaults for an empty search', () => {

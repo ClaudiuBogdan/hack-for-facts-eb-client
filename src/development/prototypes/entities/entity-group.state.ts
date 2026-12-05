@@ -117,7 +117,7 @@ export function readGroupState(search: Readonly<Record<string, unknown>>): Group
   return {
     preset: usesOverride ? null : preset,
     parsed: parsePrototypeCuis(usesOverride ? override : preset.raw),
-    name: search.name !== undefined ? cleanGroupName(search.name) : usesOverride ? null : preset.name,
+    name: search.name !== undefined ? cleanGroupName(asText(search.name)) : usesOverride ? null : preset.name,
     year: year !== null && year >= defaultYearRange.start && year <= defaultYearRange.end ? year : DEFAULT_SELECTED_YEAR,
     ...readPeriod(search),
     reportType: search.raport === 'detaliat' ? 'DETAILED' : 'PRINCIPAL_AGGREGATED',

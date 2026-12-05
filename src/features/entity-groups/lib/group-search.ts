@@ -7,6 +7,7 @@ import { z } from 'zod'
 
 import { CHALLENGE_ENTITY_MAP_PREVIEW_KEYS, DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY } from '@/features/challenges/components/analysis/challenge-entity-map-preview-keys'
 import type { ChallengeEntityMapPreviewKey } from '@/features/challenges/components/analysis/challenge-entity-public-maps'
+import { lazySchema, type LazyOutput } from '@/lib/route-contract'
 import { monthSearchValue } from '@/lib/router-search'
 import { normalizationSchema } from '@/schemas/analytics-filter-search'
 import { DEFAULT_SELECTED_YEAR, defaultYearRange } from '@/schemas/chart-defaults'
@@ -17,21 +18,28 @@ import { cleanGroupName } from './group-address'
 const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'] as const satisfies readonly TMonth[]
 const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'] as const satisfies readonly TQuarter[]
 
-export const groupSearchSchema = z.object({
-  lang: z.enum(['ro', 'en']).optional().catch(undefined),
-  period: z.enum(['YEAR', 'MONTH', 'QUARTER']).optional().catch(undefined),
-  year: z.coerce.number().min(defaultYearRange.start).max(defaultYearRange.end).optional().catch(undefined),
-  // The router reads `?month=10` as the number 10 (its search values are JSON): back to two digits.
-  month: z.preprocess(monthSearchValue, z.enum(MONTHS)).optional().catch(undefined),
-  quarter: z.enum(QUARTERS).optional().catch(undefined),
-  report_type: GqlReportTypeEnum.optional().catch(undefined),
-  normalization: normalizationSchema.schema().optional().catch(undefined),
-  // No number-to-text preprocess: `readGroupView` takes only a written name.
-  name: z.string().optional().catch(undefined),
-  map: z.enum(CHALLENGE_ENTITY_MAP_PREVIEW_KEYS).optional().catch(undefined),
-})
+/** The router reads `?name=2024` as the number 2024 (its search values are JSON): a number is a name too. */
+const nameSearchValue = (value: unknown): unknown => (typeof value === 'number' && Number.isFinite(value) ? String(value) : value)
 
-export type GroupSearch = z.infer<typeof groupSearchSchema>
+// Built on first use, as every route contract (docs/route-contracts.md); a key it cannot read is dropped, never a 500.
+export const groupSearchSchema = lazySchema(
+  () =>
+    z.object({
+      lang: z.enum(['ro', 'en']).optional().catch(undefined),
+      period: z.enum(['YEAR', 'MONTH', 'QUARTER']).optional().catch(undefined),
+      year: z.coerce.number().min(defaultYearRange.start).max(defaultYearRange.end).optional().catch(undefined),
+      // The router reads `?month=10` as the number 10: back to two digits.
+      month: z.preprocess(monthSearchValue, z.enum(MONTHS)).optional().catch(undefined),
+      quarter: z.enum(QUARTERS).optional().catch(undefined),
+      report_type: GqlReportTypeEnum.optional().catch(undefined),
+      normalization: normalizationSchema.schema().optional().catch(undefined),
+      name: z.preprocess(nameSearchValue, z.string()).optional().catch(undefined),
+      map: z.enum(CHALLENGE_ENTITY_MAP_PREVIEW_KEYS).optional().catch(undefined),
+    }),
+  { dropUnreadableKeys: true },
+)
+
+export type GroupSearch = LazyOutput<typeof groupSearchSchema>
 
 export type GroupReportType = 'PRINCIPAL_AGGREGATED' | 'DETAILED'
 export type GroupMeasure = 'total' | 'per_capita'
