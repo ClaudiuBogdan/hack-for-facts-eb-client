@@ -135,15 +135,13 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
     return getRemoteGroupedSeriesHash(mapQuery.data.lastSnapshot.config.series);
   }, [mapQuery.data]);
 
-  const handleConfirmSaveSnapshot = async (input: {
-    description: string | null;
-    stateAtSave: 'private' | 'public';
-  }) => {
+  const handleConfirmSaveSnapshot = async (input: { description: string | null }) => {
     if (!mapQuery.data) {
       return;
     }
 
-    if (input.stateAtSave === 'public' && uploadedDatasetPublicBlockingMessage) {
+    const currentVisibility = mapQuery.data.state;
+    if (currentVisibility === 'public' && uploadedDatasetPublicBlockingMessage) {
       toast.error(uploadedDatasetPublicBlockingMessage);
       return;
     }
@@ -157,16 +155,14 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         mapState,
         title: mapTitle.length > 0 ? mapTitle : mapQuery.data.title,
         description: input.description,
-        stateAtSave: input.stateAtSave,
         mapPatch: {
           description: trimmedMapDescription.length > 0 ? trimmedMapDescription : null,
-          state: input.stateAtSave,
         },
       });
       try {
         await createManualSnapshot({
           description: input.description,
-          stateAtSave: input.stateAtSave,
+          stateAtSave: currentVisibility,
         });
       } catch {
         // Local snapshot failure is non-fatal — server save already succeeded

@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics';
 import { createComparableMapEditorHash } from '@/features/advanced-map-analytics/local-snapshots/map-editor-dirty-state';
 
@@ -8,6 +9,7 @@ const useAuthMock = vi.fn();
 const useMapQueryMock = vi.fn();
 const useSaveSnapshotMutationMock = vi.fn();
 const useMapLocalSnapshotsMock = vi.fn();
+const useUploadedMapDatasetPublicGuardMock = vi.fn();
 const getLatestLocalMapSnapshotMock = vi.fn();
 const workspaceMock = vi.fn();
 const ownerConfigModalMock = vi.fn();
@@ -33,11 +35,7 @@ vi.mock('@/features/advanced-map-analytics/hooks/use-map-local-snapshots', () =>
 }));
 
 vi.mock('@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-public-guard', () => ({
-  useUploadedMapDatasetPublicGuard: () => ({
-    privateDatasetTitles: [],
-    blockingMessage: null,
-    isChecking: false,
-  }),
+  useUploadedMapDatasetPublicGuard: (...args: unknown[]) => useUploadedMapDatasetPublicGuardMock(...args),
 }));
 
 vi.mock('@/features/advanced-map-analytics/local-snapshots/local-map-snapshots-db', () => ({
@@ -137,6 +135,12 @@ describe('MapAnalyticsEditorPage', () => {
     useMapQueryMock.mockReset();
     useSaveSnapshotMutationMock.mockReset();
     useMapLocalSnapshotsMock.mockReset();
+    useUploadedMapDatasetPublicGuardMock.mockReset();
+    useUploadedMapDatasetPublicGuardMock.mockReturnValue({
+      privateDatasetTitles: [],
+      blockingMessage: null,
+      isChecking: false,
+    });
     getLatestLocalMapSnapshotMock.mockReset();
     workspaceMock.mockReset();
     ownerConfigModalMock.mockReset();
@@ -928,5 +932,113 @@ describe('MapAnalyticsEditorPage', () => {
       current: { pathname: '/maps/editor/map1' },
       next: { pathname: '/maps/editor' },
     })).toBe(false);
+  });
+
+  async function saveThroughDialog({
+    visibility,
+    blockingMessage = null,
+  }: {
+    visibility: 'private' | 'public';
+    blockingMessage?: string | null;
+  }) {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    const createManualSnapshot = vi.fn().mockResolvedValue(undefined);
+    useSaveSnapshotMutationMock.mockReturnValue({ mutateAsync, isPending: false });
+    useMapLocalSnapshotsMock.mockReturnValue({
+      snapshots: [],
+      isLoading: false,
+      isDirty: true,
+      createManualSnapshot,
+      restoreSnapshot: vi.fn(),
+      deleteSnapshot: vi.fn(),
+      clearSnapshots: vi.fn(),
+      markCurrentAsSaved: vi.fn(),
+      setBaselineFromHash: vi.fn(),
+    });
+    useUploadedMapDatasetPublicGuardMock.mockReturnValue({
+      privateDatasetTitles: blockingMessage ? ['Private dataset'] : [],
+      blockingMessage,
+      isChecking: false,
+    });
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        publicId: visibility === 'public' ? 'public_abc123' : null,
+        title: 'Map one',
+        description: null,
+        state: visibility,
+        lastSnapshot: {
+          config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' }),
+        },
+      },
+    });
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    render(
+      <MapAnalyticsEditorPage
+        mapId="map1"
+        mapState={AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' })}
+        setMapState={vi.fn()}
+      />
+    );
+
+    const dialogProps = saveSnapshotDialogMock.mock.lastCall?.[0] as
+      | { onConfirm: (input: { description: string | null }) => Promise<void> }
+      | undefined;
+    expect(dialogProps).toBeDefined();
+    await act(async () => {
+      await dialogProps?.onConfirm({ description: 'checkpoint' });
+    });
+
+    return { mutateAsync, createManualSnapshot };
+  }
+
+  it.each(['private', 'public'] as const)(
+    'saves a %s map without sending a visibility and records the current visibility locally',
+    async (visibility) => {
+      const { mutateAsync, createManualSnapshot } = await saveThroughDialog({ visibility });
+
+      expect(mutateAsync).toHaveBeenCalledTimes(1);
+      const saveInput = mutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(saveInput).toEqual(
+        expect.objectContaining({
+          mapId: 'map1',
+          title: 'Map one',
+          description: 'checkpoint',
+          mapPatch: { description: null },
+        })
+      );
+      expect(saveInput).not.toHaveProperty('stateAtSave');
+      expect(saveInput).not.toHaveProperty('mapPatch.state');
+      expect(createManualSnapshot).toHaveBeenCalledWith({
+        description: 'checkpoint',
+        stateAtSave: visibility,
+      });
+    }
+  );
+
+  it('still saves a private map that uses a private dataset', async () => {
+    const { mutateAsync } = await saveThroughDialog({
+      visibility: 'private',
+      blockingMessage: 'Public maps can use only unlisted or public datasets.',
+    });
+
+    expect(mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not save a public map that uses a private dataset', async () => {
+    const toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(() => 'toast');
+
+    const { mutateAsync, createManualSnapshot } = await saveThroughDialog({
+      visibility: 'public',
+      blockingMessage: 'Public maps can use only unlisted or public datasets.',
+    });
+
+    expect(toastErrorSpy).toHaveBeenCalledWith('Public maps can use only unlisted or public datasets.');
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(createManualSnapshot).not.toHaveBeenCalled();
+    toastErrorSpy.mockRestore();
   });
 });
