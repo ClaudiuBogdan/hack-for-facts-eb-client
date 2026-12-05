@@ -1,12 +1,21 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback } from 'react';
-import { MapAnalyticsPublicPage } from '@/features/advanced-map-analytics/components/map-analytics-public-page';
+import {
+  MapAnalyticsPublicMapUnavailable,
+  MapAnalyticsPublicPage,
+} from '@/features/advanced-map-analytics/components/map-analytics-public-page';
 import { usePublicMapViewportUrlSync } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport';
 import { usePublicMapSelectionUrlSync } from '@/features/advanced-map-analytics/hooks/use-public-map-selection';
 
 export const Route = createLazyFileRoute('/maps/public/$mapId')({
   component: PublicMapRouteComponent,
+  notFoundComponent: PublicMapRouteNotFound,
 });
+
+/** The server path's `notFound()`, in the page's own frame. */
+function PublicMapRouteNotFound() {
+  return <MapAnalyticsPublicMapUnavailable isNotFound />;
+}
 
 export function PublicMapRouteComponent() {
   const { mapId: publicId } = Route.useParams();
