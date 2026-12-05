@@ -9396,9 +9396,8 @@ msgstr "Arată tot"
 msgid "Arată tot intervalul"
 msgstr "Arată tot intervalul"
 
-#: src/features/public-investments/lib/display.ts:106
-msgid "ArcGIS API"
-msgstr ""
+#~ msgid "ArcGIS API"
+#~ msgstr ""
 
 #: src/features/notifications/components/alerts/AlertCard.tsx:115
 #: src/routes/alerts/$alertId/index.lazy.tsx:310
@@ -39382,6 +39381,10 @@ msgstr "Observații"
 #: src/features/campaigns/buget/components/interactive/ParticipationReport.tsx:296
 msgid "Observations (optional)"
 msgstr "Observații (opțional)"
+
+#: src/features/public-investments/lib/display.ts:107
+msgid "Observatorul MDLPA"
+msgstr "Observatorul MDLPA"
 
 #: src/features/national-budget/home/lib/home-format.ts:209
 msgid "oct."

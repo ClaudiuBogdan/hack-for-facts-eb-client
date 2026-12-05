@@ -12,6 +12,7 @@
  * field is its own snapshot, with its own `dataAsOf`.
  */
 import { z } from 'zod'
+import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
 
 /**
  * Money as the API writes it: plain decimal text. Anything else (`0x10`,
@@ -69,7 +70,7 @@ export const rawDaPurchaseSchema = z.object({
   purchaseId: z.string(),
   nativeId: z.string().nullable(),
   code: z.string().nullable(),
-  sourceUrl: z.string().nullable(),
+  sourceUrl: clientSourceUrlSchema,
   outcome: z.string(),
   stateLabel: z.string().nullable(),
   publicationDay: z.string().nullable(),

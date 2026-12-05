@@ -5,6 +5,7 @@ import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import { tidyName, tidyTitle } from './home-model'
 import { cpvKey, isPurchase, type DirectPurchase, type DpContractType, type DpDetail, type DpItem, type DpLabel, type DpNames, type DpOutcome, type DpParty } from './direct-purchase-model'
 import { countedValueOf, supplierNameOf, valueOf, type DpValue } from './direct-purchase-value'
+import { toElicitatieClientUrl } from './elicitatie-client-url'
 
 /**
  * A direct purchase read from the API's release-1 surface
@@ -151,7 +152,8 @@ export function mapReleasePurchase(raw: RawDaPurchaseDetail, names: DpNames): Di
   const purchase = raw.purchase
   const outcome = releaseOutcomeOf(purchase.outcome)
   const money = releaseValueOf(purchase)
-  const sourceUrl = purchase.sourceUrl?.trim()
+  // The purchase's /pub/ page; an api-pub read without one is named as SEAP, not linked.
+  const sourceUrl = toElicitatieClientUrl(purchase.sourceUrl)
   const cpv = cpvOf(purchase, names)
   const titleWithheld = Boolean(purchase.titleWithheld)
   // A withheld title: the category's label, as written, is the purchase's name.

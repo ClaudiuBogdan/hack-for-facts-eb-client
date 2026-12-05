@@ -63,6 +63,16 @@ describe('mapReleasePurchase — the contract example rows', () => {
   })
 })
 
+describe('mapReleasePurchase — the source page (owner, 5 Dec 2026)', () => {
+  it('opens the purchase’s /pub/ page for an api-pub read, and names SEAP without a link when there is no page', () => {
+    expect(mapReleasePurchase(rawReleaseDetail({ sourceUrl: 'https://e-licitatie.ro/api-pub/PublicDirectAcquisition/getView/119138224' }), NO_NAMES).source).toEqual({
+      kind: 'page',
+      url: 'https://e-licitatie.ro/pub/direct-acquisition/view/119138224',
+    })
+    expect(mapReleasePurchase(rawReleaseDetail({ sourceUrl: 'https://e-licitatie.ro/api-pub/files/acq/abc' }), NO_NAMES).source).toEqual({ kind: 'none' })
+  })
+})
+
 describe('mapReleasePurchase — D6', () => {
   it('a company is named and keeps its code', () => {
     const purchase = mapReleasePurchase(RELEASE_CASES.countedAsReported(), NO_NAMES)

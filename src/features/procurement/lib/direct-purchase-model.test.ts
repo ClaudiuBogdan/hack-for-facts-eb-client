@@ -132,6 +132,12 @@ describe('the purchase as the page reads it', () => {
     expect(mapDirectPurchase(daRecord(), daDetail(), 'AVAILABLE', { ...NAMES, failed: true }).partial).toBe(true)
   })
 
+  it('opens a catalog row’s /pub/ page for an api-pub read, and names SEAP without a link when there is no page (owner, 5 Dec 2026)', () => {
+    const page = directPurchase({ sourceSystem: 'elicitatie_da', sourceUrl: 'https://e-licitatie.ro/api-pub/PublicDirectAcquisition/getView/119138224' }, null)
+    expect(page.source).toEqual({ kind: 'page', url: 'https://e-licitatie.ro/pub/direct-acquisition/view/119138224' })
+    expect(directPurchase({ sourceSystem: 'elicitatie_da', sourceUrl: 'https://e-licitatie.ro/api-pub/Entity/getSUEntityView/7001' }, null).source).toEqual({ kind: 'none' })
+  })
+
   it('names an export row’s file by its quarter', () => {
     const row = directPurchase({ sourceSystem: 'seap_da', status: 'unknown', sourceUrl: 'https://data.gov.ro/x/download/achizitii-directe-t2-2025.xlsx' }, null)
     expect([row.family, row.outcome, row.source]).toEqual(['export', { kind: 'reported' }, { kind: 'export', url: 'https://data.gov.ro/x/download/achizitii-directe-t2-2025.xlsx', file: 'T2 2025' }])

@@ -5,6 +5,7 @@ import { buyerName, type BuyerIdentity } from './buyer-model'
 import { DIRECT_COMPARABLE_FROM, homeYear, tidyName, tidyTitle } from './home-model'
 import { cpvDivisionLabelEn, cpvDivisionLabelRo } from './cpv-labels'
 import type { DpValue } from './direct-purchase-value'
+import { toElicitatieClientUrl } from './elicitatie-client-url'
 
 /**
  * One direct purchase's page (`/procurement/direct-acquisitions/$id`): the
@@ -374,7 +375,8 @@ export function exportQuarterOf(url: string): string | null {
 }
 
 function sourceOf(url: string | null, family: DpFamily): DpSource {
-  const clean = url?.trim()
+  // A page or a file a reader can open; an api-pub read without a /pub/ page is named as SEAP, not linked.
+  const clean = toElicitatieClientUrl(url)
   if (!clean) return { kind: 'none' }
   return family === 'catalog' ? { kind: 'page', url: clean } : { kind: 'export', url: clean, file: exportQuarterOf(clean) }
 }
