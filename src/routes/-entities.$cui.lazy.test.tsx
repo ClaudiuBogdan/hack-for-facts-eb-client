@@ -136,6 +136,9 @@ vi.mock(
       return (
         <>
           {resolvedBelowHeader}
+          <span data-testid="transfers">{String(state.excludeTransfers ?? false)}</span>
+          <button type="button" onClick={() => onStateChange?.({ excludeTransfers: true })}>Exclude transfers</button>
+          <button type="button" onClick={() => onStateChange?.({ excludeTransfers: false })}>Include transfers</button>
           <div data-testid="analysis-page">
             {entityCui}:{languageQuery ?? 'ro'}:{state.selectedYear}:
             {state.reportType}:{state.activeView}:{state.treemapAccountCategory}:{state.expenseType ?? 'all'}:
@@ -491,6 +494,40 @@ describe('EntityDetailsRoutePage', () => {
       insSourceUnit: null,
       insSourceCadence: 'SEMESTRIAL',
     })
+  })
+
+  it('reads transferFilter=no-transfers as excluded transfers and writes the choice back', async () => {
+    mockedSearch = { transferFilter: 'no-transfers' }
+
+    const { EntityDetailsRoutePage } = await import('./entities.$cui.lazy')
+
+    const view = render(<EntityDetailsRoutePage />)
+
+    expect(screen.getByTestId('transfers')).toHaveTextContent('true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Include transfers' }))
+    await waitFor(() => expect(navigateMock).toHaveBeenCalled())
+    const included = navigateMock.mock.calls[navigateMock.mock.calls.length - 1]?.[0].search(mockedSearch)
+    expect(included).not.toHaveProperty('transferFilter')
+
+    navigateMock.mockClear()
+    mockedSearch = {}
+    view.rerender(<EntityDetailsRoutePage />)
+    expect(screen.getByTestId('transfers')).toHaveTextContent('false')
+    fireEvent.click(screen.getByRole('button', { name: 'Exclude transfers' }))
+    await waitFor(() => expect(navigateMock).toHaveBeenCalled())
+    const excluded = navigateMock.mock.calls[navigateMock.mock.calls.length - 1]?.[0].search(mockedSearch)
+    expect(excluded.transferFilter).toBe('no-transfers')
+  })
+
+  it('keeps transfers included without transferFilter or with another value', async () => {
+    mockedSearch = { transferFilter: 'transfers-only' }
+
+    const { EntityDetailsRoutePage } = await import('./entities.$cui.lazy')
+
+    render(<EntityDetailsRoutePage />)
+
+    expect(screen.getByTestId('transfers')).toHaveTextContent('false')
   })
 
   it('keeps an explicit secondary report type change from a detailed URL', async () => {

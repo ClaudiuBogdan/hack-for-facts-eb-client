@@ -161,6 +161,8 @@ export const ChallengeEntityAnalysisRouteSearchSchema = lazySchema(() => {
     normalization: ChallengeEntityAnalysisNormalizationSchema.schema().optional(),
     treemap_account: ChallengeEntityAnalysisAccountCategorySchema.schema().optional(),
     expense_type: z.string().optional(),
+    // Transfers between public budgets are included by default (BUD-1WE7); the reader may leave them out.
+    transferFilter: z.enum(['no-transfers']).optional(),
     treemap_primary: z.string().optional(),
     treemap_depth: z.string().optional(),
     treemap_path: z.string().optional(),
@@ -208,6 +210,7 @@ export type ChallengeEntityAnalysisUrlState = {
   readonly view: ChallengeEntityAnalysisView
   readonly treemap_account: 'ch' | 'vn'
   readonly expense_type?: ChallengeEntityAnalysisExpenseType
+  readonly transferFilter?: 'no-transfers'
   readonly treemap_primary: 'fn' | 'ec'
   readonly treemap_depth: ChallengeEntityAnalysisTreemapDepth
   readonly treemap_path?: string
@@ -456,6 +459,7 @@ export function normalizeChallengeEntityAnalysisSearch(
     view: normalizeChallengeEntityAnalysisView(search?.view),
     treemap_account: treemapAccountCategory,
     expense_type: normalizeExpenseType(search?.expense_type),
+    transferFilter: search?.transferFilter,
     treemap_primary:
       treemapAccountCategory === 'vn'
         ? 'fn'
@@ -539,6 +543,10 @@ export function buildChallengeEntityAnalysisCanonicalSearchPatch(
 
   if ((search?.expense_type ?? undefined) !== normalizedSearch.expense_type) {
     patch.expense_type = normalizedSearch.expense_type
+  }
+
+  if ((search?.transferFilter ?? undefined) !== normalizedSearch.transferFilter) {
+    patch.transferFilter = normalizedSearch.transferFilter
   }
 
   if (search?.treemap_primary !== normalizedSearch.treemap_primary) {

@@ -279,3 +279,51 @@ describe('EntityFinancialSummary', () => {
     })
   })
 })
+
+describe('EntityFinancialSummary notes (transfers left out)', () => {
+  it('reserves a note line in every card and shows each card\'s note', () => {
+    render(
+      <EntityFinancialSummary
+        totalIncome={300}
+        totalExpenses={200}
+        budgetBalance={100}
+        periodLabel="2025"
+        normalizationOptions={normalizationOptions}
+        density="compact-desktop"
+        notes={{ income: 'fără schimbare', expenses: 'fără transferuri', balance: 'cu transferuri' }}
+      />,
+    )
+
+    expect(screen.getAllByTestId('summary-card-note')).toHaveLength(3)
+    expect(screen.getByText('fără schimbare')).toBeInTheDocument()
+    expect(screen.getByText('fără transferuri')).toBeInTheDocument()
+    expect(screen.getByText('cu transferuri')).toBeInTheDocument()
+  })
+
+  it('has no note line without notes', () => {
+    render(
+      <EntityFinancialSummary totalIncome={300} totalExpenses={200} budgetBalance={100} periodLabel="2025" normalizationOptions={normalizationOptions} density="compact-desktop" />,
+    )
+
+    expect(screen.queryByTestId('summary-card-note')).not.toBeInTheDocument()
+  })
+
+  it('pulses an amount still being worked out instead of showing the old one', () => {
+    render(
+      <EntityFinancialSummary
+        totalIncome={300}
+        totalExpenses={200}
+        budgetBalance={100}
+        periodLabel="2025"
+        normalizationOptions={normalizationOptions}
+        density="compact-desktop"
+        pending={{ expenses: true }}
+        notes={{ expenses: 'fără transferuri' }}
+      />,
+    )
+
+    expect(screen.getAllByTestId('summary-card-pending')).toHaveLength(1)
+    expect(screen.queryByText(formatNumber(200, 'compact'))).not.toBeInTheDocument()
+    expect(screen.getByText(formatNumber(300, 'compact'))).toBeInTheDocument()
+  })
+})

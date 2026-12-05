@@ -221,3 +221,37 @@ describe('ChallengeEntityAnalysisExplainer', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+describe('ChallengeEntityAnalysisExplainer switch lines', () => {
+  it('shows the report line in place of the primary paragraph, which moves behind „Citește mai mult"', () => {
+    render(
+      <ChallengeEntityAnalysisExplainer
+        locale="ro"
+        reportType="PRINCIPAL_AGGREGATED"
+        inflationAdjusted={false}
+        reportLine={<p>Report line</p>}
+        transfersLine={<p>Transfers line</p>}
+        transfersDetail={<p>Transfers detail</p>}
+      />,
+    )
+
+    expect(screen.getByText('Report line')).toBeInTheDocument()
+    expect(screen.getByText('Transfers line')).toBeInTheDocument()
+    expect(screen.queryByText(/Datele din această pagină vin din execuții bugetare agregate/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Transfers detail')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Citește mai mult' }))
+
+    expect(screen.getByText(/Datele din această pagină vin din execuții bugetare agregate/)).toBeInTheDocument()
+    expect(screen.getByText('Transfers detail')).toBeInTheDocument()
+  })
+
+  it('keeps the primary paragraph first when only the transfers line is shown', () => {
+    render(
+      <ChallengeEntityAnalysisExplainer locale="ro" reportType="DETAILED" inflationAdjusted={false} transfersLine={<p>Transfers line</p>} />,
+    )
+
+    expect(screen.getByText(/Datele din această pagină arată doar execuțiile raportate direct/)).toBeInTheDocument()
+    expect(screen.getByText('Transfers line')).toBeInTheDocument()
+  })
+})

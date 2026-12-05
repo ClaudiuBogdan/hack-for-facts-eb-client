@@ -42,9 +42,11 @@ import {
   reportsConnectionQueryOptions,
 } from '@/lib/hooks/useEntityDetails'
 import {
+  normalizeNormalizationOptions,
   resolveAppliedNormalization,
   type NormalizationOptions,
 } from '@/lib/normalization'
+import { formatNumber, getNormalizationUnit } from '@/lib/utils'
 import { getReportDateRange } from '@/lib/period-utils'
 import { defaultYearRange } from '@/schemas/charts'
 import {
@@ -107,6 +109,7 @@ import {
   type ChallengeEntitySubordinateCardItem,
 } from './challenge-entity-subordinates-section'
 import { DeferredSectionGate } from './challenge-entity-deferred-section-gate'
+import { useEntityTransfersView } from './use-entity-transfers-view'
 import { useEntityConnectedPresence } from './connected/use-entity-connected-presence'
 import {
   ChallengeEntityAnalysisCommitmentsDetailLevel,
@@ -190,6 +193,8 @@ export type ChallengeEntityAnalysisPageState = {
   readonly activeView: ChallengeEntityAnalysisView
   readonly treemapAccountCategory: ChallengeTreemapAccountCategory
   readonly expenseType?: ChallengeEntityAnalysisExpenseType
+  /** The reader left transfers between public budgets out of the expenses and the breakdown (URL `transferFilter`). */
+  readonly excludeTransfers?: boolean
   readonly treemapPrimary: 'fn' | 'ec'
   readonly treemapDepth: ChallengeEntityAnalysisTreemapDepth
   readonly treemapPath: readonly string[]
@@ -805,6 +810,7 @@ export function ChallengeEntityAnalysisPage({
     activeView,
     treemapAccountCategory,
     expenseType,
+    excludeTransfers = false,
     evolutionAccountCategory,
     evolutionPrimary,
     mapPreviewKey,
@@ -1466,6 +1472,43 @@ export function ChallengeEntityAnalysisPage({
       overviewBudget,
     ],
   )
+
+  // Transfers between public budgets (owner, 5 Dec 2026): the info card's lines and, when left out, the cards.
+  // An entity whose own report is an aggregate funds other institutions: its report line names the other report.
+  const entityOwnReportType = toChallengeEntityReportType(overviewBudget?.entity_report_type)
+  const showsReportLine = canChangeReportType && !isIndependentNativeView &&
+    entityOwnReportType !== undefined && entityOwnReportType !== CHALLENGE_ENTITY_DETAILED_REPORT_TYPE
+  const summaryUnits = normalizeNormalizationOptions(summaryNormalization)
+  const summaryUnit = getNormalizationUnit({
+    normalization: summaryUnits.normalization,
+    currency: summaryUnits.currency,
+    inflation_adjusted: summaryUnits.inflation_adjusted,
+    real_base_year: cpiBaseYear,
+  })
+  const transfersView = useEntityTransfersView({
+    entityCui,
+    enabled: isHydrated && activeView === 'main-info' && !isIndependentNativeView,
+    excluded: excludeTransfers,
+    onExcludedChange: (excluded) => onStateChange({ excludeTransfers: excluded }),
+    lineItems: isLineItemsUnavailable ? undefined : entityLineItemsQuery.data?.nodes,
+    reportType: selectedReportType,
+    otherReportType: showsReportLine
+      ? selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE ? aggregateReportType : CHALLENGE_ENTITY_DETAILED_REPORT_TYPE
+      : undefined,
+    onReportTypeToggle: () => handleReportTypeToggle(),
+    cityHall: isUatEntity,
+    reportPeriod,
+    year: periodType === 'YEAR' ? selectedYear : null,
+    periodLabel,
+    normalization: { ...queryNormalizationOptions, inflation_adjusted: entityLineItemsQueryParams.inflation_adjusted },
+    money: (value) => `${formatNumber(value, 'compact')} ${summaryUnit}`,
+    overview: {
+      totalIncome: overviewBudget?.totalIncome,
+      totalExpenses: overviewBudget?.totalExpenses,
+      budgetBalance: overviewBudget?.budgetBalance,
+    },
+    trends: summaryTrends,
+  })
 
   const parentMainCreditorCards = useMemo<ChallengeEntitySubordinateCardItem[]>(
     () =>
@@ -2483,16 +2526,21 @@ export function ChallengeEntityAnalysisPage({
               notAdjustedYear={notAdjustedYear}
               onShowNominal={canChangeInflation ? showNominalValues : undefined}
               copyVariant={isUatEntity ? 'city-hall' : 'entity'}
+              reportLine={transfersView.reportLine}
+              transfersLine={transfersView.transfersLine}
+              transfersDetail={transfersView.transfersDetail}
             />
 
             <EntityFinancialSummary
-              totalIncome={overviewBudget?.totalIncome}
-              totalExpenses={overviewBudget?.totalExpenses}
+              totalIncome={transfersView.summary ? transfersView.summary.totalIncome : overviewBudget?.totalIncome}
+              totalExpenses={transfersView.summary ? transfersView.summary.totalExpenses : overviewBudget?.totalExpenses}
               budgetBalance={overviewBudget?.budgetBalance}
+              notes={transfersView.summary?.notes}
+              pending={transfersView.summary?.pending}
               periodLabel={overviewPeriodLabel}
               normalizationOptions={summaryNormalization}
               realBaseYear={cpiBaseYear}
-              trends={summaryTrends}
+              trends={transfersView.summary?.trends ?? summaryTrends}
               trendLabel={summaryTrendLabel}
               // The shown overview's period, not the requested one: a retained overview can be another year (QA SEO-036).
               partial={isPartialYear(String(overviewYear), overviewPeriod.type, undefined, overviewBudget?.latestCompleteYear)}

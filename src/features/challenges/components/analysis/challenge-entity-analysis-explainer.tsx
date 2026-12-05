@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { Info } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { EXPLAINER_COPY, type ChallengeEntityAnalysisExplainerProps } from './challenge-entity-analysis-explainer-copy'
@@ -18,6 +18,12 @@ type ExplainerProps = ChallengeEntityAnalysisExplainerProps & {
   readonly onShowNominal?: () => void
   /** The selected year has no price index yet: its amounts are nominal, and the warning says so instead. */
   readonly notAdjustedYear?: number | null
+  /** The report-type line for an entity whose totals include the institutions it funds; it takes the primary paragraph's place. */
+  readonly reportLine?: ReactNode
+  /** The transfers line: their amount and the switch to leave them out. */
+  readonly transfersLine?: ReactNode
+  /** The transfers' long text, behind „Citește mai mult". */
+  readonly transfersDetail?: ReactNode
 }
 
 export function ChallengeEntityAnalysisExplainer({
@@ -28,6 +34,9 @@ export function ChallengeEntityAnalysisExplainer({
   realBaseYear = null,
   onShowNominal,
   notAdjustedYear = null,
+  reportLine,
+  transfersLine,
+  transfersDetail,
 }: ExplainerProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const copy = EXPLAINER_COPY[locale]
@@ -51,9 +60,13 @@ export function ChallengeEntityAnalysisExplainer({
           />
 
           <div className="min-w-0 flex-1 space-y-3">
-            <p className="text-[13px] leading-6 text-foreground sm:text-sm sm:leading-7 md:text-[1.05rem]">
-              {primaryParagraph}
-            </p>
+            {/* The report line says what the primary paragraph says, shorter: the paragraph moves behind „Citește mai mult". */}
+            {reportLine ?? (
+              <p className="text-[13px] leading-6 text-foreground sm:text-sm sm:leading-7 md:text-[1.05rem]">
+                {primaryParagraph}
+              </p>
+            )}
+            {transfersLine}
 
             {/* Real values are a choice the reader may not know they made (a link, a stored preference): said once, with the way back. */}
             {inflationAdjusted ? (
@@ -76,6 +89,7 @@ export function ChallengeEntityAnalysisExplainer({
 
             {isExpanded ? (
               <div className="space-y-3">
+                {reportLine ? <p className="text-sm leading-6 text-muted-foreground">{primaryParagraph}</p> : null}
                 <p className="text-sm leading-6 text-muted-foreground">
                   {secondaryParagraph}
                 </p>
@@ -87,6 +101,7 @@ export function ChallengeEntityAnalysisExplainer({
                     {copy.inflationContext}
                   </p>
                 ) : null}
+                {transfersDetail}
               </div>
             ) : null}
 
