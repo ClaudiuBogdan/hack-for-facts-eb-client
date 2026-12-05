@@ -43,7 +43,6 @@ export function transferTotals(rows: readonly TransferRow[]): TransferTotals {
   return { expenses, expenseTransfers: currentTransfers + capitalTransfers, currentTransfers, capitalTransfers, income, incomeTransfers }
 }
 
-export const withoutTransfers = <T extends TransferRow>(rows: readonly T[]): T[] => rows.filter(row => !isTransferRow(row))
 
 /** „8,4%"; under a tenth of a percent „sub 0,1%" rather than a misleading „0%". */
 export function shareOf(part: number, whole: number): string {

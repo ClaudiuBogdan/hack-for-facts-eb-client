@@ -44,14 +44,19 @@ function SwitchButton({ onClick, children }: { readonly onClick: () => void; rea
 }
 
 export function TransfersLine({ totals, excluded, onExcludedChange, periodLabel, money }: {
-  /** `null` while the line items load. */
-  readonly totals: TransferTotals | null
+  /** The page's figures, or where they are: still loading, or not readable (an error, or no rows at all). */
+  readonly totals: TransferTotals | 'loading' | 'unavailable'
   readonly excluded: boolean
   readonly onExcludedChange: (excluded: boolean) => void
   readonly periodLabel: string
   readonly money: MoneyFormat
 }) {
-  if (totals === null) {
+  const includeBack = <SwitchButton onClick={() => onExcludedChange(false)}>{t`Include transferurile`}</SwitchButton>
+  if (totals === 'unavailable') {
+    // Not knowing is never a zero; while they are left out, the reader keeps the way back.
+    return excluded ? <SwitchLine testId="explainer-transfers-line" action={includeBack}>{t`Transferurile nu s-au putut citi acum.`}</SwitchLine> : null
+  }
+  if (totals === 'loading') {
     const amount = <Pulse />
     return excluded ? (
       <SwitchLine testId="explainer-transfers-line" busy action={<Pulse className="w-32" />}>
@@ -64,12 +69,16 @@ export function TransfersLine({ totals, excluded, onExcludedChange, periodLabel,
     )
   }
   if (totals.expenseTransfers === 0) {
-    return <SwitchLine testId="explainer-transfers-line">{t`În ${periodLabel}, cheltuielile nu includ transferuri către alte bugete, așa că nu e nimic de exclus.`}</SwitchLine>
+    return (
+      <SwitchLine testId="explainer-transfers-line" action={excluded ? includeBack : undefined}>
+        {t`În ${periodLabel}, cheltuielile nu includ transferuri către alte bugete, așa că nu e nimic de exclus.`}
+      </SwitchLine>
+    )
   }
   const amount = <Figure>{money(totals.expenseTransfers)}</Figure>
   if (excluded) {
     return (
-      <SwitchLine testId="explainer-transfers-line" action={<SwitchButton onClick={() => onExcludedChange(false)}>{t`Include transferurile`}</SwitchButton>}>
+      <SwitchLine testId="explainer-transfers-line" action={includeBack}>
         <Trans>Cheltuielile sunt arătate fără cele {amount} transferuri către alte bugete. Soldul rămâne pe cifrele întregi.</Trans>
       </SwitchLine>
     )
@@ -114,16 +123,15 @@ export function ReportTypeLine({ cityHall, detailed, otherExpenses, onSelect, mo
 }
 
 /** The long text behind „Citește mai mult": what a transfer is, its two titles, and why the balance stays whole. */
-export function TransfersDetail({ totals, balance, money }: {
+export function TransfersDetail({ totals, filtered, whole, money }: {
   readonly totals: TransferTotals
-  /** The balance on the cards (full figures); `null` when the page has none. */
-  readonly balance: number | null
+  /** The balance with the transfers taken from expenses alone, and the balance on the cards; `null` without a balance. */
+  readonly filtered: string | null
+  readonly whole: string | null
   readonly money: MoneyFormat
 }) {
   const current = money(totals.currentTransfers)
   const capital = money(totals.capitalTransfers)
-  const filtered = balance === null ? null : money(balance + totals.expenseTransfers - totals.incomeTransfers)
-  const whole = balance === null ? null : money(balance)
   return (
     <p className="text-sm leading-6 text-muted-foreground" data-testid="explainer-transfers-detail">
       {t`Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, ${current}) și 51.02 (de capital, ${capital}). Datele nu spun cine îi primește.`}
@@ -142,7 +150,7 @@ export function BalanceWholeNote({ filtered, whole }: { readonly filtered: strin
   return (
     <span className="inline-flex items-center gap-0.5">
       {t`cu transferuri`}
-      <TooltipProvider delayDuration={120}>
+      <TooltipProvider>
         <MarkTip
           tip={
             <>

@@ -205,7 +205,8 @@ export const EntityFinancialSummaryCard: React.FC<EntityFinancialSummaryCardProp
         <div className={cn(isCompactDesktop && 'flex w-full min-w-0 items-baseline lg:min-h-[3rem]')}>
           {pending ? (
             <p className={cn('flex max-w-full flex-col items-center', isCompactDesktop && 'min-w-0 w-full items-start')}>
-              <span data-testid="summary-card-pending" aria-hidden="true" className="inline-block h-6 w-20 animate-pulse rounded-md bg-muted sm:h-8" />
+              {/* The amount's own line box: text-base, sm:text-2xl and xl:text-[1.75rem] at leading-tight. */}
+              <span data-testid="summary-card-pending" aria-hidden="true" className="inline-block h-5 w-20 animate-pulse rounded-md bg-muted sm:h-[1.875rem] xl:h-[2.1875rem]" />
               <span className={cn('mt-1 text-sm font-semibold text-muted-foreground', isCompactDesktop && 'mt-0.5 text-[10px] sm:mt-1 sm:text-sm')}>{unit}</span>
             </p>
           ) : compactCurrencyValueParts ? (
@@ -292,7 +293,7 @@ interface EntityFinancialSummaryProps {
   readonly partial?: boolean;
   /** One quiet line per card (transfers left out): given, every card reserves the line. */
   readonly notes?: { readonly income?: React.ReactNode; readonly expenses?: React.ReactNode; readonly balance?: React.ReactNode };
-  readonly pending?: { readonly income?: boolean; readonly expenses?: boolean };
+  readonly pending?: { readonly expenses?: boolean };
 }
 
 export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
@@ -313,7 +314,7 @@ export const EntityFinancialSummary: React.FC<EntityFinancialSummaryProps> = (
 
   return (
     <section className={getEntityFinancialSummaryClassNames(density).section} aria-busy={isRefreshing || undefined}>
-      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.income} pending={pending?.income} />
+      <EntityFinancialSummaryCard title={t`Total Income`} value={totalIncome} icon={TrendingUp} color="green" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.income} trendLabel={trendLabel} density={density} metricKind="income" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.income} />
       <EntityFinancialSummaryCard title={t`Total Expenses`} value={totalExpenses} icon={TrendingDown} color="red" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.expenses} trendLabel={trendLabel} density={density} metricKind="expenses" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.expenses} pending={pending?.expenses} />
       <EntityFinancialSummaryCard title={t`Income - Expenses`} value={budgetBalance} icon={Scale} color="blue" periodLabel={periodLabel} currency={normalized.currency} format={format} unit={unit} trend={trends?.balance} trendLabel={trendLabel} density={density} metricKind="balance" isRefreshing={isRefreshing} partial={partial} showNote={notes !== undefined} note={notes?.balance} />
     </section>

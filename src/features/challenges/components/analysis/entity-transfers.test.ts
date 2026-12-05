@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTransferRow, transferTotals, withoutTransfers } from './entity-transfers'
+import { isTransferRow, transferTotals } from './entity-transfers'
 
 const expense = (economic: string | null, amount: number) => ({
   account_category: 'ch' as const,
@@ -47,13 +47,5 @@ describe('transferTotals', () => {
   it('is zero for an entity with no transfer rows', () => {
     expect(transferTotals([expense('10.01.01', 10.37)])).toEqual({ expenses: 10.37, expenseTransfers: 0, currentTransfers: 0, capitalTransfers: 0, income: 0, incomeTransfers: 0 })
     expect(transferTotals([])).toEqual({ expenses: 0, expenseTransfers: 0, currentTransfers: 0, capitalTransfers: 0, income: 0, incomeTransfers: 0 })
-  })
-})
-
-describe('withoutTransfers', () => {
-  it('drops transfer rows and keeps the rest in order', () => {
-    const kept = expense('10.01.01', 1)
-    const later = income('04.02.01', 2)
-    expect(withoutTransfers([expense('51.01.01', 3), kept, income('37.02.03', 4), later])).toEqual([kept, later])
   })
 })

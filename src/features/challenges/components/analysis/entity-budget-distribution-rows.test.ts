@@ -22,7 +22,7 @@ it('keeps the chosen side and expense type, transfers included by default', () =
   expect(distributionRows(lineItems, { treemapAccountCategory: 'vn', expenseType: 'functionare' })).toEqual([tax, incomeTransfer])
 })
 
-it('leaves transfer rows out of either side when the reader excludes them', () => {
+it('leaves the expense transfer rows out when the reader excludes transfers; income stays whole', () => {
   expect(distributionRows(lineItems, { treemapAccountCategory: 'ch', excludeTransfers: true })).toEqual([salaries, investment])
-  expect(distributionRows(lineItems, { treemapAccountCategory: 'vn', excludeTransfers: true })).toEqual([tax])
+  expect(distributionRows(lineItems, { treemapAccountCategory: 'vn', excludeTransfers: true })).toEqual([tax, incomeTransfer])
 })

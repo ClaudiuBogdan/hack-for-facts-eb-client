@@ -61845,3 +61845,7 @@ msgstr "The totals include the city hall and the institutions it funds."
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:137
 msgid "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
 msgstr "Transfers are money the budget passes to other public budgets: economic titles 51.01 (current, {current}) and 51.02 (capital, {capital}). The data does not say who receives them."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:61
+msgid "Transferurile nu s-au putut citi acum."
+msgstr "The transfers could not be read right now."

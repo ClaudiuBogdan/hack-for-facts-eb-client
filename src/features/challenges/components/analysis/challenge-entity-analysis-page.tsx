@@ -1475,7 +1475,15 @@ export function ChallengeEntityAnalysisPage({
 
   // Transfers between public budgets (owner, 5 Dec 2026): the info card's lines and, when left out, the cards.
   // An entity whose own report is an aggregate funds other institutions: its report line names the other report.
-  const entityOwnReportType = toChallengeEntityReportType(overviewBudget?.entity_report_type)
+  // Per entity, not per report: kept while a report switch reads the new details, so the line (and focus) stays.
+  const readOwnReportType = toChallengeEntityReportType(overviewEntity?.entity_report_type)
+  const ownReportTypeRef = useRef<{ readonly cui: string; readonly reportType: ChallengeEntityReportType } | null>(null)
+  const entityOwnReportType = readOwnReportType ??
+    (ownReportTypeRef.current?.cui === entityCui ? ownReportTypeRef.current.reportType : undefined)
+  useEffect(() => {
+    if (readOwnReportType) ownReportTypeRef.current = { cui: entityCui, reportType: readOwnReportType }
+  }, [entityCui, readOwnReportType])
+  const summaryPartial = isPartialYear(String(overviewYear), overviewPeriod.type, undefined, overviewBudget?.latestCompleteYear)
   const showsReportLine = canChangeReportType && !isIndependentNativeView &&
     entityOwnReportType !== undefined && entityOwnReportType !== CHALLENGE_ENTITY_DETAILED_REPORT_TYPE
   const summaryUnits = normalizeNormalizationOptions(summaryNormalization)
@@ -1489,8 +1497,12 @@ export function ChallengeEntityAnalysisPage({
     entityCui,
     enabled: isHydrated && activeView === 'main-info' && !isIndependentNativeView,
     excluded: excludeTransfers,
-    onExcludedChange: (excluded) => onStateChange({ excludeTransfers: excluded }),
-    lineItems: isLineItemsUnavailable ? undefined : entityLineItemsQuery.data?.nodes,
+    // A drilled treemap path may point at rows the switch removes: start the breakdown from its top.
+    onExcludedChange: (excluded) => onStateChange({ excludeTransfers: excluded, treemapPath: [] }),
+    lineItems: entityLineItemsQuery.isError || (entityDetailsQuery.isError && retainedOverview)
+      ? 'unavailable'
+      : isLineItemsUnavailable || !entityLineItemsQuery.data ? 'loading' : entityLineItemsQuery.data.nodes,
+    settled: !retainedOverview,
     reportType: selectedReportType,
     otherReportType: showsReportLine
       ? selectedReportType === CHALLENGE_ENTITY_DETAILED_REPORT_TYPE ? aggregateReportType : CHALLENGE_ENTITY_DETAILED_REPORT_TYPE
@@ -1498,7 +1510,7 @@ export function ChallengeEntityAnalysisPage({
     onReportTypeToggle: () => handleReportTypeToggle(),
     cityHall: isUatEntity,
     reportPeriod,
-    year: periodType === 'YEAR' ? selectedYear : null,
+    year: periodType === 'YEAR' && !summaryPartial ? selectedYear : null,
     periodLabel,
     normalization: { ...queryNormalizationOptions, inflation_adjusted: entityLineItemsQueryParams.inflation_adjusted },
     money: (value) => `${formatNumber(value, 'compact')} ${summaryUnit}`,
@@ -2543,7 +2555,7 @@ export function ChallengeEntityAnalysisPage({
               trends={transfersView.summary?.trends ?? summaryTrends}
               trendLabel={summaryTrendLabel}
               // The shown overview's period, not the requested one: a retained overview can be another year (QA SEO-036).
-              partial={isPartialYear(String(overviewYear), overviewPeriod.type, undefined, overviewBudget?.latestCompleteYear)}
+              partial={summaryPartial}
               density="compact-desktop"
               isRefreshing={Boolean(retainedOverview) && !entityDetailsQuery.isError}
             />

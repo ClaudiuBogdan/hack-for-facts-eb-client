@@ -31,8 +31,23 @@ describe('TransfersLine', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('keeps the way back when transfers are left out and there are none', () => {
+    const onExcludedChange = vi.fn()
+    render(<TransfersLine totals={{ ...totals, expenseTransfers: 0, currentTransfers: 0, capitalTransfers: 0 }} excluded onExcludedChange={onExcludedChange} periodLabel="2025" money={money} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Include transferurile' }))
+    expect(onExcludedChange).toHaveBeenCalledWith(false)
+  })
+
+  it('says the transfers could not be read, with the way back, only while they are left out', () => {
+    const { container } = render(<TransfersLine totals="unavailable" excluded={false} onExcludedChange={vi.fn()} periodLabel="2025" money={money} />)
+    expect(container).toBeEmptyDOMElement()
+    render(<TransfersLine totals="unavailable" excluded onExcludedChange={vi.fn()} periodLabel="2025" money={money} />)
+    expect(screen.getByTestId('explainer-transfers-line')).toHaveTextContent('Transferurile nu s-au putut citi acum.')
+    expect(screen.getByRole('button', { name: 'Include transferurile' })).toBeInTheDocument()
+  })
+
   it('keeps the sentence and pulses the figure while the rows load', () => {
-    render(<TransfersLine totals={null} excluded={false} onExcludedChange={vi.fn()} periodLabel="2025" money={money} />)
+    render(<TransfersLine totals="loading" excluded={false} onExcludedChange={vi.fn()} periodLabel="2025" money={money} />)
     const line = screen.getByTestId('explainer-transfers-line')
     expect(line).toHaveTextContent('Cheltuielile includ')
     expect(line).toHaveAttribute('aria-busy', 'true')
@@ -70,7 +85,7 @@ describe('ReportTypeLine', () => {
 
 describe('TransfersDetail', () => {
   it('splits the transfers, says no recipient is named, and why the balance stays whole', () => {
-    render(<TransfersDetail totals={totals} balance={77_610_000} money={money} />)
+    render(<TransfersDetail totals={totals} filtered="931.16 mil. RON" whole="77.61 mil. RON" money={money} />)
     const text = screen.getByTestId('explainer-transfers-detail').textContent
     expect(text).toContain('51.01 (curente, 644.26 mil. RON)')
     expect(text).toContain('51.02 (de capital, 209.29 mil. RON)')

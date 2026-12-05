@@ -61850,3 +61850,7 @@ msgstr "Totalurile includ primăria și instituțiile pe care le finanțează."
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:137
 msgid "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
 msgstr "Transferurile sunt bani pe care bugetul îi trece altor bugete publice: titlurile economice 51.01 (curente, {current}) și 51.02 (de capital, {capital}). Datele nu spun cine îi primește."
+
+#: src/features/challenges/components/analysis/entity-transfers-lines.tsx:61
+msgid "Transferurile nu s-au putut citi acum."
+msgstr "Transferurile nu s-au putut citi acum."
