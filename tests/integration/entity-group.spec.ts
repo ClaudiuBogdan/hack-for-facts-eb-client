@@ -11,9 +11,10 @@
  *   server read passes the page's SSR deadline, the route drops it and the browser reads it again (by design); the
  *   harness then answers that read from the same fixture (same variables, same key), so the page shows the same
  *   figures. The server-HTML test is the one that proves the server render itself (title, a member, a key figure).
- * - The browser's own reads (the combined population, the members' amounts, the breakdown rows and the evolution by
- *   category) are answered by `answerBrowserReads`, by the report kind each one asks for. The key-figure series and
- *   any read it does not know fall through to the harness: a fixture answers the first, the rest fail the test by name.
+ * - The browser's own reads (the combined population, the members' amounts, the breakdown rows, the evolution by
+ *   category and the transfers) are answered by `answerBrowserReads`, by the report kind each one asks for. The
+ *   key-figure series and any read it does not know fall through to the harness: a fixture answers the first, the rest
+ *   fail the test by name.
  */
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../utils/ssr-api/test'
@@ -81,6 +82,17 @@ function executionAnalytics(inputs: readonly { seriesId: string; filter: Filter 
   })
 }
 
+/** The transfers read's five series (`useEntityTransferFigures`): a tenth of the expenses on 51.01, as the breakdown rows. */
+function transferSeries(inputs: readonly { seriesId: string; filter: Filter }[]) {
+  return inputs.map(({ seriesId, filter }) => {
+    const { income, expense } = figuresOf(filter)
+    const value: Readonly<Record<string, number>> = { expenses: expense, currentTransfers: Math.round(expense * 0.1), income }
+    const y = value[seriesId]
+    // No rows on 51.02, nor on the income transfer codes: the API answers no point.
+    return analyticsSeries(seriesId, 'RON', y === undefined ? [] : yearsOf(filter.report_period).map((year) => ({ x: String(year), y })))
+  })
+}
+
 /** The breakdown rows: a few chapters, one of them on a transfer code (51.01), totalling the year's figure. */
 function aggregatedLineItems(filter: Filter | undefined) {
   const { income, expense } = figuresOf(filter)
@@ -138,6 +150,8 @@ async function answerBrowserReads(page: Page): Promise<{ readonly reportTypes: s
     const answer = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) })
     if (operation === 'GetExecutionLineItemsAnalytics' && variables.inputs) {
       for (const input of variables.inputs) reportTypes.push(input.filter.report_type ?? '')
+      // The transfers read carries an `income` series too: told apart by its transfer series first.
+      if (variables.inputs.some(({ seriesId }) => seriesId === 'currentTransfers')) return answer({ executionAnalytics: transferSeries(variables.inputs) })
       // The key-figure series (a re-read after a server deadline pass): the harness answers it from the server's fixture.
       if (variables.inputs.some(({ seriesId }) => seriesId === 'income' || seriesId === 'expense')) return route.fallback()
       return answer({ executionAnalytics: executionAnalytics(variables.inputs) })
@@ -251,6 +265,29 @@ test.describe('Entity group page', () => {
     expect(html).toContain(TITLE)
     expect(html).toContain(MEMBERS[1].name)
     expect(html).toMatch(/>9,84\s*mld\.?</u)
+  })
+
+  test('leaving transfers out lowers the expenses card and keeps the balance whole, and the address says so', async ({ page }) => {
+    await answerBrowserReads(page)
+    await page.goto(CANONICAL)
+    await waitForHydration(page)
+    await expectKeyFigures(page, PRINCIPAL_SHOWN)
+
+    // 921 mil. of 9,21 mld. on 51.01: a tenth of the expenses.
+    const line = page.getByTestId('explainer-transfers-line')
+    await expect(line).toContainText(/Cheltuielile includ 921\s*mil\.\s*RON transferuri către alte bugete \(10%\)\./u)
+    await line.getByRole('button', { name: 'Exclude transferurile' }).click()
+
+    await expect(page).toHaveURL(/[?&]transferFilter=no-transfers/u)
+    await expect(line).toContainText('Soldul rămâne pe cifrele întregi.')
+    // 9,21 mld. − 921 mil. = 8,289 mld.; income and income − expenses unchanged.
+    await expectKeyFigures(page, [PRINCIPAL_SHOWN[0], /8,29\s*mld/u, PRINCIPAL_SHOWN[2]])
+    await expect(keyFigureCards(page)).toContainText('fără transferuri')
+    await expect(keyFigureCards(page)).toContainText('cu transferuri')
+
+    await line.getByRole('button', { name: 'Include transferurile' }).click()
+    await expect(page).not.toHaveURL(/transferFilter/u)
+    await expectKeyFigures(page, PRINCIPAL_SHOWN)
   })
 
   test('at 360 px the page does not scroll sideways', async ({ page }) => {
