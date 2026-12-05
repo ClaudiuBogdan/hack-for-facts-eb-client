@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { useAuthScope, useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
+import { isAuthRequired } from '@/lib/api/auth-required'
+import { AUTH_SCOPED_META } from '@/lib/auth/auth-scope'
 import { ELECTIONS_PAGE_SIZE, type ElectionContest, type ElectionPlace, type ElectionPlaceType } from '@/schemas/elections-catalog'
 import { fetchElectionScopePlaces } from '../api/elections-catalog-api'
 import { ElectionsLoadError } from './catalog-parts'
@@ -50,11 +53,24 @@ function ScopeDirectory({ contest, onSelect }: { readonly contest: ElectionConte
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const query = useQuery({
-    queryKey: ['elections-catalog', 'scope-places', contest.contestKey, scopeType, page, search],
-    queryFn: ({ signal }) => fetchElectionScopePlaces(contest, scopeType, page, search, signal),
-    staleTime: 10 * 60_000,
-  })
+  // The directory's first page is everyone's; a later page is a signed-in visitor's (owner, 1 December
+  // 2026). It is read only once the browser knows the visitor is signed in, and kept for that visitor only.
+  const readPage = useHoldLaterPage(page > 1) ? 1 : page
+  const authScope = useAuthScope()
+  const placesAt = (at: number) =>
+    queryOptions({
+      queryKey: ['elections-catalog', 'scope-places', contest.contestKey, scopeType, at, search, ...(at > 1 ? [authScope] : [])],
+      queryFn: ({ signal }) => fetchElectionScopePlaces(contest, scopeType, at, search, signal),
+      staleTime: 10 * 60_000,
+      ...(at > 1 ? { meta: AUTH_SCOPED_META } : {}),
+    })
+  const asked = useQuery(placesAt(readPage))
+  // A later page the API refused (a session it no longer accepts): the public first page stands in, with the sign-in control.
+  const laterRefused = readPage > 1 && isAuthRequired(asked.error)
+  const firstPage = useQuery({ ...placesAt(1), enabled: laterRefused })
+  const query = laterRefused ? firstPage : asked
+  const shownPage = laterRefused ? 1 : readPage
+  const gate = usePagingGate({ hasMore: query.data !== undefined && shownPage * ELECTIONS_PAGE_SIZE < query.data.total, error: asked.error })
   function submit(e: FormEvent) {
     e.preventDefault()
     setSearch(draft.trim())
@@ -127,7 +143,7 @@ function ScopeDirectory({ contest, onSelect }: { readonly contest: ElectionConte
               ))}
             </ul>
             {query.data.total > ELECTIONS_PAGE_SIZE ? (
-              <Pagination currentPage={page} pageSize={ELECTIONS_PAGE_SIZE} totalCount={query.data.total} onPageChange={setPage} />
+              <Pagination currentPage={shownPage} pageSize={ELECTIONS_PAGE_SIZE} totalCount={query.data.total} onPageChange={setPage} gate={gate} />
             ) : null}
           </>
         ) : query.data.total > 0 ? (
