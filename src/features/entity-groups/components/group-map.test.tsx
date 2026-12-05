@@ -117,6 +117,16 @@ describe('groupMapState', () => {
   })
 })
 
+describe('groupMapState with the longest name', () => {
+  it('keeps an 80-character name as the label (the schema takes any label)', () => {
+    const name = 'Ă'.repeat(80)
+    const definition = getChallengeEntityMapPreviewDefinition(DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY).mapState
+    const state = groupMapState(definition, name, ['179141'])
+    expect(state.groupWorkspaces[0]?.label).toBe(name)
+    expect(state.groupWorkspaces[0]?.groups[0]?.label).toBe(name)
+  })
+})
+
 describe('GroupMapSection', () => {
   it('renders nothing for two directorates, and never reads the GeoJSON', () => {
     const { container } = renderSection([institution('1', 'DIRECȚIA A'), institution('2', 'DIRECȚIA B')])
