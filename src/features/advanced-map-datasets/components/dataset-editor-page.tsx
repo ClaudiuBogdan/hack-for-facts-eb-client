@@ -4,7 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ChevronDown, Copy, Database, Download, FileJson, FileSpreadsheet, HardDrive, Loader2, Redo2, Save, Search, Undo2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { t } from '@lingui/core/macro';
+import { plural, t } from '@lingui/core/macro';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -47,10 +47,12 @@ import {
 } from '@/features/advanced-map-datasets/store/dataset-editor-draft-store';
 import { useAdvancedMapDatasetDraftHistory } from '@/features/advanced-map-datasets/hooks/use-advanced-map-dataset-draft-history';
 import {
+  countAdvancedMapDatasetChangedRows,
   createComparableAdvancedMapDatasetDraftHash,
   createComparableAdvancedMapDatasetRowsHash,
   formatAdvancedMapDatasetJsonValue,
   getAdvancedMapDatasetRowNumberText,
+  getAdvancedMapDatasetRowValueJson,
   hydrateAdvancedMapDatasetDraftWithReferenceRows,
   parseAdvancedMapDatasetFileImport,
   parseAdvancedMapDatasetTextImport,
@@ -389,53 +391,6 @@ function replaceDraftRow(
   };
 }
 
-// See docs/specs/specs-202604092015-custom-map-data-series-editor.md:
-// import merges both numeric and typed payload cells; numeric-only is map/export logic.
-function mergeImportedRows(
-  currentDraft: AdvancedMapDatasetDraft,
-  importedRows: readonly AdvancedMapDatasetDraftRow[]
-): AdvancedMapDatasetDraft {
-  // Spreadsheet import stays numeric-first, but imported payload columns must
-  // survive the merge so local draft/edit/export behavior matches the dataset
-  // row contract. See:
-  // docs/specs/specs-202604092015-custom-map-data-series-editor.md
-  const importedRowsBySirutaCode = new Map(importedRows.map((row) => [row.sirutaCode, row]));
-  const nextRows = currentDraft.rows.map((row) => {
-    const importedRow = importedRowsBySirutaCode.get(row.sirutaCode);
-    if (!importedRow) {
-      return row;
-    }
-
-    const valueNumber = getAdvancedMapDatasetRowNumberText(importedRow);
-
-    return {
-      ...row,
-      valueNumber,
-      valueJson: importedRow.valueJson ?? null,
-      payloadDraft: importedRow.payloadDraft ?? row.payloadDraft ?? null,
-      value: valueNumber,
-      rawValue: valueNumber,
-      valueText: valueNumber,
-      source: importedRow.source,
-      importedFrom: importedRow.importedFrom,
-      isEmpty: valueNumber.trim() === '' && (importedRow.valueJson ?? null) === null && !hasAdvancedMapDatasetPayloadDraftData(importedRow.payloadDraft ?? row.payloadDraft),
-      parsedNumericValue: importedRow.parsedNumericValue ?? null,
-      payloadValidationMessage:
-        importedRow.payloadValidationMessage !== undefined
-          ? importedRow.payloadValidationMessage
-          : (row.payloadValidationMessage ?? null),
-      validationMessage: importedRow.validationMessage ?? null,
-      validationError: importedRow.validationError ?? null,
-    };
-  });
-
-  return {
-    ...currentDraft,
-    rows: nextRows,
-    rowsBySirutaCode: Object.fromEntries(nextRows.map((row) => [row.sirutaCode, row])),
-  };
-}
-
 export function AdvancedMapDatasetEditorPage({
   mode,
   resourceKey: resource,
@@ -466,7 +421,11 @@ export function AdvancedMapDatasetEditorPage({
     draft,
     replaceDraft,
   });
-  const [isInitialStateResolved, setIsInitialStateResolved] = useState(mode === 'new');
+  const [isEditInitialStateResolved, setIsEditInitialStateResolved] = useState(false);
+  const isInitialStateResolved =
+    mode === 'new'
+      ? isLoaded && isSignedIn && uatDirectoryQuery.data !== undefined && draft.rows.length > 0
+      : isEditInitialStateResolved;
   const [cloneResolutionError, setCloneResolutionError] = useState<string | null>(null);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   const [isSnapshotsModalOpen, setIsSnapshotsModalOpen] = useState(false);
@@ -477,7 +436,7 @@ export function AdvancedMapDatasetEditorPage({
   const [showEditedOnly, setShowEditedOnly] = useState(false);
   const [selectedUatSirutaCode, setSelectedUatSirutaCode] = useState<string | null>(null);
   const parentRef = useRef<HTMLDivElement>(null);
-  const hasConsumedCloneRef = useRef(false);
+  const initializedDraftKeyRef = useRef<string | null>(null);
   const deferredSearchTerm = useDeferredValue(searchTerm);
   const [metadataDraft, setMetadataDraft] = useState<BufferedDatasetMetadata>(() =>
     createBufferedDatasetMetadata(draft)
@@ -583,14 +542,29 @@ export function AdvancedMapDatasetEditorPage({
   }, [draft, replaceDraft, uatDirectoryQuery.data]);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || !uatDirectoryQuery.data || draft.rows.length > 0) {
+    if (
+      !isLoaded ||
+      !isSignedIn ||
+      !uatDirectoryQuery.data ||
+      uatDirectoryQuery.data.rows.length === 0 ||
+      draft.rows.length > 0
+    ) {
       return;
     }
 
     if (mode === 'new') {
+      // Strict Mode replays this effect with the first render's empty draft, and a copy made from a copy keeps
+      // the page mounted with a new draft and link: remember which draft and link were set up, not whether one was.
+      const initializationKey = JSON.stringify([resourceKey, cloneRef ?? null]);
+      if (initializedDraftKeyRef.current === initializationKey) {
+        return;
+      }
+      initializedDraftKeyRef.current = initializationKey;
+
       const baseDraft = createEmptyAdvancedMapDatasetDraft(resourceKey, uatDirectoryQuery.data.rows);
-      if (cloneRef && !hasConsumedCloneRef.current) {
-        hasConsumedCloneRef.current = true;
+      // A draft restored with an update time was edited or copied in an earlier visit: its copy link is spent.
+      const isUntouchedDraft = draft.updatedAt === null;
+      if (cloneRef && isUntouchedDraft) {
         const clonedDraft = consumeDatasetCloneHandoff(cloneRef);
         if (clonedDraft) {
           replaceDraft(mergeDraftWithReferenceRows(resourceKey, uatDirectoryQuery.data.rows, clonedDraft));
@@ -599,13 +573,11 @@ export function AdvancedMapDatasetEditorPage({
           replaceDraft(baseDraft);
         }
       } else {
-        replaceDraft(baseDraft);
+        // Storage keeps only filled rows, so a restored draft without values arrives with none: keep its details.
+        replaceDraft({ ...draft, rows: baseDraft.rows, rowsBySirutaCode: baseDraft.rowsBySirutaCode });
       }
-
-      setIsInitialStateResolved(true);
-      return;
     }
-  }, [cloneRef, draft.rows.length, isLoaded, isSignedIn, mode, replaceDraft, resourceKey, uatDirectoryQuery.data]);
+  }, [cloneRef, draft, isLoaded, isSignedIn, mode, replaceDraft, resourceKey, uatDirectoryQuery.data]);
 
   const {
     snapshots,
@@ -624,6 +596,7 @@ export function AdvancedMapDatasetEditorPage({
   });
 
   useAdvancedMapDatasetEditorInitialState({
+    mode,
     resourceKey,
     datasetQueryData: datasetQuery.data,
     referenceRows: uatDirectoryQuery.data?.rows ?? [],
@@ -634,7 +607,7 @@ export function AdvancedMapDatasetEditorPage({
     isSignedIn,
     setDraft: replaceDraft,
     setBaselineFromHash,
-    setIsInitialStateResolved,
+    setIsInitialStateResolved: setIsEditInitialStateResolved,
   });
 
   const blocker = useBlocker({
@@ -776,6 +749,18 @@ export function AdvancedMapDatasetEditorPage({
     []
   );
 
+  // Import merges like the grid paste: only the UATs present in the imported data change.
+  const applyImportedRows = (importedRows: readonly AdvancedMapDatasetDraftRow[]): number => {
+    let changedRowCount = 0;
+    commitDraftChange((currentDraft) => {
+      const mergedDraft = mergeAdvancedMapDatasetClipboardRowsIntoDraft(currentDraft, importedRows, 'import');
+      changedRowCount = countAdvancedMapDatasetChangedRows(currentDraft.rows, mergedDraft.rows);
+      return changedRowCount === 0 ? currentDraft : mergedDraft;
+    });
+
+    return changedRowCount;
+  };
+
   const handleImportText = async (text: string) => {
     if (!uatDirectoryQuery.data) {
       return false;
@@ -787,8 +772,16 @@ export function AdvancedMapDatasetEditorPage({
       setImportIssues(result.issues);
 
       if (result.issues.length === 0) {
-        commitDraftChange((currentDraft) => mergeImportedRows(currentDraft, result.rows));
-        toast.success(t`Import applied`);
+        const changedRowCount = applyImportedRows(result.rows);
+        toast.success(
+          changedRowCount === 0
+            ? t`No changes: the pasted data matches the current values`
+            : plural(changedRowCount, {
+                one: '# UAT updated from the pasted data',
+                other: '# UATs updated from the pasted data',
+              })
+        );
+        setIsImportDialogOpen(false);
         return true;
       }
 
@@ -809,8 +802,16 @@ export function AdvancedMapDatasetEditorPage({
       setImportIssues(result.issues);
 
       if (result.issues.length === 0) {
-        commitDraftChange((currentDraft) => mergeImportedRows(currentDraft, result.rows));
-        toast.success(t`File imported`);
+        const changedRowCount = applyImportedRows(result.rows);
+        toast.success(
+          changedRowCount === 0
+            ? t`No changes: the file matches the current values`
+            : plural(changedRowCount, {
+                one: '# UAT updated from the file',
+                other: '# UATs updated from the file',
+              })
+        );
+        setIsImportDialogOpen(false);
       }
     } finally {
       setIsImportBusy(false);
@@ -955,7 +956,7 @@ export function AdvancedMapDatasetEditorPage({
         nextDraft.rows.map((row) => ({
           sirutaCode: row.sirutaCode,
           valueNumber: row.valueNumber,
-          valueJson: row.valueJson,
+          valueJson: getAdvancedMapDatasetRowValueJson(row),
           payloadDraft: null,
           value: row.value,
           valueText: row.valueText,
@@ -1122,7 +1123,9 @@ export function AdvancedMapDatasetEditorPage({
     );
   }
 
-  if (mode === 'edit' && (!uatDirectoryQuery.data || !isInitialStateResolved)) {
+  // No field is editable before the draft has its rows: an early edit would stamp the draft as used
+  // (skipping its copy link) and leave an undo step without rows.
+  if (!uatDirectoryQuery.data || !isInitialStateResolved) {
     return (
       <div className="container mx-auto py-12">
         <LoadingSpinner text={t`Preparing data series editor...`} />

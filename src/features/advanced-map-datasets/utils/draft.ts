@@ -83,6 +83,39 @@ export function getAdvancedMapDatasetRowNumberText(
   return '';
 }
 
+/** The payload the editor shows for a row: its payload draft when it has one, else its stored value. */
+export function getAdvancedMapDatasetRowValueJson(
+  row: Pick<AdvancedMapDatasetDraftRow, 'payloadDraft' | 'valueJson'>
+): AdvancedMapDatasetJsonItem | null {
+  return resolveAdvancedMapDatasetPayloadDraft(row.payloadDraft, row.valueJson).valueJson;
+}
+
+function getComparableAdvancedMapDatasetRowContent(row: AdvancedMapDatasetDraftRow | undefined): string {
+  if (row === undefined) {
+    return JSON.stringify(['', null]);
+  }
+
+  const payloadState = resolveAdvancedMapDatasetPayloadDraft(row.payloadDraft, row.valueJson);
+  const payload = payloadState.valueJson ?? (payloadState.hasDraftData ? payloadState.payloadDraft : null);
+
+  return JSON.stringify([getAdvancedMapDatasetRowNumberText(row).trim(), payload]);
+}
+
+export function countAdvancedMapDatasetChangedRows(
+  previousRows: readonly AdvancedMapDatasetDraftRow[],
+  nextRows: readonly AdvancedMapDatasetDraftRow[]
+): number {
+  const previousRowsBySirutaCode = new Map(previousRows.map((row) => [row.sirutaCode, row]));
+
+  return nextRows.filter((row) => {
+    const previousRow = previousRowsBySirutaCode.get(row.sirutaCode);
+    return (
+      previousRow !== row &&
+      getComparableAdvancedMapDatasetRowContent(previousRow) !== getComparableAdvancedMapDatasetRowContent(row)
+    );
+  }).length;
+}
+
 export function getAdvancedMapDatasetPayloadTypes(
   rows: readonly Pick<AdvancedMapDatasetDraftRow, 'valueJson'>[]
 ): AdvancedMapDatasetJsonItemType[] {
@@ -465,7 +498,9 @@ export function serializeAdvancedMapDatasetRowsToCsv(
 ): string {
   // See docs/specs/specs-202604092015-custom-map-data-series-editor.md:
   // export keeps `value` first and uses payload type names as extra columns.
-  const payloadTypes = getAdvancedMapDatasetPayloadTypes(rows);
+  const payloadTypes = getAdvancedMapDatasetPayloadTypes(
+    rows.map((row) => ({ valueJson: getAdvancedMapDatasetRowValueJson(row) }))
+  );
   const header = ['siruta_code', 'value', ...payloadTypes, 'name', 'county', 'cui', 'level'].join(',');
   const lines = [header];
 
@@ -474,11 +509,12 @@ export function serializeAdvancedMapDatasetRowsToCsv(
     .sort((left, right) => left.sirutaCode.localeCompare(right.sirutaCode))
     .forEach((row) => {
       const value = getAdvancedMapDatasetRowNumberText(row).trim();
+      const valueJson = getAdvancedMapDatasetRowValueJson(row);
       const fields = [
         row.sirutaCode,
         value,
         ...payloadTypes.map((payloadType) =>
-          row.valueJson?.type === payloadType ? formatAdvancedMapDatasetJsonValue(row.valueJson) : ''
+          valueJson?.type === payloadType ? formatAdvancedMapDatasetJsonValue(valueJson) : ''
         ),
         row.name,
         row.countyName,
@@ -541,7 +577,7 @@ export function serializeAdvancedMapDatasetToJson(
         return {
           siruta_code: row.sirutaCode,
           value_number: parsedValue,
-          value_json: row.valueJson ?? null,
+          value_json: getAdvancedMapDatasetRowValueJson(row),
           name: row.name,
           county: row.countyName,
           cui: row.cui,
@@ -661,11 +697,11 @@ export function validateAdvancedMapDatasetDraftForSave(
             getAdvancedMapDatasetRowNumberText(row).trim() === ''
               ? null
               : getAdvancedMapDatasetRowNumberText(row).trim(),
-          valueJson: row.valueJson ?? null,
+          valueJson: getAdvancedMapDatasetRowValueJson(row),
         }))
         .filter((row) => row.sirutaCode.length > 0 && (row.valueNumber !== null || row.valueJson !== null)),
       rowCount: nonEmptyRows.length,
-      hasJsonRows: nonEmptyRows.some((row) => row.valueJson !== null),
+      hasJsonRows: nonEmptyRows.some((row) => getAdvancedMapDatasetRowValueJson(row) !== null),
     },
   };
 }

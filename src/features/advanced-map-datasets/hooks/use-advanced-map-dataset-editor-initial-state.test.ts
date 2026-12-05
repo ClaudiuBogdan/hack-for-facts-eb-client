@@ -65,7 +65,16 @@ function createDatasetDetail(): AdvancedMapDatasetDetail {
   };
 }
 
+interface InitialStateHookProps {
+  mode: 'new' | 'edit';
+  resourceKey: string;
+  draft: AdvancedMapDatasetDraft;
+  datasetQueryData?: AdvancedMapDatasetDetail;
+}
+
 function renderInitialStateHook(options: {
+  mode?: 'new' | 'edit';
+  resourceKey?: string;
   draft: AdvancedMapDatasetDraft;
   datasetQueryData?: AdvancedMapDatasetDetail;
 }) {
@@ -73,23 +82,34 @@ function renderInitialStateHook(options: {
   const setBaselineFromHash = vi.fn();
   const setIsInitialStateResolved = vi.fn();
 
-  renderHook(() =>
-    useAdvancedMapDatasetEditorInitialState({
-      resourceKey: 'dataset:dataset-1',
-      datasetQueryData: options.datasetQueryData,
-      referenceRows,
-      isDatasetQueryFetching: false,
-      draft: options.draft,
-      draftUpdatedAt: options.draft.updatedAt,
-      isLoaded: true,
-      isSignedIn: true,
-      setDraft,
-      setBaselineFromHash,
-      setIsInitialStateResolved,
-    })
+  const { rerender } = renderHook<void, InitialStateHookProps>(
+    (props) =>
+      useAdvancedMapDatasetEditorInitialState({
+        mode: props.mode,
+        resourceKey: props.resourceKey,
+        datasetQueryData: props.datasetQueryData,
+        referenceRows,
+        isDatasetQueryFetching: false,
+        draft: props.draft,
+        draftUpdatedAt: props.draft.updatedAt,
+        isLoaded: true,
+        isSignedIn: true,
+        setDraft,
+        setBaselineFromHash,
+        setIsInitialStateResolved,
+      }),
+    {
+      initialProps: {
+        mode: options.mode ?? 'edit',
+        resourceKey: options.resourceKey ?? 'dataset:dataset-1',
+        draft: options.draft,
+        datasetQueryData: options.datasetQueryData,
+      },
+    }
   );
 
   return {
+    rerender,
     setDraft,
     setBaselineFromHash,
     setIsInitialStateResolved,
@@ -201,5 +221,54 @@ describe('useAdvancedMapDatasetEditorInitialState', () => {
       })
     );
     expect(setDraft.mock.calls[0]?.[0].rowsBySirutaCode['1001']?.rawValue).toBe('99');
+  });
+
+  it('leaves the readiness of a new data series to the page', async () => {
+    const draft = createEmptyAdvancedMapDatasetDraft('["user-1","draft:new-1"]', referenceRows);
+    getLatestLocalDatasetSnapshotMock.mockResolvedValue(null);
+
+    const { rerender, setDraft, setIsInitialStateResolved } = renderInitialStateHook({
+      mode: 'new',
+      resourceKey: '[null,"draft:new-1"]',
+      draft,
+    });
+
+    rerender({ mode: 'new', resourceKey: '["user-1","draft:new-1"]', draft });
+
+    await Promise.resolve();
+    expect(setIsInitialStateResolved).not.toHaveBeenCalled();
+    expect(setDraft).not.toHaveBeenCalled();
+    expect(getLatestLocalDatasetSnapshotMock).not.toHaveBeenCalled();
+  });
+
+  it('resets an edited data series when its key changes and resolves it once the dataset arrives', async () => {
+    const draft = createEmptyAdvancedMapDatasetDraft('dataset:dataset-1', referenceRows);
+    const datasetDetail = createDatasetDetail();
+    getLatestLocalDatasetSnapshotMock.mockResolvedValue(null);
+
+    const { rerender, setDraft, setIsInitialStateResolved } = renderInitialStateHook({
+      mode: 'edit',
+      resourceKey: '[null,"dataset:dataset-1"]',
+      draft,
+    });
+
+    expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(false);
+
+    rerender({ mode: 'edit', resourceKey: '["user-1","dataset:dataset-1"]', draft });
+
+    expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(false);
+    expect(setDraft).not.toHaveBeenCalled();
+
+    rerender({ mode: 'edit', resourceKey: '["user-1","dataset:dataset-1"]', draft, datasetQueryData: datasetDetail });
+
+    await waitFor(() => expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(true));
+    expect(setDraft).toHaveBeenCalledTimes(1);
+    expect(setDraft.mock.calls[0]?.[0]).toMatchObject({ datasetId: 'dataset-1', title: 'Server dataset' });
+
+    rerender({ mode: 'edit', resourceKey: '["user-2","dataset:dataset-1"]', draft, datasetQueryData: datasetDetail });
+
+    expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(setIsInitialStateResolved).toHaveBeenLastCalledWith(true));
+    expect(setDraft).toHaveBeenCalledTimes(2);
   });
 });
