@@ -61754,3 +61754,7 @@ msgstr "Deschide setul pe o hartă a localităților"
 #: src/features/statistics/components/detail/detail-body.tsx
 msgid "Compară"
 msgstr "Compară"
+
+#: src/components/footer/AppFooter.tsx:189
+msgid "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
+msgstr "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
