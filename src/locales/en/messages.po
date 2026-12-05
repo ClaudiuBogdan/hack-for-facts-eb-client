@@ -61848,3 +61848,7 @@ msgstr "Transfers are money the budget passes to other public budgets: economic 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:61
 msgid "Transferurile nu sunt disponibile pentru aceste date."
 msgstr "Transfers are not available for these figures."
+
+#: src/components/footer/AppFooter.tsx:189
+msgid "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
+msgstr "The information shown on transparenta.eu is for information purposes only and cannot be used as official documents. Transparenta.eu assumes no liability, express or implied, for information accessed through the site."

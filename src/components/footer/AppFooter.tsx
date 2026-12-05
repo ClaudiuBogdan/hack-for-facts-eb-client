@@ -10,6 +10,7 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useSentryConsent } from '@/hooks/useSentryConsent'
 import { isSentryFeedbackEnabled, openSentryFeedback } from '@/lib/sentry'
 import { FOOTER_SCENE_CLEAR_PX, FooterScene, FooterSceneStyles, useFooterScene } from './footer-scene'
+import { copyrightYears } from './footer-copyright'
 import { FooterUnderground } from './footer-underground'
 import { SUPPORT_EMAIL } from './support-menu'
 import { SystemStatusLink } from './system-status-link'
@@ -181,9 +182,17 @@ export function AppFooter(): ReactElement {
               ))}
             </nav>
           </div>
-          <p className="pointer-events-auto relative z-10 mt-12 border-t pt-5 text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Transparenta.eu
-          </p>
+          {/* The copyright and the disclaimer under it (owner, 5 Dec 2026). The bottom padding keeps the disclaimer's
+              last line off the moon, which hangs 20px into the band the scene keeps clear (see 'FOOTER_SCENE_CLEAR_PX'). */}
+          <div data-testid="footer-legal-row" className="pointer-events-auto relative z-10 mt-12 border-t pb-[20px] pt-5 text-xs text-muted-foreground">
+            {/* The UTC year: the server and a reader's browser agree on it at every hour, New Year's Eve included. */}
+            <p>© {copyrightYears(new Date().getUTCFullYear())} Transparenta.eu</p>
+            <p className="mt-2 max-w-3xl leading-relaxed">
+              <Trans>
+                Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului.
+              </Trans>
+            </p>
+          </div>
         </div>
       </RuledFrame>
     </footer>

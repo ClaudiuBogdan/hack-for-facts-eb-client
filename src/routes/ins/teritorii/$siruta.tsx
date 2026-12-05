@@ -5,7 +5,9 @@ import { insPageMeta } from '@/features/statistics/lib/ins-head'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
+import { localizedPageUrl } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import { parseStatisticsTerritoryHubSearch } from '@/schemas/statistics-search'
 import type { StatisticsTerritoryHubResult } from '@/schemas/statistics'
 
@@ -16,6 +18,7 @@ const SIRUTA_SHAPE = /^\d{1,6}$/
 export type StatisticsTerritoryLoaderData = {
   /** Present on the server render only; the page's own query supplies it in the browser. */
   readonly hub?: StatisticsTerritoryHubResult
+  readonly siteUrl?: string
   /** The read threw: the page renders its retry, and that render is not cached. */
   readonly failed: boolean
 }
@@ -57,7 +60,7 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
       return { failed: true }
     }
     if (hub === null) throw notFound()
-    return { hub, failed: false }
+    return { hub, siteUrl: await readRequestOrigin(), failed: false }
   },
   // A render after a failed read is served once, and the next request reads
   // again — as on the hub.
@@ -72,20 +75,28 @@ export const Route = createFileRoute('/ins/teritorii/$siruta')({
           // The document is rendered in the language the locale cookie names.
           vary: ['Accept-Encoding', 'Cookie'],
         }),
-  head: ({ loaderData }) => {
-    const hub = (loaderData as StatisticsTerritoryLoaderData | undefined)?.hub
-    const place = hub?.identity.name ? comparisonPlaceName(hub.identity.name) : null
-    if (!place) {
+  head: ({ loaderData, match }) => {
+    const data = loaderData as StatisticsTerritoryLoaderData | undefined
+    if (!data) return {}
+    const { hub, siteUrl } = data
+    if (!hub?.identity.name) {
       // A client-side navigation, where the place is still in flight — a
       // placeholder the page corrects once its query lands.
       return { meta: insPageMeta({ title: `${t`Statistici teritoriu`} — Transparenta.eu` }) }
     }
-    const where = hub?.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
-    return {
-      meta: insPageMeta({
-        title: `${place.name} · ${t`Statistici INS`} — Transparenta.eu`,
-        description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
-      }),
+    const place = comparisonPlaceName(hub.identity.name)
+    const where = hub.identity.countyName ? `${place.name}, ${hub.identity.countyName}` : place.name
+    const meta = insPageMeta({
+      title: `${place.name} · ${t`Statistici INS`} — Transparenta.eu`,
+      description: t`Indicatorii INS Tempo pentru ${where}: populație, salariați, șomaj, locuințe și seriile lor istorice, lângă județ și țară.`,
+    })
+    const hasPeriod = parseStatisticsTerritoryHubSearch(match.search).period !== undefined
+    if (data.failed || hub.benchmarksUnavailable || hasPeriod) {
+      return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
     }
+    if (!siteUrl) return { meta }
+    const path = `/ins/teritorii/${encodeURIComponent(hub.identity.siruta)}`
+    const href = localizedPageUrl({ siteUrl, path, locale: match.context.locale })
+    return { meta, links: [{ rel: 'canonical', href }] }
   },
 })
