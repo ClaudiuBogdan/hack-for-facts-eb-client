@@ -99,8 +99,10 @@ describe('the open company head', () => {
     expect(page?.isBasedOn).toEqual([
       'https://data.gov.ro/ro/organization/onrc',
       'https://data.gov.ro/organization/mfp',
-      'https://static.anaf.ro/static/10/Anaf/Informatii_R/doc_WS_Bilant_V1.txt',
+      'https://www.anaf.ro/',
     ])
+    // Owner, 5 December 2026: ANAF by its home page, never its web service nor that service's documentation.
+    expect(JSON.stringify(nodes)).not.toMatch(/webservicesp\.anaf\.ro|doc_WS_Bilant/u)
     // The root's node is built on the configured site URL (`http://localhost:3000` in the test setup), not on the
     // request's origin (`SITE` here): the publisher must name that same node.
     expect(page?.publisher).toEqual({ '@id': 'http://localhost:3000#organization' })
