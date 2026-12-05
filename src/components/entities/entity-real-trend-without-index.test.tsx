@@ -8,7 +8,6 @@ import { render, screen, within } from '@/test/test-utils'
 import { graphqlQuery } from '@/lib/graphql/graphql-client'
 import { fetchRedesignEntityDetails } from '@/lib/api/entities-redesign'
 import { EntityFinancialTrends } from './EntityFinancialTrends'
-import { EntityFinancialTrendsTable } from './EntityFinancialTrendsTable'
 
 vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: vi.fn() }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
@@ -55,13 +54,10 @@ describe('the real evolution without a year that has no price index', () => {
       trendPeriod: { type: 'YEAR', selection: { interval: { start: '2024', end: '2026' } } },
     })
     const options = { normalization: 'total' as const, currency: 'RON' as const, inflation_adjusted: true }
+    // The card carries the chart's data table (owner, 5 Dec 2026): one render covers both.
     render(
-      <>
-        <EntityFinancialTrends incomeTrend={details?.incomeTrend} expenseTrend={details?.expenseTrend} balanceTrend={details?.balanceTrend}
-          currentYear={2026} entityName="City" normalizationOptions={options} realBaseYear={details?.cpiBaseYear} />
-        <EntityFinancialTrendsTable incomeTrend={details?.incomeTrend} expenseTrend={details?.expenseTrend} balanceTrend={details?.balanceTrend}
-          normalizationOptions={options} realBaseYear={details?.cpiBaseYear} now={new Date('2026-12-02')} />
-      </>,
+      <EntityFinancialTrends incomeTrend={details?.incomeTrend} expenseTrend={details?.expenseTrend} balanceTrend={details?.balanceTrend}
+        currentYear={2026} entityName="City" normalizationOptions={options} realBaseYear={details?.cpiBaseYear} />,
     )
 
     expect(details?.notInflationAdjustedYear).toBe(2026)

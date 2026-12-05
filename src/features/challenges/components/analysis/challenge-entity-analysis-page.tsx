@@ -12,7 +12,6 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import { getEntityFeatureInfo } from '@/components/entities/utils'
 import { EntityFinancialSummary, type EntityFinancialSummaryTrend } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
-import { EntityFinancialTrendsTable } from '@/components/entities/EntityFinancialTrendsTable'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -2591,15 +2590,6 @@ export function ChallengeEntityAnalysisPage({
               onCancelPrefetchPeriod={canPrefetchPeriod ? cancelPeriodPrefetch : undefined}
               showControls={false}
               showChartEditorLink={false}
-              latestCompleteYear={overviewBudget?.latestCompleteYear}
-            />
-            {/* The chart's figures as a table, in the server's HTML (SEO pilot, SEO-013). */}
-            <EntityFinancialTrendsTable
-              incomeTrend={overviewBudget?.incomeTrend ?? null}
-              expenseTrend={overviewBudget?.expenseTrend ?? null}
-              balanceTrend={overviewBudget?.balanceTrend ?? null}
-              normalizationOptions={overviewNormalization}
-              realBaseYear={cpiBaseYear}
               latestCompleteYear={overviewBudget?.latestCompleteYear}
             />
             {unadjustedTrendYears.map((year) => (

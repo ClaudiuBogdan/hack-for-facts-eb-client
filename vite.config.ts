@@ -264,7 +264,7 @@ export default defineConfig(({ mode }) => {
           "/.well-known/agent-skills/**": { headers: { "access-control-allow-origin": "*" } },
           "/ai/openapi.json": { headers: { "access-control-allow-origin": "*" } },
         },
-        // Runtime crawler switches for non-production deployments: see
+        // Runtime crawler switches (robots for dev only, the UA log in dev and prod): see
         // src/server/crawl-guard/crawl-guard.ts. Off unless the env sets them.
         // The TDM reservation header is on in every environment: src/server/tdm-reservation.
         plugins: [

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { t } from '@lingui/core/macro'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { NormalizationOptions } from '@/lib/normalization'
@@ -23,11 +24,12 @@ type EntityFinancialTrendsTableProps = {
  * The financial evolution chart's data as a table: the same series the chart
  * draws (`EntityFinancialTrends`), in the HTML the server sends, so a reader
  * without JavaScript, a screen reader or an agent gets the figures, not an
- * empty chart frame (QA SEO-013). Collapsed under the chart; the unit is the
- * chart's own. A year whose twelve months are not all loaded is marked partial,
+ * empty chart frame (QA SEO-013). Collapsed at the foot of the chart's card, under
+ * a divider; the unit is the chart's own. A year whose twelve months are not all loaded is marked partial,
  * as the chart marks it: its reports cover only the months published so far.
  */
 export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceTrend, normalizationOptions, realBaseYear, now = new Date(), latestCompleteYear }: EntityFinancialTrendsTableProps) {
+  const summaryId = useId()
   const byPeriod = (series: AnalyticsSeries | null | undefined) => new Map((series?.data ?? []).map((point) => [point.x, point.y]))
   const income = byPeriod(incomeTrend)
   const expenses = byPeriod(expenseTrend)
@@ -47,9 +49,13 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
     amount === undefined ? '—' : formatNumber(unit === '%' ? Math.round(amount * 100) / 100 : Math.round(amount), 'standard')
 
   return (
-    <details className="group rounded-lg border border-border/60 px-4 py-3 text-sm">
-      <summary className="cursor-pointer select-none font-medium text-foreground">{t`Vezi datele graficului`}</summary>
-      <Table className="mt-3">
+    <details className="group mt-4 border-t border-border/60 pt-3 text-sm">
+      <summary id={summaryId} className="cursor-pointer select-none font-medium text-foreground">{t`Vezi datele graficului`}</summary>
+      {/* A narrow screen scrolls the table sideways: the scrolling box takes keyboard focus so its far columns are
+          reachable, and is named by the summary. `!ml-0` undoes the global indent under <details> (index.css), so
+          the table lines up with the card. */}
+      <div role="region" aria-labelledby={summaryId} tabIndex={0} className="!ml-0 mt-3 overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Table containerClassName="overflow-visible">
         <TableCaption className="text-left">{t`Valori în ${unit}.`}</TableCaption>
         <TableHeader>
           <TableRow>
@@ -70,6 +76,7 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
           ))}
         </TableBody>
       </Table>
+      </div>
     </details>
   )
 }

@@ -7,6 +7,9 @@ import { newestKey } from '@/lib/disclosure-key'
 import { queryOf } from '../lib/analytics-model'
 import { whileServed } from '../lib/analytics-served.fixture'
 import { DisclosureMismatchError, resetDaReleaseForTests } from './procurement-da-release-status'
+import { DA_SUPPLIER_NAME_RENDER_MARGIN_MS, DA_SUPPLIER_NAME_TTL_MS, resetDaSupplierNamesForTests } from './da-supplier-name-cache'
+import { SSR_BUDGET_MS } from './procurement-analytics-ssr'
+import { withDaNameScope } from '@/lib/ssr/da-name-scope'
 import { isStaleBuild, planAnswer, planRecords, readConcentration, readCaSupplierNames, readFigures, readNames, readRanking, readRecords, scopeOf, type AnalyticsCutoff } from './procurement-analytics-api'
 /** The publication with D6 off, as the release's status names it. */
 const OFF = 'off:-:nod6:-'
@@ -33,6 +36,7 @@ const party = (cui: string | null, name: string) => ({ cui, name, displayName: n
 
 beforeEach(() => {
   resetDaReleaseForTests()
+  resetDaSupplierNamesForTests()
   release.version = 'v1'
   release.fresh = 0
   graphql.query.mockReset()
@@ -412,9 +416,184 @@ describe('D6: a direct-purchase supplier\'s name is kept only under the publicat
 
   it('asks none under an unknown publication', async () => {
     graphql.query.mockResolvedValueOnce({})
-    await readNames([], [], new AbortController().signal, ['14837428'], null)
+    await readNames(['4267117'], [], new AbortController().signal, ['14837428'], null)
     const [, variables] = graphql.query.mock.calls[graphql.query.mock.calls.length - 1] as [string, Record<string, unknown>]
     expect(variables).not.toHaveProperty('da0')
+    // With nothing else to name, nothing is read at all.
+    graphql.query.mockClear()
+    expect((await readNames([], [], new AbortController().signal, ['14837428'], null)).daSuppliers.size).toBe(0)
+    expect(graphql.query).not.toHaveBeenCalled()
+  })
+})
+
+describe('a server render keeps the supplier names it read, a few minutes, under the planned publication (owner via root, 5 Dec 2026)', () => {
+  const signal = new AbortController().signal
+  const latest = (supplier: Record<string, unknown> | null, disclosureKey = 'off') => ({ items: supplier ? [{ supplier }] : [], meta: { disclosureKey } })
+  const company = (cui: string, name: string, disclosureKey?: string) => latest({ cui, name, displayKind: 'company' }, disclosureKey)
+  /** The codes each read asked of the API, in order: `da0`, `da1`, … */
+  const askedCodes = () =>
+    graphql.query.mock.calls.map(([, variables]) => Object.entries(variables as Record<string, unknown>).filter(([key]) => /^da\d+$/u.test(key)).map(([, code]) => code))
+  // A server render: no `window` (reset after each test).
+  beforeEach(() => {
+    vi.stubGlobal('window', undefined)
+  })
+
+  it('reads a supplier once, then names it from memory and asks the API nothing; the fresh check runs each time', async () => {
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    expect([...(await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.entries()]).toEqual([['14837428', 'SERVED NAME SRL']])
+    expect([...(await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.entries()]).toEqual([['14837428', 'SERVED NAME SRL']])
+    expect(graphql.query).toHaveBeenCalledTimes(1)
+    expect(release.fresh).toBe(2)
+  })
+
+  it('asks only the suppliers it does not hold, and gives every value back as served, in the asked order', async () => {
+    graphql.query.mockResolvedValueOnce({
+      da0: latest({ cui: '30111222', name: 'Ion P*** PFA', displayKind: 'person_masked' }),
+      da1: latest({ cui: '30111223', name: 'SHOULD NOT SHOW', displayKind: 'code_only' }),
+      // Served under the plan with no name: kept as no name, so not asked again either.
+      da2: latest(null),
+    })
+    const first = await readNames([], [], signal, ['30111222', '30111223', '1234'], 'v1')
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    const second = await readNames([], [], signal, ['14837428', '30111222', '30111223', '1234'], 'v1')
+    expect(askedCodes()).toEqual([['30111222', '30111223', '1234'], ['14837428']])
+    expect([...first.daSuppliers.entries()]).toEqual([
+      ['30111222', 'Ion P*** PFA'],
+      ['30111223', ''],
+    ])
+    expect([...second.daSuppliers.entries()]).toEqual([
+      ['14837428', 'SERVED NAME SRL'],
+      ['30111222', 'Ion P*** PFA'],
+      ['30111223', ''],
+    ])
+  })
+
+  it('still reads the institutions and categories it is asked for, with the held suppliers left out of the query', async () => {
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    await readNames([], [], signal, ['14837428'], 'v1')
+    graphql.query.mockResolvedValueOnce({ labels: [{ cui: '4267117', canonicalName: 'PRIMĂRIA', status: 'named' }] })
+    const names = await readNames(['4267117'], [], signal, ['14837428'], 'v1')
+    expect(askedCodes()).toEqual([['14837428'], []])
+    expect(names.orgs.get('4267117')).toBe('PRIMĂRIA')
+    expect(names.daSuppliers.get('14837428')).toBe('SERVED NAME SRL')
+  })
+
+  it('keeps each publication apart: another key reads again', async () => {
+    const planned = 'on:t1:d6:2026-11-18T03:10:00.123456Z'
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    await readNames([], [], signal, ['14837428'], 'v1')
+    release.version = planned
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED UNDER D6 SRL', '2026-11-18T03:10:00.123456Z') })
+    expect((await readNames([], [], signal, ['14837428'], planned)).daSuppliers.get('14837428')).toBe('SERVED UNDER D6 SRL')
+    expect(askedCodes()).toEqual([['14837428'], ['14837428']])
+  })
+
+  it('gives a kept name only while a render’s margin is left on its five minutes, and reads it again after', async () => {
+    // The margin covers at least the render's read budget, so the document is finished inside the five minutes.
+    expect(DA_SUPPLIER_NAME_RENDER_MARGIN_MS).toBeGreaterThanOrEqual(SSR_BUDGET_MS)
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1_000_000)
+    try {
+      graphql.query.mockResolvedValue({ da0: company('14837428', 'SERVED NAME SRL') })
+      await readNames([], [], signal, ['14837428'], 'v1')
+      now.mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS - 1)
+      expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.get('14837428')).toBe('SERVED NAME SRL')
+      expect(graphql.query).toHaveBeenCalledTimes(1)
+      // Exactly the margin left: read again, never given from memory.
+      now.mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS)
+      await readNames([], [], signal, ['14837428'], 'v1')
+      expect(graphql.query).toHaveBeenCalledTimes(2)
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('never gives a name from memory past its window, though it was inside it when the read began', async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1_000_000)
+    try {
+      graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+      await readNames([], [], signal, ['14837428'], 'v1')
+      // Looked up 1 ms before its margin began; the fresh check returns inside the margin.
+      now.mockReturnValueOnce(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS - 1).mockReturnValue(1_000_000 + DA_SUPPLIER_NAME_TTL_MS - DA_SUPPLIER_NAME_RENDER_MARGIN_MS)
+      expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.size).toBe(0)
+      expect(graphql.query).toHaveBeenCalledTimes(1)
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it('gives a name it held when the read began, though a fill since pushed it out of a full cache', async () => {
+    // The entry leaves the cache while this render reads another supplier, as a full cache's eviction would take it.
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    await readNames([], [], signal, ['14837428'], 'v1')
+    graphql.query.mockImplementationOnce(async () => {
+      resetDaSupplierNamesForTests()
+      return { da0: company('4305857', 'OTHER SRL') }
+    })
+    const names = await readNames([], [], signal, ['14837428', '4305857'], 'v1')
+    expect([...names.daSuppliers.entries()]).toEqual([
+      ['14837428', 'SERVED NAME SRL'],
+      ['4305857', 'OTHER SRL'],
+    ])
+  })
+
+  it('marks a render that names a supplier from memory, as a read name marks it, so no cache keeps it (§24.5)', async () => {
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL'), da1: latest({ cui: '30111223', displayKind: 'code_only' }), da2: latest(null) })
+    await readNames([], [], signal, ['14837428', '30111223', '1234'], 'v1')
+    for (const codes of [['14837428'], ['30111223']]) {
+      const warm = await withDaNameScope(async () => {
+        await readNames([], [], signal, codes, 'v1')
+        return new Response('page', { headers: { 'Cache-Control': 'public, max-age=600', 'CDN-Cache-Control': 'max-age=600' } })
+      })
+      expect(warm.headers.get('cache-control')).toContain('no-store')
+      expect(warm.headers.get('cdn-cache-control')).toBe('no-store')
+    }
+    // A supplier kept as no name names no one: the render keeps its own headers.
+    const unnamed = await withDaNameScope(async () => {
+      await readNames([], [], signal, ['1234'], 'v1')
+      return new Response('page', { headers: { 'Cache-Control': 'public, max-age=600' } })
+    })
+    expect(unnamed.headers.get('cache-control')).toBe('public, max-age=600')
+    expect(graphql.query).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads nothing once the render is past its budget, not even from memory', async () => {
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    await readNames([], [], signal, ['14837428'], 'v1')
+    const late = new AbortController()
+    late.abort()
+    await expect(readNames([], [], late.signal, ['14837428'], 'v1')).rejects.toThrow()
+    expect(release.fresh).toBe(1)
+  })
+
+  it('names no one from memory once a publish came after the plan', async () => {
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    await readNames([], [], signal, ['14837428'], 'v1')
+    release.version = 'v2'
+    expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.size).toBe(0)
+  })
+
+  it('keeps nothing a render did not show: an answer under another publication, no answer, or a publish in between', async () => {
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL', '2026-11-19T03:10:00.123456Z') })
+    expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.size).toBe(0)
+    graphql.query.mockResolvedValueOnce({})
+    expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.size).toBe(0)
+    graphql.query.mockImplementationOnce(async () => {
+      release.version = 'v2'
+      return { da0: company('14837428', 'SERVED NAME SRL') }
+    })
+    expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.size).toBe(0)
+    release.version = 'v1'
+    graphql.query.mockResolvedValueOnce({ da0: company('14837428', 'SERVED NAME SRL') })
+    expect((await readNames([], [], signal, ['14837428'], 'v1')).daSuppliers.get('14837428')).toBe('SERVED NAME SRL')
+    expect(askedCodes()).toEqual([['14837428'], ['14837428'], ['14837428'], ['14837428']])
+  })
+
+  it('keeps nothing in the browser: each read asks again', async () => {
+    vi.unstubAllGlobals()
+    graphql.query.mockResolvedValue({ da0: company('14837428', 'SERVED NAME SRL') })
+    await readNames([], [], signal, ['14837428'], 'v1')
+    await readNames([], [], signal, ['14837428'], 'v1')
+    expect(askedCodes()).toEqual([['14837428'], ['14837428']])
   })
 })
 

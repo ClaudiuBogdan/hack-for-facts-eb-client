@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useMemo, useId } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EntityFinancialTrendsTable } from './EntityFinancialTrendsTable';
 import { useInView } from 'react-intersection-observer';
 import { ExternalLink } from 'lucide-react';
 import { EntityFinancialTrendsSkeleton } from './EntityFinancialTrendsSkeleton'
@@ -98,7 +99,7 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
   }
 
   return (
-    <Card className={ENTITY_FINANCIAL_TRENDS_CARD_CLASS_NAME}>
+    <Card className={ENTITY_FINANCIAL_TRENDS_CARD_CLASS_NAME} data-testid="entity-financial-trends-card">
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 w-full">
           <CardTitle className="flex items-center gap-2">
@@ -172,6 +173,16 @@ const EntityFinancialTrendsComponent: React.FC<EntityFinancialTrendsProps> = ({
             />
           </Suspense>
         ) : chartFrame}
+        {/* The chart's figures as a table, in the server's HTML (SEO pilot, SEO-013), at the foot of the chart's own
+            card: opening it grows the card rather than a second box under it (owner, 5 Dec 2026). */}
+        <EntityFinancialTrendsTable
+          incomeTrend={incomeTrend}
+          expenseTrend={expenseTrend}
+          balanceTrend={balanceTrend}
+          normalizationOptions={normalizationOptions}
+          realBaseYear={realBaseYear}
+          latestCompleteYear={latestCompleteYear}
+        />
       </CardContent>
     </Card>
   );
