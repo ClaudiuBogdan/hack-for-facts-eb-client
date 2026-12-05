@@ -122,6 +122,19 @@ describe('SourceProvenanceDrawer', () => {
     )
   })
 
+  it('names the ArcGIS source without a link: its address is a map service’s API (owner, 5 Dec 2026)', () => {
+    const detail = Object.values(MOCK_EVIDENCE_DETAILS).find((item) => item.ref.sourceUrlKind === 'arcgis_api')
+    expect(detail?.ref.sourceUrl).toContain('/rest/')
+    mocks.useEvidenceDetail.mockReturnValue(queryResult(detail))
+
+    render(<SourceProvenanceDrawer sourceRowKey={detail?.ref.sourceRowKey ?? ''} onClose={vi.fn()} />)
+
+    expect(screen.getByText('Observatorul MDLPA')).toBeInTheDocument()
+    expect(screen.queryByText('ArcGIS API')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Deschide sursa/ })).not.toBeInTheDocument()
+    for (const link of screen.queryAllByRole('link')) expect(link.getAttribute('href') ?? '').not.toContain('/rest/')
+  })
+
   it('shows the missing-evidence honesty state for not-found rows', () => {
     mocks.useEvidenceDetail.mockReturnValue(
       queryResult(undefined, {

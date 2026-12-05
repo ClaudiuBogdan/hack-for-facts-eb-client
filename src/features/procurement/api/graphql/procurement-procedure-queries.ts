@@ -5,6 +5,7 @@
  * direct-purchase page's read (`readNames`).
  */
 import { z } from 'zod'
+import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
 
 export const PROCEDURE_PAGE_QUERY = /* GraphQL */ `
   query ProcurementProcedurePage($id: ID!) {
@@ -48,7 +49,7 @@ export const procedurePageSchema = z.object({
         status: z.string(),
         publicationDate: z.string().nullable(),
         sourceSystem: z.string(),
-        sourceUrl: z.string().nullable(),
+        sourceUrl: clientSourceUrlSchema,
         elicitatiePage: z.object({ url: z.string() }).nullable(),
         value: valueSchema.nullable(),
       }),

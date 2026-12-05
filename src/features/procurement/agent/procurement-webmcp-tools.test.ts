@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isValidToolName, type WebMcpTool } from '@/lib/webmcp/model-context'
 import { analyticsSearchOf, queryOf, recordsViewOf, type AnalyticsSearch } from '../lib/analytics-model'
-import { RECORD_ID } from '../lib/contract-award.fixture'
+import { mapContractAward } from '../lib/contract-award-model'
+import { rawAward, RECORD_ID } from '../lib/contract-award.fixture'
+import { NO_NAMES } from '../lib/direct-purchase-model'
+import { mapReleasePurchase } from '../lib/direct-purchase-release'
+import { rawReleaseDetail } from '../lib/direct-purchase-release.fixture'
 import {
   buildProcurementAnalyticsTools,
   ProcurementRecordsInput,
@@ -232,6 +236,18 @@ describe('get_procurement_record', () => {
         { kind: 'masked-person', label: 'Ion P*** PFA (CUI 30111222)', cui: '30111222', url: null },
       ],
     })
+  })
+
+  it('gives agents the SEAP page or no address, never an api-pub read (owner, 5 Dec 2026)', async () => {
+    const withPage = mapContractAward(rawAward({ record: { sourceUrl: 'https://e-licitatie.ro/api-pub/C_PUBLIC_CANotice/get/100245309' } }).award)
+    const noPage = mapContractAward(rawAward({ record: { sourceUrl: 'https://e-licitatie.ro/api-pub/NoticeCommon/GetCANoticeList/' } }).award)
+    const purchase = mapReleasePurchase(rawReleaseDetail({ sourceUrl: 'https://e-licitatie.ro/api-pub/files/acq/abc' }), NO_NAMES)
+    const tools = (read: ProcurementRecordToolsContext['read'], kind: 'contract-award' | 'direct-purchase') => buildProcurementRecordTools(recordContext({ kind, read } as ProcurementRecordToolsContext))
+    expect((await run(tools({ status: 'ready', award: withPage }, 'contract-award'), 'get_procurement_record'))['source']).toMatchObject({
+      url: 'https://e-licitatie.ro/pub/notices/ca-notices/view-c/100245309',
+    })
+    expect((await run(tools({ status: 'ready', award: noPage }, 'contract-award'), 'get_procurement_record'))['source']).toMatchObject({ name: 'SEAP', url: null })
+    expect((await run(tools({ status: 'ready', purchase }, 'direct-purchase'), 'get_procurement_record'))['source']).toMatchObject({ name: 'SEAP', kind: 'none', url: null })
   })
 
   it('reads a counted purchase at its correction, with the portal’s reported value apart', async () => {

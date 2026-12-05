@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { pnrrSourcePageUrl } from "@/features/pnrr/lib/pnrr-source-url";
+import { clientSourceUrl } from "@/lib/outside-source-url";
+import { clientSourceUrlSchema } from "@/lib/outside-source-url-schema";
 
 export const pnrrAnswerStateSchema = z.enum([
   "served",
@@ -130,7 +133,7 @@ export const pnrrCommitmentSchema = z.object({
   countySiruta: z.string().nullable(),
   localityName: z.string().nullable(),
   sourceSystem: z.string().nullable(),
-  sourceUrl: z.string().nullable(),
+  sourceUrl: clientSourceUrlSchema,
   dateQuality: z.string(),
   progressCount: z.number(),
   retrievedAt: z.string().nullable(),
@@ -203,7 +206,8 @@ export const pnrrProjectSchema = z.object({
   timelineLabel: z.string().nullable(),
   status: z.string().nullable(),
   sourceSystem: z.string(),
-  sourceUrl: z.string(),
+  // MIPE's data file is not for readers: the cache keeps the dashboard page (owner, 5 Dec 2026).
+  sourceUrl: z.string().transform(pnrrSourcePageUrl),
   retrievedAt: z.string(),
   linkedCommitmentKey: z.string().nullable(),
   commitmentRelationship: z.literal("candidate_project").nullable(),
@@ -252,7 +256,7 @@ export const pnrrFundingCallSchema = z.object({
   budgetRon: z.string().nullable(),
   totalEligibleValueRon: z.string().nullable(),
   sourceSystem: z.string(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
   retrievedAt: z.string(),
 });
 
@@ -267,7 +271,7 @@ export const pnrrFundingApplicationListingSchema = z.object({
   orderNumber: z.string().nullable(),
   completenessStatus: z.string(),
   sourceSystem: z.string(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
   retrievedAt: z.string(),
 });
 
@@ -280,7 +284,7 @@ export const pnrrProgramRevisionSchema = z.object({
   isCurrentAdopted: z.boolean(),
   effectiveDate: z.string().nullable(),
   sourceAuthority: z.string(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
   documentCount: z.number(),
   textReadyDocumentCount: z.number(),
   ocrRequiredDocumentCount: z.number(),
@@ -293,11 +297,11 @@ export const pnrrCatalogResourceSchema = z.object({
   format: z.string().nullable(),
   mimeType: z.string().nullable(),
   datastoreActive: z.boolean().nullable(),
-  fileUrl: z.string().nullable(),
+  fileUrl: clientSourceUrlSchema,
   lastModified: z.string().nullable(),
   declaredHash: z.string().nullable(),
   sourceSystem: z.string(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
   retrievedAt: z.string(),
 });
 
@@ -312,7 +316,7 @@ export const pnrrDocumentReferenceSchema = z.object({
   fileName: z.string().nullable(),
   mimeType: z.string().nullable(),
   documentType: z.string().nullable(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
   retrievedAt: z.string().nullable(),
   contentSha256: z.string().nullable(),
   extractionState: z.string(),

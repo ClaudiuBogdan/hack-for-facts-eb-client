@@ -103,7 +103,8 @@ export function sourceKindLabel(kind: SourceUrlKind): string {
     case 'workbook':
       return t`Fișier tabelar`
     case 'arcgis_api':
-      return t`ArcGIS API`
+      // The source's name, not its map service (owner, 5 Dec 2026: an outside API is named, never linked).
+      return t`Observatorul MDLPA`
     case 'dead':
       return t`Link istoric indisponibil`
     case 'unknown':

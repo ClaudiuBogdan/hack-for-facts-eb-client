@@ -1,15 +1,9 @@
 import { Plural, Trans } from '@lingui/react/macro';
 import { Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { supportsEntityPopulation } from '@/lib/entity-population';
+import { populationTerritory, supportsEntityPopulation } from '@/lib/entity-population';
 import { populationSourceLink } from '@/lib/population-methodology';
 import type { EntityDetailsData } from '@/lib/api/entities';
-
-/** The dataset page's `teritoriu` for a town, city or sector; a county's key is not a SIRUTA the page reads. */
-function populationTerritory(uat: EntityDetailsData['uat']): string | null {
-  const key = uat?.territory_key;
-  return uat?.level !== 'county' && key && /^siruta:\d+$/.test(key) ? key : null;
-}
 
 /** Same selected-year value as per-capita; source age stays visible when carried. */
 export function EntityPopulationBadge({ entity, locale }: {
@@ -36,6 +30,9 @@ export function EntityPopulationBadge({ entity, locale }: {
           {metadata.provisionalCount > 0 && <><Trans>Provisional</Trans>{' · '}</>}
           {source ? (
             <a href={source.href} {...(source.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="underline underline-offset-2 hover:text-foreground"><Trans>INS source</Trans></a>
+          ) : metadata.sourceUrl ? (
+            // An outside API is named, never linked (owner, 5 Dec 2026).
+            <Trans>INS source</Trans>
           ) : <Trans>INS · sum of local populations</Trans>}
         </span>
       )}

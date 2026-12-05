@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
 
 /**
  * Contract awards served from procurement v3 (PROC-KB0Z step 1): a buyer's
@@ -206,7 +207,7 @@ export const contractAwardResponseSchema = z.object({
       cpvDivision: z.string().nullable(),
       procedureId: z.string().nullable(),
       noticeNo: z.string().nullable(),
-      sourceUrl: z.string().nullable(),
+      sourceUrl: clientSourceUrlSchema,
       lotCount: z.number(),
     }),
     descriptions: z.array(z.object({ lotOrder: z.number().nullable(), text: z.string() })).optional(),

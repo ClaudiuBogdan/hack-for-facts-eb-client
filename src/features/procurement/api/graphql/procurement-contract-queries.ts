@@ -8,6 +8,7 @@
  * page's shapes (`procurement-buyer-queries.ts`).
  */
 import { z } from 'zod'
+import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
 
 // ────────────────────────────────────────────────────────────── the row ──
 
@@ -69,12 +70,12 @@ export const contractPageSchema = z.object({
   procurementContract: z
     .object({
       contract: rawRowSchema.extend({
-        displayTitle: z.object({ text: z.string().nullable(), source: z.string().nullable(), sourceUrl: z.string().nullable() }).nullable(),
+        displayTitle: z.object({ text: z.string().nullable(), source: z.string().nullable(), sourceUrl: clientSourceUrlSchema }).nullable(),
         authority: z.object({ cui: z.string().nullable(), name: z.string().nullable(), displayName: z.string().nullable() }),
         cpvCode: z.string().nullable(),
         estimatedValueRon: z.string().nullable(),
         sourceSystem: z.string(),
-        sourceUrl: z.string().nullable(),
+        sourceUrl: clientSourceUrlSchema,
         elicitatiePage: z.object({ url: z.string() }).nullable(),
         modifications: z
           .array(

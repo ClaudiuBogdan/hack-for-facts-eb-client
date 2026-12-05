@@ -10,6 +10,13 @@ describe('entity population badge', () => {
     expect(screen.getByText(/Provisional/)).toBeInTheDocument();
     expect(screen.getByRole('link', {name:'INS source'})).toHaveAttribute('href', entity.annualPopulation.metadata.sourceUrl);
   });
+  it('names INS without a link when the source is an outside API (owner, 5 Dec 2026)', () => {
+    const api = { ...entity, annualPopulation: { ...entity.annualPopulation, metadata: { ...entity.annualPopulation.metadata, sourceUrl: 'https://example.org/population.json' } } };
+    const { container } = render(<EntityPopulationBadge entity={api} locale="en" />);
+    expect(container.querySelector('a')).toBeNull();
+    expect(container).toHaveTextContent('· INS source');
+    expect(container).not.toHaveTextContent('sum of local populations');
+  });
   it('opens an INS POP107D source on our dataset page, in the same tab; another source keeps a new tab', () => {
     const pop107d = { ...entity, annualPopulation: { ...entity.annualPopulation, metadata: { ...entity.annualPopulation.metadata, sourceUrl: 'http://statistici.insse.ro:8077/tempo-ins/matrix/POP107D?lang=ro' } } };
     const { unmount } = render(<EntityPopulationBadge entity={pop107d} locale="en" />);

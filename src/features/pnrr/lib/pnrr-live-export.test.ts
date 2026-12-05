@@ -90,6 +90,14 @@ describe("buildPnrrProjectPageCsv", () => {
     expect(csv).toContain('"""A"",1"');
     expect(csv).toContain('"https://example.test/source"');
     expect(csv).toContain('"pnrr-v2:test/release"');
+
+    // Owner, 5 Dec 2026: the source_url column names MIPE's dashboard page, never the JSON file it reads.
+    const fromFile = buildPnrrProjectPageCsv(
+      [{ ...project, sourceUrl: "https://mfe.gov.ro/pnrr-dashboard/generator/data/projects.json" }],
+      release,
+    );
+    expect(fromFile).toContain('"https://mfe.gov.ro/pnrr-dashboard"');
+    expect(fromFile).not.toContain("projects.json");
   });
 });
 

@@ -9,6 +9,8 @@
  * server row fails at the mapper's honesty rules, not at the transport parse.
  */
 import { z } from 'zod'
+import { clientSourceUrl } from '@/lib/outside-source-url'
+import { clientSourceUrlSchema } from '@/lib/outside-source-url-schema'
 
 // ---------------------------------------------------------------------------
 // Shared raw fragments
@@ -71,7 +73,7 @@ export const rawProcedureSchema = z.object({
   publicationDate: z.string().nullable(),
   stateDate: z.string().nullable(),
   sourceSystem: z.string(),
-  sourceUrl: z.string().nullable(),
+  sourceUrl: clientSourceUrlSchema,
 })
 export type RawProcurementProcedure = z.infer<typeof rawProcedureSchema>
 
@@ -121,7 +123,7 @@ export const rawContractSchema = z.object({
     .object({
       text: z.string(),
       source: z.enum(['native', 'matched_award', 'procedure']),
-      sourceUrl: z.string().nullable(),
+      sourceUrl: clientSourceUrlSchema,
     })
     .nullable(),
   authority: rawPartySchema,
@@ -131,7 +133,7 @@ export const rawContractSchema = z.object({
   ...rawMoneyFields,
   status: z.string(),
   sourceSystem: z.string(),
-  sourceUrl: z.string().nullable(),
+  sourceUrl: clientSourceUrlSchema,
   isCanonical: z.boolean(),
   dupGroupId: z.string().nullable(),
   canonicalValueSource: z.string().nullable(),
@@ -172,7 +174,7 @@ export const rawDirectAcquisitionSchema = z.object({
   publicationDate: z.string().nullable(),
   finalizationDate: z.string().nullable(),
   sourceSystem: z.string(),
-  sourceUrl: z.string().nullable(),
+  sourceUrl: clientSourceUrlSchema,
   isCanonical: z.boolean(),
   dupGroupId: z.string().nullable(),
 })
@@ -195,7 +197,7 @@ export const rawModificationSchema = rawModificationTrailEntrySchema.extend({
   supplier: rawPartySchema,
   contractNo: z.string().nullable(),
   noticeNo: z.string().nullable(),
-  sourceUrl: z.string().nullable(),
+  sourceUrl: clientSourceUrlSchema,
   parentContract: z
     .object({
       contractNo: z.string().nullable(),
@@ -514,7 +516,7 @@ export const rawDaItemSchema = z.object({
   unitEstimatedPrice: z.string().nullable(),
   catalogUnitPrice: z.string().nullable(),
   lineValue: z.string().nullable(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
 })
 
 export const rawDaDetailSchema = z.object({
@@ -539,7 +541,7 @@ export const rawDaDetailSchema = z.object({
   // against, which is NOT the same as "does not reconcile".
   itemsReconciled: z.boolean().nullable(),
   textRedacted: z.boolean(),
-  sourceUrl: z.string(),
+  sourceUrl: z.string().transform(clientSourceUrl),
   items: z.array(rawDaItemSchema),
 })
 
