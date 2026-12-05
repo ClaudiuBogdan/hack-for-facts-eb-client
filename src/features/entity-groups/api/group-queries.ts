@@ -1,0 +1,282 @@
+/**
+ * The group page's reads as query options: the route's loader prefetches some on the server and the page reads the
+ * same options in the browser, so every key is built from the arguments alone. Every money read takes one filter base
+ * (`groupFilter`): a report kind always sent (none makes the API add both), the valid CUIs, the measure, RON, nominal,
+ * and the page's one report period (or, for the evolution, its trend period). Every read passes the query's abort
+ * signal. Spec: docs/superpowers/specs/2026-12-05-entity-groups-design.md.
+ */
+import { queryOptions } from '@tanstack/react-query'
+import { z } from 'zod'
+
+import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
+import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults'
+import { getChartAnalytics } from '@/lib/api/charts'
+import type { ExecutionLineItem } from '@/lib/api/entities'
+import { fetchCompleteAggregatedLineItems, fetchEntityAnalytics } from '@/lib/api/entity-analytics'
+import { graphqlQuery } from '@/lib/graphql/graphql-client'
+import { getPeriodLabels } from '@/lib/period-utils'
+import type { AnalyticsFilterType, AnalyticsSeries } from '@/schemas/charts'
+import { toReportTypeValue, type ReportPeriodInput } from '@/schemas/reporting'
+import { MAX_GROUP_MEMBERS } from '../lib/group-address'
+import type { GroupMeasure, GroupReportType } from '../lib/group-search'
+
+const STALE_TIME = 5 * 60_000
+const KEY = 'entity-group'
+
+// ──────────────────────────────────────────────────────── the filter ──
+
+export type GroupFilterBase = { readonly cuis: readonly string[]; readonly reportType: GroupReportType; readonly measure: GroupMeasure }
+
+/** The one filter base of every money read. `report_type` takes the long form; `prepareFilterForServer` maps it back. */
+export function groupFilter(base: GroupFilterBase, accountCategory: 'ch' | 'vn', period: ReportPeriodInput, measure: GroupMeasure = base.measure): AnalyticsFilterType {
+  return {
+    account_category: accountCategory,
+    report_type: toReportTypeValue(base.reportType),
+    entity_cuis: [...base.cuis],
+    normalization: measure,
+    currency: 'RON',
+    inflation_adjusted: false,
+    report_period: period,
+  }
+}
+
+/** The filter values of a key; the query client hashes objects with sorted keys, so the order of building is free. */
+const baseKey = (base: GroupFilterBase) => ({ cuis: base.cuis.join('-'), reportType: base.reportType, measure: base.measure })
+
+// ──────────────────────────────────────────────────────────── identity ──
+
+const IdentityNodeSchema = z.object({
+  cui: z.string(),
+  name: z.string(),
+  isUat: z.boolean().nullish().transform((value) => value ?? null),
+  /** „uat_commune", „uat_sector", „uat_county", „health_hospital"…: an open set. */
+  category: z.string().nullish().transform((value) => value ?? null),
+  /** The territory's SIRUTA code: the key of the UAT GeoJSON (`natcode`). A hospital carries its town's. */
+  territorialSirutaCode: z.union([z.string(), z.number()]).nullish().transform((value) => (value === null || value === undefined ? null : String(value).trim() || null)),
+})
+const IdentityResponseSchema = z.object({
+  referencePublicEntities: z.object({ edges: z.array(z.object({ node: IdentityNodeSchema })) }),
+})
+
+export type GroupIdentity = {
+  readonly cui: string
+  readonly name: string
+  readonly isUat: boolean | null
+  readonly category: string | null
+  readonly territorialSirutaCode: string | null
+}
+
+const IDENTITY_QUERY = /* GraphQL */ `
+  query EntityGroupIdentity($filter: ReferencePublicEntityFilter!, $limit: Int!) {
+    referencePublicEntities(filter: $filter, first: $limit) {
+      edges { node { cui name isUat category territorialSirutaCode } }
+    }
+  }
+`
+
+/** Which of the CUIs are public institutions. A company or an unknown code is simply absent from the answer. */
+export const groupIdentityQueryOptions = (cuis: readonly string[]) =>
+  queryOptions({
+    queryKey: [KEY, 'identity', cuis.join('-')],
+    queryFn: async ({ signal }): Promise<readonly GroupIdentity[]> => {
+      const response = await graphqlQuery<unknown>(IDENTITY_QUERY, { filter: { cui: { in: [...cuis] } }, limit: MAX_GROUP_MEMBERS }, { signal, auth: 'none' })
+      return IdentityResponseSchema.parse(response).referencePublicEntities.edges.map(({ node }) => node)
+    },
+    staleTime: STALE_TIME,
+  })
+
+/** The members in the address's order; a CUI the identity read did not return is no member. */
+export function splitMembers(identities: readonly GroupIdentity[], cuis: readonly string[]): { readonly members: readonly GroupIdentity[]; readonly unknownCuis: readonly string[] } {
+  const byCui = new Map(identities.map((identity) => [identity.cui, identity]))
+  const members: GroupIdentity[] = []
+  const unknownCuis: string[] = []
+  for (const cui of cuis) {
+    const identity = byCui.get(cui)
+    if (identity === undefined) unknownCuis.push(cui)
+    else members.push(identity)
+  }
+  return { members, unknownCuis }
+}
+
+// ──────────────────────────────────────────────── key figures, trends ──
+
+/** The trend series; the period's figures are read from them. */
+export type GroupKeyFigures = { readonly income: AnalyticsSeries; readonly expense: AnalyticsSeries }
+
+const answeredPoints = (series: AnalyticsSeries): ReadonlyMap<string, number> => {
+  const missing = new Set(series.missingPeriods ?? [])
+  return new Map(series.data.flatMap((point) => (missing.has(String(point.x)) ? [] : [[String(point.x), point.y] as const])))
+}
+
+/** As `toAnalyticsSeries` in entities-redesign shapes a trend: x the period label, in the period's order, only what answered. */
+function shapeSeries(id: string, unit: string, period: ReportPeriodInput, labels: readonly string[], values: ReadonlyMap<string, number>): AnalyticsSeries {
+  return {
+    seriesId: id,
+    xAxis: { name: 'Period', type: 'STRING', unit: period.type },
+    yAxis: { name: 'Amount', type: 'FLOAT', unit },
+    data: labels.flatMap((label) => {
+      const y = values.get(label)
+      return y === undefined ? [] : [{ x: label, y }]
+    }),
+    missingPeriods: labels.filter((label) => !values.has(label)),
+  }
+}
+
+/**
+ * Income and expenses over the trend period in the measure (the years; or the selected year's quarters or months).
+ * The balance is the page's: income − expenses, only where both answer.
+ */
+export const groupSeriesQueryOptions = (base: GroupFilterBase, trendPeriod: ReportPeriodInput) =>
+  queryOptions({
+    queryKey: [KEY, 'series', baseKey(base), trendPeriod],
+    queryFn: async ({ signal }): Promise<GroupKeyFigures> => {
+      const answer = await getChartAnalytics(
+        [
+          { seriesId: 'income', filter: groupFilter(base, 'vn', trendPeriod) },
+          { seriesId: 'expense', filter: groupFilter(base, 'ch', trendPeriod) },
+        ],
+        signal,
+      )
+      const income = answer.find((series) => series.seriesId === 'income')
+      const expense = answer.find((series) => series.seriesId === 'expense')
+      if (!income || !expense) throw new Error('The analytics answer lacks a series.')
+      const unit = base.measure === 'per_capita' ? 'RON/capita' : 'RON'
+      const labels = getPeriodLabels(trendPeriod)
+      return {
+        income: shapeSeries('income', unit, trendPeriod, labels, answeredPoints(income)),
+        expense: shapeSeries('expense', unit, trendPeriod, labels, answeredPoints(expense)),
+      }
+    },
+    staleTime: STALE_TIME,
+  })
+
+/** The report period's label: „2025", „2025-Q2", „2025-03". */
+const periodAnchor = (period: ReportPeriodInput): string => String(period.selection.interval?.start ?? period.selection.dates?.[0] ?? '')
+
+/** A period's value in a series; null when it did not answer (never a zero). */
+export function valueAt(series: AnalyticsSeries, label: string): number | null {
+  const point = series.data.find((entry) => String(entry.x) === label)
+  return point === undefined ? null : point.y
+}
+
+/** The period and the point before it, as `toTrendValues` gives the key figures; none for the series' first point. */
+export function trendAt(series: AnalyticsSeries, label: string): { previousValue: number; currentValue: number } | undefined {
+  const index = series.data.findIndex((entry) => String(entry.x) === label)
+  if (index < 1) return undefined
+  const previous = series.data[index - 1]
+  const current = series.data[index]
+  return previous === undefined || current === undefined ? undefined : { previousValue: previous.y, currentValue: current.y }
+}
+
+// ─────────────────────────────────────────────────────────── population ──
+
+const usable = (value: number | null): value is number => value !== null && Number.isFinite(value) && value !== 0
+
+/**
+ * The combined population, derived: the period's expenses in total ÷ the same per inhabitant. The API divides by the
+ * group's territory, so this is never the members' rows added up (Bucharest's seven would count the city twice).
+ */
+export function combinedPopulation(total: number | null, perInhabitant: number | null): number | null {
+  if (!usable(total) || !usable(perInhabitant)) return null
+  const population = Math.round(total / perInhabitant)
+  return Number.isFinite(population) && population > 0 ? population : null
+}
+
+/** Independent of the measure shown, so it does not reread on the per-inhabitant toggle. */
+export const groupPopulationQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) =>
+  queryOptions({
+    queryKey: [KEY, 'population', { cuis: base.cuis.join('-'), reportType: base.reportType }, reportPeriod],
+    queryFn: async ({ signal }): Promise<number | null> => {
+      const answer = await getChartAnalytics(
+        [
+          { seriesId: 'total', filter: groupFilter(base, 'ch', reportPeriod, 'total') },
+          { seriesId: 'per-capita', filter: groupFilter(base, 'ch', reportPeriod, 'per_capita') },
+        ],
+        signal,
+      )
+      const read = (id: string) => {
+        const series = answer.find((entry) => entry.seriesId === id)
+        return series === undefined ? null : valueAt(series, periodAnchor(reportPeriod))
+      }
+      return combinedPopulation(read('total'), read('per-capita'))
+    },
+    staleTime: STALE_TIME,
+  })
+
+// ──────────────────────────────────────────────────────────── breakdown ──
+
+/** One account category's classification rows for the report period, complete or failed (never truncated). */
+export const groupBreakdownQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput, accountCategory: 'ch' | 'vn') =>
+  queryOptions({
+    queryKey: [KEY, 'breakdown', baseKey(base), reportPeriod, accountCategory],
+    queryFn: async ({ signal }): Promise<readonly AggregatedNode[]> => (await fetchCompleteAggregatedLineItems(groupFilter(base, accountCategory, reportPeriod), signal)).nodes,
+    staleTime: STALE_TIME,
+  })
+
+/** A row on a transfer code (51.01, 51.02): the same prefixes as the app's „exclude transfers" option. */
+const isTransferRow = (row: Pick<AggregatedNode, 'ec_c'>): boolean => {
+  const code = row.ec_c ?? ''
+  return DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES.some((prefix) => code === prefix || code.startsWith(`${prefix}.`))
+}
+
+/** The expense rows' sum and the part on transfer codes; no extra read. */
+export function transferFigures(rows: readonly AggregatedNode[]): { readonly transfers: number; readonly expenses: number } {
+  let transfers = 0
+  let expenses = 0
+  for (const row of rows) {
+    expenses += row.amount
+    if (isTransferRow(row)) transfers += row.amount
+  }
+  return { transfers, expenses }
+}
+
+/**
+ * One synthetic `ExecutionLineItem` per aggregated row, for the grouped lines. The grouped block and its Markdown
+ * export read only `account_category`, the two classifications (code and name) and `amount`; the rest is filled so
+ * the type holds and is never read (ytd/quarterly/monthly = amount, no funding source, no expense type).
+ */
+export function toLineItems(rows: readonly AggregatedNode[], accountCategory: 'ch' | 'vn'): readonly ExecutionLineItem[] {
+  return rows.map((row, index) => ({
+    line_item_id: `group:${accountCategory}:${String(index)}`,
+    account_category: accountCategory,
+    funding_source_id: 0,
+    functionalClassification: { functional_code: row.fn_c ?? '', functional_name: row.fn_n ?? '' },
+    economicClassification: row.ec_c ? { economic_code: row.ec_c, economic_name: row.ec_n ?? '' } : null,
+    ytd_amount: row.amount,
+    quarterly_amount: row.amount,
+    monthly_amount: row.amount,
+    amount: row.amount,
+  }))
+}
+
+// ───────────────────────────────────────────────────────────── members ──
+
+export type GroupMemberAmount = {
+  readonly cui: string
+  readonly population: number | null
+  /** In the selected measure; null when the API has none (per inhabitant for a body with no population). */
+  readonly amount: number | null
+  /** Always in lei, for the share of the group's expenses. */
+  readonly totalAmount: number
+}
+
+/** The members' expenses in the selected measure. A member with no report of the kind is not in the answer. */
+export const groupMemberAmountsQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) =>
+  queryOptions({
+    queryKey: [KEY, 'members', baseKey(base), reportPeriod],
+    queryFn: async ({ signal }): Promise<readonly GroupMemberAmount[]> => {
+      const answer = await fetchEntityAnalytics({
+        filter: groupFilter(base, 'ch', reportPeriod),
+        sort: { by: 'total_amount', order: 'DESC' },
+        limit: MAX_GROUP_MEMBERS,
+        signal,
+      })
+      return answer.nodes.map((node) => ({
+        cui: String(node.entity_cui),
+        population: typeof node.population === 'number' ? node.population : null,
+        amount: typeof node.amount === 'number' && Number.isFinite(node.amount) ? node.amount : null,
+        totalAmount: Number(node.total_amount ?? 0),
+      }))
+    },
+    staleTime: STALE_TIME,
+  })
