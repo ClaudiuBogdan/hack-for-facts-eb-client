@@ -176,7 +176,7 @@ describe('AppFooter', () => {
     expect(html).toContain('href="/privacy"')
     // The server does not read the status feed: the dot starts unknown.
     expect(html).toContain('data-system-state="unknown"')
-    expect(html).toContain(`© ${copyrightYears(new Date().getFullYear())} Transparenta.eu`)
+    expect(html).toContain(`© ${copyrightYears(new Date().getUTCFullYear())} Transparenta.eu`)
     expect(html).toMatch(/class="tpz-scene" aria-hidden="true"/)
     // The artwork is gated behind the observer; only the no-script copy ships
     // the image URLs unconditionally.
@@ -206,4 +206,3 @@ function catalogTranslation(locale: 'ro' | 'en', msgid: string): string | undefi
   const entry = catalog.split('\n\n').find((block) => block.includes(`msgid "${msgid}"`))
   return entry?.match(/^msgstr "(.*)"$/m)?.[1]
 }
-
