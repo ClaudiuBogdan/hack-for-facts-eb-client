@@ -91,7 +91,6 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
       <CardContent className="space-y-4">
         <ul id={listId} className="divide-y divide-border/40" aria-busy={amounts.isPending || undefined}>
           {shown.map((row) => {
-            const population = row.amounts?.population ?? null
             const share = row.amounts ? formatShare(row.amounts.totalAmount, groupTotal) : null
             return (
               <li key={row.cui}>
@@ -108,9 +107,10 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
                       </span>
                       <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-primary" aria-hidden="true" />
                     </span>
-                    {amounts.data === undefined ? null : (
+                    {/* The population comes with the member's row of amounts: with no row it is unknown, never „none". */}
+                    {row.amounts === null ? null : (
                       <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
-                        {population === null ? t`fără populație proprie` : `${formatNumber(population, 'standard')} ${t`locuitori`}`}
+                        {row.amounts.population === null ? t`fără populație proprie` : `${formatNumber(row.amounts.population, 'standard')} ${t`locuitori`}`}
                       </span>
                     )}
                   </span>

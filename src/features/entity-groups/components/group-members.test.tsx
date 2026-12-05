@@ -95,15 +95,20 @@ describe('GroupMembers', () => {
     expect(rowsOf()).toHaveLength(14)
   })
 
-  it('lists a member with no report of the kind last, marked', async () => {
+  it('lists a member with no report of the kind last, marked, with its population unknown rather than none', async () => {
     fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [node('4267117', 900)] })
 
-    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('15531230', 'ADMINISTRATIA SPITALELOR')])
+    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('4316422', 'SECTORUL 3')])
 
     expect(await screen.findByText('fără raport de acest tip')).toBeInTheDocument()
     const rows = rowsOf()
     expect(rows[0]).toHaveTextContent('Municipiul Bucuresti')
+    expect(rows[0]).toHaveTextContent('300.000 locuitori')
+    expect(rows[1]).toHaveTextContent('Sectorul 3')
     expect(rows[1]).toHaveTextContent('fără raport de acest tip')
+    // The sector has inhabitants; with no row of amounts the page does not know them, so it says nothing of them.
+    expect(rows[1]).not.toHaveTextContent('fără populație proprie')
+    expect(rows[1]).not.toHaveTextContent('locuitori')
   })
 
   it('keeps the names when the amounts fail, with a retry', async () => {
