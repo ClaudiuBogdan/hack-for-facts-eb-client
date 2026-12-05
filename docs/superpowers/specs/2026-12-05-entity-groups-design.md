@@ -40,6 +40,14 @@ entities/:cui page."
   advanced map that we could reuse for this usecase". The page gets the entity page's map section, with the group
   drawn through the advanced map's own group support (`MapGroupSchema`: member SIRUTA codes under one label). Only
   members with a territory on the UAT map appear; the others are named in one line under it.
+- **Map form (owner, on seeing the map):** "Own values + group outline": every locality coloured by its own value,
+  neighbours included, with the group's outline on top, in every measure. The map never shows a group total, so it
+  cannot disagree with the page (as one unit, Bucharest showed 13.39 bn against the page's 23.61 bn: the City Hall,
+  SIRUTA 179132, has no shape on the UAT map). Needs the shared change below.
+- **Prototype approved (owner, same dialog):** "Approve, write the plan". Covered: members above the chart (first
+  eight, then „Arată toate"), the report-kind pill, the combined population from the API's per-inhabitant figure, a
+  map only for members with a territory, a click on a locality opening its page. Plan:
+  `docs/superpowers/plans/2026-12-05-entity-groups.md`.
 - **Loading (owner, same review):** the members' names and the three key figures are read on the server, with the
   entity page's time limit; chart, breakdown, members' amounts and map load in the browser.
 
@@ -116,6 +124,9 @@ wanted) or one read per member (50 aliases a request).
   `entity_cuis: [cui]`: accept a list, single-entity behaviour unchanged.
 - The figures hook and the two transfers lines from client-dev-polish, reused as they are, when they are on dev.
 - The reads keep passing the query's abort signal in production (root, 5 Dec); only the prototype drops it.
+- Map outline: an optional `outlineGroupWorkspaceId` on `MapAnalyticsWorkspace` and `MapAnalyticsPublicPreviewCard`,
+  read only where the workspace picks whose outline to draw; no change when absent. Root agreed (5 Dec): made on this
+  branch after client-maps-editor's workspace fixes are on dev, its diff shown to that session before the pre-push.
 
 ## Left to the builder
 
