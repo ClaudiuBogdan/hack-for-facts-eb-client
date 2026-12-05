@@ -1,8 +1,9 @@
 /**
  * The group page's URL search: the entity page's own keys where both pages have the key
  * (`src/components/entities/validation.ts`), narrowed to the values this page reads (a year as a whole number, the principal or
- * detailed report, in total or per inhabitant), plus `name` and `map`. Every key drops a value it cannot read, so a
- * hand-typed address shows the defaults instead of failing. Spec: docs/superpowers/specs/2026-12-05-entity-groups-design.md.
+ * detailed report, in total or per inhabitant, transfers left out or not), plus `name` and `map`. Every key drops a value it
+ * cannot read, so a hand-typed address shows the defaults instead of failing.
+ * Spec: docs/superpowers/specs/2026-12-05-entity-groups-design.md.
  */
 import { z } from 'zod'
 
@@ -38,6 +39,8 @@ export const groupSearchSchema = lazySchema(
       normalization: z.enum(MEASURES).optional().catch(undefined),
       name: z.preprocess(nameSearchValue, z.string()).optional().catch(undefined),
       map: z.enum(CHALLENGE_ENTITY_MAP_PREVIEW_KEYS).optional().catch(undefined),
+      // The entity page's key, its one value this page reads: transfers left out of expenses. Absent: included.
+      transferFilter: z.enum(['no-transfers']).optional().catch(undefined),
     }),
   { dropUnreadableKeys: true },
 )
@@ -56,6 +59,8 @@ export type GroupView = {
   readonly reportType: GroupReportType
   readonly measure: GroupMeasure
   readonly mapKey: ChallengeEntityMapPreviewKey
+  /** Transfers to other budgets (51.01, 51.02) left out of the expenses card and the breakdown. */
+  readonly excludeTransfers: boolean
 }
 
 /** The page's view of a parsed search: each key's value, or the page's default where the address has none. */
@@ -69,5 +74,6 @@ export function readGroupView(search: GroupSearch): GroupView {
     reportType: search.report_type ?? 'PRINCIPAL_AGGREGATED',
     measure: search.normalization ?? 'total',
     mapKey: search.map ?? DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY,
+    excludeTransfers: search.transferFilter === 'no-transfers',
   }
 }

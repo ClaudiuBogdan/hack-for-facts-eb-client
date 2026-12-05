@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { i18n } from '@lingui/core'
+import userEvent from '@testing-library/user-event'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatNumber } from '@/lib/utils'
@@ -27,10 +28,31 @@ vi.mock('@/lib/graphql/graphql-client', () => ({ graphqlQuery: graphqlQueryMock 
 vi.mock('@/lib/api/charts', () => ({ getChartAnalytics: getChartAnalyticsMock }))
 vi.mock('@/lib/api/entity-analytics', () => ({ fetchEntityAnalytics: fetchEntityAnalyticsMock, fetchCompleteAggregatedLineItems: fetchCompleteAggregatedLineItemsMock }))
 // The charts draw nothing in jsdom; the page's own logic is under test, as in the entity page's test.
-vi.mock('@/components/entities/EntityFinancialTrends', () => ({ EntityFinancialTrends: () => <div data-testid="financial-trends" /> }))
+// The evolution's props are kept, to prove the transfers switch leaves it whole.
+const trendsPropsMock = vi.fn()
+vi.mock('@/components/entities/EntityFinancialTrends', () => ({
+  EntityFinancialTrends: (props: unknown) => {
+    trendsPropsMock(props)
+    return <div data-testid="financial-trends" />
+  },
+}))
 vi.mock('@/components/entities/EntityFinancialTrendsTable', () => ({ EntityFinancialTrendsTable: () => <div data-testid="financial-trends-table" /> }))
-vi.mock('@/components/budget-explorer/BudgetTreemap', () => ({ BudgetTreemap: () => <div data-testid="budget-treemap" /> }))
-vi.mock('@/features/challenges/components/analysis/challenge-entity-grouped-line-items', () => ({ ChallengeEntityGroupedLineItems: () => <div data-testid="grouped-line-items" /> }))
+// The treemap stands in with its drill path and a button that drills into its first node.
+vi.mock('@/components/budget-explorer/BudgetTreemap', () => ({
+  BudgetTreemap: ({ data, path, onNodeClick }: { readonly data: readonly { readonly code: string }[]; readonly path: readonly { readonly code: string }[]; readonly onNodeClick: (code: string | null) => void }) => (
+    <div data-testid="budget-treemap" data-path={path.map((crumb) => crumb.code).join('>')}>
+      <button type="button" onClick={() => onNodeClick(data[0]?.code ?? null)}>
+        drill
+      </button>
+    </div>
+  ),
+}))
+// The grouped lines stand in with the economic codes of the rows they are given.
+vi.mock('@/features/challenges/components/analysis/challenge-entity-grouped-line-items', () => ({
+  ChallengeEntityGroupedLineItems: ({ lineItems }: { readonly lineItems: readonly { readonly economicClassification: { readonly economic_code: string } | null }[] }) => (
+    <div data-testid="grouped-line-items">{lineItems.map((item) => item.economicClassification?.economic_code ?? '').join(' ')}</div>
+  ),
+}))
 
 const { GroupPage } = await import('./group-page')
 
@@ -49,6 +71,21 @@ const seriesAnswer = (inputs: readonly { readonly seriesId: string }[]) =>
     ],
   }))
 
+/** The transfers read's five series (`useEntityTransferFigures`): one point for its period; the year before had no transfers. */
+const TRANSFER_SERIES = new Set(['expenses', 'currentTransfers', 'capitalTransfers', 'income', 'incomeTransfers'])
+const TRANSFERS_2025: Readonly<Record<string, number>> = { expenses: 23_610_000_000, currentTransfers: 1_000_000_000, capitalTransfers: 480_000_000, income: 23_620_000_000, incomeTransfers: 0 }
+const TRANSFERS_2024: Readonly<Record<string, number>> = { expenses: 23_610_000_000 * 0.9, currentTransfers: 0, capitalTransfers: 0, income: 23_620_000_000 * 0.9, incomeTransfers: 0 }
+type SeriesInput = { readonly seriesId: string; readonly filter: Readonly<Record<string, unknown>> }
+const isTransfersRead = (inputs: readonly SeriesInput[]) => inputs.some(({ seriesId }) => seriesId === 'currentTransfers')
+const periodStart = (filter: Readonly<Record<string, unknown>>) => (filter.report_period as { readonly selection: { readonly interval: { readonly start: string } } }).selection.interval.start
+const transfersAnswer = (inputs: readonly SeriesInput[]) =>
+  inputs.map(({ seriesId, filter }) => {
+    const year = periodStart(filter)
+    return { seriesId, xAxis: { name: 'Period', type: 'STRING', unit: 'YEAR' }, yAxis: { name: 'Amount', type: 'FLOAT', unit: 'RON' }, data: [{ x: year, y: (year === '2024' ? TRANSFERS_2024 : TRANSFERS_2025)[seriesId] ?? 0 }] }
+  })
+/** The transfers reads the page made, by their inputs. */
+const transfersReads = (): readonly (readonly SeriesInput[])[] => getChartAnalyticsMock.mock.calls.map(([inputs]) => inputs as readonly SeriesInput[]).filter(isTransfersRead)
+
 /** A key figure as the card shows it; the DOM matcher reads a no-break space as a space. */
 const compactFigure = (value: number) => formatNumber(value, 'compact').replace(/\s+/gu, ' ')
 
@@ -60,10 +97,13 @@ function renderPage(cuis: readonly string[], tooMany = false) {
 
 const analyticsMocks = () => [getChartAnalyticsMock, fetchEntityAnalyticsMock, fetchCompleteAggregatedLineItemsMock]
 
-type SeriesInput = { readonly seriesId: string; readonly filter: Readonly<Record<string, unknown>> }
-/** The evolution by category's series: the only reads by functional chapter. */
+/** The evolution by category's series: the only reads by functional chapter, besides the transfers read's income transfers. */
 const categoryReads = (): readonly SeriesInput[] =>
-  getChartAnalyticsMock.mock.calls.flatMap(([inputs]) => inputs as readonly SeriesInput[]).filter((input) => input.filter.functional_prefixes !== undefined)
+  getChartAnalyticsMock.mock.calls
+    .map(([inputs]) => inputs as readonly SeriesInput[])
+    .filter((inputs) => !isTransfersRead(inputs))
+    .flat()
+    .filter((input) => input.filter.functional_prefixes !== undefined)
 
 describe('GroupPage', () => {
   // The page's figures in Romanian („43,3%"), as the app formats them for a Romanian reader.
@@ -77,9 +117,15 @@ describe('GroupPage', () => {
 
   beforeEach(() => {
     search = { year: 2025 }
-    for (const mock of [graphqlQueryMock, navigateMock, ...analyticsMocks()]) mock.mockReset()
-    getChartAnalyticsMock.mockImplementation(async (inputs: readonly { readonly seriesId: string }[]) => seriesAnswer(inputs))
-    fetchCompleteAggregatedLineItemsMock.mockResolvedValue({ nodes: [{ fn_c: '65.02', fn_n: 'Învățământ', ec_c: '51.01.01', ec_n: 'Transferuri', amount: 1_480_000_000, count: 1 }] })
+    for (const mock of [graphqlQueryMock, navigateMock, trendsPropsMock, ...analyticsMocks()]) mock.mockReset()
+    getChartAnalyticsMock.mockImplementation(async (inputs: readonly SeriesInput[]) => (isTransfersRead(inputs) ? transfersAnswer(inputs) : seriesAnswer(inputs)))
+    fetchCompleteAggregatedLineItemsMock.mockResolvedValue({
+      nodes: [
+        { fn_c: '65.02', fn_n: 'Învățământ', ec_c: '51.01.01', ec_n: 'Transferuri curente', amount: 1_000_000_000, count: 1 },
+        { fn_c: '84.02', fn_n: 'Transporturi', ec_c: '51.02.12', ec_n: 'Transferuri de capital', amount: 480_000_000, count: 1 },
+        { fn_c: '65.02', fn_n: 'Învățământ', ec_c: '10.01.01', ec_n: 'Salarii de bază', amount: 22_130_000_000, count: 7 },
+      ],
+    })
   })
 
   it('says a group has at most 100 institutions, and reads nothing', () => {
@@ -171,5 +217,144 @@ describe('GroupPage', () => {
     expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ replace: true }))
     const { search: next } = navigateMock.mock.calls[0]?.[0] as { readonly search: (previous: GroupSearch) => GroupSearch }
     expect(next({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED' })).toEqual({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED', normalization: 'per_capita' })
+  })
+
+  describe('transfers', () => {
+    const twoMembers = () => {
+      graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+      fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [memberNode('4267117', 10_000), memberNode('4505359', 5_000)] })
+    }
+    const money = (value: number) => `${compactFigure(value)} RON`
+    /** The key-figure cards in order (income, expenses, income − expenses), found from a figure on them. */
+    const cardsOf = (figure: HTMLElement) => {
+      const section = figure.closest('section')
+      if (section === null) throw new Error('No key-figure section.')
+      return [...section.children] as HTMLElement[]
+    }
+
+    it('reads them as included without the key: the line above the key figures, the whole expenses, one transfers read', async () => {
+      twoMembers()
+      renderPage(['4267117', '4505359'])
+
+      const line = await screen.findByTestId('explainer-transfers-line')
+      await waitFor(() => expect(line).toHaveTextContent(`Cheltuielile includ ${money(1_480_000_000)} transferuri către alte bugete (6,3%). Exclude transferurile`))
+      expect(within(line).getByRole('button', { name: 'Exclude transferurile' })).toBeInTheDocument()
+      const income = await screen.findByText(compactFigure(23_620_000_000))
+      expect(line.compareDocumentPosition(income) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const [, expenses, balance] = cardsOf(income)
+      expect(expenses).toHaveTextContent(compactFigure(23_610_000_000))
+      expect(balance).toHaveTextContent(compactFigure(10_000_000))
+      expect(screen.queryByText('fără transferuri')).not.toBeInTheDocument()
+      expect(screen.queryByText('cu transferuri')).not.toBeInTheDocument()
+
+      // The breakdown keeps the transfer rows.
+      expect(await screen.findByTestId('grouped-line-items')).toHaveTextContent('51.01.01 51.02.12 10.01.01')
+      // One read for the transfers, with the page's report kind, period and normalization; no year before while included.
+      expect(transfersReads()).toHaveLength(1)
+      expect(new Set(transfersReads()[0]?.map(({ seriesId }) => seriesId))).toEqual(TRANSFER_SERIES)
+      for (const { filter } of transfersReads()[0] ?? []) {
+        expect(filter.report_type).toBe('Executie bugetara agregata la nivel de ordonator principal')
+        expect(filter.report_period).toEqual({ type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } })
+        expect(filter.normalization).toBe('total')
+        expect(filter.entity_cuis).toEqual(['4267117', '4505359'])
+      }
+    })
+
+    it('with ?transferFilter=no-transfers shows expenses without them, income and the balance whole, and compares like with like', async () => {
+      search = { year: 2025, transferFilter: 'no-transfers' }
+      twoMembers()
+      renderPage(['4267117', '4505359'])
+
+      const line = await screen.findByTestId('explainer-transfers-line')
+      await waitFor(() => expect(line).toHaveTextContent(`Cheltuielile sunt arătate fără cele ${money(1_480_000_000)} transferuri către alte bugete. Soldul rămâne pe cifrele întregi. Include transferurile`))
+      expect(within(line).getByRole('button', { name: 'Include transferurile' })).toBeInTheDocument()
+      const [income, expenses, balance] = cardsOf(await screen.findByText(compactFigure(22_130_000_000)))
+      expect(income).toHaveTextContent(compactFigure(23_620_000_000))
+      expect(income).toHaveTextContent('fără schimbare')
+      expect(expenses).toHaveTextContent('fără transferuri')
+      expect(balance).toHaveTextContent(compactFigure(10_000_000))
+      expect(balance).toHaveTextContent('cu transferuri')
+      expect(within(balance as HTMLElement).getByRole('button', { name: 'De ce soldul nu se schimbă' })).toBeInTheDocument()
+      // The expenses' change compares without transfers both years: 22,13 bn against 2024's 21,249 bn (no transfers then).
+      const change = ((22_130_000_000 - 23_610_000_000 * 0.9) / (23_610_000_000 * 0.9)) * 100
+      await waitFor(() => expect(expenses).toHaveTextContent(`+${formatNumber(change, 'standard')}%`))
+      expect(transfersReads().map((inputs) => periodStart(inputs[0]?.filter ?? {})).sort()).toEqual(['2024', '2025'])
+
+      // The breakdown leaves the transfer codes out of expenses.
+      await waitFor(() => expect(screen.getByTestId('grouped-line-items')).toHaveTextContent(/^10\.01\.01$/u))
+      // The evolution and the members stay whole.
+      expect(trendsPropsMock).toHaveBeenLastCalledWith(expect.objectContaining({ expenseTrend: expect.objectContaining({ data: expect.arrayContaining([{ x: '2025', y: 23_610_000_000 }]) }) }))
+      expect(await screen.findByText('66,7%')).toBeInTheDocument()
+    })
+
+    it('keeps the line’s words with a pulse while the transfers load', async () => {
+      twoMembers()
+      getChartAnalyticsMock.mockImplementation((inputs: readonly SeriesInput[]) => (isTransfersRead(inputs) ? new Promise(() => undefined) : Promise.resolve(seriesAnswer(inputs))))
+      renderPage(['4267117', '4505359'])
+
+      const line = await screen.findByTestId('explainer-transfers-line')
+      expect(line).toHaveAttribute('aria-busy', 'true')
+      expect(line).toHaveTextContent(/^Cheltuielile includ transferuri către alte bugete\.$/u)
+    })
+
+    it.each([
+      ['fails', () => Promise.reject(new Error('API down'))],
+      ['has no expense rows', (inputs: readonly SeriesInput[]) => Promise.resolve(transfersAnswer(inputs).map((series) => ({ ...series, data: [] })))],
+    ])('shows no line while included when the transfers read %s; left out, it says so with the way back', async (_case, answer) => {
+      twoMembers()
+      getChartAnalyticsMock.mockImplementation((inputs: readonly SeriesInput[]) => (isTransfersRead(inputs) ? answer(inputs) : Promise.resolve(seriesAnswer(inputs))))
+      const { unmount } = renderPage(['4267117', '4505359'])
+
+      await screen.findByText(compactFigure(23_620_000_000))
+      await waitFor(() => expect(transfersReads()).toHaveLength(1))
+      await waitFor(() => expect(screen.queryByTestId('explainer-transfers-line')).not.toBeInTheDocument())
+      unmount()
+
+      search = { year: 2025, transferFilter: 'no-transfers' }
+      renderPage(['4267117', '4505359'])
+      const line = await screen.findByText('Transferurile nu sunt disponibile pentru aceste date.')
+      expect(within(line).getByRole('button', { name: 'Include transferurile' })).toBeInTheDocument()
+      // Nothing to leave out: the expenses stay whole, with no note.
+      const [, expenses] = cardsOf(await screen.findByText(compactFigure(23_620_000_000)))
+      expect(expenses).toHaveTextContent(compactFigure(23_610_000_000))
+      expect(expenses).not.toHaveTextContent('fără transferuri')
+    })
+
+    it('writes ?transferFilter=no-transfers on „Exclude transferurile" and removes it on „Include transferurile", keeping every other key', async () => {
+      search = { year: 2025, name: 'Zona', map: 'income' }
+      twoMembers()
+      const { unmount } = renderPage(['4267117', '4505359'])
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Exclude transferurile' }))
+      const { search: exclude } = navigateMock.mock.calls[0]?.[0] as { readonly search: (previous: GroupSearch) => GroupSearch }
+      expect(exclude({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED' })).toEqual({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED', transferFilter: 'no-transfers' })
+      unmount()
+
+      search = { year: 2025, name: 'Zona', map: 'income', transferFilter: 'no-transfers' }
+      renderPage(['4267117', '4505359'])
+      await userEvent.click(await screen.findByRole('button', { name: 'Include transferurile' }))
+      const { search: include } = navigateMock.mock.calls[1]?.[0] as { readonly search: (previous: GroupSearch) => GroupSearch }
+      const next = include({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED', transferFilter: 'no-transfers' })
+      expect(next).toEqual({ year: 2025, name: 'Zona', map: 'income', report_type: 'DETAILED' })
+      expect(next.transferFilter).toBeUndefined()
+    })
+
+    it('starts the breakdown from its top when transfers go out or back in', async () => {
+      twoMembers()
+      const { rerender } = renderPage(['4267117', '4505359'])
+      const treemap = await screen.findByTestId('budget-treemap')
+      await userEvent.click(within(treemap).getByRole('button', { name: 'drill' }))
+      await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).not.toBe(''))
+
+      search = { year: 2025, transferFilter: 'no-transfers' }
+      rerender(<GroupPage cuis={['4267117', '4505359']} tooMany={false} />)
+      await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).toBe(''))
+
+      await userEvent.click(within(screen.getByTestId('budget-treemap')).getByRole('button', { name: 'drill' }))
+      await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).not.toBe(''))
+      search = { year: 2025 }
+      rerender(<GroupPage cuis={['4267117', '4505359']} tooMany={false} />)
+      await waitFor(() => expect(screen.getByTestId('budget-treemap').dataset.path).toBe(''))
+    })
   })
 })

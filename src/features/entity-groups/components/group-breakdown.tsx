@@ -13,9 +13,10 @@ import { ChallengeEntityCategoryEvolution } from '@/features/challenges/componen
 import { ChallengeEntityGroupedLineItems } from '@/features/challenges/components/analysis/challenge-entity-grouped-line-items'
 import type { ChallengeEntityMarkdownExportPageContext } from '@/features/challenges/components/analysis/challenge-entity-markdown-export'
 import type { ChallengeEntityReportControlsChange } from '@/features/challenges/components/analysis/challenge-entity-report-controls'
+import { DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES } from '@/lib/analytics-defaults'
 import type { NormalizationOptions } from '@/lib/normalization'
 import type { ReportPeriodInput, ReportPeriodType, TMonth, TQuarter } from '@/schemas/reporting'
-import { groupBreakdownQueryOptions, toLineItems, type GroupFilterBase } from '../api/group-queries'
+import { groupBreakdownQueryOptions, isTransferRow, toLineItems, type GroupFilterBase } from '../api/group-queries'
 import { GroupSectionError } from './group-messages'
 
 const PILL = 'h-auto rounded-full px-4 py-2 text-sm font-semibold'
@@ -51,17 +52,26 @@ type GroupBreakdownProps = {
   /** The page's title, for the Markdown export's entity line. */
   readonly title: string
   readonly locale: 'ro' | 'en'
+  /** Transfers left out: the expense rows on 51.01 and 51.02 are not shown (income and the evolution stay whole). */
+  readonly excludeTransfers: boolean
 }
 
 /**
  * The entity page's breakdown card on the group's rows: the treemap and the grouped lines, the income/expense and the
- * functional/economic pills. The expense rows are the sum note's read too (one request); the income rows are read only
- * once the reader asks for them. After it, the entity page's evolution by category, on the whole list.
+ * functional/economic pills. The income rows are read only once the reader asks for them. With transfers left out, the
+ * expense rows on their codes are filtered out here (no other read), as the approved prototype does. After it, the
+ * entity page's evolution by category, on the whole list.
  */
-export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodType, quarter, month, normalization, onPeriodChange, title, locale }: GroupBreakdownProps) {
+export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodType, quarter, month, normalization, onPeriodChange, title, locale, excludeTransfers }: GroupBreakdownProps) {
   const [accountCategory, setAccountCategory] = useState<'ch' | 'vn'>('ch')
   const [primary, setPrimary] = useState<'fn' | 'ec'>('fn')
   const [path, setPath] = useState<string[]>([])
+  // A drilled path may point at rows the switch removes: going in or out starts the treemap from its top.
+  const [pathExclusion, setPathExclusion] = useState(excludeTransfers)
+  if (pathExclusion !== excludeTransfers) {
+    setPathExclusion(excludeTransfers)
+    setPath([])
+  }
   const rows = useQuery(groupBreakdownQueryOptions(base, reportPeriod, accountCategory))
   // The evolution's own toggles, local as the treemap's; its rows are the same breakdown read (one key per category).
   const [evolutionCategory, setEvolutionCategory] = useState<'ch' | 'vn'>('ch')
@@ -74,8 +84,10 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
   const [firstCui = ''] = base.cuis
 
   const readyRows = rows.data ?? NO_ROWS
-  const nodes = useMemo(() => [...readyRows], [readyRows])
-  const lineItems = useMemo(() => toLineItems(readyRows, accountCategory), [readyRows, accountCategory])
+  const withoutTransfers = accountCategory === 'ch' && excludeTransfers
+  const shownRows = useMemo(() => (withoutTransfers ? readyRows.filter((row) => !isTransferRow(row)) : readyRows), [withoutTransfers, readyRows])
+  const nodes = useMemo(() => [...shownRows], [shownRows])
+  const lineItems = useMemo(() => toLineItems(shownRows, accountCategory), [shownRows, accountCategory])
 
   const { activePrimary, treemapData, breadcrumbs, excludedItemsSummary, onNodeClick, onBreadcrumbClick } = useTreemapDrilldown({
     nodes,
@@ -115,11 +127,12 @@ export function GroupBreakdown({ base, reportPeriod, year, trendPeriod, periodTy
       currency: 'RON',
       inflationAdjusted: false,
       treemapAccountCategory: accountCategory,
-      budgetTotal: readyRows.reduce((sum, row) => sum + row.amount, 0),
+      budgetTotal: shownRows.reduce((sum, row) => sum + row.amount, 0),
       treemapPrimary: primary,
       currentTreemapPrimary: activePrimary,
       treemapDepth: 'chapter',
       breadcrumbs,
+      ...(withoutTransfers ? { excludedEconomicCodes: [...DEFAULT_EXPENSE_EXCLUDE_ECONOMIC_PREFIXES] } : {}),
     },
     treemap: { title: cardTitle, subtitle, visibleNodes: treemapData },
   }

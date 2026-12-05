@@ -21,6 +21,7 @@ import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import type { AnalyticsSeries } from '@/schemas/charts'
 import type { TMonth, TQuarter } from '@/schemas/reporting'
 import { groupIdentityQueryOptions, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
+import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
 import { GroupBreakdown } from './group-breakdown'
 import { GroupHeader } from './group-header'
@@ -41,7 +42,7 @@ type Locale = 'ro' | 'en'
 const automaticTitle = (count: number): string =>
   plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
 
-type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure'>>
+type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers'>>
 
 /**
  * The next search: every key the address had (children merge over the root's search, so a dropped key comes back),
@@ -56,6 +57,7 @@ function patchGroupSearch<S extends GroupSearch>(previous: S, patch: GroupViewPa
     month: period === 'MONTH' ? (patch.month ?? previous.month) : undefined,
     ...(patch.reportType === undefined ? {} : { report_type: patch.reportType === 'PRINCIPAL_AGGREGATED' ? undefined : patch.reportType }),
     ...(patch.measure === undefined ? {} : { normalization: patch.measure === 'total' ? undefined : patch.measure }),
+    ...(patch.excludeTransfers === undefined ? {} : { transferFilter: patch.excludeTransfers ? 'no-transfers' : undefined }),
   }
   return { ...previous, ...changes }
 }
@@ -157,6 +159,25 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
 
   const income = series.data === undefined ? null : valueAt(series.data.income, anchor)
   const expenses = series.data === undefined ? null : valueAt(series.data.expense, anchor)
+  // The balance is the page's: income − expenses on the full figures, shown only when both answered.
+  const budgetBalance = income === null || expenses === null ? null : income - expenses
+  const partial = isPartialYear(String(year), periodType)
+  const trends =
+    series.data === undefined || balance === null
+      ? undefined
+      : { income: trendAt(series.data.income, anchor), expenses: trendAt(series.data.expense, anchor), balance: trendAt(balance, anchor) }
+  const transfers = useGroupTransfers({
+    cuis,
+    reportType,
+    reportPeriod,
+    year: periodType === 'YEAR' && !partial ? year : null,
+    periodLabel,
+    normalization,
+    excluded: view.excludeTransfers,
+    onExcludedChange: (excluded) => update({ excludeTransfers: excluded }),
+    overview: { totalIncome: income, totalExpenses: expenses, budgetBalance },
+    trends,
+  })
 
   return (
     <>
@@ -172,29 +193,29 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
         onToggleMeasure={toggleMeasure}
       />
 
+      {transfers.transfersLine}
+
       {series.isError ? (
         <GroupSectionError text={t`Nu am putut citi veniturile și cheltuielile grupului.`} onRetry={() => void series.refetch()} />
       ) : (
         <EntityFinancialSummary
           totalIncome={income}
-          totalExpenses={expenses}
-          // The balance is the page's: income − expenses on the full figures, shown only when both answered.
-          budgetBalance={income === null || expenses === null ? null : income - expenses}
+          // Transfers left out: the expenses without them, a note under each card, the change compared like with like.
+          totalExpenses={transfers.summary ? transfers.summary.totalExpenses : expenses}
+          budgetBalance={budgetBalance}
+          notes={transfers.summary?.notes}
+          pending={transfers.summary?.pending}
           periodLabel={periodLabel}
           isLoading={series.data === undefined}
           normalizationOptions={normalization}
-          trends={
-            series.data === undefined || balance === null
-              ? undefined
-              : { income: trendAt(series.data.income, anchor), expenses: trendAt(series.data.expense, anchor), balance: trendAt(balance, anchor) }
-          }
+          trends={transfers.summary?.trends ?? trends}
           trendLabel={trendLabel}
-          partial={isPartialYear(String(year), periodType)}
+          partial={partial}
           density="compact-desktop"
         />
       )}
 
-      <GroupSumNote base={base} reportPeriod={reportPeriod} memberCount={members.length} />
+      <GroupSumNote memberCount={members.length} transfersDetail={transfers.transfersDetail} />
 
       <GroupLeftOutNotice unknownCuis={unknownCuis} />
 
@@ -247,6 +268,7 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
         onPeriodChange={onControlsChange}
         title={title}
         locale={locale}
+        excludeTransfers={view.excludeTransfers}
       />
     </>
   )

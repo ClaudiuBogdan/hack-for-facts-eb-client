@@ -13,6 +13,7 @@ const DEFAULTS: GroupView = {
   reportType: 'PRINCIPAL_AGGREGATED',
   measure: 'total',
   mapKey: 'expenses',
+  excludeTransfers: false,
 }
 
 const view = (search: Record<string, unknown>): GroupView => readGroupView(groupSearchSchema.parse(search))
@@ -28,6 +29,8 @@ describe('groupSearchSchema', () => {
     ['report_type', { report_type: 'x' }],
     ['normalization', { normalization: 'percent_gdp' }],
     ['map', { map: 'nope' }],
+    ['transferFilter', { transferFilter: 'x' }],
+    ['transferFilter', { transferFilter: 'all' }],
   ])('drops a %s it cannot read without throwing', (_key, search) => {
     expect(() => groupSearchSchema.parse(search)).not.toThrow()
     expect(view(search)).toEqual(DEFAULTS)
@@ -59,6 +62,7 @@ describe('groupSearchSchema', () => {
     ['normalization', { normalization: 'percent_gdp' }],
     ['normalization', { normalization: 'per_capita_euro' }],
     ['year', { year: 2024.5 }],
+    ['transferFilter', { transferFilter: 'transfers-only' }],
   ])('drops a %s the page does not read, and the route sees it dropped', (key, search) => {
     const parsed = groupSearchSchema.parse(search)
     expect(parsed[key as keyof typeof parsed]).toBeUndefined()
@@ -79,7 +83,12 @@ describe('readGroupView', () => {
   it('reads every key the page uses', () => {
     expect(
       view({ name: '  Zona   Cluj ', year: 2024, period: 'MONTH', month: '03', quarter: 'Q3', report_type: 'DETAILED', normalization: 'per_capita', map: 'income' }),
-    ).toEqual({ name: 'Zona Cluj', year: 2024, periodType: 'MONTH', quarter: 'Q3', month: '03', reportType: 'DETAILED', measure: 'per_capita', mapKey: 'income' })
+    ).toEqual({ name: 'Zona Cluj', year: 2024, periodType: 'MONTH', quarter: 'Q3', month: '03', reportType: 'DETAILED', measure: 'per_capita', mapKey: 'income', excludeTransfers: false })
+  })
+
+  it('reads transfers as included without the key, and left out with ?transferFilter=no-transfers', () => {
+    expect(view({}).excludeTransfers).toBe(false)
+    expect(view({ transferFilter: 'no-transfers' }).excludeTransfers).toBe(true)
   })
 
   it('shows the default report kind for one the group does not read', () => {

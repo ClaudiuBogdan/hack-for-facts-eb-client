@@ -23,7 +23,7 @@ vi.mock('@/lib/api/entity-analytics', () => ({ fetchEntityAnalytics: fetchEntity
 const { GroupMembers } = await import('./group-members')
 
 const PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
-const VIEW: GroupView = { name: null, year: 2025, periodType: 'YEAR', quarter: 'Q1', month: '01', reportType: 'PRINCIPAL_AGGREGATED', measure: 'total', mapKey: 'expenses' }
+const VIEW: GroupView = { name: null, year: 2025, periodType: 'YEAR', quarter: 'Q1', month: '01', reportType: 'PRINCIPAL_AGGREGATED', measure: 'total', mapKey: 'expenses', excludeTransfers: false }
 
 const identity = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: true, category: 'uat_sector', territorialSirutaCode: null })
 const node = (cui: string, total: number) => ({ entity_cui: cui, population: 300_000, amount: total, total_amount: total })
