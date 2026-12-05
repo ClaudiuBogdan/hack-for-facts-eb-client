@@ -7,11 +7,13 @@
  *   come from tests/fixtures/ssr-api, written by hand for this spec (the figures are made up, not recorded):
  *   EntityGroupIdentity-865ecbbe01ee, and GetExecutionLineItemsAnalytics-2bd614f0ef4c (principal report) and
  *   -4af8642e0a40 (detailed). Their 2025 figures are `PRINCIPAL` and `DETAILED` below, the earlier years smaller; a
- *   recording over them would change what is asserted. The browser never reads the identity or the series: the
- *   server's answers are hydrated, so a browser read of either fails the test by name.
- * - The browser's reads (the combined population, the members' amounts, the breakdown rows and the evolution by
- *   category) are answered by `answerBrowserReads`, by the report kind each one asks for. A read it does not know
- *   falls through to the harness, which fails the test naming it.
+ *   recording over them would change what is asserted. Normally the browser reuses the server's answers. When a
+ *   server read passes the page's SSR deadline, the route drops it and the browser reads it again (by design); the
+ *   harness then answers that read from the same fixture (same variables, same key), so the page shows the same
+ *   figures. The server-HTML test is the one that proves the server render itself (title, a member, a key figure).
+ * - The browser's own reads (the combined population, the members' amounts, the breakdown rows and the evolution by
+ *   category) are answered by `answerBrowserReads`, by the report kind each one asks for. The key-figure series and
+ *   any read it does not know fall through to the harness: a fixture answers the first, the rest fail the test by name.
  */
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../utils/ssr-api/test'
@@ -122,7 +124,8 @@ function entityAnalytics(filter: Filter | undefined) {
 
 /**
  * Answers the browser's reads of the group page and keeps the report kind each money read asked for. Registered after
- * the harness's route, so it runs first; anything else falls back to the harness, which fails the test naming it.
+ * the harness's route, so it runs first. The key-figure series falls back to the harness (its fixture answers it);
+ * so does anything else, which fails the test naming it.
  */
 async function answerBrowserReads(page: Page): Promise<{ readonly reportTypes: string[] }> {
   const reportTypes: string[] = []
@@ -135,6 +138,8 @@ async function answerBrowserReads(page: Page): Promise<{ readonly reportTypes: s
     const answer = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) })
     if (operation === 'GetExecutionLineItemsAnalytics' && variables.inputs) {
       for (const input of variables.inputs) reportTypes.push(input.filter.report_type ?? '')
+      // The key-figure series (a re-read after a server deadline pass): the harness answers it from the server's fixture.
+      if (variables.inputs.some(({ seriesId }) => seriesId === 'income' || seriesId === 'expense')) return route.fallback()
       return answer({ executionAnalytics: executionAnalytics(variables.inputs) })
     }
     if (operation === 'AggregatedLineItems') {
@@ -242,9 +247,10 @@ test.describe('Entity group page', () => {
     const canonicals = html.match(/<link[^>]*rel="canonical"[^>]*>/gu) ?? []
     expect(canonicals).toHaveLength(1)
     expect(canonicals[0]).toMatch(new RegExp(`href="[^"]*${CANONICAL}"`, 'u'))
-    // The server render read the fixtures: the title and the members' names are in the document.
+    // The server render read the fixtures: the title, a member's name and the income card's figure are in the document.
     expect(html).toContain(TITLE)
     expect(html).toContain(MEMBERS[1].name)
+    expect(html).toMatch(/>9,84\s*mld\.?</u)
   })
 
   test('at 360 px the page does not scroll sideways', async ({ page }) => {
