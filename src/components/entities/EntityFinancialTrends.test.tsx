@@ -237,6 +237,22 @@ describe('EntityFinancialTrends', () => {
       expect(screen.getByText('Financial Trends')).toBeInTheDocument()
     })
 
+    it('carries the chart\'s data table inside its own card, under the chart', () => {
+      render(
+        <EntityFinancialTrends
+          incomeTrend={createMockTrendSeries('income')}
+          expenseTrend={createMockTrendSeries('expense')}
+          balanceTrend={createMockTrendSeries('balance')}
+          currentYear={2024}
+          entityName="Test Entity"
+          normalizationOptions={createDefaultNormalizationOptions()}
+        />
+      )
+
+      const summary = screen.getByText('Vezi datele graficului')
+      expect(screen.getByTestId('entity-financial-trends-card')).toContainElement(summary)
+    })
+
     it('renders external link to chart editor', () => {
       render(
         <EntityFinancialTrends

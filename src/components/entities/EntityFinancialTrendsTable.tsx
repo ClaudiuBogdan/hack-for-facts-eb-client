@@ -23,8 +23,8 @@ type EntityFinancialTrendsTableProps = {
  * The financial evolution chart's data as a table: the same series the chart
  * draws (`EntityFinancialTrends`), in the HTML the server sends, so a reader
  * without JavaScript, a screen reader or an agent gets the figures, not an
- * empty chart frame (QA SEO-013). Collapsed under the chart; the unit is the
- * chart's own. A year whose twelve months are not all loaded is marked partial,
+ * empty chart frame (QA SEO-013). Collapsed at the foot of the chart's card, under
+ * a divider; the unit is the chart's own. A year whose twelve months are not all loaded is marked partial,
  * as the chart marks it: its reports cover only the months published so far.
  */
 export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceTrend, normalizationOptions, realBaseYear, now = new Date(), latestCompleteYear }: EntityFinancialTrendsTableProps) {
@@ -47,7 +47,7 @@ export function EntityFinancialTrendsTable({ incomeTrend, expenseTrend, balanceT
     amount === undefined ? '—' : formatNumber(unit === '%' ? Math.round(amount * 100) / 100 : Math.round(amount), 'standard')
 
   return (
-    <details className="group rounded-lg border border-border/60 px-4 py-3 text-sm">
+    <details className="group mt-4 border-t border-border/60 pt-3 text-sm">
       <summary className="cursor-pointer select-none font-medium text-foreground">{t`Vezi datele graficului`}</summary>
       <Table className="mt-3">
         <TableCaption className="text-left">{t`Valori în ${unit}.`}</TableCaption>
