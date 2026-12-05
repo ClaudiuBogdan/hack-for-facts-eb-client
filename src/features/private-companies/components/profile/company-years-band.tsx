@@ -22,6 +22,7 @@ import { holdReasonText, yearsMatrix, type MatrixCell, type MatrixColumn, type M
 import { plural } from '@lingui/core/macro'
 import { exactDecimalText } from '../../lib/financial-qualification'
 import { hubNumberLocale } from '../../lib/hub-format'
+import { isAnafWebServiceUrl } from '../../lib/company-source-urls'
 import { HubInfoNote } from '../hub/hub-info-note'
 import { ProfileBand } from './company-profile-band'
 
@@ -508,26 +509,22 @@ function StatementDetail({
           <Trans>Nicio valoare a bilanțului nu e disponibilă aici.</Trans>
         </p>
       ) : null}
-      {source?.url ? (
-        // After the rows in reading order (a phone shows it there); beside the year from `sm`.
+      {source?.url && source.urlKind === 'mfp_resource' && !isAnafWebServiceUrl(source.url) ? (
+        // After the rows in reading order (a phone shows it there); beside the year from `sm`. Only the Ministry's file:
+        // ANAF's web service answers the API, not readers, so an ANAF year names its publisher in the title and links
+        // nothing (owner, 5 December 2026).
         <a
           href={source.url}
           target="_blank"
           rel="noopener noreferrer"
           className="col-span-2 mt-3 inline-flex min-h-11 items-center gap-1 justify-self-start text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:min-h-9"
         >
-          {source.urlKind === 'mfp_resource' ? <Trans>Fișierul pe data.gov.ro</Trans> : <Trans>Interoghează ANAF pentru {year}</Trans>}
+          <Trans>Fișierul pe data.gov.ro</Trans>
           <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </a>
       ) : null}
       {/* The Ministry's statements, whether or not their link was read: the API reads their files apart from it. */}
       {statement.publisher === 'mfp' && cui ? <StatementFiles cui={cui} year={year} sourceUrl={source?.url ?? null} /> : null}
-      {source?.url && source.urlKind === 'anaf_statement' ? (
-        // ANAF's link asks it again for this CUI and year: today's answer, not the copy read here.
-        <p className="col-span-2 mt-2 text-xs text-muted-foreground sm:col-span-3">
-          <Trans>Legătura îi cere acum ANAF-ului bilanțul pe {year} al acestui CUI; ANAF răspunde cu datele de azi, care pot diferi de cele preluate aici.</Trans>
-        </p>
-      ) : null}
     </section>
   )
 }

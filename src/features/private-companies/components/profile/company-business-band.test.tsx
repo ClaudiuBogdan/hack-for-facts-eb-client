@@ -151,14 +151,17 @@ describe('CompanyBusinessBand, the IFRS form', () => {
     expect(reading.getAllByText('Nicio valoare citită din fișierul Ministerului Finanțelor')).toHaveLength(3)
   })
 
-  it('keeps the held result of an IFRS-layout year held, its admitted profit outlined, and links ANAF', () => {
+  // Owner, 5 December 2026: ANAF's web service answers the API, not readers — even handed its address, the reading names
+  // ANAF and links nothing.
+  it('keeps the held result of an IFRS-layout year held, its admitted profit outlined, and names ANAF without a link', () => {
     render(<CompanyBusinessBand model={buildCompanyProfileModel(formsCompany())} />)
     const reading = within(readYear(11))
     expect(reading.getByText('2019')).toBeInTheDocument()
     expect(reading.getByText('Raportat pe formularul IFRS')).toBeInTheDocument()
     expect(reading.getByText('ANAF')).toBeInTheDocument()
     expect(reading.getByText('Profit net')).toBeInTheDocument()
-    expect(reading.getByRole('link', { name: /Interoghează ANAF pentru 2019/u })).toHaveAttribute('href', 'https://webservicesp.anaf.ro/bilant?an=2019&cui=1')
+    expect(reading.queryByRole('link')).toBeNull()
+    expect(document.body.innerHTML).not.toContain('webservicesp.anaf.ro')
   })
 
   it('names the turnover row and the publishers behind the legend ⓘ', () => {
