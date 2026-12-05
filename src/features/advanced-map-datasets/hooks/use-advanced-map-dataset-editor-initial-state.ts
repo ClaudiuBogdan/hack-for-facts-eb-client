@@ -12,6 +12,8 @@ import {
 } from '@/features/advanced-map-datasets/types';
 
 interface UseAdvancedMapDatasetEditorInitialStateInput {
+  // Only an existing data series is resolved here; the page decides when a new one is ready.
+  mode: 'new' | 'edit';
   resourceKey: string;
   datasetQueryData: AdvancedMapDatasetDetail | undefined;
   referenceRows: AdvancedMapDatasetReferenceRow[];
@@ -83,6 +85,7 @@ function isBootstrapDraftShell(
 }
 
 export function useAdvancedMapDatasetEditorInitialState({
+  mode,
   resourceKey,
   datasetQueryData,
   referenceRows,
@@ -98,12 +101,17 @@ export function useAdvancedMapDatasetEditorInitialState({
   const hasResolvedInitialStateRef = useRef(false);
 
   useEffect(() => {
+    if (mode !== 'edit') {
+      return;
+    }
+
     hasResolvedInitialStateRef.current = false;
     setIsInitialStateResolved(false);
-  }, [resourceKey, setIsInitialStateResolved]);
+  }, [mode, resourceKey, setIsInitialStateResolved]);
 
   useEffect(() => {
     if (
+      mode !== 'edit' ||
       !datasetQueryData ||
       referenceRows.length === 0 ||
       isDatasetQueryFetching ||
@@ -188,6 +196,7 @@ export function useAdvancedMapDatasetEditorInitialState({
     isDatasetQueryFetching,
     isLoaded,
     isSignedIn,
+    mode,
     resourceKey,
     setBaselineFromHash,
     setDraft,

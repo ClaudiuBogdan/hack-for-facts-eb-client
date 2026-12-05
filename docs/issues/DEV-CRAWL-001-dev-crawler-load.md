@@ -16,7 +16,8 @@ is tracked in server issue #79.
 ## Change
 
 `src/server/crawl-guard/` adds two runtime switches. They are read from the server's environment at startup and
-set only in `k8s/overlays/chronos-dev/configmap-patch.yaml`. With either switch on, a Nitro plugin wraps the app's
+were set only in `k8s/overlays/chronos-dev/configmap-patch.yaml` (prod sets `REQUEST_UA_LOG` since 5 December 2026:
+see below). With either switch on, a Nitro plugin wraps the app's
 fetch handler, so it sees every request, `public/` files included:
 
 - `ROBOTS_DISALLOW_ALL="true"`:
@@ -33,14 +34,23 @@ fetch handler, so it sees every request, `public/` files included:
   `/share/…` paths, and any segment that could be a token (20+ characters with a digit, or 40+), are redacted.
   The status is the app's response status; a stream that fails after the headers are sent is not reflected.
 
-When both switches are unset (prod and Phoenix dev), the plugin replaces nothing:
+When both switches are unset (prod and Phoenix dev at the time of this issue), the plugin replaces nothing.
+Since 5 December 2026 (owner via root) prod sets `REQUEST_UA_LOG` alone (`k8s/overlays/chronos-prod/deployment.yaml`).
+Every request that reaches Nitro then goes through the wrapper and is logged (Node's own 400 and 417 bypass it), and
+its robots.txt and headers stay the app's. Two things change for prod:
+- A rejection that escapes H3, which the Node adapter would leave unanswered, is answered with an empty 500 (no
+  noindex header) and reported. Its stderr line names the built-in error type and the redacted path only, never the
+  message or stack.
+- `/admin/…` paths, and any `user_…` Clerk id segment, are redacted.
+
+With both unset:
 
 - `public/robots.txt` stays the static file, sha256
   `9528fc1d43529f751d66e7bea96c38d8dbd9ea3cecd75bcae8cff98ee528d99a`, which a unit test asserts;
 - it keeps the same ETag and conditional 304s, and POST still gets 404;
 - no header is added and nothing is logged.
 
-The rendered prod overlay is unchanged.
+The rendered prod overlay was unchanged (until 5 December 2026, above).
 
 Robots rules only bind polite crawlers. If the load hasn't dropped within an hour of rollout, after Cloudflare's
 4 h cache has expired, the UA log names the caller. The Cloudflare cache is not purged from here; that is an

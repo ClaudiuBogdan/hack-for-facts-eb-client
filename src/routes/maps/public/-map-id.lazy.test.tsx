@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ComponentType } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const navigateMock = vi.fn();
@@ -8,7 +9,8 @@ let mockedParams = { mapId: 'public_map_1' };
 let mockedSearch: Record<string, unknown> = {};
 
 vi.mock('@tanstack/react-router', () => ({
-  createLazyFileRoute: () => () => ({
+  createLazyFileRoute: () => (options: Record<string, unknown>) => ({
+    options,
     useParams: () => mockedParams,
     useSearch: () => mockedSearch,
   }),
@@ -20,7 +22,23 @@ vi.mock('@/features/advanced-map-analytics/components/map-analytics-public-page'
     mapPublicPagePropsSpy(props);
     return <div data-testid="map-public-page" />;
   },
+  MapAnalyticsPublicMapUnavailable: ({ isNotFound }: Readonly<{ isNotFound: boolean }>) => (
+    <div>{isNotFound ? 'Unavailable: not found' : 'Unavailable: failed'}</div>
+  ),
 }));
+
+describe('public map route not-found', () => {
+  it('answers the server path\'s not-found with the public map unavailable card', async () => {
+    const { Route } = await import('./$mapId.lazy');
+    const { options } = Route as unknown as { options: { notFoundComponent?: ComponentType } };
+    expect(options.notFoundComponent).toBeDefined();
+
+    const NotFoundComponent = options.notFoundComponent!;
+    render(<NotFoundComponent />);
+
+    expect(screen.getByText('Unavailable: not found')).toBeInTheDocument();
+  });
+});
 
 describe('PublicMapRouteComponent', () => {
   beforeEach(() => {

@@ -167,7 +167,7 @@ describe('UploadedMapDatasetBrowser', () => {
     }));
   });
 
-  it('auto-selects the first owned dataset and shows its preview', async () => {
+  it('opens with nothing selected and applies nothing for a series without a dataset', async () => {
     const onApply = vi.fn();
 
     render(
@@ -178,14 +178,144 @@ describe('UploadedMapDatasetBrowser', () => {
       />
     );
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Edit dataset' })).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Choose a dataset from the list to preview it.')).toBeInTheDocument();
 
     expect(screen.getByText('Your datasets')).toBeInTheDocument();
     expect(screen.getByText('Public datasets')).toBeInTheDocument();
-    expect(screen.getByText('1001')).toBeInTheDocument();
-    expect(screen.getAllByText('Owned dataset').length).toBeGreaterThan(0);
+    expect(getDatasetRow('Owned dataset')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByText('1001')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use this dataset' })).not.toBeInTheDocument();
+    expect(ownerDetailQueryMock).not.toHaveBeenCalledWith('owner-dataset-1', true);
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('previews a clicked row without applying it', async () => {
+    const onApply = vi.fn();
+
+    render(
+      <UploadedMapDatasetBrowser
+        open
+        currentSelection={null}
+        onApply={onApply}
+      />
+    );
+
+    fireEvent.click(getDatasetRow('Owned dataset'));
+
+    expect(await screen.findByText('1001')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use this dataset' })).toBeEnabled();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('applies the previewed dataset once from "Use this dataset"', async () => {
+    const onApply = vi.fn();
+
+    render(
+      <UploadedMapDatasetBrowser
+        open
+        currentSelection={null}
+        onApply={onApply}
+      />
+    );
+
+    fireEvent.click(getDatasetRow('Owned dataset'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use this dataset' }));
+
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onApply).toHaveBeenCalledWith(
+      {
+        source: 'owner',
+        datasetId: 'owner-dataset-1',
+      },
+      expect.objectContaining({
+        id: 'owner-dataset-1',
+      })
+    );
+  });
+
+  it('does not apply cached detail when the detail query is in error', async () => {
+    const onApply = vi.fn();
+    const ownerDetailWithoutError = ownerDetailQueryMock.getMockImplementation();
+    ownerDetailQueryMock.mockImplementation((datasetId: string, enabled: boolean) => ({
+      ...ownerDetailWithoutError?.(datasetId, enabled),
+      error: new Error('Dataset is no longer available'),
+    }));
+
+    render(
+      <UploadedMapDatasetBrowser
+        open
+        currentSelection={null}
+        onApply={onApply}
+      />
+    );
+
+    fireEvent.click(getDatasetRow('Owned dataset'));
+
+    expect(await screen.findByText('Failed to load dataset details')).toBeInTheDocument();
+    const useButton = screen.getByRole('button', { name: 'Use this dataset' });
+    expect(useButton).toBeDisabled();
+
+    fireEvent.click(useButton);
+
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('shows "In use by this series" instead of the button for the dataset the series already uses', async () => {
+    const onApply = vi.fn();
+
+    render(
+      <UploadedMapDatasetBrowser
+        open
+        currentSelection={{
+          source: 'owner',
+          datasetId: 'owner-dataset-1',
+        }}
+        onApply={onApply}
+      />
+    );
+
+    expect(await screen.findByText('1001')).toBeInTheDocument();
+    expect(screen.getByText('In use by this series')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit dataset' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use this dataset' })).not.toBeInTheDocument();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('keeps the preview choice when the parent re-renders with an equal current selection', async () => {
+    const onApply = vi.fn();
+
+    const { rerender } = render(
+      <UploadedMapDatasetBrowser
+        open
+        currentSelection={{
+          source: 'owner',
+          datasetId: 'owner-dataset-1',
+        }}
+        onApply={onApply}
+      />
+    );
+
+    expect(await screen.findByText('1001')).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Public datasets/i }));
+    fireEvent.click(getDatasetRow('Shared dataset'));
+
+    expect(await screen.findByText('2001')).toBeInTheDocument();
+
+    rerender(
+      <UploadedMapDatasetBrowser
+        open
+        currentSelection={{
+          source: 'owner',
+          datasetId: 'owner-dataset-1',
+        }}
+        onApply={onApply}
+      />
+    );
+
+    expect(screen.getByText('2001')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use this dataset' })).toBeEnabled();
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   it('opens a cloned public dataset in a new tab', async () => {
@@ -332,108 +462,125 @@ describe('UploadedMapDatasetBrowser', () => {
     expect(screen.getAllByText('Stale summary description')).toHaveLength(1);
   });
 
-  it('waits for the active public detail query before applying a source switch', async () => {
-    const onApply = vi.fn();
+  describe('switching from the owner tab to a public row', () => {
     const currentSelection = {
       source: 'owner' as const,
       datasetId: 'owner-dataset-1',
     };
     let publicDetailResolved = false;
-    let lastOwnerDetail: Record<string, unknown> | null = null;
 
-    ownerDetailQueryMock.mockImplementation((datasetId: string, enabled: boolean) => {
-      if (enabled && datasetId === 'owner-dataset-1') {
-        lastOwnerDetail = {
-          id: 'owner-dataset-1',
-          publicId: 'public-copy-of-owner-1',
-          title: 'Owned dataset',
-          description: 'Owned dataset description',
-          markdown: null,
-          markdownText: null,
-          unit: 'RON',
-          visibility: 'unlisted',
-          rowCount: 3,
-          referenceCount: 0,
-          replacedAt: null,
-          createdAt: '2026-04-10T10:00:00.000Z',
-          updatedAt: '2026-04-10T10:00:00.000Z',
-          rows: [
-            { sirutaCode: '1001', valueNumber: '12', valueJson: null },
-            { sirutaCode: '1002', valueNumber: '18', valueJson: null },
-            { sirutaCode: '1003', valueNumber: '22', valueJson: null },
-          ],
-          userId: 'user-1',
-        };
-      }
+    beforeEach(() => {
+      publicDetailResolved = false;
+      let lastOwnerDetail: Record<string, unknown> | null = null;
 
-      return {
-        data: lastOwnerDetail,
-        error: null,
-        isLoading: false,
-        refetch: vi.fn(),
-      };
-    });
-
-    publicDetailQueryMock.mockImplementation((publicId: string, enabled: boolean) => ({
-      data: publicDetailResolved && publicId === 'public-dataset-2'
-        ? {
-            id: 'public-owner-2',
-            publicId: 'public-dataset-2',
-            title: 'Shared dataset',
-            description: 'Shared dataset description',
-            markdown: 'Shared dataset notes',
-            markdownText: 'Shared dataset notes',
-            unit: 'EUR',
-            visibility: 'public',
-            rowCount: 2,
+      ownerDetailQueryMock.mockImplementation((datasetId: string, enabled: boolean) => {
+        if (enabled && datasetId === 'owner-dataset-1') {
+          lastOwnerDetail = {
+            id: 'owner-dataset-1',
+            publicId: 'public-copy-of-owner-1',
+            title: 'Owned dataset',
+            description: 'Owned dataset description',
+            markdown: null,
+            markdownText: null,
+            unit: 'RON',
+            visibility: 'unlisted',
+            rowCount: 3,
             referenceCount: 0,
             replacedAt: null,
             createdAt: '2026-04-10T10:00:00.000Z',
             updatedAt: '2026-04-10T10:00:00.000Z',
             rows: [
-              { sirutaCode: '2001', valueNumber: '7', valueJson: null },
-              { sirutaCode: '2002', valueNumber: '9', valueJson: null },
+              { sirutaCode: '1001', valueNumber: '12', valueJson: null },
+              { sirutaCode: '1002', valueNumber: '18', valueJson: null },
+              { sirutaCode: '1003', valueNumber: '22', valueJson: null },
             ],
-            userId: 'user-2',
-          }
-        : null,
-      error: null,
-      isLoading: Boolean(enabled && publicId === 'public-dataset-2' && !publicDetailResolved),
-      refetch: vi.fn(),
-    }));
+            userId: 'user-1',
+          };
+        }
 
-    const { rerender } = render(
-      <UploadedMapDatasetBrowser
-        open
-        currentSelection={currentSelection}
-        onApply={onApply}
-      />
-    );
+        return {
+          data: lastOwnerDetail,
+          error: null,
+          isLoading: false,
+          refetch: vi.fn(),
+        };
+      });
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Edit dataset' })).toBeInTheDocument();
+      publicDetailQueryMock.mockImplementation((publicId: string, enabled: boolean) => ({
+        data: publicDetailResolved && publicId === 'public-dataset-2'
+          ? {
+              id: 'public-owner-2',
+              publicId: 'public-dataset-2',
+              title: 'Shared dataset',
+              description: 'Shared dataset description',
+              markdown: 'Shared dataset notes',
+              markdownText: 'Shared dataset notes',
+              unit: 'EUR',
+              visibility: 'public',
+              rowCount: 2,
+              referenceCount: 0,
+              replacedAt: null,
+              createdAt: '2026-04-10T10:00:00.000Z',
+              updatedAt: '2026-04-10T10:00:00.000Z',
+              rows: [
+                { sirutaCode: '2001', valueNumber: '7', valueJson: null },
+                { sirutaCode: '2002', valueNumber: '9', valueJson: null },
+              ],
+              userId: 'user-2',
+            }
+          : null,
+        error: null,
+        isLoading: Boolean(enabled && publicId === 'public-dataset-2' && !publicDetailResolved),
+        refetch: vi.fn(),
+      }));
     });
 
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /Public datasets/i }));
-    fireEvent.click(screen.getByText('Shared dataset').closest('button')!);
+    async function selectPublicRowAndResolveDetail(onApply: () => void) {
+      const view = render(
+        <UploadedMapDatasetBrowser
+          open
+          currentSelection={currentSelection}
+          onApply={onApply}
+        />
+      );
 
-    await waitFor(() => {
-      expect(screen.getByText('Loading dataset details...')).toBeInTheDocument();
-    });
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Edit dataset' })).toBeInTheDocument();
+      });
 
-    expect(onApply).not.toHaveBeenCalled();
+      fireEvent.mouseDown(screen.getByRole('tab', { name: /Public datasets/i }));
+      fireEvent.click(getDatasetRow('Shared dataset'));
 
-    publicDetailResolved = true;
+      await waitFor(() => {
+        expect(screen.getByText('Loading dataset details...')).toBeInTheDocument();
+      });
+      expect(screen.getByRole('button', { name: 'Use this dataset' })).toBeDisabled();
 
-    rerender(
-      <UploadedMapDatasetBrowser
-        open
-        currentSelection={currentSelection}
-        onApply={onApply}
-      />
-    );
+      publicDetailResolved = true;
 
-    await waitFor(() => {
+      view.rerender(
+        <UploadedMapDatasetBrowser
+          open
+          currentSelection={currentSelection}
+          onApply={onApply}
+        />
+      );
+
+      expect(await screen.findByText('2001')).toBeInTheDocument();
+
+      return view;
+    }
+
+    it('applies nothing after the public detail resolves and applies once on the explicit button', async () => {
+      const onApply = vi.fn();
+
+      await selectPublicRowAndResolveDetail(onApply);
+
+      expect(onApply).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Use this dataset' }));
+
+      expect(onApply).toHaveBeenCalledTimes(1);
       expect(onApply).toHaveBeenCalledWith(
         {
           source: 'public',
@@ -446,14 +593,30 @@ describe('UploadedMapDatasetBrowser', () => {
       );
     });
 
-    expect(onApply).not.toHaveBeenCalledWith(
-      {
-        source: 'public',
-        datasetPublicId: 'public-dataset-2',
-      },
-      expect.objectContaining({
-        id: 'owner-dataset-1',
-      })
-    );
+    it('applies nothing when the browser closes without the explicit button', async () => {
+      const onApply = vi.fn();
+
+      const { rerender, unmount } = await selectPublicRowAndResolveDetail(onApply);
+
+      rerender(
+        <UploadedMapDatasetBrowser
+          open={false}
+          currentSelection={currentSelection}
+          onApply={onApply}
+        />
+      );
+      unmount();
+
+      expect(onApply).not.toHaveBeenCalled();
+    });
   });
 });
+
+function getDatasetRow(title: string): HTMLElement {
+  const row = screen.getByText(title, { selector: 'span' }).closest('button');
+  if (!row) {
+    throw new Error(`No dataset row titled ${title}`);
+  }
+
+  return row;
+}

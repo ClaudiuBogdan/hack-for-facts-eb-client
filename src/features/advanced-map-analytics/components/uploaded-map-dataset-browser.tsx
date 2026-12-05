@@ -257,21 +257,24 @@ export function UploadedMapDatasetBrowser({
     () => (publicDatasetsQuery.data ?? []).filter((dataset) => buildPublicSelection(dataset) !== null),
     [publicDatasetsQuery.data]
   );
+  // The parent builds a fresh reference object on every render; keying on the ids keeps a preview choice alive.
+  const currentOwnerDatasetId = currentSelection?.source === 'owner' ? currentSelection.datasetId : null;
+  const currentPublicDatasetId = currentSelection?.source === 'public' ? currentSelection.datasetPublicId : null;
   const normalizedCurrentSelection = useMemo<UploadedMapDatasetReference | null>(() => {
-    if (!currentSelection) {
-      return null;
+    if (currentOwnerDatasetId !== null) {
+      return {
+        source: 'owner',
+        datasetId: currentOwnerDatasetId,
+      };
     }
 
-    return currentSelection.source === 'owner'
+    return currentPublicDatasetId !== null
       ? {
-          source: 'owner',
-          datasetId: currentSelection.datasetId,
-        }
-      : {
           source: 'public',
-          datasetPublicId: currentSelection.datasetPublicId,
-        };
-  }, [currentSelection]);
+          datasetPublicId: currentPublicDatasetId,
+        }
+      : null;
+  }, [currentOwnerDatasetId, currentPublicDatasetId]);
 
   useEffect(() => {
     if (!open) {
@@ -280,24 +283,6 @@ export function UploadedMapDatasetBrowser({
 
     setSelectedDatasetRef(normalizedCurrentSelection);
   }, [normalizedCurrentSelection, open]);
-
-  useEffect(() => {
-    if (!open || selectedDatasetRef !== null) {
-      return;
-    }
-
-    const firstOwnerDataset = ownerDatasetsQuery.data?.[0];
-    if (firstOwnerDataset) {
-      setSelectedDatasetRef(buildOwnerSelection(firstOwnerDataset));
-      return;
-    }
-
-    const firstPublicDataset = publicDatasets[0];
-    const publicSelection = firstPublicDataset ? buildPublicSelection(firstPublicDataset) : null;
-    if (publicSelection) {
-      setSelectedDatasetRef(publicSelection);
-    }
-  }, [open, ownerDatasetsQuery.data, publicDatasets, selectedDatasetRef]);
 
   const ownerDetailQuery = useAdvancedMapDatasetOwnerDetailQuery(
     selectedDatasetRef?.source === 'owner' ? selectedDatasetRef.datasetId : '',
@@ -315,26 +300,28 @@ export function UploadedMapDatasetBrowser({
     publicDetailQuery.data
   );
   const isSelectedDatasetLoading = Boolean(selectedDatasetRef) && selectedDatasetQuery.isLoading;
+  const isSelectedDatasetUsable =
+    selectedDataset !== null && !isSelectedDatasetLoading && !selectedDatasetQuery.error;
   const isOwnedByCurrentUser = selectedDataset?.userId === user?.id;
   const previewRows = selectedDataset?.rows.slice(0, DATASET_TABLE_PREVIEW_ROWS) ?? [];
 
   const defaultTab = (normalizedCurrentSelection?.source === 'public' ? 'public' : 'owner') as string;
 
+  const isPreviewInUse =
+    normalizedCurrentSelection !== null &&
+    getSelectionKey(normalizedCurrentSelection) === getSelectionKey(selectedDatasetRef);
+
   const handleSelectAndApply = (selection: UploadedMapDatasetReference) => {
     setSelectedDatasetRef(selection);
   };
 
-  useEffect(() => {
-    if (!selectedDatasetRef || !selectedDataset) {
-      return;
-    }
-
-    if (getSelectionKey(currentSelection) === getSelectionKey(selectedDatasetRef)) {
+  const handleUseDataset = () => {
+    if (!selectedDatasetRef || !selectedDataset || !isSelectedDatasetUsable) {
       return;
     }
 
     onApply(selectedDatasetRef, selectedDataset);
-  }, [selectedDatasetRef, selectedDataset, currentSelection, onApply]);
+  };
 
   const handleEditDataset = () => {
     if (!selectedDataset) {
@@ -441,19 +428,35 @@ export function UploadedMapDatasetBrowser({
         <div className="flex items-center justify-between border-b bg-muted/20 px-4 py-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t`Preview`}</span>
 
-          {selectedDataset && selectedDatasetRef ? (
+          {selectedDatasetRef ? (
             <div className="flex items-center gap-1.5">
-              {isOwnedByCurrentUser ? (
+              {selectedDataset && isOwnedByCurrentUser ? (
                 <Button type="button" variant="outline" size="sm" onClick={handleEditDataset} className="h-7 gap-1.5 text-xs">
                   <PencilLine className="h-3 w-3" />
                   {t`Edit dataset`}
                 </Button>
-              ) : selectedDatasetRef.source === 'public' ? (
+              ) : selectedDataset && selectedDatasetRef.source === 'public' ? (
                 <Button type="button" variant="outline" size="sm" onClick={handleCloneDataset} className="h-7 gap-1.5 text-xs">
                   <Copy className="h-3 w-3" />
                   {t`Clone dataset`}
                 </Button>
               ) : null}
+              {isPreviewInUse ? (
+                <span className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  {t`In use by this series`}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleUseDataset}
+                  disabled={!isSelectedDatasetUsable}
+                  className="h-7 text-xs font-semibold"
+                >
+                  {t`Use this dataset`}
+                </Button>
+              )}
             </div>
           ) : null}
         </div>
@@ -462,8 +465,7 @@ export function UploadedMapDatasetBrowser({
           <div className="px-4 py-8">
             <EmptyState
               icon={<Database className="h-5 w-5" />}
-              title={t`No dataset selected`}
-              description={t`Pick a dataset from the list above.`}
+              title={t`Choose a dataset from the list to preview it.`}
             />
           </div>
         ) : isSelectedDatasetLoading ? (

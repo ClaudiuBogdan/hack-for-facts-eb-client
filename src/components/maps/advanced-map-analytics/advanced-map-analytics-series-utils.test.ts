@@ -3,6 +3,7 @@ import {
   createDefaultAdvancedMapAnalyticsSeries,
   AdvancedMapAnalyticsUrlStateSchema,
   MapGroupedValueSeriesConfigurationSchema,
+  type AdvancedMapAnalyticsUrlState,
 } from '@/schemas/advanced-map-analytics';
 import { CustomSeriesConfigurationSchema } from '@/schemas/charts';
 import {
@@ -88,7 +89,7 @@ describe('advanced-map-analytics-series-utils', () => {
     expect(nextState.series[0]?.enabled).toBe(false);
   });
 
-  it('enables first series when disabling active series leaves no enabled series', () => {
+  it('leaves every series off and no active series when the last enabled series is disabled', () => {
     const firstSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     const secondSeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
     secondSeries.enabled = false;
@@ -100,9 +101,173 @@ describe('advanced-map-analytics-series-utils', () => {
 
     const nextState = applyToggleSeriesEnabled(initialState, firstSeries.id, false);
 
-    expect(nextState.activeSeriesId).toBe(firstSeries.id);
-    expect(nextState.series[0]?.enabled).toBe(true);
-    expect(nextState.series[1]?.enabled).toBe(false);
+    expect(nextState.activeSeriesId).toBeUndefined();
+    expect(nextState.series.map((series) => series.enabled)).toEqual([false, false]);
+
+    const reloadedState = AdvancedMapAnalyticsUrlStateSchema.parse(nextState);
+    expect(reloadedState.activeSeriesId).toBeUndefined();
+    expect(reloadedState.series.map((series) => series.enabled)).toEqual([false, false]);
+  });
+
+  it('makes a series active when it is enabled while no series is active', () => {
+    const firstSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    firstSeries.enabled = false;
+    const secondSeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+    secondSeries.enabled = false;
+
+    const initialState = AdvancedMapAnalyticsUrlStateSchema.parse({
+      series: [firstSeries, secondSeries],
+      activeSeriesId: undefined,
+    });
+
+    const nextState = applyToggleSeriesEnabled(initialState, secondSeries.id, true);
+
+    expect(nextState.activeSeriesId).toBe(secondSeries.id);
+    expect(nextState.series.map((series) => series.enabled)).toEqual([false, true]);
+  });
+
+  describe('with two group workspaces', () => {
+    function toggleInVisibleWorkspace(
+      state: AdvancedMapAnalyticsUrlState,
+      seriesId: string,
+      enabled: boolean
+    ): AdvancedMapAnalyticsUrlState {
+      const nextState = applyToggleSeriesEnabled(state, seriesId, enabled);
+      const ensuredSelection = ensureActiveSeriesSelectionForGroupWorkspace(
+        nextState.series,
+        nextState.activeSeriesId,
+        state.activeGroupWorkspaceId
+      );
+
+      return {
+        ...nextState,
+        series: ensuredSelection.series,
+        activeSeriesId: ensuredSelection.activeSeriesId,
+      };
+    }
+
+    function switchWorkspace(
+      state: AdvancedMapAnalyticsUrlState,
+      groupWorkspaceId: string | undefined
+    ): AdvancedMapAnalyticsUrlState {
+      const ensuredSelection = ensureActiveSeriesSelectionForGroupWorkspace(
+        state.series,
+        state.activeSeriesId,
+        groupWorkspaceId
+      );
+
+      return {
+        ...state,
+        activeGroupWorkspaceId: groupWorkspaceId,
+        series: ensuredSelection.series,
+        activeSeriesId: ensuredSelection.activeSeriesId,
+      };
+    }
+
+    it('keeps the last visible series off and leaves the other workspace flags as they were', () => {
+      const countySeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+      countySeries.id = 'county_series';
+      countySeries.groupWorkspaceId = 'county';
+      countySeries.enabled = false;
+      const visibleSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+      visibleSeries.id = 'visible_series';
+
+      const initialState = AdvancedMapAnalyticsUrlStateSchema.parse({
+        series: [countySeries, visibleSeries],
+        activeSeriesId: visibleSeries.id,
+        activeGroupWorkspaceId: undefined,
+      });
+
+      const nextState = toggleInVisibleWorkspace(initialState, visibleSeries.id, false);
+
+      expect(nextState.activeSeriesId).toBeUndefined();
+      expect(nextState.series.map((series) => [series.id, series.enabled])).toEqual([
+        ['county_series', false],
+        ['visible_series', false],
+      ]);
+    });
+
+    it('keeps the result when switching to the other workspace and back', () => {
+      const countySeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+      countySeries.id = 'county_series';
+      countySeries.groupWorkspaceId = 'county';
+      const visibleSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+      visibleSeries.id = 'visible_series';
+
+      const initialState = AdvancedMapAnalyticsUrlStateSchema.parse({
+        series: [countySeries, visibleSeries],
+        activeSeriesId: visibleSeries.id,
+        activeGroupWorkspaceId: undefined,
+      });
+
+      const toggledState = toggleInVisibleWorkspace(initialState, visibleSeries.id, false);
+      expect(toggledState.activeSeriesId).toBeUndefined();
+
+      const countyState = switchWorkspace(toggledState, 'county');
+      expect(countyState.activeSeriesId).toBe('county_series');
+
+      const backState = switchWorkspace(countyState, undefined);
+      expect(backState.activeSeriesId).toBeUndefined();
+      expect(backState.series.map((series) => [series.id, series.enabled])).toEqual([
+        ['county_series', true],
+        ['visible_series', false],
+      ]);
+    });
+
+    it('does not enable a series of a workspace that has none enabled when switching to it', () => {
+      const countySeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+      countySeries.id = 'county_series';
+      countySeries.groupWorkspaceId = 'county';
+      countySeries.enabled = false;
+      const visibleSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+      visibleSeries.id = 'visible_series';
+
+      const initialState = AdvancedMapAnalyticsUrlStateSchema.parse({
+        series: [countySeries, visibleSeries],
+        activeSeriesId: visibleSeries.id,
+        activeGroupWorkspaceId: undefined,
+      });
+
+      const countyState = switchWorkspace(initialState, 'county');
+
+      expect(countyState.activeSeriesId).toBeUndefined();
+      expect(countyState.series.map((series) => [series.id, series.enabled])).toEqual([
+        ['county_series', false],
+        ['visible_series', true],
+      ]);
+    });
+  });
+
+  it('picks the next enabled series of the workspace when the active series is deleted', () => {
+    const deletedSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    deletedSeries.id = 'deleted';
+    const disabledSeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+    disabledSeries.id = 'disabled';
+    disabledSeries.enabled = false;
+    const nextEnabledSeries = createDefaultAdvancedMapAnalyticsSeries('ins-series');
+    nextEnabledSeries.id = 'next_enabled';
+
+    const result = ensureActiveSeriesSelectionForGroupWorkspace(
+      [disabledSeries, nextEnabledSeries],
+      deletedSeries.id,
+      undefined
+    );
+
+    expect(result.activeSeriesId).toBe('next_enabled');
+    expect(result.series.map((series) => series.enabled)).toEqual([false, true]);
+  });
+
+  it('leaves the remaining series off when the deleted active series was the last enabled one', () => {
+    const deletedSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    deletedSeries.id = 'deleted';
+    const disabledSeries = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+    disabledSeries.id = 'disabled';
+    disabledSeries.enabled = false;
+
+    const result = ensureActiveSeriesSelectionForGroupWorkspace([disabledSeries], deletedSeries.id, undefined);
+
+    expect(result.activeSeriesId).toBeUndefined();
+    expect(result.series.map((series) => series.enabled)).toEqual([false]);
   });
 
   it('filters series by active group workspace scope', () => {

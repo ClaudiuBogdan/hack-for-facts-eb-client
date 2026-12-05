@@ -30,9 +30,11 @@ export const DA_NAMES_META = 'daSupplierNames'
  * it, it goes as soon as no page shows it (root ruling 2026-11-22 under API
  * 22a47bb2: supplier names are not covered by any key, so none is kept past
  * the page that read it). One read ahead of its page and never shown (a
- * prefetch) goes half a minute later. The API is the one enforcer; the only
- * windows are the open page and the CDN's for renders that name no DA
- * supplier.
+ * prefetch) goes half a minute later. The API is the one enforcer. A name is
+ * kept by the open page, by the CDN only for renders that name no DA supplier,
+ * and by the server five minutes under the planned publication (owner,
+ * 5 December 2026: `da-supplier-name-cache.ts`, design §24.5a). The browser
+ * keeps none past its page.
  */
 export const DA_QUERY_CACHE = { staleTime: 0, gcTime: 30 * 1000, refetchOnMount: seedStands, meta: { [DA_NAMES_META]: true } } as const
 

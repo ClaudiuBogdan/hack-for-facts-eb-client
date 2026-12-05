@@ -1,12 +1,12 @@
 import { ServerResponse } from 'node:http'
 import { definePlugin } from 'nitro'
-import { currentCrawlGuard, guardedFetch, isGuardOn, noindexNodeResponses } from './crawl-guard'
+import { currentCrawlGuard, guardedFetch, isGuardOn, noindexNodeResponses, rejectionLineOf } from './crawl-guard'
 
 /**
  * Puts the crawl guard in front of the app's fetch handler. The Nitro node
  * server reads `nitroApp.fetch` after plugins have run, so the wrapper sees
- * every request, `public/` files included. With both switches unset (prod)
- * nothing is replaced. See `crawl-guard.ts`.
+ * every request, `public/` files included. With both switches unset nothing
+ * is replaced; production sets the UA log alone. See `crawl-guard.ts`.
  */
 export default definePlugin((nitroApp) => {
   const guard = currentCrawlGuard()
@@ -19,9 +19,9 @@ export default definePlugin((nitroApp) => {
       process.stdout.write(line + '\n')
     },
     undefined,
-    (error) => {
-      // This build has no Nitro error hook: the details go to stderr as well.
-      process.stderr.write(`crawl-guard: unanswered rejection: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`)
+    (error, request) => {
+      // This build has no Nitro error hook: the error's type and the redacted path go to stderr, never its message or stack.
+      process.stderr.write(rejectionLineOf(error, request.url) + '\n')
       nitroApp.captureError?.(error as Error, { tags: ['crawl-guard'] })
     },
   )

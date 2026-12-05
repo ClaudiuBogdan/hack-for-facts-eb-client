@@ -231,32 +231,9 @@ export function ensureActiveSeriesSelectionForGroupWorkspace(
   }
 
   const firstEnabledSeries = scopedSeries.find((series) => series.enabled);
-  if (firstEnabledSeries) {
-    return {
-      series: seriesList,
-      activeSeriesId: firstEnabledSeries.id,
-    };
-  }
-
-  const firstScopedSeries = scopedSeries[0];
-  if (!firstScopedSeries) {
-    return {
-      series: seriesList,
-      activeSeriesId: undefined,
-    };
-  }
-
   return {
-    series: seriesList.map((series) =>
-      series.id === firstScopedSeries.id
-        ? {
-            ...series,
-            enabled: true,
-            updatedAt: new Date().toISOString(),
-          }
-        : series
-    ),
-    activeSeriesId: firstScopedSeries.id,
+    series: seriesList,
+    activeSeriesId: firstEnabledSeries?.id,
   };
 }
 
@@ -282,33 +259,9 @@ export function ensureActiveSeriesSelection(
   }
 
   const firstEnabledSeries = seriesList.find((series) => series.enabled);
-  if (firstEnabledSeries) {
-    return {
-      series: seriesList,
-      activeSeriesId: firstEnabledSeries.id,
-    };
-  }
-
-  const [firstSeries, ...remainingSeries] = seriesList;
-  if (!firstSeries) {
-    return {
-      series: seriesList,
-      activeSeriesId: undefined,
-    };
-  }
-
-  const nextSeriesList = [
-    {
-      ...firstSeries,
-      enabled: true,
-      updatedAt: new Date().toISOString(),
-    },
-    ...remainingSeries,
-  ];
-
   return {
-    series: nextSeriesList,
-    activeSeriesId: nextSeriesList[0]?.id,
+    series: seriesList,
+    activeSeriesId: firstEnabledSeries?.id,
   };
 }
 

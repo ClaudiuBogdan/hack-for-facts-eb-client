@@ -10,6 +10,7 @@ import {
   guardedFetch,
   loggablePathOf,
   noindexNodeResponses,
+  rejectionLineOf,
   uaLogLineOf,
   type FetchHandler,
 } from './crawl-guard'
@@ -48,7 +49,7 @@ describe('crawlGuardOf', () => {
   })
 })
 
-describe('switch off (production)', () => {
+describe('both switches off', () => {
   it('leaves the public robots.txt as it was, byte for byte', () => {
     const file = readFileSync(resolve(__dirname, '../../../public/robots.txt'))
     expect(createHash('sha256').update(file).digest('hex')).toBe(PUBLIC_ROBOTS_SHA256)
@@ -90,7 +91,7 @@ describe('switch on', () => {
     const response = await guardedFetch(ON, failing, log, undefined, onError)(request('/x'))
     expect(response.status).toBe(500)
     expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
-    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }))
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }), expect.any(Request))
     expect(JSON.parse(log.mock.calls[0][0] as string)).toMatchObject({ path: '/x', status: 500 })
   })
 
@@ -140,6 +141,70 @@ describe('switch on', () => {
   })
 })
 
+describe('production: the UA log alone (owner via root, 5 Dec 2026)', () => {
+  const PROD = crawlGuardOf({ REQUEST_UA_LOG: 'true' })
+
+  it('wraps every request: a rejection that escaped the app is answered 500, logged and reported, with no noindex header', async () => {
+    const log = vi.fn()
+    const onError = vi.fn()
+    const error = new Error('boom')
+    const failing: FetchHandler = () => Promise.reject(error)
+    const asked = request('/companies/1590082?q=secret')
+    const response = await guardedFetch(PROD, failing, log, undefined, onError)(asked)
+    expect(response.status).toBe(500)
+    expect(response.headers.has('x-robots-tag')).toBe(false)
+    expect(onError).toHaveBeenCalledWith(error, asked)
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(log.mock.calls[0][0] as string)).toMatchObject({ path: '/companies/1590082', status: 500 })
+    expect(log.mock.calls[0][0]).not.toContain('secret')
+  })
+
+  it('answers what the app answers, untouched but for the log line', async () => {
+    const log = vi.fn()
+    const response = await guardedFetch(PROD, app, log)(request('/achizitii'))
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('app /achizitii')
+    expect(log).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('rejectionLineOf', () => {
+  it('names the built-in error type and the redacted path, one line, nothing of the message, stack or query', () => {
+    const error = new TypeError('Invalid value "Ion Popescu" in https://transparenta.eu/achizitii?q=secret')
+    error.stack = `${error.stack ?? ''}\n    at fetchPage (https://transparenta.eu/x?next=/user_Example:1:2)`
+    expect(rejectionLineOf(error, 'https://transparenta.eu/unsubscribe/abc?q=secret')).toBe('crawl-guard: unanswered rejection TypeError on /unsubscribe/:redacted')
+  })
+
+  it('says no name a thrower filled in, reads a name once, and survives one that cannot be read', () => {
+    for (const name of ['Ion Popescu?q=secret', 'user_AbcDefGhiJklMnoPqrStuVwxYzA']) {
+      const named = new Error('boom')
+      named.name = name
+      expect(rejectionLineOf(named, '/x')).toBe('crawl-guard: unanswered rejection Error on /x')
+    }
+    let reads = 0
+    const shifty = new Error('boom')
+    Object.defineProperty(shifty, 'name', { get: () => (reads++ === 0 ? 'TypeError' : 'Ion Popescu?q=secret') })
+    expect(rejectionLineOf(shifty, '/x')).toBe('crawl-guard: unanswered rejection TypeError on /x')
+    const throwing = new Error('boom')
+    Object.defineProperty(throwing, 'name', {
+      get: () => {
+        throw new Error('no name')
+      },
+    })
+    expect(rejectionLineOf(throwing, '/x')).toBe('crawl-guard: unanswered rejection Error on /x')
+    expect(rejectionLineOf('a rejected string ?q=secret', '/x')).toBe('crawl-guard: unanswered rejection string on /x')
+  })
+
+  it('still answers 500 when reporting the rejection throws', async () => {
+    const failing: FetchHandler = () => Promise.reject(new Error('boom'))
+    const reporting = () => {
+      throw new Error('report failed')
+    }
+    const response = await guardedFetch(crawlGuardOf({ REQUEST_UA_LOG: 'true' }), failing, vi.fn(), undefined, reporting)(request('/x'))
+    expect(response.status).toBe(500)
+  })
+})
+
 describe('loggablePathOf', () => {
   it('redacts what a path authorises or names privately', () => {
     expect(loggablePathOf('/unsubscribe/eyJhbGciOiJIUzI1NiJ9.abc123')).toBe('/unsubscribe/:redacted')
@@ -150,6 +215,21 @@ describe('loggablePathOf', () => {
     expect(loggablePathOf('/%75nsubscribe/abc-def')).toBe('/unsubscribe/:redacted')
     expect(loggablePathOf('/%2Fshare/abc')).toBe('/share/:redacted')
     expect(loggablePathOf('/x/0b9c7a1e-3f2d-4c5b-8a69-7d1e2f3a4b5c')).toBe('/x/:redacted')
+  })
+
+  it('redacts an admin page’s rest: it can name a user by an id with no digit (owner via root, 5 Dec 2026)', () => {
+    expect(loggablePathOf('/admin/campaigns/buget/users/user_AbcDefGhiJklMnoPqrStuVwxYzA')).toBe('/admin/:redacted')
+    expect(loggablePathOf('/ADMIN/campaigns')).toBe('/admin/:redacted')
+    expect(loggablePathOf('/%61dmin/campaigns/buget/users/user_AbcDef')).toBe('/admin/:redacted')
+    // A page whose path only starts like it stays readable.
+    expect(loggablePathOf('/administratie')).toBe('/administratie')
+  })
+
+  it('redacts a Clerk user id wherever it stands, a stale link to no route included', () => {
+    expect(loggablePathOf('/ro/admin/campaigns/buget/users/user_AbcDefGhiJklMnoPqrStuVwxYzA')).toBe('/ro/admin/campaigns/buget/users/:redacted')
+    expect(loggablePathOf('/x/%75ser_AbcDefGhij')).toBe('/x/:redacted')
+    // A slug that only starts like one stays readable.
+    expect(loggablePathOf('/learning/user_guide')).toBe('/learning/user_guide')
   })
 
   it('redacts a segment holding a personal code: a valid CNP, or any run of 11+ digits (PRJ-DMHY, owner 1 Dec 2026)', () => {

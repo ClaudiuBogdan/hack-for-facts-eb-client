@@ -56,6 +56,14 @@ describe('EntityFinancialTrendsTable', () => {
     expect(container.querySelector('summary')).toHaveTextContent('Vezi datele graficului')
   })
 
+  it('lets a keyboard reach columns a narrow screen scrolls: the table scrolls in a focusable region named by the summary', () => {
+    render(<EntityFinancialTrendsTable incomeTrend={series([['2025', 1]])} normalizationOptions={{ normalization: 'total', currency: 'RON' }} now={NOW} />)
+
+    const region = screen.getByRole('region', { name: 'Vezi datele graficului' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(region).toContainElement(screen.getByRole('table'))
+  })
+
   it('names the unit the chart uses (per capita, growth)', () => {
     const { rerender } = render(
       <EntityFinancialTrendsTable incomeTrend={series([['2025', 1]])} normalizationOptions={{ normalization: 'per_capita', currency: 'EUR' }} now={NOW} />,
