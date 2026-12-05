@@ -152,6 +152,12 @@ describe('/entities/group/$cuis loader', () => {
     getChartAnalyticsMock.mockReturnValue(new Promise(() => undefined))
     const route = await importRoute()
     const queryClient = new QueryClient()
+    // The loader's modules, loaded before the clock starts: their first import is not the deadline's to measure.
+    await Promise.all([
+      import('@/features/entity-groups/api/group-queries'),
+      import('@/features/challenges/components/analysis/challenge-entity-analysis-queries'),
+      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+    ])
 
     const startedAt = Date.now()
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } }))
