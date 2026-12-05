@@ -27,6 +27,7 @@ import {
   validateBinsConfig,
 } from '@/lib/map-bins/bins';
 import type {
+  AdvancedMapAnalyticsBin,
   AdvancedMapAnalyticsBinsPreset,
   AdvancedMapAnalyticsBinsPresetConfig,
 } from '@/schemas/advanced-map-analytics';
@@ -37,6 +38,7 @@ import { ArrowLeftRight } from 'lucide-react';
 interface AdvancedMapAnalyticsBinsModalProps {
   open: boolean;
   preset: AdvancedMapAnalyticsBinsPreset | undefined;
+  isNewPreset?: boolean;
   activeSeriesLabel: string;
   activeSeriesValues: Map<string, string | number | undefined> | undefined;
   onOpenChange: (open: boolean) => void;
@@ -48,6 +50,7 @@ interface AdvancedMapAnalyticsBinsModalProps {
 export function AdvancedMapAnalyticsBinsModal({
   open,
   preset,
+  isNewPreset = false,
   activeSeriesLabel,
   activeSeriesValues,
   onOpenChange,
@@ -61,6 +64,7 @@ export function AdvancedMapAnalyticsBinsModal({
   );
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [hasInvalidBinDrafts, setHasInvalidBinDrafts] = useState(false);
+  const [pendingBins, setPendingBins] = useState<AdvancedMapAnalyticsBin[] | null>(null);
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
   const [isGradientOverwriteDialogOpen, setIsGradientOverwriteDialogOpen] = useState(false);
   const [minPercentileInput, setMinPercentileInput] = useState(
@@ -99,15 +103,10 @@ export function AdvancedMapAnalyticsBinsModal({
 
   const presetConfig = draftPreset?.config;
 
-  const validationErrors = useMemo(() => {
-    if (!presetConfig) {
-      return [];
-    }
-    if (presetConfig.intervalMode === 'discrete' && presetConfig.bins.length === 0) {
-      return [t`At least one bin is required.`];
-    }
-    return validateBinsConfig(presetConfig).errors;
-  }, [presetConfig]);
+  const validationErrors = useMemo(
+    () => (presetConfig ? getDraftValidationErrors(presetConfig) : []),
+    [presetConfig]
+  );
 
   const applyDraftPreset = (
     updater: (currentPreset: AdvancedMapAnalyticsBinsPreset) => AdvancedMapAnalyticsBinsPreset
@@ -150,14 +149,14 @@ export function AdvancedMapAnalyticsBinsModal({
     }));
   };
 
-  const commitPresetAndClose = () => {
-    if (!draftPreset) {
+  const commitPresetAndClose = (presetToCommit: AdvancedMapAnalyticsBinsPreset | null) => {
+    if (!presetToCommit) {
       onOpenChange(false);
       return;
     }
 
     const result = onApplyPreset({
-      ...draftPreset,
+      ...presetToCommit,
       updatedAt: new Date().toISOString(),
     });
     if (!result.ok) {
@@ -170,11 +169,28 @@ export function AdvancedMapAnalyticsBinsModal({
   };
 
   const requestModalClose = () => {
-    if (hasInvalidBinDrafts || validationErrors.length > 0 || inlineError) {
+    if (
+      isNewPreset &&
+      !hasInvalidBinDrafts &&
+      draftPreset &&
+      preset &&
+      isEmptyDiscretePreset(preset) &&
+      hasSameDraftContent(draftPreset, preset)
+    ) {
+      onOpenChange(false);
+      return;
+    }
+    // Range values typed but not yet committed (Escape skips the blur) count as part of the draft.
+    const closingPreset =
+      draftPreset && pendingBins && draftPreset.config.intervalMode === 'discrete'
+        ? { ...draftPreset, config: { ...draftPreset.config, bins: pendingBins } }
+        : draftPreset;
+    const closingErrors = closingPreset ? getDraftValidationErrors(closingPreset.config) : [];
+    if (hasInvalidBinDrafts || closingErrors.length > 0) {
       setIsDiscardDialogOpen(true);
       return;
     }
-    commitPresetAndClose();
+    commitPresetAndClose(closingPreset);
   };
 
   const handleColorModeChange = (nextColorMode: AdvancedMapAnalyticsBinsPresetConfig['colorMode']) => {
@@ -570,7 +586,9 @@ export function AdvancedMapAnalyticsBinsModal({
               >
                 <AdvancedMapAnalyticsBinsList
                   bins={presetConfig.bins}
+                  draftRevision={draftPreset}
                   onInvalidDraftStateChange={setHasInvalidBinDrafts}
+                  onPendingBinsChange={setPendingBins}
                   onApplyBins={(nextBins) => {
                     applyDraftConfig((currentConfig) => ({
                       ...currentConfig,
@@ -659,6 +677,24 @@ function cloneBinsPreset(preset: AdvancedMapAnalyticsBinsPreset): AdvancedMapAna
       bins: preset.config.bins.map((bin) => ({ ...bin })),
     },
   };
+}
+
+function getDraftValidationErrors(config: AdvancedMapAnalyticsBinsPresetConfig): string[] {
+  if (config.intervalMode === 'discrete' && config.bins.length === 0) {
+    return [t`At least one bin is required.`];
+  }
+  return validateBinsConfig(config).errors;
+}
+
+function isEmptyDiscretePreset(preset: AdvancedMapAnalyticsBinsPreset): boolean {
+  return preset.config.intervalMode === 'discrete' && preset.config.bins.length === 0;
+}
+
+function hasSameDraftContent(
+  left: AdvancedMapAnalyticsBinsPreset,
+  right: AdvancedMapAnalyticsBinsPreset
+): boolean {
+  return left.label === right.label && JSON.stringify(left.config) === JSON.stringify(right.config);
 }
 
 function formatPercentileInput(value: number): string {

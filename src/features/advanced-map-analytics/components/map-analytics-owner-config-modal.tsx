@@ -319,7 +319,9 @@ export function MapAnalyticsOwnerConfigModal({
   };
 
   const handleImportConfigFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0];
+    // React clears `event.currentTarget` once the handler yields, so keep the input for the reset.
+    const fileInput = event.currentTarget;
+    const file = fileInput.files?.[0];
     if (!file) {
       return;
     }
@@ -331,7 +333,7 @@ export function MapAnalyticsOwnerConfigModal({
     } catch {
       toast.error(t`Failed to import configuration file`);
     } finally {
-      event.currentTarget.value = '';
+      fileInput.value = '';
     }
   };
 

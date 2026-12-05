@@ -334,6 +334,7 @@ function SeriesConfigEditor({
   if (displayedSeriesType === 'uploaded-map-dataset') {
     return (
       <UploadedDatasetSeriesEditor
+        key={series.id}
         open={open}
         currentSelection={
           series.type === 'uploaded-map-dataset'

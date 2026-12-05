@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, notFound } from '@tanstack/react-router';
 import { warmAdvancedAnalyticsMapResources } from '@/features/advanced-map-analytics/analytics-map-warmup';
 import { startPublicMapRead } from '@/features/advanced-map-analytics/hooks/public-map-read';
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking';
@@ -37,6 +37,19 @@ export const Route = createFileRoute('/maps/public/$mapId')({
     const { advancedMapAnalyticsPublicMapQueryOptions, warmCountyBoundariesIfUsed } = await import(
       '@/features/advanced-map-analytics/hooks/use-advanced-map-analytics'
     );
-    warmCountyBoundariesIfUsed(queryClient, await queryClient.ensureQueryData(advancedMapAnalyticsPublicMapQueryOptions(publicId)));
+    const publicMap = await queryClient
+      .ensureQueryData(advancedMapAnalyticsPublicMapQueryOptions(publicId))
+      .catch((error: unknown) => {
+        // The API answers 404 alike for an unknown id and for a map that is not
+        // public: the page answers 404 too. Any other failure stays an error.
+        if (isApiNotFound(error)) throw notFound();
+        throw error;
+      });
+    warmCountyBoundariesIfUsed(queryClient, publicMap);
   },
 });
+
+/** Read by shape: the API's error class lives with the map's code, outside the route tree. */
+function isApiNotFound(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === 404;
+}

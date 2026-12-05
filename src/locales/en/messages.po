@@ -2738,6 +2738,14 @@ msgstr "{change} vs the previous year"
 msgid "{change} față de anul precedent"
 msgstr "{change} on the year before"
 
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:796
+msgid "{changedRowCount, plural, one {# UAT updated from the file} other {# UATs updated from the file}}"
+msgstr "{changedRowCount, plural, one {# UAT updated from the file} other {# UATs updated from the file}}"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:766
+msgid "{changedRowCount, plural, one {# UAT updated from the pasted data} other {# UATs updated from the pasted data}}"
+msgstr "{changedRowCount, plural, one {# UAT updated from the pasted data} other {# UATs updated from the pasted data}}"
+
 #: src/features/national-budget/home/components/home-law.tsx:170
 #~ msgid "{change} față de legea pe {year}"
 #~ msgstr "{change} vs the {year} law"
@@ -28898,6 +28906,10 @@ msgstr "In all, the procedure awarded framework agreements worth at most {total}
 msgid "În ultimele {CHANGES_WINDOW_DAYS} de zile"
 msgstr "In the last {CHANGES_WINDOW_DAYS} days"
 
+#: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:445
+msgid "In use by this series"
+msgstr "In use by this series"
+
 #: src/features/legal/components/hub/legislation-hub-bands.tsx:99
 #~ msgid "În ultimele {CHANGES_WINDOW_DAYS} de zile nu e înregistrată niciuna."
 #~ msgstr "In the last {CHANGES_WINDOW_DAYS} days none is recorded."
@@ -37017,6 +37029,14 @@ msgstr "No change"
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1006
 msgid "No changes to save"
 msgstr "No changes to save"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:795
+msgid "No changes: the file matches the current values"
+msgstr "No changes: the file matches the current values"
+
+#: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:765
+msgid "No changes: the pasted data matches the current values"
+msgstr "No changes: the pasted data matches the current values"
 
 #: src/components/charts/redesign/list/charts-list-redesign.tsx:218
 msgid "No charts in “{categoryName}”"
@@ -51901,6 +51921,10 @@ msgstr "The live dataset may not be published yet, or the snapshot may have chan
 msgid "The local budget debate has already taken place."
 msgstr "The local budget debate has already taken place."
 
+#: src/features/advanced-map-analytics/components/map-analytics-public-page.tsx:84
+msgid "The map could not be loaded. Try again later."
+msgstr "The map could not be loaded. Try again later."
+
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:344
 msgid "The map preview uses only the persisted dataset state from the server."
 msgstr "The map preview uses only the persisted dataset state from the server."
@@ -52202,9 +52226,21 @@ msgstr "This is not an employment rate by age group; it is a general intensity i
 msgid "This is the person who signs the request on behalf of the association."
 msgstr "This is the person who signs the request on behalf of the association."
 
+#: src/features/advanced-map-analytics/components/map-analytics-public-page.tsx:83
+msgid "This map does not exist or is no longer public."
+msgstr "This map does not exist or is no longer public."
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:3405
 msgid "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
 msgstr "This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries."
+
+#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:80
+msgid "This map is private. Only you can open it."
+msgstr "This map is private. Only you can open it."
+
+#: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:79
+msgid "This map is public. Anyone with the link sees the saved version."
+msgstr "This map is public. Anyone with the link sees the saved version."
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-config-modal.tsx:84
 msgid "This name appears as the map title for viewers."
@@ -58857,6 +58893,10 @@ msgstr "How much a party gained or lost at the Chamber, 2020–2024"
 #: src/features/elections/analytics/components/harta-view.tsx:314
 msgid "chihlimbar: a pierdut; albastru: a câștigat"
 msgstr "amber: lost; blue: gained"
+
+#: src/features/advanced-map-analytics/components/uploaded-map-dataset-browser.tsx:466
+msgid "Choose a dataset from the list to preview it."
+msgstr "Choose a dataset from the list to preview it."
 
 #: src/features/elections/analytics/lib/analytics-views.ts:27
 msgid "Clasamentul primăriilor 2016 / 2020 / 2024 așteaptă ca API-ul să numească primarul ales în fiecare localitate; localele din 2016 și 2020 sunt deja în date."

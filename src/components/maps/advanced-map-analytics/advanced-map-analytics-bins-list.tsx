@@ -19,16 +19,26 @@ interface AdvancedMapAnalyticsBinsListProps {
   bins: AdvancedMapAnalyticsBin[];
   onApplyBins: (nextBins: AdvancedMapAnalyticsBin[]) => { ok: boolean; error?: string };
   onInvalidDraftStateChange?: (hasInvalidDrafts: boolean) => void;
+  onPendingBinsChange?: (pendingBins: AdvancedMapAnalyticsBin[] | null) => void;
+  /** Changes whenever the surrounding draft changes; the list's message is cleared then. */
+  draftRevision?: unknown;
 }
 
 export function AdvancedMapAnalyticsBinsList({
   bins,
   onApplyBins,
   onInvalidDraftStateChange,
+  onPendingBinsChange,
+  draftRevision,
 }: Readonly<AdvancedMapAnalyticsBinsListProps>) {
   const [minInputs, setMinInputs] = useState<Record<number, string>>({});
   const [maxInputs, setMaxInputs] = useState<Record<number, string>>({});
   const [inlineError, setInlineError] = useState<string | null>(null);
+  const [inlineErrorSource, setInlineErrorSource] = useState({ bins, draftRevision });
+  if (inlineErrorSource.bins !== bins || inlineErrorSource.draftRevision !== draftRevision) {
+    setInlineErrorSource({ bins, draftRevision });
+    setInlineError(null);
+  }
 
   const rowCount = bins.length;
 
@@ -199,33 +209,24 @@ export function AdvancedMapAnalyticsBinsList({
 
   const moveBin = (index: number, direction: 'up' | 'down') => {
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= bins.length) {
+    const movedBin = bins[index];
+    const targetBin = bins[targetIndex];
+    if (!movedBin || !targetBin) {
       return;
     }
 
-    const reordered = bins.map((bin) => ({ ...bin }));
-    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
-
-    const lastIndex = reordered.length - 1;
-    const normalizedBins = reordered.map((bin, currentIndex) => {
-      if (currentIndex === lastIndex) {
-        return {
-          ...bin,
-          max: null,
-        };
+    // Ranges stay in ascending order; only what the reader sees moves.
+    const nextBins = bins.map((bin, currentIndex) => {
+      if (currentIndex === index) {
+        return { ...bin, label: targetBin.label, color: targetBin.color };
       }
-
-      if (bin.max === null) {
-        return {
-          ...bin,
-          max: bin.min + 1,
-        };
+      if (currentIndex === targetIndex) {
+        return { ...bin, label: movedBin.label, color: movedBin.color };
       }
-
       return bin;
     });
 
-    commit(normalizedBins);
+    commit(nextBins);
   };
 
   const toggleEnabled = (index: number, enabled: boolean) => {
@@ -268,11 +269,27 @@ export function AdvancedMapAnalyticsBinsList({
     return false;
   }, [bins, maxInputs, minInputs]);
 
-  const hasInvalidDrafts = hasInvalidNumberDrafts || Boolean(inlineError);
+  useEffect(() => {
+    onInvalidDraftStateChange?.(hasInvalidNumberDrafts);
+  }, [hasInvalidNumberDrafts, onInvalidDraftStateChange]);
+
+  const pendingBins = useMemo(() => {
+    let hasPendingValue = false;
+    const nextBins = bins.map((bin, index) => {
+      const pendingMin = readPendingNumber(minInputs, index);
+      const pendingMax = bin.max === null ? undefined : readPendingNumber(maxInputs, index);
+      if (pendingMin === undefined && pendingMax === undefined) {
+        return bin;
+      }
+      hasPendingValue = true;
+      return { ...bin, min: pendingMin ?? bin.min, max: pendingMax ?? bin.max };
+    });
+    return hasPendingValue ? nextBins : null;
+  }, [bins, maxInputs, minInputs]);
 
   useEffect(() => {
-    onInvalidDraftStateChange?.(hasInvalidDrafts);
-  }, [hasInvalidDrafts, onInvalidDraftStateChange]);
+    onPendingBinsChange?.(pendingBins);
+  }, [pendingBins, onPendingBinsChange]);
 
   const commitMinOnEnter = (event: KeyboardEvent<HTMLInputElement>, index: number) => {
     if (event.key !== 'Enter') {
@@ -491,4 +508,13 @@ export function AdvancedMapAnalyticsBinsList({
       </div>
     </TooltipProvider>
   );
+}
+
+function readPendingNumber(inputs: Record<number, string>, index: number): number | undefined {
+  const rawValue = inputs[index];
+  if (rawValue === undefined || rawValue.trim().length === 0) {
+    return undefined;
+  }
+  const parsed = Number(rawValue);
+  return Number.isFinite(parsed) ? parsed : undefined;
 }

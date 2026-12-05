@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport';
 
 const routeStub = vi.fn((options: Record<string, unknown>) => options);
+const notFoundError = new Error('not-found');
+const notFoundMock = vi.fn(() => notFoundError);
 const warmAdvancedAnalyticsMapResourcesMock = vi.fn();
 const advancedMapAnalyticsPublicMapQueryOptionsMock = vi.fn();
 const startPublicMapReadMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
+  notFound: notFoundMock,
 }));
 
 vi.mock('@/features/advanced-map-analytics/analytics-map-warmup', () => ({
@@ -31,6 +35,7 @@ describe('maps public route loader', () => {
   beforeEach(() => {
     vi.resetModules();
     routeStub.mockClear();
+    notFoundMock.mockClear();
     warmAdvancedAnalyticsMapResourcesMock.mockReset();
     advancedMapAnalyticsPublicMapQueryOptionsMock.mockReset();
     warmAdvancedAnalyticsMapResourcesMock.mockResolvedValue(undefined);
@@ -197,5 +202,32 @@ describe('maps public route loader', () => {
     await expect(
       loader({ context: { queryClient }, params: { mapId: 'public-map-5' } }),
     ).resolves.toBeUndefined();
+  });
+
+  it('answers an unknown or unpublished map with the router not-found while server-rendering', async () => {
+    const queryClient = {
+      ensureQueryData: vi.fn().mockRejectedValue(new AdvancedMapAnalyticsApiError('Public map not found', 404)),
+    };
+    const loader = await importLoader();
+
+    await expect(
+      asServerRender(() => loader({ context: { queryClient }, params: { mapId: 'unknown-map' } })),
+    ).rejects.toBe(notFoundError);
+    expect(notFoundMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a 503', new AdvancedMapAnalyticsApiError('Service unavailable', 503)],
+    ['a network failure', new TypeError('fetch failed')],
+  ])('keeps %s as the original error while server-rendering', async (_label, failure) => {
+    const queryClient = {
+      ensureQueryData: vi.fn().mockRejectedValue(failure),
+    };
+    const loader = await importLoader();
+
+    await expect(
+      asServerRender(() => loader({ context: { queryClient }, params: { mapId: 'public-map-6' } })),
+    ).rejects.toBe(failure);
+    expect(notFoundMock).not.toHaveBeenCalled();
   });
 });
