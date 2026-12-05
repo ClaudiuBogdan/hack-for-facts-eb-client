@@ -15,6 +15,9 @@
  *   category and the transfers) are answered by `answerBrowserReads`, by the report kind each one asks for. The
  *   key-figure series and any read it does not know fall through to the harness: a fixture answers the first, the rest
  *   fail the test by name.
+ * - The map's two reads (the localities' values, `grouped-series`, and their population, `MapPopulation`) are answered
+ *   by `answerBrowserReads` too, for the six sectors. The GeoJSON is the app's own file. The map itself may not draw
+ *   in a headless browser (no WebGL): the spec asserts the section and its off-map line, not the canvas.
  */
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../utils/ssr-api/test'
@@ -32,23 +35,26 @@ const DETAILED = { income: 21_470_000_000, expense: 20_950_000_000 } as const
 const PRINCIPAL_SHOWN = [/9,84\s*mld/u, /9,21\s*mld/u, /630\s*mil/u] as const
 const DETAILED_SHOWN = [/21,47\s*mld/u, /20,95\s*mld/u, /520\s*mil/u] as const
 
-/** The members: the city hall and the six sectors (names and figures plausible, not recorded). */
+/** The members: the city hall and the six sectors (names and figures plausible, not recorded; SIRUTA codes as the identity fixture's). */
 const MEMBERS = [
-  { cui: '4267117', name: 'MUNICIPIUL BUCUREȘTI', population: 1_716_961, share: 0.4 },
-  { cui: '4505359', name: 'SECTORUL 1 AL MUNICIPIULUI BUCUREȘTI', population: 196_300, share: 0.09 },
-  { cui: '4420465', name: 'SECTORUL 2 AL MUNICIPIULUI BUCUREȘTI', population: 291_200, share: 0.1 },
-  { cui: '4433953', name: 'SECTORUL 3 AL MUNICIPIULUI BUCUREȘTI', population: 361_500, share: 0.11 },
-  { cui: '4316422', name: 'SECTORUL 4 AL MUNICIPIULUI BUCUREȘTI', population: 272_700, share: 0.09 },
-  { cui: '4340730', name: 'SECTORUL 5 AL MUNICIPIULUI BUCUREȘTI', population: 254_400, share: 0.08 },
-  { cui: '4204038', name: 'SECTORUL 6 AL MUNICIPIULUI BUCUREȘTI', population: 340_800, share: 0.13 },
+  { cui: '4267117', name: 'MUNICIPIUL BUCUREȘTI', siruta: '179132', population: 1_716_961, share: 0.4 },
+  { cui: '4505359', name: 'SECTORUL 1 AL MUNICIPIULUI BUCUREȘTI', siruta: '179141', population: 196_300, share: 0.09 },
+  { cui: '4420465', name: 'SECTORUL 2 AL MUNICIPIULUI BUCUREȘTI', siruta: '179150', population: 291_200, share: 0.1 },
+  { cui: '4433953', name: 'SECTORUL 3 AL MUNICIPIULUI BUCUREȘTI', siruta: '179169', population: 361_500, share: 0.11 },
+  { cui: '4316422', name: 'SECTORUL 4 AL MUNICIPIULUI BUCUREȘTI', siruta: '179178', population: 272_700, share: 0.09 },
+  { cui: '4340730', name: 'SECTORUL 5 AL MUNICIPIULUI BUCUREȘTI', siruta: '179187', population: 254_400, share: 0.08 },
+  { cui: '4204038', name: 'SECTORUL 6 AL MUNICIPIULUI BUCUREȘTI', siruta: '179196', population: 340_800, share: 0.13 },
 ] as const
+/** The sectors: the City Hall's code has no shape on the UAT map. */
+const SECTORS = MEMBERS.slice(1)
 /** The group's territory, as the API divides by it (the city once, never the members' rows added up). */
 const GROUP_POPULATION = 1_716_961
 
 // ───────────────────────────────────────────────────────── browser reads ──
 
 type Filter = { readonly report_type?: string; readonly account_category?: string; readonly normalization?: string; readonly report_period?: unknown }
-type GraphQLBody = { readonly query?: string; readonly operationName?: string; readonly variables?: { readonly inputs?: readonly { seriesId: string; filter: Filter }[]; readonly filter?: Filter } }
+type GraphQLVariables = { readonly inputs?: readonly { seriesId: string; filter: Filter }[]; readonly filter?: Filter; readonly year?: number }
+type GraphQLBody = { readonly query?: string; readonly operationName?: string; readonly variables?: GraphQLVariables }
 
 const isDetailed = (filter: Filter | undefined) => /DETAILED|detaliat/iu.test(filter?.report_type ?? '')
 const figuresOf = (filter: Filter | undefined) => (isDetailed(filter) ? DETAILED : PRINCIPAL)
@@ -134,6 +140,37 @@ function entityAnalytics(filter: Filter | undefined) {
   return { nodes, pageInfo: { totalCount: nodes.length, hasNextPage: false, hasPreviousPage: false } }
 }
 
+type GroupedSeriesBody = { readonly granularity?: string; readonly series?: readonly { readonly id: string; readonly filter?: Filter }[] }
+
+/** The map's values (`grouped-series`, a CSV of SIRUTA code × series): each sector its share of the year's expenses. */
+function groupedSeries(body: GroupedSeriesBody) {
+  const series = body.series ?? []
+  const rows = SECTORS.map((sector) => [sector.siruta, ...series.map((item) => String(Math.round(figuresOf(item.filter).expense * sector.share)))].join(','))
+  return {
+    ok: true,
+    data: {
+      manifest: {
+        generated_at: '2026-12-05T00:00:00Z',
+        format: 'wide_matrix_v1',
+        granularity: body.granularity,
+        series: series.map((item) => ({ series_id: item.id, unit: 'RON', defined_value_count: SECTORS.length })),
+      },
+      payload: { mime: 'text/csv', compression: 'none', data: [['siruta_code', ...series.map((item) => item.id)].join(','), ...rows].join('\n') },
+      warnings: [],
+    },
+  }
+}
+
+/** The map's population (`MapPopulation`): the sectors' own, for the year asked. */
+const mapPopulation = (year: number) =>
+  SECTORS.map((sector, index) => ({
+    territoryCode: sector.siruta,
+    territoryId: 9000 + index,
+    year,
+    population: String(sector.population),
+    metadata: { sourceYearMin: year, sourceYearMax: year, maxCarryAge: 0, carriedCount: 0, provisionalCount: 0, sourceUrl: null },
+  }))
+
 /**
  * Answers the browser's reads of the group page and keeps the report kind each money read asked for. Registered after
  * the harness's route, so it runs first. The key-figure series falls back to the harness (its fixture answers it);
@@ -141,6 +178,12 @@ function entityAnalytics(filter: Filter | undefined) {
  */
 async function answerBrowserReads(page: Page): Promise<{ readonly reportTypes: string[] }> {
   const reportTypes: string[] = []
+  await page.route('**/api/v1/advanced-map-analytics/grouped-series', async (route: Route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    const body = (route.request().postDataJSON() ?? {}) as GroupedSeriesBody
+    for (const item of body.series ?? []) if (item.filter?.report_type !== undefined) reportTypes.push(item.filter.report_type)
+    return route.fulfill({ json: groupedSeries(body) })
+  })
   await page.route('**/graphql', async (route: Route) => {
     const request = route.request()
     if (request.method() !== 'POST') return route.fallback()
@@ -159,6 +202,9 @@ async function answerBrowserReads(page: Page): Promise<{ readonly reportTypes: s
     if (operation === 'AggregatedLineItems') {
       reportTypes.push(variables.filter?.report_type ?? '')
       return answer({ aggregatedLineItems: aggregatedLineItems(variables.filter) })
+    }
+    if (operation === 'MapPopulation') {
+      return answer({ mapAnnualPopulation: mapPopulation(variables.year ?? YEAR) })
     }
     if (operation === 'EntityAnalytics') {
       reportTypes.push(variables.filter?.report_type ?? '')
@@ -220,6 +266,12 @@ test.describe('Entity group page', () => {
     for (const member of MEMBERS) await expect(members.getByRole('link', { name: new RegExp(member.name.replace(/\s+/gu, '\\s+'), 'iu') })).toBeVisible()
     // The combined population is the API's division, never the members' rows added up.
     await expect(page.locator('section', { has: page.getByRole('heading', { level: 1 }) })).toContainText(/1\.716\.961\s+locuitori/u)
+
+    // The map: the six sectors in the outline, the City Hall (no shape on the UAT map) named under it.
+    const map = page.getByTestId('entity-group-map')
+    await map.scrollIntoViewIfNeeded()
+    await expect(page.getByTestId('entity-group-map-off')).toHaveText('1 din 7 instituții nu au un teritoriu pe hartă: Municipiul București', { timeout: 15_000 })
+    expect((await map.getAttribute('data-map-members'))?.split(',').sort()).toEqual(SECTORS.map((sector) => sector.siruta).sort())
 
     expect(reportTypes.length).toBeGreaterThan(0)
     expect(reportTypes.filter((type) => isDetailed({ report_type: type }))).toEqual([])
