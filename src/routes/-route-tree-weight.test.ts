@@ -54,6 +54,7 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
       /^src\/features\/private-companies\/lib\/company-analytics-url\.ts$/,
     ],
   },
+  { family: 'entity groups', modules: [/^src\/features\/entity-groups\/(api|components)\//] },
 ]
 
 /**

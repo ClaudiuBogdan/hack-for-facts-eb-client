@@ -127,6 +127,7 @@ import { Route as ClassificationsFunctionalIndexRouteImport } from './routes/cla
 import { Route as ClassificationsFunctionalCodeRouteImport } from './routes/classifications/functional/$code'
 import { Route as CompaniesCuiShareImageDotpngRouteImport } from './routes/companies.$cui.share-image[.]png'
 import { Route as EntitiesCuiShareImageDotpngRouteImport } from './routes/entities.$cui.share-image[.]png'
+import { Route as EntitiesGroupCuisRouteImport } from './routes/entities.group.$cuis'
 import { Route as InsComparatiiIndexRouteImport } from './routes/ins/comparatii/index'
 import { Route as InsSeturiIndexRouteImport } from './routes/ins/seturi/index'
 import { Route as InsSeturiCodRouteImport } from './routes/ins/seturi/$cod'
@@ -930,6 +931,13 @@ const EntitiesCuiShareImageDotpngRoute =
     path: '/share-image.png',
     getParentRoute: () => EntitiesCuiRoute,
   } as any)
+const EntitiesGroupCuisRoute = EntitiesGroupCuisRouteImport.update({
+  id: '/group/$cuis',
+  path: '/group/$cuis',
+  getParentRoute: () => EntitiesRouteRoute,
+} as any).lazy(() =>
+  import('./routes/entities.group.$cuis.lazy').then((d) => d.Route),
+)
 const InsComparatiiIndexRoute = InsComparatiiIndexRouteImport.update({
   id: '/ins/comparatii/',
   path: '/ins/comparatii/',
@@ -1766,6 +1774,7 @@ export interface FileRoutesByFullPath {
   '/classifications/functional/$code': typeof ClassificationsFunctionalCodeRoute
   '/companies/$cui/share-image.png': typeof CompaniesCuiShareImageDotpngRoute
   '/entities/$cui/share-image.png': typeof EntitiesCuiShareImageDotpngRoute
+  '/entities/group/$cuis': typeof EntitiesGroupCuisRoute
   '/ins/seturi/$cod': typeof InsSeturiCodRoute
   '/ins/teritorii/$siruta': typeof InsTeritoriiSirutaRoute
   '/investitii-publice/judete/$countyCode': typeof InvestitiiPubliceJudeteCountyCodeRoute
@@ -1962,6 +1971,7 @@ export interface FileRoutesByTo {
   '/classifications/functional/$code': typeof ClassificationsFunctionalCodeRoute
   '/companies/$cui/share-image.png': typeof CompaniesCuiShareImageDotpngRoute
   '/entities/$cui/share-image.png': typeof EntitiesCuiShareImageDotpngRoute
+  '/entities/group/$cuis': typeof EntitiesGroupCuisRoute
   '/ins/seturi/$cod': typeof InsSeturiCodRoute
   '/ins/teritorii/$siruta': typeof InsTeritoriiSirutaRoute
   '/investitii-publice/judete/$countyCode': typeof InvestitiiPubliceJudeteCountyCodeRoute
@@ -2174,6 +2184,7 @@ export interface FileRoutesById {
   '/classifications/functional/$code': typeof ClassificationsFunctionalCodeRoute
   '/companies/$cui/share-image.png': typeof CompaniesCuiShareImageDotpngRoute
   '/entities/$cui/share-image.png': typeof EntitiesCuiShareImageDotpngRoute
+  '/entities/group/$cuis': typeof EntitiesGroupCuisRoute
   '/ins/seturi/$cod': typeof InsSeturiCodRoute
   '/ins/teritorii/$siruta': typeof InsTeritoriiSirutaRoute
   '/investitii-publice/judete/$countyCode': typeof InvestitiiPubliceJudeteCountyCodeRoute
@@ -2388,6 +2399,7 @@ export interface FileRouteTypes {
     | '/classifications/functional/$code'
     | '/companies/$cui/share-image.png'
     | '/entities/$cui/share-image.png'
+    | '/entities/group/$cuis'
     | '/ins/seturi/$cod'
     | '/ins/teritorii/$siruta'
     | '/investitii-publice/judete/$countyCode'
@@ -2584,6 +2596,7 @@ export interface FileRouteTypes {
     | '/classifications/functional/$code'
     | '/companies/$cui/share-image.png'
     | '/entities/$cui/share-image.png'
+    | '/entities/group/$cuis'
     | '/ins/seturi/$cod'
     | '/ins/teritorii/$siruta'
     | '/investitii-publice/judete/$countyCode'
@@ -2795,6 +2808,7 @@ export interface FileRouteTypes {
     | '/classifications/functional/$code'
     | '/companies/$cui/share-image.png'
     | '/entities/$cui/share-image.png'
+    | '/entities/group/$cuis'
     | '/ins/seturi/$cod'
     | '/ins/teritorii/$siruta'
     | '/investitii-publice/judete/$countyCode'
@@ -3858,6 +3872,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntitiesCuiShareImageDotpngRouteImport
       parentRoute: typeof EntitiesCuiRoute
     }
+    '/entities/group/$cuis': {
+      id: '/entities/group/$cuis'
+      path: '/group/$cuis'
+      fullPath: '/entities/group/$cuis'
+      preLoaderRoute: typeof EntitiesGroupCuisRouteImport
+      parentRoute: typeof EntitiesRouteRoute
+    }
     '/ins/comparatii/': {
       id: '/ins/comparatii/'
       path: '/ins/comparatii'
@@ -4552,11 +4573,13 @@ const EntitiesCuiRouteWithChildren = EntitiesCuiRoute._addFileChildren(
 interface EntitiesRouteRouteChildren {
   EntitiesCuiRoute: typeof EntitiesCuiRouteWithChildren
   EntitiesIndexRoute: typeof EntitiesIndexRoute
+  EntitiesGroupCuisRoute: typeof EntitiesGroupCuisRoute
 }
 
 const EntitiesRouteRouteChildren: EntitiesRouteRouteChildren = {
   EntitiesCuiRoute: EntitiesCuiRouteWithChildren,
   EntitiesIndexRoute: EntitiesIndexRoute,
+  EntitiesGroupCuisRoute: EntitiesGroupCuisRoute,
 }
 
 const EntitiesRouteRouteWithChildren = EntitiesRouteRoute._addFileChildren(

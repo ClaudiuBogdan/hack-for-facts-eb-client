@@ -1,0 +1,124 @@
+import { msg, plural } from '@lingui/core/macro'
+import type { QueryClient } from '@tanstack/react-query'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
+import { getSiteUrl } from '@/config/env'
+import { MAX_GROUP_MEMBERS, groupPath, parseGroupCuis } from '@/features/entity-groups/lib/group-address'
+import { groupSearchSchema, readGroupView } from '@/features/entity-groups/lib/group-search'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead, localizedPageUrl } from '@/lib/page-head'
+import { withDeadline } from '@/lib/ssr/deadline-signal'
+import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
+
+export type GroupRouteLoaderData = {
+  readonly cuis: readonly string[]
+  /** More codes than `MAX_GROUP_MEMBERS`: nothing was read. */
+  readonly tooMany: boolean
+  /** The request's origin, so the head's canonical is the same on the server and in the browser. */
+  readonly requestSiteUrl: string | undefined
+  /** `partial` when a server read failed or passed its deadline: the browser reads it again. */
+  readonly serverRead: 'complete' | 'partial'
+}
+
+/** A query function whose signal also fires at the deadline, so the API request does not outlive the response. */
+function underDeadline<C extends { readonly signal: AbortSignal }, T>(queryFn: ((context: C) => T) | undefined, ms: number | undefined): (context: C) => T {
+  return (context) => {
+    if (queryFn === undefined) throw new Error('A group read has no query function.')
+    return queryFn({ ...context, signal: withDeadline(context.signal, ms) ?? context.signal })
+  }
+}
+
+/** The identity and the key figures, imported on demand: this file is in every page's start-up code (docs/route-contracts.md). */
+async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly string[], rawSearch: unknown): Promise<GroupRouteLoaderData['serverRead']> {
+  const [{ groupIdentityQueryOptions, groupSeriesQueryOptions }, { buildChallengeEntityAnalysisTrendPeriod }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
+    import('@/features/entity-groups/api/group-queries'),
+    import('@/features/challenges/components/analysis/challenge-entity-analysis-queries'),
+    import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+  ])
+  const view = readGroupView(groupSearchSchema.parse(rawSearch))
+  // The address's list, never the confirmed members: one list, one cache key for the server and the browser.
+  const identity = groupIdentityQueryOptions(cuis)
+  const series = groupSeriesQueryOptions(
+    { cuis, reportType: view.reportType, measure: view.measure },
+    buildChallengeEntityAnalysisTrendPeriod({ periodType: view.periodType, selectedYear: view.year }),
+  )
+
+  // A client navigation never waits (src/lib/ssr/loader-blocking.ts): the page reads the same options itself.
+  if (!shouldBlockLoaderForSsr()) {
+    void queryClient.prefetchQuery(identity)
+    void queryClient.prefetchQuery(series)
+    return 'complete'
+  }
+
+  // The entity page's SSR deadline: Start sends no HTML until every loader has resolved.
+  const deadline = createEntityPageSsrDeadline()
+  const ms = deadline?.deadlineMs
+  const reads = Promise.all([
+    queryClient.fetchQuery({ ...identity, queryFn: underDeadline(identity.queryFn, ms) }),
+    queryClient.fetchQuery({ ...series, queryFn: underDeadline(series.queryFn, ms) }),
+  ])
+  const outcome = await settleWithinDeadline(reads, deadline).catch(() => ({ status: 'failed' }) as const)
+  if (outcome.status === 'resolved') return 'complete'
+
+  // What did not arrive leaves the server's cache: the response carries nothing half-read, and the browser reads it.
+  for (const { queryKey } of [identity, series]) {
+    if (queryClient.getQueryState(queryKey)?.status === 'success') continue
+    await queryClient.cancelQueries({ queryKey, exact: true })
+    queryClient.removeQueries({ queryKey, exact: true })
+  }
+  return 'partial'
+}
+
+export const Route = createFileRoute('/entities/group/$cuis')({
+  validateSearch: groupSearchSchema,
+  // One address per group: the CUIs sorted, without duplicates, dashed. No CUI at all is a 404 before any read, one CUI
+  // is its entity page, and any other spelling moves to the canonical one (a part that is no CUI is dropped).
+  beforeLoad: ({ params, location }) => {
+    const { cuis, rejected, isCanonical } = parseGroupCuis(params.cuis)
+    const [first] = cuis
+    if (first === undefined) throw notFound()
+    if (cuis.length === 1 && rejected.length === 0) {
+      throw redirect({ to: '/entities/$cui', params: { cui: first }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
+    if (!isCanonical) {
+      throw redirect({ to: '/entities/group/$cuis', params: { cuis: cuis.join('-') }, search: location.search, hash: location.hash, replace: true, statusCode: 301 })
+    }
+  },
+  loader: async ({ context, params, location }): Promise<GroupRouteLoaderData> => {
+    const { cuis } = parseGroupCuis(params.cuis)
+    const tooMany = cuis.length > MAX_GROUP_MEMBERS
+    const requestSiteUrl = await Promise.resolve()
+      .then(() => readRequestOrigin())
+      .catch(() => undefined)
+    // The reads refuse a list this long: none is built.
+    if (tooMany) return { cuis, tooMany, requestSiteUrl, serverRead: 'complete' }
+    // Never throws for a read: a failed or late one is the browser's to read again.
+    const serverRead = await prefetchGroupReads(context.queryClient, cuis, location.search).catch(() => 'partial' as const)
+    return { cuis, tooMany, requestSiteUrl, serverRead }
+  },
+  // Kept out of the index (owner, 5 Dec): no JSON-LD, the site's generic share image, no sitemap entry.
+  head: ({ match }) => {
+    // A not-found match has no loader data: the root's head stands, as on the entity page.
+    if (!match.loaderData) return {}
+    const { cuis, requestSiteUrl } = match.loaderData
+    const locale = match.context.locale
+    // In the request's own language: the shared Lingui instance may hold another request's.
+    const translator = translatorFor(locale)
+    const count = cuis.length
+    const automatic = translator._(msg`${plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })}`)
+    const siteUrl = requestSiteUrl ?? getSiteUrl()
+    const path = groupPath(cuis)
+    const head = buildRouteHead({
+      siteUrl,
+      path,
+      locale,
+      // A string, never markup: the framework escapes it.
+      title: `${readGroupView(match.search).name ?? automatic} — Transparenta.eu`,
+      description: translator._(msg`Bugetul însumat al unui grup de ${count} instituții publice: venituri, cheltuieli și instituțiile din grup.`),
+      indexable: false,
+    })
+    // `buildRouteHead` names no canonical for a page kept out of the index; this one names its own normalised address
+    // (owner, 5 Dec), which claims no other page's place.
+    return { ...head, links: [...head.links, { rel: 'canonical', href: localizedPageUrl({ siteUrl, path, locale }) }] }
+  },
+})
