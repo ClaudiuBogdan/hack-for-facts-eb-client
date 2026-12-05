@@ -267,6 +267,8 @@ interface MapAnalyticsWorkspaceProps {
   mapViewType?: MapViewType;
   onMapViewportChange?: (nextViewport: PublicMapViewport) => void;
   onMapFeatureSelect?: (properties: UatProperties) => void;
+  /** A workspace drawn as an outline while no workspace is active (the group page); values stay per locality. */
+  readonly outlineGroupWorkspaceId?: string;
 }
 
 function createManualGroupWorkspace(state: AdvancedMapAnalyticsUrlState): MapGroupWorkspace {
@@ -491,6 +493,7 @@ export function MapAnalyticsWorkspace({
   mapViewType: mapViewTypeOverride,
   onMapViewportChange,
   onMapFeatureSelect,
+  outlineGroupWorkspaceId,
 }: Readonly<MapAnalyticsWorkspaceProps>) {
   const mapViewType = mapViewTypeOverride ?? mapState.mapViewType;
   const navigate = useNavigate();
@@ -3213,7 +3216,7 @@ export function MapAnalyticsWorkspace({
     const activeGroupWorkspaceId =
       activeSeriesDomain?.type === 'group'
         ? activeSeriesDomain.groupWorkspaceId
-        : mapState.activeGroupWorkspaceId;
+        : mapState.activeGroupWorkspaceId ?? outlineGroupWorkspaceId;
 
     return activeGroupWorkspaceId
       ? mapState.groupWorkspaces.find((grouping) => grouping.id === activeGroupWorkspaceId)
@@ -3224,6 +3227,7 @@ export function MapAnalyticsWorkspace({
     mapState.activeGroupWorkspaceId,
     mapState.groupWorkspaces,
     mapViewType,
+    outlineGroupWorkspaceId,
   ]);
   const groupingBoundaryGeoJsonData = useGroupWorkspaceBoundaryGeoJsonData({
     enabled: mapViewType === 'UAT',

@@ -1,0 +1,201 @@
+/**
+ * The group page's map: the entity page's map card, every locality coloured by its own value (neighbours included), with
+ * the group's outline on top, in every measure. The map never shows a group total. Spec:
+ * docs/superpowers/specs/2026-12-05-entity-groups-design.md; reference: the prototype's `entity-group.map.tsx`.
+ */
+import { lazy, Suspense, useCallback, useId, useMemo, useState } from 'react'
+import { t } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react'
+import { useNavigate } from '@tanstack/react-router'
+import { Minus, Plus } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import type { PublicMapViewport } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport'
+import type { MapEntitySelection } from '@/features/advanced-map-analytics/types/map-entity-selection'
+import { CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
+import { getLocalizedMapPreviewLabel, MAP_PREVIEW_MISC_COPY } from '@/features/challenges/components/analysis/challenge-entity-analysis-copy'
+import {
+  CHALLENGE_ENTITY_MAP_PREVIEW_DEFINITIONS,
+  getChallengeEntityMapPreviewDefinition,
+  type ChallengeEntityMapPreviewKey,
+} from '@/features/challenges/components/analysis/challenge-entity-public-maps'
+import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
+import { useGeoJsonData } from '@/hooks/useGeoJson'
+import { toReportTypeValue, type ReportPeriodInput } from '@/schemas/reporting'
+import type { GroupIdentity } from '../api/group-queries'
+import { geoJsonSirutaCodes, GROUP_WORKSPACE_ID, groupMapState, groupViewport, isMapUat, splitMembersByMap, VIEWPORT_WIDTH } from '../lib/group-map'
+import type { GroupView } from '../lib/group-search'
+import { GroupSectionError } from './group-messages'
+
+/** The entity page's map card, loaded only when the section renders (as the entity page's deferred card). */
+const DeferredMapCard = lazy(() =>
+  import('@/features/advanced-map-analytics/components/map-analytics-public-preview-card').then((module) => ({ default: module.MapAnalyticsPublicPreviewCard })),
+)
+
+const PILL = 'h-auto rounded-full px-4 py-2 text-sm font-semibold'
+/** Off-map members named in the line; the rest are counted. */
+const OFF_MAP_NAMED = 3
+
+type Locale = 'ro' | 'en'
+
+// ───────────────────────────────────────────────────────────── section ──
+
+function MapFallback({ description }: { readonly description?: string }) {
+  const text = description?.replace(/\*\*/g, '').trim()
+  return (
+    <Card className="overflow-hidden rounded-[28px] border-border/50">
+      <CardContent className="flex h-[420px] flex-col items-center justify-center gap-1 p-6 sm:h-[460px]">
+        <LoadingSpinner />
+        {text ? <p className="line-clamp-3 max-w-md text-center text-sm text-muted-foreground">{text}</p> : <span className="sr-only">{t`Loading map...`}</span>}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** „Municipiul București", „A, B, C și încă 2". */
+function offMapNames(off: readonly GroupIdentity[], locale: Locale): string {
+  const names = off.map((member) => formatEntityDisplayName(member.name, locale))
+  if (names.length <= OFF_MAP_NAMED) return names.join(', ')
+  return t`${names.slice(0, OFF_MAP_NAMED).join(', ')} și încă ${names.length - OFF_MAP_NAMED}`
+}
+
+/** The keys `/entities/$cui` reads for the period, the report kind and the measure (as the member links carry them). */
+function entityPageSearch(view: GroupView, locale: Locale) {
+  return {
+    year: view.year,
+    period: view.periodType,
+    ...(view.periodType === 'QUARTER' ? { quarter: view.quarter } : {}),
+    ...(view.periodType === 'MONTH' ? { month: view.month } : {}),
+    report_type: view.reportType,
+    normalization: view.measure,
+    ...(locale === 'en' ? { lang: 'en' as const } : {}),
+  }
+}
+
+type GroupMapSectionProps = {
+  readonly members: readonly GroupIdentity[]
+  readonly title: string
+  readonly view: GroupView
+  /** Memoised by the page: the card resets its state whenever this changes identity. */
+  readonly reportPeriod: ReportPeriodInput
+  readonly periodLabel: string
+  readonly onMapKeyChange: (key: ChallengeEntityMapPreviewKey) => void
+}
+
+/** Nothing when no member could be on the map; the GeoJSON is read only when one could. */
+export function GroupMapSection({ members, title, view, reportPeriod, periodLabel, onMapKeyChange }: GroupMapSectionProps) {
+  const navigate = useNavigate()
+  const { i18n } = useLingui()
+  const locale: Locale = i18n.locale === 'en' ? 'en' : 'ro'
+  const possible = members.some(isMapUat)
+  const geo = useGeoJsonData('UAT', { enabled: possible })
+  const codes = useMemo(() => geoJsonSirutaCodes(geo.data), [geo.data])
+  const { on, off } = useMemo(() => splitMembersByMap(members, codes), [members, codes])
+  const sirutaKey = on.map((member) => member.territorialSirutaCode).join(',')
+  const sirutaCodes = useMemo(() => (sirutaKey === '' ? [] : sirutaKey.split(',')), [sirutaKey])
+
+  // The section's own width, read once it is in the page: the frame the group is fitted to.
+  const [mapWidth, setMapWidth] = useState<number | null>(null)
+  const measureWidth = useCallback((node: HTMLDivElement | null) => {
+    if (node) setMapWidth(node.clientWidth > 0 ? node.clientWidth : VIEWPORT_WIDTH)
+  }, [])
+  const fitted = useMemo(() => (mapWidth === null ? null : groupViewport(geo.data, sirutaCodes, mapWidth)), [geo.data, sirutaCodes, mapWidth])
+  // The fitted frame until the reader pans or zooms; theirs then wins (the section remounts per group).
+  const [readerViewport, setReaderViewport] = useState<PublicMapViewport | null>(null)
+  const viewport = readerViewport ?? fitted
+  const onViewportChange = (next: PublicMapViewport) =>
+    setReaderViewport((previous) => {
+      const base = previous ?? fitted
+      const merged = { mapZoom: next.mapZoom ?? base?.mapZoom, mapCenter: next.mapCenter ?? base?.mapCenter }
+      const same = previous && previous.mapZoom === merged.mapZoom && previous.mapCenter?.[0] === merged.mapCenter?.[0] && previous.mapCenter?.[1] === merged.mapCenter?.[1]
+      return same ? previous : merged
+    })
+  const onEntityCuiSelect = (selection: MapEntitySelection) =>
+    void navigate({ to: '/entities/$cui', params: { cui: selection.entityCui }, search: entityPageSearch(view, locale) })
+
+  const [expanded, setExpanded] = useState(false)
+  const switcherId = useId()
+  const definition = getChallengeEntityMapPreviewDefinition(view.mapKey)
+  const copy = definition.buildPreviewCopy({
+    selectedPeriodLabel: periodLabel,
+    normalization: view.measure,
+    currency: 'RON',
+    inflationAdjusted: false,
+    reportType: view.reportType,
+  })
+  const mapState = useMemo(() => groupMapState(definition.mapState, title, sirutaCodes), [definition, title, sirutaCodes])
+
+  if (!possible) return null
+  if (geo.isError) return <GroupSectionError text={t`Nu am putut încărca harta.`} onRetry={() => void geo.refetch()} />
+  if (geo.data !== undefined && on.length === 0) return null
+
+  const ready = geo.data !== undefined && viewport !== null
+  const visible = expanded ? CHALLENGE_ENTITY_MAP_PREVIEW_DEFINITIONS : [definition]
+  const offCount = off.length
+  const total = members.length
+  const names = offMapNames(off, locale)
+
+  return (
+    <div
+      ref={measureWidth}
+      className="space-y-3"
+      data-testid="entity-group-map"
+      data-map-zoom={viewport?.mapZoom ?? ''}
+      data-map-center={viewport?.mapCenter ? viewport.mapCenter.join(',') : ''}
+      data-map-members={sirutaKey}
+    >
+      {ready ? (
+        <Suspense fallback={<MapFallback description={copy.mapDescription} />}>
+          <DeferredMapCard
+            mapKey={`entity-group-${definition.key}`}
+            mapDescription={copy.mapDescription}
+            mapStateDefinition={mapState}
+            reportPeriodOverride={reportPeriod}
+            selectedYearOverride={view.year}
+            reportTypeOverride={toReportTypeValue(view.reportType)}
+            normalizationOverride={view.measure}
+            currencyOverride="RON"
+            inflationAdjustedOverride={false}
+            mapNameOverride={copy.mapName}
+            mapZoomOverride={viewport.mapZoom}
+            mapCenterOverride={viewport.mapCenter}
+            mapViewType="UAT"
+            onMapViewportChange={onViewportChange}
+            onEntityCuiSelect={onEntityCuiSelect}
+            outlineGroupWorkspaceId={GROUP_WORKSPACE_ID}
+          />
+        </Suspense>
+      ) : (
+        <MapFallback description={copy.mapDescription} />
+      )}
+
+      {offCount > 0 && geo.data !== undefined ? (
+        <p className="text-sm text-muted-foreground" data-testid="entity-group-map-off">
+          {t`${offCount} din ${total} instituții nu au un teritoriu pe hartă: ${names}`}
+        </p>
+      ) : null}
+
+      <div id={switcherId} className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
+        {visible.map((entry) => (
+          <Button key={entry.key} type="button" variant={entry.key === definition.key ? 'default' : 'outline'} size="sm" className={PILL} onClick={() => onMapKeyChange(entry.key)}>
+            {getLocalizedMapPreviewLabel(entry.key, locale)}
+          </Button>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="w-full rounded-full sm:w-9"
+          onClick={() => setExpanded(!expanded)}
+          aria-controls={switcherId}
+          aria-expanded={expanded}
+          aria-label={expanded ? MAP_PREVIEW_MISC_COPY[locale].hideMapPreviewOptions : MAP_PREVIEW_MISC_COPY[locale].showMapPreviewOptions}
+        >
+          {expanded ? <Minus /> : <Plus />}
+        </Button>
+      </div>
+    </div>
+  )
+}

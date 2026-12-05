@@ -226,6 +226,41 @@ describe('MapAnalyticsPublicPreviewCard', () => {
     });
   });
 
+  it('forwards the outlined group workspace to the preview workspace, and none by default', async () => {
+    const mapStateDefinition = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Public map' });
+
+    const { MapAnalyticsPublicPreviewCard } = await import('./map-analytics-public-preview-card');
+    const { rerender } = render(
+      <MapAnalyticsPublicPreviewCard
+        mapKey="expenses"
+        mapDescription="# Public description"
+        mapStateDefinition={mapStateDefinition}
+        selectedYearOverride={2025}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('map-analytics-workspace')).toBeInTheDocument();
+    });
+    expect((getLatestWorkspaceProps() as { outlineGroupWorkspaceId?: string }).outlineGroupWorkspaceId).toBeUndefined();
+
+    rerender(
+      <MapAnalyticsPublicPreviewCard
+        mapKey="expenses"
+        mapDescription="# Public description"
+        mapStateDefinition={mapStateDefinition}
+        selectedYearOverride={2025}
+        outlineGroupWorkspaceId="entity-group"
+      />
+    );
+
+    await waitFor(() => {
+      expect(getLatestWorkspaceProps()).toMatchObject({
+        outlineGroupWorkspaceId: 'entity-group',
+      });
+    });
+  });
+
   it('passes viewport overrides to the preview workspace without changing map state', async () => {
     const mapStateDefinition = AdvancedMapAnalyticsUrlStateSchema.parse({
       mapName: 'Public map',

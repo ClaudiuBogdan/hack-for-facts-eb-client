@@ -3260,6 +3260,99 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(tooltipHtml).not.toContain('CUI:');
   });
 
+  describe('outlineGroupWorkspaceId (the group page outline)', () => {
+    async function renderOutlineCase(outlineGroupWorkspaceId: string | undefined) {
+      mockIsMobile.mockReturnValue(false);
+      mockGeoJsonData = {
+        data: {
+          type: 'FeatureCollection',
+          features: [
+            { type: 'Feature', properties: { natcode: '1001', name: 'Mapped UAT' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] } },
+            { type: 'Feature', properties: { natcode: '2002', name: 'Second UAT' }, geometry: { type: 'Polygon', coordinates: [[[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]] } },
+            { type: 'Feature', properties: { natcode: '9999', name: 'Outside group' }, geometry: { type: 'Polygon', coordinates: [[[2, 0], [3, 0], [3, 1], [2, 1], [2, 0]]] } },
+          ],
+        },
+        isLoading: false,
+        error: null,
+      };
+
+      // A series of the whole map (no workspace), and an inactive workspace holding the group.
+      const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+      series.id = 'series_outline';
+      series.label = 'Source value';
+      series.enabled = true;
+      const activeValues = new Map<string, string | undefined>([
+        ['1001', '10'],
+        ['2002', '20'],
+        ['9999', '5'],
+      ]);
+      const valuesBySeriesId = new Map([[series.id, activeValues]]);
+      mockSeriesDataResult = {
+        valuesBySeriesId,
+        mapValuesBySeriesId: valuesBySeriesId,
+        domainsBySeriesId: new Map([[series.id, { type: 'uat' }]]),
+        unitsBySeriesId: new Map([[series.id, 'RON']]),
+        warnings: [],
+        activeSeriesId: series.id,
+        activeValues,
+        isLoading: false,
+        error: null,
+      };
+
+      const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+      render(
+        <MapAnalyticsWorkspace
+          mode="owner"
+          mapState={createMapState({
+            activeView: 'map',
+            series: [series],
+            activeSeriesId: series.id,
+            groupWorkspaces: [
+              {
+                id: 'entity-group',
+                key: 'entity-group',
+                label: 'Group',
+                groups: [{ id: 'entity-group-members', label: 'Group', memberSirutaCodes: ['1001', '2002'] }],
+              },
+            ],
+          })}
+          setMapState={vi.fn()}
+          capabilities={{ readOnly: false }}
+          mobileControlsDefaultCollapsed={true}
+          outlineGroupWorkspaceId={outlineGroupWorkspaceId}
+        />
+      );
+
+      await screen.findByTestId('interactive-map');
+      return { series };
+    }
+
+    it('outlines the named workspace while it is not active, and keeps the series list and values per locality', async () => {
+      const { series } = await renderOutlineCase('entity-group');
+
+      await waitFor(() => {
+        const boundary = latestInteractiveMapProps?.groupingBoundaryGeoJsonData as
+          | { type?: string; features?: unknown[] }
+          | null
+          | undefined;
+        expect(boundary?.type).toBe('FeatureCollection');
+        expect(boundary?.features?.length).toBeGreaterThan(0);
+      });
+
+      const panelSeries = latestSeriesPanelProps?.series as Array<{ id: string }> | undefined;
+      expect(panelSeries?.map((item) => item.id)).toEqual([series.id]);
+      const heatmapData = latestInteractiveMapProps?.heatmapData as Array<{ siruta_code: string; amount: number }> | undefined;
+      expect(heatmapData?.map((item) => item.siruta_code).sort()).toEqual(['1001', '2002', '9999']);
+      expect(latestInteractiveMapProps?.activeRenderUnits ?? []).toEqual([]);
+    });
+
+    it('draws no outline for an inactive workspace without the prop', async () => {
+      await renderOutlineCase(undefined);
+
+      expect(latestInteractiveMapProps?.groupingBoundaryGeoJsonData).toBeNull();
+    });
+  });
+
   it('activates matching group ids in another workspace instead of toggling them off', async () => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = {

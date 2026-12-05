@@ -34,6 +34,8 @@ interface MapAnalyticsPublicPreviewCardProps {
   mapViewType?: MapViewType;
   onMapViewportChange?: (nextViewport: PublicMapViewport) => void;
   onEntityCuiSelect?: (selection: MapEntitySelection) => void;
+  /** Passed to the workspace: a group workspace drawn as an outline while none is active. */
+  readonly outlineGroupWorkspaceId?: string;
 }
 
 export function MapAnalyticsPublicPreviewCard({
@@ -52,6 +54,7 @@ export function MapAnalyticsPublicPreviewCard({
   mapViewType = 'UAT',
   onMapViewportChange,
   onEntityCuiSelect,
+  outlineGroupWorkspaceId,
 }: Readonly<MapAnalyticsPublicPreviewCardProps>) {
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
   const {
@@ -107,6 +110,7 @@ export function MapAnalyticsPublicPreviewCard({
             mapCenterOverride={mapCenterOverride}
             onMapViewportChange={onMapViewportChange}
             onEntityCuiSelect={onEntityCuiSelect}
+            outlineGroupWorkspaceId={outlineGroupWorkspaceId}
           />
         </CardContent>
       </Card>

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME, CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME } from '@/features/challenges/components/analysis/challenge-entity-analysis-frames'
 import { buildChallengeEntityAnalysisReportPeriod, buildChallengeEntityAnalysisTrendPeriod } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
+import { DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY } from '@/features/challenges/components/analysis/challenge-entity-map-preview-keys'
 import type { ChallengeEntityReportControlsChange } from '@/features/challenges/components/analysis/challenge-entity-report-controls'
 import { ChallengesContentFrame } from '@/features/challenges/components/layout/challenges-content-frame'
 import { usePeriodLabel } from '@/hooks/use-period-label'
@@ -25,6 +26,7 @@ import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
 import { GroupBreakdown } from './group-breakdown'
 import { GroupHeader } from './group-header'
+import { GroupMapSection } from './group-map'
 import { GroupMembers } from './group-members'
 import { GroupLeftOutNotice, GroupSectionError, GroupTooFewMessage, GroupTooManyMessage } from './group-messages'
 import { GroupSumNote } from './group-sum-note'
@@ -42,7 +44,7 @@ type Locale = 'ro' | 'en'
 const automaticTitle = (count: number): string =>
   plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
 
-type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers'>>
+type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers' | 'mapKey'>>
 
 /**
  * The next search: every key the address had (children merge over the root's search, so a dropped key comes back),
@@ -58,6 +60,7 @@ function patchGroupSearch<S extends GroupSearch>(previous: S, patch: GroupViewPa
     ...(patch.reportType === undefined ? {} : { report_type: patch.reportType === 'PRINCIPAL_AGGREGATED' ? undefined : patch.reportType }),
     ...(patch.measure === undefined ? {} : { normalization: patch.measure === 'total' ? undefined : patch.measure }),
     ...(patch.excludeTransfers === undefined ? {} : { transferFilter: patch.excludeTransfers ? 'no-transfers' : undefined }),
+    ...(patch.mapKey === undefined ? {} : { map: patch.mapKey === DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY ? undefined : patch.mapKey }),
   }
   return { ...previous, ...changes }
 }
@@ -254,7 +257,8 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
         </Button>
       </div>
 
-      {/* The map's slot (plan, Task 7): the group's map section goes here, between the pills and the breakdown. */}
+      {/* Each locality's own value with the group's outline; whole figures, as the evolution (transfers do not apply). */}
+      <GroupMapSection members={members} title={title} view={view} reportPeriod={reportPeriod} periodLabel={periodLabel} onMapKeyChange={(mapKey) => update({ mapKey })} />
 
       <GroupBreakdown
         base={base}

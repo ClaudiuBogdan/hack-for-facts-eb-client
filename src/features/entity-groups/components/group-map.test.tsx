@@ -1,0 +1,186 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { getChallengeEntityMapPreviewDefinition } from '@/features/challenges/components/analysis/challenge-entity-public-maps'
+import { DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY } from '@/features/challenges/components/analysis/challenge-entity-map-preview-keys'
+import { parseAdvancedMapAnalyticsUrlState, type AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics'
+import type { ReportPeriodInput } from '@/schemas/reporting'
+import { render, screen } from '@/test/test-utils'
+import type { GroupIdentity } from '../api/group-queries'
+import type { GroupView } from '../lib/group-search'
+import { groupMapState, splitMembersByMap } from '../lib/group-map'
+import { GroupMapSection } from './group-map'
+
+type GeoResult = { data: unknown; isError: boolean; refetch: () => void }
+
+const navigateMock = vi.fn()
+const geoJsonMock = vi.fn<(type: string, options?: { enabled?: boolean }) => GeoResult>()
+const cardPropsMock = vi.fn()
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useNavigate: () => navigateMock,
+}))
+vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: (type: string, options?: { enabled?: boolean }) => geoJsonMock(type, options) }))
+// The map draws nothing in jsdom: the section's own decisions are under test, and the card's props.
+vi.mock('@/features/advanced-map-analytics/components/map-analytics-public-preview-card', () => ({
+  MapAnalyticsPublicPreviewCard: (props: Record<string, unknown>) => {
+    cardPropsMock(props)
+    return <div data-testid="group-map-card" />
+  },
+}))
+
+const uat = (cui: string, name: string, code: string | null, category = 'uat_sector'): GroupIdentity => ({ cui, name, isUat: true, category, territorialSirutaCode: code })
+const institution = (cui: string, name: string): GroupIdentity => ({ cui, name, isUat: false, category: 'public_institution', territorialSirutaCode: null })
+
+const SECTORS: readonly GroupIdentity[] = [
+  uat('4505359', 'SECTORUL 1 AL MUNICIPIULUI BUCUREȘTI', '179141'),
+  uat('4420465', 'SECTORUL 2 AL MUNICIPIULUI BUCUREȘTI', '179150'),
+  uat('4433953', 'SECTORUL 3 AL MUNICIPIULUI BUCUREȘTI', '179169'),
+  uat('4316422', 'SECTORUL 4 AL MUNICIPIULUI BUCUREȘTI', '179178'),
+  uat('4340730', 'SECTORUL 5 AL MUNICIPIULUI BUCUREȘTI', '179187'),
+  uat('4204038', 'SECTORUL 6 AL MUNICIPIULUI BUCUREȘTI', '179196'),
+]
+const CITY_HALL = uat('4267117', 'MUNICIPIUL BUCUREȘTI', '179132', 'uat_municipality')
+const COUNTY_COUNCIL = uat('4288110', 'JUDEȚUL CLUJ', '12', 'uat_county')
+
+/** A small square per code: the UAT GeoJSON's shape (`natcode`), without the City Hall's code. */
+function geoJson(codes: readonly string[]) {
+  return {
+    type: 'FeatureCollection',
+    features: codes.map((code, index) => {
+      const west = 26 + index * 0.01
+      const east = west + 0.01
+      return {
+        type: 'Feature',
+        properties: { natcode: code, name: `UAT ${code}` },
+        geometry: { type: 'Polygon', coordinates: [[[west, 44.4], [east, 44.4], [east, 44.41], [west, 44.41], [west, 44.4]]] },
+      }
+    }),
+  }
+}
+const SECTOR_CODES = SECTORS.map((member) => member.territorialSirutaCode ?? '')
+
+const VIEW: GroupView = {
+  name: null,
+  year: 2025,
+  periodType: 'YEAR',
+  quarter: 'Q1',
+  month: '01',
+  reportType: 'PRINCIPAL_AGGREGATED',
+  measure: 'total',
+  mapKey: DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY,
+  excludeTransfers: false,
+}
+const REPORT_PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
+
+function renderSection(members: readonly GroupIdentity[], view: GroupView = VIEW) {
+  return render(<GroupMapSection members={members} title="Grup de 7 instituții publice" view={view} reportPeriod={REPORT_PERIOD} periodLabel="2025" onMapKeyChange={vi.fn()} />)
+}
+
+beforeEach(() => {
+  navigateMock.mockReset()
+  cardPropsMock.mockReset()
+  geoJsonMock.mockReset()
+  geoJsonMock.mockReturnValue({ data: geoJson(SECTOR_CODES), isError: false, refetch: vi.fn() })
+})
+
+describe('splitMembersByMap', () => {
+  it('puts the six sectors on the map, and the City Hall (no shape) and a county council off it', () => {
+    const codes = new Set([...SECTOR_CODES, '12'])
+    const { on, off } = splitMembersByMap([CITY_HALL, ...SECTORS, COUNTY_COUNCIL], codes)
+    expect(on.map((member) => member.cui)).toEqual(SECTORS.map((member) => member.cui))
+    expect(off.map((member) => member.cui)).toEqual([CITY_HALL.cui, COUNTY_COUNCIL.cui])
+  })
+
+  it('keeps an institution that is no UAT off the map', () => {
+    const { on, off } = splitMembersByMap([institution('1', 'DIRECȚIA A')], new Set(SECTOR_CODES))
+    expect(on).toEqual([])
+    expect(off).toHaveLength(1)
+  })
+})
+
+describe('groupMapState', () => {
+  it('adds one inactive workspace holding the codes, and leaves the series on the whole map', () => {
+    const definition = getChallengeEntityMapPreviewDefinition(DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY).mapState
+    const state: AdvancedMapAnalyticsUrlState = groupMapState(definition, 'Grupul meu', ['179141', '179150'])
+
+    expect(parseAdvancedMapAnalyticsUrlState(state)).toEqual(state)
+    expect(state.activeGroupWorkspaceId).toBeUndefined()
+    expect(state.series.length).toBe(definition.series.length)
+    expect(state.series.every((series) => series.groupWorkspaceId === undefined)).toBe(true)
+    expect(state.groupWorkspaces).toEqual([
+      expect.objectContaining({
+        id: 'entity-group',
+        groups: [expect.objectContaining({ id: 'entity-group-members', label: 'Grupul meu', memberSirutaCodes: ['179141', '179150'] })],
+      }),
+    ])
+  })
+})
+
+describe('GroupMapSection', () => {
+  it('renders nothing for two directorates, and never reads the GeoJSON', () => {
+    const { container } = renderSection([institution('1', 'DIRECȚIA A'), institution('2', 'DIRECȚIA B')])
+    expect(container).toBeEmptyDOMElement()
+    expect(geoJsonMock).toHaveBeenCalled()
+    expect(geoJsonMock.mock.calls.every(([, options]) => options?.enabled === false)).toBe(true)
+    expect(cardPropsMock).not.toHaveBeenCalled()
+  })
+
+  it('renders nothing when no member has a shape on the map', () => {
+    const { container } = renderSection([CITY_HALL, uat('9', 'COMUNA FĂRĂ FORMĂ', '1')])
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('names the one member off the map', async () => {
+    renderSection([CITY_HALL, ...SECTORS])
+    const line = await screen.findByTestId('entity-group-map-off')
+    expect(line).toHaveTextContent(/^1 din 7 instituții nu au un teritoriu pe hartă: Municipiul Bucure[sș]ti$/u)
+  })
+
+  it('names three of five members off the map, then the rest as a count', async () => {
+    const offMap = ['A', 'B', 'C', 'D', 'E'].map((letter, index) => institution(String(index + 10), `DIRECȚIA ${letter}`))
+    renderSection([SECTORS[0] as GroupIdentity, ...offMap])
+    const line = await screen.findByTestId('entity-group-map-off')
+    expect(line).toHaveTextContent(/^5 din 6 instituții nu au un teritoriu pe hartă: Direcția A, Direcția B, Direcția C și încă 2$/u)
+  })
+
+  it('shows no off-map line when every member is on the map', async () => {
+    renderSection(SECTORS)
+    await screen.findByTestId('group-map-card')
+    expect(screen.queryByTestId('entity-group-map-off')).not.toBeInTheDocument()
+  })
+
+  it('gives the card the on-map codes, an outline, no active workspace, and the view fitted to the members', async () => {
+    renderSection([CITY_HALL, ...SECTORS], { ...VIEW, measure: 'per_capita' })
+    await screen.findByTestId('group-map-card')
+    const props = cardPropsMock.mock.lastCall?.[0] as {
+      outlineGroupWorkspaceId?: string
+      mapStateDefinition: AdvancedMapAnalyticsUrlState
+      normalizationOverride?: string
+      mapZoomOverride?: number
+      mapCenterOverride?: [number, number]
+    }
+    expect(props.outlineGroupWorkspaceId).toBe('entity-group')
+    expect(props.normalizationOverride).toBe('per_capita')
+    expect(props.mapStateDefinition.activeGroupWorkspaceId).toBeUndefined()
+    expect(props.mapStateDefinition.groupWorkspaces[0]?.groups[0]?.memberSirutaCodes).toEqual(SECTOR_CODES)
+    // The six squares lie around 44.4 N, 26 E.
+    expect(props.mapCenterOverride?.[0]).toBeCloseTo(44.405, 2)
+    expect(props.mapCenterOverride?.[1]).toBeCloseTo(26.03, 1)
+    expect(props.mapZoomOverride).toBeGreaterThan(7)
+  })
+
+  it('opens a locality’s entity page with the period, report kind and measure', async () => {
+    renderSection(SECTORS, { ...VIEW, periodType: 'QUARTER', quarter: 'Q3', reportType: 'DETAILED' })
+    await screen.findByTestId('group-map-card')
+    const props = cardPropsMock.mock.lastCall?.[0] as { onEntityCuiSelect: (selection: { entityCui: string; entityName?: string }) => void }
+    props.onEntityCuiSelect({ entityCui: '4305857', entityName: 'Cluj-Napoca' })
+    expect(navigateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: '/entities/$cui',
+        params: { cui: '4305857' },
+        search: expect.objectContaining({ year: 2025, period: 'QUARTER', quarter: 'Q3', report_type: 'DETAILED', normalization: 'total' }),
+      }),
+    )
+  })
+})
