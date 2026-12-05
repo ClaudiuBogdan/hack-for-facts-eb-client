@@ -8,7 +8,9 @@ import { publishedTextExcerpt } from '@/features/statistics/lib/published-text'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
+import { localizedPageUrl } from '@/lib/page-head'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 import type { InsDatasetDetails } from '@/schemas/ins'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import type { StatisticsDatasetTier0 } from '@/schemas/statistics'
@@ -38,6 +40,7 @@ export type StatisticsDatasetDetailLoaderData = {
    */
   readonly headDataset?: InsDatasetDetails
   readonly scopeKey: string
+  readonly siteUrl?: string
   /** A read threw: the page renders its retry, and that render is not cached. */
   readonly failed: boolean
 }
@@ -103,6 +106,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
     // The same canonical form as the redirect above, for a loader run it did not precede.
     const code = params.cod.trim().toUpperCase()
     const scopeKey = detailScopeKey(deps)
+    const siteUrl = await readRequestOrigin()
 
     if (!shouldBlockLoaderForSsr()) {
       // Not awaited, and not reported: the page's queries own the verdict.
@@ -110,7 +114,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
         () => undefined,
       )
       const known = datasetTier0Reads(context.queryClient, code).find((read) => read.dataset)?.dataset
-      return { scopeKey, failed: false, ...(known ? { headDataset: known } : {}) }
+      return { scopeKey, siteUrl, failed: false, ...(known ? { headDataset: known } : {}) }
     }
 
     // Fetched directly, not through the query client: seeding the server
@@ -129,7 +133,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
 
     if (!tier0.dataset) throw notFound()
     if (getDatasetDataStatus(tier0.dataset) === 'catalog-only') {
-      return { tier0, scopeKey, failed: false }
+      return { tier0, scopeKey, siteUrl, failed: false }
     }
 
     try {
@@ -144,7 +148,7 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
       // bad address; the server hears about it here, where the read is.
       if (series.issues.includes('descriptor'))
         logger.warn('INS dataset fails the source layout schema', { code })
-      return { tier0, series, scopeKey, failed: false }
+      return { tier0, series, scopeKey, siteUrl, failed: false }
     } catch (error) {
       loaderFailure(error, code, 'series')
       return { tier0, scopeKey, failed: true }
@@ -166,7 +170,8 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
         }),
   head: ({ loaderData, match }) => {
     const data = loaderData as StatisticsDatasetDetailLoaderData | undefined
-    const dataset = data?.tier0?.dataset ?? data?.headDataset
+    if (!data) return {}
+    const dataset = data.tier0?.dataset ?? data.headDataset
     if (!dataset) {
       // Reached on a client-side navigation, where the dataset is still in
       // flight — a placeholder, not "not found"; the page corrects the tab
@@ -189,8 +194,14 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
     const description =
       (definition ? publishedTextExcerpt(definition) : '') ||
       t`Serie de date INS Tempo cu valori pe teritorii și perioade.`
-    return {
-      meta: insPageMeta({ title: `${name} (${dataset.code}) — Transparenta.eu`, description }),
-    }
+    const meta = insPageMeta({ title: `${name} (${dataset.code}) — Transparenta.eu`, description })
+    const hasSelection = Object.values(parseStatisticsDatasetDetailSearch(match.search)).some(
+      (value) => value !== undefined,
+    )
+    if (data.failed || hasSelection) return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
+    if (!data.siteUrl) return { meta }
+    const path = `/ins/seturi/${encodeURIComponent(dataset.code.toUpperCase())}`
+    const href = localizedPageUrl({ siteUrl: data.siteUrl, path, locale })
+    return { meta, links: [{ rel: 'canonical', href }] }
   },
 })
