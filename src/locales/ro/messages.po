@@ -3721,6 +3721,10 @@ msgstr "{newerNotAvailable, plural, one {O versiune fără text disponibil.} few
 msgid "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 msgstr "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 
+#: src/features/entity-groups/components/group-map.tsx:176
+msgid "{offCount} din {total} instituții nu au un teritoriu pe hartă: {names}"
+msgstr "{offCount} din {total} instituții nu au un teritoriu pe hartă: {names}"
+
 #: src/features/procurement/components/contract/contract-block.tsx:309
 msgid "{offers} până la termen."
 msgstr "{offers} până la termen."
@@ -38160,6 +38164,10 @@ msgstr "Nu am putut încărca datele de comparație"
 #: src/features/public-investments/components/SourceProvenanceDrawer.tsx:58
 msgid "Nu am putut încărca dovada."
 msgstr ""
+
+#: src/features/entity-groups/components/group-map.tsx:131
+msgid "Nu am putut încărca harta."
+msgstr "Nu am putut încărca harta."
 
 #: src/features/legal/components/legislation-gazette-directory.tsx:281
 #~ msgid "Nu am putut încărca edițiile Monitorului Oficial."
