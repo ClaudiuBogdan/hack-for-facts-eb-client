@@ -48,7 +48,7 @@ export function cleanGroupName(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const flat = value
     .replace(/\p{Cc}/gu, ' ')
-    .replace(/[‪-‮⁦-⁩]/gu, '')
+    .replace(/[\u202A-\u202E\u2066-\u2069]/gu, '')
     .replace(/\s+/gu, ' ')
     .trim()
   const cut = Array.from(flat).slice(0, MAX_GROUP_NAME_LENGTH).join('').trim()

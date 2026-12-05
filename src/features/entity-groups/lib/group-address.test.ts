@@ -54,8 +54,8 @@ describe('cleanGroupName', () => {
 
   it('drops C1 controls and bidirectional overrides and isolates', () => {
     expect(cleanGroupName('Zona\u0085Cluj')).toBe('Zona Cluj')
-    expect(cleanGroupName('Sector‮ 1')).toBe('Sector 1')
-    expect(cleanGroupName('⁦Iași⁩ ‪Nord‬')).toBe('Iași Nord')
+    expect(cleanGroupName('Sector\u202E 1')).toBe('Sector 1')
+    expect(cleanGroupName('\u2066Iași\u2069 \u202ANord\u202C')).toBe('Iași Nord')
   })
 
   it('keeps Romanian diacritics and punctuation', () => {
