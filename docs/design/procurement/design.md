@@ -3685,6 +3685,30 @@ Every DA supplier ranking names a company from it alone: the front door, the ins
 more. A disclosed code without a name (343 in prod) reads „CUI … (denumire indisponibilă în registrul firmelor)",
 never worded as private.
 
+### 24.5a Supplier names kept five minutes on the server (owner, 5 December 2026)
+
+About 40% of the production database's disk reads came from `readNames`. On a direct-purchase analytics view with
+`furnizor=`, every server render named up to four suppliers, each through its latest record
+(`procurementRecords`, `pageSize: 1`). The owner's decision, put to them with the conflict with §24.5 (no key covers
+a name; the API asks clients not to keep one past its response) and an unproven benefit: **"cache within 5min"**.
+
+- A server render keeps what `readNames` returned for each supplier for five minutes in its own pod
+  (`da-supplier-name-cache.ts`, 2,000 entries). The entry is keyed by the planned disclosure key and the code as the
+  address gives it, and holds a company's name, a masked name, '' for a code shown alone, or no name.
+- **Accepted window:** a name or privacy change in the registry that moves no key can still show for up to five
+  minutes per pod.
+- A publish still ends it at once. The key moves, and the fresh publication check after each read drops every name
+  when the publication changed.
+- Only what a render returned is kept, and only after that check. An answer served under another key, or an
+  alias with no answer, is not kept.
+- A name from memory is given only inside its window, checked again when `readNames` returns, never served stale
+  while it is read again. The window runs on a monotonic clock (`performance.now()`). A render that took a name just
+  before the end can still be finishing its other reads for up to its own budget (3.5 s), so the bound is five
+  minutes plus that.
+- A render that names a supplier from memory is marked as one that read it (§24.5 (a)), so it goes out
+  `no-store`, CDN included. The CDN adds nothing to the window.
+- The browser keeps no name in it (§24.5 (b) stands).
+
 
 ## 25. The analytics head, as the companies' and the national budget's analyses (30 November 2026)
 

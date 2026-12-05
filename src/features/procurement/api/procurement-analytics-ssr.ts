@@ -34,7 +34,9 @@ import { canReadLaterPagesNow } from '@/components/auth/use-paging-gate'
  * side — the figures, the concentration, the ranking or the series or the
  * records' first page, the years — and the names of what they
  * hold. No question is kept in the process (D6): each render reads afresh,
- * and only the CDN keeps the page.
+ * and only the CDN keeps the page. The one exception is a direct-purchase
+ * supplier's name, kept five minutes under its publication
+ * (`da-supplier-name-cache.ts`).
  * They seed the page's queries under the keys the browser plans (see
  * `planAnswer`), so the document carries the answer and the browser reads
  * only what the server could not.
@@ -81,7 +83,7 @@ export function isContractSupplierRanking(tip: PopulationId, dimension: string |
 }
 
 // No question is kept in the server process: every one carries direct purchases' figures, its own or its tabs' counts
-// (D6, root 19 November 2026; design §24.4). The reference lists are kept.
+// (D6, root 19 November 2026; design §24.4). The reference lists are kept, and `readNames` keeps the supplier names it read.
 const reference = createServerMemo<unknown>(KEEP_REFERENCE_MS, { maxEntries: 4 })
 
 export async function readProcurementAnalyticsForSsr(search: Readonly<Record<string, unknown>>): Promise<ProcurementAnalyticsServerRead> {

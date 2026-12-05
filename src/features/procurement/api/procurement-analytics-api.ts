@@ -1,4 +1,6 @@
 import { assertServedUnder, daSupplierReads, disclosureVersion, servedAsPlanned } from './procurement-da-release-status'
+import { daSupplierNameCache } from './da-supplier-name-cache'
+import { markDaSupplierNamed } from '@/lib/da-supplier-name-mark'
 import { LEGACY_RECORD_PAGES_HIDDEN } from '../lib/legacy-pages'
 import { withoutLeadingZeros } from '../lib/fiscal-code'
 import { z } from 'zod'
@@ -383,37 +385,70 @@ function servedUnderPlan(planned: string | null, served: unknown): boolean {
  * (D6): each answer's own `meta.disclosureKey` must be the plan's, and the
  * publication is also asked afresh after the read — a publish in between drops
  * the names rather than keep them under the old key.
+ *
+ * On the server, what this returns for a supplier is kept five minutes under
+ * the planned publication (owner, 5 December 2026: `da-supplier-name-cache.ts`),
+ * and a later render reads only the suppliers it does not hold; the fresh check
+ * runs either way, and a name from memory is shown only inside its window.
  */
 export async function readNames(cuis: readonly string[], codes: readonly string[], signal: AbortSignal, daSuppliers: readonly string[] = [], disclosure: string | null = null, disclosureSeen?: string | null): Promise<Names> {
+  // A render past its budget reads nothing, names from memory included (as the read itself would fail).
+  signal.throwIfAborted()
   // A DA supplier the address names is named by its own latest record, as the API serves it there (DA-009, 1 December 2026).
   const asked = disclosure === null ? [] : daSuppliers.slice(0, DA_SUPPLIER_NAMES)
-  const raw = await graphqlQuery<Record<string, unknown>>(
-    `query AnalyticsNames($cuis: [String!]!, $codes: [String!]!, $withOrgs: Boolean!, $withCpv: Boolean!${asked.map((_, index) => `, $da${index}: String!`).join('')}) {
+  const kept = disclosure === null ? null : daSupplierNameCache()
+  // A monotonic clock: a step of the system clock cannot stretch a name's window.
+  const now = performance.now()
+  const hits = new Map<string, { readonly name: string | null; readonly expires: number }>()
+  for (const cui of asked) {
+    const hit = kept?.get(disclosure!, cui, now)
+    if (hit) hits.set(cui, hit)
+  }
+  const missing = asked.filter((cui) => !hits.has(cui))
+  const raw =
+    cuis.length > 0 || codes.length > 0 || missing.length > 0
+      ? await graphqlQuery<Record<string, unknown>>(
+          `query AnalyticsNames($cuis: [String!]!, $codes: [String!]!, $withOrgs: Boolean!, $withCpv: Boolean!${missing.map((_, index) => `, $da${index}: String!`).join('')}) {
       labels: organizationLabels(cuis: $cuis) @include(if: $withOrgs) { cui canonicalName status }
       cpv: procurementCpvCodes(codes: $codes) @include(if: $withCpv) { cpvCode labelRo labelEn }
-      ${asked.map((_, index) => `da${index}: procurementRecords(scope: { grain: direct_acquisition, supplierCui: $da${index} }, sort: date_desc, page: 1, pageSize: 1) { items { supplier { cui name displayKind } } meta { disclosureKey } }`).join('\n      ')}
+      ${missing.map((_, index) => `da${index}: procurementRecords(scope: { grain: direct_acquisition, supplierCui: $da${index} }, sort: date_desc, page: 1, pageSize: 1) { items { supplier { cui name displayKind } } meta { disclosureKey } }`).join('\n      ')}
     }`,
-    { cuis: cuis.slice(0, 250), codes: codes.slice(0, 200), withOrgs: cuis.length > 0, withCpv: codes.length > 0, ...Object.fromEntries(asked.map((cui, index) => [`da${index}`, cui])) },
-    // D6: the ranked keys sent were read under the newest key the caller saw then; a newer one since, nothing is sent.
-    { operationName: 'AnalyticsNames', signal, disclosureSeen },
-  )
+          { cuis: cuis.slice(0, 250), codes: codes.slice(0, 200), withOrgs: cuis.length > 0, withCpv: codes.length > 0, ...Object.fromEntries(missing.map((cui, index) => [`da${index}`, cui])) },
+          // D6: the ranked keys sent were read under the newest key the caller saw then; a newer one since, nothing is sent.
+          { operationName: 'AnalyticsNames', signal, disclosureSeen },
+        )
+      : {}
   const parsed = namesSchema.parse(raw)
   const orgs = new Map<string, string>()
   for (const label of parsed.labels ?? []) if (label.cui && label.canonicalName && label.status === 'named') orgs.set(label.cui, label.canonicalName)
-  const daSuppliersNamed = new Map<string, string>()
-  asked.forEach((cui, index) => {
+  // What this read says of each supplier it asked: a name, '' (shown by its code alone) or null (no name).
+  const read = new Map<string, string | null>()
+  missing.forEach((cui, index) => {
     const page = daSupplierKindSchema.safeParse(raw[`da${index}`] ?? { items: [] })
-    // D6: only from an answer served under the planned publication (its own `meta.disclosureKey`, API doc 10).
+    // D6: only from an answer served under the planned publication (its own `meta.disclosureKey`, API doc 10). A missing answer has no key: not read.
     if (!page.success || !servedUnderPlan(disclosure, page.data.meta?.disclosureKey)) return
     // Shown by the API's own word on its record (a company, a masked name, a code), by the API's code form (a supplier scope on a withheld code matches nothing).
     const supplier = page.data.items[0]?.supplier
     const shown = supplier?.cui && withoutLeadingZeros(supplier.cui) === withoutLeadingZeros(cui) ? daSupplierShown({ displayKind: supplier.displayKind, name: supplier.name, code: supplier.cui }) : null
-    if (shown) daSuppliersNamed.set(cui, shown.kind === 'company' ? (shown.name ?? cui) : shown.kind === 'masked' ? shown.name : '')
+    read.set(cui, shown ? (shown.kind === 'company' ? (shown.name ?? cui) : shown.kind === 'masked' ? shown.name : '') : null)
   })
   const cpv = new Map<string, { ro: string | null; en: string | null }>()
   for (const code of parsed.cpv ?? []) cpv.set(code.cpvCode, { ro: code.labelRo, en: code.labelEn })
   const current = asked.length > 0 && (await disclosureVersion({ fresh: true }).catch(() => null)) === disclosure
-  return { orgs, cpv, daSuppliers: current ? daSuppliersNamed : new Map<string, string>() }
+  if (!current) return { orgs, cpv, daSuppliers: new Map<string, string>() }
+  // Kept only once the publication is confirmed current: what was just returned, nothing else.
+  for (const [cui, name] of read) kept?.set(disclosure!, cui, name, now)
+  const daSuppliersNamed = new Map<string, string>()
+  // A name from memory is given only while it is still inside its window, however long the reads above took.
+  const returning = performance.now()
+  for (const cui of asked) {
+    const hit = hits.get(cui)
+    const name = hit ? (hit.expires > returning ? hit.name : null) : read.get(cui)
+    if (name !== undefined && name !== null) daSuppliersNamed.set(cui, name)
+  }
+  // A name from memory is a decision to name, as `daSupplierShown` marks a read one: the render is kept by no cache (§24.5).
+  if (daSuppliersNamed.size > 0) markDaSupplierNamed()
+  return { orgs, cpv, daSuppliers: daSuppliersNamed }
 }
 
 /** A contract winner's summary, read for the winner as the API serves it (D6). */
