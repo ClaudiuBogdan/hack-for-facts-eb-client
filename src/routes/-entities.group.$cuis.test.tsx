@@ -28,6 +28,7 @@ type LoaderData = {
   readonly tooMany: boolean
   readonly requestSiteUrl: string | undefined
   readonly serverRead: 'complete' | 'partial'
+  readonly memberCount: number | undefined
 }
 
 type GroupRoute = {
@@ -175,13 +176,14 @@ describe('/entities/group/$cuis loader', () => {
     const startedAt = Date.now()
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } }))
 
-    expect(data).toEqual({ cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'partial' })
+    // The identity arrived: its count stands, though the key figures are the browser's to read.
+    expect(data).toEqual({ cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'partial', memberCount: 2 })
     expect(Date.now() - startedAt).toBeLessThan(1_000)
     // The late read leaves the server's cache, so the response carries nothing half-read and the browser reads again.
     expect(queryClient.getQueryCache().findAll({ queryKey: ['entity-group', 'series'] })).toEqual([])
   })
 
-  it('serves what it has when a read fails, and never throws', async () => {
+  it('reads no key figures when the identity read fails, and never throws', async () => {
     graphqlQueryMock.mockRejectedValue(new Error('API down'))
     getChartAnalyticsMock.mockResolvedValue([series('income'), series('expense')])
     const route = await importRoute()
@@ -189,7 +191,42 @@ describe('/entities/group/$cuis loader', () => {
 
     const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } }))
 
-    expect(data.serverRead).toBe('partial')
+    expect(data).toMatchObject({ serverRead: 'partial', memberCount: undefined })
+    // The members are not known, so no list is: the browser reads both.
+    expect(getChartAnalyticsMock).not.toHaveBeenCalled()
+    expect(queryClient.getQueryCache().getAll()).toEqual([])
+  })
+
+  it('reads the key figures for the confirmed members only, under the key the page builds for them', async () => {
+    // The identity knows two of the three codes: the third is left out of every read.
+    graphqlQueryMock.mockResolvedValue(IDENTITIES)
+    getChartAnalyticsMock.mockResolvedValue([series('income'), series('expense')])
+    const route = await importRoute()
+    const queryClient = new QueryClient()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359-999999991' }, location: { search: {} } }))
+
+    expect(data).toMatchObject({ serverRead: 'complete', memberCount: 2 })
+    expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1)
+    const [inputs] = getChartAnalyticsMock.mock.calls[0] as [readonly { readonly filter: { readonly entity_cuis: readonly string[] } }[]]
+    for (const { filter } of inputs) expect(filter.entity_cuis).toEqual(['4267117', '4505359'])
+    const { groupMemberCuis, groupSeriesQueryOptions } = await import('@/features/entity-groups/api/group-queries')
+    const { buildChallengeEntityAnalysisTrendPeriod } = await import('@/features/challenges/components/analysis/challenge-entity-analysis-queries')
+    const members = groupMemberCuis(IDENTITIES.referencePublicEntities.edges.map(({ node }) => node), ['4267117', '4505359', '999999991'])
+    expect(members).toEqual(['4267117', '4505359'])
+    const trend = buildChallengeEntityAnalysisTrendPeriod({ periodType: 'YEAR', selectedYear: 2025 })
+    expect(queryClient.getQueryData(groupSeriesQueryOptions({ cuis: members, reportType: 'PRINCIPAL_AGGREGATED', measure: 'total' }, trend).queryKey)).toBeDefined()
+  })
+
+  it('reads no key figures when fewer than two members are confirmed, and counts the one', async () => {
+    graphqlQueryMock.mockResolvedValue({ referencePublicEntities: { edges: IDENTITIES.referencePublicEntities.edges.slice(0, 1) } })
+    const route = await importRoute()
+    const queryClient = new QueryClient()
+
+    const data = await asServerRender(() => route.loader({ context: { queryClient }, params: { cuis: '4267117-999999991' }, location: { search: {} } }))
+
+    expect(data).toMatchObject({ serverRead: 'complete', memberCount: 1 })
+    expect(getChartAnalyticsMock).not.toHaveBeenCalled()
   })
 
   it('prefetches the identity and the requested period under the keys the page reads', async () => {
@@ -210,25 +247,43 @@ describe('/entities/group/$cuis loader', () => {
     expect(queryClient.getQueryData(groupSeriesQueryOptions({ cuis, reportType: 'DETAILED', measure: 'total' }, trend).queryKey)).toBeDefined()
   })
 
-  it('never blocks a client-side navigation', async () => {
-    graphqlQueryMock.mockReturnValue(new Promise(() => undefined))
+  it('never blocks a client-side navigation: the identity, then the members’ key figures, in the background', async () => {
+    let answerIdentity: (value: unknown) => void = () => undefined
+    graphqlQueryMock.mockReturnValue(new Promise((resolve) => (answerIdentity = resolve)))
     getChartAnalyticsMock.mockReturnValue(new Promise(() => undefined))
     const route = await importRoute()
     const queryClient = new QueryClient()
 
-    const data = await route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359' }, location: { search: {} } })
+    const data = await route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359-999999991' }, location: { search: {} } })
 
-    expect(data).toMatchObject({ tooMany: false, serverRead: 'complete' })
-    // Both reads were started; the page reads the same options and joins them.
-    await vi.waitFor(() => {
-      expect(graphqlQueryMock).toHaveBeenCalledTimes(1)
-      expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1)
-    })
+    // Returned before the identity arrived: no count yet.
+    expect(data).toMatchObject({ tooMany: false, serverRead: 'complete', memberCount: undefined })
+    await vi.waitFor(() => expect(graphqlQueryMock).toHaveBeenCalledTimes(1))
+    expect(getChartAnalyticsMock).not.toHaveBeenCalled()
+    answerIdentity(IDENTITIES)
+    // The page reads the same options and joins them.
+    await vi.waitFor(() => expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1))
+    const [inputs] = getChartAnalyticsMock.mock.calls[0] as [readonly { readonly filter: { readonly entity_cuis: readonly string[] } }[]]
+    for (const { filter } of inputs) expect(filter.entity_cuis).toEqual(['4267117', '4505359'])
+  })
+
+  it('counts the members from the cache on a client-side navigation that has the identity', async () => {
+    getChartAnalyticsMock.mockReturnValue(new Promise(() => undefined))
+    const route = await importRoute()
+    const queryClient = new QueryClient()
+    const { groupIdentityQueryOptions, parseGroupIdentities } = await import('@/features/entity-groups/api/group-queries')
+    queryClient.setQueryData(groupIdentityQueryOptions(['4267117', '4505359', '999999991']).queryKey, parseGroupIdentities(IDENTITIES))
+
+    const data = await route.loader({ context: { queryClient }, params: { cuis: '4267117-4505359-999999991' }, location: { search: {} } })
+
+    expect(data).toMatchObject({ serverRead: 'complete', memberCount: 2 })
+    expect(graphqlQueryMock).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(getChartAnalyticsMock).toHaveBeenCalledTimes(1))
   })
 })
 
 describe('/entities/group/$cuis head', () => {
-  const loaderData: LoaderData = { cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'complete' }
+  const loaderData: LoaderData = { cuis: ['4267117', '4505359'], tooMany: false, requestSiteUrl: 'https://transparenta.eu', serverRead: 'complete', memberCount: undefined }
   const contentOf = (head: ReturnType<GroupRoute['head']>, name: string) => head.meta?.find((entry) => entry.name === name)?.content
 
   it('keeps the page out of the index, with the normalised address as its canonical', async () => {
@@ -250,6 +305,21 @@ describe('/entities/group/$cuis head', () => {
     const head = route.head({ match: { loaderData: { ...loaderData, cuis }, search: {}, context: { locale: 'ro' } } })
 
     expect(contentOf(head, 'description')).toBe('Bugetul însumat al unui grup de 25 de instituții publice: venituri, cheltuieli și instituțiile din grup.')
+  })
+
+  it('counts the confirmed members when the identity was read, else the address’s codes', async () => {
+    const route = await importRoute()
+    const cuis = ['4267117', '4505359', '999999991']
+    const titleOf = (head: ReturnType<GroupRoute['head']>) => head.meta?.find((entry) => 'title' in entry)?.title
+
+    const known = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 2 }, search: {}, context: { locale: 'ro' } } })
+    expect(titleOf(known)).toBe('Grup de 2 instituții publice — Transparenta.eu')
+    expect(contentOf(known, 'description')).toBe('Bugetul însumat al unui grup de 2 instituții publice: venituri, cheltuieli și instituțiile din grup.')
+    // The canonical stays the address's own.
+    expect(known.links?.find((link) => link.rel === 'canonical')?.href).toBe('https://transparenta.eu/entities/group/4267117-4505359-999999991')
+
+    const unknown = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: undefined }, search: {}, context: { locale: 'ro' } } })
+    expect(titleOf(unknown)).toBe('Grup de 3 instituții publice — Transparenta.eu')
   })
 
   it('names the page from ?name= as plain text', async () => {

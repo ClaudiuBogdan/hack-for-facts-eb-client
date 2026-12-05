@@ -21,7 +21,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   useNavigate: () => navigateMock,
 }))
-// The page's language, as Lingui gives it (the shared mock answers `en`).
+// Lingui's language, set apart from the page's: the section must take the page's (its `locale` prop), not this one.
 vi.mock('@lingui/react', async (importOriginal) => {
   const original = await importOriginal<typeof import('@lingui/react')>()
   return {
@@ -85,8 +85,10 @@ const VIEW: GroupView = {
 }
 const REPORT_PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
 
-function renderSection(members: readonly GroupIdentity[], view: GroupView = VIEW) {
-  return render(<GroupMapSection members={members} title="Grup de 7 instituții publice" view={view} reportPeriod={REPORT_PERIOD} periodLabel="2025" onMapKeyChange={vi.fn()} />)
+function renderSection(members: readonly GroupIdentity[], view: GroupView = VIEW, locale: 'ro' | 'en' = 'en') {
+  return render(
+    <GroupMapSection members={members} title="Grup de 7 instituții publice" view={view} reportPeriod={REPORT_PERIOD} periodLabel="2025" locale={locale} onMapKeyChange={vi.fn()} />,
+  )
 }
 
 beforeEach(() => {
@@ -141,23 +143,26 @@ describe('groupMapState with the longest name', () => {
 })
 
 describe('GroupMapSection', () => {
-  it('renders nothing for two directorates, and never reads the GeoJSON', () => {
-    const { container } = renderSection([institution('1', 'DIRECȚIA A'), institution('2', 'DIRECȚIA B')])
-    expect(container).toBeEmptyDOMElement()
+  it('names the members in place of the map for two directorates, and never reads the GeoJSON', () => {
+    renderSection([institution('1', 'DIRECȚIA A'), institution('2', 'DIRECȚIA B')])
+    expect(screen.getByTestId('entity-group-map-off')).toHaveTextContent(/^2 din 2 instituții nu au un teritoriu pe hartă: Direcția A, Direcția B$/u)
+    expect(screen.queryByTestId('entity-group-map')).not.toBeInTheDocument()
     expect(geoJsonMock).toHaveBeenCalled()
     expect(geoJsonMock.mock.calls.every(([, options]) => options?.enabled === false)).toBe(true)
     expect(cardPropsMock).not.toHaveBeenCalled()
   })
 
-  it('renders nothing when no member has a shape on the map', () => {
-    const { container } = renderSection([CITY_HALL, uat('9', 'COMUNA FĂRĂ FORMĂ', '1')])
-    expect(container).toBeEmptyDOMElement()
+  it('names the members in place of the map when none has a shape on it', () => {
+    renderSection([CITY_HALL, uat('9', 'COMUNA FĂRĂ FORMĂ', '1')])
+    expect(screen.getByTestId('entity-group-map-off')).toHaveTextContent(/^2 din 2 instituții nu au un teritoriu pe hartă: Municipiul Bucure[sș]ti, Comuna /u)
+    expect(screen.queryByTestId('entity-group-map')).not.toBeInTheDocument()
+    expect(cardPropsMock).not.toHaveBeenCalled()
   })
 
-  it('names the one member off the map', async () => {
+  it('names the one member off the map, with the verb in the singular', async () => {
     renderSection([CITY_HALL, ...SECTORS])
     const line = await screen.findByTestId('entity-group-map-off')
-    expect(line).toHaveTextContent(/^1 din 7 instituții nu au un teritoriu pe hartă: Municipiul Bucure[sș]ti$/u)
+    expect(line).toHaveTextContent(/^1 din 7 instituții nu are un teritoriu pe hartă: Municipiul Bucure[sș]ti$/u)
   })
 
   it('names three of five members off the map, then the rest as a count', async () => {
@@ -202,15 +207,21 @@ describe('GroupMapSection', () => {
     expect(english.mapStateDefinition.series.map((series) => series.label)).toContain('Expenses')
   })
 
+  it('takes the page’s language from its prop, whatever Lingui holds', async () => {
+    lingui.locale = 'en'
+    renderSection(SECTORS, VIEW, 'ro')
+    await screen.findByTestId('group-map-card')
+    const romanian = cardPropsMock.mock.lastCall?.[0] as { mapNameOverride: string }
+    expect(romanian.mapNameOverride).toBe('Cheltuieli UAT (2025)')
+  })
+
   it('shows the map’s description while it loads in Romanian only, as the entity page', () => {
     geoJsonMock.mockReturnValue({ data: undefined, isError: false, refetch: vi.fn() })
-    lingui.locale = 'ro'
-    const { container, unmount } = renderSection(SECTORS)
+    const { container, unmount } = renderSection(SECTORS, VIEW, 'ro')
     expect(container.querySelector('p.line-clamp-3')?.textContent).toMatch(/\S/u)
     unmount()
 
-    lingui.locale = 'en'
-    const english = renderSection(SECTORS)
+    const english = renderSection(SECTORS, VIEW, 'en')
     expect(english.container.querySelector('p.line-clamp-3')).toBeNull()
     expect(screen.getByText('Loading map...')).toBeInTheDocument()
   })

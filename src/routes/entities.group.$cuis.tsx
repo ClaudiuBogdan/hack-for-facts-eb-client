@@ -18,55 +18,81 @@ export type GroupRouteLoaderData = {
   readonly requestSiteUrl: string | undefined
   /** `partial` when a server read failed or passed its deadline: the browser reads it again. */
   readonly serverRead: 'complete' | 'partial'
+  /** The confirmed members, when the identity was read: the head counts them, as the page's title does. */
+  readonly memberCount: number | undefined
 }
 
-/** A query function whose signal also fires at the deadline, so the API request does not outlive the response. */
-function underDeadline<C extends { readonly signal: AbortSignal }, T>(queryFn: ((context: C) => T) | undefined, ms: number | undefined): (context: C) => T {
+type PrefetchOutcome = Pick<GroupRouteLoaderData, 'serverRead' | 'memberCount'>
+
+/** A query function whose signal also fires at what is left of the deadline, so the API request does not outlive the response. */
+function underDeadline<C extends { readonly signal: AbortSignal }, T>(queryFn: ((context: C) => T) | undefined, remainingMs: () => number | undefined): (context: C) => T {
   return (context) => {
     if (queryFn === undefined) throw new Error('A group read has no query function.')
-    return queryFn({ ...context, signal: withDeadline(context.signal, ms) ?? context.signal })
+    return queryFn({ ...context, signal: withDeadline(context.signal, remainingMs()) ?? context.signal })
   }
 }
 
-/** The identity and the key figures, imported on demand: this file is in every page's start-up code (docs/route-contracts.md). */
-async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly string[], rawSearch: unknown): Promise<GroupRouteLoaderData['serverRead']> {
-  const [{ groupIdentityQueryOptions, groupSeriesQueryOptions }, { buildChallengeEntityAnalysisTrendPeriod }, { createEntityPageSsrDeadline, settleWithinDeadline }] = await Promise.all([
-    import('@/features/entity-groups/api/group-queries'),
-    import('@/features/challenges/components/analysis/challenge-entity-analysis-queries'),
-    import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
-  ])
+/**
+ * The identity, then the key figures of the confirmed members (every money read is theirs, never the address's list),
+ * imported on demand: this file is in every page's start-up code (docs/route-contracts.md).
+ */
+async function prefetchGroupReads(queryClient: QueryClient, cuis: readonly string[], rawSearch: unknown): Promise<PrefetchOutcome> {
+  const [{ groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions }, { buildChallengeEntityAnalysisTrendPeriod }, { createEntityPageSsrDeadline, remainingDeadlineMs, settleWithinDeadline }] =
+    await Promise.all([
+      import('@/features/entity-groups/api/group-queries'),
+      import('@/features/challenges/components/analysis/challenge-entity-analysis-queries'),
+      import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'),
+    ])
   const view = readGroupView(groupSearchSchema.parse(rawSearch))
-  // The address's list, never the confirmed members: one list, one cache key for the server and the browser.
   const identity = groupIdentityQueryOptions(cuis)
-  const series = groupSeriesQueryOptions(
-    { cuis, reportType: view.reportType, measure: view.measure },
-    buildChallengeEntityAnalysisTrendPeriod({ periodType: view.periodType, selectedYear: view.year }),
-  )
+  const trendPeriod = buildChallengeEntityAnalysisTrendPeriod({ periodType: view.periodType, selectedYear: view.year })
+  // The key the page builds from the same members: the server's answer is the browser's.
+  const seriesFor = (members: readonly string[]) => groupSeriesQueryOptions({ cuis: members, reportType: view.reportType, measure: view.measure }, trendPeriod)
 
   // A client navigation never waits (src/lib/ssr/loader-blocking.ts): the page reads the same options itself.
   if (!shouldBlockLoaderForSsr()) {
-    void queryClient.prefetchQuery(identity)
-    void queryClient.prefetchQuery(series)
-    return 'complete'
+    const known = queryClient.getQueryData(identity.queryKey)
+    if (known !== undefined) {
+      const members = groupMemberCuis(known, cuis)
+      if (members.length >= 2) void queryClient.prefetchQuery(seriesFor(members))
+      return { serverRead: 'complete', memberCount: members.length }
+    }
+    void queryClient
+      .fetchQuery(identity)
+      .then((identities) => {
+        const members = groupMemberCuis(identities, cuis)
+        return members.length >= 2 ? queryClient.prefetchQuery(seriesFor(members)) : undefined
+      })
+      .catch(() => undefined)
+    return { serverRead: 'complete', memberCount: undefined }
   }
 
-  // The entity page's SSR deadline: Start sends no HTML until every loader has resolved.
+  // The entity page's SSR deadline, one for both reads: Start sends no HTML until every loader has resolved.
   const deadline = createEntityPageSsrDeadline()
-  const ms = deadline?.deadlineMs
-  const reads = Promise.all([
-    queryClient.fetchQuery({ ...identity, queryFn: underDeadline(identity.queryFn, ms) }),
-    queryClient.fetchQuery({ ...series, queryFn: underDeadline(series.queryFn, ms) }),
-  ])
+  const remainingMs = () => (deadline === undefined ? undefined : remainingDeadlineMs(deadline))
+  let series: ReturnType<typeof seriesFor> | undefined
+  let settled = false
+  const reads = (async () => {
+    const identities = await queryClient.fetchQuery({ ...identity, queryFn: underDeadline(identity.queryFn, remainingMs) })
+    const members = groupMemberCuis(identities, cuis)
+    // Fewer than two members is a message page: no key figures to read. Past the deadline, the browser reads them.
+    if (members.length < 2 || settled) return
+    series = seriesFor(members)
+    await queryClient.fetchQuery({ ...series, queryFn: underDeadline(series.queryFn, remainingMs) })
+  })()
   const outcome = await settleWithinDeadline(reads, deadline).catch(() => ({ status: 'failed' }) as const)
-  if (outcome.status === 'resolved') return 'complete'
+  settled = true
+  const identities = queryClient.getQueryData(identity.queryKey)
+  const memberCount = identities === undefined ? undefined : groupMemberCuis(identities, cuis).length
+  if (outcome.status === 'resolved') return { serverRead: 'complete', memberCount }
 
   // What did not arrive leaves the server's cache: the response carries nothing half-read, and the browser reads it.
-  for (const { queryKey } of [identity, series]) {
+  for (const { queryKey } of series === undefined ? [identity] : [identity, series]) {
     if (queryClient.getQueryState(queryKey)?.status === 'success') continue
     await queryClient.cancelQueries({ queryKey, exact: true })
     queryClient.removeQueries({ queryKey, exact: true })
   }
-  return 'partial'
+  return { serverRead: 'partial', memberCount }
 }
 
 export const Route = createFileRoute('/entities/group/$cuis')({
@@ -91,20 +117,21 @@ export const Route = createFileRoute('/entities/group/$cuis')({
       .then(() => readRequestOrigin())
       .catch(() => undefined)
     // The reads refuse a list this long: none is built.
-    if (tooMany) return { cuis, tooMany, requestSiteUrl, serverRead: 'complete' }
+    if (tooMany) return { cuis, tooMany, requestSiteUrl, serverRead: 'complete', memberCount: undefined }
     // Never throws for a read: a failed or late one is the browser's to read again.
-    const serverRead = await prefetchGroupReads(context.queryClient, cuis, location.search).catch(() => 'partial' as const)
-    return { cuis, tooMany, requestSiteUrl, serverRead }
+    const { serverRead, memberCount } = await prefetchGroupReads(context.queryClient, cuis, location.search).catch(() => ({ serverRead: 'partial' as const, memberCount: undefined }))
+    return { cuis, tooMany, requestSiteUrl, serverRead, memberCount }
   },
   // Kept out of the index (owner, 5 Dec): no JSON-LD, the site's generic share image, no sitemap entry.
   head: ({ match }) => {
     // A not-found match has no loader data: the root's head stands, as on the entity page.
     if (!match.loaderData) return {}
-    const { cuis, requestSiteUrl } = match.loaderData
+    const { cuis, requestSiteUrl, memberCount } = match.loaderData
     const locale = match.context.locale
     // In the request's own language: the shared Lingui instance may hold another request's.
     const translator = translatorFor(locale)
-    const count = cuis.length
+    // The confirmed members, as the page's title counts them; the address's codes until the identity is read.
+    const count = memberCount ?? cuis.length
     const automatic = translator._(msg`${plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })}`)
     const siteUrl = requestSiteUrl ?? getSiteUrl()
     const path = groupPath(cuis)

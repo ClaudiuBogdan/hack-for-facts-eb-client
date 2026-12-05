@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { plural, t } from '@lingui/core/macro'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -67,12 +68,26 @@ type GroupMembersProps = {
 export function GroupMembers({ members, base, reportPeriod, view, locale }: GroupMembersProps) {
   const [expanded, setExpanded] = useState(false)
   const listId = useId()
+  const listRef = useRef<HTMLUListElement | null>(null)
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
+  // The list grows above the button and would push the focus off screen: opening moves it to the first new row's
+  // link (the browser scrolls it into view); closing keeps it on the button, brought back into view.
+  const toggleExpanded = () => {
+    flushSync(() => setExpanded(!expanded))
+    if (!expanded) listRef.current?.querySelectorAll<HTMLAnchorElement>(':scope > li a')[MEMBERS_COLLAPSED]?.focus()
+    else {
+      buttonRef.current?.focus()
+      buttonRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }
+  }
   const amounts = useQuery(groupMemberAmountsQueryOptions(base, reportPeriod))
   const count = members.length
   const options = { normalization: base.measure, currency: 'RON' as const, inflation_adjusted: false, show_period_growth: false }
   const rows: readonly MemberRow[] = amounts.data === undefined ? members.map((member) => ({ cui: member.cui, name: member.name, amounts: null })) : memberRows(members, amounts.data)
   const shown = expanded ? rows : rows.slice(0, MEMBERS_COLLAPSED)
-  const groupTotal = (amounts.data ?? []).reduce((sum, entry) => sum + entry.totalAmount, 0)
+  // Only the members' rows: a row for any other code would make every share wrong.
+  const memberSet = new Set(members.map((member) => member.cui))
+  const groupTotal = (amounts.data ?? []).reduce((sum, entry) => (memberSet.has(entry.cui) ? sum + entry.totalAmount : sum), 0)
   const linkSearch = memberLinkSearch(view, locale)
 
   return (
@@ -89,7 +104,7 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ul id={listId} className="divide-y divide-border/40" aria-busy={amounts.isPending || undefined}>
+        <ul ref={listRef} id={listId} className="divide-y divide-border/40" aria-busy={amounts.isPending || undefined}>
           {shown.map((row) => {
             const share = row.amounts ? formatShare(row.amounts.totalAmount, groupTotal) : null
             return (
@@ -123,12 +138,13 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
         {amounts.isError ? <GroupSectionError text={t`Nu am putut citi sumele instituțiilor din grup.`} onRetry={() => void amounts.refetch()} /> : null}
         {count > MEMBERS_COLLAPSED ? (
           <Button
+            ref={buttonRef}
             type="button"
             variant="outline"
             className="h-auto w-full rounded-full px-4 py-2 text-sm font-semibold"
             aria-expanded={expanded}
             aria-controls={listId}
-            onClick={() => setExpanded(!expanded)}
+            onClick={toggleExpanded}
           >
             {expanded ? t`Arată mai puține` : t`Arată toate cele ${plural(count, { one: '# instituție', few: '# instituții', other: '# de instituții' })}`}
           </Button>

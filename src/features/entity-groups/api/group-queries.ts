@@ -1,7 +1,8 @@
 /**
  * The group page's reads as query options: the route's loader prefetches some on the server and the page reads the
  * same options in the browser, so every key is built from the arguments alone. Every money read takes one filter base
- * (`groupFilter`): a report kind always sent (none makes the API add both), the valid CUIs, the measure, RON, nominal,
+ * (`groupFilter`): a report kind always sent (none makes the API add both), the confirmed members' CUIs
+ * (`groupMemberCuis`), the measure, RON, nominal,
  * and the page's one report period (or, for the evolution, its trend period). Every read passes the query's abort
  * signal. Spec: docs/superpowers/specs/2026-12-05-entity-groups-design.md.
  */
@@ -114,6 +115,14 @@ export function splitMembers(identities: readonly GroupIdentity[], cuis: readonl
   }
   return { members, unknownCuis }
 }
+
+/**
+ * The CUI list of every money read: the confirmed members, in the address's (ascending) order. Never the address's
+ * own list: the API refuses the whole scope per inhabitant when one code is unknown, and sums a reporting code that has
+ * no reference row while the page calls it left out. The loader and the page both build it here, so the keys match.
+ */
+export const groupMemberCuis = (identities: readonly GroupIdentity[], cuis: readonly string[]): readonly string[] =>
+  splitMembers(identities, cuis).members.map((member) => member.cui)
 
 // ──────────────────────────────────────────────── key figures, trends ──
 

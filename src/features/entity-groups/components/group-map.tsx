@@ -4,8 +4,7 @@
  * docs/superpowers/specs/2026-12-05-entity-groups-design.md; reference: the prototype's `entity-group.map.tsx`.
  */
 import { lazy, Suspense, useCallback, useId, useMemo, useState } from 'react'
-import { t } from '@lingui/core/macro'
-import { useLingui } from '@lingui/react'
+import { plural, t } from '@lingui/core/macro'
 import { useNavigate } from '@tanstack/react-router'
 import { Minus, Plus } from 'lucide-react'
 
@@ -62,6 +61,21 @@ function offMapNames(off: readonly GroupIdentity[], locale: Locale): string {
   return t`${names.slice(0, OFF_MAP_NAMED).join(', ')} și încă ${names.length - OFF_MAP_NAMED}`
 }
 
+/** „1 din 7 instituții nu are un teritoriu pe hartă: …", „2 din 7 … nu au …": the members the map cannot show. */
+function OffMapLine({ off, total, locale }: { readonly off: readonly GroupIdentity[]; readonly total: number; readonly locale: Locale }) {
+  const offCount = off.length
+  const names = offMapNames(off, locale)
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="entity-group-map-off">
+      {plural(offCount, {
+        one: `# din ${total} instituții nu are un teritoriu pe hartă: ${names}`,
+        // Romanian's „few" reads as „other" here: „2 din 7 instituții nu au …".
+        other: `# din ${total} instituții nu au un teritoriu pe hartă: ${names}`,
+      })}
+    </p>
+  )
+}
+
 /** The keys `/entities/$cui` reads for the period, the report kind and the measure (as the member links carry them). */
 function entityPageSearch(view: GroupView, locale: Locale) {
   return {
@@ -82,14 +96,14 @@ type GroupMapSectionProps = {
   /** Memoised by the page: the card resets its state whenever this changes identity. */
   readonly reportPeriod: ReportPeriodInput
   readonly periodLabel: string
+  /** The page's language (its `lang` key), the one source for every text and link the section builds. */
+  readonly locale: Locale
   readonly onMapKeyChange: (key: ChallengeEntityMapPreviewKey) => void
 }
 
-/** Nothing when no member could be on the map; the GeoJSON is read only when one could. */
-export function GroupMapSection({ members, title, view, reportPeriod, periodLabel, onMapKeyChange }: GroupMapSectionProps) {
+/** With no member on the map, the line naming them stands in its place; the GeoJSON is read only when one could be. */
+export function GroupMapSection({ members, title, view, reportPeriod, periodLabel, locale, onMapKeyChange }: GroupMapSectionProps) {
   const navigate = useNavigate()
-  const { i18n } = useLingui()
-  const locale: Locale = i18n.locale === 'en' ? 'en' : 'ro'
   const possible = members.some(isMapUat)
   const geo = useGeoJsonData('UAT', { enabled: possible })
   const codes = useMemo(() => geoJsonSirutaCodes(geo.data), [geo.data])
@@ -130,15 +144,12 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
   // As the entity page: the description stands in for the loading map only in Romanian, the language it is written in.
   const fallbackDescription = locale === 'ro' ? copy.mapDescription : undefined
 
-  if (!possible) return null
+  // No member could be on the map (none is a UAT with a code), or none has a shape there: the line says so, no map.
+  if (!possible || (geo.data !== undefined && on.length === 0)) return <OffMapLine off={off} total={members.length} locale={locale} />
   if (geo.isError) return <GroupSectionError text={t`Nu am putut încărca harta.`} onRetry={() => void geo.refetch()} />
-  if (geo.data !== undefined && on.length === 0) return null
 
   const ready = geo.data !== undefined && viewport !== null
   const visible = expanded ? CHALLENGE_ENTITY_MAP_PREVIEW_DEFINITIONS : [definition]
-  const offCount = off.length
-  const total = members.length
-  const names = offMapNames(off, locale)
 
   return (
     <div
@@ -174,11 +185,7 @@ export function GroupMapSection({ members, title, view, reportPeriod, periodLabe
         <MapFallback description={fallbackDescription} />
       )}
 
-      {offCount > 0 && geo.data !== undefined ? (
-        <p className="text-sm text-muted-foreground" data-testid="entity-group-map-off">
-          {t`${offCount} din ${total} instituții nu au un teritoriu pe hartă: ${names}`}
-        </p>
-      ) : null}
+      {off.length > 0 && geo.data !== undefined ? <OffMapLine off={off} total={members.length} locale={locale} /> : null}
 
       <div id={switcherId} className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
         {visible.map((entry) => (

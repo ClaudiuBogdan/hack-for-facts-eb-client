@@ -144,9 +144,35 @@ describe('GroupPage', () => {
     renderPage(['4267117', '999999991'])
 
     expect(await screen.findByText('Un grup are nevoie de cel puțin două instituții publice.')).toBeInTheDocument()
+    // The title counts the one confirmed member, never the address's two codes.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Grup de 1 instituție publică$/u)
     expect(screen.getByRole('status')).toHaveTextContent('999999991')
     expect(screen.getByRole('combobox')).toBeInTheDocument()
     for (const mock of analyticsMocks()) expect(mock).not.toHaveBeenCalled()
+  })
+
+  it('sends every money read for the confirmed members only, never a code left out', async () => {
+    graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [memberNode('4267117', 10_000), memberNode('4505359', 5_000)] })
+
+    renderPage(['4267117', '4505359', '999999991'])
+
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Grup de 2 instituții publice$/u)
+    expect(await screen.findByText('66,7%')).toBeInTheDocument()
+    expect(await screen.findByTestId('grouped-line-items')).toBeInTheDocument()
+    await waitFor(() => expect(categoryReads()).not.toHaveLength(0))
+    await waitFor(() => expect(transfersReads()).toHaveLength(1))
+    // Series, population, transfers and the evolution by category; the members' amounts; the breakdown rows.
+    const chartFilters = getChartAnalyticsMock.mock.calls.flatMap(([inputs]) => (inputs as readonly SeriesInput[]).map(({ filter }) => filter))
+    const filters = [
+      ...chartFilters,
+      ...fetchEntityAnalyticsMock.mock.calls.map(([input]) => (input as { readonly filter: Readonly<Record<string, unknown>> }).filter),
+      ...fetchCompleteAggregatedLineItemsMock.mock.calls.map(([filter]) => filter as Readonly<Record<string, unknown>>),
+    ]
+    expect(new Set(chartFilters.map((filter) => filter.normalization))).toEqual(new Set(['total', 'per_capita']))
+    for (const filter of filters) expect(filter.entity_cuis).toEqual(['4267117', '4505359'])
+    // The code left out is still named.
+    expect(screen.getByText(/999999991/u)).toBeInTheDocument()
   })
 
   it('lists a member with no report last, marked, and shows the series’ expenses as the key figure', async () => {
@@ -187,6 +213,17 @@ describe('GroupPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'București cu sectoare' })).toBeInTheDocument()
     expect(screen.getByText('Grup de 2 instituții publice')).toBeInTheDocument()
     expect(await screen.findByText(`${formatNumber(Math.round(23_610_000_000 / 11_115), 'standard')} locuitori`)).toBeInTheDocument()
+  })
+
+  it('leaves the evolution’s data table to the evolution card (one table, not two)', async () => {
+    graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderPage(['4267117', '4505359'])
+
+    expect(await screen.findByTestId('financial-trends')).toBeInTheDocument()
+    // The card renders its own table (stubbed here with the card); the page adds none.
+    expect(screen.queryByTestId('financial-trends-table')).not.toBeInTheDocument()
   })
 
   it('reads the evolution by category for the whole list, with one report kind and no main creditor', async () => {
@@ -295,6 +332,19 @@ describe('GroupPage', () => {
       const line = await screen.findByTestId('explainer-transfers-line')
       expect(line).toHaveAttribute('aria-busy', 'true')
       expect(line).toHaveTextContent(/^Cheltuielile includ transferuri către alte bugete\.$/u)
+    })
+
+    it('keeps the breakdown whole, as the cards, when transfers are left out but their read failed', async () => {
+      search = { year: 2025, transferFilter: 'no-transfers' }
+      twoMembers()
+      getChartAnalyticsMock.mockImplementation((inputs: readonly SeriesInput[]) => (isTransfersRead(inputs) ? Promise.reject(new Error('API down')) : Promise.resolve(seriesAnswer(inputs))))
+      renderPage(['4267117', '4505359'])
+
+      await screen.findByText('Transferurile nu sunt disponibile pentru aceste date.')
+      const [, expenses] = cardsOf(await screen.findByText(compactFigure(23_620_000_000)))
+      expect(expenses).toHaveTextContent(compactFigure(23_610_000_000))
+      // The transfer rows stay, as the expenses card's whole figure.
+      await waitFor(() => expect(screen.getByTestId('grouped-line-items')).toHaveTextContent('51.01.01 51.02.12 10.01.01'))
     })
 
     it.each([

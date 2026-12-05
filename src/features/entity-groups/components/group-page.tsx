@@ -7,7 +7,6 @@ import { Users } from 'lucide-react'
 import { EntityFinancialSummary } from '@/components/entities/EntityFinancialSummary'
 import { EntityFinancialSummarySkeleton } from '@/components/entities/EntityFinancialSummarySkeleton'
 import { EntityFinancialTrends } from '@/components/entities/EntityFinancialTrends'
-import { EntityFinancialTrendsTable } from '@/components/entities/EntityFinancialTrendsTable'
 import { isPartialYear } from '@/components/entities/partial-year'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -21,7 +20,7 @@ import type { NormalizationOptions } from '@/lib/normalization'
 import { DEFAULT_SELECTED_YEAR } from '@/schemas/chart-defaults'
 import type { AnalyticsSeries } from '@/schemas/charts'
 import type { TMonth, TQuarter } from '@/schemas/reporting'
-import { groupIdentityQueryOptions, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
+import { groupIdentityQueryOptions, groupMemberCuis, groupSeriesQueryOptions, periodAnchor, splitMembers, trendAt, valueAt, type GroupFilterBase, type GroupIdentity, type GroupKeyFigures } from '../api/group-queries'
 import { useGroupTransfers } from '../hooks/use-group-transfers'
 import { readGroupView, type GroupSearch, type GroupView } from '../lib/group-search'
 import { GroupBreakdown } from './group-breakdown'
@@ -83,25 +82,31 @@ export function GroupPage({ cuis, tooMany }: GroupPageProps) {
   const search = useSearch({ from: '/entities/group/$cuis' })
   const view = readGroupView(search)
   const locale: Locale = search.lang === 'en' ? 'en' : 'ro'
-  const addressTitle = view.name ?? automaticTitle(cuis.length)
   return (
     <ChallengesContentFrame>
       <div className={CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME}>
         {/* Over the cap no read is built (the options refuse the list). Keyed by the group: another group starts afresh. */}
-        {tooMany ? <GroupTooManyMessage title={addressTitle} count={cuis.length} /> : <GroupMembersGate key={cuis.join('-')} cuis={cuis} view={view} locale={locale} addressTitle={addressTitle} />}
+        {tooMany ? (
+          <GroupTooManyMessage title={view.name ?? automaticTitle(cuis.length)} count={cuis.length} />
+        ) : (
+          <GroupMembersGate key={cuis.join('-')} cuis={cuis} view={view} locale={locale} />
+        )}
       </div>
     </ChallengesContentFrame>
   )
 }
 
 /** The identity read decides: fewer than two institutions is a message page, and no money read is mounted. */
-function GroupMembersGate({ cuis, view, locale, addressTitle }: { readonly cuis: readonly string[]; readonly view: GroupView; readonly locale: Locale; readonly addressTitle: string }) {
+function GroupMembersGate({ cuis, view, locale }: { readonly cuis: readonly string[]; readonly view: GroupView; readonly locale: Locale }) {
   const identity = useQuery(groupIdentityQueryOptions(cuis))
+  // One list per identity answer: the shared sections take it in their effects' dependencies.
+  const memberCuis = useMemo(() => (identity.data === undefined ? null : groupMemberCuis(identity.data, cuis)), [identity.data, cuis])
   if (identity.isError) return <GroupSectionError text={t`Nu am putut verifica ce instituții sunt în grup.`} onRetry={() => void identity.refetch()} />
-  if (identity.data === undefined) return <GroupPageSkeleton />
+  if (identity.data === undefined || memberCuis === null) return <GroupPageSkeleton />
   const { members, unknownCuis } = splitMembers(identity.data, cuis)
-  if (members.length < 2) return <GroupTooFewMessage title={addressTitle} unknownCuis={unknownCuis} />
-  return <GroupBudget cuis={cuis} members={members} unknownCuis={unknownCuis} view={view} locale={locale} />
+  // The title counts the confirmed members, as the head does once it knows them.
+  if (members.length < 2) return <GroupTooFewMessage title={view.name ?? automaticTitle(members.length)} unknownCuis={unknownCuis} />
+  return <GroupBudget memberCuis={memberCuis} members={members} unknownCuis={unknownCuis} view={view} locale={locale} />
 }
 
 function GroupPageSkeleton() {
@@ -118,18 +123,18 @@ function GroupPageSkeleton() {
 }
 
 type GroupBudgetProps = {
-  /** The address's list: every money read is built from it, as the loader's, so the server's reads are reused. */
-  readonly cuis: readonly string[]
+  /** The confirmed members' CUIs (`groupMemberCuis`): every money read is built from them, as the loader's series. */
+  readonly memberCuis: readonly string[]
   readonly members: readonly GroupIdentity[]
   readonly unknownCuis: readonly string[]
   readonly view: GroupView
   readonly locale: Locale
 }
 
-function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetProps) {
+function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBudgetProps) {
   const navigate = useNavigate({ from: '/entities/group/$cuis' })
   const { year, periodType, quarter, month, reportType, measure } = view
-  const base: GroupFilterBase = { cuis, reportType, measure }
+  const base: GroupFilterBase = { cuis: memberCuis, reportType, measure }
   // The loader's period builders: the series key is the one the server filled.
   const reportPeriod = useMemo(() => buildChallengeEntityAnalysisReportPeriod({ periodType, selectedYear: year, quarter, month }), [periodType, year, quarter, month])
   const trendPeriod = useMemo(() => buildChallengeEntityAnalysisTrendPeriod({ periodType, selectedYear: year }), [periodType, year])
@@ -170,7 +175,7 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
       ? undefined
       : { income: trendAt(series.data.income, anchor), expenses: trendAt(series.data.expense, anchor), balance: trendAt(balance, anchor) }
   const transfers = useGroupTransfers({
-    cuis,
+    cuis: memberCuis,
     reportType,
     reportPeriod,
     year: periodType === 'YEAR' && !partial ? year : null,
@@ -224,26 +229,24 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
 
       <GroupMembers members={members} base={base} reportPeriod={reportPeriod} view={view} locale={locale} />
 
+      {/* The card renders its own data table at its foot (dev 6ab751f2f): none is added here. */}
       {series.isError ? null : (
-        <>
-          <EntityFinancialTrends
-            incomeTrend={series.data?.income ?? null}
-            expenseTrend={series.data?.expense ?? null}
-            balanceTrend={balance}
-            isLoading={series.data === undefined}
-            currentYear={year}
-            entityName={title}
-            normalizationOptions={normalization}
-            onYearChange={(next) => update({ year: next })}
-            onSelectPeriod={onSelectPeriod}
-            periodType={periodType}
-            selectedQuarter={quarter}
-            selectedMonth={month}
-            showControls={false}
-            showChartEditorLink={false}
-          />
-          <EntityFinancialTrendsTable incomeTrend={series.data?.income ?? null} expenseTrend={series.data?.expense ?? null} balanceTrend={balance} normalizationOptions={normalization} />
-        </>
+        <EntityFinancialTrends
+          incomeTrend={series.data?.income ?? null}
+          expenseTrend={series.data?.expense ?? null}
+          balanceTrend={balance}
+          isLoading={series.data === undefined}
+          currentYear={year}
+          entityName={title}
+          normalizationOptions={normalization}
+          onYearChange={(next) => update({ year: next })}
+          onSelectPeriod={onSelectPeriod}
+          periodType={periodType}
+          selectedQuarter={quarter}
+          selectedMonth={month}
+          showControls={false}
+          showChartEditorLink={false}
+        />
       )}
 
       {/* The entity page's shortcuts row under the evolution: report kind and per inhabitant, the header's state. */}
@@ -258,7 +261,7 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
       </div>
 
       {/* Each locality's own value with the group's outline; whole figures, as the evolution (transfers do not apply). */}
-      <GroupMapSection members={members} title={title} view={view} reportPeriod={reportPeriod} periodLabel={periodLabel} onMapKeyChange={(mapKey) => update({ mapKey })} />
+      <GroupMapSection members={members} title={title} view={view} reportPeriod={reportPeriod} periodLabel={periodLabel} locale={locale} onMapKeyChange={(mapKey) => update({ mapKey })} />
 
       <GroupBreakdown
         base={base}
@@ -272,7 +275,8 @@ function GroupBudget({ cuis, members, unknownCuis, view, locale }: GroupBudgetPr
         onPeriodChange={onControlsChange}
         title={title}
         locale={locale}
-        excludeTransfers={view.excludeTransfers}
+        // As the cards: transfers come off only when they are known and there is something to leave out.
+        excludeTransfers={view.excludeTransfers && transfers.summary !== null}
       />
     </>
   )

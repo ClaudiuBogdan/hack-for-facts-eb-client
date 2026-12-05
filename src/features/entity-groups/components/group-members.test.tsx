@@ -95,6 +95,25 @@ describe('GroupMembers', () => {
     expect(rowsOf()).toHaveLength(14)
   })
 
+  it('moves focus to the first row it shows when opened by keyboard, and back to the button when closed', async () => {
+    const identities = Array.from({ length: 14 }, (_, index) => identity(String(4_000_001 + index), `PRIMARIA ${String(index + 1)}`))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: identities.map((entry, index) => node(entry.cui, 1_000_000 * (index + 1))) })
+    renderMembers(identities)
+    await screen.findAllByText(/%$/u)
+
+    const expander = screen.getByRole('button', { name: 'Arată toate cele 14 instituții' })
+    expander.focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(rowsOf()).toHaveLength(14)
+    // The ninth row by spending is the first one the list did not show.
+    expect(document.activeElement).toBe(within(rowsOf()[8] as HTMLElement).getByRole('link'))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Arată mai puține' }))
+    expect(rowsOf()).toHaveLength(8)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Arată toate cele 14 instituții' }))
+  })
+
   it('lists a member with no report of the kind last, marked, with its population unknown rather than none', async () => {
     fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [node('4267117', 900)] })
 
@@ -109,6 +128,18 @@ describe('GroupMembers', () => {
     // The sector has inhabitants; with no row of amounts the page does not know them, so it says nothing of them.
     expect(rows[1]).not.toHaveTextContent('fără populație proprie')
     expect(rows[1]).not.toHaveTextContent('locuitori')
+  })
+
+  it('sums the shares over the members’ rows only', async () => {
+    // A row for a code that is no member (the API summed it) must not shrink the members' shares.
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [node('4267117', 2_000), node('999999991', 3_000), node('4316422', 1_000)] })
+
+    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('4316422', 'SECTORUL 3')])
+
+    await screen.findAllByText(/%$/u)
+    expect(rowsOf()).toHaveLength(2)
+    expect(rowsOf()[0]).toHaveTextContent('66,7%')
+    expect(rowsOf()[1]).toHaveTextContent('33,3%')
   })
 
   it('keeps the names when the amounts fail, with a retry', async () => {

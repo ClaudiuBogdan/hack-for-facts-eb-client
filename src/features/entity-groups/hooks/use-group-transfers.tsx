@@ -22,7 +22,7 @@ type SummaryTrends = {
 }
 
 export type GroupTransfersInput = {
-  /** The address's list, as every group read. */
+  /** The confirmed members' CUIs, as every group read. */
   readonly cuis: readonly string[]
   readonly reportType: GroupReportType
   readonly reportPeriod: ReportPeriodInput
