@@ -79,6 +79,10 @@ spec:
                   fieldPath: spec.nodeName
             - name: TRANSPARENTA_API_ACCESS_LOG
               value: production
+            # One stdout line per request: method, path (tokens and personal codes redacted), status, ms and user
+            # agent; no IP, query string or cookies (src/server/crawl-guard/crawl-guard.ts). Owner via root, 5 Dec 2026.
+            - name: REQUEST_UA_LOG
+              value: "true"
           envFrom:
             - configMapRef:
                 name: hack-for-facts-eb-client-private-config
