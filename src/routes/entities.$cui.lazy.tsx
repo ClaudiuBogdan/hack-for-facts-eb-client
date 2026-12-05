@@ -130,6 +130,8 @@ function toChallengeRouteSearch(
     view: normalizeEntitiesEntityRouteView(search?.view),
     treemap_account: search?.treemap_account ?? search?.accountCategory,
     expense_type: search?.expense_type,
+    // The entity search also knows 'all' and 'transfers-only' (older links): only an exclusion changes the page.
+    transferFilter: search?.transferFilter === 'no-transfers' ? 'no-transfers' : undefined,
     treemap_primary: search?.treemap_primary ?? search?.treemapPrimary,
     treemap_depth: search?.treemap_depth,
     treemap_path: search?.treemap_path ?? search?.treemapPath,
@@ -223,6 +225,7 @@ function toPageState(
     activeView: searchState.view,
     treemapAccountCategory: searchState.treemap_account,
     expenseType: searchState.expense_type,
+    excludeTransfers: searchState.transferFilter === 'no-transfers',
     treemapPrimary: searchState.treemap_primary,
     treemapDepth: searchState.treemap_depth,
     treemapPath: searchState.treemap_path?.split(',').filter(Boolean) ?? [],
@@ -412,6 +415,10 @@ export function EntityDetailsRoutePage() {
 
       if (Object.prototype.hasOwnProperty.call(patch, 'expenseType')) {
         searchPatch.expense_type = patch.expenseType
+      }
+
+      if (patch.excludeTransfers !== undefined) {
+        searchPatch.transferFilter = patch.excludeTransfers ? 'no-transfers' : undefined
       }
 
       if (patch.treemapPrimary !== undefined) {

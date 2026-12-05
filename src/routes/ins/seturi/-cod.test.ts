@@ -27,6 +27,9 @@ vi.mock('@/features/statistics/hooks/use-dataset-detail', () => ({
   prefetchDatasetDetail: prefetchDatasetDetailMock,
   datasetTier0Reads: datasetTier0ReadsMock,
 }))
+const readRequestOriginMock = vi.fn<() => string | undefined>()
+vi.mock('@/lib/ssr/page-response', () => ({ readRequestOrigin: readRequestOriginMock }))
+
 vi.mock('@/lib/http-cache', () => ({
   createNoStoreHeaders: () => ({ 'Cache-Control': 'no-store' }),
   createPublicPageCacheHeaders: () => ({ 'Cache-Control': 'public' }),
@@ -44,18 +47,22 @@ type LoaderData = {
   readonly series?: { readonly series: unknown; readonly issues?: readonly string[] }
   readonly headDataset?: unknown
   readonly scopeKey: string
+  readonly siteUrl?: string
   readonly failed: boolean
 }
 
 /** The match context a Romanian request carries: the locale the root resolved for it. */
-const ROMANIAN = { context: { locale: 'ro' } } as const
+const DEV_ORIGIN = 'https://dev-chronos.transparenta.eu'
+const ROMANIAN = { context: { locale: 'ro' }, search: {} } as const
+type HeadMatch = { readonly context: { readonly locale: string }; readonly search: Record<string, unknown> }
 
 async function importRoute() {
   const { Route } = await import('./$cod')
   return Route as unknown as {
     loader: (input: LoaderInput) => Promise<LoaderData>
     headers: (input: { readonly loaderData?: LoaderData }) => Record<string, string>
-    head: (input: { readonly loaderData?: LoaderData; readonly match: { readonly context: { readonly locale: string } } }) => {
+    head: (input: { readonly loaderData?: LoaderData; readonly match: HeadMatch }) => {
+      readonly links?: ReadonlyArray<Record<string, unknown>>
       readonly meta: ReadonlyArray<Record<string, unknown>>
     }
   }
@@ -91,6 +98,7 @@ describe('/ins/seturi/$cod loader', () => {
   beforeEach(() => {
     vi.resetModules()
     routeStub.mockClear()
+    readRequestOriginMock.mockReset()
     notFoundMock.mockClear()
     fetchDatasetTier0Mock.mockReset()
     resolveDatasetSeriesMock.mockReset()
@@ -113,11 +121,14 @@ describe('/ins/seturi/$cod loader', () => {
 
   it('keeps the document head named on a client-side scope change, from the dataset already read', async () => {
     const tier0 = detailTier0()
+    readRequestOriginMock.mockReturnValue(DEV_ORIGIN)
     datasetTier0ReadsMock.mockReturnValue([tier0])
     const route = await importRoute()
     const data = await route.loader(input())
-    expect(data).toEqual({ scopeKey: expect.any(String), failed: false, headDataset: tier0.dataset })
-    expect(route.head({ match: ROMANIAN, loaderData: data }).meta[0]).toEqual({
+    expect(data).toEqual({ scopeKey: expect.any(String), siteUrl: DEV_ORIGIN, failed: false, headDataset: tier0.dataset })
+    const head = route.head({ match: ROMANIAN, loaderData: data })
+    expect(head.links).toEqual([{ rel: 'canonical', href: `${DEV_ORIGIN}/ins/seturi/POP107D` }])
+    expect(head.meta[0]).toEqual({
       title: 'Populația după domiciliu (POP107D) — Transparenta.eu',
     })
     // The head's dataset is never a seed: the lazy route reads `tier0` alone.
@@ -128,7 +139,7 @@ describe('/ins/seturi/$cod loader', () => {
     const route = await importRoute()
     const english = detailDataset({ name_en: 'Population by domicile', definition_en: 'Persons with Romanian citizenship.' })
     const head = (locale: string, dataset = english) =>
-      route.head({ match: { context: { locale } }, loaderData: { tier0: detailTier0({ dataset }), scopeKey: 'k', failed: false } }).meta
+      route.head({ match: { context: { locale }, search: {} }, loaderData: { tier0: detailTier0({ dataset }), scopeKey: 'k', failed: false } }).meta
     // The test Lingui's locale is „en" throughout: a Romanian request still
     // gets Romanian, as it must when another request switched the instance.
     expect(head('ro')[0]).toEqual({ title: 'Populația după domiciliu (POP107D) — Transparenta.eu' })
@@ -136,6 +147,20 @@ describe('/ins/seturi/$cod loader', () => {
     expect(head('en').find((tag) => tag.property === 'og:description')?.content).toBe('Persons with Romanian citizenship.')
     // No English name published: the Romanian one, not the code.
     expect(head('en', detailDataset())[0]).toEqual({ title: 'Populația după domiciliu (POP107D) — Transparenta.eu' })
+  })
+
+  it('only gives the default dataset view a canonical in the request language', async () => {
+    const route = await importRoute()
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const match = { context: { locale: 'en' }, search: { lang: 'en', utm_source: 'example' } }
+    expect(route.head({ match, loaderData }).links).toEqual([
+      { rel: 'canonical', href: `${DEV_ORIGIN}/ins/seturi/POP107D?lang=en` },
+    ])
+    const selected = route.head({ match: { ...match, search: { ...match.search, din: 2020 } }, loaderData })
+    expect(selected.links).toBeUndefined()
+    expect(selected.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
+    expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).links).toBeUndefined()
+    expect(route.head({ match })).toEqual({})
   })
 
   it('swallows a failed prefetch on the client: the page’s own query reports it', async () => {

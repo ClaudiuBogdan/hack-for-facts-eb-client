@@ -102,6 +102,9 @@ vi.mock('@tanstack/react-query', async () => {
   }
 })
 
+// The transfers reads (other report, year before) have their own tests; here they stay loading.
+vi.mock('../../hooks/use-entity-transfer-figures', () => ({ useEntityTransferFigures: () => ({ kind: 'loading' }) }))
+
 vi.mock('react-intersection-observer', () => ({
   useInView: ({
     rootMargin,
@@ -443,6 +446,7 @@ const entityDetails: EntityDetailsData = {
   cui: '12345678',
   name: 'Primăria Sibiu',
   default_report_type: 'PRINCIPAL_AGGREGATED',
+  entity_report_type: 'PRINCIPAL_AGGREGATED',
   entity_type: 'admin_municipality',
   is_uat: true,
   uat: {
@@ -1019,9 +1023,12 @@ describe('ChallengeEntityAnalysisPage', () => {
 
     expect(screen.getByText('Primăria Sibiu')).toBeInTheDocument()
     expect(screen.getByTestId('analysis-header')).toHaveTextContent('2025')
-    expect(
-      screen.getByText(/Datele din această pagină vin din execuții bugetare agregate/i),
-    ).toBeInTheDocument()
+    // A main creditor's info card opens with the report line; the long paragraph is behind „Citește mai mult".
+    expect(screen.getByTestId('explainer-report-line')).toHaveTextContent(
+      'Totalurile includ primăria și instituțiile pe care le finanțează.',
+    )
+    expect(screen.getByRole('button', { name: 'Arată doar primăria' })).toBeInTheDocument()
+    expect(screen.getByTestId('explainer-transfers-line')).toBeInTheDocument()
     expect(screen.getByTestId('financial-summary')).toBeInTheDocument()
     expect(screen.getByTestId('financial-trends')).toHaveTextContent(
       '12345678:false:false:2025:YEAR:Q1:01',
@@ -3266,11 +3273,8 @@ describe('ChallengeEntityAnalysisPage', () => {
         ],
       }),
     )
-    expect(
-      screen.getByText(
-        /Datele din această pagină arată doar execuțiile raportate direct de primărie/i,
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('explainer-report-line')).toHaveTextContent('Totalurile arată doar primăria.')
+    expect(screen.getByRole('button', { name: 'Include instituțiile finanțate' })).toBeInTheDocument()
     expect(
       screen.getByRole('button', {
         name: 'Arată Cheltuieli Primăriei și Instituțiilor Subordonate',
@@ -4077,6 +4081,7 @@ describe('ChallengeEntityAnalysisPage', () => {
       data: {
         ...detailedEntityDetails,
         default_report_type: 'DETAILED',
+        entity_report_type: 'DETAILED',
         name: 'Biblioteca Județeană Sibiu',
         entity_type: 'culture_institution',
         is_uat: false,

@@ -629,6 +629,10 @@ export async function fetchRedesignEntityDetails(
       metadata.reference?.name ?? metadata.organization?.name ?? metadata.cui,
     address: metadata.reference?.address ?? null,
     default_report_type: legacyReportType,
+    // The entity's own report (the metadata never depends on the page's request): an aggregate means it funds others.
+    entity_report_type: toLegacyReportType(
+      inferBudgetReportType(metadata.budget?.reportType ?? metadata.reference?.defaultReportType),
+    ),
     entity_type: metadata.reference?.entityType ?? null,
     is_uat: metadata.reference?.isUat ?? false,
     is_territorial_executive: metadata.reference?.isTerritorialExecutive,

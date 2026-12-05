@@ -70,6 +70,8 @@ export interface EntityDetailsData {
   name: string;
   address?: string | null;
   default_report_type: GqlReportType;
+  /** The entity's own report type, whatever the page asked for (`default_report_type` follows the request). */
+  entity_report_type?: GqlReportType;
   entity_type?: string | null;
   is_uat?: boolean | null;
   is_territorial_executive?: boolean | null;

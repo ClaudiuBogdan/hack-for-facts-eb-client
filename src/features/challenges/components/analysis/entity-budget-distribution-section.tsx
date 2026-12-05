@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card'
 import { CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME } from './challenge-entity-analysis-frames'
 import { EntityBudgetDistributionFrame, type DistributionProps } from './entity-budget-distribution-frame'
 import { countBudgetGroups } from './entity-budget-group-code'
+import { distributionRows } from './entity-budget-distribution-rows'
 
 const Distribution = lazy(() => import('./entity-budget-distribution').then(({ EntityBudgetDistribution }) => ({ default: EntityBudgetDistribution })))
 
@@ -13,11 +14,10 @@ function BudgetHydrated({ onMount }: { readonly onMount: () => void }) {
 
 export function EntityBudgetDistributionSection({ isHydrated, ...props }: DistributionProps & { readonly isHydrated: boolean }) {
   const { state, lineItems } = props
-  const { treemapAccountCategory, expenseType, treemapPrimary, treemapPath, treemapDepth } = state
+  const { treemapAccountCategory, expenseType, excludeTransfers, treemapPrimary, treemapPath, treemapDepth } = state
   const rows = useMemo(
-    () => lineItems.filter(row => row.account_category === treemapAccountCategory &&
-      (treemapAccountCategory !== 'ch' || !expenseType || row.expense_type === expenseType)),
-    [lineItems, treemapAccountCategory, expenseType],
+    () => distributionRows(lineItems, { treemapAccountCategory, expenseType, excludeTransfers }),
+    [lineItems, treemapAccountCategory, expenseType, excludeTransfers],
   )
   const groupCount = useMemo(
     () => countBudgetGroups(rows, treemapPrimary, treemapDepth),
