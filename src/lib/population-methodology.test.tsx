@@ -61,8 +61,22 @@ describe('populationSourceWebUrl: the address the data keeps', () => {
     )
   })
 
-  it('sends an INS API address without a table code to TEMPO’s front page, a page INS publishes', () => {
-    expect(populationSourceWebUrl('http://statistici.insse.ro:8077/tempo-ins/context/')).toBe('http://statistici.insse.ro/tempoins/index.jsp?page=tempo1&lang=ro')
+  it('gives no address for an INS API read without a table code: the page names INS', () => {
+    expect(populationSourceWebUrl('http://statistici.insse.ro:8077/tempo-ins/context/')).toBeNull()
+  })
+
+  it('marks in the cache that a source was named when it drops the address, so the badge never claims a sum', () => {
+    const metadata = (sourceUrl: string | null) =>
+      AnnualPopulationSchema.parse({
+        territoryId: 1,
+        year: 2025,
+        population: '100',
+        metadata: { sourceYearMin: 2025, sourceYearMax: 2025, maxCarryAge: 0, carriedCount: 0, provisionalCount: 0, sourceUrl },
+      }).metadata
+    expect(metadata('https://example.org/population.json')).toMatchObject({ sourceUrl: null, sourceWithheld: true })
+    expect(metadata('http://statistici.insse.ro:8077/tempo-ins/context/')).toMatchObject({ sourceUrl: null, sourceWithheld: true })
+    expect(metadata(null)?.sourceWithheld).toBeUndefined()
+    expect(metadata(MATRIX_POP107D)?.sourceWithheld).toBeUndefined()
   })
 
   it('drops any other outside API, and keeps a page or a document', () => {

@@ -1,6 +1,6 @@
 import { i18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { insTempoDatasetUrl, insTempoHomeUrl } from '@/features/statistics/lib/ins-tempo';
+import { insTempoDatasetUrl } from '@/features/statistics/lib/ins-tempo';
 import { clientSourceUrl, isOutsideDataApiUrl } from '@/lib/outside-source-url';
 
 /** Our page for INS table POP107D (population by domicile at 1 January), the series per-capita figures divide by. */
@@ -33,19 +33,31 @@ function insTableOf(url: URL): string | null {
 
 /**
  * The population source's address as the data keeps it (owner, 5 Dec 2026: an outside API is never shown). INS's
- * matrix API becomes the table's TEMPO page; an INS API address without a table, TEMPO's front page; any other
- * outside API, null. A page or a document stays as it is. The population schema applies it, so the query cache (and
- * the HTML that carries it) never holds the API address.
+ * matrix API becomes the table's TEMPO page; any other outside API, null (the page names INS). A page or a document
+ * stays as it is. The population schema applies it, so the query cache (and the HTML that carries it) never holds
+ * the API address.
  */
 export function populationSourceWebUrl(sourceUrl: string | null | undefined): string | null {
   const trimmed = sourceUrl?.trim();
   if (!trimmed) return null;
-  const url = parseUrl(trimmed);
+  const url = parseUrl(trimmed.replace(/\\/g, '/'));
   if (url && INS_HOST.test(url.hostname) && isOutsideDataApiUrl(trimmed)) {
     const table = insTableOf(url);
-    return table ? insTempoDatasetUrl(table, 'ro') : insTempoHomeUrl('ro');
+    return table ? insTempoDatasetUrl(table, 'ro') : null;
   }
   return clientSourceUrl(trimmed);
+}
+
+/**
+ * The population metadata as the cache keeps it: the address cleaned by {@link populationSourceWebUrl}, and
+ * `sourceWithheld` when a source was named but its address is an API. The badge then says "INS source" as text; with
+ * no source at all it says the figure is a sum of local populations.
+ */
+export function withPopulationSourceWebUrl<T extends { readonly sourceUrl: string | null }>(
+  metadata: T,
+): Omit<T, 'sourceUrl'> & { readonly sourceUrl: string | null; readonly sourceWithheld?: true } {
+  const sourceUrl = populationSourceWebUrl(metadata.sourceUrl);
+  return { ...metadata, sourceUrl, ...(metadata.sourceUrl && !sourceUrl ? { sourceWithheld: true as const } : {}) };
 }
 
 /**

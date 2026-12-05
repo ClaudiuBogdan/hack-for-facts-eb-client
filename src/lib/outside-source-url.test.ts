@@ -15,6 +15,9 @@ const PAGES_AND_DOCUMENTS = [
   'https://eur-lex.europa.eu/legal-content/RO/TXT/PDF/?uri=CELEX:32021R0241',
   'https://ted.europa.eu/ro/notice/-/detail/123-2025',
   'https://legislatie.just.ro/Public/DetaliiDocument/1',
+  // A document stays a document wherever the publisher keeps it (Codex review, 5 Dec 2026).
+  'https://publisher.example/rest/reports/2026.pdf',
+  'https://example.gov.ro/api/files/raport-anual.pdf',
 ] as const
 
 describe('isOutsideDataApiUrl', () => {
@@ -49,6 +52,10 @@ describe('clientSourceUrl', () => {
 
   it.each(PAGES_AND_DOCUMENTS)('keeps %s', (url) => {
     expect(clientSourceUrl(url)).toBe(url)
+  })
+
+  it('gives no address, and never throws, for a malformed api-pub id: the record still loads with SEAP named', () => {
+    expect(clientSourceUrl('https://e-licitatie.ro/api-pub/PublicDirectAcquisition/getView/%ZZ')).toBeNull()
   })
 
   it('gives no address for an empty value or a scheme that is not a web page', () => {

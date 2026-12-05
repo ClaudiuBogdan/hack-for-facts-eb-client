@@ -109,6 +109,9 @@ describe('no outside API address is ever a link', () => {
     expect(apiHrefs(container)).toEqual([])
     expect(hrefs(container)).toContain(EUR_LEX_PDF)
     expect(screen.getByText('Call 0')).toBeInTheDocument()
+    // A card without a link still names its publisher (root, 5 Dec 2026: plain text, the source's name).
+    expect(within(screen.getByText('Call 0').closest('div') as HTMLElement).getByText('proiecte.pnrr.gov.ro')).toBeInTheDocument()
+    expect(within(screen.getByText('Resource 0').closest('div') as HTMLElement).getByText('data.gov.ro')).toBeInTheDocument()
   })
 
   it.each(OUTSIDE_API_URLS)('public investments evidence drawer: %s', (url) => {

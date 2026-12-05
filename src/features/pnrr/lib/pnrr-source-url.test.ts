@@ -23,8 +23,8 @@ describe('pnrrSourcePageUrl', () => {
     expect(pnrrSourcePageUrl(null)).toBe(PNRR_MIPE_SOURCE_URL)
   })
 
-  it('keeps a page the source publishes', () => {
-    expect(pnrrSourcePageUrl('https://mfe.gov.ro/pnrr/')).toBe('https://mfe.gov.ro/pnrr/')
+  it('opens the dashboard for any address: the links and the CSV say “MIPE dashboard”, so nothing else may open', () => {
+    expect(pnrrSourcePageUrl('https://mfe.gov.ro/pnrr/')).toBe(PNRR_MIPE_SOURCE_URL)
   })
 })
 

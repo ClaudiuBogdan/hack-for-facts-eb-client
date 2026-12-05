@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { populationSourceWebUrl } from '@/lib/population-methodology';
+import { withPopulationSourceWebUrl } from '@/lib/population-methodology';
 
 /** Published denominator for one applied year; never a census fallback. */
 export const AnnualPopulationSchema = z.object({
@@ -12,9 +12,10 @@ export const AnnualPopulationSchema = z.object({
     maxCarryAge: z.number().int().nonnegative(),
     carriedCount: z.number().int().nonnegative(),
     provisionalCount: z.number().int().nonnegative(),
-    // Never an outside API in the cache (owner, 5 Dec 2026): INS's matrix read becomes its TEMPO page.
-    sourceUrl: z.string().url().refine((url) => /^https?:\/\//.test(url)).nullable().transform(populationSourceWebUrl),
-  }).nullable(),
+    sourceUrl: z.string().url().refine((url) => /^https?:\/\//.test(url)).nullable(),
+    // Never an outside API in the cache (owner, 5 Dec 2026): INS's matrix read becomes its TEMPO page; another API
+    // address is dropped and marked `sourceWithheld`, so the badge still names INS rather than claim a sum.
+  }).transform(withPopulationSourceWebUrl).nullable(),
 });
 
 export type AnnualPopulation = z.infer<typeof AnnualPopulationSchema>;

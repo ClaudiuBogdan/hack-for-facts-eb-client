@@ -38,6 +38,8 @@ const SOURCE_FIELDS: ReadonlyArray<readonly [string, z.ZodType, readonly string[
   ['modification', rawModificationSchema, ['sourceUrl']],
   ['DA item', rawDaItemSchema, ['sourceUrl']],
   ['DA detail', rawDaDetailSchema, ['sourceUrl']],
+  ['contract page SEAP page', contractPageSchema, ['procurementContract', 'contract', 'elicitatiePage', 'url']],
+  ['procedure page SEAP page', procedurePageSchema, ['procurementProcedure', 'procedure', 'elicitatiePage', 'url']],
 ]
 
 describe('procurement response schemas: source addresses as the page may show them', () => {

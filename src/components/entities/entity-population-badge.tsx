@@ -30,7 +30,7 @@ export function EntityPopulationBadge({ entity, locale }: {
           {metadata.provisionalCount > 0 && <><Trans>Provisional</Trans>{' · '}</>}
           {source ? (
             <a href={source.href} {...(source.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="underline underline-offset-2 hover:text-foreground"><Trans>INS source</Trans></a>
-          ) : metadata.sourceUrl ? (
+          ) : metadata.sourceUrl || metadata.sourceWithheld ? (
             // An outside API is named, never linked (owner, 5 Dec 2026).
             <Trans>INS source</Trans>
           ) : <Trans>INS · sum of local populations</Trans>}

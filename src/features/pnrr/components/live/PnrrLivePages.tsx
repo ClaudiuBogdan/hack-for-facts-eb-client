@@ -2856,6 +2856,7 @@ export function PnrrLiveSourcesPage() {
                       <PnrrSourceCard
                         key={node.revisionId}
                         source={node.sourceUrl}
+                        sourceName={node.sourceAuthority}
                       >
                         <div className="flex flex-wrap justify-between gap-3">
                           <span className="font-black">
@@ -2919,6 +2920,7 @@ export function PnrrLiveSourcesPage() {
                       <PnrrSourceCard
                         key={node.callId}
                         source={node.sourceUrl}
+                        sourceName="proiecte.pnrr.gov.ro"
                       >
                         <p className="font-black">{node.title}</p>
                         <p className="mt-2 font-mono text-xs">{node.callId}</p>
@@ -2969,6 +2971,7 @@ export function PnrrLiveSourcesPage() {
                         <PnrrSourceCard
                           key={node.listingId}
                           source={node.sourceUrl}
+                          sourceName="proiecte.pnrr.gov.ro"
                         >
                           <div className="flex flex-wrap justify-between gap-3">
                             <span className="font-black">
@@ -3027,6 +3030,7 @@ export function PnrrLiveSourcesPage() {
                         key={node.resourceId}
                         // The downloadable file; the CKAN record is an API read and never a link (owner, 5 Dec 2026).
                         source={node.fileUrl ?? node.sourceUrl}
+                        sourceName="data.gov.ro"
                       >
                         <p className="font-black">
                           {node.resourceName ?? node.resourceId}
@@ -3072,6 +3076,7 @@ export function PnrrLiveSourcesPage() {
                       <PnrrSourceCard
                         key={node.documentKey}
                         source={node.sourceUrl}
+                        sourceName="proiecte.pnrr.gov.ro"
                       >
                         <p className="font-black">
                           {node.fileName ?? node.documentKey}
