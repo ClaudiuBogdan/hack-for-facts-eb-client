@@ -292,8 +292,6 @@ export function CompanyYearsChart({
 
   const reasonFor = (row: YearRow, metric: ChartMetric) => reasonOf?.(row.year, metric)
   const turnoverLabel = (row: YearRow) => (row.form === 'ifrs' ? t`Cifra de afaceri netă` : t`Cifra de afaceri`)
-  // The statements band's words for the same links.
-  const sourceLabel = ({ year, source }: YearRow) => (source?.kind === 'mfp_resource' ? t`Fișierul pe data.gov.ro` : t`Interoghează ANAF pentru ${year}`)
 
   return (
     <figure className={cn('w-full', className)} aria-labelledby={`${id}-title`}>
@@ -463,7 +461,9 @@ export function CompanyYearsChart({
                   className="pointer-events-auto mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   data-testid="company-years-reading-source"
                 >
-                  {sourceLabel(reading.row)}
+                  {/* The statements band's words for the same link: the Ministry's file, the only source a year links (an
+                      ANAF year names its publisher above and links nothing, owner, 5 December 2026). */}
+                  {t`Fișierul pe data.gov.ro`}
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </a>
               ) : null}
