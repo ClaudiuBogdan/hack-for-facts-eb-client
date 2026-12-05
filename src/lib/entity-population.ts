@@ -13,3 +13,9 @@ export function supportsEntityPopulation(
   const population = entity.uat?.population
   return executive === true && typeof population === 'number' && Number.isFinite(population) && population > 0
 }
+
+/** The dataset page's `teritoriu` for a town, city or sector; a county's key is not a SIRUTA the page reads. */
+export function populationTerritory(uat: EntityDetailsData['uat'] | null | undefined): string | null {
+  const key = uat?.territory_key
+  return uat?.level !== 'county' && key && /^siruta:\d+$/.test(key) ? key : null
+}

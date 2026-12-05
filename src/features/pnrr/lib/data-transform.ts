@@ -27,6 +27,7 @@ import {
   resolvePnrrProjectLocation,
 } from './pnrr-uat-assignment'
 
+import { pnrrSourcePageUrl } from './pnrr-source-url'
 import { PNRR_MIPE_SOURCE_URL } from './snapshot'
 
 export { PNRR_FILESET_ID, PNRR_MIPE_SOURCE_URL } from './snapshot'
@@ -590,7 +591,7 @@ export function normalizePnrrApiObservation(
       ...(observation.beneficiaryNormalizedGroupKey ? {
         beneficiaryNormalizedGroupKey: observation.beneficiaryNormalizedGroupKey,
       } : {}),
-      sourceUrl: observation.sourceUrl || PNRR_MIPE_SOURCE_URL,
+      sourceUrl: pnrrSourcePageUrl(observation.sourceUrl),
     },
   )
 }

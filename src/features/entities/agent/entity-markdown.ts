@@ -9,6 +9,8 @@ import type { EntitySeoSnapshot } from '@/features/entities/seo/entity-share-seo
 import type { EntityDetailsData } from '@/lib/api/entities'
 import { entityDetailsQueryOptions, entityExecutionLineItemsQueryOptions } from '@/lib/hooks/useEntityDetails'
 import { getClassificationName } from '@/lib/classifications'
+import { populationTerritory } from '@/lib/entity-population'
+import { populationSourceLink } from '@/lib/population-methodology'
 import { functionalChapterOf } from '@/lib/functional-chapter'
 import { challengeEntitySubordinateRankingQueryOptions } from '@/features/challenges/components/analysis/challenge-entity-analysis-queries'
 import { translatorFor } from '@/lib/i18n'
@@ -379,7 +381,9 @@ export function renderEntityMarkdown(input: EntityMarkdownInput): string {
   }
 
   const populationSourceUrl = details?.annualPopulation?.metadata?.sourceUrl
-  const populationSource = populationSourceUrl ? mdUrl(populationSourceUrl) : null
+  // Our dataset page, another INS table's TEMPO page, or the name alone: never INS's matrix API (owner, 5 Dec 2026).
+  const populationLink = populationSourceUrl ? populationSourceLink(populationSourceUrl, populationTerritory(details?.uat), locale) : null
+  const populationSource = populationLink ? mdUrl(populationLink.external ? populationLink.href : `${siteUrl}${populationLink.href}`) : null
   const sources = [
     ...(hasFigures || periods.length > 0 ? [`- ${t._(msg`Execuțiile bugetare raportate de entitățile publice, publicate de Ministerul Finanțelor.`)}`] : []),
     ...(typeof snapshot.population === 'number'

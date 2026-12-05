@@ -144,6 +144,13 @@ describe('contract-award records', () => {
     expect(mapContractAward(rawAward({ record: { sourceUrl: 'http://www.e-licitatie.ro/x' } }).award).sourceUrl).toBeNull()
   })
 
+  it('opens the notice’s /pub/ page for an api-pub read, and names SEAP without a link when it has none (owner, 5 Dec 2026)', () => {
+    expect(mapContractAward(rawAward({ record: { sourceUrl: 'https://e-licitatie.ro/api-pub/C_PUBLIC_CANotice/get/100245309' } }).award).sourceUrl).toBe(
+      'https://e-licitatie.ro/pub/notices/ca-notices/view-c/100245309',
+    )
+    expect(mapContractAward(rawAward({ record: { sourceUrl: 'https://e-licitatie.ro/api-pub/NoticeCommon/GetCANoticeList/' } }).award).sourceUrl).toBeNull()
+  })
+
   it('says winners unnamed when the API could not read the names view, which is no error', () => {
     expect(mapBuyerContractAwards(rawAwards()).winnersUnnamed).toBe(false)
     expect(mapBuyerContractAwards(rawAwards({ records: { disclosureKey: 'unavailable' } })).winnersUnnamed).toBe(true)

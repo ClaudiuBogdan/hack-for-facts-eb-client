@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/sheet'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { clientSourceUrl } from '@/lib/outside-source-url'
 import { LoadingRows } from './LoadingRows'
 import { BlockedDataState } from './BlockedDataState'
 import { useEvidenceDetail } from '../hooks/use-public-investments-data'
@@ -31,6 +32,8 @@ export function SourceProvenanceDrawer({ sourceRowKey, objectiveId, onClose }: P
   const data = query.data
   const redactedLabel = t`nume reținut - verificare în curs`
   const excerpt = renderRedactedExcerpt(data?.rawPayloadExcerpt, redactedLabel)
+  // A workbook or a page opens; a map service's API is named by the badge above, never linked (owner, 5 Dec 2026).
+  const sourceHref = data?.ref.sourceUrlKind === 'arcgis_api' ? null : clientSourceUrl(data?.ref.sourceUrl)
 
   return (
     <Sheet open={Boolean(sourceRowKey)} onOpenChange={(open) => !open && onClose()}>
@@ -98,9 +101,9 @@ export function SourceProvenanceDrawer({ sourceRowKey, objectiveId, onClose }: P
               />
             </dl>
 
-            {data.ref.sourceUrl && (
+            {sourceHref && (
               <Button asChild variant="outline" size="sm" className="gap-2">
-                <a href={data.ref.sourceUrl} target="_blank" rel="noreferrer">
+                <a href={sourceHref} target="_blank" rel="noreferrer">
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   <Trans>Deschide sursa</Trans>
                 </a>

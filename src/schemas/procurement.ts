@@ -634,7 +634,8 @@ export type DaItem = {
   readonly unitEstimatedPrice: string | null
   readonly catalogUnitPrice: string | null
   readonly lineValue: string | null
-  readonly sourceUrl: string
+  /** The SEAP page, or null for an api-pub read without one (owner, 5 Dec 2026: never an API link). */
+  readonly sourceUrl: string | null
 }
 
 export type DaDetail = {
@@ -659,7 +660,8 @@ export type DaDetail = {
   readonly itemsReconciled: boolean | null
   /** true = free text withheld from this caller (contact data), not absent. */
   readonly textRedacted: boolean
-  readonly sourceUrl: string
+  /** The SEAP page, or null for an api-pub read without one (owner, 5 Dec 2026: never an API link). */
+  readonly sourceUrl: string | null
   readonly items: readonly DaItem[]
 }
 

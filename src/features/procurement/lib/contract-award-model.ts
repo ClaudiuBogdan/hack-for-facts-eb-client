@@ -4,6 +4,7 @@ import { i18n } from '@lingui/core'
 import { t } from '@lingui/core/macro'
 import type { RawCaBuyer, RawCaRow, RawCaWinner, RawContractAward, RawContractAwardTotal, RawContractAwards, RawWinnerContractAwards } from '../api/graphql/procurement-contract-award-queries'
 import { COUNTRY_NAMES } from './country-names'
+import { toElicitatieClientUrl } from './elicitatie-client-url'
 import { lastDayOf, type ProfilePeriod } from './profile-period'
 
 /**
@@ -347,8 +348,9 @@ export interface ContractAward extends CaRecordRow {
   readonly description?: string | null
 }
 
-/** A portal page only: any other address is not shown as SEAP's. */
-function portalUrl(url: string | null): string | null {
+/** A portal page only: an api-pub read becomes its /pub/ page or nothing; any other address is not shown as SEAP's. */
+function portalUrl(raw: string | null): string | null {
+  const url = toElicitatieClientUrl(raw)
   if (!url) return null
   try {
     const parsed = new URL(url)
