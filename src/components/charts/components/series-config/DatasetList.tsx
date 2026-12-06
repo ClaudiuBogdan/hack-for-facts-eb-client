@@ -1,5 +1,4 @@
 import { useMultiSelectInfinite } from '@/components/filters/base-filter/hooks/useMultiSelectInfinite';
-import { graphqlRequest } from '@/lib/api/graphql';
 import { useState } from 'react';
 import { SearchInput } from '@/components/filters/base-filter/SearchInput';
 import { BaseListProps, PageData, OptionItem } from '@/components/filters/base-filter/interfaces';
@@ -8,7 +7,7 @@ import { ListContainer } from '@/components/filters/base-filter/ListContainer';
 import { ListOption } from '@/components/filters/base-filter/ListOption';
 import { cn, getUserLocale } from '@/lib/utils';
 import { VirtualItem } from '@tanstack/react-virtual';
-import { Dataset } from '@/lib/api/datasets';
+import { Dataset, searchDatasets } from '@/lib/api/datasets';
 import { t } from '@lingui/core/macro';
 
 interface DatasetListProps extends Omit<BaseListProps, 'toggleSelect'> {
@@ -38,32 +37,12 @@ export function DatasetList({
         queryKey: ['datasets', searchFilter],
         queryFn: async ({ pageParam = 0 }): Promise<PageData<Dataset>> => {
             const locale = getUserLocale();
-            const query = `
-              query Datasets($search: String!, $limit: Int!, $offset: Int!, $lang: String) {
-                datasets(filter: { search: $search }, limit: $limit, offset: $offset, lang: $lang) {
-                    nodes {
-                        id
-                        name
-                        description
-                        sourceName
-                        sourceUrl
-                        xAxis { name type unit }
-                        yAxis { name type unit }
-                    }
-                  pageInfo { totalCount hasNextPage }
-                }
-              }
-            `;
-            const limit = pageSize;
-            const variables = { search: searchFilter, limit, offset: pageParam, lang: locale === 'en' ? 'en' : undefined };
-            const response = await graphqlRequest<{
-                datasets: { nodes: Dataset[]; pageInfo: { totalCount: number; hasNextPage: boolean; hasPreviousPage: boolean } };
-            }>(query, variables);
-            addDatasets(response.datasets.nodes);
+            const page = await searchDatasets({ search: searchFilter, limit: pageSize, offset: pageParam, lang: locale === 'en' ? 'en' : undefined });
+            addDatasets(page.nodes);
             return {
-                nodes: response.datasets.nodes,
-                pageInfo: response.datasets.pageInfo,
-                nextOffset: pageParam + response.datasets.nodes.length,
+                nodes: page.nodes,
+                pageInfo: { hasPreviousPage: false, ...page.pageInfo },
+                nextOffset: pageParam + page.nodes.length,
             };
         }
     });
