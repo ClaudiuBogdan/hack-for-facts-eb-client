@@ -4536,6 +4536,25 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(latestInteractiveMapProps?.preferCanvasRenderer).toBe(false);
   });
 
+  it.each(['preview', 'full'] as const)('lets the %s layout map zoom out to minimum zoom 4.5', async (layout) => {
+    mockIsMobile.mockReturnValue(true);
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+
+    render(
+      <MapAnalyticsWorkspace
+        mode="public"
+        layout={layout}
+        mapState={createMapState({ activeView: 'map' })}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: true }}
+      />
+    );
+
+    await screen.findByTestId('interactive-map');
+    expect(latestInteractiveMapProps?.minZoom).toBe(4.5);
+  });
+
   it.each(['map', 'analytics'] as const)('keeps the standalone %s view functional without editor panels', async activeView => {
     mockIsMobile.mockReturnValue(false);
     mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
