@@ -11,6 +11,8 @@ const VIEW: InsShareView = {
   officialName: 'Populatia dupa domiciliu la 1 ianuarie pe grupe de varsta si varste, sexe, judete si localitati',
   place: 'Târgoviște, Dâmbovița',
   filters: [],
+  selection: [{ label: 'Sexe', value: 'Total' }],
+  unitName: 'Numar persoane',
   unitWord: 'persoane',
   cadence: 'ANNUAL',
   updated: '2026-04-02',

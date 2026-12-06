@@ -41,6 +41,8 @@ describe('stripMarkdownSuffix', () => {
   it('maps a page address with .md to the page, and nothing else', () => {
     expect(stripMarkdownSuffix('/entities/4267117.md')).toBe('/entities/4267117')
     expect(stripMarkdownSuffix('/entities/4267117')).toBeNull()
+    expect(stripMarkdownSuffix('/ins/seturi/POP107D.md')).toBe('/ins/seturi/POP107D')
+    expect(stripMarkdownSuffix('/ins/seturi/pop107d.md')).toBe('/ins/seturi/pop107d')
     expect(stripMarkdownSuffix('/.md')).toBeNull()
     expect(stripMarkdownSuffix('/x/.md')).toBeNull()
   })
@@ -55,6 +57,8 @@ describe('stripMarkdownSuffix', () => {
   it('never aliases a server route or a page without markdown', () => {
     expect(stripMarkdownSuffix('/ai/entities-parameters.json.md')).toBeNull()
     expect(stripMarkdownSuffix('/entities/4267117/share-image.png.md')).toBeNull()
+    expect(stripMarkdownSuffix('/ins/seturi/POP107D/share-image.png.md')).toBeNull()
+    expect(stripMarkdownSuffix('/ins/seturi.md')).toBeNull()
     expect(stripMarkdownSuffix('/national-budget.md')).toBeNull()
   })
 })

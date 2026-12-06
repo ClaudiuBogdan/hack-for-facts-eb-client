@@ -60,6 +60,16 @@ msgstr " and "
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
 
+#. placeholder {0}: rows[0]!.periodText
+#. placeholder {1}: rows[rows.length - 1]!.periodText
+#: src/features/statistics/agent/ins-dataset-markdown.ts:153
+msgid "Seria {0} – {1}"
+msgstr "Series {0} – {1}"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:102
+msgid "Pagina"
+msgstr "Page"
+
 #: src/features/legal/seo/legal-act-seo.ts:85
 msgid "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
 msgstr "Published in Monitorul Oficial no. {issueNumber} of {issueDay}."
@@ -7682,6 +7692,10 @@ msgstr "Other role"
 msgid "Alt semnal al platformei: {other}."
 msgstr "Another platform signal: {other}."
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:106
+msgid "Alt teritoriu: adaugă `?teritoriu=siruta:<cod SIRUTA>` la adresa paginii sau a acestui fișier."
+msgstr "Another territory: add `?teritoriu=siruta:<SIRUTA code>` to the address of the page or of this file."
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:704
 msgid "Altă formă juridică decât"
 msgstr "A legal form other than"
@@ -15119,6 +15133,10 @@ msgstr "three-digit source code, padded by the normalizer; interpretation unqual
 msgid "Cod sursă pe GitHub"
 msgstr "Source code on GitHub"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:74
+msgid "Cod: {code}"
+msgstr "Code: {code}"
+
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1551
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:124
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:789
@@ -19832,6 +19850,10 @@ msgstr "The deficit, measured in"
 msgid "Defined"
 msgstr "Defined"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:90
+msgid "Definiție"
+msgstr "Definition"
+
 #: src/features/legal/components/legislation-changes-feed.tsx:260
 #~ msgid "deja în vigoare"
 #~ msgstr "already in force"
@@ -20579,6 +20601,10 @@ msgstr "Differences can reflect housing stock structure, tourism pressure, and s
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1580
 msgid "Dimensions"
 msgstr "Dimensions"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:120
+msgid "Dimensiune"
+msgstr "Dimension"
 
 #: src/components/provenance/source-provenance.tsx:324
 #~ msgid "Dimensiune (bytes)"
@@ -21802,6 +21828,11 @@ msgstr "Domain"
 #: src/features/public-investments/components/ObjectiveListRow.tsx:39
 msgid "Domeniu necunoscut"
 msgstr "Domeniu necunoscut"
+
+#. placeholder {0}: mdText(context)
+#: src/features/statistics/agent/ins-dataset-markdown.ts:75
+msgid "Domeniu: {0}"
+msgstr "Domain: {0}"
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:934
 msgid "Domeniul și tema vin după potrivirea pe tot corpusul (în curând)."
@@ -27182,6 +27213,10 @@ msgstr "Get updates about"
 #: src/features/legal/lib/legal-vocabulary.ts:155
 msgid "Ghid"
 msgstr "Guide"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:107
+msgid "Ghid pentru agenți"
+msgstr "Guide for agents"
 
 #: src/features/legal/components/hub/legislation-hub.tsx:294
 #: src/features/legal/components/legislation-shell.tsx:78
@@ -32766,6 +32801,10 @@ msgstr "The link could not be copied. Copy it from the address bar."
 msgid "Linkul vechi indică această ședință, dar nu am putut dovedi care anume este intervenția din ea. Deschidem stenograma completă, fără să evidențiem un bloc ghicit."
 msgstr "Linkul vechi indică această ședință, dar nu am putut dovedi care anume este intervenția din ea. Deschidem stenograma completă, fără să evidențiem un bloc ghicit."
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:100
+msgid "Linkuri"
+msgstr "Links"
+
 #: src/features/statistics/lib/territory-values.ts:13
 msgid "lipsă"
 msgstr "missing"
@@ -34575,6 +34614,10 @@ msgstr "Max percentile"
 msgid "maxim"
 msgstr "maximum"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:142
+msgid "Maxim"
+msgstr "Highest"
+
 #. placeholder {0}: formatMarkValue(marks.peak)
 #: src/features/statistics/components/detail/detail-observations-chart.tsx:469
 msgid "maxim {0}"
@@ -34943,6 +34986,10 @@ msgstr "Metal ore mining"
 #: src/features/statistics/components/detail/detail-skeletons.tsx:79
 msgid "minim"
 msgstr "minimum"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:141
+msgid "Minim"
+msgstr "Lowest"
 
 #. placeholder {0}: formatMarkValue(marks.trough)
 #: src/features/statistics/components/detail/detail-observations-chart.tsx:493
@@ -48418,6 +48465,10 @@ msgstr "The selection in the address is not valid. Correct the territories, coor
 msgid "Selecția din adresă nu poate fi aplicată"
 msgstr "The selection in the address cannot be applied"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:82
+msgid "Selecția din adresă nu poate fi aplicată acestui set de date."
+msgstr "The selection in the address cannot be applied to this dataset."
+
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:410
 #~ msgid "Selecția INS nu este validă. Corectează teritoriile, dimensiunile, unitatea sau frecvența."
 #~ msgstr "The INS selection is invalid. Correct the territories, dimensions, unit or frequency."
@@ -48876,6 +48927,14 @@ msgstr "Cookie settings"
 #: src/features/statistics/lib/territory-tiles.ts:60
 msgid "Setul există în catalog, dar observațiile nu sunt încă încărcate."
 msgstr "The dataset is in the catalog, but its observations are not loaded yet."
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:103
+msgid "Setul fără selecție"
+msgstr "The dataset without a selection"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:105
+msgid "Setul în INS Tempo"
+msgstr "The dataset in INS Tempo"
 
 #: src/features/statistics/components/hub/hub-sources-strip.tsx:38
 #~ msgid "Seturi cu observații"
@@ -50371,6 +50430,10 @@ msgstr "Statistics and tools"
 msgid "Statistici teritoriu"
 msgstr "Territory statistics"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:104
+msgid "Statisticile localității"
+msgstr "The locality's statistics"
+
 #: src/features/privacy/components/consent-card.tsx:116
 msgid "Statisticile și rapoartele de erori sunt pornite. Le oprești oricând din Setări cookie-uri."
 msgstr "Statistics and error reports are on. You can switch them off any time in Cookie settings."
@@ -51171,6 +51234,10 @@ msgstr "Source: European Court of Human Rights, <0>HUDOC</0>, documents up to {0
 msgid "Sursa: execuțiile bugetare lunare publicate de ANAF (extranet)"
 msgstr "Source: the monthly budget execution reports published by ANAF (extranet)"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:76
+msgid "Sursa: INS Tempo"
+msgstr "Source: INS Tempo"
+
 #: src/features/statistics/components/detail-source-line.tsx:33
 #~ msgid "Sursă: INS Tempo"
 #~ msgstr "Source: INS Tempo"
@@ -51184,6 +51251,11 @@ msgstr "Source: INS Tempo, {0}; calculated by Transparenta.eu from the figures r
 #: src/features/statistics/pages/statistics-hub-page.tsx:102
 msgid "Sursa: INS Tempo, {0}."
 msgstr "Source: INS Tempo, {0}."
+
+#. placeholder {0}: longDate(updated, locale)
+#: src/features/statistics/agent/ins-dataset-markdown.ts:76
+msgid "Sursa: INS Tempo, actualizată {0}"
+msgstr "Source: INS Tempo, updated {0}"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1099
 msgid "Sursa: legile bugetului, cum au fost publicate (XML); legăturile documentelor: în așteptare"

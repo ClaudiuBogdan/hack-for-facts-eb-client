@@ -4,6 +4,8 @@ import { hasEntityMarkdown, loadEntityMarkdownExtras, renderEntityMarkdown, type
 import { hasCompanyMarkdown, renderCompanyMarkdown, type CompanyMarkdownExtras, type CompanyMarkdownLoaderData } from '@/features/private-companies/agent/company-markdown'
 import { loadCompanyMarkdownExtras } from '@/features/private-companies/agent/company-markdown-extras'
 import { renderLandingMarkdown } from '@/features/landing/agent/landing-markdown'
+import { hasInsDatasetMarkdown, renderInsDatasetMarkdown } from '@/features/statistics/agent/ins-dataset-markdown'
+import type { StatisticsDatasetDetailLoaderData } from '@/routes/ins/seturi/$cod'
 import type { SeoLocale } from '@/lib/page-head'
 import { holdsValidCnp } from '@/lib/privacy/cnp'
 import { getPublicHtmlCacheMode } from '@/server/public-html-cache'
@@ -67,6 +69,12 @@ const MARKDOWN_RENDERERS: Readonly<Record<string, MarkdownRenderer>> = {
     prepare: ({ loaderData }) => loadCompanyMarkdownExtras({ loaderData: loaderData as CompanyMarkdownLoaderData }),
     render: (input) =>
       renderCompanyMarkdown({ ...input, loaderData: input.loaderData as CompanyMarkdownLoaderData, extras: input.extras as CompanyMarkdownExtras | undefined }),
+  },
+  // Owner, 6 Dec 2026: an INS dataset page for agents, from the server's own reads (no extra read); a selection's
+  // markdown carries its HTML head's noindex.
+  '/ins/seturi/$cod': {
+    covers: (loaderData) => hasInsDatasetMarkdown(loaderData as StatisticsDatasetDetailLoaderData),
+    render: (input) => renderInsDatasetMarkdown({ ...input, loaderData: input.loaderData as StatisticsDatasetDetailLoaderData }),
   },
 }
 

@@ -54,6 +54,15 @@ describe('insShareView', () => {
     expect(state.points.map((point) => point.period)).toEqual(page.chartSeries?.points.map((point) => point.period))
   })
 
+  it('lists the selection as the page shows it, every axis but the territorial ones, with the unit', () => {
+    const view = viewOf(insShareRead('POP107D-siruta-65342'))
+    expect(view?.selection).toEqual([
+      { label: 'Varste si grupe de varsta', value: 'Total' },
+      { label: 'Sexe', value: 'Total' },
+    ])
+    expect(view?.unitName).toBe('Numar persoane')
+  })
+
   it("uses the page's year window", () => {
     const read = insShareRead('POP107D-siruta-65342')
     const search = { ...read.search, din: 2000, pana: 2010 }

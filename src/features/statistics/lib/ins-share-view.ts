@@ -62,6 +62,10 @@ export type InsShareView = {
   readonly place: string
   /** The non-"Total" classification members the page shows, territorial axes left out. */
   readonly filters: readonly string[]
+  /** Every non-territorial axis and its member, "Total" included, as the page's selection rail names them. */
+  readonly selection: readonly { readonly label: string; readonly value: string }[]
+  /** The unit's name as INS publishes it ("Numar persoane"), or null. */
+  readonly unitName: string | null
   readonly unitWord: string
   readonly cadence: InsPeriodicity
   /** The source's last update, `YYYY-MM-DD`. */
@@ -94,7 +98,7 @@ export function insShareView(input: {
   }
 
   if (getDatasetDataStatus(dataset) === 'catalog-only') {
-    return { ...base, place: t`România`, filters: [], unitWord: '', cadence: dataset.periodicity?.[0] ?? 'ANNUAL', state: { kind: 'card', reason: t`Set de date fără observații încărcate` } }
+    return { ...base, place: t`România`, filters: [], selection: [], unitName: null, unitWord: '', cadence: dataset.periodicity?.[0] ?? 'ANNUAL', state: { kind: 'card', reason: t`Set de date fără observații încărcate` } }
   }
   if (!resolved || resolved.series === null) return null
 
@@ -105,7 +109,9 @@ export function insShareView(input: {
   const shared = {
     ...base,
     place: placeOf(scope.territory, sample),
-    filters: filtersOf(dataset, scope.classifications, sample, locale),
+    filters: selectionOf(dataset, scope.classifications, sample, locale).flatMap((item) => (/^total$/i.test(item.value) ? [] : [item.value])),
+    selection: selectionOf(dataset, scope.classifications, sample, locale),
+    unitName: insText(sample?.unit?.name_ro, sample?.unit?.name_en, locale),
     unitWord: figureUnitWord(
       { unitSymbol: sample?.unit?.symbol ?? null, unitNameRo: sample?.unit?.name_ro ?? null },
       insText(sample?.unit?.name_ro, sample?.unit?.name_en, locale) ?? sample?.unit?.symbol ?? null,
@@ -164,22 +170,23 @@ function placeOf(territory: { readonly value: string } | null, sample: InsObserv
   return county && county !== place ? `${place}, ${county}` : place
 }
 
-/** The members the reader narrowed to, in the page's words; "Total" and the territorial axes say nothing new. */
-function filtersOf(
+/** Each non-territorial axis the page pins and its member, in the page's words; the place says the territorial ones. */
+function selectionOf(
   dataset: InsDatasetDetails,
   classifications: ReadonlyMap<string, string>,
   sample: InsObservation | null,
   locale: 'ro' | 'en',
-): string[] {
-  const filters: string[] = []
+): { label: string; value: string }[] {
+  const selection: { label: string; value: string }[] = []
   for (const [typeCode] of classifications) {
     const dimension = dataset.dimensions?.find((candidate) => classificationTypeCode(candidate) === typeCode)
     if (dimension?.type === 'TERRITORIAL') continue
     const member = sample?.classifications?.find((classification) => classification.type_code === typeCode)
-    const label = insText(member?.name_ro, member?.name_en, locale)
-    if (label && !/^total$/i.test(label)) filters.push(label)
+    const value = insText(member?.name_ro, member?.name_en, locale)
+    const label = insText(member?.type_name_ro, member?.type_name_en, locale)
+    if (value && label) selection.push({ label, value })
   }
-  return filters
+  return selection
 }
 
 /** The page's own heading for a band with no figure (`detail-empty-state.tsx`). */

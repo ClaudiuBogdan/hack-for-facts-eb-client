@@ -57,7 +57,8 @@ export function passesRouterHtmlCheck(accept: string | null): boolean {
  * image route (`/ai/entities-parameters.json.md`).
  */
 // A company is addressed by its digits only (`/companies/1590082.md`): the analysis and search pages have no markdown.
-const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u, /^\/companies\/\d+$/u]
+// An INS dataset by its code (`/ins/seturi/POP107D.md`), as the page addresses it; the hub and the catalogue have no markdown.
+const MARKDOWN_PAGE_PATHS: readonly RegExp[] = [/^\/entities\/[^/.]+$/u, /^\/companies\/\d+$/u, /^\/ins\/seturi\/[^/.]+$/u]
 
 /** `/entities/4267117.md` → `/entities/4267117`, `/index.md` → `/` (the landing); null for any other path. Static `.md` files never reach the app. */
 export function stripMarkdownSuffix(pathname: string): string | null {
