@@ -5,7 +5,7 @@ import {
 } from '@/features/parliament/api/parliament-api-sync'
 import {
   DEFAULT_VOTE_TAB,
-  voteDetailSearchWithTab,
+  voteTabNavigation,
 } from '@/features/parliament/lib/vote-detail-search'
 import { VoteDetailContent } from '@/features/parliament/components/vote-detail-content'
 import { VoteDetailSkeleton } from '@/features/parliament/components/vote-detail-skeleton'
@@ -64,14 +64,8 @@ function ParliamentVoteDetailRoutePage() {
       groupColors={groupColors}
       memberJudete={memberJudete}
       activeVoteTab={alegere ?? DEFAULT_VOTE_TAB}
-      onVoteTabChange={(tab) => {
-        void navigate({
-          // Functional form: a param this route does not own must survive the
-          // click. NOT `replace` — a tab is a place the reader can come back to,
-          // so the browser's back button has to undo it.
-          search: (previous) => voteDetailSearchWithTab(previous, tab),
-        })
-      }}
+      // The reader stays where they are, and the back button undoes the click.
+      onVoteTabChange={(tab) => void navigate(voteTabNavigation(tab))}
     />
   )
 }

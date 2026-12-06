@@ -8,6 +8,7 @@ import type {
   ParliamentMemberVoteRecord,
   ParliamentVoteDetail,
 } from '@/schemas/parliament'
+import type { VoteTab } from '../lib/vote-detail-search'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -91,13 +92,14 @@ const detail: ParliamentVoteDetail = {
   ],
 }
 
-function renderSection() {
+function renderSection({ tab }: { readonly tab?: VoteTab } = {}) {
+  const groupColors = { AUR: '#000000', PSD: '#e30613', PNL: '#ffcc00' }
   render(
-    <VoteIndividualVotesSection
-      detail={detail}
-      groupColors={{ AUR: '#000000', PSD: '#e30613', PNL: '#ffcc00' }}
-      memberJudete={{}}
-    />,
+    tab ? (
+      <VoteIndividualVotesSection detail={detail} groupColors={groupColors} memberJudete={{}} activeTab={tab} onActiveTabChange={() => undefined} />
+    ) : (
+      <VoteIndividualVotesSection detail={detail} groupColors={groupColors} memberJudete={{}} />
+    ),
   )
 }
 
@@ -192,7 +194,7 @@ async function openToate(user: UserEvent, label = 'Toate (138)') {
 
 describe('VoteIndividualVotesSection', () => {
   it('orders groups by size, largest first', () => {
-    renderSection()
+    renderSection({ tab: 'pentru' })
     const groupHeadings = screen
       .getAllByRole('button')
       .map((button) => button.textContent ?? '')
@@ -203,7 +205,7 @@ describe('VoteIndividualVotesSection', () => {
   it('starts with every group COLLAPSED', () => {
     // One open group pushed the rest of the breakdown below the fold, costing
     // the reader the shape of the vote for one group's roster.
-    renderSection()
+    renderSection({ tab: 'pentru' })
     for (const name of ['PSD (87)', 'PNL (45)', 'AUR (1)']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute(
         'aria-expanded',
@@ -229,10 +231,11 @@ describe('VoteIndividualVotesSection', () => {
     ).toBeInTheDocument()
   })
 
-  it('ends on a "Toate" tab counting the whole roll', () => {
+  it('starts on a "Toate" tab counting the whole roll, and opens on it', () => {
     renderSection()
-    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent ?? '')
-    expect(tabs[tabs.length - 1]).toBe('Toate (138)')
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs[0]).toHaveTextContent('Toate (138)')
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
   })
 
   it('regroups the whole delegation under "Toate"', async () => {
@@ -469,7 +472,7 @@ describe('VoteIndividualVotesSection', () => {
   it('does NOT repeat the choice when the tab already states it', async () => {
     // "Voturi pentru" would otherwise print "Pentru" on all 133 cards.
     const user = userEvent.setup()
-    renderSection()
+    renderSection({ tab: 'pentru' })
     await user.click(screen.getByRole('button', { name: 'AUR (1)' }))
     const region = screen.getByRole('region', { name: 'AUR (1)' })
     expect(within(region).queryByText('Pentru')).not.toBeInTheDocument()
@@ -517,7 +520,7 @@ describe('VoteIndividualVotesSection', () => {
     )
   })
 
-  it('falls back to Pentru when given a tab this division hides', () => {
+  it('falls back to the whole roll when given a tab this division hides', () => {
     // A URL naming `conflicting_choice` for a division with no conflicts. The
     // section resolves it on render and leaves the URL alone — nothing to
     // navigate, so no loop.
@@ -531,7 +534,7 @@ describe('VoteIndividualVotesSection', () => {
       />,
     )
     expect(
-      screen.getByRole('tab', { name: 'Voturi pentru (133)' }),
+      screen.getByRole('tab', { name: 'Toate (138)' }),
     ).toHaveAttribute('aria-selected', 'true')
   })
 

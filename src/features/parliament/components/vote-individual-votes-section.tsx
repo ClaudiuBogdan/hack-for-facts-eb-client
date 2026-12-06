@@ -73,26 +73,25 @@ type ViewMode = 'party' | 'member'
 const ALL_PARTIES_VALUE = 'all'
 
 /**
- * All four recorded choices, then the whole roll. `abtinere` was missing even
- * though the source and the tally both carry it, so abstaining members were
- * invisible on the page that exists to show how each member voted.
+ * The whole roll first, then all four recorded choices. `abtinere` was missing
+ * even though the source and the tally both carry it, so abstaining members
+ * were invisible on the page that exists to show how each member voted.
  *
- * "Toate" comes LAST because it answers a different question from the four
- * before it: not "who voted this way" but "who was on the list at all" — the
- * one view where a group's full delegation is visible in one place, with each
- * member's choice written on their card.
+ * "Toate" comes FIRST and is the default (owner, 6 Dec 2026): its table puts
+ * every group's split on the group's own row, which answers more at a glance
+ * than any one choice. The four after it answer "who voted this way".
  */
 const TAB_CHOICES: ReadonlyArray<{
   readonly id: VoteTab
   readonly label: string
 }> = [
+  { id: ALL_CHOICES_TAB, label: 'Toate' },
   { id: 'pentru', label: 'Voturi pentru' },
   { id: 'impotriva', label: 'Voturi împotrivă' },
   { id: 'abtinere', label: 'Abțineri' },
   { id: 'nu_a_votat', label: 'Fără vot' },
   { id: 'conflicting_choice', label: 'Conflicte în sursă' },
   { id: 'unknown', label: 'Poziții neclare' },
-  { id: ALL_CHOICES_TAB, label: 'Toate' },
 ]
 
 function filterByChoice(

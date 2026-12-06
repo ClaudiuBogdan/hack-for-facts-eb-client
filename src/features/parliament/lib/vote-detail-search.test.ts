@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_VOTE_TAB,
+  voteTabNavigation,
   VOTE_TABS,
   parseVoteDetailSearch,
   voteDetailSearchWithTab,
@@ -43,21 +44,25 @@ describe('parseVoteDetailSearch', () => {
 })
 
 describe('voteDetailSearchWithTab', () => {
+  it('opens on the whole roll: its table answers the most (owner, 6 Dec 2026)', () => {
+    expect(DEFAULT_VOTE_TAB).toBe('toate')
+  })
+
   it('writes the chosen tab', () => {
-    expect(voteDetailSearchWithTab({}, 'toate')).toEqual({ alegere: 'toate' })
+    expect(voteDetailSearchWithTab({}, 'pentru')).toEqual({ alegere: 'pentru' })
   })
 
   it('leaves no param behind on the default tab', () => {
     // The plain URL stays the canonical one for the page.
-    expect(voteDetailSearchWithTab({ alegere: 'toate' }, DEFAULT_VOTE_TAB)).toEqual(
+    expect(voteDetailSearchWithTab({ alegere: 'pentru' }, DEFAULT_VOTE_TAB)).toEqual(
       {},
     )
   })
 
   it('preserves params this route does not own', () => {
     expect(
-      voteDetailSearchWithTab({ ref: 'newsletter', alegere: 'unknown' }, 'toate'),
-    ).toEqual({ ref: 'newsletter', alegere: 'toate' })
+      voteDetailSearchWithTab({ ref: 'newsletter', alegere: 'unknown' }, 'pentru'),
+    ).toEqual({ ref: 'newsletter', alegere: 'pentru' })
     expect(
       voteDetailSearchWithTab({ ref: 'newsletter' }, DEFAULT_VOTE_TAB),
     ).toEqual({ ref: 'newsletter' })
@@ -67,5 +72,14 @@ describe('voteDetailSearchWithTab', () => {
     const previous = { alegere: 'toate' as const, ref: 'newsletter' }
     voteDetailSearchWithTab(previous, 'impotriva')
     expect(previous).toEqual({ alegere: 'toate', ref: 'newsletter' })
+  })
+})
+
+describe('voteTabNavigation', () => {
+  it('keeps the reader where they are: no scroll reset, a history entry back to the previous tab', () => {
+    const navigation = voteTabNavigation('pentru')
+    expect(navigation.resetScroll).toBe(false)
+    expect(Object.keys(navigation)).not.toContain('replace')
+    expect(navigation.search({ ref: 'newsletter' })).toEqual({ ref: 'newsletter', alegere: 'pentru' })
   })
 })
