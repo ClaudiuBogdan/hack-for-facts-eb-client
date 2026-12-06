@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MapGroupedValueSeriesConfigurationSchema,
+  createDefaultAdvancedMapAnalyticsSeries,
+  type MapGroupWorkspace,
+} from '@/schemas/advanced-map-analytics';
+import type { MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
+import {
+  buildActiveMapRenderUnitContext,
+  buildManualGroupDisplayValuesBySeriesId,
+} from './map-analytics-render-units';
+
+const workspace: MapGroupWorkspace = {
+  id: 'manual',
+  key: 'manual',
+  label: 'Manual groups',
+  groups: [{ id: 'grp_1', label: 'Group 1', memberSirutaCodes: ['1001', '1002', '1003'] }],
+};
+const sourceSeries = { ...createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly'), id: 'source' };
+const valuesBySeriesId: MapSeriesVectorCache = new Map([
+  ['source', new Map([['1001', '10'], ['1002', undefined], ['1003', '5']])],
+]);
+const domainsBySeriesId: MapSeriesDomainCache = new Map([['source', { type: 'uat' }]]);
+
+describe('map analytics render units', () => {
+  it('sums the members with a value and counts them on the render unit', () => {
+    const context = buildActiveMapRenderUnitContext({
+      activeSeriesId: 'source',
+      activeSeries: sourceSeries,
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      valuesBySeriesId,
+      mapValuesBySeriesId: valuesBySeriesId,
+      domainsBySeriesId,
+    });
+
+    expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: '15', membersWithValue: 2, memberCount: 3 });
+    expect(context?.valueBySirutaCode.get('1002')).toBe('15');
+  });
+
+  it('never sums a series that cannot be added', () => {
+    const rateSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'rate', unit: '%' };
+    const rateValues: MapSeriesVectorCache = new Map([['rate', new Map([['1001', '10'], ['1002', '2'], ['1003', '5']])]]);
+    const context = buildActiveMapRenderUnitContext({
+      activeSeriesId: 'rate',
+      activeSeries: rateSeries,
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      valuesBySeriesId: rateValues,
+      mapValuesBySeriesId: rateValues,
+      domainsBySeriesId: new Map([['rate', { type: 'uat' }]]),
+    });
+
+    expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: undefined, membersWithValue: 3, memberCount: 3 });
+  });
+
+  it('reads the resolved unit of an INS series with no unit of its own', () => {
+    const rateSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'rate', unit: '' };
+    const rateValues: MapSeriesVectorCache = new Map([['rate', new Map([['1001', '10'], ['1002', '2'], ['1003', '5']])]]);
+    const context = buildActiveMapRenderUnitContext({
+      activeSeriesId: 'rate',
+      activeSeries: rateSeries,
+      activeSeriesUnit: '%',
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      valuesBySeriesId: rateValues,
+      mapValuesBySeriesId: rateValues,
+      domainsBySeriesId: new Map([['rate', { type: 'uat' }]]),
+    });
+
+    expect(context?.renderUnitsById.get('grp_1')?.value).toBeUndefined();
+  });
+
+  it('counts the source members of a grouped series', () => {
+    const groupedSeries = MapGroupedValueSeriesConfigurationSchema.parse({
+      id: 'grouped',
+      type: 'map-grouped-value-series',
+      sourceSeriesId: 'source',
+      groupWorkspaceId: workspace.id,
+    });
+    const context = buildActiveMapRenderUnitContext({
+      activeSeriesId: 'grouped',
+      activeSeries: groupedSeries,
+      groupWorkspaces: [workspace],
+      valuesBySeriesId: new Map([...valuesBySeriesId, ['grouped', new Map([['grp_1', '15']])]]),
+      mapValuesBySeriesId: valuesBySeriesId,
+      domainsBySeriesId: new Map([...domainsBySeriesId, ['grouped', { type: 'group', groupWorkspaceId: workspace.id }]]),
+    });
+
+    expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: '15', membersWithValue: 2, memberCount: 3 });
+  });
+
+  it('shows the partial group total on every member', () => {
+    const display = buildManualGroupDisplayValuesBySeriesId({
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      enabledSeries: [sourceSeries],
+      valuesBySeriesId,
+      mapValuesBySeriesId: valuesBySeriesId,
+      domainsBySeriesId,
+    });
+
+    expect(display?.get('source')?.get('1002')).toBe('15');
+  });
+});

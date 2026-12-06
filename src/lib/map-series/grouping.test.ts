@@ -1,12 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import {
+  evaluateGroupedValueSeries,
   projectGroupedValuesToSiruta,
   resolveSeriesDisplayValueForSiruta,
 } from '@/lib/map-series/grouping';
-import type { MapGroupWorkspace } from '@/schemas/advanced-map-analytics';
+import { MapGroupedValueSeriesConfigurationSchema, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics';
 import type { MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
 
 describe('map series grouping helpers', () => {
+  const partialGrouping: MapGroupWorkspace = {
+    id: 'manual',
+    key: 'manual',
+    label: 'Manual groups',
+    groups: [{ id: 'grp_1', memberSirutaCodes: ['1001', '1002', '1003'] }],
+  };
+  const groupedSeries = MapGroupedValueSeriesConfigurationSchema.parse({
+    id: 'grouped',
+    type: 'map-grouped-value-series',
+    sourceSeriesId: 'source',
+    groupWorkspaceId: 'manual',
+    aggregation: 'sum',
+  });
+  const partialSourceValues = new Map([['1001', '10'], ['1002', undefined], ['1003', '5']]);
+
+  it('sums the members of a grouped series that have a value', () => {
+    const vector = evaluateGroupedValueSeries({ series: groupedSeries, grouping: partialGrouping, sourceValues: partialSourceValues });
+    expect(vector.get('grp_1')).toBe('15');
+  });
+
+  it('never sums a grouped series whose source cannot be added', () => {
+    const vector = evaluateGroupedValueSeries({
+      series: groupedSeries,
+      grouping: partialGrouping,
+      sourceValues: new Map([['1001', '10'], ['1002', '2'], ['1003', '5']]),
+      aggregation: 'not_additive',
+    });
+    expect(vector.has('grp_1')).toBe(true);
+    expect(vector.get('grp_1')).toBeUndefined();
+  });
+
   it('projects group-domain values to member UAT polygons for map rendering', () => {
     const groupWorkspaces: MapGroupWorkspace[] = [
       {

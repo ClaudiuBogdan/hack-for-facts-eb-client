@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import {
+  UploadedMapDatasetSeriesConfigurationSchema,
+  createDefaultAdvancedMapAnalyticsSeries,
+  type MapSupportedSeries,
+} from '@/schemas/advanced-map-analytics';
+import { aggregateGroupMembers, seriesGroupAggregation } from './group-aggregate';
+
+function executionSeries(normalization: 'total' | 'per_capita' | 'per_capita_euro'): MapSupportedSeries {
+  const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+  if (series.type !== 'line-items-aggregated-yearly') throw new Error('Expected an execution series.');
+  return { ...series, filter: { ...series.filter, normalization } };
+}
+
+function insSeries(unit: string): MapSupportedSeries {
+  return { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), unit };
+}
+
+describe('aggregateGroupMembers', () => {
+  it('sums the members that have a value and counts them', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['1', '2', '3'],
+      values: new Map([['1', '10'], ['2', undefined], ['3', '5']]),
+      aggregation: 'sum',
+    })).toEqual({ value: '15', membersWithValue: 2, memberCount: 3, status: 'partial' });
+  });
+
+  it('a member with no shape counts as a member with no value', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['179132', '2'],
+      values: new Map([['2', '7']]),
+      aggregation: 'sum',
+    })).toEqual({ value: '7', membersWithValue: 1, memberCount: 2, status: 'partial' });
+  });
+
+  it('no member with a value is empty, not zero', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['1', '2'],
+      values: new Map([['1', undefined]]),
+      aggregation: 'sum',
+    })).toEqual({ value: undefined, membersWithValue: 0, memberCount: 2, status: 'empty' });
+    expect(aggregateGroupMembers({ memberCodes: ['1'], values: undefined, aggregation: 'sum' }))
+      .toEqual({ value: undefined, membersWithValue: 0, memberCount: 1, status: 'empty' });
+  });
+
+  it('every member with a value is complete', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['1', '2'],
+      values: new Map([['1', '0.1'], ['2', '0.2']]),
+      aggregation: 'sum',
+    })).toEqual({ value: '0.3', membersWithValue: 2, memberCount: 2, status: 'complete' });
+  });
+
+  it('an unreadable value counts as no value', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['1', '2'],
+      values: new Map([['1', 'NaN'], ['2', '4']]),
+      aggregation: 'sum',
+    })).toEqual({ value: '4', membersWithValue: 1, memberCount: 2, status: 'partial' });
+  });
+
+  it('not_additive never sums', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['1', '2'],
+      values: new Map([['1', '10'], ['2', '5']]),
+      aggregation: 'not_additive',
+    })).toEqual({ value: undefined, membersWithValue: 2, memberCount: 2, status: 'not_additive' });
+  });
+
+  it('server values are left to the server', () => {
+    expect(aggregateGroupMembers({
+      memberCodes: ['1', '2'],
+      values: new Map([['1', '10']]),
+      aggregation: 'server',
+    })).toEqual({ value: undefined, membersWithValue: 1, memberCount: 2, status: 'not_additive' });
+  });
+});
+
+describe('seriesGroupAggregation', () => {
+  it('adds execution totals', () => {
+    expect(seriesGroupAggregation(executionSeries('total'))).toBe('sum');
+  });
+
+  it('leaves execution per-inhabitant values to the server', () => {
+    expect(seriesGroupAggregation(executionSeries('per_capita'))).toBe('server');
+    expect(seriesGroupAggregation(executionSeries('per_capita_euro'))).toBe('server');
+  });
+
+  it('leaves commitments per-inhabitant values to the server', () => {
+    const series = createDefaultAdvancedMapAnalyticsSeries('commitments-analytics');
+    if (series.type !== 'commitments-analytics') throw new Error('Expected a commitments series.');
+    expect(seriesGroupAggregation({ ...series, filter: { ...series.filter, normalization: 'per_capita' } })).toBe('server');
+  });
+
+  it('does not add INS percentages, rates or densities', () => {
+    for (const unit of ['%', 'Procente', 'percent', '‰', 'Promile', 'Rata la 1000 locuitori', 'Numar nascuti-vii la 1000 locuitori', 'Locuitori pe km patrat', 'loc./km²', 'Densitatea populației', 'lei / locuitor']) {
+      expect(seriesGroupAggregation(insSeries(unit)), unit).toBe('not_additive');
+    }
+  });
+
+  it('adds INS counts and amounts', () => {
+    for (const unit of ['', 'persoane', 'Numar persoane', 'lei', 'mii lei', 'număr', 'Hectare', 'Kilometri']) {
+      expect(seriesGroupAggregation(insSeries(unit)), unit).toBe('sum');
+    }
+  });
+
+  it('reads the resolved unit when the INS series has none of its own', () => {
+    expect(seriesGroupAggregation(insSeries(''), '%')).toBe('not_additive');
+    expect(seriesGroupAggregation(insSeries(''), 'persoane')).toBe('sum');
+    expect(seriesGroupAggregation(insSeries('persoane'), '%')).toBe('sum');
+  });
+
+  it('adds uploaded datasets', () => {
+    const series = UploadedMapDatasetSeriesConfigurationSchema.parse({
+      type: 'uploaded-map-dataset',
+      datasetId: '00000000-0000-4000-8000-000000000001',
+    });
+    expect(seriesGroupAggregation(series)).toBe('sum');
+  });
+
+  it('adds grouped-value series', () => {
+    expect(seriesGroupAggregation(createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series'))).toBe('sum');
+  });
+
+  it('adds when there is no series', () => {
+    expect(seriesGroupAggregation(undefined)).toBe('sum');
+  });
+});

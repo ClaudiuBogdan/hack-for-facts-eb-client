@@ -759,6 +759,51 @@ describe('useAdvancedMapAnalyticsSeriesData', () => {
     expect([...(result.current.matchedSirutaCodes ?? [])]).toEqual(['2001']);
   });
 
+  it('never sums an INS percentage series into a group for value filters', async () => {
+    const insSeries = createDefaultAdvancedMapAnalyticsSeries('ins-series');
+    fetchGroupedSeriesDataMock.mockResolvedValueOnce(
+      makeGroupedResponse({
+        series: [{ id: insSeries.id, unit: '%' }],
+        rows: [
+          { series_id: insSeries.id, siruta_code: '1001', value: 30 },
+          { series_id: insSeries.id, siruta_code: '1002', value: 40 },
+        ],
+      })
+    );
+    const groupWorkspace: MapGroupWorkspace = {
+      id: 'manual-map-groups',
+      key: 'manual-map-groups',
+      label: 'Manual groups',
+      groups: [{ id: 'g1', label: 'Group 1', memberSirutaCodes: ['1001', '1002'] }],
+    };
+    const rule = createDefaultAdvancedMapAnalyticsValueFilterRule();
+    rule.operator = 'gt';
+    rule.value = 50;
+
+    const wrapper = createWrapper();
+    const { result } = renderHook(
+      () =>
+        useAdvancedMapAnalyticsSeriesData({
+          series: [insSeries],
+          groupWorkspaces: [groupWorkspace],
+          activeGroupWorkspaceId: groupWorkspace.id,
+          activeSeriesId: insSeries.id,
+          valueFilterRules: [rule],
+          defaultCurrency: 'RON',
+          defaultInflationAdjusted: false,
+          serializedDraftLength: 100,
+        }),
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(result.current.unitsBySeriesId.get(insSeries.id)).toBe('%');
+    expect(result.current.valuesBySeriesId.get(insSeries.id)?.has('1001')).toBe(false);
+  });
+
   it('does not include calculation warnings from disabled series outside current scope', async () => {
     const baseSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
     const disabledCalcSeries = createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation');
