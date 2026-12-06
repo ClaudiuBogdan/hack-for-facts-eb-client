@@ -3347,6 +3347,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
         memberSirutaCodes: ['1001', '2002'],
         value: '30',
         unit: 'RON',
+        membersWithValue: 2,
+        memberCount: 2,
       },
     ]);
 

@@ -110,12 +110,16 @@ describe('seriesGroupAggregation', () => {
     expect(seriesGroupAggregation(insSeries('persoane'), '%')).toBe('sum');
   });
 
-  it('adds uploaded datasets', () => {
-    const series = UploadedMapDatasetSeriesConfigurationSchema.parse({
+  it('decides uploaded datasets by their unit', () => {
+    const uploaded = (unit: string) => UploadedMapDatasetSeriesConfigurationSchema.parse({
       type: 'uploaded-map-dataset',
       datasetId: '00000000-0000-4000-8000-000000000001',
+      unit,
     });
-    expect(seriesGroupAggregation(series)).toBe('sum');
+    expect(seriesGroupAggregation(uploaded(''))).toBe('sum');
+    expect(seriesGroupAggregation(uploaded('RON'))).toBe('sum');
+    expect(seriesGroupAggregation(uploaded('%'))).toBe('not_additive');
+    expect(seriesGroupAggregation(uploaded(''), '%')).toBe('not_additive');
   });
 
   it('adds grouped-value series', () => {
