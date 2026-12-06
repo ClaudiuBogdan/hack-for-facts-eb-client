@@ -228,6 +228,7 @@ export function MapAnalyticsPublicView({
         groupWorkspaces: mapState.groupWorkspaces,
         valuesBySeriesId,
         mapValuesBySeriesId,
+        unfilteredValuesBySeriesId,
         domainsBySeriesId,
       }) : undefined,
     [
@@ -239,6 +240,7 @@ export function MapAnalyticsPublicView({
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
       resolvedActiveSeriesId,
+      unfilteredValuesBySeriesId,
       valuesBySeriesId,
     ]
   );
@@ -372,6 +374,7 @@ export function MapAnalyticsPublicView({
         valuesBySeriesId,
         mapValuesBySeriesId,
         domainsBySeriesId,
+        unitsBySeriesId,
       }),
     [
       activeGroupWorkspaceIdForDisplay,
@@ -379,6 +382,7 @@ export function MapAnalyticsPublicView({
       enabledSeries,
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
+      unitsBySeriesId,
       valuesBySeriesId,
     ]
   );
@@ -392,6 +396,7 @@ export function MapAnalyticsPublicView({
         valuesBySeriesId: unfilteredValuesBySeriesId,
         mapValuesBySeriesId,
         domainsBySeriesId,
+        unitsBySeriesId,
       }),
     [
       activeGroupWorkspaceIdForDisplay,
@@ -400,6 +405,7 @@ export function MapAnalyticsPublicView({
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
       unfilteredValuesBySeriesId,
+      unitsBySeriesId,
     ]
   );
 

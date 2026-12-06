@@ -66,6 +66,7 @@ function resolveGroupValue(params: {
   group: MapGroupWorkspace['groups'][number];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
+  unfilteredValuesBySeriesId?: MapSeriesVectorCache;
 }): ResolvedGroupValue {
   if (params.seriesDomain?.type === 'group') {
     if (params.seriesDomain.groupWorkspaceId !== params.groupWorkspaceId) {
@@ -75,12 +76,17 @@ function resolveGroupValue(params: {
     if (params.series?.type !== 'map-grouped-value-series') {
       return { value };
     }
-    // The group value comes from the grouped series; the counts come from its UAT source.
-    const { membersWithValue, memberCount } = sumGroupMemberValues(
-      params.group,
-      params.valuesBySeriesId.get(params.series.sourceSeriesId),
-      'sum'
-    );
+    // The group value is computed from the unfiltered source, so the counts are too. A source
+    // that is not loaded gives no counts rather than zero.
+    const sourceSeriesId = params.series.sourceSeriesId;
+    const sourceVector =
+      params.unfilteredValuesBySeriesId?.get(sourceSeriesId) ??
+      params.valuesBySeriesId.get(sourceSeriesId) ??
+      params.mapValuesBySeriesId.get(sourceSeriesId);
+    if (!sourceVector) {
+      return { value };
+    }
+    const { membersWithValue, memberCount } = sumGroupMemberValues(params.group, sourceVector, 'sum');
     return { value, membersWithValue, memberCount };
   }
 
@@ -104,6 +110,8 @@ export function buildActiveMapRenderUnitContext(params: {
   groupWorkspaces: readonly MapGroupWorkspace[];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
+  /** Every series' values before value filters; member counts of grouped series are read here. */
+  unfilteredValuesBySeriesId?: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
 }): ActiveMapRenderUnitContext | undefined {
   if (!params.activeSeries || !params.activeSeriesId) {
@@ -138,6 +146,7 @@ export function buildActiveMapRenderUnitContext(params: {
       group,
       valuesBySeriesId: params.valuesBySeriesId,
       mapValuesBySeriesId: params.mapValuesBySeriesId,
+      unfilteredValuesBySeriesId: params.unfilteredValuesBySeriesId,
     });
 
     renderUnitsById.set(group.id, {
@@ -171,6 +180,7 @@ export function buildManualGroupDisplayValuesBySeriesId(params: {
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
+  unitsBySeriesId?: ReadonlyMap<string, string | undefined>;
 }): MapSeriesVectorCache | undefined {
   const groups = resolveWorkspaceGroups({
     groupWorkspaces: params.groupWorkspaces,
@@ -192,6 +202,7 @@ export function buildManualGroupDisplayValuesBySeriesId(params: {
       const { value: groupValue } = resolveGroupValue({
         seriesId: series.id,
         series,
+        resolvedUnit: params.unitsBySeriesId?.get(series.id),
         seriesDomain,
         groupWorkspaceId: params.activeGroupWorkspaceId,
         group,

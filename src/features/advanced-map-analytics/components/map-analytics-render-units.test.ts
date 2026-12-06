@@ -71,23 +71,64 @@ describe('map analytics render units', () => {
     expect(context?.renderUnitsById.get('grp_1')?.value).toBeUndefined();
   });
 
-  it('counts the source members of a grouped series', () => {
+  describe('counts the source members of a grouped series', () => {
     const groupedSeries = MapGroupedValueSeriesConfigurationSchema.parse({
       id: 'grouped',
       type: 'map-grouped-value-series',
       sourceSeriesId: 'source',
       groupWorkspaceId: workspace.id,
     });
-    const context = buildActiveMapRenderUnitContext({
-      activeSeriesId: 'grouped',
-      activeSeries: groupedSeries,
-      groupWorkspaces: [workspace],
-      valuesBySeriesId: new Map([...valuesBySeriesId, ['grouped', new Map([['grp_1', '15']])]]),
-      mapValuesBySeriesId: valuesBySeriesId,
-      domainsBySeriesId: new Map([...domainsBySeriesId, ['grouped', { type: 'group', groupWorkspaceId: workspace.id }]]),
+    // The source is disabled or filtered: only the grouped series is in the displayed vectors.
+    const displayedValues: MapSeriesVectorCache = new Map([['grouped', new Map([['grp_1', '15']])]]);
+    const groupedDomains: MapSeriesDomainCache = new Map([
+      ...domainsBySeriesId,
+      ['grouped', { type: 'group', groupWorkspaceId: workspace.id }],
+    ]);
+
+    it('from the unfiltered source values', () => {
+      const context = buildActiveMapRenderUnitContext({
+        activeSeriesId: 'grouped',
+        activeSeries: groupedSeries,
+        groupWorkspaces: [workspace],
+        valuesBySeriesId: displayedValues,
+        mapValuesBySeriesId: new Map(),
+        unfilteredValuesBySeriesId: new Map([...valuesBySeriesId, ...displayedValues]),
+        domainsBySeriesId: groupedDomains,
+      });
+
+      expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: '15', membersWithValue: 2, memberCount: 3 });
     });
 
-    expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: '15', membersWithValue: 2, memberCount: 3 });
+    it('not as zero when the source values are unknown', () => {
+      const context = buildActiveMapRenderUnitContext({
+        activeSeriesId: 'grouped',
+        activeSeries: groupedSeries,
+        groupWorkspaces: [workspace],
+        valuesBySeriesId: displayedValues,
+        mapValuesBySeriesId: new Map(),
+        domainsBySeriesId: groupedDomains,
+      });
+
+      expect(context?.renderUnitsById.get('grp_1')?.value).toBe('15');
+      expect(context?.renderUnitsById.get('grp_1')?.membersWithValue).toBeUndefined();
+    });
+  });
+
+  it('reads the resolved unit for display values of an INS series with no unit of its own', () => {
+    const rateSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'rate', unit: '' };
+    const rateValues: MapSeriesVectorCache = new Map([['rate', new Map([['1001', '10'], ['1002', '2'], ['1003', '5']])]]);
+    const display = buildManualGroupDisplayValuesBySeriesId({
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      enabledSeries: [rateSeries],
+      valuesBySeriesId: rateValues,
+      mapValuesBySeriesId: rateValues,
+      domainsBySeriesId: new Map([['rate', { type: 'uat' }]]),
+      unitsBySeriesId: new Map([['rate', '%']]),
+    });
+
+    expect(display?.get('rate')?.has('1001')).toBe(true);
+    expect(display?.get('rate')?.get('1001')).toBeUndefined();
   });
 
   it('shows the partial group total on every member', () => {

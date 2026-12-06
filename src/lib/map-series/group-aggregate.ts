@@ -13,7 +13,7 @@ export interface GroupAggregate {
   readonly status: 'complete' | 'partial' | 'empty' | 'not_additive';
 }
 
-// INS unit texts (Romanian or English) for percentages, rates (per mille, "la 1000 locuitori",
+// INS and uploaded-dataset unit texts (Romanian or English) for percentages, rates (per mille, "la 1000 locuitori",
 // per inhabitant) and densities ("pe km pătrat", "/km²"). Matched without diacritics.
 const NOT_ADDITIVE_UNIT_PATTERNS: readonly RegExp[] = [
   /[%‰]/,
@@ -33,7 +33,7 @@ function isNotAdditiveUnit(unit: string | undefined): boolean {
 /** `resolvedUnit` (the unit the data came with) decides only when the series has no unit of its own. */
 export function seriesGroupAggregation(series: MapSupportedSeries | undefined, resolvedUnit?: string): GroupAggregation {
   if (isFinancialPerCapita(series)) return 'server';
-  if (series?.type === 'ins-series') {
+  if (series?.type === 'ins-series' || series?.type === 'uploaded-map-dataset') {
     const unit = series.unit?.trim() ? series.unit : resolvedUnit;
     if (isNotAdditiveUnit(unit)) return 'not_additive';
   }
