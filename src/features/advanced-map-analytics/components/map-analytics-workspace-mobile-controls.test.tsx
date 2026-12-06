@@ -12,9 +12,12 @@ import type { AdvancedMapDatasetJsonItem } from '@/features/advanced-map-dataset
 const mockIsMobile = vi.fn(() => false);
 const navigateMock = vi.fn();
 const useHotkeysMock = vi.fn();
+const toastMock = vi.fn();
+const toastDismissMock = vi.fn();
 const toastSuccessMock = vi.fn();
 const toastWarningMock = vi.fn();
 const toastErrorMock = vi.fn();
+let toastIdSequence = 0;
 const clipboardWriteTextMock = vi.fn();
 const clipboardReadTextMock = vi.fn();
 let mockEntityProfileResult = {
@@ -43,6 +46,8 @@ let capturedGetTooltipContent:
 let latestInteractiveMapProps: Record<string, unknown> | undefined;
 let latestSeriesPanelProps: Record<string, unknown> | undefined;
 let latestSeriesEditorModalProps: Record<string, unknown> | undefined;
+let latestValueFiltersPanelProps: Record<string, unknown> | undefined;
+let latestBinsPanelProps: Record<string, unknown> | undefined;
 let latestBinsModalProps: Record<string, unknown> | undefined;
 let latestBinsHookArgs: Record<string, unknown> | undefined;
 let mockGeoJsonData: {
@@ -129,32 +134,174 @@ function clickEmptyGroupWorkspaceAddButton() {
   fireEvent.click(emptyStateButton);
 }
 
-async function renderEditableWorkspace(initialState: ReturnType<typeof createMapState>) {
+type TestMapState = ReturnType<typeof createMapState>;
+
+async function renderEditableWorkspace(
+  initialState: TestMapState,
+  { parseLikeStore = false }: { readonly parseLikeStore?: boolean } = {}
+) {
   const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
   let latestState = initialState;
+  let setStateFromOutside: ((updater: (previousState: TestMapState) => TestMapState) => void) | undefined;
+  let setDescriptionFromOutside: ((description: string) => void) | undefined;
 
   function Harness() {
     const [state, setState] = useState(initialState);
+    const [mapDescription, setMapDescription] = useState('');
     latestState = state;
+    setDescriptionFromOutside = setMapDescription;
+    // The editor's draft store parses every state it is given, so the workspace never gets back the object it built.
+    const store = (updater: TestMapState | ((previousState: TestMapState) => TestMapState)) => {
+      setState((previousState) => {
+        const nextState = typeof updater === 'function' ? updater(previousState) : updater;
+        const storedState = parseLikeStore ? AdvancedMapAnalyticsUrlStateSchema.parse(nextState) : nextState;
+        latestState = storedState;
+        return storedState;
+      });
+    };
+    setStateFromOutside = store;
     return (
       <MapAnalyticsWorkspace
         mode="owner"
         mapState={state}
-        setMapState={(updater) => {
-          setState((previousState) => {
-            const nextState = typeof updater === 'function' ? updater(previousState) : updater;
-            latestState = nextState;
-            return nextState;
-          });
-        }}
+        setMapState={store}
+        mapDescription={mapDescription}
         capabilities={{ readOnly: false }}
         mobileControlsDefaultCollapsed={true}
       />
     );
   }
 
-  render(<Harness />);
-  return { getState: () => latestState };
+  const { unmount } = render(<Harness />);
+  return {
+    unmount,
+    getState: () => latestState,
+    commitDescriptionFromOutside: (description: string) => {
+      act(() => {
+        setDescriptionFromOutside?.(description);
+      });
+    },
+    updateFromOutside:(updater: (previousState: TestMapState) => TestMapState) => {
+      act(() => {
+        setStateFromOutside?.(updater);
+      });
+    },
+  };
+}
+
+function getLastToast() {
+  const [message, options] = (toastMock.mock.lastCall ?? []) as [
+    string | undefined,
+    { duration?: number; action?: { label: string; onClick: () => void } } | undefined,
+  ];
+  const results = toastMock.mock.results;
+  return { message, options, id: results[results.length - 1]?.value as string | undefined };
+}
+
+function clickUndoOnLastToast() {
+  const { options } = getLastToast();
+  expect(options?.action?.label).toBe('Undo');
+  act(() => {
+    options?.action?.onClick();
+  });
+}
+
+function createDeleteUndoState() {
+  const firstSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+  firstSeries.id = 'series_first';
+  firstSeries.label = 'First series';
+  const secondSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+  secondSeries.id = 'series_second';
+  secondSeries.label = 'Second series';
+  const boundSeries = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+  boundSeries.id = 'series_bound';
+  boundSeries.label = 'Bound series';
+  boundSeries.groupWorkspaceId = 'manual-map-groups';
+  const groupedSeries = createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series');
+  if (groupedSeries.type !== 'map-grouped-value-series') {
+    throw new Error('Expected grouped series in test setup.');
+  }
+  groupedSeries.id = 'series_grouped';
+  groupedSeries.label = 'Grouped series';
+  groupedSeries.sourceSeriesId = boundSeries.id;
+  groupedSeries.groupWorkspaceId = 'manual-map-groups';
+
+  return createMapState({
+    activeView: 'map',
+    series: [firstSeries, secondSeries, boundSeries, groupedSeries],
+    activeSeriesId: groupedSeries.id,
+    activeGroupWorkspaceId: 'manual-map-groups',
+    groupWorkspaces: [
+      {
+        id: 'manual-map-groups',
+        key: 'manual',
+        label: 'Manual groups',
+        groups: [
+          {
+            id: 'grp_north',
+            label: 'North cluster',
+            memberSirutaCodes: ['1001', '2002'],
+            memberOrder: ['1001', '2002'],
+            primarySirutaCode: '1001',
+          },
+          { id: 'grp_south', label: 'South cluster', memberSirutaCodes: ['3003'] },
+        ],
+      },
+      { id: 'empty-workspace', key: 'manual', label: 'Empty workspace', groups: [] },
+    ],
+    valueFilters: {
+      rules: [
+        { id: 'rule_low', kind: 'threshold', name: 'Low' },
+        { id: 'rule_high', kind: 'threshold', name: 'High' },
+      ],
+    },
+    binsPresets: [
+      { id: 'preset_quartiles', label: 'Quartiles' },
+      { id: 'preset_deciles', label: 'Deciles' },
+    ],
+    activeBinPresetId: 'preset_quartiles',
+    tableBinFiltersByPresetId: { preset_quartiles: ['bin_1'] },
+  });
+}
+
+async function renderDeleteUndoWorkspace() {
+  mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+  // The bins hook is mocked; its delete edits the map through the updateState the workspace hands it.
+  mockBinsResult.deleteBinsPreset = vi.fn((presetId: string) => {
+    const updateState = latestBinsHookArgs?.updateState as ((updater: (draft: TestMapState) => void) => void) | undefined;
+    updateState?.((draft) => {
+      draft.binsPresets = draft.binsPresets.filter((preset) => preset.id !== presetId);
+      if (draft.activeBinPresetId === presetId) {
+        draft.activeBinPresetId = undefined;
+      }
+      delete draft.tableBinFiltersByPresetId[presetId];
+    });
+  });
+  return renderEditableWorkspace(createDeleteUndoState(), { parseLikeStore: true });
+}
+
+function callPanelProp<TArgs extends unknown[]>(props: Record<string, unknown> | undefined, name: string, ...args: TArgs) {
+  const handler = props?.[name] as ((...handlerArgs: TArgs) => void) | undefined;
+  expect(handler).toBeTypeOf('function');
+  act(() => {
+    handler?.(...args);
+  });
+}
+
+function pressDuplicateShortcut() {
+  const handler = useHotkeysMock.mock.calls.filter((call) => call[0] === 'mod+d').slice(-1)[0]?.[1] as
+    | ((event: { preventDefault: () => void; target: EventTarget | null }) => void)
+    | undefined;
+  expect(handler).toBeTypeOf('function');
+  act(() => {
+    handler?.({ preventDefault: vi.fn(), target: document.body });
+  });
+}
+
+async function openWorkspacePanelMenuItem(name: string) {
+  await openFirstGroupWorkspaceConfig();
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Open workspace menu' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name }));
 }
 
 function createWorkspaceWithEmptyGroups() {
@@ -243,12 +390,13 @@ vi.mock('react-hotkeys-hook', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: {
+  toast: Object.assign((...args: unknown[]) => toastMock(...args), {
     success: (...args: unknown[]) => toastSuccessMock(...args),
     warning: (...args: unknown[]) => toastWarningMock(...args),
     info: (...args: unknown[]) => toastWarningMock(...args),
     error: (...args: unknown[]) => toastErrorMock(...args),
-  },
+    dismiss: (...args: unknown[]) => toastDismissMock(...args),
+  }),
 }));
 
 vi.mock('@/hooks/use-mobile', () => ({
@@ -413,11 +561,17 @@ vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-series-
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-value-filters-panel', () => ({
-  AdvancedMapAnalyticsValueFiltersPanel: () => <div>Value Filters Panel</div>,
+  AdvancedMapAnalyticsValueFiltersPanel: (props: Record<string, unknown>) => {
+    latestValueFiltersPanelProps = props;
+    return <div>Value Filters Panel</div>;
+  },
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel', () => ({
-  AdvancedMapAnalyticsBinsPanel: () => <div>Bins Panel</div>,
+  AdvancedMapAnalyticsBinsPanel: (props: Record<string, unknown>) => {
+    latestBinsPanelProps = props;
+    return <div>Bins Panel</div>;
+  },
 }));
 
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal', () => ({
@@ -465,6 +619,10 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     vi.clearAllMocks();
     navigateMock.mockReset();
     useHotkeysMock.mockReset();
+    toastIdSequence = 0;
+    toastMock.mockReset();
+    toastMock.mockImplementation(() => `toast-${++toastIdSequence}`);
+    toastDismissMock.mockReset();
     toastSuccessMock.mockReset();
     toastWarningMock.mockReset();
     toastErrorMock.mockReset();
@@ -477,6 +635,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     latestInteractiveMapProps = undefined;
     latestSeriesPanelProps = undefined;
     latestSeriesEditorModalProps = undefined;
+    latestValueFiltersPanelProps = undefined;
+    latestBinsPanelProps = undefined;
     latestBinsModalProps = undefined;
     latestBinsHookArgs = undefined;
     Object.defineProperty(navigator, 'clipboard', {
@@ -842,6 +1002,8 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
       expect(latestState.groupWorkspaces[0]?.groups).toHaveLength(0);
     });
     expect(toastSuccessMock).toHaveBeenLastCalledWith('Removed UAT and deleted the empty group.');
+    // A map click is a plain toggle: no undo notice.
+    expect(toastMock).not.toHaveBeenCalled();
   });
 
   it('adds UATs from command-drag selection while create group mode is active', async () => {
@@ -4203,6 +4365,12 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     await openFirstGroupWorkspaceConfig();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Open workspace menu' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete workspace' }));
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+    expect(confirmDialog).toHaveTextContent(
+      '1 group and 1 grouped series will be deleted. 1 other series will no longer be tied to a workspace.'
+    );
+    expect(setMapState).not.toHaveBeenCalled();
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
 
     const updateCall = setMapState.mock.calls[0]?.[0] as
       | ((previousState: ReturnType<typeof createMapState>) => ReturnType<typeof createMapState>)
@@ -4392,4 +4560,439 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     expect(screen.getByRole('button', { name: 'Warnings (1)' })).toBeInTheDocument();
   });
 
+  async function openGroupItemMenuItem(menuName: 'Open group menu' | 'Open UAT menu', itemName: string) {
+    await openFirstGroupWorkspaceConfig();
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: menuName })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: itemName }));
+  }
+
+  it.each([
+    {
+      deleted: 'a series',
+      message: 'Series deleted',
+      run: async () => callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second'),
+    },
+    {
+      deleted: 'a colour-class preset',
+      message: 'Preset deleted',
+      run: async () => callPanelProp(latestBinsPanelProps, 'onDeletePreset', 'preset_quartiles'),
+    },
+    {
+      deleted: 'a filter rule',
+      message: 'Filter rule deleted',
+      run: async () => callPanelProp(latestValueFiltersPanelProps, 'onDeleteRule', 'rule_low'),
+    },
+    {
+      deleted: 'a group',
+      message: 'Group deleted',
+      run: () => openGroupItemMenuItem('Open group menu', 'Delete group'),
+    },
+    {
+      deleted: 'a UAT from a group',
+      message: 'UAT removed from the group',
+      run: () => openGroupItemMenuItem('Open UAT menu', 'Remove from group'),
+    },
+    {
+      deleted: 'a workspace with groups and series',
+      message: 'Workspace deleted',
+      run: async () => {
+        await openWorkspacePanelMenuItem('Delete workspace');
+        const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+        fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
+      },
+    },
+    {
+      deleted: 'an empty workspace',
+      message: 'Workspace deleted',
+      run: async () => {
+        fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[1]);
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      },
+    },
+  ])('offers to undo deleting $deleted and restores the exact state before', async ({ message, run }) => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    const stateBefore = getState();
+
+    await run();
+
+    await waitFor(() => {
+      expect(getLastToast().message).toBe(message);
+    });
+    expect(getLastToast().options?.duration).toBe(8000);
+    expect(getState()).not.toEqual(stateBefore);
+
+    clickUndoOnLastToast();
+
+    await waitFor(() => {
+      expect(getState()).toEqual(stateBefore);
+    });
+  });
+
+  it('drops the undo at the next edit and keeps that edit', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+    const deleteToast = getLastToast();
+    expect(deleteToast.message).toBe('Series deleted');
+
+    callPanelProp(latestValueFiltersPanelProps, 'onRuleEnabledChange', 'rule_high', false);
+
+    expect(toastDismissMock).toHaveBeenCalledWith(deleteToast.id);
+    const stateAfterEdit = getState();
+    expect(stateAfterEdit.valueFilters.rules.find((rule) => rule.id === 'rule_high')?.enabled).toBe(false);
+
+    act(() => {
+      deleteToast.options?.action?.onClick();
+    });
+
+    expect(getState()).toEqual(stateAfterEdit);
+    expect(getState().series.map((series) => series.id)).not.toContain('series_second');
+  });
+
+  it('keeps the undo through camera moves and folded panels, and keeps them on undo', async () => {
+    const { getState, updateFromOutside } = await renderDeleteUndoWorkspace();
+    const stateBefore = getState();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+
+    updateFromOutside((state) => ({ ...state, mapCenter: [44.43, 26.1], mapZoom: 11 }));
+    callPanelProp(latestSeriesPanelProps, 'onToggleCollapsed', true);
+
+    expect(toastDismissMock).not.toHaveBeenCalled();
+    clickUndoOnLastToast();
+
+    await waitFor(() => {
+      expect(getState()).toEqual({
+        ...stateBefore,
+        mapCenter: [44.43, 26.1],
+        mapZoom: 11,
+        seriesPanelCollapsed: true,
+      });
+    });
+  });
+
+  it('replaces the undo of an earlier delete with the latest one', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+    const firstToast = getLastToast();
+    const stateBeforeSecondDelete = getState();
+
+    callPanelProp(latestValueFiltersPanelProps, 'onDeleteRule', 'rule_low');
+
+    expect(toastDismissMock).toHaveBeenCalledWith(firstToast.id);
+    expect(getLastToast().message).toBe('Filter rule deleted');
+    expect(getLastToast().id).not.toBe(firstToast.id);
+
+    act(() => {
+      firstToast.options?.action?.onClick();
+    });
+    expect(getState().valueFilters.rules.map((rule) => rule.id)).toEqual(['rule_high']);
+
+    clickUndoOnLastToast();
+    await waitFor(() => {
+      expect(getState()).toEqual(stateBeforeSecondDelete);
+    });
+  });
+
+  it('gives the group back its place as the group being edited when a member removal is undone', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    await startAddingUatsToGroupByIndex(0);
+    await openGroupItemMenuItem('Open UAT menu', 'Remove from group');
+    await waitFor(() => {
+      expect(getLastToast().message).toBe('UAT removed from the group');
+    });
+
+    clickUndoOnLastToast();
+    fireEvent.click(screen.getByRole('button', { name: 'Map click without CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.memberSirutaCodes)).toEqual([
+        ['1001', '2002', '9999'],
+        ['3003'],
+      ]);
+    });
+  });
+
+  it('keeps a group picked after an unrelated delete when that delete is undone', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+    await startAddingUatsToGroupByIndex(1);
+
+    clickUndoOnLastToast();
+    expect(getState().series.map((series) => series.id)).toContain('series_second');
+    fireEvent.click(screen.getByRole('button', { name: 'Map click without CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.memberSirutaCodes)).toEqual([
+        ['1001', '2002'],
+        ['3003', '9999'],
+      ]);
+    });
+  });
+
+  it('counts the workspace delete from the live draft and blocks editor shortcuts while it asks', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    await openWorkspacePanelMenuItem('Delete workspace');
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+    const seriesCountBefore = getState().series.length;
+
+    pressDuplicateShortcut();
+    expect(getState().series).toHaveLength(seriesCountBefore);
+
+    callPanelProp(latestSeriesPanelProps, 'onDuplicate', 'series_grouped');
+    expect(confirmDialog).toHaveTextContent(
+      '2 groups and 2 grouped series will be deleted. 1 other series will no longer be tied to a workspace.'
+    );
+
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
+    await waitFor(() => {
+      expect(getState().series.map((series) => series.id)).toEqual(['series_first', 'series_second', 'series_bound']);
+    });
+  });
+
+  it('drops the undo when the committed map description changes', async () => {
+    const { getState, commitDescriptionFromOutside } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+    const deleteToast = getLastToast();
+
+    commitDescriptionFromOutside('A description written after the delete');
+
+    expect(toastDismissMock).toHaveBeenCalledWith(deleteToast.id);
+    act(() => {
+      deleteToast.options?.action?.onClick();
+    });
+    expect(getState().series.map((series) => series.id)).not.toContain('series_second');
+  });
+
+  it('gives back the group being edited in the active workspace when another workspace has a group with the same id', async () => {
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    const { getState } = await renderEditableWorkspace(
+      createMapState({
+        activeView: 'map',
+        groupWorkspaces: [{ id: 'manual-map-groups', key: 'manual', label: 'Manual groups', groups: [] }],
+      }),
+      { parseLikeStore: true }
+    );
+    await startAddingUatsToFirstGroupWorkspace();
+    fireEvent.click(screen.getByRole('button', { name: 'Map click with CUI' }));
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
+    await waitFor(() => {
+      expect(getState().groupWorkspaces).toHaveLength(2);
+    });
+
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open group menu' })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs to this group' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Map click second UAT' }));
+    await openGroupWorkspaceConfigByIndex(1);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open UAT menu' })[1]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from group' }));
+    await waitFor(() => {
+      expect(getLastToast().message).toBe('UAT removed from the group');
+    });
+
+    clickUndoOnLastToast();
+    fireEvent.click(screen.getByRole('button', { name: 'Map click without CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[1]?.groups.map((group) => group.memberSirutaCodes)).toEqual([
+        ['1001', '2002', '9999'],
+      ]);
+    });
+    expect(getState().groupWorkspaces[0]?.groups.map((group) => group.memberSirutaCodes)).toEqual([['1001']]);
+  });
+
+  it('selects the deleted series row again after undo', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onSelectSeries', 'series_bound');
+    expect(latestSeriesPanelProps?.selectedSeriesId).toBe('series_bound');
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_bound');
+    expect(latestSeriesPanelProps?.selectedSeriesId).toBeUndefined();
+
+    clickUndoOnLastToast();
+
+    await waitFor(() => {
+      expect(latestSeriesPanelProps?.selectedSeriesId).toBe('series_bound');
+    });
+    pressDuplicateShortcut();
+    await waitFor(() => {
+      expect(getState().series.map((series) => series.label)).toEqual([
+        'First series',
+        'Second series',
+        'Bound series',
+        'Bound series (copy)',
+        'Grouped series',
+      ]);
+    });
+  });
+
+  it('switches adding UATs to the group back on when a workspace delete is undone', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    await startAddingUatsToGroupByIndex(0);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
+    await waitFor(() => {
+      expect(getLastToast().message).toBe('Workspace deleted');
+    });
+
+    clickUndoOnLastToast();
+    fireEvent.click(screen.getByRole('button', { name: 'Map click without CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.memberSirutaCodes)).toEqual([
+        ['1001', '2002', '9999'],
+        ['3003'],
+      ]);
+    });
+  });
+
+  it('leaves a group-editing choice made after the delete alone when the delete is undone', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    await startAddingUatsToGroupByIndex(0);
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[1]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(getLastToast().message).toBe('Workspace deleted');
+    });
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Add UATs here' }));
+
+    clickUndoOnLastToast();
+    expect(getState().groupWorkspaces.map((workspace) => workspace.id)).toEqual(['manual-map-groups', 'empty-workspace']);
+    fireEvent.click(screen.getByRole('button', { name: 'Map click without CUI' }));
+
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.groups.map((group) => group.memberSirutaCodes)).toEqual([
+        ['1001', '2002'],
+        ['3003'],
+        ['9999'],
+      ]);
+    });
+  });
+
+  it('ignores an expired or dismissed notice and one left over after the editor closed', async () => {
+    const { getState, unmount } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+    const expiredToast = getLastToast();
+    act(() => {
+      (expiredToast.options as { onAutoClose?: () => void } | undefined)?.onAutoClose?.();
+      expiredToast.options?.action?.onClick();
+    });
+    expect(getState().series.map((series) => series.id)).not.toContain('series_second');
+
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_first');
+    const dismissedToast = getLastToast();
+    act(() => {
+      (dismissedToast.options as { onDismiss?: () => void } | undefined)?.onDismiss?.();
+      dismissedToast.options?.action?.onClick();
+    });
+    expect(getState().series.map((series) => series.id)).not.toContain('series_first');
+
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_bound');
+    const leftOverToast = getLastToast();
+    const stateBeforeUnmount = getState();
+    unmount();
+    expect(() => leftOverToast.options?.action?.onClick()).not.toThrow();
+    expect(getState()).toBe(stateBeforeUnmount);
+  });
+
+  it('dismisses the undo notice when the editor closes', async () => {
+    const { unmount } = await renderDeleteUndoWorkspace();
+    callPanelProp(latestSeriesPanelProps, 'onDelete', 'series_second');
+    const deleteToast = getLastToast();
+
+    unmount();
+
+    expect(toastDismissMock).toHaveBeenCalledWith(deleteToast.id);
+  });
+
+  it('asks before deleting a workspace that holds groups or series, from the panel and the row menu', async () => {
+    const { getState } = await renderDeleteUndoWorkspace();
+    const stateBefore = getState();
+
+    await openWorkspacePanelMenuItem('Delete workspace');
+    const cancelDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+    expect(cancelDialog).toHaveTextContent(
+      '2 groups and 1 grouped series will be deleted. 1 other series will no longer be tied to a workspace.'
+    );
+    fireEvent.click(within(cancelDialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+    expect(getState()).toEqual(stateBefore);
+    expect(toastMock).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(screen.getAllByRole('button', { name: 'Open row menu' })[0]);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete workspace' }));
+
+    await waitFor(() => {
+      expect(getLastToast().message).toBe('Workspace deleted');
+    });
+    const stateAfter = getState();
+    expect(stateAfter.groupWorkspaces.map((workspace) => workspace.id)).toEqual(['empty-workspace']);
+    expect(stateAfter.series.map((series) => series.id)).toEqual(['series_first', 'series_second', 'series_bound']);
+    expect(stateAfter.series.find((series) => series.id === 'series_bound')?.groupWorkspaceId).toBeUndefined();
+    expect(stateAfter.activeGroupWorkspaceId).toBeUndefined();
+
+    clickUndoOnLastToast();
+    await waitFor(() => {
+      expect(getState()).toEqual(stateBefore);
+    });
+    expect(getState().series.find((series) => series.id === 'series_bound')?.groupWorkspaceId).toBe('manual-map-groups');
+  });
+
+  it('names only the parts of a workspace delete that are not zero', async () => {
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    await renderEditableWorkspace(createWorkspaceWithEmptyGroups());
+
+    await openWorkspacePanelMenuItem('Delete workspace');
+    const confirmDialog = await screen.findByRole('alertdialog', { name: 'Delete this workspace?' });
+
+    expect(within(confirmDialog).getByText('3 groups will be deleted.')).toBeInTheDocument();
+    expect(confirmDialog).not.toHaveTextContent('series');
+  });
+
+  it('renames the workspace from its panel menu: Enter saves, Escape and a blank name keep the old name', async () => {
+    mockGeoJsonData = { data: { type: 'FeatureCollection', features: [] }, isLoading: false, error: null };
+    const { getState } = await renderEditableWorkspace(createWorkspaceWithEmptyGroups());
+    const startRename = async () => {
+      fireEvent.pointerDown(screen.getByRole('button', { name: 'Open workspace menu' }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      const nameInput = await screen.findByRole('textbox', { name: 'Workspace name' });
+      await waitFor(() => {
+        expect(nameInput).toHaveFocus();
+      });
+      return nameInput;
+    };
+
+    await openFirstGroupWorkspaceConfig();
+    let nameInput = await startRename();
+    expect(nameInput).toHaveValue('Manual groups');
+    fireEvent.change(nameInput, { target: { value: 'North region' } });
+    fireEvent.keyDown(nameInput, { key: 'Enter' });
+    await waitFor(() => {
+      expect(getState().groupWorkspaces[0]?.label).toBe('North region');
+    });
+    expect(screen.queryByRole('textbox', { name: 'Workspace name' })).not.toBeInTheDocument();
+
+    nameInput = await startRename();
+    fireEvent.change(nameInput, { target: { value: 'Discarded name' } });
+    fireEvent.keyDown(nameInput, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: 'Workspace name' })).not.toBeInTheDocument();
+    });
+    expect(getState().groupWorkspaces[0]?.label).toBe('North region');
+
+    nameInput = await startRename();
+    fireEvent.change(nameInput, { target: { value: '   ' } });
+    fireEvent.blur(nameInput);
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: 'Workspace name' })).not.toBeInTheDocument();
+    });
+    expect(getState().groupWorkspaces[0]?.label).toBe('North region');
+    expect(screen.getByRole('heading', { name: 'North region' })).toBeInTheDocument();
+  });
 });

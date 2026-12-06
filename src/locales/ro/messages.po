@@ -3172,6 +3172,22 @@ msgstr ""
 msgid "{government, plural, one {# act publicat} few {# acte publicate} other {# de acte publicate}}"
 msgstr "{government, plural, one {# act publicat} few {# acte publicate} other {# de acte publicate}}"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4678
+msgid "{groupCount, plural, one {# group will be deleted.} other {# groups will be deleted.}}"
+msgstr "{groupCount, plural, one {Se șterge # grup.} few {Se șterg # grupuri.} other {Se șterg # de grupuri.}}"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4674
+msgid "{groupCount, plural, one {# group} other {# groups}}"
+msgstr "{groupCount, plural, one {# grup} few {# grupuri} other {# de grupuri}}"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4681
+msgid "{groupedSeriesCount, plural, one {# grouped series will be deleted.} other {# grouped series will be deleted.}}"
+msgstr "{groupedSeriesCount, plural, one {Se șterge # serie grupată.} few {Se șterg # serii grupate.} other {Se șterg # de serii grupate.}}"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4675
+msgid "{groupedSeriesCount, plural, one {# grouped series} other {# grouped series}}"
+msgstr "{groupedSeriesCount, plural, one {# serie grupată} few {# serii grupate} other {# de serii grupate}}"
+
 #: src/features/private-companies/components/hub/hub-sectors.tsx:68
 #~ msgid "{groups, plural, one {O altă activitate selectată} few {Alte # activități selectate} other {Alte # de activități selectate}}"
 #~ msgstr "{groups, plural, one {O altă activitate selectată} few {Alte # activități selectate} other {Alte # de activități selectate}}"
@@ -3179,6 +3195,10 @@ msgstr "{government, plural, one {# act publicat} few {# acte publicate} other {
 #: src/features/private-companies/components/hub/hub-sectors.tsx:77
 msgid "{groups, plural, one {O altă activitate} few {Alte # activități} other {Alte # de activități}}"
 msgstr "{groups, plural, one {O altă activitate} few {Alte # activități} other {Alte # de activități}}"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4676
+msgid "{groupsLabel} and {groupedSeriesLabel} will be deleted."
+msgstr "Se șterg {groupsLabel} și {groupedSeriesLabel}."
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4109
 msgid "{groupWorkspaceCount} group workspace configured"
@@ -3765,6 +3785,10 @@ msgstr "{others, plural, one {încă o firmă} few {alte # firme} other {alte # 
 #: src/features/procurement/components/contract/contract-block.tsx:523
 msgid "{others, plural, one {o firmă} few {# firme} other {# de firme}}"
 msgstr "{others, plural, one {o firmă} few {# firme} other {# de firme}}"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4690
+msgid "{otherSeriesCount, plural, one {# other series will no longer be tied to a workspace.} other {# other series will no longer be tied to a workspace.}}"
+msgstr "{otherSeriesCount, plural, one {# altă serie nu va mai fi legată de un spațiu de lucru.} few {# alte serii nu vor mai fi legate de un spațiu de lucru.} other {# de alte serii nu vor mai fi legate de un spațiu de lucru.}}"
 
 #: src/features/private-companies/components/hub/hub-economy-years.tsx:214
 #~ msgid "{partial}: bilanțurile încă se depun"
@@ -19897,6 +19921,10 @@ msgstr "Ștergeți acest grafic?"
 msgid "Delete this map?"
 msgstr "Ștergi această hartă?"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4718
+msgid "Delete this workspace?"
+msgstr "Ștergi spațiul de lucru?"
+
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4678
 msgid "Delete workspace"
 msgstr "Șterge spațiul de lucru"
@@ -25471,6 +25499,10 @@ msgstr "Filtrați rezultatele analizelor entității pe mobil."
 msgid "Filter field"
 msgstr "Câmp de filtrare"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2372
+msgid "Filter rule deleted"
+msgstr "Regula de filtrare a fost ștearsă"
+
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:283
 #: src/features/procurement/components/procurement-hub-filter-sheet.tsx:286
 #~ msgid "Filter procurement data"
@@ -27439,6 +27471,10 @@ msgstr "Grup / UAT"
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:212
 msgid "Group context"
 msgstr "Context de grup"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2378
+msgid "Group deleted"
+msgstr "Grupul a fost șters"
 
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4921
 msgid "Group name"
@@ -43065,6 +43101,10 @@ msgstr "Prezintă argumente concrete: comparații cu anul anterior, cu alte loca
 msgid "Present the arguments and evidence supporting the contestation…"
 msgstr "Prezintă argumentele și dovezile care susțin contestația…"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2366
+msgid "Preset deleted"
+msgstr "Presetul a fost șters"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:304
 msgid "Preset label"
 msgstr "Etichetă preset"
@@ -48567,6 +48607,10 @@ msgstr "Seria a fost copiată în clipboard"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:1492
 msgid "Series coverage"
 msgstr "Acoperire serii"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2356
+msgid "Series deleted"
+msgstr "Seria a fost ștearsă"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:120
 msgid "Series is active"
@@ -54090,6 +54134,10 @@ msgstr "Nume UAT"
 msgid "UAT Outliers"
 msgstr "Anomalii UAT"
 
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2384
+msgid "UAT removed from the group"
+msgstr "UAT-ul a fost scos din grup"
+
 #: src/components/charts/components/series-config/SeriesFilter.tsx:459
 #: src/components/filters/EntityAnalyticsFilter.tsx:586
 msgid "UAT: No"
@@ -57054,6 +57102,10 @@ msgstr "Fără transferuri"
 #: src/features/procurement/lib/enum-labels.ts:14
 msgid "Works"
 msgstr "Lucrări"
+
+#: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:2392
+msgid "Workspace deleted"
+msgstr "Spațiul de lucru a fost șters"
 
 #: src/features/advanced-map-analytics/components/map-analytics-group-workspace-import-dialog.tsx:207
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4628
@@ -62102,3 +62154,4 @@ msgstr "Transferurile nu sunt disponibile pentru aceste date."
 #: src/components/footer/AppFooter.tsx:189
 msgid "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
 msgstr "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
+

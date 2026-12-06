@@ -44,6 +44,16 @@ import type { InteractiveMapFeatureStyle } from '@/components/maps/InteractiveMa
 
 import { ClientOnly } from '@/components/ssr/ClientOnly';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -171,7 +181,13 @@ import {
   areMapViewportsEqual,
   roundMapViewport,
 } from '@/features/advanced-map-analytics/map-viewport-utils';
-import { t } from '@lingui/core/macro';
+import {
+  createDeleteUndoToastHandlers,
+  isSameEditableMapState,
+  restoreMapStateBeforeDelete,
+  type DeleteUndoActions,
+} from '@/features/advanced-map-analytics/map-delete-undo';
+import { plural, t } from '@lingui/core/macro';
 import { cn, getUserLocale } from '@/lib/utils';
 import { escapeHtml } from '@/lib/html';
 
@@ -229,6 +245,31 @@ interface ManualGroupFocusTarget {
 interface ManualGroupFocusRequest extends ManualGroupFocusTarget {
   readonly requestId: number;
 }
+
+interface DeleteUndoEntry {
+  readonly id: number;
+  readonly activeManualGroupIdBefore: string | undefined;
+  readonly isManualGroupCreateModeBefore: boolean;
+  readonly selectedSeriesIdBefore: string | undefined;
+  readonly mapDescriptionBefore: string;
+  didUpdateMapState: boolean;
+  groupEditingAfter?: {
+    readonly activeManualGroupId: string | undefined;
+    readonly isManualGroupCreateMode: boolean;
+  };
+  stateBefore?: AdvancedMapAnalyticsUrlState;
+  stateAfter?: AdvancedMapAnalyticsUrlState;
+  toastId?: string | number;
+}
+
+interface GroupWorkspaceDeleteRequest {
+  readonly workspaceId: string;
+  readonly groupCount: number;
+  readonly groupedSeriesCount: number;
+  readonly otherSeriesCount: number;
+}
+
+const DELETE_UNDO_TOAST_DURATION_MS = 8000;
 
 export interface MapAnalyticsWorkspaceCapabilities {
   readOnly: boolean;
@@ -509,6 +550,11 @@ export function MapAnalyticsWorkspace({
   const [activeManualGroupId, setActiveManualGroupId] = useState<string | undefined>(undefined);
   const [groupConfigWorkspaceId, setGroupConfigWorkspaceId] = useState<string | undefined>(undefined);
   const [isGroupWorkspaceImportOpen, setIsGroupWorkspaceImportOpen] = useState(false);
+  const [pendingWorkspaceDeleteId, setPendingWorkspaceDeleteId] = useState<string | null>(null);
+  const deleteUndoRef = useRef<DeleteUndoEntry | null>(null);
+  const deleteUndoCaptureRef = useRef<DeleteUndoEntry | null>(null);
+  const deleteUndoSequenceRef = useRef(0);
+  const deleteUndoActionsRef = useRef<DeleteUndoActions | null>(null);
   const [manualGroupFocusRequest, setManualGroupFocusRequest] =
     useState<ManualGroupFocusRequest | null>(null);
   const [cameraCommandViewport, setCameraCommandViewport] = useState<PublicMapViewport | null>(null);
@@ -551,11 +597,139 @@ export function MapAnalyticsWorkspace({
 
   const updateState = useCallback(
     (updater: (draft: AdvancedMapAnalyticsUrlState) => void) => {
+      // A delete run through runDeleteWithUndo records the state before and after it here; the colour-class hook
+      // deletes presets through this function too. The updater may run later, during React's render.
+      const deleteUndoCapture = deleteUndoCaptureRef.current;
+      if (deleteUndoCapture) {
+        deleteUndoCapture.didUpdateMapState = true;
+      }
       setMapState((previousState) => {
-        return produce(previousState, updater);
+        const nextState = produce(previousState, updater);
+        if (deleteUndoCapture) {
+          deleteUndoCapture.stateBefore ??= previousState;
+          deleteUndoCapture.stateAfter = nextState;
+        }
+        return nextState;
       });
     },
     [setMapState]
+  );
+
+  const forgetDeleteUndo = (entryId: number) => {
+    if (deleteUndoRef.current?.id === entryId) {
+      deleteUndoRef.current = null;
+    }
+  };
+
+  const undoDelete = (entryId: number) => {
+    const entry = deleteUndoRef.current;
+    if (entry?.id !== entryId || !entry.stateBefore || !entry.stateAfter) {
+      return;
+    }
+
+    const { stateBefore, stateAfter } = entry;
+    deleteUndoRef.current = null;
+    setMapState((currentState) =>
+      isSameEditableMapState(currentState, stateAfter)
+        ? restoreMapStateBeforeDelete({ stateBefore, currentState })
+        : currentState
+    );
+
+    // A group delete clears the group being edited, a member removal renames it and a workspace delete also ends
+    // adding UATs; go back to them only while the user has changed neither since the delete.
+    const { groupEditingAfter } = entry;
+    if (
+      groupEditingAfter &&
+      activeManualGroupId === groupEditingAfter.activeManualGroupId &&
+      isManualGroupCreateMode === groupEditingAfter.isManualGroupCreateMode
+    ) {
+      setActiveManualGroupId(entry.activeManualGroupIdBefore);
+      setIsManualGroupCreateMode(entry.isManualGroupCreateModeBefore);
+    }
+
+    if (selectedSeriesId === undefined) {
+      setSelectedSeriesId(entry.selectedSeriesIdBefore);
+    }
+  };
+
+  // The notices call the actions of the latest render, which see the current selection.
+  useEffect(() => {
+    deleteUndoActionsRef.current = { undo: undoDelete, forget: forgetDeleteUndo };
+  });
+
+  const runDeleteWithUndo = useCallback(
+    (message: string, runDelete: () => void) => {
+      if (isReadOnly || isPreviewLayout) {
+        runDelete();
+        return;
+      }
+
+      deleteUndoSequenceRef.current += 1;
+      const entry: DeleteUndoEntry = {
+        id: deleteUndoSequenceRef.current,
+        activeManualGroupIdBefore: activeManualGroupId,
+        isManualGroupCreateModeBefore: isManualGroupCreateMode,
+        selectedSeriesIdBefore: selectedSeriesId,
+        mapDescriptionBefore: mapDescription,
+        didUpdateMapState: false,
+      };
+      deleteUndoCaptureRef.current = entry;
+      try {
+        runDelete();
+      } finally {
+        deleteUndoCaptureRef.current = null;
+      }
+
+      if (!entry.didUpdateMapState) {
+        return;
+      }
+
+      const previousEntry = deleteUndoRef.current;
+      if (previousEntry?.toastId !== undefined) {
+        toast.dismiss(previousEntry.toastId);
+      }
+      deleteUndoRef.current = entry;
+      const toastHandlers = createDeleteUndoToastHandlers({ entryId: entry.id, actionsRef: deleteUndoActionsRef });
+      entry.toastId = toast(message, {
+        duration: DELETE_UNDO_TOAST_DURATION_MS,
+        action: { label: t`Undo`, onClick: toastHandlers.undo },
+        onDismiss: toastHandlers.forget,
+        onAutoClose: toastHandlers.forget,
+      });
+    },
+    [activeManualGroupId, isManualGroupCreateMode, isPreviewLayout, isReadOnly, mapDescription, selectedSeriesId]
+  );
+
+  // Undo is offered only until the next edit, so it can never throw later work away. The description is stored
+  // outside the map state, and undo cannot put it back.
+  useEffect(() => {
+    const entry = deleteUndoRef.current;
+    if (!entry?.stateAfter) {
+      return;
+    }
+
+    if (mapDescription === entry.mapDescriptionBefore && isSameEditableMapState(mapState, entry.stateAfter)) {
+      // The delete's local updates commit with its map state, so the first pass here sees what the delete left.
+      entry.groupEditingAfter ??= { activeManualGroupId, isManualGroupCreateMode };
+      return;
+    }
+
+    deleteUndoRef.current = null;
+    if (entry.toastId !== undefined) {
+      toast.dismiss(entry.toastId);
+    }
+  }, [activeManualGroupId, isManualGroupCreateMode, mapDescription, mapState]);
+
+  useEffect(
+    () => () => {
+      const entry = deleteUndoRef.current;
+      deleteUndoRef.current = null;
+      deleteUndoActionsRef.current = null;
+      if (entry?.toastId !== undefined) {
+        toast.dismiss(entry.toastId);
+      }
+    },
+    []
   );
 
   const updateSeries = useCallback(
@@ -2219,6 +2393,78 @@ export function MapAnalyticsWorkspace({
     activeValues: activeBinsValues,
     seriesWarnings,
   });
+
+  const deleteSeriesWithUndo = useCallback(
+    (seriesId: string) => runDeleteWithUndo(t`Series deleted`, () => deleteSeries(seriesId)),
+    [deleteSeries, runDeleteWithUndo]
+  );
+
+  const deleteBinsPresetWithUndo = useCallback(
+    (presetId: string) => {
+      if (isReadOnly) {
+        return;
+      }
+
+      runDeleteWithUndo(t`Preset deleted`, () => deleteBinsPreset(presetId));
+    },
+    [deleteBinsPreset, isReadOnly, runDeleteWithUndo]
+  );
+
+  const deleteValueFilterRuleWithUndo = useCallback(
+    (ruleId: string) => runDeleteWithUndo(t`Filter rule deleted`, () => deleteValueFilterRule(ruleId)),
+    [deleteValueFilterRule, runDeleteWithUndo]
+  );
+
+  const deleteManualGroupWithUndo = useCallback(
+    (workspaceId: string, groupId: string) =>
+      runDeleteWithUndo(t`Group deleted`, () => deleteManualGroup(workspaceId, groupId)),
+    [deleteManualGroup, runDeleteWithUndo]
+  );
+
+  const removeManualGroupMemberWithUndo = useCallback(
+    (workspaceId: string, groupId: string, sirutaCode: string) =>
+      runDeleteWithUndo(t`UAT removed from the group`, () =>
+        removeManualGroupMember(workspaceId, groupId, sirutaCode)
+      ),
+    [removeManualGroupMember, runDeleteWithUndo]
+  );
+
+  const deleteManualGroupWorkspaceWithUndo = useCallback(
+    (workspaceId: string) =>
+      runDeleteWithUndo(t`Workspace deleted`, () => deleteManualGroupWorkspace(workspaceId)),
+    [deleteManualGroupWorkspace, runDeleteWithUndo]
+  );
+
+  const requestDeleteManualGroupWorkspace = useCallback(
+    (workspaceId: string) => {
+      if (isReadOnly || isPreviewLayout) {
+        return;
+      }
+
+      const request = getGroupWorkspaceDeleteRequest({ mapState, workspaceId });
+      if (request.groupCount + request.groupedSeriesCount + request.otherSeriesCount === 0) {
+        deleteManualGroupWorkspaceWithUndo(workspaceId);
+        return;
+      }
+
+      setPendingWorkspaceDeleteId(workspaceId);
+    },
+    [deleteManualGroupWorkspaceWithUndo, isPreviewLayout, isReadOnly, mapState]
+  );
+
+  // Counted from the live draft on every render, so the text always matches what Confirm deletes.
+  const groupWorkspaceDeleteRequest =
+    pendingWorkspaceDeleteId === null
+      ? null
+      : getGroupWorkspaceDeleteRequest({ mapState, workspaceId: pendingWorkspaceDeleteId });
+
+  const confirmGroupWorkspaceDelete = useCallback(() => {
+    if (pendingWorkspaceDeleteId !== null) {
+      deleteManualGroupWorkspaceWithUndo(pendingWorkspaceDeleteId);
+    }
+    setPendingWorkspaceDeleteId(null);
+  }, [deleteManualGroupWorkspaceWithUndo, pendingWorkspaceDeleteId]);
+
   // /map stores compact filters, not the generated advanced-map draft, in its URL.
   const combinedWarnings = isStandaloneLayout
     ? allWarnings.filter(warning => warning.type !== 'url_budget')
@@ -2241,7 +2487,8 @@ export function MapAnalyticsWorkspace({
     editorState !== null ||
     valueFilterEditorState !== null ||
     binsEditorState !== null ||
-    isWarningsModalOpen;
+    isWarningsModalOpen ||
+    pendingWorkspaceDeleteId !== null;
   const closeSelectedMapEntityPanel = useCallback(() => {
     setSelectedMapEntity(null);
   }, []);
@@ -3451,7 +3698,7 @@ export function MapAnalyticsWorkspace({
         onSetActiveGroupWorkspace={setActiveManualGroupWorkspace}
         onToggleActiveGroupWorkspace={toggleActiveManualGroupWorkspace}
         onOpenGroupWorkspaceConfig={openManualGroupWorkspaceConfig}
-        onDeleteGroupWorkspace={deleteManualGroupWorkspace}
+        onDeleteGroupWorkspace={requestDeleteManualGroupWorkspace}
         onMoveGroupWorkspace={moveManualGroupWorkspace}
         onDuplicateGroupWorkspace={duplicateManualGroupWorkspace}
         onReorderGroupWorkspaces={reorderManualGroupWorkspaces}
@@ -3472,7 +3719,7 @@ export function MapAnalyticsWorkspace({
         onMoveDown={moveSeriesDown}
         onDuplicate={duplicateSeries}
         onCopy={(seriesId) => void copySeriesToClipboard(seriesId)}
-        onDelete={deleteSeries}
+        onDelete={deleteSeriesWithUndo}
         onReorder={reorderSeries}
       />
       <AdvancedMapAnalyticsValueFiltersPanel
@@ -3484,7 +3731,7 @@ export function MapAnalyticsWorkspace({
         onAddRule={addValueFilterRule}
         onReorder={reorderValueFilterRules}
         onEditRule={editValueFilterRule}
-        onDeleteRule={deleteValueFilterRule}
+        onDeleteRule={deleteValueFilterRuleWithUndo}
         onMoveRule={moveValueFilterRule}
         onRuleEnabledChange={updateValueFilterRuleEnabled}
       />
@@ -3497,7 +3744,7 @@ export function MapAnalyticsWorkspace({
         onAddPreset={addBinsPreset}
         onSetActivePreset={setActiveBinsPreset}
         onEditPreset={editBinsPreset}
-        onDeletePreset={deleteBinsPreset}
+        onDeletePreset={deleteBinsPresetWithUndo}
         onReorderPresets={reorderBinsPresets}
       />
     </>
@@ -3781,9 +4028,9 @@ export function MapAnalyticsWorkspace({
               selectManualGroup(workspaceId, groupId);
               closeManualGroupWorkspaceConfig();
             }}
-            onDeleteWorkspace={deleteManualGroupWorkspace}
-            onDeleteGroup={deleteManualGroup}
-            onRemoveMember={removeManualGroupMember}
+            onDeleteWorkspace={requestDeleteManualGroupWorkspace}
+            onDeleteGroup={deleteManualGroupWithUndo}
+            onRemoveMember={removeManualGroupMemberWithUndo}
             onMoveMember={moveManualGroupMember}
             onSetPrimaryMember={setManualGroupPrimaryMember}
           />
@@ -4068,6 +4315,12 @@ export function MapAnalyticsWorkspace({
           }
         }}
         onApplyPreset={applyBinsPreset}
+      />
+
+      <GroupWorkspaceDeleteDialog
+        request={groupWorkspaceDeleteRequest}
+        onCancel={() => setPendingWorkspaceDeleteId(null)}
+        onConfirm={confirmGroupWorkspaceDelete}
       />
 
       <AdvancedMapAnalyticsWarningsModal
@@ -4442,6 +4695,93 @@ function ManualGroupWorkspaceListItem({
   );
 }
 
+function getGroupWorkspaceDeleteRequest({
+  mapState,
+  workspaceId,
+}: {
+  readonly mapState: AdvancedMapAnalyticsUrlState;
+  readonly workspaceId: string;
+}): GroupWorkspaceDeleteRequest {
+  const boundSeries = mapState.series.filter((series) => series.groupWorkspaceId === workspaceId);
+  const groupedSeriesCount = boundSeries.filter((series) => series.type === 'map-grouped-value-series').length;
+
+  return {
+    workspaceId,
+    groupCount: mapState.groupWorkspaces.find((workspace) => workspace.id === workspaceId)?.groups.length ?? 0,
+    groupedSeriesCount,
+    otherSeriesCount: boundSeries.length - groupedSeriesCount,
+  };
+}
+
+function describeGroupWorkspaceDelete({
+  groupCount,
+  groupedSeriesCount,
+  otherSeriesCount,
+}: GroupWorkspaceDeleteRequest): string {
+  const sentences: string[] = [];
+
+  if (groupCount > 0 && groupedSeriesCount > 0) {
+    const groupsLabel = plural(groupCount, { one: '# group', other: '# groups' });
+    const groupedSeriesLabel = plural(groupedSeriesCount, { one: '# grouped series', other: '# grouped series' });
+    sentences.push(t`${groupsLabel} and ${groupedSeriesLabel} will be deleted.`);
+  } else if (groupCount > 0) {
+    sentences.push(plural(groupCount, { one: '# group will be deleted.', other: '# groups will be deleted.' }));
+  } else if (groupedSeriesCount > 0) {
+    sentences.push(
+      plural(groupedSeriesCount, {
+        one: '# grouped series will be deleted.',
+        other: '# grouped series will be deleted.',
+      })
+    );
+  }
+
+  if (otherSeriesCount > 0) {
+    sentences.push(
+      plural(otherSeriesCount, {
+        one: '# other series will no longer be tied to a workspace.',
+        other: '# other series will no longer be tied to a workspace.',
+      })
+    );
+  }
+
+  return sentences.join(' ');
+}
+
+interface GroupWorkspaceDeleteDialogProps {
+  readonly request: GroupWorkspaceDeleteRequest | null;
+  readonly onCancel: () => void;
+  readonly onConfirm: () => void;
+}
+
+function GroupWorkspaceDeleteDialog({ request, onCancel, onConfirm }: GroupWorkspaceDeleteDialogProps) {
+  return (
+    <AlertDialog
+      open={request !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          onCancel();
+        }
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t`Delete this workspace?`}</AlertDialogTitle>
+          <AlertDialogDescription>{request ? describeGroupWorkspaceDelete(request) : null}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t`Cancel`}</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={onConfirm}
+          >
+            {t`Delete workspace`}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 interface ManualGroupWorkspaceConfigPanelProps {
   workspace: MapGroupWorkspace;
   canEdit: boolean;
@@ -4487,6 +4827,8 @@ function ManualGroupWorkspaceConfigPanel({
 }: Readonly<ManualGroupWorkspaceConfigPanelProps>) {
   const [isEditingWorkspaceTitle, setIsEditingWorkspaceTitle] = useState(false);
   const [workspaceTitleDraft, setWorkspaceTitleDraft] = useState<string | undefined>(undefined);
+  const isRenameChosenFromMenuRef = useRef(false);
+  const isWorkspaceTitleEditCancelledRef = useRef(false);
   const [editingGroupId, setEditingGroupId] = useState<string | undefined>(undefined);
   const [groupSearchQuery, setGroupSearchQuery] = useState('');
   const deferredGroupSearchQuery = useDeferredValue(groupSearchQuery);
@@ -4636,16 +4978,21 @@ function ManualGroupWorkspaceConfigPanel({
             {isEditingWorkspaceTitle ? (
               <input
                 type="text"
-                value={workspaceTitleDraft ?? workspace.label ?? workspace.id}
+                value={workspaceTitleDraft ?? workspace.label}
                 onChange={(event) => setWorkspaceTitleDraft(event.target.value)}
                 onBlur={() => {
-                  if (workspaceTitleDraft !== undefined && workspaceTitleDraft.trim().length > 0) {
+                  const isCancelled = isWorkspaceTitleEditCancelledRef.current;
+                  isWorkspaceTitleEditCancelledRef.current = false;
+                  if (!isCancelled && workspaceTitleDraft !== undefined && workspaceTitleDraft.trim().length > 0) {
                     onWorkspaceLabelChange(workspace.id, workspaceTitleDraft);
                   }
                   setWorkspaceTitleDraft(undefined);
                   setIsEditingWorkspaceTitle(false);
                 }}
                 onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    isWorkspaceTitleEditCancelledRef.current = true;
+                  }
                   if (event.key === 'Enter' || event.key === 'Escape') {
                     event.currentTarget.blur();
                   }
@@ -4677,10 +5024,24 @@ function ManualGroupWorkspaceConfigPanel({
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent
+                align="end"
+                onCloseAutoFocus={(event) => {
+                  if (!isRenameChosenFromMenuRef.current) {
+                    return;
+                  }
+
+                  // The name field opens only once the menu has closed: while it is open, its focus trap takes the
+                  // focus back and the field would close at once.
+                  isRenameChosenFromMenuRef.current = false;
+                  event.preventDefault();
+                  setIsEditingWorkspaceTitle(true);
+                }}
+              >
                 <DropdownMenuItem
-                  onClick={() => setIsEditingWorkspaceTitle(true)}
-                  onSelect={() => setIsEditingWorkspaceTitle(true)}
+                  onSelect={() => {
+                    isRenameChosenFromMenuRef.current = true;
+                  }}
                 >
                   <Pencil className="mr-2 h-4 w-4" />
                   {t`Rename`}
