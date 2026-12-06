@@ -2838,6 +2838,7 @@ msgid "{count, plural, one {# instituție publică} few {# instituții publice} 
 msgstr "{count, plural, one {# public institution} other {# public institutions}}"
 
 #: src/features/entity-groups/components/group-members.tsx:84
+#: src/features/entity-groups/components/group-map.tsx:70
 msgid "{count, plural, one {# instituție} few {# instituții} other {# de instituții}}"
 msgstr "{count, plural, one {# institution} other {# institutions}}"
 
@@ -3721,13 +3722,17 @@ msgstr "{newerNotAvailable, plural, one {One version without text available.} ot
 msgid "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 msgstr "{noS1001, plural, one {One enterprise is not on ANAF’s list: counted, but with no authority on the list.} other {{1} enterprises are not on ANAF’s list: counted, but with no authority on the list.}}"
 
+#: src/features/entity-groups/components/group-map.tsx:73
+msgid "{offCount, plural, one {# din {institutions} nu are un teritoriu pe hartă: {names}} other {# din {institutions} nu au un teritoriu pe hartă: {names}}}"
+msgstr "{offCount, plural, one {# of {institutions} has no territory on the map: {names}} other {# of {institutions} have no territory on the map: {names}}}"
+
 #: src/features/entity-groups/components/group-map.tsx:70
-msgid "{offCount, plural, one {# din {total} instituții nu are un teritoriu pe hartă: {names}} other {# din {total} instituții nu au un teritoriu pe hartă: {names}}}"
-msgstr "{offCount, plural, one {# of {total} institutions has no territory on the map: {names}} other {# of {total} institutions have no territory on the map: {names}}}"
+#~ msgid "{offCount, plural, one {# din {total} instituții nu are un teritoriu pe hartă: {names}} other {# din {total} instituții nu au un teritoriu pe hartă: {names}}}"
+#~ msgstr "{offCount, plural, one {# of {total} institutions has no territory on the map: {names}} other {# of {total} institutions have no territory on the map: {names}}}"
 
 #: src/features/entity-groups/components/group-map.tsx:176
-msgid "{offCount} din {total} instituții nu au un teritoriu pe hartă: {names}"
-msgstr "{offCount} of {total} institutions have no territory on the map: {names}"
+#~ msgid "{offCount} din {total} instituții nu au un teritoriu pe hartă: {names}"
+#~ msgstr "{offCount} of {total} institutions have no territory on the map: {names}"
 
 #: src/features/procurement/components/contract/contract-block.tsx:309
 msgid "{offers} până la termen."
@@ -9306,12 +9311,12 @@ msgid "Arată doar acest județ"
 msgstr "Show only this county"
 
 #: src/features/entity-groups/components/group-page.tsx:249
-msgid "Arată doar entitatea"
-msgstr "Show only this entity"
+#~ msgid "Arată doar entitatea"
+#~ msgstr "Show only this entity"
 
 #: src/features/entity-groups/components/group-page.tsx:249
-msgid "Arată entitatea și instituțiile"
-msgstr "Show entity and institutions"
+#~ msgid "Arată entitatea și instituțiile"
+#~ msgstr "Show entity and institutions"
 
 #: src/components/charts/redesign/series-section.tsx:177
 msgid "Arată etichetele de date"
@@ -27480,6 +27485,11 @@ msgstr "Groups with UATs"
 #: src/features/parliament/components/vote-group-votes-table.tsx:293
 msgid "Grup / membru"
 msgstr "Grup / membru"
+
+#: src/features/entity-groups/components/group-page.tsx:44
+#: src/routes/entities.group.$cuis.tsx:138
+msgid "Grup de instituții publice"
+msgstr "Group of public institutions"
 
 #: src/features/private-companies/lib/company-legal-forms.ts:19
 msgid "Grup de interes economic"
@@ -61981,6 +61991,10 @@ msgstr "Compare"
 msgid "Arată doar instituția"
 msgstr "Show the institution only"
 
+#: src/features/entity-groups/components/group-page.tsx:256
+msgid "Arată doar instituțiile din grup"
+msgstr "Show only the group's institutions"
+
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:116
 msgid "Arată doar primăria"
 msgstr "Show the city hall only"
@@ -62040,6 +62054,7 @@ msgid "În {periodLabel}, cheltuielile nu includ transferuri către alte bugete,
 msgstr "In {periodLabel}, expenses include no transfers to other budgets, so there is nothing to exclude."
 
 #: src/features/challenges/components/analysis/entity-transfers-lines.tsx:106
+#: src/features/entity-groups/components/group-page.tsx:256
 msgid "Include instituțiile finanțate"
 msgstr "Include the funded institutions"
 
