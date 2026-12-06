@@ -14,7 +14,6 @@ import { RuledFrame } from '@/components/landing-skin/ruled-frame'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useFirstVisit } from '@/features/landing/lib/first-visit'
 import { visibleGroups } from '@/features/landing/lib/landing-groups'
-import { HERO_SUBTITLE } from '@/features/landing/lib/landing-copy'
 import { searchTermFromAddress } from '@/features/landing/lib/address-search-term'
 import type { FieldCell } from '@/features/landing/lib/pixel-art'
 import { SmearFilters, countUpWithin, stopCounting } from './count-up'
@@ -67,10 +66,10 @@ import { BudgetMapSection } from './budget-map/budget-map-section'
  * is `docs/design/landing/design.md`.
  */
 
-/** The three heaviest surfaces, reachable without scrolling. */
+/** Three of the heaviest surfaces, reachable without scrolling (companies in place of the national budget: owner, 6 Dec 2026). */
 const SHORTCUTS: readonly { readonly label: MessageDescriptor; readonly to: LinkProps['to'] }[] = [
   { label: msg`Achiziții publice`, to: '/procurement' },
-  { label: msg`Buget național`, to: '/national-budget' },
+  { label: msg`Firme`, to: '/companies' },
   { label: msg`Legislație`, to: '/legislation' },
 ]
 
@@ -290,11 +289,10 @@ export function LandingPage({ fieldCell = 12 }: { readonly fieldCell?: FieldCell
                   pe înțeles
                 </Trans>
               </h1>
-              <p className="mt-5 max-w-[46ch] text-balance text-lg leading-relaxed tracking-normal text-muted-foreground sm:text-xl">
-                {/* Shared with the landing's markdown (`landing-copy.ts`). */}
-                {i18n._(HERO_SUBTITLE)}
-              </p>
-              <div className="mt-6 sm:mt-7">
+              {/* No subtitle under the title (owner, 6 Dec 2026): the search
+                  follows it directly. The line lives on in the landing's
+                  markdown for agents (`landing-copy.ts`). */}
+              <div className="mt-7 sm:mt-9">
                 <HeroSearch inputRef={searchInputRef} />
               </div>
               {/* Balances the column against the taller panel, and gives the
