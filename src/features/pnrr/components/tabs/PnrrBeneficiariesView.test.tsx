@@ -8,6 +8,9 @@ import type {
   PnrrWorkerBeneficiaryRow,
 } from '../../workers/pnrr-worker-types'
 
+// The „Verifică entitatea" box reads the CUI's kind; it has its own test (PnrrEntityShortcutLinks.test.tsx).
+vi.mock('../PnrrEntityShortcutLinks', () => ({ PnrrEntityShortcutLinks: () => null }))
+
 const usePnrrBeneficiaryDetailMock = vi.hoisted(() => vi.fn())
 
 vi.mock('../../hooks/usePnrrData', () => ({

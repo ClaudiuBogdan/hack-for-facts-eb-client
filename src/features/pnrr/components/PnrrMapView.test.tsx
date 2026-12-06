@@ -6,6 +6,9 @@ import type { usePnrrFilterState } from '../hooks/usePnrrFilterState'
 import { PnrrMapView } from './PnrrMapView'
 import type { PnrrWorkerMapModel } from '../workers/pnrr-worker-types'
 
+// The „Verifică entitatea" box reads the CUI's kind; it has its own test (PnrrEntityShortcutLinks.test.tsx).
+vi.mock('./PnrrEntityShortcutLinks', () => ({ PnrrEntityShortcutLinks: () => null }))
+
 const mockState = vi.hoisted(() => ({
   geoJsonData: undefined as unknown,
   interactiveMapProps: [] as unknown[],
