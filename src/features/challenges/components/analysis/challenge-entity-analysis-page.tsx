@@ -107,6 +107,7 @@ import {
   ChallengeEntitySubordinatesSection,
   type ChallengeEntitySubordinateCardItem,
 } from './challenge-entity-subordinates-section'
+import { quietChunkLoad } from '@/lib/quiet-chunk-load'
 import { DeferredSectionGate } from './challenge-entity-deferred-section-gate'
 import { useEntityTransfersView } from './use-entity-transfers-view'
 import { useEntityConnectedPresence } from './connected/use-entity-connected-presence'
@@ -238,8 +239,9 @@ function loadContractsView() {
   return import('@/components/entities/views/ContractsView')
 }
 
-/** Fetched with the connected cards, so the procurement view opened from its card has its code already. */
-const prefetchContractsView = () => void loadContractsView()
+/** Fetched with the connected cards, so the procurement view opened from its card has its code already; quietly, as a
+ * fetch the reader did not ask for: its failure is never a reload of the page being read. */
+const prefetchContractsView = () => void quietChunkLoad(loadContractsView)
 
 function loadCommitmentsView() {
   return import('@/components/entities/views/Commitments')
@@ -2822,7 +2824,7 @@ export function ChallengeEntityAnalysisPage({
                 cards bring theirs) and opens on scroll, 1500px ahead (owner, 6 Dec 2026: read on scroll, not with the
                 page). Nearer, it fetches the procurement view's code, so
                 the view opened from the card has it already. */}
-            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin={CONNECTED_CARDS_RENDER_MARGIN} onPrefetch={prefetchContractsView}>
+            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin={CONNECTED_CARDS_RENDER_MARGIN} prefetchMargin={CONNECTED_CARDS_RENDER_MARGIN} onPrefetch={prefetchContractsView}>
               <DeferredEntityConnectedCards cui={entityCui} year={selectedYear} locale={locale} onOpenView={handleViewChange} />
             </DeferredSectionGate>
 

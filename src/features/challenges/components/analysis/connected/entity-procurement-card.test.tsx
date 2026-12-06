@@ -40,7 +40,7 @@ describe('ProcurementCard', () => {
     render(<ProcurementCard profile={buyerProfile({ direct: { count: 3, valued: 0, value: null, suppliers: 2 } })} onOpen={vi.fn()} />)
     const card = screen.getByTestId('entity-card-procurement')
     expect(card).not.toHaveTextContent(/niciuna/)
-    expect(card).not.toHaveTextContent(/achiziții directe3/)
+    expect(within(card).queryByText('achiziții directe', { selector: 'dt' })).not.toBeInTheDocument()
   })
 
   it('says a year before 2019 has no published direct purchases, never that there were none', () => {
@@ -50,9 +50,17 @@ describe('ProcurementCard', () => {
     expect(card).toHaveTextContent(/publicate din 2019/)
   })
 
-  it('names the framework agreements when a year has them', () => {
+  it('names the framework agreements beside the contracts awarded', () => {
     render(<ProcurementCard profile={buyerProfile({ frameworks: 2 })} onOpen={vi.fn()} />)
-    expect(screen.getByTestId('entity-card-procurement')).toHaveTextContent(/2 acorduri-cadru/)
+    expect(screen.getByTestId('entity-card-procurement')).toHaveTextContent(/plus 2 acorduri-cadru/)
+  })
+
+  it('says a confirmed zero as „0” and names a framework-only year’s agreements', () => {
+    const zero = { count: 0, valued: 0, value: 0, suppliers: 0 }
+    render(<ProcurementCard profile={buyerProfile({ direct: zero, awards: zero, frameworks: 2, directSuppliers: null })} onOpen={vi.fn()} />)
+    const card = screen.getByTestId('entity-card-procurement')
+    expect(card).toHaveTextContent(/achiziții directe0niciuna în 2025/)
+    expect(card).toHaveTextContent(/contracte atribuite02 acorduri-cadru/)
   })
 
   it('shows no supplier list when the ranking is not served', () => {

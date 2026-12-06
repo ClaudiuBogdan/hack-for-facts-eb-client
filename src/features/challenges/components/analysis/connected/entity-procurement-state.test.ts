@@ -20,6 +20,10 @@ describe('procurementState', () => {
     expect(read({ data: buyerProfile({ direct: none, awards: none, frameworks: 0 }) }).kind).toBe('none')
   })
 
+  it('keeps a buyer whose only purchases are this year’s, even when the year is missing from the year series', () => {
+    expect(read({ data: buyerProfile({ directYears: [], awardYears: [], frameworks: 0, direct: { count: 1, valued: 1, value: 1_000, suppliers: 1 } }) }).kind).toBe('ready')
+  })
+
   it('is ready with the profile when the year has purchases', () => {
     expect(read({ data: buyerProfile() }).kind).toBe('ready')
   })

@@ -24,7 +24,9 @@ export function procurementState(query: ProfileRead): ReadState<BuyerProfile> {
   if (query.isError) return { kind: 'error', retry: () => void query.refetch() }
   if (query.isPending || query.isPlaceholderData || query.data === undefined) return { kind: 'loading' }
   const profile = query.data
-  if (!hasAnyRecord(profile) || isEmptyYear(profile)) return { kind: 'none' }
+  // A purchase counted this year is one, even when the year series misses the year (its cutoff read failed).
+  const counted = (profile.direct.count ?? 0) > 0 || (profile.awards.count ?? 0) > 0
+  if (!counted && (!hasAnyRecord(profile) || isEmptyYear(profile))) return { kind: 'none' }
   return { kind: 'ready', data: profile }
 }
 
