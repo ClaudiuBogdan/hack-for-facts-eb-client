@@ -10,6 +10,7 @@ import type { ResolvedDatasetSeries } from './detail-series-resolution'
 import { deriveDetailSeriesView, type DetailEmptyReason, type DetailSeriesView } from './detail-series-view'
 import { formatDerivedValue, groupWireValue } from './format'
 import { insText } from './ins-english'
+import { insSourceUpdate } from './ins-share-address'
 import { formatHubPeriod } from './period'
 import type { SeriesPoint } from './series-stats'
 import { resolveDetailSelection } from './source-selection'
@@ -89,7 +90,7 @@ export function insShareView(input: {
     code: dataset.code,
     title: shortIndicatorName(name),
     officialName: datasetDisplayName({ code: dataset.code, nameRo: dataset.name_ro ?? null, nameEn: dataset.name_en ?? null }, locale),
-    updated: sourceDate(dataset.metadata?.source_last_update),
+    updated: insSourceUpdate(dataset.metadata?.source_last_update),
   }
 
   if (getDatasetDataStatus(dataset) === 'catalog-only') {
@@ -149,11 +150,6 @@ export function insShareView(input: {
       })),
     },
   }
-}
-
-/** The source's last update as `YYYY-MM-DD`; anything else is no date. */
-function sourceDate(value: unknown): string | null {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : null
 }
 
 type ResolvedTerritory = { readonly level?: string; readonly nameRo?: string | null; readonly parentNameRo?: string | null }

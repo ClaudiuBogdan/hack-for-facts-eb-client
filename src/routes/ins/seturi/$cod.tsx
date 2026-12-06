@@ -4,11 +4,13 @@ import { DetailPagePending } from '@/features/statistics/components/detail/detai
 import type { ResolvedDatasetSeries } from '@/features/statistics/lib/detail-series-resolution'
 import { datasetDisplayName } from '@/features/statistics/lib/dataset-names'
 import { insPageMeta } from '@/features/statistics/lib/ins-head'
+import { insDatasetShareImageUrl, insSourceUpdate } from '@/features/statistics/lib/ins-share-address'
 import { publishedTextExcerpt } from '@/features/statistics/lib/published-text'
 import { isAbortError, isGraphQLTimeout } from '@/lib/graphql/graphql-client'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { createLogger } from '@/lib/logger'
 import { localizedPageUrl } from '@/lib/page-head'
+import { shareImageLang } from '@/lib/share-image-version'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { readRequestOrigin } from '@/lib/ssr/page-response'
 import type { InsDatasetDetails } from '@/schemas/ins'
@@ -194,14 +196,29 @@ export const Route = createFileRoute('/ins/seturi/$cod')({
     const description =
       (definition ? publishedTextExcerpt(definition) : '') ||
       t`Serie de date INS Tempo cu valori pe teritorii și perioade.`
-    const meta = insPageMeta({ title: `${name} (${dataset.code}) — Transparenta.eu`, description })
+    const title = `${name} (${dataset.code}) — Transparenta.eu`
+    // The page's own share image, only where the server read the set (spec 2026-12-06): a failed read keeps the
+    // generic one, as does an address whose view the image would refuse.
+    const imageUrl =
+      data.tier0?.dataset && !data.failed && data.siteUrl
+        ? insDatasetShareImageUrl({
+            siteUrl: data.siteUrl,
+            code: dataset.code,
+            search: match.search,
+            lang: shareImageLang(match.search),
+            updated: insSourceUpdate(dataset.metadata?.source_last_update),
+          })
+        : null
+    const meta = insPageMeta({ title, description, ...(imageUrl ? { image: { url: imageUrl, alt: title } } : {}) })
     const hasSelection = Object.values(parseStatisticsDatasetDetailSearch(match.search)).some(
       (value) => value !== undefined,
     )
     if (data.failed || hasSelection) return { meta: [...meta, { name: 'robots', content: 'noindex,follow' }] }
-    if (!data.siteUrl) return { meta }
+    // Said outright: the Markdown twin is indexable only when its head says so (markdown-response.ts), as /ngos does.
+    const indexed = [...meta, { name: 'robots', content: 'index,follow' }]
+    if (!data.siteUrl) return { meta: indexed }
     const path = `/ins/seturi/${encodeURIComponent(dataset.code.toUpperCase())}`
     const href = localizedPageUrl({ siteUrl: data.siteUrl, path, locale })
-    return { meta, links: [{ rel: 'canonical', href }] }
+    return { meta: indexed, links: [{ rel: 'canonical', href }] }
   },
 })

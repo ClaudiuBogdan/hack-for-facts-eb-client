@@ -1,4 +1,6 @@
 import { insSourceDimensionCodeSchema, insSourceMemberCodeSchema } from '@/lib/ins/source-contract'
+import { stringifyAppSearch } from '@/lib/router-search-codec'
+import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
 import { parseTerritoryPin } from './dataset-selection'
 
 /** An INS dataset code as the sitemap admits it (`child-sitemaps.ts`): the only codes an image or a sitemap names. */
@@ -44,4 +46,27 @@ function validPins(value: unknown): boolean {
     const parts = typeof pin === 'string' ? pin.split(':') : []
     return parts.length === 2 && insSourceDimensionCodeSchema.safeParse(parts[0]).success && insSourceMemberCodeSchema.safeParse(parts[1]).success
   })
+}
+
+/** The source's last update as `YYYY-MM-DD`, the image address's `v`; anything else is no date. */
+export function insSourceUpdate(value: unknown): string | null {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/u.test(value) ? value.slice(0, 10) : null
+}
+
+/**
+ * The page's share image: its view keys in their one order, `lang=en` only from the page's own address
+ * (`shareImageLang`), the source update the image is current for, and the image version. Null for an address whose
+ * view the image would refuse: the head then keeps the generic image.
+ */
+export function insDatasetShareImageUrl(input: {
+  readonly siteUrl: string
+  readonly code: string
+  readonly search: Readonly<Record<string, unknown>>
+  readonly lang: 'en' | undefined
+  readonly updated: string | null
+}): string | null {
+  const view = insShareViewSearch(input.search)
+  if (view === null) return null
+  const query = stringifyAppSearch({ ...view, ...(input.lang ? { lang: input.lang } : {}), ...(input.updated ? { v: input.updated } : {}), iv: SHARE_IMAGE_VERSIONS['ins-dataset'] })
+  return `${input.siteUrl}/ins/seturi/${encodeURIComponent(input.code.toUpperCase())}/share-image.png${query.startsWith('?') ? query : `?${query}`}`
 }
