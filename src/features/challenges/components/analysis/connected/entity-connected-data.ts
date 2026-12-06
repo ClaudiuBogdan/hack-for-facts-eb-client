@@ -9,6 +9,8 @@
  */
 import { useQuery } from '@tanstack/react-query'
 
+import { useProcurementBuyer } from '@/features/procurement/hooks/use-procurement-buyer'
+import { hasAnyRecord, isEmptyYear, type BuyerProfile } from '@/features/procurement/lib/buyer-model'
 import { fetchAuthorityPortfolio } from '@/features/public-enterprises/api/authority-portfolio-api'
 import { hasPortfolio } from '@/features/public-enterprises/lib/authority-portfolio-links'
 import { downLanes, portfolioFigures, portfolioRows, type DownLanes, type PortfolioFigures, type PortfolioRow } from '@/features/public-enterprises/lib/authority-portfolio-model'
@@ -21,6 +23,30 @@ import type { AuthorityPortfolio } from '@/schemas/public-enterprise-portfolio'
 /** Every part reads one of four ways: still reading, nothing there (the part goes), not read (said, never a zero), or read. */
 export type ReadState<T> =
   { readonly kind: 'loading' } | { readonly kind: 'none' } | { readonly kind: 'error'; readonly retry: () => void } | { readonly kind: 'ready'; readonly data: T }
+
+// ──────────────────────────────────────────────────────── procurement ──
+
+type ProfileRead = { readonly isPending: boolean; readonly isError: boolean; readonly data: BuyerProfile | undefined; readonly refetch: () => unknown }
+
+/**
+ * The procurement card's state from the buyer profile read: no card for a buyer with no purchase in SEAP, or none in
+ * the page's year (the procurement view says that one; the main view's card has nothing to show for it).
+ */
+export function procurementState(query: ProfileRead): ReadState<BuyerProfile> {
+  if (query.isError) return { kind: 'error', retry: () => void query.refetch() }
+  if (query.isPending || query.data === undefined) return { kind: 'loading' }
+  const profile = query.data
+  if (!hasAnyRecord(profile) || isEmptyYear(profile)) return { kind: 'none' }
+  return { kind: 'ready', data: profile }
+}
+
+/**
+ * The institution as a buyer in the page's year: the procurement view's own read (same query), so the card warms the
+ * view and the view's read serves the card. In the browser only, when the card's gate opens on scroll.
+ */
+export function useEntityProcurement(cui: string, year: number): ReadState<BuyerProfile> {
+  return procurementState(useProcurementBuyer(cui, year))
+}
 
 // ─────────────────────────────────────────────────────── enterprises ──
 

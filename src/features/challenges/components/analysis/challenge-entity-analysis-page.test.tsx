@@ -398,7 +398,7 @@ vi.mock('./connected/entity-enterprises-view', () => ({
   EntityEnterprisesView: () => <div data-testid="entity-enterprises-view" />,
 }))
 vi.mock('./connected/entity-connected-cards', () => ({
-  EntityConnectedCards: () => <div data-testid="entity-connected-cards" />,
+  EntityConnectedCards: ({ year }: { readonly year: number }) => <div data-testid="entity-connected-cards" data-year={year} />,
 }))
 vi.mock('./connected/use-entity-connected-presence', () => ({
   useEntityConnectedPresence: () => connectedPresence.current,
@@ -5199,14 +5199,9 @@ describe('ChallengeEntityAnalysisPage — connected views', () => {
     expect(within(screen.getByTestId('analysis-header')).getByRole('button', { name: 'PNRR' })).toBeInTheDocument()
   })
 
-  it('loads the cards only for an institution connected to something', () => {
+  it('loads the cards for every institution, in the page’s year: any may have purchases (owner, 6 Dec 2026)', () => {
     connectedPresence.current = { enterprises: false, pnrr: false }
-    const { unmount } = renderAnalysisPage()
-    expect(screen.queryByTestId('entity-connected-cards')).not.toBeInTheDocument()
-    unmount()
-    connectedPresence.current = { enterprises: false, pnrr: true }
     renderAnalysisPage()
-    expect(screen.getByTestId('entity-connected-cards')).toBeInTheDocument()
-    connectedPresence.current = { enterprises: false, pnrr: false }
+    expect(screen.getByTestId('entity-connected-cards')).toHaveAttribute('data-year', String(DEFAULT_PAGE_STATE.selectedYear))
   })
 })

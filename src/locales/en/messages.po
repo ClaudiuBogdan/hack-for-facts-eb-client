@@ -62150,3 +62150,30 @@ msgstr "Transfers are not available for these figures."
 msgid "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
 msgstr "The information shown on transparenta.eu is for information purposes only and cannot be used as official documents. Transparenta.eu assumes no liability, express or implied, for information accessed through the site."
 
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Ce a cumpărat instituția, după SEAP: achiziții directe și contracte atribuite."
+msgstr "What the institution bought, according to SEAP: direct purchases and contracts awarded."
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Datele SEAP până în {cutoff}."
+msgstr "SEAP data through {cutoff}."
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Primii furnizori la achizițiile directe"
+msgstr "Top suppliers in direct purchases"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Vezi achizițiile"
+msgstr "See the procurement"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "furnizori"
+msgstr "suppliers"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "niciuna"
+msgstr "none"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "nu pot fi citite"
+msgstr "cannot be read"

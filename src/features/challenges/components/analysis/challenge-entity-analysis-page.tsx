@@ -279,6 +279,8 @@ const DeferredEntityConnectedCards = lazy(() =>
     default: module.EntityConnectedCards,
   })),
 )
+/** The connected cards (procurement, enterprises, PNRR) open on scroll: their code and reads start 1500px ahead. */
+const CONNECTED_CARDS_RENDER_MARGIN = '0px 0px 1500px 0px'
 const DeferredBudgetItemAnalyticsModal = lazy(() =>
   loadBudgetItemAnalyticsModal().then((module) => ({
     default: module.BudgetItemAnalyticsModal,
@@ -2808,14 +2810,14 @@ export function ChallengeEntityAnalysisPage({
               }
             />
 
-            {/* Its enterprises and PNRR projects, each its own card after the subordinates; none without data. The gate
-                adds no gap of its own (the cards bring theirs) and starts the reads well ahead, so they have settled
-                before the reader gets there. */}
-            {connected.enterprises || connected.pnrr ? (
-              <DeferredSectionGate fallback={null} className="!mt-0" renderMargin="0px 0px 4000px 0px">
-                <DeferredEntityConnectedCards cui={entityCui} locale={locale} onOpenView={handleViewChange} />
-              </DeferredSectionGate>
-            ) : null}
+            {/* Its procurement, enterprises and PNRR projects, each its own card after the subordinates; none without
+                data. Every institution may have purchases, so the gate is always there. It adds no gap of its own (the
+                cards bring theirs) and opens on scroll, 1500px ahead (owner, 6 Dec 2026: read on scroll, not with the
+                page; 4000px opened it on a desktop's first paint), so the reads have settled before the reader gets
+                there. */}
+            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin={CONNECTED_CARDS_RENDER_MARGIN}>
+              <DeferredEntityConnectedCards cui={entityCui} year={selectedYear} locale={locale} onOpenView={handleViewChange} />
+            </DeferredSectionGate>
 
             <DeferredSectionGate
               fallback={
