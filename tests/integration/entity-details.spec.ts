@@ -206,6 +206,27 @@ test.describe('Entity Details Page', () => {
   })
 })
 
+// The page scrolls; the line items never get a scroll of their own, even when names wrap on a narrow phone.
+test.describe('Entity Details - line items on a phone', () => {
+  test.use({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true })
+
+  test('shows every line item in full, with no scroll inside the list', async ({ page, mockApi }) => {
+    if (mockApi.mode === 'live') {
+      test.skip()
+      return
+    }
+    await mockEntityDetailsOperations(mockApi)
+    await openEntityDetails(page)
+    const frame = page.locator('div[style*="--budget-rows"]')
+    await frame.scrollIntoViewIfNeeded()
+    await expect(frame.getByTestId('budget-group-reservation')).toHaveCount(0, { timeout: 15000 })
+    await expect.poll(() => frame.evaluate((el) => ({
+      overflow: getComputedStyle(el).overflowY,
+      clipped: el.scrollHeight > el.clientHeight + 1,
+    }))).toEqual({ overflow: 'visible', clipped: false })
+  })
+})
+
 test.describe('Entity Details - redesign transport boundary', () => {
   test('does not dispatch legacy entity endpoints', async ({ page, mockApi }) => {
     if (mockApi.mode === 'live') {

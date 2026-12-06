@@ -8,17 +8,17 @@ export function BudgetGroupFrame({ count, title, children }: {
   readonly children?: ReactNode
 }) {
   const [interacting, setInteracting] = useState(false)
-  // Heading, separator, padding and total occupy 9rem + 1px. Names can wrap
-  // inside the reserved block. Opening a row or searching restores natural flow.
+  // Heading, separator, padding and total occupy 9rem + 1px. The reservation is a minimum, never a cap: names that
+  // wrap on a phone make the list taller, and the page scrolls, never the list. Opening a row or searching drops it.
   return (
     <div
       style={{ '--budget-rows': count } as CSSProperties}
       onClickCapture={() => setInteracting(true)}
       onKeyDownCapture={() => setInteracting(true)}
       className={cn(
-        'overflow-auto [--budget-row-height:3.75rem] sm:[--budget-row-height:3.5rem]',
-        count ? 'h-[calc(9rem+1px+var(--budget-rows)*var(--budget-row-height))]' : 'h-[7.5625rem]',
-        interacting && 'has-[h3>button[aria-expanded=true]]:h-auto has-[input]:h-auto',
+        '[--budget-row-height:3.75rem] sm:[--budget-row-height:3.5rem]',
+        count ? 'min-h-[calc(9rem+1px+var(--budget-rows)*var(--budget-row-height))]' : 'min-h-[7.5625rem]',
+        interacting && 'has-[h3>button[aria-expanded=true]]:min-h-0 has-[input]:min-h-0',
       )}
     >
       {children ?? (
