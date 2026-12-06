@@ -1,3 +1,6 @@
+// Below the shared 6 so phones can show all of Romania; maxBounds keeps the view from going past the Romania box.
+export const MAP_ANALYTICS_MIN_ZOOM = 4.5;
+
 export interface MapViewport {
   readonly mapZoom?: number;
   readonly mapCenter?: [number, number];

@@ -68,6 +68,7 @@ import { MapAnalyticsSeriesSelector } from '@/features/advanced-map-analytics/co
 import type { PublicMapViewport } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport';
 import {
   areMapViewportsEqual,
+  MAP_ANALYTICS_MIN_ZOOM,
   roundMapViewport,
 } from '@/features/advanced-map-analytics/map-viewport-utils';
 import {
@@ -1012,6 +1013,7 @@ export function MapAnalyticsPublicView({
                     }
                     groupingBoundaryGeoJsonData={groupingBoundaryGeoJsonData}
                     zoom={mapZoom}
+                    minZoom={MAP_ANALYTICS_MIN_ZOOM}
                     center={mapCenter}
                     mapViewType={mapState.mapViewType}
                     filters={defaultMapFilters}
