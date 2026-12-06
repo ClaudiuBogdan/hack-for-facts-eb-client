@@ -48916,6 +48916,10 @@ msgstr "Settings"
 msgid "Setări cookie-uri"
 msgstr "Cookie settings"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:56
+msgid "Setul de date nu a putut fi citit acum. Încercați din nou peste câteva secunde."
+msgstr "The dataset could not be read just now. Try again in a few seconds."
+
 #: src/features/statistics/components/landing/landing-read-state.tsx:55
 #~ msgid "Setul de date nu este disponibil."
 #~ msgstr "The dataset is unavailable."

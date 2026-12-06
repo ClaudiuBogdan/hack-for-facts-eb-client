@@ -10,6 +10,7 @@ const VIEW: InsShareView = {
   title: 'Populatia dupa domiciliu la 1 ianuarie',
   officialName: 'Populatia dupa domiciliu la 1 ianuarie pe grupe de varsta si varste, sexe, judete si localitati',
   place: 'Târgoviște, Dâmbovița',
+  siruta: '65342',
   filters: [],
   selection: [{ label: 'Sexe', value: 'Total' }],
   unitName: 'Numar persoane',
@@ -44,6 +45,13 @@ it('serves the static image before any read for a code or view the page could no
     ['POP107D', '?clasificari=%22D0%3A1%22&iv=1'],
     ['POP107D', '?clasificari=%5B%22D9%3A1%22%5D&iv=1'],
     ['POP107D', '?v=2026-4-2&iv=1'],
+    // Review findings 1, 3, 4: a long digit run in the code; a seven-digit SIRUTA; a cod no level reads; a unit as a
+    // list; one axis pinned twice.
+    ['POP' + '1234567' + '8901', ''],
+    ['POP107D', '?teritoriu=siruta%3A1234567&iv=1'],
+    ['POP107D', '?teritoriu=cod%3ARO5&iv=1'],
+    ['POP107D', '?unitate=%5B9685%5D&iv=1'],
+    ['POP107D', '?clasificari=%5B%22D0%3A1%22%2C%22D0%3A2%22%5D&iv=1'],
   ]
   for (const [code, search] of cases) {
     const response = await handleInsDatasetShareImageRequest(url(`${code}/share-image.png${search}`), code, load)
@@ -52,6 +60,14 @@ it('serves the static image before any read for a code or view the page could no
   }
   expect(service).not.toHaveBeenCalled()
   expect(load).not.toHaveBeenCalled()
+})
+
+it('admits the territories the page reads: a county in either case, a SIRUTA written as a cod', async () => {
+  for (const pin of ['cod%3Acj', 'cod%3ACJ', 'cod%3A54975', 'cod%3ARO31']) {
+    const load = vi.fn(async () => data(true))
+    await handleInsDatasetShareImageRequest(url(`POP107D/share-image.png?teritoriu=${pin}&iv=1`), 'POP107D', load)
+    expect(load, pin).toHaveBeenCalledTimes(1)
+  }
 })
 
 it('reads one cache key per view, whatever the order of its keys or the keys it does not read', async () => {

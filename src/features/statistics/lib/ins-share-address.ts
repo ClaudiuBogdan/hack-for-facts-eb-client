@@ -1,10 +1,19 @@
 import { insSourceDimensionCodeSchema, insSourceMemberCodeSchema } from '@/lib/ins/source-contract'
+import { parseSourceUnit } from '@/lib/ins/source-pins'
 import { stringifyAppSearch } from '@/lib/router-search-codec'
 import { SHARE_IMAGE_VERSIONS } from '@/lib/share-image-version'
-import { parseTerritoryPin } from './dataset-selection'
+import { parseTerritoryPin, territoryPinToEntity } from './dataset-selection'
 
 /** An INS dataset code as the sitemap admits it (`child-sitemaps.ts`): the only codes an image or a sitemap names. */
 export const INS_DATASET_CODE = /^[A-Z0-9][A-Z0-9_.-]{0,63}$/u
+
+/** No address the image serves holds 11 or more digits in a row: a CNP has 13 (the sitemap's own rule, root's). */
+const LONG_DIGIT_RUN = /[0-9]{11,}/u
+
+/** A code the sitemap would list: its pattern, and no long digit run (review finding 1). */
+export function insDatasetCodeAdmissible(code: string): boolean {
+  return INS_DATASET_CODE.test(code) && !LONG_DIGIT_RUN.test(code)
+}
 
 /** The page's address keys that change what it shows, in the one order the image address and its cache key use. */
 export const INS_SHARE_VIEW_KEYS = ['teritoriu', 'clasificari', 'unitate', 'frecventa', 'din', 'pana'] as const
@@ -24,7 +33,8 @@ export function insShareViewSearch(search: Readonly<Record<string, unknown>>): I
   const { teritoriu, clasificari, unitate } = search
   if (teritoriu !== undefined && !validTerritory(teritoriu)) return null
   if (clasificari !== undefined && !validPins(clasificari)) return null
-  if (unitate !== undefined && !insSourceMemberCodeSchema.safeParse(String(unitate)).success) return null
+  // The page's own unit rule: a member code, or a bare number the router decoded (review finding 4).
+  if (unitate !== undefined && parseSourceUnit(unitate) === null) return null
   const frecventa = typeof search.frecventa === 'string' && CADENCES.has(search.frecventa) ? search.frecventa : undefined
   const values: InsShareViewSearch = { teritoriu, clasificari, unitate, frecventa, din: year(search.din), pana: year(search.pana) }
   const ordered: InsShareViewSearch = {}
@@ -32,19 +42,27 @@ export function insShareViewSearch(search: Readonly<Record<string, unknown>>): I
   return ordered
 }
 
-/** A SIRUTA code is digits (spec, 3 Dec); a `cod` is a county or NUTS code. The page's parser alone admits any letters. */
+/**
+ * A territory the page reads (`territoryPinToEntity`: a county in either case, a NUTS code, a SIRUTA written either
+ * way), with a SIRUTA at INS's six digits at most (review finding 3).
+ */
 function validTerritory(value: unknown): boolean {
-  const pin = parseTerritoryPin(value)
-  if (pin === null) return false
-  return pin.kind === 'siruta' ? /^[1-9][0-9]{0,6}$/u.test(pin.value) : /^[A-Z][A-Z0-9]{0,4}$/u.test(pin.value)
+  const entity = territoryPinToEntity(parseTerritoryPin(value))
+  if (entity === null) return false
+  const siruta = (entity as { readonly sirutaCode?: string }).sirutaCode
+  return siruta === undefined || /^[1-9][0-9]{0,5}$/u.test(siruta)
 }
 
-/** At most seven `D<n>:<member>` pins, each with a source dimension and member code (`parseSourcePins`' syntax). */
+/** At most seven `D<n>:<member>` pins, one per axis, each a source dimension and member code (`parseSourcePins`). */
 function validPins(value: unknown): boolean {
   if (!Array.isArray(value) || value.length > 7) return false
+  const axes = new Set<string>()
   return value.every((pin) => {
     const parts = typeof pin === 'string' ? pin.split(':') : []
-    return parts.length === 2 && insSourceDimensionCodeSchema.safeParse(parts[0]).success && insSourceMemberCodeSchema.safeParse(parts[1]).success
+    // One member per axis, as `parseSourcePins` requires (review finding 4).
+    if (parts.length !== 2 || axes.has(parts[0]!)) return false
+    axes.add(parts[0]!)
+    return insSourceDimensionCodeSchema.safeParse(parts[0]).success && insSourceMemberCodeSchema.safeParse(parts[1]).success
   })
 }
 

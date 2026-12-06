@@ -2,7 +2,6 @@ import { msg } from '@lingui/core/macro'
 import { translatorFor } from '@/lib/i18n'
 import { cell, mdText } from '@/lib/markdown-text'
 import type { SeoLocale } from '@/lib/page-head'
-import { parseAppSearch } from '@/lib/router-search-codec'
 import type { StatisticsDatasetDetailLoaderData } from '@/routes/ins/seturi/$cod'
 import { parseStatisticsDatasetDetailSearch } from '@/schemas/statistics-search'
 import { insShareView, type InsShareView } from '../lib/ins-share-view'
@@ -23,14 +22,21 @@ export type InsDatasetMarkdownInput = {
   readonly head: { readonly title?: string; readonly description?: string; readonly canonical?: string }
   readonly locale: SeoLocale
   readonly siteUrl: string
-  /** This view's query, re-encoded by the caller (`?teritoriu=siruta%3A65342`), or empty. */
+  /** This view's query, re-encoded by the caller (`?teritoriu=siruta%3A65342`), or empty: for links only. */
   readonly search: string
+  /** The matched route's validated search: the selection the loader read (review finding 6). */
+  readonly matchSearch: Readonly<Record<string, unknown>>
+  /** The route's params, for the code when the read failed. */
+  readonly params?: Readonly<Record<string, string>>
   readonly now?: Date
 }
 
-/** A set the server read: the only one with a markdown form (a failed read answers the route's retry). */
+/**
+ * A set the server read, or a read that failed: the latter answers a retry, uncached as its page is (review finding 7),
+ * never the "no markdown version" 404 an agent would take as final.
+ */
 export function hasInsDatasetMarkdown(loaderData: StatisticsDatasetDetailLoaderData): boolean {
-  return loaderData.tier0?.dataset !== undefined && loaderData.tier0.dataset !== null && !loaderData.failed
+  return loaderData.failed || (loaderData.tier0?.dataset !== undefined && loaderData.tier0.dataset !== null)
 }
 
 const CADENCE = { ANNUAL: 'annual', QUARTERLY: 'quarterly', MONTHLY: 'monthly' } as const
@@ -39,12 +45,18 @@ export function renderInsDatasetMarkdown(input: InsDatasetMarkdownInput): string
   const { loaderData, head, locale, siteUrl, search } = input
   const now = input.now ?? new Date()
   const t = translatorFor(locale)
-  const dataset = loaderData.tier0!.dataset!
-  const code = dataset.code.toUpperCase()
+  const dataset = loaderData.failed ? null : (loaderData.tier0?.dataset ?? null)
+  const code = (dataset?.code ?? input.params?.cod ?? '').toUpperCase()
   const path = `/ins/seturi/${encodeURIComponent(code)}`
   // Every address is built from the code and the re-encoded query, never from the raw request.
   const htmlUrl = `${siteUrl}${path}${search}`
-  const pageSearch = parseStatisticsDatasetDetailSearch(search ? parseAppSearch(search) : {})
+  const canonicalPage = `${siteUrl}${path}${locale === 'en' ? '?lang=en' : ''}`
+  if (!dataset) {
+    // The read failed: the page serves its retry, uncached; so does this.
+    return ['---', `url: ${JSON.stringify(htmlUrl)}`, `canonical: ${JSON.stringify(canonicalPage)}`, `language: ${locale}`, `dataset: ${JSON.stringify(code)}`, `retrieved: ${now.toISOString()}`, '---', '', `# ${mdText(code)}`, '', t._(msg`Setul de date nu a putut fi citit acum. Încercați din nou peste câteva secunde.`), ''].join('\n')
+  }
+  // The selection the loader read, from the match: the re-encoded query is withheld whole when it holds a CNP.
+  const pageSearch = parseStatisticsDatasetDetailSearch(input.matchSearch)
   const view = insShareView({ dataset, latest: loaderData.tier0!.latest, resolved: loaderData.series ?? null, search: pageSearch, locale })
   const territory = parseTerritoryPin(pageSearch.teritoriu)
   const cadence = view ? (CADENCE as Record<string, string>)[view.cadence] : undefined
@@ -55,7 +67,8 @@ export function renderInsDatasetMarkdown(input: InsDatasetMarkdownInput): string
     `title: ${JSON.stringify(head.title ?? code)}`,
     `description: ${JSON.stringify(head.description ?? '')}`,
     `url: ${JSON.stringify(htmlUrl)}`,
-    ...(head.canonical ? [`canonical: ${JSON.stringify(head.canonical)}`] : []),
+    // The set without a selection, as approved; a selection's head has none of its own (review finding 8).
+    `canonical: ${JSON.stringify(head.canonical ?? canonicalPage)}`,
     `language: ${locale}`,
     `dataset: ${JSON.stringify(code)}`,
     ...(territory ? [`territory: ${JSON.stringify(`${territory.kind}:${territory.value}`)}`] : []),
@@ -95,13 +108,12 @@ export function renderInsDatasetMarkdown(input: InsDatasetMarkdownInput): string
     if (plain) lines.push(`## ${heading}`, '', mdText(plain), '')
   }
 
-  const canonicalPage = `${siteUrl}${path}${locale === 'en' ? '?lang=en' : ''}`
   lines.push(
     `## ${t._(msg`Linkuri`)}`,
     '',
     `- ${t._(msg`Pagina`)}: ${htmlUrl}`,
     `- ${t._(msg`Setul fără selecție`)}: ${canonicalPage}`,
-    ...(territory?.kind === 'siruta' ? [`- ${t._(msg`Statisticile localității`)}: ${siteUrl}/ins/teritorii/${encodeURIComponent(territory.value)}${locale === 'en' ? '?lang=en' : ''}`] : []),
+    ...(view?.siruta ? [`- ${t._(msg`Statisticile localității`)}: ${siteUrl}/ins/teritorii/${encodeURIComponent(view.siruta)}${locale === 'en' ? '?lang=en' : ''}`] : []),
     `- ${t._(msg`Setul în INS Tempo`)}: ${insTempoDatasetUrl(code, locale)}`,
     `- ${t._(msg`Alt teritoriu: adaugă \`?teritoriu=siruta:<cod SIRUTA>\` la adresa paginii sau a acestui fișier.`)}`,
     `- ${t._(msg`Ghid pentru agenți`)}: ${siteUrl}/llms.txt`,

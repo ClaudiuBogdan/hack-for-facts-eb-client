@@ -57,7 +57,7 @@ function valueSpan(points: readonly Point[]): readonly Point[] {
 }
 
 /** The page's chart drawn small: an area line over its points, the highest ringed and named, the newest dotted and its value at the end. */
-function LineArea({ points, width, height, endLabel, maxLabel, locale }: { readonly points: readonly Point[]; readonly width: number; readonly height: number; readonly endLabel: string | null; readonly maxLabel: string | null; readonly locale: ShareImageLocale }): ReactElement {
+function LineArea({ points, width, height, endLabel, peak, locale }: { readonly points: readonly Point[]; readonly width: number; readonly height: number; readonly endLabel: string | null; readonly peak: { readonly period: string; readonly label: string } | null; readonly locale: ShareImageLocale }): ReactElement {
   const values = points.flatMap((point) => (point.value === null ? [] : [point.value]))
   const lo = Math.min(...values)
   const hi = Math.max(...values)
@@ -79,25 +79,25 @@ function LineArea({ points, width, height, endLabel, maxLabel, locale }: { reado
   const line = (run: readonly { readonly index: number; readonly value: number }[]) => run.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.index).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ')
   const area = (run: readonly { readonly index: number; readonly value: number }[]) =>
     `${line(run)} L${x(run[run.length - 1]!.index).toFixed(1)},${top + plotH} L${x(run[0]!.index).toFixed(1)},${top + plotH} Z`
-  let peak = -1
   let last = -1
   points.forEach((point, index) => {
-    if (point.value === null) return
-    if (peak < 0 || point.value > points[peak]!.value!) peak = index
-    last = index
+    if (point.value !== null) last = index
   })
-  const showPeak = maxLabel !== null && peak !== last
+  // The window's highest value is named only on the point that holds it: past the page's 200-point cap it is not on
+  // the line, and naming another point's ring with it would misdate it (review finding 5). The figure below keeps it.
+  const peakIndex = peak ? points.findIndex((point) => point.period === peak.period && point.value !== null) : -1
+  const showPeak = peak !== null && peakIndex >= 0 && peakIndex !== last
   return (
     <div style={{ display: 'flex', position: 'relative', width, height, flexShrink: 0 }}>
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <line x1={0} y1={top + plotH} x2={plotW} y2={top + plotH} stroke={theme.rule} strokeWidth={2} />
         {strokes.map((run) => <path key={`a${run[0]!.index}`} d={area(run)} fill="rgba(18, 65, 161, 0.10)" />)}
         {strokes.map((run) => <path key={`l${run[0]!.index}`} d={line(run)} fill="none" stroke={theme.series[0]} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />)}
-        {showPeak ? <circle cx={x(peak)} cy={y(points[peak]!.value!)} r={7} fill="#ffffff" stroke={theme.series[0]} strokeWidth={3} /> : null}
+        {showPeak ? <circle cx={x(peakIndex)} cy={y(points[peakIndex]!.value!)} r={7} fill="#ffffff" stroke={theme.series[0]} strokeWidth={3} /> : null}
         <circle cx={x(last)} cy={y(points[last]!.value!)} r={9} fill={theme.series[0]} />
       </svg>
       {showPeak ? (
-        <div style={{ display: 'flex', position: 'absolute', left: Math.max(0, Math.min(x(peak) - 60, plotW - 240)), top: Math.max(0, y(points[peak]!.value!) - 36), fontSize: 22, color: theme.soft, fontWeight: 500 }}>{maxLabel}</div>
+        <div style={{ display: 'flex', position: 'absolute', left: Math.max(0, Math.min(x(peakIndex) - 60, plotW - 240)), top: Math.max(0, y(points[peakIndex]!.value!) - 36), fontSize: 22, color: theme.soft, fontWeight: 500 }}>{peak!.label}</div>
       ) : null}
       {endLabel ? (
         <div style={{ display: 'flex', position: 'absolute', left: plotW + 14, top: Math.max(0, y(points[last]!.value!) - 16), fontSize: 26, fontWeight: 800, color: theme.series[0] }}>{endLabel}</div>
@@ -150,7 +150,7 @@ export function renderInsDatasetShare({ data, locale, assets }: { readonly data:
           height={232}
           locale={locale}
           endLabel={latest.absent ? null : latestText}
-          maxLabel={peak ? `${words.maxWord} ${withUnit(peak.text, view.unitWord)}` : null}
+          peak={peak ? { period: peak.period, label: `${words.maxWord} ${withUnit(peak.text, view.unitWord)}` } : null}
         />
       ) : (
         <Headline theme={theme} size={110} width={width} figure={{ label: latestNote, value: latestText }} />

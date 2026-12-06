@@ -107,6 +107,17 @@ describe('insShareView', () => {
     expect(viewOf(noCounty)?.place).toBe('Târgoviște')
   })
 
+  it("names the place from the row's geography, whatever pinned it (review finding 2)", () => {
+    const read = insShareRead('POP107D-siruta-65342')
+    const pinned = viewOf(read, { search: { clasificari: ['D0:1', 'D1:105', 'D2:3078', 'D3:1112'], unitate: 9685 } as StatisticsDatasetDetailSearch })
+    expect(pinned?.place).toBe('Târgoviște, Dâmbovița')
+    expect(pinned?.siruta).toBe('65342')
+    const national = insShareRead('POP107D')
+    const explicit = viewOf(national, { search: { teritoriu: 'cod:RO' } as StatisticsDatasetDetailSearch })
+    expect(explicit?.place).toBe('România')
+    expect(explicit?.siruta).toBeNull()
+  })
+
   it('falls back to Romanian names', async () => {
     await dynamicActivate('en')
     const read = insShareRead('POP107D-siruta-65342')

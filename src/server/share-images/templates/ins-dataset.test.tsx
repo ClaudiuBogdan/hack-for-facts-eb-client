@@ -70,6 +70,15 @@ describe('renderInsDatasetShare', () => {
     expect(shown).not.toContain('dec. 2026')
   })
 
+  it('names the highest value on the line only where the line draws it (review finding 5)', () => {
+    const view = viewOf('POP107D-siruta-65342')
+    if (view.state.kind !== 'series') throw new Error('series expected')
+    expect(texts(view)).toContain('maxim 100.971')
+    const cut = { ...view, state: { ...view.state, points: view.state.points.filter((point) => point.period >= '2000') } }
+    expect(texts(cut).some((text) => text.startsWith('maxim'))).toBe(false)
+    expect(texts(cut)).toContain('100.971')
+  })
+
   it('draws no line under three values', () => {
     const view = viewOf('POP107D-siruta-65342')
     if (view.state.kind !== 'series') throw new Error('series expected')

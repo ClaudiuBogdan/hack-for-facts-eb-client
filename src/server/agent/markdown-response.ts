@@ -35,8 +35,12 @@ type RendererInput = {
   readonly head: { readonly title?: string; readonly description?: string; readonly canonical?: string }
   readonly locale: SeoLocale
   readonly siteUrl: string
-  /** This view's query, re-encoded (`?year=2023`), or empty. */
+  /** This view's query, re-encoded (`?year=2023`), or empty: withheld whole when it holds a valid CNP. For links only. */
   readonly search: string
+  /** The matched route's own validated search: what the page read (a renderer picks its keys; never echoed raw). */
+  readonly matchSearch: Readonly<Record<string, unknown>>
+  /** The matched route's path params (`{ cod: 'POP107D' }`). */
+  readonly params: Readonly<Record<string, string>>
   /** What `prepare` read for this request (markdown only). */
   readonly extras?: unknown
 }
@@ -106,6 +110,8 @@ type MatchLike = {
   readonly links?: readonly HeadEntry[]
   readonly headScripts?: readonly HeadEntry[]
   readonly context?: { readonly locale?: string }
+  readonly search?: Readonly<Record<string, unknown>>
+  readonly params?: Readonly<Record<string, string>>
 }
 
 /** The page's own JSON-LD (the deepest match's head), written after the markdown as a fenced block, as Cloudflare's converter does. */
@@ -255,6 +261,8 @@ export async function respondWithMarkdown({
     locale,
     siteUrl: origin,
     search,
+    matchSearch: leaf.search ?? {},
+    params: leaf.params ?? {},
   })
   const body = `${rendered}${jsonLdBlock(leaf)}`
   return new Response(bodyFor(body), {

@@ -1,4 +1,4 @@
-import { INS_DATASET_CODE, insShareViewSearch } from '@/features/statistics/lib/ins-share-address'
+import { insDatasetCodeAdmissible, insShareViewSearch } from '@/features/statistics/lib/ins-share-address'
 import { parseAppSearch } from '@/lib/router-search-codec'
 import type { InsDatasetShareParams } from './adapters/ins-dataset'
 import { imageLocale } from './locale'
@@ -18,7 +18,7 @@ const SOURCE_DATE = /^\d{4}-\d{2}-\d{2}$/u
  * current source update is kept for a day; one drawn for an older `v` is served but kept nowhere.
  */
 export async function handleInsDatasetShareImageRequest(request: Request, code: string, load: InsDatasetLoad = templates['ins-dataset'].load) {
-  if (!INS_DATASET_CODE.test(code)) return staticImage(request)
+  if (!insDatasetCodeAdmissible(code)) return staticImage(request)
   const url = new URL(request.url)
   let parsed: Record<string, unknown>
   try {

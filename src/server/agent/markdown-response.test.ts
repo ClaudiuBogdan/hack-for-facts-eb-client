@@ -85,6 +85,17 @@ describe('respondWithMarkdown', () => {
     expect(search).toBe('')
   })
 
+  it("hands the renderer the match's own validated search beside the redacted query (INS review finding 6)", async () => {
+    await respondWithMarkdown({
+      router: routerWith({ ...ENTITY_LEAF, search: { year: 2023 } }),
+      request: new Request('https://transparenta.eu/entities/4267117?year=2023'),
+      responseHeaders: new Headers(),
+      status: 200,
+      kind: 'accept',
+    })
+    expect((renderEntityMarkdown.mock.lastCall?.[0] as { matchSearch: unknown }).matchSearch).toEqual({ year: 2023 })
+  })
+
   it('names the markdown twin with the page query, unless the query holds a valid CNP', () => {
     expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?plati=2024'))).toBe('</companies/160796.md?plati=2024>; rel="alternate"; type="text/markdown"')
     expect(markdownAlternateLink(new URL('https://transparenta.eu/companies/160796?ref=5990101401234'))).toBe('</companies/160796.md>; rel="alternate"; type="text/markdown"')

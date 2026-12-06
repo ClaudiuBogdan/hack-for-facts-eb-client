@@ -13,11 +13,12 @@ import { hasInsDatasetMarkdown, renderInsDatasetMarkdown } from './ins-dataset-m
 const NOW = new Date('2026-12-06T18:00:00.000Z')
 const SITE = 'https://transparenta.eu'
 
-function render(name: InsShareReadName, { search = '?teritoriu=siruta%3A65342', locale = 'ro' as 'ro' | 'en', edit = (read: ReturnType<typeof insShareRead>) => read } = {}) {
+function render(name: InsShareReadName, { search = '?teritoriu=siruta%3A65342', matchSearch, locale = 'ro' as 'ro' | 'en', edit = (read: ReturnType<typeof insShareRead>) => read }: { search?: string; matchSearch?: Record<string, unknown>; locale?: 'ro' | 'en'; edit?: (read: ReturnType<typeof insShareRead>) => ReturnType<typeof insShareRead> } = {}) {
   const read = edit(insShareRead(name))
   const loaderData = { tier0: read.tier0, series: read.series, scopeKey: 'k', siteUrl: SITE, failed: false }
   const head = { title: 'Populatia dupa domiciliu (POP107D) — Transparenta.eu', description: 'D.', ...(search ? {} : { canonical: `${SITE}/ins/seturi/POP107D` }) }
-  return renderInsDatasetMarkdown({ loaderData, head, locale, siteUrl: SITE, search, now: NOW })
+  const fromSearch = Object.fromEntries(new URLSearchParams(search))
+  return renderInsDatasetMarkdown({ loaderData, head, locale, siteUrl: SITE, search, matchSearch: matchSearch ?? fromSearch, params: { cod: 'POP107D' }, now: NOW })
 }
 
 const headings = (markdown: string) => markdown.split('\n').filter((line) => line.startsWith('#'))
@@ -93,10 +94,30 @@ describe('renderInsDatasetMarkdown', () => {
     expect(markdown).toContain(`${SITE}/ins/teritorii/65342?lang=en`)
   })
 
+  it("reads the page's own selection, not the query it may repeat (review finding 6)", () => {
+    // A query holding a valid CNP is withheld from the renderer's `search`; the match's validated selection is not.
+    const markdown = render('POP107D-siruta-65342', { search: '', matchSearch: { teritoriu: 'siruta:65342', din: 2000, pana: 2010 } })
+    expect(section(markdown, '## Selecție')).toContain('| Teritoriu | Târgoviște, Dâmbovița |')
+    expect(headings(markdown)).toContain('## Seria 2000 – 2010')
+    expect(markdown).toContain(`${SITE}/ins/teritorii/65342`)
+  })
+
+  it('names the set without a selection as its canonical (review finding 8)', () => {
+    expect(render('POP107D-siruta-65342')).toContain(`\ncanonical: "${SITE}/ins/seturi/POP107D"\n`)
+    expect(render('POP107D-siruta-65342', { search: '?teritoriu=siruta%3A65342&lang=en', locale: 'en' })).toContain(`\ncanonical: "${SITE}/ins/seturi/POP107D?lang=en"\n`)
+  })
+
+  it('answers a failed read with a retry, not a missing page (review finding 7)', () => {
+    expect(hasInsDatasetMarkdown({ scopeKey: 'k', failed: true })).toBe(true)
+    const markdown = renderInsDatasetMarkdown({ loaderData: { scopeKey: 'k', failed: true }, head: {}, locale: 'ro', siteUrl: SITE, search: '', matchSearch: {}, params: { cod: 'POP107D' }, now: NOW })
+    expect(markdown).toContain('# POP107D')
+    expect(markdown).toContain('nu a putut fi citit acum')
+  })
+
   it('has a Markdown form only for a set the server read', () => {
     const read = insShareRead('POP107D')
     expect(hasInsDatasetMarkdown({ tier0: read.tier0, series: read.series, scopeKey: 'k', failed: false })).toBe(true)
-    expect(hasInsDatasetMarkdown({ tier0: read.tier0, scopeKey: 'k', failed: true })).toBe(false)
+    // A not-found or client-side load has neither the set nor a failed read: no markdown form.
     expect(hasInsDatasetMarkdown({ scopeKey: 'k', failed: false })).toBe(false)
   })
 })
