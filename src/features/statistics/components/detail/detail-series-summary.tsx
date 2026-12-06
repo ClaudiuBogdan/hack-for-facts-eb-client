@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
-import { activeNumberLocale, groupWireValue } from '../../lib/format'
+import { activeNumberLocale, formatDerivedValue, groupWireValue } from '../../lib/format'
 import { formatHubPeriod } from '../../lib/period'
 import type { SeriesPoint, SeriesStats } from '../../lib/series-stats'
 import { describeValueStatus } from '../../lib/value-status'
@@ -43,18 +43,6 @@ function formatValue(point: SeriesPoint): string {
   return groupWireValue(point.raw, activeNumberLocale())
 }
 
-/**
- * A DERIVED figure — a mean — at a precision the source justifies.
- *
- * Two decimals are right for a value INS published and wrong for one we
- * computed: a population mean reads „22.511.356,94", claiming a hundredth of a
- * person across 35 observations. Past a thousand the decimals are noise.
- */
-function formatDerived(value: number): string {
-  return new Intl.NumberFormat(activeNumberLocale(), {
-    maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2,
-  }).format(value)
-}
 
 /**
  * Tier 0 — the latest value first, and beside it the facts that give it
@@ -133,7 +121,7 @@ export function DetailSeriesSummary({
             />
             <FactTile
               label={t`medie`}
-              value={stats.mean === null ? '—' : formatDerived(stats.mean)}
+              value={stats.mean === null ? '—' : formatDerivedValue(stats.mean, activeNumberLocale())}
             />
           </>
         ) : null}

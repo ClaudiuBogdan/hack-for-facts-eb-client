@@ -43,7 +43,8 @@ export const insSourceGeographySchema = z
     resolution: z.enum(['EXACT', 'CONTEXTUAL', 'UNRESOLVED']),
     flags: z.array(z.string()),
     resolvedTerritory: z
-      .object({ code: z.string(), level: z.string() })
+      // The names are what the share image and the Markdown print (`ins-share-view.ts`); the rest passes through.
+      .object({ code: z.string(), level: z.string(), nameRo: z.string().nullish(), parentNameRo: z.string().nullish() })
       .passthrough()
       .nullable(),
     contextTerritory: z
