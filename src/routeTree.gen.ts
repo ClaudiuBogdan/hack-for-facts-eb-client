@@ -187,6 +187,7 @@ import { Route as AdminCampaignsCampaignKeyUsersRouteImport } from './routes/adm
 import { Route as ApiPnrrRawIndicatorsRouteImport } from './routes/api/pnrr/raw/indicators'
 import { Route as ApiPnrrRawPaymentsRouteImport } from './routes/api/pnrr/raw/payments'
 import { Route as ApiPnrrRawProjectsRouteImport } from './routes/api/pnrr/raw/projects'
+import { Route as InsSeturiCodShareImageDotpngRouteImport } from './routes/ins/seturi/$cod_.share-image[.]png'
 import { Route as JusticeCasesCodeSplatRouteImport } from './routes/justice/cases/$code/$'
 import { Route as LegislationActsActIdShareImageDotpngRouteImport } from './routes/legislation/acts/$actId_.share-image[.]png'
 import { Route as LegislationActsActIdTextRouteImport } from './routes/legislation/acts/$actId_.text'
@@ -1374,6 +1375,12 @@ const ApiPnrrRawProjectsRoute = ApiPnrrRawProjectsRouteImport.update({
   path: '/api/pnrr/raw/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InsSeturiCodShareImageDotpngRoute =
+  InsSeturiCodShareImageDotpngRouteImport.update({
+    id: '/ins/seturi/$cod_/share-image.png',
+    path: '/ins/seturi/$cod/share-image.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const JusticeCasesCodeSplatRoute = JusticeCasesCodeSplatRouteImport.update({
   id: '/cases/$code/$',
   path: '/cases/$code/$',
@@ -1836,6 +1843,7 @@ export interface FileRoutesByFullPath {
   '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
+  '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
@@ -2032,6 +2040,7 @@ export interface FileRoutesByTo {
   '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
+  '/ins/seturi/$cod/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId/text': typeof LegislationActsActIdTextRoute
@@ -2246,6 +2255,7 @@ export interface FileRoutesById {
   '/api/pnrr/raw/indicators': typeof ApiPnrrRawIndicatorsRoute
   '/api/pnrr/raw/payments': typeof ApiPnrrRawPaymentsRoute
   '/api/pnrr/raw/projects': typeof ApiPnrrRawProjectsRoute
+  '/ins/seturi/$cod_/share-image.png': typeof InsSeturiCodShareImageDotpngRoute
   '/justice/cases/$code/$': typeof JusticeCasesCodeSplatRoute
   '/legislation/acts/$actId_/share-image.png': typeof LegislationActsActIdShareImageDotpngRoute
   '/legislation/acts/$actId_/text': typeof LegislationActsActIdTextRoute
@@ -2461,6 +2471,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/indicators'
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
+    | '/ins/seturi/$cod/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
@@ -2657,6 +2668,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/indicators'
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
+    | '/ins/seturi/$cod/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId/share-image.png'
     | '/legislation/acts/$actId/text'
@@ -2870,6 +2882,7 @@ export interface FileRouteTypes {
     | '/api/pnrr/raw/indicators'
     | '/api/pnrr/raw/payments'
     | '/api/pnrr/raw/projects'
+    | '/ins/seturi/$cod_/share-image.png'
     | '/justice/cases/$code/$'
     | '/legislation/acts/$actId_/share-image.png'
     | '/legislation/acts/$actId_/text'
@@ -3023,6 +3036,7 @@ export interface RootRouteChildren {
   ApiPnrrRawIndicatorsRoute: typeof ApiPnrrRawIndicatorsRoute
   ApiPnrrRawPaymentsRoute: typeof ApiPnrrRawPaymentsRoute
   ApiPnrrRawProjectsRoute: typeof ApiPnrrRawProjectsRoute
+  InsSeturiCodShareImageDotpngRoute: typeof InsSeturiCodShareImageDotpngRoute
   LegislationActsActIdShareImageDotpngRoute: typeof LegislationActsActIdShareImageDotpngRoute
   LegislationActsActIdTextRoute: typeof LegislationActsActIdTextRoute
   MapsDatasetsPublicPublicIdRoute: typeof MapsDatasetsPublicPublicIdRoute
@@ -4292,6 +4306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPnrrRawProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ins/seturi/$cod_/share-image.png': {
+      id: '/ins/seturi/$cod_/share-image.png'
+      path: '/ins/seturi/$cod/share-image.png'
+      fullPath: '/ins/seturi/$cod/share-image.png'
+      preLoaderRoute: typeof InsSeturiCodShareImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/justice/cases/$code/$': {
       id: '/justice/cases/$code/$'
       path: '/cases/$code/$'
@@ -5098,6 +5119,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPnrrRawIndicatorsRoute: ApiPnrrRawIndicatorsRoute,
   ApiPnrrRawPaymentsRoute: ApiPnrrRawPaymentsRoute,
   ApiPnrrRawProjectsRoute: ApiPnrrRawProjectsRoute,
+  InsSeturiCodShareImageDotpngRoute: InsSeturiCodShareImageDotpngRoute,
   LegislationActsActIdShareImageDotpngRoute:
     LegislationActsActIdShareImageDotpngRoute,
   LegislationActsActIdTextRoute: LegislationActsActIdTextRoute,
@@ -5109,13 +5131,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
