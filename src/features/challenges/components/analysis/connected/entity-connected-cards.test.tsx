@@ -9,9 +9,9 @@ import { EntityConnectedCards } from './entity-connected-cards'
 
 const reads = vi.hoisted(() => ({ enterprises: { kind: 'none' } as unknown, pnrr: { kind: 'none' } as unknown, procurement: { kind: 'none' } as unknown }))
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children }: { readonly children: ReactNode }) => <a href="/">{children}</a> }))
+vi.mock('./use-entity-procurement', () => ({ useEntityProcurement: () => reads.procurement }))
 vi.mock('./entity-connected-data', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./entity-connected-data')>()),
-  useEntityProcurement: () => reads.procurement,
   useEntityEnterprises: () => reads.enterprises,
   useEntityPnrr: () => reads.pnrr,
 }))

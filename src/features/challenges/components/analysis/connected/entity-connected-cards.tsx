@@ -1,5 +1,6 @@
 import { EnterprisesCard } from './entity-enterprises-card'
-import { useEntityEnterprises, useEntityPnrr, useEntityProcurement } from './entity-connected-data'
+import { useEntityEnterprises, useEntityPnrr } from './entity-connected-data'
+import { useEntityProcurement } from './use-entity-procurement'
 import type { PageLocale } from './entity-connected-format'
 import { PnrrCard } from './entity-pnrr-card'
 import { ProcurementCard } from './entity-procurement-card'

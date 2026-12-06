@@ -3,10 +3,10 @@ import { t } from '@lingui/core/macro'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SupplierRankRows } from '@/features/procurement/components/buyer/buyer-rows'
 import type { BuyerProfile } from '@/features/procurement/lib/buyer-model'
-import { awardsNote, changeText } from '@/features/procurement/lib/buyer-text'
+import { awardsNote, changeText, directFromText, frameworksCount } from '@/features/procurement/lib/buyer-text'
 import { countText, directPurchasesCount, moneyFigure, monthText } from '@/features/procurement/lib/home-format'
 import { periodYear } from '@/features/procurement/lib/profile-period'
-import { periodBeforeText } from '@/features/procurement/lib/profile-period-text'
+import { periodBeforeText, periodText } from '@/features/procurement/lib/profile-period-text'
 import type { Fact } from './entity-connected-format'
 import { CardFigures, ConnectedCard, QuietValue } from './entity-connected-parts'
 
@@ -44,27 +44,31 @@ export function ProcurementCard({ profile, onOpen }: { readonly profile: BuyerPr
   )
 }
 
-/** As the procurement view's figures: direct purchases by value, contract awards counted (their value is provisional). */
+/**
+ * As the procurement view's figures (`FiguresCard`): direct purchases by value; for a year before 2019 a dash and when
+ * they are published from; a confirmed zero as „0"; purchases with no value served left out, never „none". Contract
+ * awards counted (their value is provisional), framework agreements named apart.
+ */
 function procurementFacts(profile: BuyerProfile): readonly Fact[] {
-  const change = profile.directPrev ? changeText(profile.direct.value, profile.directPrev.value) : null
-  const directNote = [
-    profile.direct.count ? directPurchasesCount(profile.direct.count) : null,
-    change ? t`${change} față de ${periodBeforeText(profile.period)}` : null,
-  ].filter((part): part is string => part !== null)
-  const facts: Fact[] = [
-    {
-      key: 'direct',
-      value: profile.direct.value !== null && (profile.direct.count ?? 0) > 0 ? `${moneyFigure(profile.direct.value)} lei` : <QuietValue>{t`niciuna`}</QuietValue>,
-      label: t`achiziții directe`,
-      note: directNote.length > 0 ? directNote.join(' · ') : undefined,
-    },
-    {
-      key: 'awards',
-      value: profile.awards.count === null ? <QuietValue>{t`nu pot fi citite`}</QuietValue> : countText(profile.awards.count),
-      label: t`contracte atribuite`,
-      note: profile.awards.count ? awardsNote(profile) : undefined,
-    },
-  ]
-  if (profile.direct.suppliers) facts.push({ key: 'firms', value: countText(profile.direct.suppliers), label: t`furnizori`, note: t`la achizițiile directe` })
+  const { direct, period } = profile
+  const facts: Fact[] = []
+  if (direct.value !== null && (direct.count ?? 0) > 0) {
+    const change = profile.directPrev ? changeText(direct.value, profile.directPrev.value) : null
+    const note = [direct.count ? directPurchasesCount(direct.count) : null, change ? t`${change} față de ${periodBeforeText(period)}` : null].filter((part): part is string => part !== null)
+    facts.push({ key: 'direct', value: `${moneyFigure(direct.value)} lei`, label: t`achiziții directe`, note: note.join(' · ') || undefined })
+  } else if (!profile.directPublished) {
+    facts.push({ key: 'direct', value: '—', label: t`achiziții directe`, note: directFromText() })
+  } else if (direct.count === 0) {
+    facts.push({ key: 'direct', value: '0', label: t`achiziții directe`, note: t`niciuna în ${periodText(period)}` })
+  }
+  const frameworks = profile.frameworks ?? 0
+  const awards = profile.awards.count
+  facts.push({
+    key: 'awards',
+    value: awards === null ? <QuietValue>{t`nu pot fi citite`}</QuietValue> : countText(awards),
+    label: t`contracte atribuite`,
+    note: awards ? [awardsNote(profile), frameworks > 0 ? t`plus ${frameworksCount(frameworks)}` : null].filter(Boolean).join(' · ') : frameworks > 0 ? frameworksCount(frameworks) : undefined,
+  })
+  if (direct.suppliers) facts.push({ key: 'firms', value: countText(direct.suppliers), label: t`furnizori`, note: t`la achizițiile directe` })
   return facts
 }

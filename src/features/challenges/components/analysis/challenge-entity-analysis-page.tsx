@@ -238,6 +238,9 @@ function loadContractsView() {
   return import('@/components/entities/views/ContractsView')
 }
 
+/** Fetched with the connected cards, so the procurement view opened from its card has its code already. */
+const prefetchContractsView = () => void loadContractsView()
+
 function loadCommitmentsView() {
   return import('@/components/entities/views/Commitments')
 }
@@ -279,7 +282,11 @@ const DeferredEntityConnectedCards = lazy(() =>
     default: module.EntityConnectedCards,
   })),
 )
-/** The connected cards (procurement, enterprises, PNRR) open on scroll: their code and reads start 1500px ahead. */
+/**
+ * The connected cards (procurement, enterprises, PNRR) open on scroll: their code and reads start 1500px ahead, so they
+ * read after the page (4000px opened them on a desktop's first paint) and have settled before a reader scrolling at a
+ * reading pace arrives. A short page has them near from the start, and they read at once.
+ */
 const CONNECTED_CARDS_RENDER_MARGIN = '0px 0px 1500px 0px'
 const DeferredBudgetItemAnalyticsModal = lazy(() =>
   loadBudgetItemAnalyticsModal().then((module) => ({
@@ -2813,9 +2820,9 @@ export function ChallengeEntityAnalysisPage({
             {/* Its procurement, enterprises and PNRR projects, each its own card after the subordinates; none without
                 data. Every institution may have purchases, so the gate is always there. It adds no gap of its own (the
                 cards bring theirs) and opens on scroll, 1500px ahead (owner, 6 Dec 2026: read on scroll, not with the
-                page; 4000px opened it on a desktop's first paint), so the reads have settled before the reader gets
-                there. */}
-            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin={CONNECTED_CARDS_RENDER_MARGIN}>
+                page). Nearer, it fetches the procurement view's code, so
+                the view opened from the card has it already. */}
+            <DeferredSectionGate fallback={null} className="!mt-0" renderMargin={CONNECTED_CARDS_RENDER_MARGIN} onPrefetch={prefetchContractsView}>
               <DeferredEntityConnectedCards cui={entityCui} year={selectedYear} locale={locale} onOpenView={handleViewChange} />
             </DeferredSectionGate>
 

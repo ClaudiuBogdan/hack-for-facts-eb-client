@@ -36,6 +36,25 @@ describe('ProcurementCard', () => {
     expect(list).not.toHaveTextContent('Inndesign Mobilier SRL')
   })
 
+  it('never calls purchases with no published value „none”: the figure is left out, as in the procurement view', () => {
+    render(<ProcurementCard profile={buyerProfile({ direct: { count: 3, valued: 0, value: null, suppliers: 2 } })} onOpen={vi.fn()} />)
+    const card = screen.getByTestId('entity-card-procurement')
+    expect(card).not.toHaveTextContent(/niciuna/)
+    expect(card).not.toHaveTextContent(/achiziții directe3/)
+  })
+
+  it('says a year before 2019 has no published direct purchases, never that there were none', () => {
+    render(<ProcurementCard profile={buyerProfile({ directPublished: false, direct: { count: null, valued: null, value: null, suppliers: null }, directSuppliers: null })} onOpen={vi.fn()} />)
+    const card = screen.getByTestId('entity-card-procurement')
+    expect(card).not.toHaveTextContent(/niciuna/)
+    expect(card).toHaveTextContent(/publicate din 2019/)
+  })
+
+  it('names the framework agreements when a year has them', () => {
+    render(<ProcurementCard profile={buyerProfile({ frameworks: 2 })} onOpen={vi.fn()} />)
+    expect(screen.getByTestId('entity-card-procurement')).toHaveTextContent(/2 acorduri-cadru/)
+  })
+
   it('shows no supplier list when the ranking is not served', () => {
     render(<ProcurementCard profile={buyerProfile({ directSuppliers: null })} onOpen={vi.fn()} />)
     expect(screen.queryByTestId('procurement-card-suppliers')).not.toBeInTheDocument()

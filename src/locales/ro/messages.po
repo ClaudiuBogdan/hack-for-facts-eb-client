@@ -62176,9 +62176,5 @@ msgid "furnizori"
 msgstr "furnizori"
 
 #: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
-msgid "niciuna"
-msgstr "niciuna"
-
-#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
 msgid "nu pot fi citite"
 msgstr "nu pot fi citite"

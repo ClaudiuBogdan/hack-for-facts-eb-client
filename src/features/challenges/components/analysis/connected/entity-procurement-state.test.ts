@@ -1,14 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { buyerProfile } from '@/features/procurement/lib/buyer.fixture'
-import { procurementState } from './entity-connected-data'
+import { procurementState } from './use-entity-procurement'
 
-const read = (over: Partial<Parameters<typeof procurementState>[0]>) => procurementState({ isPending: false, isError: false, data: undefined, refetch: vi.fn(), ...over })
+const read = (over: Partial<Parameters<typeof procurementState>[0]>) => procurementState({ isPending: false, isError: false, isPlaceholderData: false, data: undefined, refetch: vi.fn(), ...over })
 const none = { count: 0, valued: 0, value: 0, suppliers: 0 }
 
 describe('procurementState', () => {
   it('is loading while the profile reads, and failed when it could not', () => {
     expect(read({ isPending: true }).kind).toBe('loading')
     expect(read({ isError: true }).kind).toBe('error')
+  })
+
+  it('keeps another year’s profile off the card while the page’s year reads: never last year’s figures and links', () => {
+    expect(read({ isPlaceholderData: true, data: buyerProfile() }).kind).toBe('loading')
   })
 
   it('offers no card for a buyer with no purchase at all, or none in the page’s year', () => {
