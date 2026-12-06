@@ -3721,6 +3721,10 @@ msgstr "{newerNotAvailable, plural, one {O versiune fără text disponibil.} few
 msgid "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 msgstr "{noS1001, plural, one {O întreprindere nu e în lista ANAF: numărată, dar fără autoritate în listă.} few {{0} întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.} other {{1} de întreprinderi nu sunt în lista ANAF: numărate, dar fără autoritate în listă.}}"
 
+#: src/features/entity-groups/components/group-map.tsx:70
+msgid "{offCount, plural, one {# din {total} instituții nu are un teritoriu pe hartă: {names}} other {# din {total} instituții nu au un teritoriu pe hartă: {names}}}"
+msgstr "{offCount, plural, one {# din {total} instituții nu are un teritoriu pe hartă: {names}} other {# din {total} instituții nu au un teritoriu pe hartă: {names}}}"
+
 #: src/features/entity-groups/components/group-map.tsx:176
 msgid "{offCount} din {total} instituții nu au un teritoriu pe hartă: {names}"
 msgstr "{offCount} din {total} instituții nu au un teritoriu pe hartă: {names}"
