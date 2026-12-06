@@ -80,4 +80,9 @@ describe('buildNgoHubHead', () => {
       temporalCoverage: `2001/${NGO_FINANCE_SUMMARY.year}`,
     })
   })
+
+  it('gives the dataset a Place as its coverage, the only object type Google accepts there', () => {
+    const dataset = JSON.parse(head.scripts[0]?.children ?? '{}') as Record<string, unknown>
+    expect(dataset.spatialCoverage).toEqual({ '@type': 'Place', name: 'România' })
+  })
 })
