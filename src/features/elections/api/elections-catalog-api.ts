@@ -1,3 +1,4 @@
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { z } from 'zod'
 import { getApiBaseUrl } from '@/config/env'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
@@ -99,7 +100,7 @@ const resultResponseSchema = z.object({ electionResult: electionResultSchema.nul
 // Event metadata has no competitor records. The REST envelope can carry new
 // optional ballot fields without changing the request on older deployments.
 export async function fetchElectionEventsPage(page: number, pageSize: number, signal?: AbortSignal): Promise<ElectionEventPage> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/elections/events?page=${page}&pageSize=${pageSize}`, { signal, referrerPolicy: API_FETCH_REFERRER_POLICY })
+  const response = await fetchPublicApi(`${getApiBaseUrl()}/api/v1/elections/events?page=${page}&pageSize=${pageSize}`, { signal, referrerPolicy: API_FETCH_REFERRER_POLICY })
   if (!response.ok) throw new Error(`Election catalog request failed (${response.status})`)
   const { data, meta } = eventsResponseSchema.parse(await response.json())
   return { items: data, ...meta.page, hasMore: meta.hasMore }
@@ -111,7 +112,7 @@ export function fetchElectionEvents(search: ElectionsCatalogSearch, signal?: Abo
 
 export async function fetchElectionEvent(eventKey: string, signal?: AbortSignal): Promise<ElectionEvent | null> {
   const params = new URLSearchParams({ eventKey })
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/elections/events/lookup?${params.toString()}`, { signal, referrerPolicy: API_FETCH_REFERRER_POLICY })
+  const response = await fetchPublicApi(`${getApiBaseUrl()}/api/v1/elections/events/lookup?${params.toString()}`, { signal, referrerPolicy: API_FETCH_REFERRER_POLICY })
   if (response.status === 404) {
     const missing = z.object({ ok: z.literal(false), error: z.literal('NotFound'), resource: z.literal('event') })
     if (missing.safeParse(await response.json()).success) return null

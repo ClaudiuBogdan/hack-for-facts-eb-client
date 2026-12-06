@@ -1,3 +1,4 @@
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { getApiBaseUrl } from '@/config/env'
 import { graphqlRequest } from '@/lib/api/graphql'
 import {
@@ -85,7 +86,7 @@ export async function getSubscriptionStats(
   campaignId: string,
 ): Promise<CampaignSubscriptionStats> {
   const endpoint = `${getApiBaseUrl()}/api/v1/campaigns/${encodeURIComponent(campaignId)}/subscription-stats`
-  const response = await fetch(endpoint, {
+  const response = await fetchPublicApi(endpoint, {
     headers: {
       Accept: 'application/json',
     },

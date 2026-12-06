@@ -1,6 +1,7 @@
 import { getApiBaseUrl } from '@/config/env'
 import { authStore, type AuthOwner } from '@/lib/auth/auth-store'
 import { ApiAuthRequiredError, ApiAuthUnavailableError } from './auth-required'
+import { withSsrVisitor } from './ssr-visitor'
 
 export const BACKEND_PROXY_PREFIX = '/backend'
 export const GRAPHQL_API_PATH = '/api/v1/graphql'
@@ -46,7 +47,7 @@ export function prepareApiRequest(url: string, init: RequestInit): ApiRequest {
     headers.delete('cookie')
     baseInit.headers = headers
   }
-  if (typeof window === 'undefined') return { url, init: baseInit }
+  if (typeof window === 'undefined') return { url, init: withSsrVisitor(url, baseInit) }
   const { target, backend, localOverview } = apiTarget(url)
   if (browserApi && backend && (target.pathname === GRAPHQL_API_PATH || browserApi.localProxy)) {
     const prefix = target.pathname === GRAPHQL_API_PATH && !browserApi.proxyGraphql ? '' : BACKEND_PROXY_PREFIX

@@ -1,3 +1,4 @@
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { fetchApi } from '@/lib/api/request-credentials';
 import { createLogger } from "../logger";
 import { hasAuthSession } from "../auth";
@@ -92,7 +93,7 @@ export async function resolveShortLinkCode(code: string): Promise<string> {
   return told(operation, async () => {
     const endpoint = `${getApiBaseUrl()}/api/v1/short-links/${encodeURIComponent(code)}`;
     logger.info("Resolving short link code");
-    const response = await fetch(endpoint, {
+    const response = await fetchPublicApi(endpoint, {
       method: "GET",
       referrerPolicy: API_FETCH_REFERRER_POLICY,
     });

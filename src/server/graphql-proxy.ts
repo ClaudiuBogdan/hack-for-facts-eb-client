@@ -1,3 +1,4 @@
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { GRAPHQL_API_PATH as API_PATH } from '@/lib/api/request-credentials'
 import { getBackendProxyTarget } from '@/server/backend-proxy'
 
@@ -53,7 +54,7 @@ export async function proxyGraphql({ request }: { request: Request }): Promise<R
 
   let response: Response
   try {
-    response = await fetch(`${target}${API_PATH}`, {
+    response = await fetchPublicApi(`${target}${API_PATH}`, {
       method: 'POST',
       ...((authorization !== null) && { redirect: 'error', cache: 'no-store' }),
       signal: request.signal,
