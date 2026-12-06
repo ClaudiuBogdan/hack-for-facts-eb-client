@@ -608,8 +608,9 @@ function ChallengesLayoutInner({ children }: ChallengesLayoutProps) {
         />
       </aside>
 
-      {/* Main Content */}
-      <div className="flex min-h-screen min-h-[100svh] supports-[min-height:100dvh]:min-h-[100dvh] flex-1 flex-col">
+      {/* Main Content. `min-w-0`: a flex item never shrinks below its widest content by default, which made the page
+          334px wide on a 320px phone; the content's own scroll regions take the width instead. */}
+      <div className="flex min-h-screen min-h-[100svh] min-w-0 supports-[min-height:100dvh]:min-h-[100dvh] flex-1 flex-col">
         <ChallengesContentFrame data-testid="challenges-main-content">
           {children ?? <Outlet />}
         </ChallengesContentFrame>

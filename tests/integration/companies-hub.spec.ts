@@ -60,6 +60,23 @@ test.describe('Companies hub', () => {
     expect(operations.filter((name) => name !== 'SearchEntities')).toEqual([])
   })
 
+  test.describe('on a wide screen', () => {
+    test.use({ viewport: { width: 1280, height: 900 } })
+
+    // The title stands at the same height as on the other hubs: its column starts at the top of the hero, never
+    // centred against the leaders' card (owner, 6 Dec 2026; centred, it stood 71px lower than on /procurement).
+    test('opens the head at the top of the hero, beside the leaders', async ({ page }) => {
+      await page.goto('/companies')
+      const trail = page.getByRole('navigation', { name: /Ești aici|You are here/ })
+      await expect(trail).toBeVisible({ timeout: 30000 })
+      const offset = await trail.evaluate((nav) => {
+        const grid = nav.closest('.grid')
+        return grid ? Math.round(nav.getBoundingClientRect().top - grid.getBoundingClientRect().top) : null
+      })
+      expect(offset).toBe(0)
+    })
+  })
+
   test('a figure opens its band, by its own measure', async ({ page }) => {
     await page.goto('/companies')
     await waitForPageReady(page)

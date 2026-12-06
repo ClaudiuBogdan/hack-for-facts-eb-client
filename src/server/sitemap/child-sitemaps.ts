@@ -26,7 +26,9 @@
  * - A list is cached no longer than the API keeps its own answer (at most an hour), with no stale-on-error.
  */
 
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { PORTFOLIO_AUTHORITY_CUIS } from '@/features/public-enterprises/lib/portfolio-index'
+import { INS_DATASET_CODE } from '@/features/statistics/lib/ins-share-address'
 
 export const SITE = 'https://transparenta.eu'
 export const SECTIONS_PATH = '/sitemap-sections.xml'
@@ -67,7 +69,7 @@ const SITEMAP_TYPES: ReadonlyMap<string, SitemapType> = new Map(
       renders: (key) => PORTFOLIO_AUTHORITY_CUIS.has(key),
     },
     courts: { pattern: /^[A-Za-z][A-Za-z0-9]{3,63}$/u, path: (key) => `/justice/courts/${key}` },
-    'ins-datasets': { pattern: /^[A-Z0-9][A-Z0-9_.-]{0,63}$/u, path: (key) => `/ins/seturi/${encodeURIComponent(key)}` },
+    'ins-datasets': { pattern: INS_DATASET_CODE, path: (key) => `/ins/seturi/${encodeURIComponent(key)}` },
     'ins-territories': { pattern: /^[1-9][0-9]{0,5}$/u, path: (key) => `/ins/teritorii/${key}` },
     elections: { pattern: /^ro:[a-z]+:[0-9]{4}(?::[0-9]{4}-[0-9]{2}-[0-9]{2})?$/u, path: (key) => `/alegeri/${encodeURIComponent(key)}` },
     'election-places': { pattern: /^[1-9][0-9]{0,6}$/u, path: (key) => `/alegeri/loc/${key}` },
@@ -133,7 +135,7 @@ const ttlOf = (answer: Response) => sharedTtl(answer.headers.get('cache-control'
 async function defaultFetchApi(path: string): Promise<Response> {
   const { getApiBaseUrl } = await import('@/config/env')
   // A redirect is never followed: it answers as a status other than 200, so the route answers 503.
-  return fetch(`${getApiBaseUrl()}${path}`, { headers: { accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(10_000) })
+  return fetchPublicApi(`${getApiBaseUrl()}${path}`, { headers: { accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(10_000) })
 }
 
 function escapeXml(text: string): string {

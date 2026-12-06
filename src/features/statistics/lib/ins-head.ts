@@ -11,9 +11,12 @@
 export function insPageMeta({
   title,
   description,
+  image,
 }: {
   readonly title: string
   readonly description?: string
+  /** The page's own share image (1200×630); without it the root's generic image stays. */
+  readonly image?: { readonly url: string; readonly alt: string }
 }) {
   return [
     { title },
@@ -24,6 +27,16 @@ export function insPageMeta({
           { name: 'description', content: description },
           { property: 'og:description', content: description },
           { name: 'twitter:description', content: description },
+        ]
+      : []),
+    ...(image
+      ? [
+          { property: 'og:image', content: image.url },
+          { property: 'og:image:alt', content: image.alt },
+          { property: 'og:image:width', content: '1200' },
+          { property: 'og:image:height', content: '630' },
+          { name: 'twitter:image', content: image.url },
+          { name: 'twitter:image:alt', content: image.alt },
         ]
       : []),
   ]

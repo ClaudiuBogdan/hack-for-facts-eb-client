@@ -95,6 +95,7 @@ const emitToSentry = (
   level: LogLevelName,
   body: LogBody,
   attributes: LogAttributes,
+  exception?: Error,
 ) => {
   withSentry((Sentry) => {
     try {
@@ -118,7 +119,7 @@ const emitToSentry = (
         extra: { details: body.extraInfo },
       };
 
-      const error = extractError(body.extraInfo);
+      const error = exception ?? extractError(body.extraInfo);
       if (error) {
         Sentry.captureException(error, captureContext);
         return;
@@ -135,11 +136,12 @@ const emitLog = (
   level: LogLevelName,
   body: LogBody,
   attributes: LogAttributes,
+  exception?: Error,
 ) => {
   if (isDevelopmentRuntime) {
     console.log(level, body, attributes);
   }
-  emitToSentry(level, body, attributes);
+  emitToSentry(level, body, attributes, exception);
 };
 
 /**
@@ -148,10 +150,9 @@ const emitLog = (
  * `VITE_LOG_LEVEL` (`verbose` | `debug` | `info` | `warn` | `error`), defaulting
  * to `debug` in development and `info` in production. `error` is never gated.
  *
- * Consent is deliberately not checked here: `initSentry` centralises it in
- * `beforeSend`, which downgrades events to an anonymous payload when the user
- * has not opted in. Gating at the call site would diverge from every other
- * `Sentry.captureException` in the app.
+ * Pass an exception separately to keep its stack for Sentry without copying
+ * its request details into console output. The transport checks consent and
+ * limits the outgoing event to approved diagnostic fields.
  */
 export const createLogger = (args: { context: string } | string) => {
   const extraArgs = typeof args === "string" ? { context: args } : args;
@@ -193,7 +194,7 @@ export const createLogger = (args: { context: string } | string) => {
       };
       emitLog("info", body, attributes);
     },
-    warn(message: string, extraInfo?: ExtraInfo) {
+    warn(message: string, extraInfo?: ExtraInfo, exception?: Error) {
       if (LogLevel.WARN < logLevel) return;
       const attributes = getAttributes({
         message,
@@ -202,9 +203,9 @@ export const createLogger = (args: { context: string } | string) => {
         message,
         extraInfo,
       };
-      emitLog("warn", body, attributes);
+      emitLog("warn", body, attributes, exception);
     },
-    error(message: string, extraInfo?: ExtraInfo) {
+    error(message: string, extraInfo?: ExtraInfo, exception?: Error) {
       const attributes = getAttributes({
         message,
       });
@@ -212,7 +213,7 @@ export const createLogger = (args: { context: string } | string) => {
         message,
         extraInfo,
       };
-      emitLog("error", body, attributes);
+      emitLog("error", body, attributes, exception);
     },
   };
 };

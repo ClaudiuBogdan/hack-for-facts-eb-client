@@ -175,7 +175,7 @@ spec:
           name: tmp
         - configMap:
             defaultMode: 420
-            name: transparenta-app-log-export-v5
+            name: transparenta-app-log-export-v7
           name: transparenta-log-export
 metadata:
   name: hack-for-facts-eb-client

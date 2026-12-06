@@ -21,6 +21,7 @@ test.beforeEach(async ({ page }) => {
 const HERO_HEADING = /pe înțeles|made clear/i
 // The field is named by its placeholder.
 const SEARCH_NAME = /primării, firme, legi|town halls, firms, laws/i
+const HERO_SUBTITLE = /Din surse oficiale, pentru decizii informate|From official sources, for informed decisions/i
 const LAW = /lege, justiție și alegeri|law, justice and elections/i
 
 test('retires the experimental search URL and serves search on the landing page', async ({ page, mockApi }) => {
@@ -51,6 +52,8 @@ test.describe('Landing Page', () => {
   test('displays hero heading and entity search', async ({ page }) => {
     await expect(page.getByRole('heading', { name: HERO_HEADING, level: 1 })).toBeVisible()
     await expect(page.getByRole('combobox', { name: SEARCH_NAME })).toBeVisible({ timeout: 5000 })
+    // No subtitle: the search follows the title directly (owner, 6 Dec 2026).
+    await expect(page.getByText(HERO_SUBTITLE)).toHaveCount(0)
   })
 
   test('displays the entity panel with predefined entities', async ({ page }) => {
@@ -69,7 +72,7 @@ test.describe('Landing Page', () => {
     const links = shortcuts.getByRole('link')
     await expect(links).toHaveCount(3)
     await expect(links.nth(0)).toHaveAttribute('href', '/procurement')
-    await expect(links.nth(1)).toHaveAttribute('href', '/national-budget')
+    await expect(links.nth(1)).toHaveAttribute('href', '/companies')
     await expect(links.nth(2)).toHaveAttribute('href', '/legislation')
   })
 
@@ -194,6 +197,22 @@ function emulatePhoneKeyboard() {
 
 // The owner's phone (2 December 2026): ~315 px of page left above the keyboard and its suggestion strip.
 const KEYBOARD_HEIGHT = 529
+
+// The search sits right under the title, with no subtitle between them (owner, 6 Dec 2026).
+test.describe('Landing hero on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('keeps the search close under the title', async ({ page }) => {
+    await page.goto('/')
+    const heading = page.getByRole('heading', { name: HERO_HEADING, level: 1 })
+    await expect(heading).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText(HERO_SUBTITLE)).toHaveCount(0)
+    const search = page.getByRole('combobox', { name: SEARCH_NAME })
+    await expect(search).toBeVisible()
+    const title = (await heading.boundingBox())!
+    expect((await search.boundingBox())!.y - (title.y + title.height)).toBeLessThan(48)
+  })
+})
 
 test.describe('Landing search on a phone with the keyboard open', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
@@ -395,8 +414,8 @@ const isCombobox = (page: Page) =>
   page.getByRole('combobox', { name: SEARCH_NAME }).evaluate((input) => input.id.startsWith('base-ui'))
 
 test.describe('Landing search autofocus on a short desktop window', () => {
-  // Wide enough for the desktop autofocus, too short to show the field (its top is ≈369px down at this width).
-  test.use({ viewport: { width: 1280, height: 340 } })
+  // Wide enough for the desktop autofocus, too short to show the field (its top is ≈324px down at this width).
+  test.use({ viewport: { width: 1280, height: 300 } })
 
   test('leaves a field below the fold unfocused and the page where it was, through the combobox hand-over', async ({ page }) => {
     await page.goto('/')

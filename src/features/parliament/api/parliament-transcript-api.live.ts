@@ -20,6 +20,7 @@
  * `ETag` / `Cache-Control` come for free on this route; the browser HTTP cache
  * handles revalidation, which a POSTed GraphQL query cannot express.
  */
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { getApiBaseUrl } from '@/config/env'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
@@ -68,7 +69,7 @@ export async function fetchParliamentTranscriptLive(
 ): Promise<ParliamentStenogramTranscript> {
   let response: Response
   try {
-    response = await fetch(transcriptUrl(sessionKey), {
+    response = await fetchPublicApi(transcriptUrl(sessionKey), {
       method: 'GET',
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers: { Accept: 'application/json' },

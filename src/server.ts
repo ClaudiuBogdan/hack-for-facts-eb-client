@@ -13,6 +13,7 @@ import {
 } from '@/lib/i18n-request-scope'
 import { resolveSsrResponseStatus } from '@/lib/ssr/response-status'
 import { withDaNameScope } from '@/lib/ssr/da-name-scope'
+import { withVisitorScope } from '@/server/visitor-scope'
 import { uncachedWhenLocationHoldsCnp } from '@/lib/ssr/personal-code-redirect'
 import { CONTENT_SIGNAL, DESCRIBEDBY_LINK, hasMarkdownRenderer, htmlVariesOnAccept, markdownAlternateLink, respondWithMarkdown } from '@/server/agent/markdown-response'
 import { finalizePublicHtml, getPublicHtmlCacheMode } from '@/server/public-html-cache'
@@ -98,8 +99,9 @@ const fetch: RequestHandler<Register> = async (
   const routed = cacheMode
     ? new Request(request.url, { headers: { accept: 'text/html' }, signal: request.signal })
     : routeAgentRequest(request)
-  const response = await runWithRequestI18n(() => withDaNameScope(async () =>
-    finalizePublicHtml(await startFetch(routed, ...rest), cacheMode !== undefined, cacheMode === 'homepage')))
+  const response = await withVisitorScope(request, () =>
+    runWithRequestI18n(() => withDaNameScope(async () =>
+      finalizePublicHtml(await startFetch(routed, ...rest), cacheMode !== undefined, cacheMode === 'homepage'))))
   return uncachedWhenLocationHoldsCnp(readMarkdownRequest(routed) === 'suffix' ? keepMarkdownSuffix(response) : response)
 }
 

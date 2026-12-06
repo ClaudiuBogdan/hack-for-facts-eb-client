@@ -60,6 +60,16 @@ msgstr " și "
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (nicio observație pentru selecția curentă)"
 
+#. placeholder {0}: rows[0]!.periodText
+#. placeholder {1}: rows[rows.length - 1]!.periodText
+#: src/features/statistics/agent/ins-dataset-markdown.ts:153
+msgid "Seria {0} – {1}"
+msgstr "Seria {0} – {1}"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:102
+msgid "Pagina"
+msgstr "Pagina"
+
 #: src/features/legal/seo/legal-act-seo.ts:85
 msgid "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
 msgstr "Publicat în Monitorul Oficial nr. {issueNumber} din {issueDay}."
@@ -7682,6 +7692,10 @@ msgstr "Alt rol"
 msgid "Alt semnal al platformei: {other}."
 msgstr "Alt semnal al platformei: {other}."
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:106
+msgid "Alt teritoriu: adaugă `?teritoriu=siruta:<cod SIRUTA>` la adresa paginii sau a acestui fișier."
+msgstr "Alt teritoriu: adaugă `?teritoriu=siruta:<cod SIRUTA>` la adresa paginii sau a acestui fișier."
+
 #: src/features/private-companies/components/analytics/analytics-filter-fields.tsx:704
 msgid "Altă formă juridică decât"
 msgstr "Altă formă juridică decât"
@@ -15119,6 +15133,10 @@ msgstr "cod sursă din trei cifre, completat de normalizator; interpretare necal
 msgid "Cod sursă pe GitHub"
 msgstr "Cod sursă pe GitHub"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:74
+msgid "Cod: {code}"
+msgstr "Cod: {code}"
+
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1551
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:124
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:789
@@ -19832,6 +19850,10 @@ msgstr "Deficitul, măsurat în"
 msgid "Defined"
 msgstr "Definite"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:90
+msgid "Definiție"
+msgstr "Definiție"
+
 #: src/features/legal/components/legislation-changes-feed.tsx:260
 #~ msgid "deja în vigoare"
 #~ msgstr "deja în vigoare"
@@ -20579,6 +20601,10 @@ msgstr "Diferențele pot reflecta structura fondului locativ, presiunea turistic
 #: src/components/entities/views/ins-stats-view.presentation.tsx:1580
 msgid "Dimensions"
 msgstr "Dimensiuni"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:120
+msgid "Dimensiune"
+msgstr "Dimensiune"
 
 #: src/components/provenance/source-provenance.tsx:324
 #~ msgid "Dimensiune (bytes)"
@@ -21802,6 +21828,11 @@ msgstr "Domeniu"
 #: src/features/public-investments/components/ObjectiveListRow.tsx:39
 msgid "Domeniu necunoscut"
 msgstr ""
+
+#. placeholder {0}: mdText(context)
+#: src/features/statistics/agent/ins-dataset-markdown.ts:75
+msgid "Domeniu: {0}"
+msgstr "Domeniu: {0}"
 
 #: src/features/legal/components/analytics/legislation-analysis.tsx:934
 msgid "Domeniul și tema vin după potrivirea pe tot corpusul (în curând)."
@@ -27182,6 +27213,10 @@ msgstr "Primiți actualizări despre"
 #: src/features/legal/lib/legal-vocabulary.ts:155
 msgid "Ghid"
 msgstr "Ghid"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:107
+msgid "Ghid pentru agenți"
+msgstr "Ghid pentru agenți"
 
 #: src/features/legal/components/hub/legislation-hub.tsx:294
 #: src/features/legal/components/legislation-shell.tsx:78
@@ -32762,6 +32797,10 @@ msgstr "Linkul nu a putut fi copiat. Copiază-l din bara de adrese."
 msgid "Linkul vechi indică această ședință, dar nu am putut dovedi care anume este intervenția din ea. Deschidem stenograma completă, fără să evidențiem un bloc ghicit."
 msgstr ""
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:100
+msgid "Linkuri"
+msgstr "Linkuri"
+
 #: src/features/statistics/lib/territory-values.ts:13
 msgid "lipsă"
 msgstr "lipsă"
@@ -34571,6 +34610,10 @@ msgstr "Percentilă maximă"
 msgid "maxim"
 msgstr "maxim"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:142
+msgid "Maxim"
+msgstr "Maxim"
+
 #. placeholder {0}: formatMarkValue(marks.peak)
 #: src/features/statistics/components/detail/detail-observations-chart.tsx:469
 msgid "maxim {0}"
@@ -34939,6 +34982,10 @@ msgstr "Minereuri metalifere"
 #: src/features/statistics/components/detail/detail-skeletons.tsx:79
 msgid "minim"
 msgstr "minim"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:141
+msgid "Minim"
+msgstr "Minim"
 
 #. placeholder {0}: formatMarkValue(marks.trough)
 #: src/features/statistics/components/detail/detail-observations-chart.tsx:493
@@ -48414,6 +48461,10 @@ msgstr "Selecția din adresă nu este validă. Corectează teritoriile, coordona
 msgid "Selecția din adresă nu poate fi aplicată"
 msgstr "Selecția din adresă nu poate fi aplicată"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:82
+msgid "Selecția din adresă nu poate fi aplicată acestui set de date."
+msgstr "Selecția din adresă nu poate fi aplicată acestui set de date."
+
 #: src/features/statistics/pages/statistics-comparisons-page.tsx:410
 #~ msgid "Selecția INS nu este validă. Corectează teritoriile, dimensiunile, unitatea sau frecvența."
 #~ msgstr "Selecția INS nu este validă. Corectează teritoriile, dimensiunile, unitatea sau frecvența."
@@ -48861,6 +48912,10 @@ msgstr "Setări"
 msgid "Setări cookie-uri"
 msgstr "Setări cookie-uri"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:56
+msgid "Setul de date nu a putut fi citit acum. Încercați din nou peste câteva secunde."
+msgstr "Setul de date nu a putut fi citit acum. Încercați din nou peste câteva secunde."
+
 #: src/features/statistics/components/landing/landing-read-state.tsx:55
 #~ msgid "Setul de date nu este disponibil."
 #~ msgstr "Setul de date nu este disponibil."
@@ -48872,6 +48927,14 @@ msgstr "Setări cookie-uri"
 #: src/features/statistics/lib/territory-tiles.ts:60
 msgid "Setul există în catalog, dar observațiile nu sunt încă încărcate."
 msgstr "Setul există în catalog, dar observațiile nu sunt încă încărcate."
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:103
+msgid "Setul fără selecție"
+msgstr "Setul fără selecție"
+
+#: src/features/statistics/agent/ins-dataset-markdown.ts:105
+msgid "Setul în INS Tempo"
+msgstr "Setul în INS Tempo"
 
 #: src/features/statistics/components/hub/hub-sources-strip.tsx:38
 #~ msgid "Seturi cu observații"
@@ -50367,6 +50430,10 @@ msgstr "Statistici și instrumente"
 msgid "Statistici teritoriu"
 msgstr "Statistici teritoriu"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:104
+msgid "Statisticile localității"
+msgstr "Statisticile localității"
+
 #: src/features/privacy/components/consent-card.tsx:116
 msgid "Statisticile și rapoartele de erori sunt pornite. Le oprești oricând din Setări cookie-uri."
 msgstr "Statisticile și rapoartele de erori sunt pornite. Le oprești oricând din Setări cookie-uri."
@@ -51167,6 +51234,10 @@ msgstr "Sursa: Curtea Europeană a Drepturilor Omului, <0>HUDOC</0>, documente p
 msgid "Sursa: execuțiile bugetare lunare publicate de ANAF (extranet)"
 msgstr "Sursa: execuțiile bugetare lunare publicate de ANAF (extranet)"
 
+#: src/features/statistics/agent/ins-dataset-markdown.ts:76
+msgid "Sursa: INS Tempo"
+msgstr "Sursa: INS Tempo"
+
 #: src/features/statistics/components/detail-source-line.tsx:33
 #~ msgid "Sursă: INS Tempo"
 #~ msgstr "Sursă: INS Tempo"
@@ -51180,6 +51251,11 @@ msgstr "Sursa: INS Tempo, {0}; calculat de Transparenta.eu din cifrele preluate 
 #: src/features/statistics/pages/statistics-hub-page.tsx:102
 msgid "Sursa: INS Tempo, {0}."
 msgstr "Sursa: INS Tempo, {0}."
+
+#. placeholder {0}: longDate(updated, locale)
+#: src/features/statistics/agent/ins-dataset-markdown.ts:76
+msgid "Sursa: INS Tempo, actualizată {0}"
+msgstr "Sursa: INS Tempo, actualizată {0}"
 
 #: src/features/national-budget/analytics/components/national-budget-analytics-page.tsx:1099
 msgid "Sursa: legile bugetului, cum au fost publicate (XML); legăturile documentelor: în așteptare"
@@ -62155,3 +62231,26 @@ msgstr "Transferurile nu sunt disponibile pentru aceste date."
 msgid "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
 msgstr "Informațiile afișate pe transparenta.eu au scop informativ și nu pot fi folosite ca documente oficiale. Transparenta.eu nu își asumă răspunderea, implicită sau expresă, pentru informațiile accesate prin intermediul site-ului."
 
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Ce a cumpărat instituția, după SEAP: achiziții directe și contracte atribuite."
+msgstr "Ce a cumpărat instituția, după SEAP: achiziții directe și contracte atribuite."
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Datele SEAP până în {cutoff}."
+msgstr "Datele SEAP până în {cutoff}."
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Primii furnizori la achizițiile directe"
+msgstr "Primii furnizori la achizițiile directe"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "Vezi achizițiile"
+msgstr "Vezi achizițiile"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "furnizori"
+msgstr "furnizori"
+
+#: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
+msgid "nu pot fi citite"
+msgstr "nu pot fi citite"

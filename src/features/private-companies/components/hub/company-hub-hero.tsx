@@ -76,9 +76,9 @@ export function CompanyHubHero({
       <RuledFrame marker="hero" className="py-12 sm:py-16 lg:py-20">
         <CornerTicks />
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-8 lg:pb-10">
-          {/* Centred against the leaders' card from a wide screen, where the card is the taller of the two: the
-              head no longer ends in an empty block under the shortcuts (owner, 25 November 2026). */}
-          <div className="min-w-0 lg:col-span-7 lg:self-center">
+          {/* Top-aligned, as on the other hubs: the title stands at the same height on every main page (owner,
+              6 Dec 2026; it was centred against the leaders' card from 25 Nov, which put it 71px lower). */}
+          <div className="min-w-0 lg:col-span-7">
             {/* The way home, as the legislation and national budget hubs open (owner's polish, 28 November 2026). */}
             <nav aria-label={t`Ești aici`} className="flex items-center gap-2 text-sm text-muted-foreground">
               <Link

@@ -17,8 +17,11 @@ export const VOTE_TABS = [
 
 export type VoteTab = (typeof VOTE_TABS)[number]
 
-/** What an unparameterised link shows, and where any bad value lands. */
-export const DEFAULT_VOTE_TAB: VoteTab = 'pentru'
+/**
+ * What an unparameterised link shows, and where any bad value lands: the whole roll, whose table answers the most at
+ * once — every group's split on its own row (owner, 6 Dec 2026). A link naming `pentru` still opens on it.
+ */
+export const DEFAULT_VOTE_TAB: VoteTab = 'toate'
 
 /** The whole roll — the one tab that mixes all four choices. */
 export const ALL_CHOICES_TAB = 'toate' satisfies VoteTab
@@ -45,7 +48,7 @@ function isVoteTab(value: unknown): value is VoteTab {
  *
  * Tolerant by design, like every other Parliament search parse: a hand-edited,
  * stale or misspelled param drops the filter rather than throwing the page away,
- * and the section falls back to `pentru`. A value naming a tab this particular
+ * and the section falls back to the whole roll. A value naming a tab this particular
  * division does not show (`conflicting_choice` on a division with no conflicts)
  * is kept here and resolved by the section's own effective-tab rule — the URL is
  * never rewritten, so there is no navigation loop.
@@ -69,4 +72,15 @@ export function voteDetailSearchWithTab(
 ): Record<string, unknown> {
   const { alegere: _dropped, ...rest } = previous
   return tab === DEFAULT_VOTE_TAB ? rest : { ...rest, alegere: tab }
+}
+
+/**
+ * How a tab click moves (owner, 6 Dec 2026): the reader stays where they are — the router's scroll-to-top is off —
+ * and the click is a history entry, so the back button returns to the previous tab.
+ */
+export function voteTabNavigation(tab: VoteTab) {
+  return {
+    search: (previous: Record<string, unknown>) => voteDetailSearchWithTab(previous, tab),
+    resetScroll: false,
+  } as const
 }

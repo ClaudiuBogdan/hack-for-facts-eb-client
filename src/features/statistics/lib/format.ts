@@ -72,3 +72,14 @@ export function groupWireValue(raw: string, locale: string): string {
   const grouped = whole!.replace(/\B(?=(\d{3})+(?!\d))/g, group)
   return `${sign}${grouped}${fraction ? `${decimal}${fraction}` : ''}`
 }
+
+/**
+ * A DERIVED figure — a mean — at a precision the source justifies.
+ *
+ * Two decimals are right for a value INS published and wrong for one we
+ * computed: a population mean reads „22.511.356,94", claiming a hundredth of a
+ * person across 35 observations. Past a thousand the decimals are noise.
+ */
+export function formatDerivedValue(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 }).format(value)
+}

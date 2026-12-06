@@ -12,11 +12,11 @@ const resolveDatasetSeriesMock = vi.fn()
 const prefetchDatasetDetailMock = vi.fn()
 const datasetTier0ReadsMock = vi.fn(() => [] as unknown[])
 
-vi.mock('@tanstack/react-router', () => ({
-  createFileRoute: () => routeStub,
-  notFound: notFoundMock,
-  redirect: vi.fn(),
-}))
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  // The search codec stays real: the head writes the share image's address with the app's own codec.
+  const { parseSearchWith, stringifySearchWith } = await importOriginal<typeof import('@tanstack/react-router')>()
+  return { createFileRoute: () => routeStub, notFound: notFoundMock, redirect: vi.fn(), parseSearchWith, stringifySearchWith }
+})
 vi.mock('@/features/statistics/api/dataset-detail-api', () => ({
   fetchDatasetTier0: fetchDatasetTier0Mock,
 }))
@@ -161,6 +161,47 @@ describe('/ins/seturi/$cod loader', () => {
     expect(selected.meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(route.head({ match, loaderData: { ...loaderData, failed: true } }).links).toBeUndefined()
     expect(route.head({ match })).toEqual({})
+  })
+
+  it('names its own image: the view, the source update and the image version, in a fixed order', async () => {
+    const route = await importRoute()
+    const dataset = detailDataset({ metadata: { revision_id: '1', source_last_update: '2026-04-02' } } as Parameters<typeof detailDataset>[0])
+    const loaderData = { tier0: detailTier0({ dataset }), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const match = { context: { locale: 'ro' }, search: { utm_source: 'x', din: 2000, teritoriu: 'siruta:65342' } }
+    const meta = route.head({ match, loaderData }).meta
+    const image = `${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?teritoriu=siruta%3A65342&din=2000&v=2026-04-02&iv=1`
+    expect(meta).toContainEqual({ property: 'og:image', content: image })
+    expect(meta).toContainEqual({ name: 'twitter:image', content: image })
+    expect(meta).toContainEqual({ property: 'og:image:width', content: '1200' })
+    expect(meta).toContainEqual({ property: 'og:image:height', content: '630' })
+    expect(meta).toContainEqual({ property: 'og:image:alt', content: 'Populația după domiciliu (POP107D) — Transparenta.eu' })
+  })
+
+  it('puts lang=en on the image only when the page address has it', async () => {
+    const route = await importRoute()
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const image = (match: HeadMatch) => route.head({ match, loaderData }).meta.find((tag) => tag.property === 'og:image')?.content
+    expect(image({ context: { locale: 'en' }, search: {} })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?iv=1`)
+    expect(image({ context: { locale: 'en' }, search: { lang: 'en' } })).toBe(`${DEV_ORIGIN}/ins/seturi/POP107D/share-image.png?lang=en&iv=1`)
+  })
+
+  it('keeps the generic image for a failed read or an address the image could not read', async () => {
+    const route = await importRoute()
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const hasImage = (data: typeof loaderData, search: Record<string, unknown> = {}) =>
+      route.head({ match: { context: { locale: 'ro' }, search }, loaderData: data }).meta.some((tag) => tag.property === 'og:image')
+    expect(hasImage(loaderData)).toBe(true)
+    expect(hasImage({ ...loaderData, failed: true })).toBe(false)
+    expect(hasImage(loaderData, { teritoriu: 'siruta:12a' })).toBe(false)
+  })
+
+  it('indexes the set without a selection, and keeps a selection out of the index', async () => {
+    const route = await importRoute()
+    const loaderData = { tier0: detailTier0(), scopeKey: 'k', siteUrl: DEV_ORIGIN, failed: false }
+    const robots = (search: Record<string, unknown>) =>
+      route.head({ match: { context: { locale: 'ro' }, search }, loaderData }).meta.filter((tag) => tag.name === 'robots')
+    expect(robots({})).toEqual([{ name: 'robots', content: 'index,follow' }])
+    expect(robots({ teritoriu: 'siruta:65342' })).toEqual([{ name: 'robots', content: 'noindex,follow' }])
   })
 
   it('swallows a failed prefetch on the client: the page’s own query reports it', async () => {

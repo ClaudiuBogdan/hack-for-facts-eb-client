@@ -3035,3 +3035,23 @@ msgstr "Acasă"
 #: src/features/pnrr/components/PnrrWayHome.tsx:15
 msgid "You are here"
 msgstr "Ești aici"
+
+#: src/features/pnrr/lib/pnrr-entity-links.ts:12
+msgid "Institution budget"
+msgstr "Bugetul instituției"
+
+#: src/features/pnrr/lib/pnrr-entity-links.ts:13
+msgid "Public procurement"
+msgstr "Achiziții publice"
+
+#: src/features/pnrr/lib/pnrr-entity-links.ts:14
+msgid "Company profile"
+msgstr "Profilul firmei"
+
+#: src/features/pnrr/lib/pnrr-entity-links.ts:15
+msgid "Contracts won"
+msgstr "Contracte câștigate"
+
+#: src/features/pnrr/lib/pnrr-entity-links.ts:16
+msgid "NGO profile"
+msgstr "Profilul ONG"

@@ -16,6 +16,7 @@
  * cursor (`invalid`, field „cursor"), which would start the list over.
  */
 
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { getApiBaseUrl } from '@/config/env'
 import { apiFetch } from '@/lib/api/api-auth'
 import { ApiAuthUnavailableError, isAuthRequired } from '@/lib/api/auth-required'
@@ -134,7 +135,7 @@ export async function fetchLegalAnalyticsLive<V extends LegalAnalyticsView>(
   try {
     // The acts list pages, and its later pages need a signed-in visitor: its read carries the token. The aggregate
     // views keep the plain read, so their answers stay cacheable by URL.
-    response = view === 'acts' ? await apiFetch(url, init, Boolean(args.cursor)) : await fetch(url, init)
+    response = view === 'acts' ? await apiFetch(url, init, Boolean(args.cursor)) : await fetchPublicApi(url, init)
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause
     // The API's refusal of a later page: the list keeps its rows and shows the sign-in control.

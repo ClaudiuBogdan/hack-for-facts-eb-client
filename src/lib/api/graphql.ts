@@ -4,7 +4,7 @@ import type { ApiRequest } from "./request-credentials";
 import { ApiAuthRequiredError, ApiAuthUnavailableError, hasAuthRequiredEntry, isAuthRequiredBody } from "./auth-required";
 import { getApiBaseUrl } from "@/config/env";
 import { API_FETCH_REFERRER_POLICY } from "./fetch-options";
-import { markSentryError, sentryGraphQLOperation } from "@/lib/sentry-error-context";
+import { markSentryError, sentryGraphQLOperation, type SentryErrorCode } from "@/lib/sentry-error-context";
 
 const logger = createLogger("graphql-client");
 
@@ -126,7 +126,8 @@ export async function graphqlRequest<T = unknown>(
 }
 
 async function readGraphQLResponse<T>(request: ApiRequest, query: string, variables?: Record<string, unknown>): Promise<T> {
-
+  let code: SentryErrorCode = "graphql_network_error";
+  let httpStatus: number | undefined;
   try {
     // Operation name and variable KEYS only — never the values.
     //
@@ -150,10 +151,14 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, variab
     }
 
     if (!response.ok) {
+      code = "graphql_http_error";
+      httpStatus = response.status;
       throw new Error(buildHttpErrorMessage(response, parsed, rawText));
     }
 
+    code = "graphql_invalid_response";
     if (Array.isArray(parsed)) {
+      code = "graphql_response_error";
       throw new Error(`GraphQL returned error array: ${formatGraphQLErrorMessages(parsed)}`);
     }
 
@@ -166,6 +171,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, variab
     const result = parsed as GraphQLResponse<T>;
 
     if (Array.isArray(result.errors) && result.errors.length > 0) {
+      code = "graphql_response_error";
       throw new Error(`GraphQL errors: ${formatGraphQLErrorMessages(result.errors)}`);
     }
 
@@ -183,11 +189,12 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, variab
     if (error instanceof ApiAuthRequiredError || error instanceof ApiAuthUnavailableError) throw error;
     if (error instanceof Error && error.name !== "AbortError") {
       markSentryError(error, {
-        error_code: "graphql_request_failed",
+        error_code: error.name === "TimeoutError" ? "graphql_timeout" : code,
+        http_status: httpStatus,
         operation: sentryGraphQLOperation(query),
       });
     }
-    logger.error("GraphQL request failed", { error });
+    logger.error("GraphQL request failed", {}, error instanceof Error ? error : undefined);
     if (error instanceof Error) {
       throw error;
     }

@@ -13,13 +13,16 @@ const searchSchema = z.object({
   redirect: z.unknown().optional().transform(sanitizeRedirect),
 })
 
+/** The consent switches, not the policy (that is /cookie-policy): nothing here for a search result, so it stays out of the index. */
+const ROBOTS = { name: 'robots', content: 'noindex,follow' }
+
 export const Route = createFileRoute('/cookies')({
   validateSearch: searchSchema,
   loader: async () => ({ siteUrl: await readRequestOrigin() }),
   head: ({ loaderData, match }) => {
-    if (!loaderData?.siteUrl) return {}
+    if (!loaderData?.siteUrl) return { meta: [ROBOTS] }
     const href = localizedPageUrl({ siteUrl: loaderData.siteUrl, path: '/cookies', locale: match.context.locale })
-    return { links: [{ rel: 'canonical', href }] }
+    return { meta: [ROBOTS], links: [{ rel: 'canonical', href }] }
   },
   staticData: {
     title: 'Cookie Settings',

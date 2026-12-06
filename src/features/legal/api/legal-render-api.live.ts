@@ -17,6 +17,7 @@
  * network failure must never surface as "this act has no text".
  */
 
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { getApiBaseUrl } from '@/config/env'
 import { API_FETCH_REFERRER_POLICY } from '@/lib/api/fetch-options'
 import { createLogger } from '@/lib/logger'
@@ -56,7 +57,7 @@ export async function fetchLegalRenderLive(
 ): Promise<LegalRenderData> {
   let response: Response
   try {
-    response = await fetch(renderUrl(documentId, options.chunkIndex), {
+    response = await fetchPublicApi(renderUrl(documentId, options.chunkIndex), {
       method: 'GET',
       referrerPolicy: API_FETCH_REFERRER_POLICY,
       headers: { Accept: 'application/json' },

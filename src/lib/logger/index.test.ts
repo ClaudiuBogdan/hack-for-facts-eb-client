@@ -174,6 +174,21 @@ describe("createLogger production sink", () => {
     expect(console.log).not.toHaveBeenCalled();
   });
 
+  it("sends the original exception without copying the response into console or extra fields", async () => {
+    const { createLogger } = await loadLogger({ appEnvironment: "development", dev: true });
+    const cause = new Error("private response");
+    createLogger("graphql-client").error("GraphQL HTTP error", { status: 502 }, cause);
+
+    expect(sentryMocks.captureException).toHaveBeenCalledWith(cause, {
+      level: "error",
+      tags: { logger_context: "graphql-client" },
+      extra: { details: { status: 502 } },
+    });
+    expect(vi.mocked(console.log).mock.calls[0]?.[1]).toEqual({
+      message: "GraphQL HTTP error", extraInfo: { status: 502 },
+    });
+  });
+
   it("reports an error-level log without an Error as a Sentry message", async () => {
     const { createLogger } = await loadProductionLogger();
     const log = createLogger("graphql-client");
