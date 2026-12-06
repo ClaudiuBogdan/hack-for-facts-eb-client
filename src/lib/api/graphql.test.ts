@@ -17,6 +17,7 @@ vi.mock('@/config/env', () => ({
 import { authStore, resetAuthStoreForTests } from '@/lib/auth/auth-store';
 import { configureBrowserApi } from './request-credentials';
 import { ApiAuthRequiredError, ApiAuthUnavailableError } from './auth-required';
+import { getSentryErrorContext } from '@/lib/sentry-error-context';
 import { graphqlRequest } from './graphql';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
 
@@ -47,6 +48,15 @@ describe('graphql api', () => {
         referrerPolicy: API_FETCH_REFERRER_POLICY,
       })
     );
+  });
+
+  it('keeps the HTTP status and dataset operation separate from the raw failure', async () => {
+    fetchMock.mockResolvedValueOnce(new Response("private response", { status: 502 }));
+    const error = await graphqlRequest("query Datasets { datasets { nodes { id } } }")
+      .catch((failure: unknown) => failure);
+    expect(getSentryErrorContext(error)).toEqual({
+      error_code: "graphql_http_error", http_status: 502, operation: "Datasets",
+    });
   });
 
   it.each(['anonymous', 'unavailable'] as const)('reports a gated legacy query according to the %s credential state', async (state) => {

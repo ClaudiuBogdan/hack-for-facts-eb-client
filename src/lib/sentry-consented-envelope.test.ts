@@ -39,6 +39,50 @@ describe("consented Sentry payloads", () => {
     })).toHaveProperty("tags", { worker: "map-analytics-group-boundary", error_code: "worker_failure" });
   });
 
+  it("keeps mapped frames and bounded diagnostics while dropping raw request data", () => {
+    const filename = window.location.origin + "/assets/charts-12345678.js";
+    const event = {
+      event_id: eventId,
+      exception: { values: [{ type: "Error", value: partyUrl, stacktrace: { frames: [
+        { filename, in_app: false }, { filename, in_app: true, lineno: 12, colno: 7, vars: { partyUrl } },
+      ] } }] },
+      tags: { error_code: "graphql_http_error", operation: "Datasets", http_status: 502 },
+      breadcrumbs: [
+        { category: "fetch", timestamp: 1, data: { url: partyUrl, method: "POST", status_code: 502 } },
+        { category: "navigation", timestamp: 2, data: { to: partyUrl } },
+        { category: "ui.click", timestamp: 3, message: partyUrl },
+        { category: "console", timestamp: 4, message: partyUrl },
+      ],
+      contexts: { browser: { name: partyUrl } }, request: { headers: { authorization: partyUrl } },
+    };
+    const send = () => limitSentryEnvelope([{ event_id: eventId }, [[{ type: "event" }, event]]])?.[1][0]?.[1];
+    const sent = send();
+    expect(sent).toMatchObject({
+      exception: { values: [{ value: "GraphQL HTTP error · 502 · Datasets", stacktrace: { frames: [
+        { in_app: false }, { in_app: true, lineno: 12, colno: 7 },
+      ] } }] },
+      tags: { http_status: 502 },
+    });
+    expect(sent).toHaveProperty("breadcrumbs", [
+      { category: "fetch", timestamp: 1, data: { method: "POST", status_code: 502 } },
+      { category: "navigation", timestamp: 2 }, { category: "ui.click", timestamp: 3 },
+    ]);
+    expect(JSON.stringify(sent)).not.toContain("14837428");
+    event.tags.http_status = 14837428;
+    expect(send()).not.toHaveProperty("tags.http_status");
+  });
+
+  it("describes common JavaScript failures without copying their dynamic text", () => {
+    const filename = window.location.origin + "/assets/entry-12345678.js";
+    const result = limitSentryEnvelope([{ event_id: eventId }, [[{ type: "event" }, {
+      event_id: eventId,
+      exception: { values: [{ type: "TypeError", value: "Cannot read properties of null (reading 14837428)",
+        stacktrace: { frames: [{ filename }] } }] },
+    }]]]);
+    expect(result?.[1][0]?.[1]).toHaveProperty("exception.values.0.value", "Cannot read a property of null");
+    expect(JSON.stringify(result)).not.toContain("14837428");
+  });
+
   it("keeps a deployed asset stack and strips the raw error context", () => {
     const asset = window.location.origin + "/assets/screen-aabbccdd.js";
     const result = limitSentryEnvelope([{ event_id: eventId }, [[{ type: "event" }, {

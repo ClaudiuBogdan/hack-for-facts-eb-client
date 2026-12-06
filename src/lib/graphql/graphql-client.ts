@@ -216,6 +216,7 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     details?: GraphQLRequestError['options'],
   ) => markSentryError(new GraphQLRequestError(message, { ...details, query }), {
     error_code: code,
+    http_status: details?.status,
     operation: sentryGraphQLOperation(query),
   })
   // D6: checked just before sending.
@@ -238,16 +239,18 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     if (options.signal?.aborted) {
       if (isTimeoutReason(options.signal.reason)) {
         // The deadline the caller set passed: the read failed, and says so.
-        logger.warn('GraphQL request timed out', { label, message })
-        throw requestError('graphql_timeout', `GraphQL request timed out: ${message}`, { timedOut: true })
+        const error = requestError('graphql_timeout', `GraphQL request timed out: ${message}`, { timedOut: true })
+        logger.warn('GraphQL request timed out', { label }, error)
+        throw error
       }
       // The caller gave up (a cancelled query, a navigation): not a fault,
       // and the abort travels on as it came so callers can recognise it.
       logger.info('GraphQL request aborted', { label })
       throw cause
     }
-    logger.error('GraphQL transport error', { label, message })
-    throw requestError('graphql_network_error', `GraphQL request failed: ${message}`)
+    const error = requestError('graphql_network_error', `GraphQL request failed: ${message}`)
+    logger.error('GraphQL transport error', { label }, error)
+    throw error
   }
 
   const parsed = parseJsonSafely(rawText) as GraphQLResponseBody<T> | null
@@ -258,17 +261,20 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     const refusal = isAuthRequiredBody(response.status, parsed) ? [{ message: AUTH_REQUIRED_CODE, extensions: { code: AUTH_REQUIRED_CODE } }] : []
     const errors = Array.isArray(parsed?.errors) ? parsed!.errors : refusal
     const detail = errors.length > 0 ? ` - ${formatGraphQLErrors(errors)}` : rawText ? ` - ${rawText}` : ''
-    if (hasAuthRequiredEntry(errors)) logger.info('GraphQL page needs sign-in', { label, status: response.status })
-    else logger.error('GraphQL HTTP error', { label, status: response.status })
-    throw requestError(
+    const error = requestError(
       'graphql_http_error',
       `GraphQL request failed: ${response.status} ${response.statusText}${detail}`,
       { status: response.status, graphQLErrors: errors },
     )
+    if (hasAuthRequiredEntry(errors)) logger.info('GraphQL page needs sign-in', { label, status: response.status })
+    else logger.error('GraphQL HTTP error', { label, status: response.status }, error)
+    throw error
   }
 
   if (!parsed || typeof parsed !== 'object') {
-    throw requestError('graphql_invalid_response', 'GraphQL response was not valid JSON')
+    const error = requestError('graphql_invalid_response', 'GraphQL response was not valid JSON')
+    logger.error('Invalid GraphQL response', { label }, error)
+    throw error
   }
 
   // D6: a partial answer's keys count too, before its errors are raised.
@@ -283,12 +289,14 @@ async function readGraphQLResponse<T>(request: ApiRequest, query: string, option
     if (isGraphQLInvalidInput(error)) logger.info('GraphQL input refused', { label, errors: parsed.errors })
     // A later page for a visitor who is not signed in: the list shows the sign-in control, nothing to alert on.
     else if (isGraphQLAuthRequired(error)) logger.info('GraphQL page needs sign-in', { label })
-    else logger.error('GraphQL errors', { label, errors: parsed.errors })
+    else logger.error('GraphQL errors', { label }, error)
     throw error
   }
 
   if (parsed.data == null) {
-    throw requestError('graphql_invalid_response', 'GraphQL response contained no data')
+    const error = requestError('graphql_invalid_response', 'GraphQL response contained no data')
+    logger.error('Invalid GraphQL response', { label }, error)
+    throw error
   }
 
   return parsed.data

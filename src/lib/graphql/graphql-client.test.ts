@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const logError = vi.hoisted(() => vi.fn())
+
 vi.mock('@/lib/logger', () => ({
   createLogger: vi.fn(() => ({
     info: vi.fn(),
     warn: vi.fn(),
-    error: vi.fn(),
+    error: logError,
     debug: vi.fn(),
   })),
 }))
@@ -84,7 +86,8 @@ describe('graphqlQuery', () => {
     }).catch((failure: unknown) => failure)
 
     expect(error).toBeInstanceOf(GraphQLRequestError)
-    expect(getSentryErrorContext(error)).toEqual({ error_code: 'graphql_http_error', operation: 'GetEntityMetadata' })
+    expect(logError).toHaveBeenCalledWith('GraphQL HTTP error', { label: 'user-supplied label', status: 503 }, error)
+    expect(getSentryErrorContext(error)).toEqual({ error_code: 'graphql_http_error', http_status: 503, operation: 'GetEntityMetadata' })
   })
 
   it('does not report an unrecognized document name', async () => {
