@@ -1,5 +1,7 @@
 # Group of public institutions page (design, 5 Dec 2026)
 
+Status: Implemented on branch feat/entity-groups-20261205 (5 Dec 2026), not yet on dev.
+
 A new page in the entities section that shows the combined budget of an arbitrary list of public institutions, named
 by their CUIs in the address. Worktree `client-entity-groups`, branch `feat/entity-groups-20261205`.
 
@@ -51,9 +53,11 @@ entities/:cui page."
 - **Loading (owner, same review):** the members' names and the three key figures are read on the server, with the
   entity page's time limit; chart, breakdown, members' amounts and map load in the browser.
 
-Calls made by the implementer, open to correction: an unknown CUI, a company or a malformed code is left out and
-named in a notice; fewer than two valid members, or more than the cap, gives a message page and never a partial sum;
-the members list is ordered by spending.
+Calls made by the implementer, open to correction: an unknown CUI or a company is left out and named in a notice; a
+malformed code is dropped by the redirect to the canonical address, with no notice; fewer than two valid members, or
+more than the cap, gives a message page and never a partial sum; the members list is ordered by spending; every money
+read is built from the confirmed members (the identity read's CUIs), never from the address's list (see "Rules found
+in the data").
 
 ## What the page shows (budget view)
 
@@ -106,6 +110,11 @@ wanted) or one read per member (50 aliases a request).
   data.
 - **Bad input is silent in the API.** Unknown, company and malformed CUIs are ignored by the totals, so the page
   checks identities itself and says what it left out.
+- **Reads use the confirmed members only.** Silent is not harmless: per inhabitant, the API refuses the whole scope
+  when one CUI in `entity_cuis` is unknown („Population anchors are unavailable for the complete selected scope",
+  checked 5 Dec with `4267117-4505359-999999991`), and it sums a reporting CUI that has no reference row while the page
+  calls it left out. So every money read sends the identity read's CUIs, sorted; the server reads the identity first,
+  then the key figures for those members, within the same time limit.
 
 ## Approaches
 

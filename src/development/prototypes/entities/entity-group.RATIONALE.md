@@ -1,5 +1,7 @@
 # Entity group: rationale
 
+Implemented at `/entities/group/<CUIs>` (branch feat/entity-groups-20261205, 5 Dec 2026).
+
 **What it is.** The group page (`/entities/group/<CUIs>`) built from the entity page's parts on real dev-API reads. No shared file was changed.
 
 **Order.** Header → key figures (`EntityFinancialSummary`) → note marker or strip → „Instituțiile din grup" (who is in the group comes first; over 8 members, the first 8 by amount and a full-width „Arată toate cele N instituții" button; members without a report stay last and count in N) → evolution (`EntityFinancialTrends` + table) → the entity page's shortcuts row (report kind, per inhabitant) → map → breakdown card (`BudgetTreemap`, `ChallengeEntityGroupedLineItems`).
