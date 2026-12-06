@@ -7,7 +7,7 @@ import {
 import {
   CHALLENGE_ENTITY_ANALYSIS_ROOT_CLASS_NAME,
   CHALLENGE_ENTITY_EXPLAINER_CARD_CLASS_NAME,
-  CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME,
+  CHALLENGE_ENTITY_HERO_ATTACHED_CLASS_NAME,
   CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME,
   CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME,
 } from './challenge-entity-analysis-frames'
@@ -45,7 +45,7 @@ describe('ChallengeEntityAnalysisLoadingShell', () => {
     // Hero header, explainer card, KPI grid, trends card, view shortcuts,
     // treemap card: the same blocks, in the same order, as the default view.
     expect(blocks).toHaveLength(6)
-    expect(blocks[0]).toHaveClass(...classList(CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME))
+    expect(blocks[0]).toHaveClass(...classList(CHALLENGE_ENTITY_HERO_ATTACHED_CLASS_NAME))
     expect(blocks[1]).toHaveClass(...classList(CHALLENGE_ENTITY_EXPLAINER_CARD_CLASS_NAME))
     expect(blocks[2]).toHaveClass(
       ...classList(getEntityFinancialSummaryClassNames('compact-desktop').section),

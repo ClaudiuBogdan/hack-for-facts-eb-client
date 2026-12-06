@@ -2,6 +2,8 @@ import { EntityPopulationBadge } from '@/components/entities/entity-population-b
 import type { MouseEvent, ReactNode } from 'react'
 import { Calendar, ChevronDown, MapPin } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { t } from '@lingui/core/macro'
 import { Badge } from '@/components/ui/badge'
 import { ResponsivePopover } from '@/components/ui/ResponsivePopover'
 import { EntityNotificationBell } from '@/features/notifications/components/EntityNotificationBell'
@@ -18,11 +20,12 @@ import { cn } from '@/lib/utils'
 import {
   CHALLENGE_ENTITY_HERO_CONTENT_CLASS_NAME,
   CHALLENGE_ENTITY_HERO_CONTROLS_CLASS_NAME,
-  CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME,
+  CHALLENGE_ENTITY_HERO_ATTACHED_CLASS_NAME,
 } from './challenge-entity-analysis-frames'
 import type { ChallengeLocale } from '../../types'
 import type { GqlReportType } from '@/schemas/reporting'
 import { ChallengeEntityLatestReportLine } from './challenge-entity-latest-report-line'
+import { HubWayHome } from '@/features/statistics/components/hub/hub-chrome'
 
 type ChallengeEntityAnalysisHeaderProps = {
   readonly entity: Pick<EntityDetailsData, 'name' | 'cui' | 'is_uat' | 'is_territorial_executive' | 'uat' | 'annualPopulation'>
@@ -63,6 +66,9 @@ const HERO_NOTIFICATION_TRIGGER = `!h-9 !w-9 ${NOTIFICATION_TRIGGER_BASE}`
 // The head writes the same name (`entity-share-seo.ts`): one formatter for both.
 const normalizeDisplayText = (value: string, locale: ChallengeLocale | undefined): string =>
   formatEntityDisplayName(value, locale)
+
+// „Acasă" and the list keep only the language.
+const keepLanguage = (previous: Record<string, unknown>) => (typeof previous.lang === 'string' ? { lang: previous.lang } : {})
 
 export function ChallengeEntityAnalysisHeader({
   entity,
@@ -333,9 +339,17 @@ export function ChallengeEntityAnalysisHeader({
         ref={heroHeaderRef}
         aria-hidden={isCompactHeaderVisible}
         inert={isCompactHeaderVisible ? true : undefined}
-        className={CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME}
+        className={CHALLENGE_ENTITY_HERO_ATTACHED_CLASS_NAME}
       >
         <div className={CHALLENGE_ENTITY_HERO_CONTENT_CLASS_NAME}>
+          {/* The way home, as on the main pages (owner, 6 Dec 2026): the list it belongs to; the name is the title below. */}
+          <HubWayHome
+            here={
+              <Link to="/public-institutions" search={keepLanguage as never} className="-my-3 inline-block py-3 transition-colors hover:text-muted-foreground">
+                {t`Instituții publice`}
+              </Link>
+            }
+          />
           <div className="space-y-2">
             {/* The whole name, always (owner's pick): the hub heroes' type, sized so a long name stays readable on a phone. */}
             <h1 className="scroll-mt-24 text-balance break-words text-[2.25rem] font-extrabold leading-[0.96] tracking-[-0.04em] text-foreground lg:text-5xl">

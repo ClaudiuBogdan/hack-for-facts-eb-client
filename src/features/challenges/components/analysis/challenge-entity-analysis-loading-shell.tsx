@@ -10,7 +10,7 @@ import {
   CHALLENGE_ENTITY_EXPLAINER_CONTENT_CLASS_NAME,
   CHALLENGE_ENTITY_HERO_CONTENT_CLASS_NAME,
   CHALLENGE_ENTITY_HERO_CONTROLS_CLASS_NAME,
-  CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME,
+  CHALLENGE_ENTITY_HERO_ATTACHED_CLASS_NAME,
   CHALLENGE_ENTITY_TREEMAP_CARD_CLASS_NAME,
   CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME,
 } from './challenge-entity-analysis-frames'
@@ -49,8 +49,10 @@ export function ChallengeEntityAnalysisLoadingShell() {
     >
       <span className="sr-only">{t`Loading…`}</span>
 
-      <section className={CHALLENGE_ENTITY_HERO_FRAME_CLASS_NAME}>
+      <section className={CHALLENGE_ENTITY_HERO_ATTACHED_CLASS_NAME}>
         <div className={CHALLENGE_ENTITY_HERO_CONTENT_CLASS_NAME}>
+          {/* The way home's line („Acasă / Instituții publice"). */}
+          <Skeleton className="h-5 w-48" />
           <div className="space-y-1 sm:hidden">
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-11 w-3/5" />

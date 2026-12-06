@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
 import { ChallengeEntityAnalysisHeader } from './challenge-entity-analysis-header'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to, className }: { children: ReactNode; to: string; className?: string }) => <a href={to} className={className}>{children}</a>,
+}))
 
 vi.mock('@/components/ui/ResponsivePopover', () => ({
   ResponsivePopover: ({
@@ -191,6 +196,22 @@ describe('ChallengeEntityAnalysisHeader', () => {
     expect(heading).toHaveClass('font-extrabold', 'text-[2.25rem]', 'lg:text-5xl')
     expect(heading).not.toHaveClass('font-black')
     expect(heading.className).not.toMatch(/line-clamp/)
+  })
+
+  it('opens with the way home above the name: home, then the institutions list', () => {
+    renderHeader('ro')
+
+    const trail = screen.getByRole('navigation', { name: 'Ești aici' })
+    expect(within(trail).getByRole('link', { name: 'Acasă' })).toHaveAttribute('href', '/')
+    expect(within(trail).getByRole('link', { name: 'Instituții publice' })).toHaveAttribute('href', '/public-institutions')
+    expect(trail.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('hangs the hero from the top of the page: no top corners, no top border', () => {
+    renderHeader('ro')
+
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')
+    expect(hero).toHaveClass('rounded-t-none', 'border-t-0', '-mt-5', 'sm:-mt-8', 'lg:-mt-10')
   })
 
   it('says the month of the newest report under the name, for the report type and main creditor the page shows', () => {
