@@ -1,3 +1,4 @@
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { getApiBaseUrl } from '@/config/env'
 import {
   PNRR_RELEASE_QUERY,
@@ -70,7 +71,7 @@ export class PnrrReleaseAbstainedError extends Error {
 
 export type PnrrDashboardReleaseDeps = {
   readonly readRelease: (signal: AbortSignal) => Promise<PnrrLiveRelease>
-  readonly fetchSnapshot: typeof fetch
+  readonly fetchSnapshot: typeof fetchPublicApi
   readonly apiBaseUrl: () => string
   readonly now: () => number
   /** Called once per built model, e.g. to precompute the unfiltered overview. */
@@ -90,7 +91,7 @@ async function readActiveReleaseFromApi(
 
 const defaultDeps: PnrrDashboardReleaseDeps = {
   readRelease: readActiveReleaseFromApi,
-  fetchSnapshot: (input, init) => fetch(input, init),
+  fetchSnapshot: fetchPublicApi,
   apiBaseUrl: () => getApiBaseUrl(),
   now: () => Date.now(),
 }
