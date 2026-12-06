@@ -17,6 +17,7 @@ import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
 import { ArrowUpDown, ChevronDown, ChevronUp, MoreHorizontal, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getMergedColumnOrder, moveColumnOrder } from '@/lib/table-utils'
 import { Link } from '@tanstack/react-router'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Trans } from '@lingui/react/macro'
@@ -42,9 +43,11 @@ interface Props {
   onColumnOrderChange?: OnChangeFn<string[]>
   currencyFormat?: 'standard' | 'compact' | 'both' | 'euro'
   rowNumberStart?: number
+  /** The year the table ranks, when it is one: each institution's page opens on it. */
+  year?: number | null
 }
 
-export function EntityAnalyticsTable({ data, isLoading, sortBy, sortOrder, onSortChange, density = 'comfortable', columnVisibility, onColumnVisibilityChange, columnPinning, onColumnPinningChange, columnSizing, onColumnSizingChange, columnOrder, onColumnOrderChange, currencyFormat = 'compact', rowNumberStart = 0, normalization = 'total', currency }: Props) {
+export function EntityAnalyticsTable({ data, isLoading, sortBy, sortOrder, onSortChange, density = 'comfortable', columnVisibility, onColumnVisibilityChange, columnPinning, onColumnPinningChange, columnSizing, onColumnSizingChange, columnOrder, onColumnOrderChange, currencyFormat = 'compact', rowNumberStart = 0, normalization = 'total', currency, year }: Props) {
   const unit = getNormalizationUnit({ normalization: normalization ?? 'total', currency: currency ?? 'RON' })
   const currencyCode: Currency = currency ?? (unit.includes('EUR') ? 'EUR' : 'RON')
   const isNative = isRedesignOnlyApiDeployment()
@@ -74,7 +77,7 @@ export function EntityAnalyticsTable({ data, isLoading, sortBy, sortOrder, onSor
         </div>
       ),
       cell: ({ row }) => (
-        <Link to="/entities/$cui" params={{ cui: row.original.entity_cui }} className="truncate hover:underline" title={row.original.entity_name}>
+        <Link to="/entities/$cui" params={{ cui: row.original.entity_cui }} search={entityYearSearch(year) as never} className="truncate hover:underline" title={row.original.entity_name}>
           {row.original.entity_name}
         </Link>
       ),

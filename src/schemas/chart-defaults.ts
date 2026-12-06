@@ -3,7 +3,7 @@ export const defaultYearRange = {
   end: 2026,
 };
 
-export const DEFAULT_SELECTED_YEAR = 2025;
+export const DEFAULT_SELECTED_YEAR = 2026;
 
 /** The years a chart's year range may name. Wider spans come only from a crafted address. */
 const CHART_YEAR_LIMITS = { first: 1900, last: 2100 } as const;

@@ -285,7 +285,7 @@ describe('PrimarieEntityIndexRoutePage', () => {
     render(<PrimarieEntityRoutePage />)
 
     expect(screen.getByTestId('analysis-page')).toHaveTextContent(
-      `87654321:ro:2025:PRINCIPAL_AGGREGATED:main-info:ch:all:fn:chapter::ch:fn:${DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY}:null:none:none:RON:false:12345678:12345678`,
+      `87654321:ro:2026:PRINCIPAL_AGGREGATED:main-info:ch:all:fn:chapter::ch:fn:${DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY}:null:none:none:RON:false:12345678:12345678`,
     )
   })
 
@@ -382,7 +382,7 @@ describe('PrimarieEntityIndexRoutePage', () => {
     render(<PrimarieEntityRoutePage />)
 
     expect(screen.getByTestId('analysis-page')).toHaveTextContent(
-      `12345678:ro:2025:PRINCIPAL_AGGREGATED:main-info:ch:functionare:fn:chapter::ch:fn:${DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY}:null:none:none:RON:false:12345678:12345678`,
+      `12345678:ro:2026:PRINCIPAL_AGGREGATED:main-info:ch:functionare:fn:chapter::ch:fn:${DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY}:null:none:none:RON:false:12345678:12345678`,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Change expense type' }))
@@ -422,7 +422,7 @@ describe('PrimarieEntityIndexRoutePage', () => {
     render(<PrimarieEntityRoutePage />)
 
     expect(screen.getByTestId('analysis-page')).toHaveTextContent(
-      '12345678:ro:2025:PRINCIPAL_AGGREGATED:main-info:ch:all:fn:chapter::ch:fn:local-taxes:null:none:none:RON:false:12345678:12345678',
+      '12345678:ro:2026:PRINCIPAL_AGGREGATED:main-info:ch:all:fn:chapter::ch:fn:local-taxes:null:none:none:RON:false:12345678:12345678',
     )
     expect(navigateMock).not.toHaveBeenCalled()
   })

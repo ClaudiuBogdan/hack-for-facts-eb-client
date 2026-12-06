@@ -98,9 +98,8 @@ test.describe('Entity Analytics Page', () => {
     const periodSection = page.getByRole('button', { name: /perioadă|period/i })
     await expect(periodSection.first()).toBeVisible({ timeout: 5000 })
 
-    // Check for 2025 selected
-    const year2025 = page.locator('text="2025"')
-    await expect(year2025.first()).toBeVisible()
+    // The default year: 2026, the year in progress (owner, 6 Dec 2026)
+    await expect(page.locator('text="2026"').first()).toBeVisible()
   })
 
   test('displays entity filter sections', async ({ page }) => {
@@ -318,8 +317,8 @@ test.describe('Entity Analytics - Interactions', () => {
     await page.goto('/entity-analytics')
     await page.waitForLoadState('domcontentloaded')
 
-    // Find remove button for 2025
-    const removeButton = page.getByRole('button', { name: /remove.*2025/i })
+    // Find remove button for the default year, 2026
+    const removeButton = page.getByRole('button', { name: /remove.*2026/i })
     if (await removeButton.isVisible({ timeout: 3000 }).catch(() => false)) {
       // Don't actually click it as it might break the test
       await expect(removeButton).toBeVisible()

@@ -28,6 +28,7 @@ import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { useAuthScope, useHoldLaterPage, usePagingGate } from '@/components/auth/use-paging-gate'
 import { isAuthRequired } from '@/lib/api/auth-required'
 import type { AuthScope } from '@/lib/auth/auth-scope'
+import { singleYear } from '@/features/public-institutions/lib/public-institutions-selection'
 
 export const Route = createLazyFileRoute('/entity-analytics')({
   component: EntityAnalyticsPage,
@@ -267,6 +268,7 @@ function EntityAnalyticsPage() {
               rowNumberStart={offset}
               normalization={effectiveFilter.normalization}
               currency={effectiveFilter.currency}
+              year={singleYear(effectiveFilter.report_period)}
             />
             {totalCount ? (
               <Pagination
