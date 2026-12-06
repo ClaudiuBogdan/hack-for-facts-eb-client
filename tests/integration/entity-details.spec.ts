@@ -237,7 +237,7 @@ test.describe('Entity Details - default year', () => {
           filter.accountCategory?.eq === category &&
           filter.reportingYear?.eq === 2026 &&
           filter.frequency?.eq === 'YEAR' &&
-          (filter.entityCuis?.in ?? []).includes(TEST_ENTITY_CUI),
+          JSON.stringify(filter.entityCuis?.in) === JSON.stringify([TEST_ENTITY_CUI]),
       )
     await expect.poll(() => [yearReadsFor('INCOME'), yearReadsFor('EXPENSE')], { timeout: 30000 }).toEqual([true, true])
   })

@@ -7,6 +7,7 @@ import {
   coverageRead,
   figuresRead,
   largestRead,
+  hasMonth,
   lastMonthOf,
   previousYearRead,
   rankingRead,
@@ -192,6 +193,14 @@ describe('how far the data reaches', () => {
 
   // An answer labelled by year, not month, says nothing of how far the months reach: it never names a month
   // (formatting „2025” as a month threw and broke the whole page, 6 Dec 2026).
+  // The December probe proves a year whole only by December itself: an answer reaching November does not.
+  it('finds a month only by its own point with an amount', () => {
+    expect(hasMonth([{ x: '2026-12', y: 5 }], '2026-12')).toBe(true)
+    expect(hasMonth([{ x: '2026-11', y: 5 }], '2026-12')).toBe(false)
+    expect(hasMonth([{ x: '2026-12', y: 0 }], '2026-12')).toBe(false)
+    expect(hasMonth([], '2026-12')).toBe(false)
+  })
+
   it('names no month from points that are not months', () => {
     expect(lastMonthOf([{ x: '2024', y: 5 }, { x: '2025', y: 7 }])).toBeNull()
     expect(lastMonthOf([{ x: '2026-Q3', y: 5 }, { x: '2026-02', y: 3 }])).toBe('2026-02')

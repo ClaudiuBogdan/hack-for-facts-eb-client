@@ -7,8 +7,8 @@
  *   members, here all seven, in 2016–2026)
  *   come from tests/fixtures/ssr-api, written by hand for this spec (the figures are made up, not recorded):
  *   EntityGroupIdentity-865ecbbe01ee, and GetExecutionLineItemsAnalytics-2bd614f0ef4c (principal report) and
- *   -4af8642e0a40 (detailed). Their 2025 and 2026 figures are `PRINCIPAL` and `DETAILED` below (2026, the page's default
- *   year since 6 Dec 2026, repeats 2025), the earlier years smaller; a
+ *   -4af8642e0a40 (detailed). Their 2026 figures (the page's default year since 6 Dec 2026) are `PRINCIPAL` and `DETAILED`
+ *   below, the earlier years smaller (2025 between 2024 and 2026, so a page showing 2025 fails); a
  *   recording over them would change what is asserted. Normally the browser reuses the server's answers. When a
  *   server read passes the page's SSR deadline, the route drops it and the browser reads it again (by design); the
  *   harness then answers that read from the same fixture (same variables, same key), so the page shows the same

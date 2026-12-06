@@ -219,6 +219,11 @@ export function coverageRead(year: number, months: 'december' | 'months', base: 
   ]
 }
 
+/** Whether a series has an amount for the month „YYYY-MM” itself (a later or earlier month says nothing of it). */
+export function hasMonth(points: readonly { readonly x: string | number; readonly y: number }[], month: string): boolean {
+  return points.some((point) => String(point.x) === month && point.y !== 0)
+}
+
 /** The last month a series has an amount for, as „YYYY-MM”, or null. Only month points count: a year's never names a month. */
 export function lastMonthOf(points: readonly { readonly x: string | number; readonly y: number }[]): string | null {
   return points.reduce<string | null>((latest, point) => {
