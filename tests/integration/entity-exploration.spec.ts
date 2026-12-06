@@ -52,6 +52,25 @@ test.describe('Entity Exploration Flow', () => {
     await mockApi.mockGraphQL('MapPopulation', 'map-population-uat-2025')
   })
 
+  // The page scrolls down, never sideways: the primarie layout's column may shrink to a 320px phone (owner, 6 Dec 2026).
+  test.describe('on a 320px phone', () => {
+    test.use({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true })
+
+    test('the primarie page is no wider than the screen', async ({ page, mockApi }) => {
+      if (mockApi.mode === 'live') {
+        test.skip()
+        return
+      }
+      // Scrolling the whole page mounts a filter whose entity list is read in the browser; it is not under test here.
+      await mockApi.mockGraphQL('BudgetEntityOptions', 'budget-entity-options-empty')
+      await page.goto('/primarie/4305857?year=2025')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15000 })
+      await waitForHydration(page)
+      for (let y = 0; y < 12000; y += 800) await page.evaluate((top) => window.scrollTo(0, top), y)
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+    })
+  })
+
   test('user can search for an entity and view its details', async ({ page, mockApi }) => {
     // Skip in live mode for now (fixtures need to be recorded first)
     if (mockApi.mode === 'live') {
