@@ -1,4 +1,4 @@
-import { sumMapDecimals } from './decimal';
+import { aggregateGroupMembers, type GroupAggregation } from './group-aggregate';
 import type {
   MapGroupedValueSeries,
   MapGroupWorkspace,
@@ -32,6 +32,7 @@ export function evaluateGroupedValueSeries(params: {
   series: MapGroupedValueSeries;
   grouping: MapGroupWorkspace;
   sourceValues: MapSeriesVector;
+  aggregation?: GroupAggregation;
 }): MapSeriesVector {
   const vector: MapSeriesVector = new Map();
 
@@ -55,7 +56,11 @@ export function evaluateGroupedValueSeries(params: {
       continue;
     }
 
-    vector.set(group.id, sumMapDecimals(memberCodes.map(code => params.sourceValues.get(code))));
+    vector.set(group.id, aggregateGroupMembers({
+      memberCodes,
+      values: params.sourceValues,
+      aggregation: params.aggregation ?? 'sum',
+    }).value);
   }
 
   return vector;

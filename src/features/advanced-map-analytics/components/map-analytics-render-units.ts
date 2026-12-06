@@ -1,4 +1,9 @@
-import { sumMapDecimals } from '@/lib/map-series/decimal';
+import {
+  aggregateGroupMembers,
+  seriesGroupAggregation,
+  type GroupAggregate,
+  type GroupAggregation,
+} from '@/lib/map-series/group-aggregate';
 import type { ActiveMapRenderUnit } from '@/components/maps/polygonLabels';
 import type {
   MapGroupWorkspace,
@@ -40,29 +45,54 @@ function resolveWorkspaceGroups(params: {
 
 function sumGroupMemberValues(
   group: MapGroupWorkspace['groups'][number],
-  sourceVector: MapSeriesVector | undefined
-): string | undefined {
-  return sumMapDecimals(group.memberSirutaCodes.map(code => sourceVector?.get(code)));
+  sourceVector: MapSeriesVector | undefined,
+  aggregation: GroupAggregation
+): GroupAggregate {
+  return aggregateGroupMembers({ memberCodes: group.memberSirutaCodes, values: sourceVector, aggregation });
+}
+
+interface ResolvedGroupValue {
+  value: string | undefined;
+  membersWithValue?: number;
+  memberCount?: number;
 }
 
 function resolveGroupValue(params: {
   seriesId: string;
+  series: MapSupportedSeries | undefined;
+  resolvedUnit?: string;
   seriesDomain: MapSeriesDomain | undefined;
   groupWorkspaceId: string;
   group: MapGroupWorkspace['groups'][number];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
-}): string | undefined {
+}): ResolvedGroupValue {
   if (params.seriesDomain?.type === 'group') {
-    return params.seriesDomain.groupWorkspaceId === params.groupWorkspaceId
-      ? params.valuesBySeriesId.get(params.seriesId)?.get(params.group.id)
-      : undefined;
+    if (params.seriesDomain.groupWorkspaceId !== params.groupWorkspaceId) {
+      return { value: undefined };
+    }
+    const value = params.valuesBySeriesId.get(params.seriesId)?.get(params.group.id);
+    if (params.series?.type !== 'map-grouped-value-series') {
+      return { value };
+    }
+    // The group value comes from the grouped series; the counts come from its UAT source.
+    const { membersWithValue, memberCount } = sumGroupMemberValues(
+      params.group,
+      params.valuesBySeriesId.get(params.series.sourceSeriesId),
+      'sum'
+    );
+    return { value, membersWithValue, memberCount };
   }
 
   const sourceVector =
     params.valuesBySeriesId.get(params.seriesId) ??
     params.mapValuesBySeriesId.get(params.seriesId);
-  return sumGroupMemberValues(params.group, sourceVector);
+  const { value, membersWithValue, memberCount } = sumGroupMemberValues(
+    params.group,
+    sourceVector,
+    seriesGroupAggregation(params.series, params.resolvedUnit)
+  );
+  return { value, membersWithValue, memberCount };
 }
 
 export function buildActiveMapRenderUnitContext(params: {
@@ -99,8 +129,10 @@ export function buildActiveMapRenderUnitContext(params: {
   const valueBySirutaCode = new Map<string, string | undefined>();
 
   for (const group of groups) {
-    const groupValue = resolveGroupValue({
+    const { value: groupValue, membersWithValue, memberCount } = resolveGroupValue({
       seriesId: params.activeSeriesId,
+      series: params.activeSeries,
+      resolvedUnit: params.activeSeriesUnit,
       seriesDomain: activeSeriesDomain,
       groupWorkspaceId,
       group,
@@ -114,6 +146,8 @@ export function buildActiveMapRenderUnitContext(params: {
       memberSirutaCodes: group.memberSirutaCodes,
       value: groupValue,
       unit: params.activeSeriesUnit,
+      membersWithValue,
+      memberCount,
     });
 
     for (const sirutaCode of group.memberSirutaCodes) {
@@ -155,8 +189,9 @@ export function buildManualGroupDisplayValuesBySeriesId(params: {
     const displayVector = new Map<string, string | undefined>();
 
     for (const group of groups) {
-      const groupValue = resolveGroupValue({
+      const { value: groupValue } = resolveGroupValue({
         seriesId: series.id,
+        series,
         seriesDomain,
         groupWorkspaceId: params.activeGroupWorkspaceId,
         group,

@@ -241,6 +241,86 @@ describe('advanced map analytics table rows', () => {
     });
   });
 
+  it('sums the members with a value and counts them on a group row', () => {
+    const partialValuesBySeriesId: MapSeriesVectorCache = new Map([
+      [sourceSeries.id, new Map([['1001', '10']])],
+    ]);
+
+    const result = buildAdvancedMapAnalyticsTableRows({
+      rowMode: 'group_rows',
+      activeGroupWorkspace: workspace,
+      seriesColumns: [{ id: sourceSeries.id, label: 'Source' }],
+      enabledSeries: [sourceSeries],
+      valuesBySeriesId: partialValuesBySeriesId,
+      mapValuesBySeriesId: partialValuesBySeriesId,
+      domainsBySeriesId,
+      groupValuesBySirutaCode,
+      uatMetadataBySirutaCode,
+      activeSeriesId: sourceSeries.id,
+      showMemberValues: true,
+      unknownCountyLabel: 'Unknown county',
+    });
+
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]?.valuesBySeriesId.source).toBe('10');
+    expect(result.groupAggregatesByRowId.get(result.rows[0]?.rowId ?? '')?.source).toEqual({
+      value: '10',
+      membersWithValue: 1,
+      memberCount: 2,
+      status: 'partial',
+    });
+  });
+
+  it('keeps a group row whose series cannot be added, without a total', () => {
+    const insSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'rate', unit: '%' };
+    const rateValuesBySeriesId: MapSeriesVectorCache = new Map([
+      [insSeries.id, new Map([['1001', '12.5'], ['1002', '7.5']])],
+    ]);
+
+    const result = buildAdvancedMapAnalyticsTableRows({
+      rowMode: 'group_rows',
+      activeGroupWorkspace: workspace,
+      seriesColumns: [{ id: insSeries.id, label: 'Rate' }],
+      enabledSeries: [insSeries],
+      valuesBySeriesId: rateValuesBySeriesId,
+      mapValuesBySeriesId: rateValuesBySeriesId,
+      domainsBySeriesId: new Map([[insSeries.id, { type: 'uat' }]]),
+      groupValuesBySirutaCode,
+      uatMetadataBySirutaCode,
+      activeSeriesId: insSeries.id,
+      showMemberValues: true,
+      unknownCountyLabel: 'Unknown county',
+    });
+
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0]?.valuesBySeriesId.rate).toBeUndefined();
+    expect(result.groupAggregatesByRowId.get(result.rows[0]?.rowId ?? '')?.rate?.status).toBe('not_additive');
+  });
+
+  it('reads the column unit of an INS series with no unit of its own', () => {
+    const insSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'rate', unit: '' };
+    const rateValuesBySeriesId: MapSeriesVectorCache = new Map([
+      [insSeries.id, new Map([['1001', '12.5'], ['1002', '7.5']])],
+    ]);
+
+    const result = buildAdvancedMapAnalyticsTableRows({
+      rowMode: 'group_rows',
+      activeGroupWorkspace: workspace,
+      seriesColumns: [{ id: insSeries.id, label: 'Rate', unit: '%' }],
+      enabledSeries: [insSeries],
+      valuesBySeriesId: rateValuesBySeriesId,
+      mapValuesBySeriesId: rateValuesBySeriesId,
+      domainsBySeriesId: new Map([[insSeries.id, { type: 'uat' }]]),
+      groupValuesBySirutaCode,
+      uatMetadataBySirutaCode,
+      activeSeriesId: insSeries.id,
+      showMemberValues: true,
+      unknownCountyLabel: 'Unknown county',
+    });
+
+    expect(result.rows[0]?.valuesBySeriesId.rate).toBeUndefined();
+  });
+
   it('counts only active ungrouped UAT rows as hidden in grouped modes', () => {
     const sparseSourceValues: MapSeriesVectorCache = new Map([
       [sourceSeries.id, new Map([['9999', "99"]])],

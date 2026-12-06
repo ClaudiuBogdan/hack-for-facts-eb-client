@@ -1,4 +1,5 @@
 import { isFinancialPerCapita } from './financial-groups';
+import { seriesGroupAggregation } from './group-aggregate';
 import { MapDecimal, readMapDecimal } from './decimal';
 import type { Calculation, Operand } from '@/schemas/charts';
 import type { MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics';
@@ -194,7 +195,12 @@ export function calculateMapSeriesValues(
           return [group.id, value?.value ?? undefined];
         }));
       } else {
-        vector = evaluateGroupedValueSeries({ series, grouping, sourceValues: sourceVector });
+        vector = evaluateGroupedValueSeries({
+          series,
+          grouping,
+          sourceValues: sourceVector,
+          aggregation: seriesGroupAggregation(seriesById.get(series.sourceSeriesId), unitsBySeriesId.get(series.sourceSeriesId)),
+        });
       }
       const domain = getGroupedSeriesDomain(series);
       valuesBySeriesId.set(series.id, vector);

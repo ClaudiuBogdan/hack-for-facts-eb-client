@@ -115,6 +115,29 @@ describe('calculateMapSeriesValues', () => {
     expect(result.valuesBySeriesId.get(groupedSeries.id)?.get('county:CJ')).toBe("25");
   });
 
+  it('never sums a grouped INS percentage series', () => {
+    const percentSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'percent', unit: '%' };
+    const resolvedPercentSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'resolved', unit: '' };
+    const groupedOver = (id: string, sourceSeriesId: string) => MapGroupedValueSeriesConfigurationSchema.parse({
+      id,
+      type: 'map-grouped-value-series',
+      sourceSeriesId,
+      groupWorkspaceId: 'county',
+      aggregation: 'sum',
+    });
+    const memberValues = new Map([['1001', '12.5'], ['1002', '7.5']]);
+
+    const result = calculateMapSeriesValues({
+      series: [percentSeries, resolvedPercentSeries, groupedOver('grouped_percent', 'percent'), groupedOver('grouped_resolved', 'resolved')],
+      groupWorkspaces: [{ id: 'county', key: 'county', label: 'County', groups: [{ id: 'county:CJ', memberSirutaCodes: ['1001', '1002'] }] }],
+      baseValuesBySeriesId: new Map([['percent', memberValues], ['resolved', memberValues]]),
+      unitsBySeriesId: new Map([['resolved', '%']]),
+    });
+
+    expect(result.valuesBySeriesId.get('grouped_percent')?.get('county:CJ')).toBeUndefined();
+    expect(result.valuesBySeriesId.get('grouped_resolved')?.get('county:CJ')).toBeUndefined();
+  });
+
   it('guards malformed grouped series dependency cycles', () => {
     const groupedSeries = MapGroupedValueSeriesConfigurationSchema.parse({
       id: 'grouped',

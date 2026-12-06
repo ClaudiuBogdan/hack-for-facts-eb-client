@@ -15,6 +15,7 @@ import {
   serializeRemoteFetchSeriesForRequest,
 } from '@/lib/map-series/grouped-series-request';
 import { applyAdvancedMapAnalyticsValueFilters } from '@/lib/map-series/value-filters';
+import { seriesGroupAggregation } from '@/lib/map-series/group-aggregate';
 import { projectGroupedValuesToSiruta } from '@/lib/map-series/grouping';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
 import type {
@@ -249,6 +250,10 @@ export function useAdvancedMapAnalyticsSeriesData(
       domainsBySeriesId: calculationResult.domainsBySeriesId,
       groupWorkspaces: params.groupWorkspaces,
       activeGroupWorkspaceId: params.activeGroupWorkspaceId,
+      groupAggregationBySeriesId: new Map(normalizedSeries.map(series => [
+        series.id,
+        seriesGroupAggregation(series, calculationResult.unitsBySeriesId.get(series.id)),
+      ])),
       activeSeriesId: resolvedActiveSeriesId,
       rules: params.valueFilterRules ?? [],
     });

@@ -527,4 +527,51 @@ describe('applyAdvancedMapAnalyticsValueFilters', () => {
       result.warnings.some((warning) => warning.type === 'value_filter_no_matches')
     ).toBe(true);
   });
+
+  describe('with an active group set', () => {
+    const groupWorkspaces = [{
+      id: 'manual',
+      key: 'manual',
+      label: 'Manual groups',
+      groups: [
+        { id: 'g1', memberSirutaCodes: ['a', 'b'] },
+        { id: 'g2', memberSirutaCodes: ['c'] },
+      ],
+    }];
+    const valuesBySeriesId = createVectorCache({ active: { a: 10, b: undefined, c: 3 } });
+    const rule = createDefaultAdvancedMapAnalyticsValueFilterRule();
+    rule.operator = 'gt';
+    rule.value = 5;
+
+    it('filters a group by the members that have a value', () => {
+      const result = applyAdvancedMapAnalyticsValueFilters({
+        allValuesBySeriesId: valuesBySeriesId,
+        displayValuesBySeriesId: valuesBySeriesId,
+        domainsBySeriesId: new Map([['active', { type: 'uat' }]]),
+        groupWorkspaces,
+        activeGroupWorkspaceId: 'manual',
+        activeSeriesId: 'active',
+        rules: [rule],
+      });
+
+      expect(result.valuesBySeriesId.get('active')?.get('a')).toBe('10');
+      expect(result.valuesBySeriesId.get('active')?.has('c')).toBe(false);
+    });
+
+    it('never sums a group of a series that cannot be added', () => {
+      const completeValues = createVectorCache({ active: { a: 10, b: 1, c: 3 } });
+      const result = applyAdvancedMapAnalyticsValueFilters({
+        allValuesBySeriesId: completeValues,
+        displayValuesBySeriesId: completeValues,
+        domainsBySeriesId: new Map([['active', { type: 'uat' }]]),
+        groupWorkspaces,
+        activeGroupWorkspaceId: 'manual',
+        groupAggregationBySeriesId: new Map([['active', 'not_additive']]),
+        activeSeriesId: 'active',
+        rules: [rule],
+      });
+
+      expect(result.valuesBySeriesId.get('active')?.size).toBe(0);
+    });
+  });
 });
