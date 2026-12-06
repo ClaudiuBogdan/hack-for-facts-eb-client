@@ -82,7 +82,7 @@ export function buildNgoHubHead(figures: NgoHubSeoFigures, locale: string, siteU
     isBasedOn: [figures.registryUrl, figures.financeUrl, 'https://insse.ro'],
     dateModified: figures.capturedAt,
     temporalCoverage: `${figures.firstYear}/${financeYear}`,
-    spatialCoverage: { '@type': 'Country', name: 'România' },
+    spatialCoverage: { '@type': 'Place', name: 'România' },
     variableMeasured: [
       translator._(msg`ONG-uri înregistrate`),
       translator._(msg`ONG-uri noi în registru, pe an`),

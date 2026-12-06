@@ -59,6 +59,12 @@ describe('the hub’s head', () => {
     expect(dataset.isBasedOn[0]).toContain('</script>')
     expect(dataset.temporalCoverage).toBe('2024/2026')
   })
+
+  it('gives the dataset a Place as its coverage, the only object type Google accepts there', () => {
+    const [script] = buildPublicEnterpriseHubHead(FIGURES, 'ro').scripts
+    const dataset = JSON.parse(script?.children ?? '{}') as Record<string, unknown>
+    expect(dataset.spatialCoverage).toEqual({ '@type': 'Place', name: 'România' })
+  })
 })
 
 describe('the head’s English', () => {

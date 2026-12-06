@@ -76,7 +76,7 @@ export function buildPublicEnterpriseHubHead(figures: PublicEnterpriseHubSeoFigu
     isBasedOn: figures.sources,
     dateModified: figures.generatedAt,
     temporalCoverage: `${figures.financialYear}/${figures.generatedAt.slice(0, 4)}`,
-    spatialCoverage: { '@type': 'Country', name: 'România' },
+    spatialCoverage: { '@type': 'Place', name: 'România' },
     variableMeasured: [
       translator._(msg`Întreprinderi publice`),
       translator._(msg`Întreprinderi pe autorități, tipuri de autoritate, județe și domenii`),
