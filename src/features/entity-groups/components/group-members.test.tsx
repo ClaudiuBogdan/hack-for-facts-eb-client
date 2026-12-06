@@ -111,7 +111,10 @@ describe('GroupMembers', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Arată mai puține' }))
     expect(rowsOf()).toHaveLength(8)
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Arată toate cele 14 instituții' }))
+    const button = screen.getByRole('button', { name: 'Arată toate cele 14 instituții' })
+    expect(document.activeElement).toBe(button)
+    // Scrolled into view clear of the fixed compact header and the phone's bottom bar (jsdom has no layout: the margin is the contract).
+    expect(button).toHaveClass('scroll-my-24')
   })
 
   it('lists a member with no report of the kind last, marked, with its population unknown rather than none', async () => {
