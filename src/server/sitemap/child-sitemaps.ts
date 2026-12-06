@@ -26,6 +26,7 @@
  * - A list is cached no longer than the API keeps its own answer (at most an hour), with no stale-on-error.
  */
 
+import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { PORTFOLIO_AUTHORITY_CUIS } from '@/features/public-enterprises/lib/portfolio-index'
 
 export const SITE = 'https://transparenta.eu'
@@ -133,7 +134,7 @@ const ttlOf = (answer: Response) => sharedTtl(answer.headers.get('cache-control'
 async function defaultFetchApi(path: string): Promise<Response> {
   const { getApiBaseUrl } = await import('@/config/env')
   // A redirect is never followed: it answers as a status other than 200, so the route answers 503.
-  return fetch(`${getApiBaseUrl()}${path}`, { headers: { accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(10_000) })
+  return fetchPublicApi(`${getApiBaseUrl()}${path}`, { headers: { accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(10_000) })
 }
 
 function escapeXml(text: string): string {
