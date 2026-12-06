@@ -219,7 +219,10 @@ export function coverageRead(year: number, months: 'december' | 'months', base: 
   ]
 }
 
-/** The last month a series has an amount for, as „YYYY-MM”, or null. */
+/** The last month a series has an amount for, as „YYYY-MM”, or null. Only month points count: a year's never names a month. */
 export function lastMonthOf(points: readonly { readonly x: string | number; readonly y: number }[]): string | null {
-  return points.reduce<string | null>((latest, point) => (point.y !== 0 && (!latest || String(point.x) > latest) ? String(point.x) : latest), null)
+  return points.reduce<string | null>((latest, point) => {
+    const label = String(point.x)
+    return point.y !== 0 && /^\d{4}-(0[1-9]|1[0-2])$/u.test(label) && (!latest || label > latest) ? label : latest
+  }, null)
 }

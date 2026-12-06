@@ -108,7 +108,8 @@ test.describe('Map page', () => {
     await search.fill('cluj-napoca')
     const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Cluj-Napoca' }) })
     await expect(row).toBeVisible({ timeout: 20000 })
-    await expect(row.getByRole('link', { name: 'Cluj-Napoca' })).toHaveAttribute('href', '/entities/4305857')
+    // The map's year (2025) opens on the primărie's page: its default is 2026 (6 Dec 2026).
+    await expect(row.getByRole('link', { name: 'Cluj-Napoca' })).toHaveAttribute('href', '/entities/4305857?year=2025')
     // Its place among all the primării by income, kept through the search: the fixture's largest.
     await expect(row.getByRole('cell').first()).toHaveText('1')
     await expect(row).toContainText(/10\smil\. lei/)

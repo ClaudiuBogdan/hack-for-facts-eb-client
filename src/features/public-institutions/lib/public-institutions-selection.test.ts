@@ -189,4 +189,11 @@ describe('how far the data reaches', () => {
     expect(lastMonthOf([{ x: '2026-11', y: 0 }])).toBeNull()
     expect(lastMonthOf([])).toBeNull()
   })
+
+  // An answer labelled by year, not month, says nothing of how far the months reach: it never names a month
+  // (formatting „2025” as a month threw and broke the whole page, 6 Dec 2026).
+  it('names no month from points that are not months', () => {
+    expect(lastMonthOf([{ x: '2024', y: 5 }, { x: '2025', y: 7 }])).toBeNull()
+    expect(lastMonthOf([{ x: '2026-Q3', y: 5 }, { x: '2026-02', y: 3 }])).toBe('2026-02')
+  })
 })

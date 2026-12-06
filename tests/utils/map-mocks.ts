@@ -4,7 +4,8 @@
  * 2026-11-25, each the request the page sent and the API's answer, every UAT for 2025:
  *
  * - the landing's budget map: income and expenses (`fixtures/shared/grouped-series-uat-2025-income-expenses.json`);
- * - the entity page's map: expenses (`fixtures/shared/grouped-series-uat-2025-expenses.json`).
+ * - the entity page's map: expenses (`fixtures/shared/grouped-series-uat-2025-expenses.json`), and the same read for
+ *   2026, the entity page's default year since 6 Dec 2026 (`grouped-series-uat-2026-expenses.json`, recorded that day).
  *
  * A request is answered by the recording that asked the same question: the same granularity and, series by
  * series, the same id and filter (year, account, report type, scope, unit). Any other falls through to the next
@@ -22,7 +23,7 @@ type Request = { readonly granularity?: string; readonly series?: ReadonlyArray<
 type Recording = { readonly request: Request; readonly response: unknown }
 
 const SHARED = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/shared')
-const RECORDINGS: readonly Recording[] = ['grouped-series-uat-2025-income-expenses', 'grouped-series-uat-2025-expenses'].map(
+const RECORDINGS: readonly Recording[] = ['grouped-series-uat-2025-income-expenses', 'grouped-series-uat-2025-expenses', 'grouped-series-uat-2026-expenses'].map(
   (name) => JSON.parse(readFileSync(join(SHARED, `${name}.json`), 'utf8')) as Recording,
 )
 
