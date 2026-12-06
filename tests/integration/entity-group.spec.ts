@@ -3,7 +3,8 @@
  * members, and a head kept out of the index. Spec: docs/superpowers/specs/2026-12-05-entity-groups-design.md.
  *
  * Every read is answered here, none by the live API (TEST-001):
- * - The server render's two reads (the identity of the seven CUIs, and the income and expense series in 2016–2026)
+ * - The server render's two reads (the identity of the seven CUIs, then the income and expense series of the confirmed
+ *   members, here all seven, in 2016–2026)
  *   come from tests/fixtures/ssr-api, written by hand for this spec (the figures are made up, not recorded):
  *   EntityGroupIdentity-865ecbbe01ee, and GetExecutionLineItemsAnalytics-2bd614f0ef4c (principal report) and
  *   -4af8642e0a40 (detailed). Their 2025 figures are `PRINCIPAL` and `DETAILED` below, the earlier years smaller; a
@@ -57,6 +58,8 @@ type GraphQLVariables = { readonly inputs?: readonly { seriesId: string; filter:
 type GraphQLBody = { readonly query?: string; readonly operationName?: string; readonly variables?: GraphQLVariables }
 
 const isDetailed = (filter: Filter | undefined) => /DETAILED|detaliat/iu.test(filter?.report_type ?? '')
+/** The principal report, in its short (wire) or long (map filter) form; no report kind at all is neither. */
+const isPrincipal = (reportType: string) => /PRINCIPAL_AGGREGATED|ordonator principal/iu.test(reportType)
 const figuresOf = (filter: Filter | undefined) => (isDetailed(filter) ? DETAILED : PRINCIPAL)
 
 /** The years a YEAR period names (`2016`–`2026` for a trend, `2025` for the report period). */
@@ -140,7 +143,7 @@ function entityAnalytics(filter: Filter | undefined) {
   return { nodes, pageInfo: { totalCount: nodes.length, hasNextPage: false, hasPreviousPage: false } }
 }
 
-type GroupedSeriesBody = { readonly granularity?: string; readonly series?: readonly { readonly id: string; readonly filter?: Filter }[] }
+type GroupedSeriesBody = { readonly granularity?: string; readonly series?: readonly { readonly id: string; readonly type?: string; readonly filter?: Filter }[] }
 
 /** The map's values (`grouped-series`, a CSV of SIRUTA code × series): each sector its share of the year's expenses. */
 function groupedSeries(body: GroupedSeriesBody) {
@@ -181,7 +184,10 @@ async function answerBrowserReads(page: Page): Promise<{ readonly reportTypes: s
   await page.route('**/api/v1/advanced-map-analytics/grouped-series', async (route: Route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const body = (route.request().postDataJSON() ?? {}) as GroupedSeriesBody
-    for (const item of body.series ?? []) if (item.filter?.report_type !== undefined) reportTypes.push(item.filter.report_type)
+    // A line-item series must name its report kind: one without it is recorded as such, and fails the report-kind check.
+    for (const item of body.series ?? []) {
+      if (item.type === 'line-items-aggregated-yearly') reportTypes.push(item.filter?.report_type ?? `no report_type: ${item.id}`)
+    }
     return route.fulfill({ json: groupedSeries(body) })
   })
   await page.route('**/graphql', async (route: Route) => {
@@ -267,14 +273,18 @@ test.describe('Entity group page', () => {
     // The combined population is the API's division, never the members' rows added up.
     await expect(page.locator('section', { has: page.getByRole('heading', { level: 1 }) })).toContainText(/1\.716\.961\s+locuitori/u)
 
+    // The evolution's data table once, inside its card.
+    await expect(page.getByText('Vezi datele graficului', { exact: true })).toHaveCount(1)
+
     // The map: the six sectors in the outline, the City Hall (no shape on the UAT map) named under it.
     const map = page.getByTestId('entity-group-map')
     await map.scrollIntoViewIfNeeded()
-    await expect(page.getByTestId('entity-group-map-off')).toHaveText('1 din 7 instituții nu au un teritoriu pe hartă: Municipiul București', { timeout: 15_000 })
+    await expect(page.getByTestId('entity-group-map-off')).toHaveText('1 din 7 instituții nu are un teritoriu pe hartă: Municipiul București', { timeout: 15_000 })
     expect((await map.getAttribute('data-map-members'))?.split(',').sort()).toEqual(SECTORS.map((sector) => sector.siruta).sort())
 
+    // Every money read asked for the principal report: none for the detailed one, none without a kind.
     expect(reportTypes.length).toBeGreaterThan(0)
-    expect(reportTypes.filter((type) => isDetailed({ report_type: type }))).toEqual([])
+    expect(reportTypes.filter((type) => !isPrincipal(type))).toEqual([])
     expect(errors).toEqual([])
   })
 
