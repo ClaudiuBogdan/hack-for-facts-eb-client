@@ -51,7 +51,8 @@ export function splitMembersByMap(
 // width (capped at the entity page's 768), with a smaller margin on a phone, so a wide group is not cut at 360 px.
 const MIN_FEATURE_BBOX_DELTA = 1e-6
 const DEFAULT_ZOOM = 7
-const MIN_ZOOM = 5
+// Below the entity page's 5: far-apart members (Timișoara + Constanța) need about 4.8 on a 360 px phone.
+const MIN_ZOOM = 4.5
 const MAX_ZOOM = 10
 const TILE_SIZE = 512
 const MAX_LATITUDE = 85.05112878
