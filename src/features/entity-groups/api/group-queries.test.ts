@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { AggregatedNode } from '@/components/budget-explorer/budget-transform'
 import type { AnalyticsSeries } from '@/schemas/charts'
@@ -12,6 +12,7 @@ import {
   groupPopulationQueryOptions,
   groupSeriesQueryOptions,
   splitMembers,
+  toGroupMemberFigures,
   toLineItems,
   transferFigures,
   trendAt,
@@ -19,6 +20,9 @@ import {
   type GroupFilterBase,
   type GroupIdentity,
 } from './group-queries'
+
+const getChartAnalyticsMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/api/charts', () => ({ getChartAnalytics: getChartAnalyticsMock }))
 
 const PERIOD: ReportPeriodInput = { type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } }
 const BASE: GroupFilterBase = { cuis: ['4204038', '4267117'], reportType: 'DETAILED', measure: 'total' }
@@ -66,8 +70,30 @@ describe('combinedPopulation', () => {
     [23_606_000_000, Number.NaN],
     [Number.POSITIVE_INFINITY, 11_113.15],
     [23_606_000_000, Number.POSITIVE_INFINITY],
+    // Not a positive figure on either side: no population, even when the signs cancel.
+    [-23_606_000_000, -11_113.15],
+    [23_606_000_000, -11_113.15],
   ])('is null for %s ÷ %s', (total, perInhabitant) => {
     expect(combinedPopulation(total, perInhabitant)).toBeNull()
+  })
+})
+
+describe('the population read', () => {
+  const read = async (perCapita: Partial<AnalyticsSeries>) => {
+    getChartAnalyticsMock.mockResolvedValueOnce([
+      { ...series([['2025', 23_606_000_000]]), seriesId: 'total' },
+      { ...series([['2025', 11_113.15]]), seriesId: 'per-capita', ...perCapita },
+    ])
+    const { queryFn } = groupPopulationQueryOptions(BASE, PERIOD)
+    return (queryFn as unknown as (context: { readonly signal: AbortSignal }) => Promise<number | null>)({ signal: new AbortController().signal })
+  }
+
+  it('derives the population from two answered points', async () => {
+    expect(Math.abs(((await read({})) ?? 0) - 2_124_150)).toBeLessThanOrEqual(1)
+  })
+
+  it('gives none when the API marks the per-inhabitant point missing, whatever number it carries', async () => {
+    expect(await read({ missingPeriods: ['2025'] })).toBeNull()
   })
 })
 
@@ -131,5 +157,35 @@ describe('valueAt and trendAt', () => {
   it('pairs a period with the one before, none for the first', () => {
     expect(trendAt(trend, '2025')).toEqual({ previousValue: 2, currentValue: 4 })
     expect(trendAt(trend, '2023')).toBeUndefined()
+  })
+
+  it('reads no value for a period the API marks missing', () => {
+    expect(valueAt({ ...trend, missingPeriods: ['2025'] }, '2025')).toBeNull()
+  })
+
+  it('gives no change across a gap: the year before must have answered', () => {
+    const gap = { ...series([['2023', 100], ['2025', 150]]), missingPeriods: ['2024'] }
+    expect(trendAt(gap, '2025')).toBeUndefined()
+    expect(trendAt(series([['2023', 100], ['2025', 150]]), '2025')).toBeUndefined()
+  })
+
+  it('compares a quarter or a month with the one just before it', () => {
+    const quarters = { ...series([['2025-Q1', 10], ['2025-Q3', 30], ['2025-Q4', 40]]), missingPeriods: ['2025-Q2'] }
+    expect(trendAt(quarters, '2025-Q4')).toEqual({ previousValue: 30, currentValue: 40 })
+    expect(trendAt(quarters, '2025-Q3')).toBeUndefined()
+    expect(trendAt(quarters, '2025-Q1')).toBeUndefined()
+    const months = series([['2025-01', 1], ['2025-02', 2], ['2025-04', 4]])
+    expect(trendAt(months, '2025-02')).toEqual({ previousValue: 1, currentValue: 2 })
+    expect(trendAt(months, '2025-04')).toBeUndefined()
+  })
+})
+
+describe('toGroupMemberFigures', () => {
+  const node = (total: unknown) => ({ entity_cui: 4267117, population: 1_716_961, amount: 5, total_amount: total }) as unknown as Parameters<typeof toGroupMemberFigures>[0][number]
+
+  it('keeps an unknown total unknown, never 0', () => {
+    for (const total of [null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) expect(toGroupMemberFigures([node(total)])[0]?.totalAmount).toBeNull()
+    expect(toGroupMemberFigures([node(0)])[0]?.totalAmount).toBe(0)
+    expect(toGroupMemberFigures([node(1_250)])[0]?.totalAmount).toBe(1_250)
   })
 })

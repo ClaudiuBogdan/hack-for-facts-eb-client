@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatEntityDisplayName } from '@/features/entities/lib/entity-display-name'
 import { formatNormalizedValue, formatNumber, formatValueWithUnit } from '@/lib/utils'
 import type { ReportPeriodInput } from '@/schemas/reporting'
-import { groupMemberAmountsQueryOptions, type GroupFilterBase, type GroupIdentity, type GroupMemberAmount } from '../api/group-queries'
+import { groupMemberAmountsQueryOptions, type GroupFilterBase, type GroupIdentity, type GroupMemberFigures } from '../api/group-queries'
 import type { GroupView } from '../lib/group-search'
 import { GroupSectionError } from './group-messages'
 
@@ -23,22 +23,27 @@ type MemberRow = {
   readonly cui: string
   readonly name: string
   /** Null: the member has no report of the chosen kind for the period. */
-  readonly amounts: GroupMemberAmount | null
+  readonly amounts: GroupMemberFigures | null
 }
 
 /** A share in percent with one decimal, through the app's formatter: „43,3%". */
 const formatShare = (part: number, whole: number): string | null =>
   whole > 0 && Number.isFinite(part / whole) ? formatValueWithUnit(Math.round((part / whole) * 1000) / 10, '%', 'standard') : null
 
-/** The identity list joined with the amounts, by spending; a member with no report goes last, by name. */
-function memberRows(identities: readonly GroupIdentity[], amounts: readonly GroupMemberAmount[]): readonly MemberRow[] {
+/** A row's place: known spending first, then an unknown total, then no report. */
+const rank = (row: MemberRow): number => (row.amounts === null ? 2 : row.amounts.totalAmount === null ? 1 : 0)
+
+/** The identity list joined with the amounts, by spending; an unknown total after them, a member with no report last, by name. */
+function memberRows(identities: readonly GroupIdentity[], amounts: readonly GroupMemberFigures[]): readonly MemberRow[] {
   const byCui = new Map(amounts.map((entry) => [entry.cui, entry]))
   return identities
     .map((identity) => ({ cui: identity.cui, name: identity.name, amounts: byCui.get(identity.cui) ?? null }))
     .sort((a, b) => {
-      if (a.amounts !== null && b.amounts !== null) return b.amounts.totalAmount - a.amounts.totalAmount
-      if (a.amounts === null && b.amounts === null) return a.name.localeCompare(b.name, 'ro')
-      return a.amounts === null ? 1 : -1
+      const order = rank(a) - rank(b)
+      if (order !== 0) return order
+      const aTotal = a.amounts?.totalAmount ?? null
+      const bTotal = b.amounts?.totalAmount ?? null
+      return aTotal !== null && bTotal !== null ? bTotal - aTotal : a.name.localeCompare(b.name, 'ro')
     })
 }
 
@@ -85,9 +90,9 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
   const options = { normalization: base.measure, currency: 'RON' as const, inflation_adjusted: false, show_period_growth: false }
   const rows: readonly MemberRow[] = amounts.data === undefined ? members.map((member) => ({ cui: member.cui, name: member.name, amounts: null })) : memberRows(members, amounts.data)
   const shown = expanded ? rows : rows.slice(0, MEMBERS_COLLAPSED)
-  // Only the members' rows: a row for any other code would make every share wrong.
+  // Only the members' known totals: a row for any other code would make every share wrong, and an unknown one is not 0.
   const memberSet = new Set(members.map((member) => member.cui))
-  const groupTotal = (amounts.data ?? []).reduce((sum, entry) => (memberSet.has(entry.cui) ? sum + entry.totalAmount : sum), 0)
+  const groupTotal = (amounts.data ?? []).reduce((sum, entry) => (memberSet.has(entry.cui) && entry.totalAmount !== null ? sum + entry.totalAmount : sum), 0)
   const linkSearch = memberLinkSearch(view, locale)
 
   return (
@@ -106,7 +111,7 @@ export function GroupMembers({ members, base, reportPeriod, view, locale }: Grou
       <CardContent className="space-y-4">
         <ul ref={listRef} id={listId} className="divide-y divide-border/40" aria-busy={amounts.isPending || undefined}>
           {shown.map((row) => {
-            const share = row.amounts ? formatShare(row.amounts.totalAmount, groupTotal) : null
+            const share = row.amounts?.totalAmount === null || row.amounts?.totalAmount === undefined ? null : formatShare(row.amounts.totalAmount, groupTotal)
             return (
               <li key={row.cui}>
                 <Link
@@ -159,6 +164,8 @@ function MemberAmount({ row, share, state, format }: { readonly row: MemberRow; 
   if (state === 'loading') return <Skeleton className="h-5 w-32" />
   if (state === 'error') return null
   if (row.amounts === null) return <span className="text-sm text-muted-foreground">{t`fără raport de acest tip`}</span>
+  // A report with no total the API can give: no amount and no share, rather than a figure that reads as 0.
+  if (row.amounts.totalAmount === null) return null
   return (
     <span className="flex items-baseline gap-3 tabular-nums">
       <span className="text-sm font-bold">{row.amounts.amount === null ? t`fără sumă pe locuitor` : format(row.amounts.amount)}</span>

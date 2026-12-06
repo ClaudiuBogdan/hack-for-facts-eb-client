@@ -180,24 +180,39 @@ export const groupSeriesQueryOptions = (base: GroupFilterBase, trendPeriod: Repo
 /** The report period's label: „2025", „2025-Q2", „2025-03". */
 export const periodAnchor = (period: ReportPeriodInput): string => String(period.selection.interval?.start ?? period.selection.dates?.[0] ?? '')
 
-/** A period's value in a series; null when it did not answer (never a zero). */
+/** A period's value in a series; null when it did not answer or the API marks it missing (never a zero). */
 export function valueAt(series: AnalyticsSeries, label: string): number | null {
+  if (series.missingPeriods?.includes(label)) return null
   const point = series.data.find((entry) => String(entry.x) === label)
   return point === undefined ? null : point.y
 }
 
-/** The period and the point before it, as `toTrendValues` gives the key figures; none for the series' first point. */
+/** The period just before: „2024" for „2025", „2025-Q1" for „2025-Q2", „2024-12" for „2025-01"; null for another label. */
+export function previousPeriodLabel(label: string): string | null {
+  const year = /^(\d{4})$/u.exec(label)
+  if (year) return String(Number(year[1]) - 1)
+  const quarter = /^(\d{4})-Q([1-4])$/u.exec(label)
+  if (quarter) return Number(quarter[2]) > 1 ? `${quarter[1]}-Q${String(Number(quarter[2]) - 1)}` : `${String(Number(quarter[1]) - 1)}-Q4`
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/u.exec(label)
+  if (month) return Number(month[2]) > 1 ? `${month[1]}-${String(Number(month[2]) - 1).padStart(2, '0')}` : `${String(Number(month[1]) - 1)}-12`
+  return null
+}
+
+/**
+ * The period and the one just before it, for the change badge. By label, never by position: across a gap (2024
+ * missing) 2025 has no badge, rather than one against 2023.
+ */
 export function trendAt(series: AnalyticsSeries, label: string): { previousValue: number; currentValue: number } | undefined {
-  const index = series.data.findIndex((entry) => String(entry.x) === label)
-  if (index < 1) return undefined
-  const previous = series.data[index - 1]
-  const current = series.data[index]
-  return previous === undefined || current === undefined ? undefined : { previousValue: previous.y, currentValue: current.y }
+  const previousLabel = previousPeriodLabel(label)
+  const currentValue = valueAt(series, label)
+  const previousValue = previousLabel === null ? null : valueAt(series, previousLabel)
+  return currentValue === null || previousValue === null ? undefined : { previousValue, currentValue }
 }
 
 // ─────────────────────────────────────────────────────────── population ──
 
-const usable = (value: number | null): value is number => value !== null && Number.isFinite(value) && value !== 0
+/** A positive, finite figure: a total or a per-inhabitant amount a population can be derived from. */
+const usable = (value: number | null): value is number => value !== null && Number.isFinite(value) && value > 0
 
 /**
  * The combined population, derived: the period's expenses in total ÷ the same per inhabitant. The API divides by the
@@ -280,38 +295,45 @@ export function toLineItems(rows: readonly AggregatedNode[], accountCategory: 'c
 
 // ───────────────────────────────────────────────────────────── members ──
 
-export type GroupMemberAmount = {
+export type GroupMemberFigures = {
   readonly cui: string
   readonly population: number | null
   /** In the selected measure; null when the API has none (per inhabitant for a body with no population). */
   readonly amount: number | null
-  /** Always in lei, for the share of the group's expenses. */
-  readonly totalAmount: number
+  /** Always in lei, for the share of the group's expenses; null when the API has none (unknown, never 0). */
+  readonly totalAmount: number | null
 }
 
 type EntityAnalyticsNode = Awaited<ReturnType<typeof fetchEntityAnalytics>>['nodes'][number]
 
 /** One member's row of the entity analytics answer. */
-export const toGroupMemberAmounts = (nodes: readonly EntityAnalyticsNode[]): readonly GroupMemberAmount[] =>
+export const toGroupMemberFigures = (nodes: readonly EntityAnalyticsNode[]): readonly GroupMemberFigures[] =>
   nodes.map((node) => ({
     cui: String(node.entity_cui),
     population: typeof node.population === 'number' ? node.population : null,
     amount: typeof node.amount === 'number' && Number.isFinite(node.amount) ? node.amount : null,
-    totalAmount: Number(node.total_amount ?? 0),
+    totalAmount: typeof node.total_amount === 'number' && Number.isFinite(node.total_amount) ? node.total_amount : null,
   }))
+
+/** The approved prototype's row, kept as it was (the prototype is not edited): its total reads an unknown one as 0. */
+export type GroupMemberAmount = Omit<GroupMemberFigures, 'totalAmount'> & { readonly totalAmount: number }
+
+/** The prototype's reading of the answer; the page reads `toGroupMemberFigures`, where an unknown total stays unknown. */
+export const toGroupMemberAmounts = (nodes: readonly EntityAnalyticsNode[]): readonly GroupMemberAmount[] =>
+  toGroupMemberFigures(nodes).map((entry) => ({ ...entry, totalAmount: entry.totalAmount ?? 0 }))
 
 /** The members' expenses in the selected measure. A member with no report of the kind is not in the answer. */
 export const groupMemberAmountsQueryOptions = (base: GroupFilterBase, reportPeriod: ReportPeriodInput) =>
   queryOptions({
     queryKey: [KEY, 'members', baseKey(base), reportPeriod],
-    queryFn: async ({ signal }): Promise<readonly GroupMemberAmount[]> => {
+    queryFn: async ({ signal }): Promise<readonly GroupMemberFigures[]> => {
       const answer = await fetchEntityAnalytics({
         filter: groupFilter(base, 'ch', reportPeriod),
         sort: { by: 'total_amount', order: 'DESC' },
         limit: MAX_GROUP_MEMBERS,
         signal,
       })
-      return toGroupMemberAmounts(answer.nodes)
+      return toGroupMemberFigures(answer.nodes)
     },
     staleTime: STALE_TIME,
   })

@@ -145,6 +145,30 @@ describe('GroupMembers', () => {
     expect(rowsOf()[1]).toHaveTextContent('33,3%')
   })
 
+  it('shows no amount and no share for a member whose total is unknown, and leaves it out of the shares', async () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [node('4267117', 2_000), { ...node('4316422', 0), amount: null, total_amount: null }, node('4505359', 1_000)] })
+
+    renderMembers([identity('4267117', 'MUNICIPIUL BUCURESTI'), identity('4316422', 'SECTORUL 3'), identity('4505359', 'SECTORUL 1')])
+
+    await screen.findAllByText(/%$/u)
+    const rows = rowsOf()
+    expect(rows[0]).toHaveTextContent('66,7%')
+    expect(rows[1]).toHaveTextContent('33,3%')
+    // Known first, by spending; the unknown one after them, with its name and population only.
+    expect(rows[2]).toHaveTextContent('Sectorul 3')
+    expect(rows[2]).not.toHaveTextContent('%')
+    expect(rows[2]).not.toHaveTextContent('RON')
+    expect(rows[2]).not.toHaveTextContent('fără raport de acest tip')
+  })
+
+  it('asks for a row per member, up to the cap', async () => {
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderMembers(BUCHAREST.map(([cui, name]) => identity(cui, name)))
+
+    await vi.waitFor(() => expect(fetchEntityAnalyticsMock).toHaveBeenCalledWith(expect.objectContaining({ limit: 100 })))
+  })
+
   it('keeps the names when the amounts fail, with a retry', async () => {
     fetchEntityAnalyticsMock.mockRejectedValue(new Error('API down'))
 
