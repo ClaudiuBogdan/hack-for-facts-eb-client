@@ -50,7 +50,7 @@ export function GroupHeader({ title, automaticLine, base, reportPeriod, periodLa
       availableYears={YEARS}
       reportType={view.reportType}
       reportTypeOptions={['PRINCIPAL_AGGREGATED', 'DETAILED']}
-      reportCopyVariant="entity"
+      reportCopyVariant="group"
       onChange={onControlsChange}
     />
   )

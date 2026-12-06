@@ -320,6 +320,10 @@ describe('/entities/group/$cuis head', () => {
 
     const unknown = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: undefined }, search: {}, context: { locale: 'ro' } } })
     expect(titleOf(unknown)).toBe('Grup de 3 instituții publice — Transparenta.eu')
+
+    // No confirmed member: no count at all.
+    const none = route.head({ match: { loaderData: { ...loaderData, cuis, memberCount: 0 }, search: {}, context: { locale: 'ro' } } })
+    expect(titleOf(none)).toBe('Grup de instituții publice — Transparenta.eu')
   })
 
   it('names the page from ?name= as plain text', async () => {

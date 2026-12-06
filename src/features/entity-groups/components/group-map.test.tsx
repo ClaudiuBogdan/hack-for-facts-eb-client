@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { i18n } from '@lingui/core'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getChallengeEntityMapPreviewDefinition } from '@/features/challenges/components/analysis/challenge-entity-public-maps'
 import { DEFAULT_CHALLENGE_ENTITY_MAP_PREVIEW_KEY } from '@/features/challenges/components/analysis/challenge-entity-map-preview-keys'
@@ -238,5 +239,35 @@ describe('GroupMapSection', () => {
         search: expect.objectContaining({ year: 2025, period: 'QUARTER', quarter: 'Q3', report_type: 'DETAILED', normalization: 'total' }),
       }),
     )
+  })
+})
+
+describe('the off-map line in Romanian', () => {
+  // Romanian plural rules („7 instituții", „25 de instituții"), as the page renders them for a Romanian reader.
+  const locale = Object.getOwnPropertyDescriptor(i18n, 'locale')
+  beforeAll(() => {
+    Object.defineProperty(i18n, 'locale', { value: 'ro', configurable: true })
+  })
+  afterAll(() => {
+    if (locale) Object.defineProperty(i18n, 'locale', locale)
+  })
+
+  it('agrees with both numbers: one of seven', async () => {
+    renderSection([CITY_HALL, ...SECTORS], VIEW, 'ro')
+    expect(await screen.findByTestId('entity-group-map-off')).toHaveTextContent(/^1 din 7 instituții nu are un teritoriu pe hartă: Municipiul Bucure[sș]ti$/u)
+  })
+
+  it('agrees with both numbers: „de" from twenty up', async () => {
+    const codes = Array.from({ length: 24 }, (_, index) => String(900_001 + index))
+    geoJsonMock.mockReturnValue({ data: geoJson(codes), isError: false, refetch: vi.fn() })
+    const onMap = codes.map((code, index) => uat(String(5_000_001 + index), `COMUNA ${String(index + 1)}`, code, 'uat_commune'))
+    renderSection([CITY_HALL, ...onMap], VIEW, 'ro')
+    expect(await screen.findByTestId('entity-group-map-off')).toHaveTextContent(/^1 din 25 de instituții nu are un teritoriu pe hartă: Municipiul Bucure[sș]ti$/u)
+  })
+
+  it('agrees with both numbers: several of twenty-five', () => {
+    const offMap = Array.from({ length: 25 }, (_, index) => institution(String(6_000_001 + index), `DIRECȚIA ${String(index + 1)}`))
+    renderSection(offMap, VIEW, 'ro')
+    expect(screen.getByTestId('entity-group-map-off')).toHaveTextContent(/^25 din 25 de instituții nu au un teritoriu pe hartă: Direcția 1, Direcția 2, Direcția 3 și încă 22$/u)
   })
 })

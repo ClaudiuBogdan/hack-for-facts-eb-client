@@ -61,16 +61,19 @@ function offMapNames(off: readonly GroupIdentity[], locale: Locale): string {
   return t`${names.slice(0, OFF_MAP_NAMED).join(', ')} și încă ${names.length - OFF_MAP_NAMED}`
 }
 
-/** „1 din 7 instituții nu are un teritoriu pe hartă: …", „2 din 7 … nu au …": the members the map cannot show. */
+/** „1 din 7 instituții nu are un teritoriu pe hartă: …", „2 din 25 de instituții nu au …": the members the map cannot show. */
 function OffMapLine({ off, total, locale }: { readonly off: readonly GroupIdentity[]; readonly total: number; readonly locale: Locale }) {
   const offCount = off.length
   const names = offMapNames(off, locale)
+  // Both numbers agree: the total as the members' badge words it („7 instituții", „25 de instituții").
+  const count = total
+  const institutions = plural(count, { one: '# instituție', few: '# instituții', other: '# de instituții' })
   return (
     <p className="text-sm text-muted-foreground" data-testid="entity-group-map-off">
       {plural(offCount, {
-        one: `# din ${total} instituții nu are un teritoriu pe hartă: ${names}`,
+        one: `# din ${institutions} nu are un teritoriu pe hartă: ${names}`,
         // Romanian's „few" reads as „other" here: „2 din 7 instituții nu au …".
-        other: `# din ${total} instituții nu au un teritoriu pe hartă: ${names}`,
+        other: `# din ${institutions} nu au un teritoriu pe hartă: ${names}`,
       })}
     </p>
   )

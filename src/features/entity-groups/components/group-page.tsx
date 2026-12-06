@@ -39,9 +39,9 @@ type GroupPageProps = {
 
 type Locale = 'ro' | 'en'
 
-/** „Grup de 7 instituții publice", „Grup de 25 de instituții publice": the route head's words. */
+/** „Grup de 7 instituții publice", „Grup de 25 de instituții publice"; no count for none: the route head's words. */
 const automaticTitle = (count: number): string =>
-  plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
+  count === 0 ? t`Grup de instituții publice` : plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })
 
 type GroupViewPatch = Partial<Pick<GroupView, 'year' | 'periodType' | 'quarter' | 'month' | 'reportType' | 'measure' | 'excludeTransfers' | 'mapKey'>>
 
@@ -252,7 +252,8 @@ function GroupBudget({ memberCuis, members, unknownCuis, view, locale }: GroupBu
       {/* The entity page's shortcuts row under the evolution: report kind and per inhabitant, the header's state. */}
       <div className={CHALLENGE_ENTITY_VIEW_SHORTCUTS_CLASS_NAME}>
         <Button type="button" variant="outline" size="sm" className={PILL} onClick={toggleReportType}>
-          {reportType === 'PRINCIPAL_AGGREGATED' ? t`Arată doar entitatea` : t`Arată entitatea și instituțiile`}
+          {/* The group's words for the two report kinds (owner, 6 Dec): what the other kind would show. */}
+          {reportType === 'PRINCIPAL_AGGREGATED' ? t`Arată doar instituțiile din grup` : t`Include instituțiile finanțate`}
         </Button>
         <Button type="button" variant="outline" size="sm" className={PILL} aria-pressed={measure === 'per_capita'} onClick={toggleMeasure}>
           <Users className="mr-1.5 h-4 w-4" aria-hidden="true" />

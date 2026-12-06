@@ -132,7 +132,11 @@ export const Route = createFileRoute('/entities/group/$cuis')({
     const translator = translatorFor(locale)
     // The confirmed members, as the page's title counts them; the address's codes until the identity is read.
     const count = memberCount ?? cuis.length
-    const automatic = translator._(msg`${plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })}`)
+    // No confirmed member: a title without a count, as the page's.
+    const automatic =
+      count === 0
+        ? translator._(msg`Grup de instituții publice`)
+        : translator._(msg`${plural(count, { one: 'Grup de # instituție publică', few: 'Grup de # instituții publice', other: 'Grup de # de instituții publice' })}`)
     const siteUrl = requestSiteUrl ?? getSiteUrl()
     const path = groupPath(cuis)
     const head = buildRouteHead({

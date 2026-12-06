@@ -113,6 +113,20 @@ describe('ChallengeEntityReportControls', () => {
     expect(screen.queryByText('Doar primărie')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['ro', 'Instituțiile + cele finanțate', 'Doar instituțiile din grup'],
+    ['en', 'Institutions + funded ones', "Group's institutions only"],
+  ] as const)('uses group report type labels for a group of institutions (%s)', (locale, aggregated, detailed) => {
+    renderControls({
+      locale,
+      reportCopyVariant: 'group',
+    })
+
+    expect(screen.getByText(aggregated)).toBeInTheDocument()
+    expect(screen.getByText(detailed)).toBeInTheDocument()
+    expect(screen.queryByText(/Entitate|Entity|Primărie|City hall/u)).not.toBeInTheDocument()
+  })
+
   it('shows secondary aggregated and detailed report options when requested', () => {
     renderControls({
       reportCopyVariant: 'entity',

@@ -18,6 +18,7 @@ export type ChallengeEntityReportType =
 export type ChallengeEntityReportCopyVariant =
   | 'city-hall'
   | 'entity'
+  | 'group'
 
 export type ChallengeEntityMainCreditorOption = {
   readonly id: string
@@ -71,6 +72,8 @@ const CONTROL_COPY = {
     entityAggregated: 'Entitate + instituții',
     secondaryAggregated: 'Ordonator secundar',
     entityDetailed: 'Doar entitatea',
+    groupAggregated: 'Instituțiile + cele finanțate',
+    groupDetailed: 'Doar instituțiile din grup',
     all: 'Toate',
   },
   en: {
@@ -88,6 +91,8 @@ const CONTROL_COPY = {
     entityAggregated: 'Entity + institutions',
     secondaryAggregated: 'Secondary creditor',
     entityDetailed: 'Entity only',
+    groupAggregated: 'Institutions + funded ones',
+    groupDetailed: "Group's institutions only",
     all: 'All',
   },
 } as const
@@ -119,7 +124,12 @@ export function ChallengeEntityReportControls({
   const resolvedLocale = locale === 'en' ? 'en' : 'ro'
   const copy = CONTROL_COPY[resolvedLocale]
   const reportTypeCopy =
-    reportCopyVariant === 'entity'
+    reportCopyVariant === 'group'
+      ? {
+          aggregated: copy.groupAggregated,
+          detailed: copy.groupDetailed,
+        }
+      : reportCopyVariant === 'entity'
       ? {
           aggregated: copy.entityAggregated,
           detailed: copy.entityDetailed,

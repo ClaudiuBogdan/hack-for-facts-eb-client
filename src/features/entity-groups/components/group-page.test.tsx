@@ -151,6 +151,41 @@ describe('GroupPage', () => {
     for (const mock of analyticsMocks()) expect(mock).not.toHaveBeenCalled()
   })
 
+  it('titles the too-few page without a count when no code is a known institution', async () => {
+    graphqlQueryMock.mockResolvedValue(identities())
+
+    renderPage(['999999991', '999999992'])
+
+    expect(await screen.findByText('Un grup are nevoie de cel puțin două instituții publice.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Grup de instituții publice$/u)
+  })
+
+  it.each([
+    [{ year: 2025 }, 'Arată doar instituțiile din grup'],
+    [{ year: 2025, report_type: 'DETAILED' as const }, 'Include instituțiile finanțate'],
+  ])('words the report-kind pill for a group (%o)', async (view, label) => {
+    search = view
+    graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderPage(['4267117', '4505359'])
+
+    expect(await screen.findByRole('button', { name: label })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /entitatea/u })).not.toBeInTheDocument()
+  })
+
+  it('words the period menu’s report kinds for a group', async () => {
+    graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
+    fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [] })
+
+    renderPage(['4267117', '4505359'])
+
+    await userEvent.click(await screen.findByRole('button', { name: /Deschide filtrele de raportare/u }))
+    expect(await screen.findByText('Instituțiile + cele finanțate')).toBeInTheDocument()
+    expect(screen.getByText('Doar instituțiile din grup')).toBeInTheDocument()
+    expect(screen.queryByText('Entitate + instituții')).not.toBeInTheDocument()
+  })
+
   it('sends every money read for the confirmed members only, never a code left out', async () => {
     graphqlQueryMock.mockResolvedValue(identities(identityNode('4267117', 'MUNICIPIUL BUCURESTI'), identityNode('4505359', 'SECTORUL 1')))
     fetchEntityAnalyticsMock.mockResolvedValue({ nodes: [memberNode('4267117', 10_000), memberNode('4505359', 5_000)] })
