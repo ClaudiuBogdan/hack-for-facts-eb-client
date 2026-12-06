@@ -41,7 +41,7 @@ export function DatasetList({
             addDatasets(page.nodes);
             return {
                 nodes: page.nodes,
-                pageInfo: { hasPreviousPage: false, ...page.pageInfo },
+                pageInfo: page.pageInfo,
                 nextOffset: pageParam + page.nodes.length,
             };
         }

@@ -31,6 +31,7 @@ describe('static chart datasets', () => {
     expect(await searchDatasets({ search: 'PIB', limit: 100, offset: 0, lang: 'en', signal })).toEqual({ nodes: [node], pageInfo })
     const [query, variables, options] = graphqlQuery.mock.calls[0]
     expect(query).toMatch(/query Datasets/)
+    expect(query).toMatch(/pageInfo \{ totalCount hasNextPage hasPreviousPage \}/)
     expect(variables).toEqual({ search: 'PIB', limit: 100, offset: 0, lang: 'en' })
     expect(options).toMatchObject({ auth: 'none', signal })
   })

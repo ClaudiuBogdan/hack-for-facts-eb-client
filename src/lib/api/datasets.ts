@@ -11,15 +11,17 @@ export interface Dataset {
   id: string;
   name: string;
   description: string;
-  sourceName: string;
-  sourceUrl: string;
+  /** Null when the dataset names no source (the API allows it). */
+  sourceName: string | null;
+  /** Null when the dataset links no source: the name is then plain text. */
+  sourceUrl: string | null;
   xAxis: Axis;
   yAxis: Axis;
 }
 
 export interface DatasetPage {
   readonly nodes: Dataset[];
-  readonly pageInfo: { readonly totalCount: number; readonly hasNextPage: boolean; readonly hasPreviousPage?: boolean };
+  readonly pageInfo: { readonly totalCount: number; readonly hasNextPage: boolean; readonly hasPreviousPage: boolean };
 }
 
 const DATASET_FIELDS = `
@@ -57,7 +59,7 @@ export async function searchDatasets({ search, limit, offset, lang, signal }: {
     query Datasets($search: String!, $limit: Int!, $offset: Int!, $lang: String) {
       datasets(filter: { search: $search }, limit: $limit, offset: $offset, lang: $lang) {
         nodes {${DATASET_FIELDS}}
-        pageInfo { totalCount hasNextPage }
+        pageInfo { totalCount hasNextPage hasPreviousPage }
       }
     }
   `;
