@@ -56,6 +56,9 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect(`/?q=${birth}-${serial}-5`)).toBeUndefined()
     expect(sanitizeRedirect(`/?q=1-${birth}-${serial}`)).toBeUndefined()
     expect(sanitizeRedirect(`/#${birth}-${serial}`)).toBeUndefined()
+    // Only the group route's segment of CUIs is read dash-piece by dash-piece.
+    expect(sanitizeRedirect(`/companies/${birth}-${serial}`)).toBeUndefined()
+    expect(sanitizeRedirect('/entities/group/4267117-4505359-4305857')).toBe('/entities/group/4267117-4505359-4305857')
   })
 
   it('refuses a value the app’s search codec writes out as a personal code (Codex review, round 2)', () => {

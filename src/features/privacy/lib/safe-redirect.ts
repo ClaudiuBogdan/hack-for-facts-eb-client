@@ -67,14 +67,20 @@ function holdsLongDigitRun(part: string): boolean {
   return forms.some((form) => PERSONAL_CODE_RUN.test(form) || PERSONAL_CODE_RUN.test(form.replace(CODE_SEPARATORS, '')))
 }
 
+/** The group route's own segment: its CUIs joined by dashes (`/entities/group/4267117-4505359`). */
+const GROUP_CUIS_PATH = /^\/entities\/group\/([^/]+)\/?$/u
+
 /**
- * A path segment: the same, dash-piece by dash-piece. The group route joins its CUIs with dashes
- * (`/entities/group/4267117-4505359`); a code split by a dash inside a path is no address of this site.
+ * A path segment: the same. The group route's segment of CUIs is read dash-piece by dash-piece, each a CUI of at most
+ * ten digits; anywhere else a code split by dashes is still a code.
  */
-function segmentHoldsLongDigitRun(segment: string): boolean {
-  const forms = decodedForms(segment)
-  if (forms === null) return true
-  return forms.some((form) => form.split('-').some(holdsLongDigitRun))
+function pathHoldsLongDigitRun(pathname: string): boolean {
+  const group = GROUP_CUIS_PATH.exec(pathname)
+  if (group) {
+    const forms = decodedForms(group[1]!)
+    return forms === null || forms.some((form) => form.split('-').some(holdsLongDigitRun))
+  }
+  return pathname.split('/').some(holdsLongDigitRun)
 }
 
 /**
@@ -84,7 +90,7 @@ function segmentHoldsLongDigitRun(segment: string): boolean {
  */
 function holdsPersonalCode(url: URL, path: string): boolean {
   if (PERSONAL_CODE_RUN.test(path)) return true
-  if (url.pathname.split('/').some(segmentHoldsLongDigitRun)) return true
+  if (pathHoldsLongDigitRun(url.pathname)) return true
   const query: string[] = [url.hash.slice(1)]
   try {
     for (const params of [url.searchParams, new URLSearchParams(stringifyAppSearch(parseAppSearch(url.search)))]) {
