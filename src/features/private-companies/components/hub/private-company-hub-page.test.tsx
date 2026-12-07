@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTestQueryClient } from '@/test/test-utils'
 import type { CompanyAnalysisActivity } from '@/schemas/company-analytics'
 import type { CompanyHubSearch } from '@/schemas/private-company-search'
-import { COMPANY_HUB_ACTIVITIES } from '../../lib/hub-activities'
 import { COMPANY_HUB_SNAPSHOT } from '../../lib/hub-snapshot'
 import { HubLeaders } from './hub-leaders'
 import { PrivateCompanyHubPage } from './private-company-hub-page'
@@ -135,34 +134,32 @@ describe('PrivateCompanyHubPage', () => {
   it('takes its shares of the analysis’s own total, and says so', () => {
     render(page())
     const activities = screen.getByTestId('company-hub-activities')
-    // Rev.3 4711: 92,0 mld. of the 2.780,3 mld. lei admitted — not of the raw 2.841,2 mld. in the figures band.
+    // Rev.3 4711: 92,5 mld. of the 2.822,5 mld. lei admitted — not of the raw 2.884,4 mld. in the figures band.
     expect(within(activities).getAllByRole('listitem')[0]?.textContent).toMatch(/3[.,]3\s?%/u)
-    expect(activities.textContent).toMatch(/Procente din 2[.,]780[.,]3\smld\.\slei, totalul analizei bilanțurilor pe 2025\./u)
-    // The unselected keep their share: several ONRC classes and no selection hold 21,2% of the turnover.
-    expect(within(screen.getByTestId('company-hub-activities-rest')).getByText('Mai multe activități clasificate ONRC, niciuna selectată').parentElement?.textContent).toMatch(/21[.,]2\s?%/u)
+    expect(activities.textContent).toMatch(/Procente din 2[.,]822[.,]5\smld\.\slei, totalul analizei bilanțurilor pe 2025\./u)
+    // The unselected keep their share: several ONRC classes and no selection hold 21,1% of the turnover.
+    expect(within(screen.getByTestId('company-hub-activities-rest')).getByText('Mai multe activități clasificate ONRC, niciuna selectată').parentElement?.textContent).toMatch(/21[.,]1\s?%/u)
   })
 
-  it('opens each row’s exact selection, and every activity, on the question its figure counts — in the release it was read from', () => {
+  it('opens each row’s exact selection, and every activity, on the question its figure counts — in the current release', () => {
     const { rerender } = render(page())
     const links = () => within(screen.getByTestId('company-hub-activities')).getAllByRole('link').map(linkOf)
-    // The snapshot's release (`editie`), so a later release cannot answer a row with other companies.
-    const release = Number(COMPANY_HUB_ACTIVITIES.source.releaseId)
     // An ONRC row: its exact selection with its revision; the analysis's companies by turnover.
-    expect(links()[0]).toEqual({ to: '/companies/analytics', search: { an: 2025, indicator: 'turnover', activitate: 'onrc:rev3:4711', editie: release } })
+    expect(links()[0]).toEqual({ to: '/companies/analytics', search: { an: 2025, indicator: 'turnover', activitate: 'onrc:rev3:4711' } })
     // Every activity: the same grouping the band ranks (the derived selection), not ANAF's raw code.
-    expect(links()[links().length - 1]).toEqual({ to: '/companies/analytics', search: { an: 2025, indicator: 'turnover', vedere: 'defalcare', dupa: 'activitate', editie: release } })
+    expect(links()[links().length - 1]).toEqual({ to: '/companies/analytics', search: { an: 2025, indicator: 'turnover', vedere: 'defalcare', dupa: 'activitate' } })
     rerender(page({ domenii: 'firme' }))
     // Companies observed in business, ranked by their count: the population the figure counts.
-    expect(links()[0]?.search).toEqual({ an: 2025, indicator: 'turnover', activitate: 'onrc:rev2:4120', stare: 1048, editie: release })
-    expect(links()[links().length - 1]?.search).toEqual({ an: 2025, indicator: 'turnover', vedere: 'defalcare', dupa: 'activitate', clasare: 'firme', stare: 1048, editie: release })
+    expect(links()[0]?.search).toEqual({ an: 2025, indicator: 'turnover', activitate: 'onrc:rev2:4120', stare: 1048 })
+    expect(links()[links().length - 1]?.search).toEqual({ an: 2025, indicator: 'turnover', vedere: 'defalcare', dupa: 'activitate', clasare: 'firme', stare: 1048 })
     rerender(page({ domenii: 'salariati' }))
     // Within the hub's headcounts, as the ranking was read.
-    expect(links()[0]?.search).toEqual({ an: 2025, indicator: 'employees', activitate: 'onrc:rev3:4100', interval: 'employees:0~50000', editie: release })
-    expect(links()[links().length - 1]?.search).toEqual({ an: 2025, indicator: 'employees', vedere: 'defalcare', dupa: 'activitate', interval: 'employees:0~50000', editie: release })
-    // Every row of all three rankings is pinned, not only the first.
+    expect(links()[0]?.search).toEqual({ an: 2025, indicator: 'employees', activitate: 'onrc:rev3:4100', interval: 'employees:0~50000' })
+    expect(links()[links().length - 1]?.search).toEqual({ an: 2025, indicator: 'employees', vedere: 'defalcare', dupa: 'activitate', interval: 'employees:0~50000' })
+    // No row of the three rankings names a release: the API withdraws old ones (release 7, 6 Dec 2026), and a pinned link then opens no figures.
     for (const domenii of [undefined, 'salariati', 'firme'] as const) {
       rerender(page(domenii ? { domenii } : {}))
-      expect(links().every((link) => link.search.editie === release)).toBe(true)
+      expect(links().every((link) => !('editie' in link.search))).toBe(true)
     }
   })
 

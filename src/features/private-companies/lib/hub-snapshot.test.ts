@@ -129,7 +129,7 @@ describe('companies hub activity rankings', () => {
       expect(ranking.other.groups).toBe(ranking.groupCount - ranking.rows.length)
     }
     // The qualified turnover is its own population, not the raw sum of every statement read.
-    expect(ACTIVITIES.turnover.total).toBe(2_780_302_718_022)
+    expect(ACTIVITIES.turnover.total).toBe(2_822_543_005_119)
     expect(ACTIVITIES.turnover.total).not.toBe(SNAPSHOT.national.turnover)
     // The same headcounts the years count: the release's, within the hub's ceiling.
     expect(ACTIVITIES.employees.total).toBe(SNAPSHOT.years[SNAPSHOT.years.length - 1]?.employees.sum)
@@ -156,6 +156,6 @@ describe('companies hub activity rankings', () => {
     for (const ranking of rankings) {
       expect(ranking.unclassified.map((entry) => entry.basis).every((basis) => ['ONRC_MULTIPLE_CLASSES', 'ANAF_FISCAL_UNCATALOGUED', 'NO_QUALIFIED_SELECTION'].includes(basis))).toBe(true)
     }
-    expect(ACTIVITIES.turnover.unclassified.find((entry) => entry.basis === 'ONRC_MULTIPLE_CLASSES')?.value).toBe(588_488_630_433)
+    expect(ACTIVITIES.turnover.unclassified.find((entry) => entry.basis === 'ONRC_MULTIPLE_CLASSES')?.value).toBe(595_911_273_093)
   })
 })

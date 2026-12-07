@@ -9,12 +9,12 @@ describe('hub view', () => {
   })
 
   it('ranks two counties that read alike in their true order', () => {
-    // Neamț and Vrancea both display „60,3"; the exact rates still order them.
+    // Călărași and Bacău both display „58,7"; the exact rates still order them.
     const density = hubCountyLayer(COMPANY_HUB_SNAPSHOT, 'densitate')
-    const neamt = density.values.find((county) => county.code === 'NT')?.value ?? 0
-    const vrancea = density.values.find((county) => county.code === 'VN')?.value ?? 0
-    expect(neamt).not.toBe(vrancea)
-    expect(Math.round(neamt * 10)).toBe(Math.round(vrancea * 10))
+    const calarasi = density.values.find((county) => county.code === 'CL')?.value ?? 0
+    const bacau = density.values.find((county) => county.code === 'BC')?.value ?? 0
+    expect(calarasi).not.toBe(bacau)
+    expect(Math.round(calarasi * 10)).toBe(Math.round(bacau * 10))
   })
 
   it('draws every county on each layer, against the matching national figure', () => {
