@@ -20,10 +20,16 @@ function groupRequestKey(request: FinancialMapGroupRequest): string {
   return JSON.stringify([request.groupWorkspaceId, request.groupId, request.sourceSeriesId]);
 }
 
+/** Code-unit order, the same in every locale; the server orders its bundled requests the same way. */
+function compareCodeUnits(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** The server rejects a blank workspace or group id, so neither is requested. */
 function workspaceRequests(workspace: MapGroupWorkspace | undefined, sourceSeriesId: string): FinancialMapGroupRequest[] {
-  if (!workspace) return [];
+  if (!workspace || workspace.id.trim() === '') return [];
   return workspace.groups
-    .filter(group => group.memberSirutaCodes.length > 0)
+    .filter(group => group.memberSirutaCodes.length > 0 && group.id.trim() !== '')
     .map(group => ({ groupWorkspaceId: workspace.id, groupId: group.id, sourceSeriesId, memberTerritoryCodes: [...group.memberSirutaCodes].sort() }));
 }
 
@@ -41,13 +47,16 @@ export function buildFinancialMapGroups(series: MapSupportedSeries[], workspaces
     for (const request of workspaceRequests(workspace, item.sourceSeriesId)) groups.set(groupRequestKey(request), request);
   }
   const activeWorkspace = workspaces.find(value => value.id === activeGroupWorkspaceId);
-  const activeSources = series.filter(item => item.enabled && isFinancialPerCapita(item)).sort((a, b) => a.id.localeCompare(b.id));
+  // The server names a source only by a canonical id (not blank, equal to its trim); others get no active set.
+  const activeSources = series
+    .filter(item => item.enabled && isFinancialPerCapita(item) && item.id !== '' && item.id === item.id.trim())
+    .sort((a, b) => compareCodeUnits(a.id, b.id));
   for (const source of activeSources) {
     const added = workspaceRequests(activeWorkspace, source.id).filter(request => !groups.has(groupRequestKey(request)));
     if (groups.size + added.length > MAX_FINANCIAL_MAP_GROUPS) continue;
     for (const request of added) groups.set(groupRequestKey(request), request);
   }
-  return [...groups.values()].sort((a,b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+  return [...groups.values()].sort((a, b) => compareCodeUnits(JSON.stringify(a), JSON.stringify(b)));
 }
 
 /** Identifies a group request or value by its group, source and exact membership. */
