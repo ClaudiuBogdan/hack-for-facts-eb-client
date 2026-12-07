@@ -18,6 +18,7 @@ import type { MapGroup } from '@/schemas/advanced-map-analytics'
 import {
   buildGroupHover,
   buildUatHover,
+  noDataColorOf,
   excludedByFiltersText,
   groupLabelOf,
   readUatValue,
@@ -27,7 +28,8 @@ import {
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
 import type { MapViewerModel, MapViewerNote } from '../model/map-viewer-model'
-import { MapViewerNotesMarker } from './map-viewer-legend'
+import { LEGEND_SWATCH, MapViewerNotesMarker } from './map-viewer-legend'
+import { splitValueUnit } from './map-viewer-value-unit'
 
 /**
  * The details of the selected UAT or group: its name (and county), its value, the group it belongs to or its members
@@ -43,8 +45,9 @@ export interface MapViewerDetailsProps {
   /**
    * From 1024 px: `panel` is a column beside the map; `overlay` is a card floating over the map's right side, inside the
    * map's frame (which must be `relative`), so the map keeps its width and view. Below 1024 px both are the sheet.
+   * `inline` is plain content at every width, for a container that is itself the panel (the settings panel's „Selection").
    */
-  readonly placement?: 'panel' | 'overlay'
+  readonly placement?: 'panel' | 'overlay' | 'inline'
   readonly className?: string
 }
 
@@ -174,17 +177,46 @@ function MemberList({ members }: Readonly<{ members: readonly MemberRow[] }>) {
   )
 }
 
-function DetailsBody({ content, groupKey }: Readonly<{ content: DetailsContent; groupKey: string }>) {
+/**
+ * The settings panel's value (`inline`): the number large, its unit small after it; a missing value is a no-data swatch
+ * and small words, never large. Other texts that stand for a value (cannot be added up) stay small and muted too.
+ */
+function LeadValueBlock({ part, unit, noDataColor }: Readonly<{ part: MapViewerHover; unit: string | undefined; noDataColor: string }>) {
+  const { number, unit: unitText } = splitValueUnit(part.value, unit)
+  return (
+    <div>
+      {part.missing ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className={cn('size-3', LEGEND_SWATCH)} style={{ background: noDataColor }} aria-hidden="true" />
+          {part.value === t`no data` ? t`No data` : part.value}
+        </p>
+      ) : (
+        <p className="flex flex-wrap items-baseline gap-x-1.5">
+          <span className="text-2xl font-semibold tabular-nums">{number}</span>
+          {unitText ? <span className="text-sm text-muted-foreground">{unitText}</span> : null}
+        </p>
+      )}
+      {part.notes.map((note) => (
+        <p key={note} className="text-xs text-muted-foreground">
+          {note}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function DetailsBody({ content, groupKey, lead }: Readonly<{ content: DetailsContent; groupKey: string; lead?: { unit: string | undefined; noDataColor: string } }>) {
   const members = content.members.length > 0 ? <MemberList key={groupKey} members={content.members} /> : null
   return (
     <div className="space-y-4">
-      {content.own ? <ValueBlock part={content.own} /> : null}
+      {content.own ? lead ? <LeadValueBlock part={content.own} {...lead} /> : <ValueBlock part={content.own} /> : null}
       {content.note ? <Note note={content.note} /> : null}
       {content.group ? (
         <section aria-label={content.group.title} className="space-y-3 border-t pt-3">
           <div>
             <p className="text-sm font-medium">{content.group.title}</p>
-            <ValueBlock part={content.group} />
+            {/* In the panel the group's value leads when the UAT has none of its own (a group series). */}
+            {lead && !content.own ? <LeadValueBlock part={content.group} {...lead} /> : <ValueBlock part={content.group} />}
           </div>
           {members}
         </section>
@@ -260,6 +292,31 @@ export function MapViewerDetails({ model, selected, onClose, placement = 'panel'
   const content = useDetailsContent(model, selected)
   if (!content || !selected) return null
   const groupKey = selected.kind === 'group' ? selected.groupId : selected.siruta
+
+  if (placement === 'inline') {
+    // The settings panel's selection: no ✕ (the panel has its own), a „Deselect" text button; the place under the name.
+    // „Deselect", not „Clear": the catalogue's „Clear" is another page's „Șterge".
+    const context = content.county ?? (selected.kind === 'group' ? model.activeGroupWorkspace?.label?.trim() || undefined : undefined)
+    const unit = model.series.find((series) => series.id === model.activeSeriesId)?.unit
+    return (
+      <aside aria-label={content.title} data-placement={placement} className={className}>
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold leading-tight break-words">{content.title}</h3>
+            {context ? <p className="text-sm text-muted-foreground">{context}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="-mt-1.5 -mr-1 inline-flex min-h-8 shrink-0 items-center rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t`Deselect`}
+          </button>
+        </div>
+        <DetailsBody content={content} groupKey={groupKey} lead={{ unit, noDataColor: noDataColorOf(model.bins) }} />
+      </aside>
+    )
+  }
 
   if (wide) {
     return (

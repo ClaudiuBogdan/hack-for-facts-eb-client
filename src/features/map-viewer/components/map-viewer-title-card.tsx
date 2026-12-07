@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { MapViewerDescriptionLine } from './map-viewer-description'
-import { EDITORIAL_SCRIM_GUESS_BLOCK, editorialScrim, editorialScrimSize, type ScrimBlock } from './map-viewer-scrim'
+import { EDITORIAL_SCRIM_GUESS_BLOCK, EDITORIAL_TEXT_HALO, editorialScrim, editorialScrimSize, type ScrimBlock } from './map-viewer-scrim'
 
 /**
  * The map's title block, floating on the map's top-left corner (`MapViewerOverlayFrame`'s head), in two looks for the
@@ -16,8 +16,9 @@ import { EDITORIAL_SCRIM_GUESS_BLOCK, editorialScrim, editorialScrimSize, type S
  *   unit) when the map has one.
  * - `editorial` (the owner's choice, round 4): no box; the title (text-xl) and the description sit on the map over a
  *   scrim that follows the text block (`editorialScrim`, measured in the browser, again on a resize). `strong` (the
- *   default, Live fix 5) is the page's ground at 95 %, flat over the text, fading to nothing in eased masks across the
- *   96 px to its right and the 64 px under it: no visible edge. `soft` is round 3's diagonal 95 → 70 → 0. The scrim is
+ *   default, Live fix 5, lightened by the owner) is the page's ground at 75 %, flat over the text, fading to nothing in
+ *   eased masks across the 40 px to its right and the 28 px under it: no visible edge; the title and the description
+ *   carry a soft halo in the page's colour (`EDITORIAL_TEXT_HALO`). `soft` is round 3's diagonal 95 → 70 → 0. The scrim is
  *   out of flow and takes no pointer, so the block the frame measures for the fit padding is the text alone, and the
  *   map under the fade stays usable.
  *
@@ -33,8 +34,11 @@ const SOFT_SCRIM = 'bg-linear-to-br from-background/95 via-background/70 to-tran
 
 export interface MapViewerTitleCardProps {
   readonly look: MapViewerTitleLook
-  /** The editorial scrim's stops; `strong` by default. */
-  readonly scrim?: MapViewerScrimStrength
+  /**
+   * The editorial scrim's stops; `strong` by default. `none` over anything but the map (the table view): the scrim fades
+   * past the text block and would wash out what sits under it, such as the table's own controls.
+   */
+  readonly scrim?: MapViewerScrimStrength | 'none'
   readonly title: string
   readonly description: string
   /** „2025 · RON" (`mapViewerTitleMeta`); the refined card only, and only when there is one. */
@@ -83,12 +87,12 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
         editorial ? 'md:rounded-none md:border-0 md:bg-transparent md:p-1 md:shadow-none md:backdrop-blur-none' : 'md:px-4 md:py-3',
       )}
     >
-      {editorial ? (
+      {editorial && scrim !== 'none' ? (
         <div
           aria-hidden="true"
           data-title-scrim=""
           data-scrim-strength={scrim}
-          className={cn('pointer-events-none absolute -top-3 -left-3 -z-10 hidden md:block', scrim === 'soft' ? SOFT_SCRIM : 'bg-background/95')}
+          className={cn('pointer-events-none absolute -top-3 -left-3 -z-10 hidden md:block', scrim === 'soft' ? SOFT_SCRIM : 'bg-background/75')}
           style={scrimStyle(block, scrim)}
         />
       ) : null}
@@ -96,7 +100,7 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
         <h1
           className={cn(
             'min-w-0 flex-1 truncate text-sm font-semibold tracking-tight md:line-clamp-2 md:leading-snug md:whitespace-normal',
-            editorial ? 'md:text-xl' : 'md:text-lg',
+            editorial ? cn('md:text-xl', EDITORIAL_TEXT_HALO) : 'md:text-lg',
           )}
         >
           {title}
@@ -104,7 +108,7 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
       ) : (
         <Skeleton className="h-5 w-40 max-w-full md:h-6 md:w-56" />
       )}
-      {description ? <MapViewerDescriptionLine markdown={description} onMore={onMore} className="mt-1 hidden md:flex" /> : null}
+      {description ? <MapViewerDescriptionLine markdown={description} onMore={onMore} className={cn('mt-1 hidden md:flex', editorial && EDITORIAL_TEXT_HALO)} /> : null}
       {!editorial && meta ? <p className="mt-1.5 hidden text-xs text-muted-foreground tabular-nums md:block">{meta}</p> : null}
       {children}
       <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 md:hidden" aria-label={t`Options`} onClick={onOptions}>

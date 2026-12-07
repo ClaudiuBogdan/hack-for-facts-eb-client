@@ -39,9 +39,14 @@ function periodOf(series: MapSupportedSeries): string | undefined {
   return undefined
 }
 
+/** A series' period, as the series it is made from share it; none when there is none or they disagree. */
+export function seriesPeriodText(seriesId: string | undefined, allSeries: readonly MapSupportedSeries[]): string | undefined {
+  const periods = [...new Set(seriesLineage(seriesId, allSeries).map(periodOf).filter((period): period is string => Boolean(period)))]
+  return periods.length === 1 ? periods[0] : undefined
+}
+
 export function mapViewerTitleMeta(model: Pick<MapViewerModel, 'series' | 'activeSeriesId' | 'mapState'>): string | undefined {
-  const periods = [...new Set(seriesLineage(model.activeSeriesId, model.mapState.series).map(periodOf).filter((period): period is string => Boolean(period)))]
-  const period = periods.length === 1 ? periods[0] : undefined
+  const period = seriesPeriodText(model.activeSeriesId, model.mapState.series)
   const unit = model.series.find((series) => series.id === model.activeSeriesId)?.unit?.trim() || undefined
   const parts = [period, unit].filter((part): part is string => Boolean(part))
   return parts.length > 0 ? parts.join(' · ') : undefined

@@ -4,7 +4,7 @@ import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advance
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { mapViewerSource } from './map-viewer-source'
 
 /**
@@ -55,8 +55,11 @@ export function MapViewerNotesMarker({ notes, onOpen, className }: Readonly<{ no
   )
 }
 
+/** A legend swatch's look, without its size (the details' no-data mark reuses it). */
+export const LEGEND_SWATCH = 'shrink-0 rounded-[2px] border border-foreground/10'
+
 function Swatch({ color }: Readonly<{ color: string }>) {
-  return <span className="h-2.5 w-4 shrink-0 rounded-[2px] border border-foreground/10" style={{ background: color }} aria-hidden="true" />
+  return <span className={cn('h-2.5 w-4', LEGEND_SWATCH)} style={{ background: color }} aria-hidden="true" />
 }
 
 export interface MapViewerLegendProps {
@@ -74,7 +77,7 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
   const ready = model.status === 'ready'
   // Nothing is classed, and nothing called missing, until the values are in.
   const scale = ready
-    ? buildLegendScale({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: model.activeGroupWorkspace, bins: model.bins })
+    ? buildLegendScale({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: modelColouringGroupWorkspace(model), bins: model.bins })
     : { kind: 'none' as const }
 
   return (

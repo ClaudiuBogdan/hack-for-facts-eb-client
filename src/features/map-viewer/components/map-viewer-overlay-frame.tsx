@@ -17,6 +17,10 @@ import { desktopFitPadding, fitPaddingKey, phoneFitPadding, phoneFrameMaxHeight,
  * card, the details included, ever refits the map. Below `md` it keeps Romania between the chip and the legend
  * (`phoneFitPadding`).
  *
+ * `panel`, from `md`: a column the frame's full height on its right side (the settings), over the map. It is not
+ * measured, so opening it never refits the map; the controls move left by its width, and the details slot is not shown
+ * while it is there (the page puts the details inside the panel), so the two never overlap.
+ *
  * With `phoneFitsContent`, below `md` the frame is no taller than Romania at its width plus the chip and the legend
  * (`phoneFrameMaxHeight`), so no empty band of map is left under Romania. Until measured, the page's own estimate (a
  * class) holds.
@@ -36,6 +40,8 @@ export interface MapViewerOverlayFrameProps {
   readonly details?: ReactNode
   readonly legend?: ReactNode
   readonly footer?: ReactNode
+  /** From `md`, the right-hand panel (hidden below `md`). */
+  readonly panel?: ReactNode
   readonly phoneFitsContent?: boolean
   readonly className?: string
 }
@@ -49,7 +55,11 @@ const relative = (box: DOMRect, frame: DOMRect): FitRect => ({ left: box.left - 
 
 const heightOf = (box: FitRect | null | undefined) => (box ? Math.max(0, box.bottom - box.top) : 0)
 
-export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, phoneFitsContent = false, className }: Readonly<MapViewerOverlayFrameProps>) {
+/** The panel's width (`w-90`, 360 px); the controls move left by it and a gap (372 px) while it is open. */
+const PANEL_WIDTH = 'w-90'
+const RIGHT_OF_PANEL = 'md:right-93'
+
+export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, phoneFitsContent = false, className }: Readonly<MapViewerOverlayFrameProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
@@ -101,16 +111,27 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
         {head}
       </div>
       {/* The column is the room the details may take: it lets the map through; only its cards take the pointer. */}
-      <div data-slot="right" className="pointer-events-none absolute top-3 right-3 bottom-14 z-20 hidden max-w-[calc(50%-1.5rem)] flex-col items-end gap-2 md:flex lg:max-w-none">
+      <div
+        data-slot="right"
+        className={cn(
+          'pointer-events-none absolute top-3 right-3 bottom-14 z-20 hidden max-w-[calc(50%-1.5rem)] flex-col items-end gap-2 md:flex lg:max-w-none',
+          panel && RIGHT_OF_PANEL,
+        )}
+      >
         <div ref={controlsRef} data-slot="controls" className="pointer-events-auto max-w-full shrink-0">
           {controls}
         </div>
-        {details ? (
+        {details && !panel ? (
           <div data-slot="details" className="pointer-events-auto flex min-h-0 w-90 max-w-full flex-col">
             {details}
           </div>
         ) : null}
       </div>
+      {panel ? (
+        <div data-slot="panel" className={cn('absolute inset-y-0 right-0 z-30 hidden max-w-full md:flex', PANEL_WIDTH)}>
+          {panel}
+        </div>
+      ) : null}
       <div ref={legendRef} data-slot="legend" className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-4rem)] md:bottom-3 md:left-3 md:max-w-72">
         {legend}
       </div>

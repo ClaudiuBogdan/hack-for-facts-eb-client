@@ -94,6 +94,39 @@ describe('MapViewerOverlayFrame', () => {
     expect(screen.getByTestId('map').dataset.padding).toBe(before)
   })
 
+  it('opens the settings panel over the map: no refit, the same map node, the controls left of it, the details not beside it', () => {
+    mockBoxes()
+    wide()
+    const withPanel = (panel: boolean) => (
+      <MapViewerOverlayFrame
+        body={(layout) => <Body view="map" layout={layout} />}
+        head={<h1>Harta de test</h1>}
+        controls={<button type="button">Map | Table</button>}
+        details={<aside aria-label="Cluj-Napoca" />}
+        panel={panel ? <aside aria-label="Map settings" /> : undefined}
+      />
+    )
+    const { rerender } = render(withPanel(false))
+    const map = screen.getByTestId('map')
+    const before = map.dataset.padding
+    const column = document.querySelector('[data-slot="right"]')
+    expect(column).not.toHaveClass('md:right-93')
+
+    rerender(withPanel(true))
+    const panel = screen.getByRole('complementary', { name: 'Map settings' }).closest('[data-slot="panel"]')
+    expect(panel).toHaveClass('absolute', 'inset-y-0', 'right-0', 'w-90', 'hidden', 'md:flex')
+    expect(panel?.closest('[data-slot="body"]')).toBeNull()
+    expect(screen.getByTestId('map')).toBe(map)
+    expect(map.dataset.padding).toBe(before)
+    expect(column).toHaveClass('md:right-93')
+    // The page shows the details inside the panel; the frame never puts them beside it.
+    expect(screen.queryByRole('complementary', { name: 'Cluj-Napoca' })).toBeNull()
+
+    rerender(withPanel(false))
+    expect(screen.getByRole('complementary', { name: 'Cluj-Napoca' })).toBeInTheDocument()
+    expect(map.dataset.padding).toBe(before)
+  })
+
   it('on a phone, caps the frame at Romania’s height for its width plus the chip and the legend; not from md', () => {
     mockBoxes()
     // The suite's matchMedia matches nothing: below md. 1200 × 0.75 + the head (100) + the legend (188) + 40 of margins.

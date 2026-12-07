@@ -129,6 +129,23 @@ export interface MapViewerModel {
   readonly mapViewType: MapViewType;
 }
 
+/**
+ * The set whose groups the colours are made by: the active set while the active series is one of its own (or none is
+ * active). A series of no set is coloured per UAT, and the set's outlines stay drawn.
+ */
+export function colouringGroupWorkspace(
+  workspace: MapGroupWorkspace | undefined,
+  activeSeries: MapSupportedSeries | undefined,
+): MapGroupWorkspace | undefined {
+  if (!workspace || !activeSeries) return workspace;
+  return isSeriesInGroupWorkspace(activeSeries, workspace.id) ? workspace : undefined;
+}
+
+/** The workspace the colours are made by, from a model (`colouringGroupWorkspace`). */
+export function modelColouringGroupWorkspace(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'series' | 'activeSeriesId'>): MapGroupWorkspace | undefined {
+  return colouringGroupWorkspace(model.activeGroupWorkspace, model.series.find((series) => series.id === model.activeSeriesId)?.definition);
+}
+
 /** The enabled series of the active group set's view, as the editor lists them: a series belongs to one set, or to none. */
 export function selectViewSeries(
   series: readonly MapSupportedSeries[],
@@ -137,14 +154,33 @@ export function selectViewSeries(
   return series.filter((entry) => entry.enabled && isSeriesInGroupWorkspace(entry, activeGroupWorkspaceId));
 }
 
-/** The requested series, else the saved one, else the view's first; never a series outside the view (ME-40). */
+/**
+ * The series a reader may choose from (the settings' list, the `series` address key): the enabled series of the active
+ * group set and those of no set. A series of no set is drawn per UAT under the set's outlines
+ * (`colouringGroupWorkspace`). Another set's series is never offered: its values are another set's request.
+ */
+export function selectChoosableSeries(
+  series: readonly MapSupportedSeries[],
+  activeGroupWorkspaceId: string | undefined,
+): MapSupportedSeries[] {
+  return series.filter((entry) => entry.enabled && (isSeriesInGroupWorkspace(entry, activeGroupWorkspaceId) || isSeriesInGroupWorkspace(entry, undefined)));
+}
+
+/**
+ * The requested series when the reader may choose it (`choosableSeries`, the view when left out), else the saved one,
+ * else the view's first. The default (saved or first) is never a series outside the view (ME-40): with every series of
+ * the active set off, no series is active unless the reader asks for one.
+ */
 export function resolveViewerActiveSeriesId(params: {
   viewSeries: readonly MapSupportedSeries[];
+  choosableSeries?: readonly MapSupportedSeries[];
   savedActiveSeriesId: string | undefined;
   requestedSeriesId?: string;
 }): string | undefined {
   const inView = (id: string | undefined) => id !== undefined && params.viewSeries.some((series) => series.id === id);
-  if (inView(params.requestedSeriesId)) return params.requestedSeriesId;
+  const choosable = params.choosableSeries ?? params.viewSeries;
+  const requested = params.requestedSeriesId;
+  if (requested !== undefined && choosable.some((series) => series.id === requested)) return requested;
   if (inView(params.savedActiveSeriesId)) return params.savedActiveSeriesId;
   return params.viewSeries[0]?.id;
 }

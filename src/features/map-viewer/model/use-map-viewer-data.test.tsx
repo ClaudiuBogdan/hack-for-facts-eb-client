@@ -11,6 +11,7 @@ import {
 } from '@/schemas/advanced-map-analytics';
 import { AdvancedMapAnalyticsApiError } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport';
 import publicRead from './__fixtures__/public-read-test-map.json';
+import { mapViewerSettingsSearch } from '../components/map-viewer-settings-search';
 import { parseMapViewerOptions } from './map-viewer-options';
 import type { MapViewerOverrides, MapViewerSource } from './map-viewer-model';
 import { useMapViewerData } from './use-map-viewer-data';
@@ -98,7 +99,8 @@ describe('useMapViewerData with a public map', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current.activeGroupWorkspace?.id).toBe('ws-test-metro');
     expect(result.current.activeSeriesId).toBe('expenses-metro');
-    expect(result.current.series.map((series) => series.id)).toEqual(['expenses-metro']);
+    // The reader may choose the set's series and those of no set (the settings' list); the default stays the set's.
+    expect(result.current.series.map((series) => series.id)).toEqual(['expenses', 'population-2021', 'expenses-metro']);
     expect(result.current.title).toBe('TEST public map viewer 2026-12-06');
     expect(result.current.description).toBe(publicRead.data.description);
     // The saved bundle is used as it is: no live request for the map's values.
@@ -258,17 +260,51 @@ describe('useMapViewerData with a public map', () => {
     expect(result.current.activeSeriesId).toBe('population-2021');
   });
 
-  it('ME-40: with every series of the active group set off, no series is active, never another set\'s', async () => {
+  it('ME-40: with every series of the active group set off, no series is active by default, never another set\'s', async () => {
     fetchPayload.mockResolvedValue(recordedRead((state) => {
       seriesById(state, 'expenses-metro').enabled = false;
     }));
-    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' }, parseMapViewerOptions({ series: 'expenses' }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
 
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current.activeGroupWorkspace?.id).toBe('ws-test-metro');
     expect(result.current.activeSeriesId).toBeUndefined();
-    expect(result.current.series).toEqual([]);
     expect(result.current.valuesBySiruta.size).toBe(0);
+    // ME-40 governs the default only: the series of no set stay in the reader's list.
+    expect(result.current.series.map((series) => series.id)).toEqual(['expenses', 'population-2021']);
+  });
+
+  it('lists the TEST map\'s three series; choosing a series of no set draws it per UAT under the set\'s outlines', async () => {
+    fetchPayload.mockResolvedValue(recordedRead(discretePreset));
+    const byDefault = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+    await waitFor(() => expect(byDefault.result.current.status).toBe('ready'));
+    expect(byDefault.result.current.series.map((series) => series.id)).toEqual(['expenses', 'population-2021', 'expenses-metro']);
+    expect(byDefault.result.current.activeSeriesId).toBe('expenses-metro');
+    expect(byDefault.result.current.activeSeriesDomain).toBe('group');
+
+    // The settings write `series=expenses`; the model reads it as the embed options do.
+    const search = mapViewerSettingsSearch({ seriesId: 'expenses', display: { outlines: true, labels: true } });
+    expect(search.series).toBe('expenses');
+    const chosen = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' }, parseMapViewerOptions(search));
+    await waitFor(() => expect(chosen.result.current.status).toBe('ready'));
+    expect(chosen.result.current.activeSeriesId).toBe('expenses');
+    expect(chosen.result.current.activeSeriesDomain).toBe('uat');
+    expect(chosen.result.current.activeGroupWorkspace?.id).toBe('ws-test-metro');
+    expect(chosen.result.current.valuesBySiruta.get('100004')).toBe('45939312.06');
+    // Classified per UAT (by SIRUTA), not by group.
+    const classified = chosen.result.current.bins.binsClassification.groupsBySiruta;
+    expect(classified.has('100004')).toBe(true);
+    expect(classified.has('g-tm')).toBe(false);
+  });
+
+  it('never offers or honours another group set\'s series', async () => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      state.series.push({ id: 'expenses-far', type: 'map-grouped-value-series', enabled: true, label: 'Departe', sourceSeriesId: 'expenses', groupWorkspaceId: 'ws-test-far', aggregation: 'sum' });
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' }, parseMapViewerOptions({ series: 'expenses-far' }));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.series.map((series) => series.id)).not.toContain('expenses-far');
+    expect(result.current.activeSeriesId).toBe('expenses-metro');
   });
 
   it('ME-40: a group set whose own series is off never shows the other group set\'s series', async () => {

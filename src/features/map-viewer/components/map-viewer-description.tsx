@@ -128,7 +128,7 @@ export function MapViewerDescriptionLine({ markdown, onMore, className }: Readon
         <button
           type="button"
           aria-haspopup="dialog"
-          className="inline-flex shrink-0 items-center gap-0.5 self-center rounded-sm text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex shrink-0 items-center gap-0.5 self-center rounded-sm text-sm font-normal text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           onClick={(event) => onMore(event.currentTarget)}
         >
           {t`More`}

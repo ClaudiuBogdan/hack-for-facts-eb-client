@@ -195,8 +195,9 @@ function cellsOf(name: string): Element[] {
 
 describe('MapViewerTable on the recorded map with two group sets', () => {
   it.each([
-    ['ws-test-metro', ['expenses', 'expenses-metro']],
-    ['ws-test-far', ['expenses']],
+    // The set's series and those of no set (population), as the reader may choose them.
+    ['ws-test-metro', ['expenses', 'population-2021', 'expenses-metro']],
+    ['ws-test-far', ['expenses', 'population-2021']],
   ] as const)('shows the editor’s group rows and totals in the Groups view: %s', async (workspaceId, viewSeries) => {
     const { model, data } = await loadRecorded((state) => {
       state.activeGroupWorkspaceId = workspaceId
@@ -220,9 +221,11 @@ describe('MapViewerTable on the recorded map with two group sets', () => {
     const editor = editorRows(model, data, 'group_rows')
     expect(editor.rows.length).toBe(model.activeGroupWorkspace?.groups.length)
     expect(screen.getAllByRole('rowheader').map((header) => header.textContent).sort()).toEqual(editor.rows.map((row) => row.uatName).sort())
+    // The population request is mocked empty here: its column has no values to compare.
+    const valued = model.series.filter((series) => series.id !== 'population-2021')
     for (const row of editor.rows) {
       const cells = cellsOf(row.uatName)
-      for (const series of model.series) {
+      for (const series of valued) {
         const cell = cells[columnIndexOf(series.label)]
         const value = row.valuesBySeriesId[series.id]
         expect(value).toBeDefined()

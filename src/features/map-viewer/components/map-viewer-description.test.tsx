@@ -69,7 +69,13 @@ describe('MapViewerDescriptionLine', () => {
     setWidths({ scroll: 900, client: 360 })
     const onMore = vi.fn()
     render(<MapViewerDescriptionLine markdown="O singură frază, dar foarte lungă." onMore={onMore} />)
-    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const more = screen.getByRole('button', { name: 'More' })
+    // In the description's own style: muted, not bold; full colour and underlined on hover and focus.
+    expect(more).not.toHaveClass('font-medium')
+    expect(more).not.toHaveClass('font-semibold')
+    expect(more).toHaveClass('text-sm', 'font-normal', 'text-muted-foreground', 'hover:text-foreground', 'hover:underline', 'focus-visible:text-foreground', 'focus-visible:underline', 'focus-visible:ring-2')
+    expect(more).toHaveAttribute('aria-haspopup', 'dialog')
+    fireEvent.click(more)
     expect(onMore).toHaveBeenCalledOnce()
   })
 

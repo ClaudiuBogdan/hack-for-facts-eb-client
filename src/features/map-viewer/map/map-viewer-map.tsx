@@ -12,10 +12,13 @@ import { ROMANIA_BOUNDS, mapAttribution, mapLocale, readTheme, type MapWords } f
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import {
+  DEFAULT_MAP_VIEWER_DISPLAY,
+  layerVisibility,
+  type MapViewerDisplay,
   MAP_VIEWER_LAYER,
   MAP_VIEWER_SOURCE,
   boundsOfCodes,
@@ -85,6 +88,8 @@ export interface MapViewerMapProps {
    * a fitted start view until the reader moves the map (`shouldRefitToPadding`); it never pans on its own after that.
    */
   readonly fitPadding?: FitPadding
+  /** Group outlines and labels shown or hidden (`layerVisibility`); all shown when left out. */
+  readonly display?: MapViewerDisplay
   readonly startView?: MapViewerStartView
   /** The selection when the parent keeps it (the details beside the map); left out, the map keeps its own. */
   readonly selected?: MapViewerTarget | null
@@ -182,6 +187,8 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
   )
 }
 
+const displayKey = (display: MapViewerDisplay) => `${display.outlines}:${display.labels}`
+
 const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
 
 export function MapViewerMap({
@@ -190,6 +197,7 @@ export function MapViewerMap({
   fitWidth,
   fill,
   fitPadding,
+  display = DEFAULT_MAP_VIEWER_DISPLAY,
   startView,
   selected: parentSelected,
   onSelect,
@@ -207,6 +215,7 @@ export function MapViewerMap({
 
   // ── the shapes: the public view's files and cache entries ─────────────
   const workspace = model.activeGroupWorkspace
+  const colouring = modelColouringGroupWorkspace(model)
   const { data: rawShapes, error: shapesError } = useGeoJsonData(model.mapViewType)
   const shapes = useMemo(() => adaptMapBoundaryData(rawShapes, model.mapViewType) ?? null, [rawShapes, model.mapViewType])
   const features = useMemo(() => featuresOf(shapes), [shapes])
@@ -224,8 +233,9 @@ export function MapViewerMap({
   // The theme's muted colour, read from the page once the map is built (and on a switch of theme): the loading wash.
   const [loadingColor, setLoadingColor] = useState(FALLBACK_LOADING_COLOR)
   const fillInputs = useMemo(
-    () => ({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: workspace, bins: model.bins }),
-    [model.valuesBySiruta, model.groupAggregates, model.bins, workspace],
+    // Coloured by group only under a series of the set; a series of no set colours UATs, under the same outlines.
+    () => ({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: colouring, bins: model.bins }),
+    [model.valuesBySiruta, model.groupAggregates, model.bins, colouring],
   )
   const fillPaint = useMemo(() => buildFillPaint({ status: model.status, inputs: fillInputs, loadingColor }), [model.status, fillInputs, loadingColor])
   const startKey = startViewKey(startView)
@@ -253,9 +263,9 @@ export function MapViewerMap({
 
   // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
   const padding = fitPadding ?? FIT_PADDING
-  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding })
+  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding, display })
   useEffect(() => {
-    latest.current = { shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding }
+    latest.current = { shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding, display }
   })
 
   // A selection or a hover belongs to the group set, view type and series it was made on, and is dropped when a ready
@@ -381,6 +391,8 @@ export function MapViewerMap({
         built.setFilter(MAP_VIEWER_LAYER.groupOutline, now.outlineFilter)
         applied.current.set('fill-paint', paint)
         applied.current.set('outline-filter', now.outlineFilter)
+        for (const [layer, visibility] of layerVisibility(now.display)) built.setLayoutProperty(layer, 'visibility', visibility)
+        applied.current.set('display', displayKey(now.display))
         setLoadingColor(theme.muted)
         built.once('idle', () => {
           performance.mark('viewer:map-first-idle')
@@ -506,6 +518,14 @@ export function MapViewerMap({
     appliedFit.current = fitKey
     refitFittedView({ map, camera, padding: latest.current.padding, userMoved: userMoved.current, outer: PADDED_ROMANIA_BOUNDS })
   }, [map, fitKey, features])
+
+  // The reader's display switches: layer visibility only, no refit.
+  const shownKey = displayKey(display)
+  useEffect(() => {
+    if (!map || applied.current.get('display') === shownKey) return
+    for (const [layer, visibility] of layerVisibility(latest.current.display)) map.setLayoutProperty(layer, 'visibility', visibility)
+    applied.current.set('display', shownKey)
+  }, [map, shownKey])
 
   // MapLibre names its canvas once, at creation; the map's title may arrive later.
   useEffect(() => {

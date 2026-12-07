@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@/test/test-utils'
 import { MapViewerOverlayFrame } from './map-viewer-overlay-frame'
+import { EDITORIAL_TEXT_HALO } from './map-viewer-scrim'
 import { MapViewerTitleCard, type MapViewerTitleLook } from './map-viewer-title-card'
 
 function card(look: MapViewerTitleLook) {
@@ -16,15 +17,24 @@ describe('MapViewerTitleCard', () => {
   it('refined: the h1, the description and the meta line in one card', () => {
     render(card('refined'))
     expect(screen.getByRole('heading', { level: 1, name: 'Harta de test' })).toHaveClass('md:text-lg', 'tracking-tight')
+    expect(screen.getByRole('heading', { level: 1, name: 'Harta de test' })).not.toHaveClass(EDITORIAL_TEXT_HALO)
     expect(screen.getByText('2025 · RON')).toBeInTheDocument()
     expect(document.querySelector('[data-title-scrim]')).toBeNull()
   })
 
   it('editorial: no meta line, and a scrim out of flow that takes no pointer', () => {
     render(card('editorial'))
-    expect(screen.getByRole('heading', { level: 1, name: 'Harta de test' })).toHaveClass('md:text-xl')
+    expect(screen.getByRole('heading', { level: 1, name: 'Harta de test' })).toHaveClass('md:text-xl', EDITORIAL_TEXT_HALO)
+    // The description line carries the same halo; the refined card has none.
+    expect(screen.getByText('Cheltuieli pe locuitor.').closest('p')).toHaveClass(EDITORIAL_TEXT_HALO)
     expect(screen.queryByText('2025 · RON')).not.toBeInTheDocument()
     expect(document.querySelector('[data-title-scrim]')).toHaveClass('absolute', 'pointer-events-none', '-z-10')
+  })
+
+  it('editorial with scrim „none" (the table view): no scrim element at all', () => {
+    render(<MapViewerTitleCard look="editorial" scrim="none" title="Harta de test" description="Cheltuieli pe locuitor." onMore={vi.fn()} onOptions={vi.fn()} />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Harta de test' })).toBeInTheDocument()
+    expect(document.querySelector('[data-title-scrim]')).toBeNull()
   })
 
   it('editorial: the scrim is sized from the measured text block', () => {
@@ -35,9 +45,10 @@ describe('MapViewerTitleCard', () => {
     })
     render(card('editorial'))
     const scrim = document.querySelector('[data-title-scrim]')
-    expect(scrim).toHaveStyle({ width: '496px', height: '168px' })
-    // The strong scrim is a flat ground under the fading masks, not a gradient box.
-    expect(scrim).toHaveClass('bg-background/95')
+    // The 400 × 104 block, its 12 px inset and the 40 / 28 px fades.
+    expect(scrim).toHaveStyle({ width: '452px', height: '144px' })
+    // The strong scrim is a flat ground (75 %) under the fading masks, not a gradient box.
+    expect(scrim).toHaveClass('bg-background/75')
     expect(scrim).not.toHaveClass('bg-linear-to-br')
   })
 

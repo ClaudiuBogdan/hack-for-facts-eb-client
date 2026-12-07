@@ -29,7 +29,9 @@ import {
 import {
   buildGroupAggregates,
   hideFilteredGroups,
+  colouringGroupWorkspace,
   resolveViewerActiveSeriesId,
+  selectChoosableSeries,
   selectViewSeries,
   type MapViewerGroupAggregate,
   type MapViewerModel,
@@ -184,12 +186,18 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
     () => selectViewSeries(mapState.series, mapState.activeGroupWorkspaceId),
     [mapState.activeGroupWorkspaceId, mapState.series],
   );
+  // The reader chooses among the active set's series and those of no set; the default stays within the set (ME-40).
+  const choosableSeries = useMemo(
+    () => selectChoosableSeries(mapState.series, mapState.activeGroupWorkspaceId),
+    [mapState.activeGroupWorkspaceId, mapState.series],
+  );
   const activeSeriesId = resolveViewerActiveSeriesId({
     viewSeries,
+    choosableSeries,
     savedActiveSeriesId: mapState.activeSeriesId,
     requestedSeriesId: options.seriesId,
   });
-  const activeSeries = viewSeries.find((series) => series.id === activeSeriesId);
+  const activeSeries = choosableSeries.find((series) => series.id === activeSeriesId);
 
   const seriesData = useAdvancedMapAnalyticsSeriesData({
     series: mapState.series,
@@ -265,7 +273,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
 
   // A group set with groups colours groups, so the classes are those of the group totals; one without groups colours
   // UATs, as in the editor.
-  const coloursGroups = (activeGroupWorkspace?.groups.length ?? 0) > 0;
+  const coloursGroups = (colouringGroupWorkspace(activeGroupWorkspace, activeSeries)?.groups.length ?? 0) > 0;
   const binsValues = useMemo(
     () => (coloursGroups
       ? new Map([...groupAggregates].map(([groupId, aggregate]) => [groupId, aggregate.filtered ? undefined : aggregate.value]))
@@ -287,13 +295,13 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   );
 
   const series = useMemo<MapViewerSeries[]>(
-    () => viewSeries.map((entry) => ({
+    () => choosableSeries.map((entry) => ({
       id: entry.id,
       label: resolveSeriesDisplayLabel(entry),
       unit: resolveSeriesDisplayUnit(entry, seriesData.unitsBySeriesId),
       definition: entry,
     })),
-    [seriesData.unitsBySeriesId, viewSeries],
+    [choosableSeries, seriesData.unitsBySeriesId],
   );
 
   let status: MapViewerModel['status'];

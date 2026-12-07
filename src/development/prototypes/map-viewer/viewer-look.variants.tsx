@@ -1,6 +1,8 @@
 import { useEffect, type CSSProperties } from 'react'
-import { Link, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { mapViewerSettingsSearch, parseMapViewerDisplay, type MapViewerSettingsState } from '@/features/map-viewer/components/map-viewer-settings-search'
 import type { MapViewerTitleLook } from '@/features/map-viewer/components/map-viewer-title-card'
+import { parseMapViewerOptions } from '@/features/map-viewer/model/map-viewer-options'
 import { cn } from '@/lib/utils'
 import { PageShellA2 } from './viewer-look.a2'
 import { PageShellA3 } from './viewer-look.a3'
@@ -80,7 +82,17 @@ const HARNESS_TOP_A3: CSSProperties = { ['--viewer-top' as string]: '9rem' }
 
 export function VariantA3() {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  const navigate = useNavigate()
   const look = titleLookOf(search.card)
+  // The settings panel's choices live in the address: `series` (read as the viewer's options read it), `outlines`, `labels`.
+  const settings: MapViewerSettingsState = { seriesId: parseMapViewerOptions(search).seriesId, display: parseMapViewerDisplay(search) }
+  const onSettingsChange = (next: MapViewerSettingsState) =>
+    void navigate({
+      to: '.',
+      search: (previous: Record<string, unknown>) => ({ ...previous, ...mapViewerSettingsSearch(next) }),
+      resetScroll: false,
+      replace: true,
+    })
   return (
     <div data-dev-marker={PROTOTYPE_MARKER} style={HARNESS_TOP_A3}>
       <TitleLookBar look={look} />
@@ -90,6 +102,8 @@ export function VariantA3() {
         titleLook={look}
         scrim={search.scrim === 'soft' ? 'soft' : 'strong'}
         dark={isOn(search.dark)}
+        settings={settings}
+        onSettingsChange={onSettingsChange}
       />
     </div>
   )

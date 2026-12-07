@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { MapViewerAboutDialog, type MapViewerAboutAt } from '@/features/map-viewer/components/map-viewer-about-dialog'
 import { MapViewerDescription } from '@/features/map-viewer/components/map-viewer-description'
@@ -6,10 +6,14 @@ import { MapViewerDetails } from '@/features/map-viewer/components/map-viewer-de
 import { MapViewerLegend, MapViewerSourceLine } from '@/features/map-viewer/components/map-viewer-legend'
 import { MapViewerOptionsSheet } from '@/features/map-viewer/components/map-viewer-options-sheet'
 import { MapViewerOverlayFrame } from '@/features/map-viewer/components/map-viewer-overlay-frame'
+import { MapViewerSettings, MapViewerSettingsButton, MapViewerSettingsPanel } from '@/features/map-viewer/components/map-viewer-settings-panel'
+import type { MapViewerSettingsState } from '@/features/map-viewer/components/map-viewer-settings-search'
 import { MapViewerTable } from '@/features/map-viewer/components/map-viewer-table'
 import { MapViewerTitleCard, type MapViewerScrimStrength, type MapViewerTitleLook } from '@/features/map-viewer/components/map-viewer-title-card'
 import { mapViewerTitleMeta } from '@/features/map-viewer/components/map-viewer-title-meta'
 import { MapViewerMapLazy, MapViewerMapPlace } from '@/features/map-viewer/map/map-viewer-map-lazy'
+import { DEFAULT_MAP_VIEWER_DISPLAY } from '@/features/map-viewer/map/map-viewer-layers'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { withDarkPalette } from './viewer-look.dark'
 import { Controls, PAGE_MAP_HEIGHT, SelectionScopeWatch, ValuesFailed, useViewerState } from './viewer-look.shell'
@@ -23,8 +27,12 @@ import { Controls, PAGE_MAP_HEIGHT, SelectionScopeWatch, ValuesFailed, useViewer
  * - Top left, the title card: the title (two lines at most) and the description as one plain line, „More" opening
  *   „About this map" (the whole description, the source and the notes). On a phone, a chip: the title on one line and
  *   the options button, whose sheet is A2's.
- * - Top right from `md`, the Map | Table switch and the series, each floating on its own (no panel; owner round 3); the
- *   details under them, scrolling inside the room left.
+ * - Top right from `md`, the Map | Table switch and the settings button, each floating on its own (no card; owner round
+ *   3); the details under them, scrolling inside the room left.
+ * - The settings (owner round 5): from `md` a panel the frame's full height on its right side, over the map (which does
+ *   not move or refit), with the series, the group sets (read-only), the outlines and labels switches and „About". While
+ *   it is open the details are its first section, and the controls sit left of it. On a phone the same settings are in
+ *   the options sheet, under Map | Table. The choices are in the address (`series`, `outlines`, `labels`).
  * - The title block in two looks (owner round 3, `&card=1|2`): `editorial`, the text on a scrim, the owner's choice and
  *   the default (round 4); `refined`, a card. `&scrim=soft` gives round 3's lighter scrim; `&dark=1` paints the map
  *   dark to judge the title's contrast.
@@ -66,10 +74,28 @@ export function PageShellA3({
   titleLook = 'editorial',
   scrim = 'strong',
   dark = false,
-}: Readonly<{ publicId: string; description?: string; titleLook?: MapViewerTitleLook; scrim?: MapViewerScrimStrength; dark?: boolean }>) {
-  const state = useViewerState(publicId, undefined)
+  settings = { seriesId: undefined, display: DEFAULT_MAP_VIEWER_DISPLAY },
+  onSettingsChange,
+}: Readonly<{
+  publicId: string
+  description?: string
+  titleLook?: MapViewerTitleLook
+  scrim?: MapViewerScrimStrength
+  dark?: boolean
+  /** The settings panel's choices, from the page address; `onSettingsChange` writes them back. */
+  settings?: MapViewerSettingsState
+  onSettingsChange?: (settings: MapViewerSettingsState) => void
+}>) {
+  // The series comes from the address; the floating picker gives way to the settings.
+  const state = useViewerState(publicId, { seriesSwitch: false }, settings.seriesId)
   const { model, body, view, selected, setSelected } = state
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
+  // The panel exists from `md` only (the phone has the sheet): a window made narrow closes it.
+  const wide = useMediaQuery('(min-width: 768px)')
+  const panelOpen = settingsOpen && wide && body === 'viewer'
   const [about, setAbout] = useState<AboutOpen | null>(null)
   // `&dark=1`: the map and its legend in a dark palette, to judge the title's contrast (prototype only).
   const darkBins = useMemo(() => withDarkPalette(model.bins), [model.bins])
@@ -78,11 +104,18 @@ export function PageShellA3({
   const onMap = view === 'map'
   const viewer = body === 'viewer'
   const close = () => setSelected(null)
+  const settingsProps = {
+    model,
+    display: settings.display,
+    onSeriesChange: (seriesId: string) => onSettingsChange?.({ ...settings, seriesId }),
+    onDisplayChange: (display: MapViewerSettingsState['display']) => onSettingsChange?.({ ...settings, display }),
+  }
 
   const head = (
     <MapViewerTitleCard
       look={titleLook}
-      scrim={scrim}
+      // Over the map only: in the table view the scrim's fade would wash out the table's controls.
+      scrim={onMap ? scrim : 'none'}
       title={model.title}
       description={description}
       meta={viewer ? mapViewerTitleMeta(model) : undefined}
@@ -94,6 +127,16 @@ export function PageShellA3({
   )
 
   const details = selected ? <MapViewerDetails model={model} selected={selected} onClose={close} placement="overlay" className={DETAILS_CARD} /> : null
+  const panel = panelOpen ? (
+    <MapViewerSettingsPanel
+      {...settingsProps}
+      id={panelId}
+      onClose={() => setSettingsOpen(false)}
+      returnFocusTo={settingsButton}
+      onAbout={(opener) => setAbout({ at: 'top', opener })}
+      selection={selected ? <MapViewerDetails model={model} selected={selected} onClose={close} placement="inline" /> : undefined}
+    />
+  ) : undefined
 
   return (
     <>
@@ -101,8 +144,16 @@ export function PageShellA3({
         className={cn(FRAME_HEIGHT, PHONE_FRAME_ESTIMATE)}
         phoneFitsContent
         head={head}
-        controls={<Controls state={state} options={undefined} size="compact" floating className="gap-2 sm:gap-2" />}
+        controls={
+          <div className="flex items-center gap-2">
+            <Controls state={state} options={{ seriesSwitch: false }} size="compact" floating className="gap-2 sm:gap-2" />
+            {body === 'viewer' ? (
+              <MapViewerSettingsButton ref={settingsButton} open={panelOpen} panelId={panelId} onToggle={() => setSettingsOpen(!panelOpen)} />
+            ) : null}
+          </div>
+        }
         details={details}
+        panel={panel}
         legend={
           viewer ? (
             <div className={cn(CARD, 'px-3 py-2 md:p-3', !onMap && 'hidden md:block md:py-1.5')}>
@@ -129,12 +180,24 @@ export function PageShellA3({
             <>
               <SelectionScopeWatch model={model} clear={setSelected} />
               {onMap ? (
-                <MapViewerMapLazy model={painted} height={PAGE_MAP_HEIGHT} fill fitPadding={fitPadding} selected={selected} onSelect={setSelected} tapTooltip={false} />
+                <MapViewerMapLazy
+                  model={painted}
+                  height={PAGE_MAP_HEIGHT}
+                  fill
+                  fitPadding={fitPadding}
+                  display={settings.display}
+                  selected={selected}
+                  onSelect={setSelected}
+                  tapTooltip={false}
+                />
               ) : (
                 // The table's scroll box starts under the top cards (its rows never pass behind them) and stays beside the
                 // details card from 1024 px.
                 <div className="h-full bg-background">
-                  <div className={cn('absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12 md:px-4', selected && 'lg:pr-96')} style={{ top: topClear }}>
+                  <div
+                    className={cn('absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12 md:px-4', selected && 'lg:pr-96', panelOpen && 'md:pr-93 lg:pr-93')}
+                    style={{ top: topClear }}
+                  >
                     <MapViewerTable model={model} mode="page" height={PAGE_MAP_HEIGHT} selected={selected} onSelect={setSelected} />
                   </div>
                 </div>
@@ -146,10 +209,11 @@ export function PageShellA3({
 
       <MapViewerAboutDialog model={model} description={description} at={about?.at ?? null} opener={about?.opener} onClose={() => setAbout(null)} />
 
-      {/* A2's sheet: the title row stays; the body scrolls: switch, series, the whole description, the source line. */}
+      {/* The phone's one sheet: Map | Table, the settings (as the panel's), the whole description, the source line. */}
       <MapViewerOptionsSheet open={drawerOpen} onOpenChange={setDrawerOpen} title={model.title || t`Options`}>
         <div className="space-y-4">
-          <Controls state={state} options={undefined} layout="sheet" onChanged={() => setDrawerOpen(false)} />
+          <Controls state={state} options={{ seriesSwitch: false }} layout="sheet" onChanged={() => setDrawerOpen(false)} />
+          {viewer ? <MapViewerSettings {...settingsProps} /> : null}
           <MapViewerDescription markdown={description} clamp={false} className="border-t pt-4" />
           <MapViewerSourceLine model={model} className="border-t pt-3" />
         </div>

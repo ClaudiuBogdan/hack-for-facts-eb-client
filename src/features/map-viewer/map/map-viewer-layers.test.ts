@@ -27,6 +27,7 @@ import {
   groupLabelOf,
   groupLabelPoints,
   labelPointOf,
+  layerVisibility,
   mapFrameSize,
   resolveClickTarget,
   resolveStartCamera,
@@ -710,5 +711,26 @@ describe('warningText', () => {
 
   it('drops what only the editor needs', () => {
     expect(warningText({ type: 'url_budget', message: 'Draft state is large (9000 characters).' })).toBeNull()
+  })
+})
+
+describe('layerVisibility', () => {
+  it('shows every switchable layer by default', () => {
+    expect(layerVisibility({ outlines: true, labels: true }).every(([, visibility]) => visibility === 'visible')).toBe(true)
+  })
+
+  it('hides the group outlines and their halo, or the county and group names, each on its own', () => {
+    expect(Object.fromEntries(layerVisibility({ outlines: false, labels: true }))).toEqual({
+      'group-halo': 'none',
+      'group-outline': 'none',
+      'county-labels': 'visible',
+      'group-labels': 'visible',
+    })
+    expect(Object.fromEntries(layerVisibility({ outlines: true, labels: false }))).toEqual({
+      'group-halo': 'visible',
+      'group-outline': 'visible',
+      'county-labels': 'none',
+      'group-labels': 'none',
+    })
   })
 })

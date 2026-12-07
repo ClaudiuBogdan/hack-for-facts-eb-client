@@ -7,7 +7,7 @@ import {
   type MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics';
 import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
-import { buildGroupAggregates, resolveViewerActiveSeriesId, selectViewSeries } from './map-viewer-model';
+import { buildGroupAggregates, colouringGroupWorkspace, resolveViewerActiveSeriesId, selectChoosableSeries, selectViewSeries } from './map-viewer-model';
 
 function execution(id: string, extra: Partial<{ groupWorkspaceId: string; enabled: boolean; normalization: 'total' | 'per_capita' }> = {}): MapSupportedSeries {
   const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
@@ -48,7 +48,37 @@ describe('selectViewSeries', () => {
   });
 });
 
+describe('selectChoosableSeries', () => {
+  it('offers the active set\'s enabled series and those of no set, never another set\'s', () => {
+    const series = [
+      execution('plain'),
+      execution('plain-off', { enabled: false }),
+      execution('in-ws', { groupWorkspaceId: 'ws' }),
+      execution('other-ws', { groupWorkspaceId: 'other' }),
+    ];
+    expect(selectChoosableSeries(series, 'ws').map((entry) => entry.id)).toEqual(['plain', 'in-ws']);
+    expect(selectChoosableSeries(series, undefined).map((entry) => entry.id)).toEqual(['plain']);
+  });
+});
+
+describe('colouringGroupWorkspace', () => {
+  it('colours by group under a series of the set (or none), per UAT under a series of no set', () => {
+    expect(colouringGroupWorkspace(workspace, execution('in-ws', { groupWorkspaceId: 'ws' }))).toBe(workspace);
+    expect(colouringGroupWorkspace(workspace, undefined)).toBe(workspace);
+    expect(colouringGroupWorkspace(workspace, execution('plain'))).toBeUndefined();
+    expect(colouringGroupWorkspace(undefined, execution('plain'))).toBeUndefined();
+  });
+});
+
 describe('resolveViewerActiveSeriesId', () => {
+  it('honours a requested series the reader may choose, but never defaults outside the view (ME-40)', () => {
+    const view = [execution('in-ws', { groupWorkspaceId: 'ws' })];
+    const choosable = [execution('plain'), ...view];
+    expect(resolveViewerActiveSeriesId({ viewSeries: view, choosableSeries: choosable, savedActiveSeriesId: 'plain', requestedSeriesId: 'plain' })).toBe('plain');
+    expect(resolveViewerActiveSeriesId({ viewSeries: view, choosableSeries: choosable, savedActiveSeriesId: 'plain' })).toBe('in-ws');
+    expect(resolveViewerActiveSeriesId({ viewSeries: [], choosableSeries: [execution('plain')], savedActiveSeriesId: 'plain' })).toBeUndefined();
+  });
+
   const viewSeries = [execution('a', { groupWorkspaceId: 'ws' }), execution('b', { groupWorkspaceId: 'ws' })];
 
   it('keeps the saved active series when it is in the view', () => {

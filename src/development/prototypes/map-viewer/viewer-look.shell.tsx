@@ -64,11 +64,12 @@ export function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewe
   return null
 }
 
-export function useViewerState(publicId: string, options: MapViewerPrototypeShellProps['options']) {
+/** `addressSeriesId`: the series the page address asks for (A3's settings), used while no series was picked here. */
+export function useViewerState(publicId: string, options: MapViewerPrototypeShellProps['options'], addressSeriesId?: string) {
   const [view, setView] = useState<MapViewerView>('map')
   const [seriesId, setSeriesId] = useState<string | undefined>(undefined)
   const [selected, setSelected] = useState<MapViewerTarget | null>(null)
-  const model = useMapViewerData({ kind: 'public', publicId }, { ...DEFAULT_MAP_VIEWER_OPTIONS, ...options, view, seriesId })
+  const model = useMapViewerData({ kind: 'public', publicId }, { ...DEFAULT_MAP_VIEWER_OPTIONS, ...options, view, seriesId: seriesId ?? addressSeriesId })
   // The same cache entry the model reads: the model's state is the map's own only when it is this very object.
   const { data: publicMap } = useAdvancedMapAnalyticsPublicMapQuery(publicId)
   const hasMapState = publicMap !== undefined && model.mapState === publicMap.lastSnapshot.config

@@ -42,6 +42,28 @@ export const MAP_VIEWER_LAYER = {
   focusLabels: 'focus-labels',
 } as const
 
+/** What the reader shows or hides on the map (the settings panel's „Display"): the group outlines, and the labels. */
+export interface MapViewerDisplay {
+  readonly outlines: boolean
+  readonly labels: boolean
+}
+
+export const DEFAULT_MAP_VIEWER_DISPLAY: MapViewerDisplay = { outlines: true, labels: true }
+
+/**
+ * Each switchable layer's visibility: the group outlines and their halo with `outlines`; the county and group names with
+ * `labels`. The hovered or selected unit's outline and name stay: they answer the reader's own pointer.
+ */
+export function layerVisibility(display: MapViewerDisplay): ReadonlyArray<readonly [string, 'visible' | 'none']> {
+  const shown = (on: boolean) => (on ? 'visible' : 'none')
+  return [
+    [MAP_VIEWER_LAYER.groupHalo, shown(display.outlines)],
+    [MAP_VIEWER_LAYER.groupOutline, shown(display.outlines)],
+    [MAP_VIEWER_LAYER.countyLabels, shown(display.labels)],
+    [MAP_VIEWER_LAYER.groupLabels, shown(display.labels)],
+  ]
+}
+
 /** The no-data colour when the map has no bins preset, as the public view gives it. */
 const FALLBACK_NO_DATA_COLOR = '#cccccc'
 /** The public view's gradient when a preset has none. */
