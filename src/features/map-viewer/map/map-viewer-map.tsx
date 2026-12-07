@@ -585,7 +585,8 @@ export function MapViewerMap({ model, height, startView, selected: parentSelecte
       className="relative w-full overflow-hidden bg-muted/20"
       style={{ height }}
     >
-      <div ref={containerRef} className={cn('absolute inset-0', GESTURE_HINT, ATTRIBUTION)} />
+      {/* Sized by its own height and width: MapLibre's stylesheet makes it `position: relative`, which would undo `absolute inset-0`. */}
+      <div ref={containerRef} className={cn('h-full w-full', GESTURE_HINT, ATTRIBUTION)} />
       {notice ? (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
           <p className="rounded-md border bg-background/90 px-3 py-1.5 text-sm text-muted-foreground">{notice}</p>

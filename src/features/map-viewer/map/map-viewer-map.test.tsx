@@ -79,6 +79,17 @@ describe('MapViewerMap selection on a cold load', () => {
   })
 })
 
+describe('MapViewerMap container', () => {
+  // MapLibre's stylesheet, loaded after Tailwind, sets `.maplibregl-map { position: relative }` on the container: a
+  // container sized by `absolute inset-0` collapses to MapLibre's default height and the map is drawn blank.
+  it('is sized by its own height and width, not by absolute positioning', () => {
+    render(<MapViewerMap model={model()} height={400} />)
+    const container = screen.getByRole('region').firstElementChild
+    expect(container).toHaveClass('h-full', 'w-full')
+    expect(container).not.toHaveClass('absolute')
+  })
+})
+
 describe('MapViewerMap frame name', () => {
   it('names an untitled map without repeating “Map”', () => {
     render(<MapViewerMap model={model({ title: '' })} height={400} />)
