@@ -617,6 +617,10 @@ describe('mapFrameSize', () => {
     // No fixed height: the server renders the same frame, and the width decides it, up to 520 on a desktop.
     expect(size.style).toEqual({ maxHeight: 520 })
   })
+
+  it('fills its parent when asked (the full-bleed page, whose box has the height)', () => {
+    expect(mapFrameSize({ height: 520, fill: true })).toEqual({ className: 'h-full', style: {} })
+  })
 })
 
 describe('shouldDropSelection', () => {

@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { PageShellA2 } from './viewer-look.a2'
+import { PageShellA3 } from './viewer-look.a3'
 import { EMBED_HEIGHT, MapViewerPrototypeShell } from './viewer-look.shell'
 
 /** The published TEST map on the dev API: two group sets, three series, one grouped series. */
@@ -35,6 +36,21 @@ const LONG_DESCRIPTION = `Harta arată cheltuielile primăriilor din zonele metr
 Valorile sunt nominale, în lei, fără ajustare la inflație. Populația este cea de la 1 ianuarie a anului, după INS.
 
 Pentru metodă și surse, vezi [site-ul INS](https://insse.ro). Întrebările despre date le poți trimite echipei Transparenta.eu.`
+
+/**
+ * The harness's own head and variant row above the pane, which the real page does not have (it has no top bar): the
+ * full-bleed map's height leaves them out. About their height with one variant shown; a constant, not measured.
+ */
+const HARNESS_TOP: CSSProperties = { ['--viewer-top' as string]: '7rem' }
+
+export function VariantA3() {
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER} style={HARNESS_TOP}>
+      <PageShellA3 publicId={TEST_MAP_ID} description={isOn(search.longdesc) ? LONG_DESCRIPTION : undefined} />
+    </div>
+  )
+}
 
 export function VariantA2() {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>

@@ -14,6 +14,7 @@ import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
 import type { MapViewerModel } from '../model/map-viewer-model'
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
+import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
 import {
   MAP_VIEWER_LAYER,
   MAP_VIEWER_SOURCE,
@@ -77,6 +78,13 @@ export interface MapViewerMapProps {
   readonly height: number
   /** The height follows the width (`mapFrameSize`): the page's map. */
   readonly fitWidth?: boolean
+  /** The frame fills its parent's height (the full-bleed page); `height` is then unused but by the table. */
+  readonly fill?: boolean
+  /**
+   * Room kept clear of the fitted view, from the cards floating on the map (`fitPaddingFromCards`). New padding refits
+   * a fitted start view until the reader moves the map (`shouldRefitToPadding`); it never pans on its own after that.
+   */
+  readonly fitPadding?: FitPadding
   readonly startView?: MapViewerStartView
   /** The selection when the parent keeps it (the details beside the map); left out, the map keeps its own. */
   readonly selected?: MapViewerTarget | null
@@ -180,6 +188,8 @@ export function MapViewerMap({
   model,
   height,
   fitWidth,
+  fill,
+  fitPadding,
   startView,
   selected: parentSelected,
   onSelect,
@@ -242,9 +252,10 @@ export function MapViewerMap({
   const unitName = (siruta: string) => resolveUatDisplayTitle(featureBySiruta.get(siruta)?.properties as UatProperties | undefined, siruta)
 
   // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
-  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip })
+  const padding = fitPadding ?? FIT_PADDING
+  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding })
   useEffect(() => {
-    latest.current = { shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip }
+    latest.current = { shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding }
   })
 
   // A selection or a hover belongs to the group set, view type and series it was made on, and is dropped when a ready
@@ -263,6 +274,9 @@ export function MapViewerMap({
   // The start view the map shows, and whether the reader has moved the map since (then no start view moves it).
   const appliedStart = useRef<string | null>(null)
   const userMoved = useRef(false)
+  // The padding the fitted view was last fitted with.
+  const fitKey = fitPaddingKey(fitPadding)
+  const appliedFit = useRef('')
 
   useEffect(() => {
     performance.mark('viewer:map-mounted')
@@ -301,7 +315,7 @@ export function MapViewerMap({
         built = new maplibre.Map({
           container,
           style: { version: 8, glyphs: MAPLIBRE_GLYPHS_URL, sources: {}, layers: [] },
-          ...(camera.kind === 'camera' ? { center: camera.center, zoom: camera.zoom } : { bounds: camera.bounds, fitBoundsOptions: { padding: FIT_PADDING } }),
+          ...(camera.kind === 'camera' ? { center: camera.center, zoom: camera.zoom } : { bounds: camera.bounds, fitBoundsOptions: { padding: start.padding } }),
           minZoom: start.minZoom,
           maxZoom: MAX_ZOOM,
           dragRotate: false,
@@ -310,6 +324,9 @@ export function MapViewerMap({
           cooperativeGestures: true,
           attributionControl: { customAttribution: mapAttribution(words) },
           renderWorldCopies: false,
+          // Labels are placed in full on every frame, with no fade: a label source that arrives (or a refit) right
+          // after a placement is drawn on the next frame, not after MapLibre's 300 ms placement window and a fade.
+          fadeDuration: 0,
           locale: mapLocale(words),
           transformRequest,
         })
@@ -319,6 +336,7 @@ export function MapViewerMap({
         return
       }
       appliedStart.current = startViewKey(start.startView)
+      appliedFit.current = fitPaddingKey(typeof start.padding === 'number' ? undefined : start.padding)
       applied.current.set('min-zoom', start.minZoom)
       applied.current.set('title', start.mapTitle)
 
@@ -332,10 +350,16 @@ export function MapViewerMap({
       }
       built.on('load', () => {
         loaded = true
-        // The padded Romania box, grown to hold the start view: a view larger than the max bounds makes MapLibre
-        // zoom in past it.
-        built.setMaxBounds(new maplibre.LngLatBounds(PADDED_ROMANIA_BOUNDS).extend(built.getBounds()))
         const now = latest.current
+        // The frame may have settled at another size since the map was made: the fitted view is fitted again to it.
+        const camera = resolveStartCamera(now.startView, now.features)
+        if (refitFittedView({ map: built, camera, padding: now.padding, userMoved: userMoved.current, outer: PADDED_ROMANIA_BOUNDS })) {
+          appliedFit.current = fitPaddingKey(typeof now.padding === 'number' ? undefined : now.padding)
+        } else {
+          // The padded Romania box, grown to hold the start view: a view larger than the max bounds makes MapLibre
+          // zoom in past it.
+          built.setMaxBounds(new maplibre.LngLatBounds(PADDED_ROMANIA_BOUNDS).extend(built.getBounds()))
+        }
         const theme = readTheme(container)
         const paint = buildFillPaint({ status: now.status, inputs: now.fillInputs, loadingColor: theme.muted })
         const sources: ReadonlyArray<readonly [string, GeoJsonObject | null | undefined]> = [
@@ -380,6 +404,13 @@ export function MapViewerMap({
       }
       built.on('load', collapseCredits)
       built.on('resize', collapseCredits)
+      // The frame changes size (it settles at its final height, the window is resized or rotated, the sidebar opens):
+      // its fitted view is fitted again, until the reader moves the map, so the first fit the reader sees is the one
+      // for the sizes that settled.
+      built.on('resize', () => {
+        const now = latest.current
+        refitFittedView({ map: built, camera: resolveStartCamera(now.startView, now.features), padding: now.padding, userMoved: userMoved.current, outer: PADDED_ROMANIA_BOUNDS })
+      })
       // Only a move the reader made carries the browser's event; the start view's own jumps do not.
       built.on('movestart', (event: { originalEvent?: unknown }) => {
         if (event.originalEvent) userMoved.current = true
@@ -459,9 +490,22 @@ export function MapViewerMap({
     const camera = resolveStartCamera(latest.current.startView, features)
     map.setMaxBounds(null)
     if (camera.kind === 'camera') map.jumpTo({ center: camera.center, zoom: camera.zoom })
-    else map.fitBounds(camera.bounds, { padding: FIT_PADDING, animate: false })
+    else {
+      map.fitBounds(camera.bounds, { padding: latest.current.padding, animate: false })
+      appliedFit.current = fitKey
+    }
     map.setMaxBounds(map.getBounds().extend(PADDED_ROMANIA_BOUNDS))
-  }, [map, ready, startKey, features])
+  }, [map, ready, startKey, features, fitKey])
+
+  // The cards on the map changed size (they arrived, a title wrapped, the window was resized): the fitted view is fitted
+  // again into the room they leave, until the reader moves the map. A card that is not measured (the details) never moves it.
+  useEffect(() => {
+    if (!map) return
+    const camera = resolveStartCamera(latest.current.startView, features)
+    if (!shouldRefitToPadding({ userMoved: userMoved.current, cameraKind: camera.kind, appliedKey: appliedFit.current, nextKey: fitKey })) return
+    appliedFit.current = fitKey
+    refitFittedView({ map, camera, padding: latest.current.padding, userMoved: userMoved.current, outer: PADDED_ROMANIA_BOUNDS })
+  }, [map, fitKey, features])
 
   // MapLibre names its canvas once, at creation; the map's title may arrive later.
   useEffect(() => {
@@ -608,7 +652,7 @@ export function MapViewerMap({
       })
     : null
 
-  const frameSize = mapFrameSize({ height, fitWidth })
+  const frameSize = mapFrameSize({ height, fitWidth, fill })
   let notice: string | null = null
   if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
   else if (status === 'failed' || shapesError) notice = t`Harta nu s-a putut încărca.`
@@ -633,7 +677,14 @@ export function MapViewerMap({
         </div>
       ) : null}
       {model.status === 'loading' && !notice ? (
-        <p role="status" className="pointer-events-none absolute top-3 left-3 rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground">
+        <p
+          role="status"
+          className={cn(
+            'pointer-events-none absolute rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground',
+            // A full-bleed frame has its title card on the top-left corner: the note sits in the middle instead.
+            fill ? 'top-1/2 left-1/2 -translate-1/2' : 'top-3 left-3',
+          )}
+        >
           {t`Loading data…`}
         </p>
       ) : null}

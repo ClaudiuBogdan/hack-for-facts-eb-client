@@ -64,4 +64,11 @@ describe('MapViewerControls', () => {
       expect(item.querySelector('span')).not.toHaveClass('hidden')
     }
   })
+
+  it('compact: 32 px tall segments and picker, for a group floating on the map', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={TWO} activeSeriesId="income" onSeriesChange={vi.fn()} size="compact" />)
+    expect(screen.getByRole('radio', { name: 'Map' })).toHaveClass('h-8')
+    expect(screen.getByRole('radio', { name: 'Map' })).not.toHaveClass('h-10')
+    expect(screen.getByRole('combobox', { name: 'Series' })).toHaveClass('h-8')
+  })
 })

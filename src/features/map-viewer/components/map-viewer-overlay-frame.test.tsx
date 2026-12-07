@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@/test/test-utils'
+import { MapViewerOverlayFrame, type MapViewerOverlayLayout } from './map-viewer-overlay-frame'
+
+/** Boxes by slot, as a 1200 × 800 desktop frame would lay them out. */
+const BOXES: Record<string, [number, number, number, number]> = {
+  frame: [0, 0, 1200, 800],
+  head: [12, 12, 396, 112],
+  controls: [900, 12, 1188, 52],
+  legend: [12, 600, 252, 788],
+  footer: [800, 752, 1188, 770],
+}
+
+function mockBoxes() {
+  // One measure, from these boxes: the suite's ResizeObserver stand-in gives every observed element a 1024 × 768 box.
+  vi.stubGlobal('ResizeObserver', undefined)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const name = this.hasAttribute('data-viewer-frame') ? 'frame' : (this.dataset.slot ?? '')
+    const [left, top, right, bottom] = BOXES[name] ?? [0, 0, 0, 0]
+    return { left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top, toJSON: () => ({}) } as DOMRect
+  })
+}
+
+function Body({ view, layout }: Readonly<{ view: 'map' | 'table'; layout: MapViewerOverlayLayout }>) {
+  return view === 'map' ? <div data-testid="map" data-padding={JSON.stringify(layout.fitPadding ?? null)} /> : <div data-testid="table" style={{ paddingTop: layout.topClear }} />
+}
+
+function frame(view: 'map' | 'table', details?: boolean, phoneFitsContent?: boolean) {
+  return (
+    <MapViewerOverlayFrame
+      phoneFitsContent={phoneFitsContent}
+      body={(layout) => <Body view={view} layout={layout} />}
+      head={<h1>Harta de test</h1>}
+      controls={<button type="button">Map | Table</button>}
+      details={details ? <aside aria-label="Cluj-Napoca" /> : undefined}
+      legend={<p>Legend</p>}
+      footer={<p>Source</p>}
+    />
+  )
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('MapViewerOverlayFrame', () => {
+  it('keeps the head and the controls in the same place, the same nodes, in the map and the table view', () => {
+    const { rerender } = render(frame('map'))
+    const title = screen.getByRole('heading', { name: 'Harta de test' })
+    const controls = screen.getByRole('button', { name: 'Map | Table' })
+    const slot = controls.closest('[data-slot="controls"]')
+    expect(screen.getByTestId('map').closest('[data-slot="body"]')).not.toBeNull()
+    expect(controls.closest('[data-slot="body"]')).toBeNull()
+    expect(slot?.parentElement).toHaveClass('absolute', 'top-3', 'right-3')
+
+    rerender(frame('table'))
+    expect(screen.getByTestId('table').closest('[data-slot="body"]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Map | Table' })).toBe(controls)
+    expect(screen.getByRole('heading', { name: 'Harta de test' })).toBe(title)
+    expect(controls.closest('[data-slot="controls"]')).toBe(slot)
+  })
+
+  it('gives the body the fit padding from the measured cards and the room under the top cards', () => {
+    mockBoxes()
+    const { rerender } = render(frame('map'))
+    expect(JSON.parse(screen.getByTestId('map').dataset.padding ?? 'null')).toEqual({ top: 124, right: 16, bottom: 60, left: 264 })
+    rerender(frame('table'))
+    expect(screen.getByTestId('table')).toHaveStyle({ paddingTop: '124px' })
+  })
+
+  it('puts the details under the controls, and opening them does not change the fit padding', () => {
+    mockBoxes()
+    const { rerender } = render(frame('map'))
+    const before = screen.getByTestId('map').dataset.padding
+    rerender(frame('map', true))
+    const details = screen.getByRole('complementary', { name: 'Cluj-Napoca' })
+    expect(details.closest('[data-slot="details"]')?.previousElementSibling).toHaveAttribute('data-slot', 'controls')
+    expect(screen.getByTestId('map').dataset.padding).toBe(before)
+  })
+
+  it('on a phone, caps the frame at Romania’s height for its width plus the chip and the legend; not from md', () => {
+    mockBoxes()
+    // The suite's matchMedia matches nothing: below md. 1200 × 0.75 + the head (100) + the legend (188) + 40 of margins.
+    const { unmount } = render(frame('map', false, true))
+    expect(document.querySelector('[data-viewer-frame]')).toHaveStyle({ maxHeight: '1228px' })
+    unmount()
+
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: query === '(min-width: 768px)', media: query }) as MediaQueryList)
+    render(frame('map', false, true))
+    expect((document.querySelector('[data-viewer-frame]') as HTMLElement).style.maxHeight).toBe('')
+  })
+})

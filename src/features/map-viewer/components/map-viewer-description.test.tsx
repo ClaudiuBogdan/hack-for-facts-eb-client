@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@/test/test-utils'
-import { MapViewerDescription } from './map-viewer-description'
+import { MapViewerDescription, MapViewerDescriptionLine } from './map-viewer-description'
 
 // The measurement only: jsdom lays nothing out, so the box's heights are set here.
 function setHeights({ scroll, client }: { readonly scroll: number; readonly client: number }) {
@@ -49,5 +49,34 @@ describe('MapViewerDescription', () => {
     setHeights({ scroll: 240, client: 72 })
     render(<MapViewerDescription markdown="Text lung." clamp={false} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('MapViewerDescriptionLine', () => {
+  function setWidths({ scroll, client }: { readonly scroll: number; readonly client: number }) {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(scroll)
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(client)
+  }
+
+  it('shows a one-line description that fits with no „More"', () => {
+    setWidths({ scroll: 200, client: 360 })
+    render(<MapViewerDescriptionLine markdown="Cheltuieli pe locuitor, 2025." onMore={vi.fn()} />)
+    expect(screen.getByText('Cheltuieli pe locuitor, 2025.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+  })
+
+  it('offers „More" when the line runs past its width', () => {
+    setWidths({ scroll: 900, client: 360 })
+    const onMore = vi.fn()
+    render(<MapViewerDescriptionLine markdown="O singură frază, dar foarte lungă." onMore={onMore} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    expect(onMore).toHaveBeenCalledOnce()
+  })
+
+  it('offers „More" when the description has more than one part, even if its line fits', () => {
+    setWidths({ scroll: 200, client: 360 })
+    render(<MapViewerDescriptionLine markdown={'Scurt.\n\n## Metodă\n\nMai mult text.'} onMore={vi.fn()} />)
+    expect(screen.getByText('Scurt. · Metodă · Mai mult text.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument()
   })
 })

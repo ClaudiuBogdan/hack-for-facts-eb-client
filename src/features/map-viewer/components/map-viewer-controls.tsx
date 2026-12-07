@@ -37,6 +37,8 @@ export interface MapViewerControlsProps<V extends string = never> {
    * column, the switch first and full width with its words beside the icons, then the picker (the phone's options sheet).
    */
   readonly layout?: 'row' | 'sheet'
+  /** `compact`: 32 px tall, for a group floating on the map. */
+  readonly size?: 'default' | 'compact'
   readonly className?: string
 }
 
@@ -54,6 +56,7 @@ export function MapViewerControls<V extends string = never>({
   onSeriesChange,
   seriesSwitch = true,
   layout = 'row',
+  size = 'default',
   className,
 }: Readonly<MapViewerControlsProps<V>>) {
   const views: MapViewerViewOption<MapViewerView | V>[] = [
@@ -65,15 +68,16 @@ export function MapViewerControls<V extends string = never>({
   const showSeries = seriesSwitch && series.length > 1
   if (!showViews && !showSeries) return null
   const sheet = layout === 'sheet'
+  const compact = size === 'compact'
 
   const picker = showSeries ? (
-    <div className={sheet ? 'w-full' : 'min-w-0 flex-1 sm:w-72 sm:flex-none'}>
+    <div className={sheet ? 'w-full' : cn('min-w-0 flex-1 sm:flex-none', compact ? 'sm:w-60' : 'sm:w-72')}>
       <ChoiceSelect
         value={activeSeriesId ?? ''}
         groups={[{ options: series.map((entry) => ({ value: entry.id, label: entry.label })) }]}
         onChange={onSeriesChange}
         label={t`Series`}
-        triggerClassName="h-10 w-full gap-2 rounded-none border-foreground/25 shadow-none"
+        triggerClassName={cn('h-10 w-full gap-2 rounded-none border-foreground/25 shadow-none', compact && 'h-8 px-2.5')}
       />
     </div>
   ) : null
@@ -91,7 +95,7 @@ export function MapViewerControls<V extends string = never>({
           key={option.value}
           value={option.value}
           aria-label={option.icon ? option.label : undefined}
-          className={cn(SEGMENT, index > 0 && '-ml-px', sheet && 'flex-1')}
+          className={cn(SEGMENT, index > 0 && '-ml-px', sheet && 'flex-1', compact && 'h-8 px-2.5')}
         >
           {option.icon}
           {/* With an icon, in a row the word from `sm`: on a phone the icon carries it, named for assistive tech. A sheet has the room. */}

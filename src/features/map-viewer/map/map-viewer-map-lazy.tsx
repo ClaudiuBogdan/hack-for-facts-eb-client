@@ -12,14 +12,14 @@ import type { MapViewerMapProps } from './map-viewer-map'
 
 const MapViewerMapChunk = lazy(() => quietImport(() => import('./map-viewer-map')).then((module) => ({ default: module.MapViewerMap })))
 
-export function MapViewerMapPlace({ height, fitWidth }: Readonly<{ height: number; fitWidth?: boolean }>) {
-  const size = mapFrameSize({ height, fitWidth })
+export function MapViewerMapPlace({ height, fitWidth, fill }: Readonly<{ height: number; fitWidth?: boolean; fill?: boolean }>) {
+  const size = mapFrameSize({ height, fitWidth, fill })
   return <div className={cn('relative w-full overflow-hidden bg-muted/20', size.className)} style={size.style} aria-hidden="true" />
 }
 
 export function MapViewerMapLazy(props: Readonly<MapViewerMapProps>) {
   return (
-    <Suspense fallback={<MapViewerMapPlace height={props.height} fitWidth={props.fitWidth} />}>
+    <Suspense fallback={<MapViewerMapPlace height={props.height} fitWidth={props.fitWidth} fill={props.fill} />}>
       <MapViewerMapChunk {...props} />
     </Suspense>
   )

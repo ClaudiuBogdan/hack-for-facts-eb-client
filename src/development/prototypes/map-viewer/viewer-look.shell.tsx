@@ -50,7 +50,7 @@ const EMBED_MAP_HEIGHT = EMBED_HEIGHT - EMBED_TITLE_HEIGHT - EMBED_CONTROLS_HEIG
 /** The control row made smaller (under a mouse; the phone's own picker keeps its size). */
 const COMPACT_CONTROLS = '[&_button]:h-8 [&_button]:px-2.5'
 
-function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewerModel; clear: Dispatch<SetStateAction<MapViewerTarget | null>> }>) {
+export function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewerModel; clear: Dispatch<SetStateAction<MapViewerTarget | null>> }>) {
   const key = selectionScopeKey(model)
   const ready = model.status === 'ready'
   // Starts on the real key: this watch mounts behind the same gate as the map.
@@ -102,11 +102,20 @@ export function Controls({
   options,
   onChanged,
   layout,
+  size,
   className,
-}: Readonly<{ state: ViewerState; options: MapViewerPrototypeShellProps['options']; onChanged?: () => void; layout?: 'row' | 'sheet'; className?: string }>) {
+}: Readonly<{
+  state: ViewerState
+  options: MapViewerPrototypeShellProps['options']
+  onChanged?: () => void
+  layout?: 'row' | 'sheet'
+  size?: 'default' | 'compact'
+  className?: string
+}>) {
   return (
     <MapViewerControls<never>
       layout={layout}
+      size={size}
       view={state.view}
       onViewChange={(view) => {
         state.setView(view)

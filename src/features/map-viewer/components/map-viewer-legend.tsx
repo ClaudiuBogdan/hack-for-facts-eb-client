@@ -3,31 +3,43 @@ import { Info } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
-import type { MapBaseSeries, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
-import { buildLegendScale, noDataColorOf, noDataTextOf, seriesLineage, warningText } from '../map/map-viewer-layers'
+import { buildLegendScale, noDataColorOf, noDataTextOf } from '../map/map-viewer-layers'
 import type { MapViewerModel } from '../model/map-viewer-model'
+import { mapViewerSource } from './map-viewer-source'
 
 /**
  * The map's legend (its classes or gradient, and the no-data colour), the source line under the map, and the one
  * marker that holds the caveats: notes stay closed until asked for, never a wall of alerts.
  */
 
-/** Caveats behind one marker: an „i", the word and their count; the list opens on demand. */
-export function MapViewerNotesMarker({ notes, className }: Readonly<{ notes: readonly string[]; className?: string }>) {
+const MARKER =
+  'inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
+
+/**
+ * Caveats behind one marker: an „i", the word and their count; the list opens on demand, in a popover, or wherever
+ * `onOpen` shows it.
+ */
+export function MapViewerNotesMarker({ notes, onOpen, className }: Readonly<{ notes: readonly string[]; onOpen?: (opener: HTMLElement) => void; className?: string }>) {
   if (notes.length === 0) return null
+  const content = (
+    <>
+      <Info className="size-3.5" aria-hidden="true" />
+      <span>{t`Notes`}</span>
+      <span className="tabular-nums">{notes.length}</span>
+    </>
+  )
+  if (onOpen) {
+    return (
+      <button type="button" aria-haspopup="dialog" onClick={(event) => onOpen(event.currentTarget)} className={cn(MARKER, className)}>
+        {content}
+      </button>
+    )
+  }
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-            className,
-          )}
-        >
-          <Info className="size-3.5" aria-hidden="true" />
-          <span>{t`Notes`}</span>
-          <span className="tabular-nums">{notes.length}</span>
+        <button type="button" className={cn(MARKER, className)}>
+          {content}
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" collisionPadding={12} className="w-80 max-w-[calc(100vw-1.5rem)] p-3">
@@ -51,10 +63,11 @@ export interface MapViewerLegendProps {
   readonly model: MapViewerModel
   /** Below `md`, the classes in a wrapped row rather than a list: the compact legend under a phone's map. */
   readonly rowBelowMd?: boolean
+  readonly titleClassName?: string
   readonly className?: string
 }
 
-export function MapViewerLegend({ model, rowBelowMd = false, className }: Readonly<MapViewerLegendProps>) {
+export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, className }: Readonly<MapViewerLegendProps>) {
   const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
   // The series' label, as the picker and the table's column name it: a bins preset's own title may be another series'.
   const title = activeSeries?.label
@@ -66,7 +79,7 @@ export function MapViewerLegend({ model, rowBelowMd = false, className }: Readon
 
   return (
     <section aria-label={t`Legend`} className={cn('text-foreground', className)} data-legend="map-viewer">
-      {title ? <p className="text-sm font-medium leading-tight">{title}</p> : null}
+      {title ? <p className={cn('text-sm font-medium leading-tight', titleClassName)}>{title}</p> : null}
       {scale.kind === 'classes' ? (
         <ul className={cn('mt-2', rowBelowMd ? 'flex flex-wrap gap-x-3 gap-y-1 md:block md:space-y-1' : 'space-y-1')}>
           {scale.classes.map((entry) => (
@@ -96,50 +109,20 @@ export function MapViewerLegend({ model, rowBelowMd = false, className }: Readon
   )
 }
 
-function sourceNameOf(type: MapBaseSeries['type']): string {
-  switch (type) {
-    case 'line-items-aggregated-yearly':
-      return t`Execution analytics`
-    case 'commitments-analytics':
-      return t`Commitments analytics`
-    case 'ins-series':
-      return t`INS series`
-    case 'geojson-dataset-series':
-      return t`Population`
-    case 'uploaded-map-dataset':
-      return t`Uploaded dataset`
-  }
-}
-
-const isBaseSeries = (series: MapSupportedSeries): series is MapBaseSeries => series.type !== 'map-grouped-value-series' && series.type !== 'aggregated-series-calculation'
-
 /**
- * The warnings of the active series and of the series it is made from. Those tied to one UAT are named once per code
- * as well: the library keeps only the first few per code, so the rest of the UATs they concern are covered here
- * (each UAT's own are also in its details).
+ * „Sursa: … · Transparenta.eu", from the sources the active series reads, and the map's caveats behind one marker. With
+ * `onNotes`, the marker opens the page's own view of them (the „About this map" dialog) rather than its popover.
  */
-function mapWideNotes(model: MapViewerModel, lineageIds: ReadonlySet<string | undefined>): string[] {
-  const relevant = model.warnings.filter((warning) => !warning.seriesId || lineageIds.has(warning.seriesId))
-  const perUatCodes = new Set<string>()
-  const notes: (string | null)[] = []
-  for (const warning of relevant) {
-    if (warning.sirutaCode) {
-      if (perUatCodes.has(warning.type)) continue
-      perUatCodes.add(warning.type)
-    }
-    notes.push(warningText(warning))
-  }
-  return [...new Set(notes.filter((note): note is string => note !== null))]
-}
-
-/** „Sursa: … · Transparenta.eu", from the sources the active series reads, and the map's caveats behind one marker. */
-export function MapViewerSourceLine({ model, className }: Readonly<{ model: MapViewerModel; className?: string }>) {
-  const lineage = seriesLineage(model.activeSeriesId, model.mapState.series)
-  const sources = [...new Set(lineage.filter(isBaseSeries).map((series) => sourceNameOf(series.type)))].join(', ')
+export function MapViewerSourceLine({
+  model,
+  onNotes,
+  className,
+}: Readonly<{ model: MapViewerModel; onNotes?: (opener: HTMLElement) => void; className?: string }>) {
+  const { text, notes } = mapViewerSource(model)
   return (
     <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground', className)} data-source-line>
-      <span>{sources ? t`Source: ${sources} · Transparenta.eu` : 'Transparenta.eu'}</span>
-      <MapViewerNotesMarker notes={mapWideNotes(model, new Set([model.activeSeriesId, ...lineage.map((series) => series.id)]))} />
+      <span>{text}</span>
+      <MapViewerNotesMarker notes={notes} onOpen={onNotes} />
     </div>
   )
 }

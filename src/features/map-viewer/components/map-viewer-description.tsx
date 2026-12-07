@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { flattenMarkdownLine } from './map-viewer-markdown-line'
 
 /**
  * The map's description, its author's Markdown, through the maps' shared Markdown (no raw HTML, only http(s) links, in
@@ -85,5 +86,47 @@ export function MapViewerDescription({ markdown, clamp = true, className }: Read
         </Button>
       ) : null}
     </div>
+  )
+}
+
+export interface MapViewerDescriptionLineProps {
+  readonly markdown: string
+  /** Opens the whole description (the „About this map" dialog); the button is where the focus goes back. */
+  readonly onMore: (opener: HTMLElement) => void
+  readonly className?: string
+}
+
+/**
+ * The description as one plain line, cut with an ellipsis, and „More" at its end when there is more to see: the line
+ * runs past its width (measured in the browser, again on a resize), or the description has more than one part.
+ */
+export function MapViewerDescriptionLine({ markdown, onMore, className }: Readonly<MapViewerDescriptionLineProps>) {
+  const { text, parts } = useMemo(() => flattenMarkdownLine(markdown), [markdown])
+  const lineRef = useRef<HTMLSpanElement>(null)
+  const [overflows, setOverflows] = useState(false)
+
+  useEffect(() => {
+    const line = lineRef.current
+    if (!line) return
+    const measure = () => setOverflows(line.scrollWidth > line.clientWidth + 1)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(line)
+    return () => observer.disconnect()
+  }, [text])
+
+  if (!text) return null
+  return (
+    <p className={cn('flex min-w-0 items-baseline gap-1.5 text-sm text-muted-foreground', className)}>
+      <span ref={lineRef} className="min-w-0 truncate">
+        {text}
+      </span>
+      {overflows || parts > 1 ? (
+        <Button type="button" variant="link" size="sm" aria-haspopup="dialog" className="h-auto shrink-0 p-0 text-sm font-medium" onClick={(event) => onMore(event.currentTarget)}>
+          {t`More`}
+        </Button>
+      ) : null}
+    </p>
   )
 }
