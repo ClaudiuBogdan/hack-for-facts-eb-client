@@ -139,7 +139,7 @@ describe('useMapViewerData with a public map', () => {
   it.each([
     ['a UAT series added up per group', 'expenses'],
     ['the recorded grouped series', 'expenses-metro'],
-  ])('leaves a group a saved value filter removes without a value or a colour, as the editor does: %s', async (_name, activeSeriesId) => {
+  ])('marks a group a saved value filter removes as filtered, keeps its total, and gives it no colour, as the editor does: %s', async (_name, activeSeriesId) => {
     const rule = createDefaultAdvancedMapAnalyticsValueFilterRule();
     rule.operator = 'lt';
     rule.value = 3_000_000_000;
@@ -156,10 +156,10 @@ describe('useMapViewerData with a public map', () => {
     // The filter removes the whole Timișoara group (3.45 bn) from the map's values…
     expect(result.current.valuesBySiruta.get('155243')).toBeUndefined();
     expect(result.current.valuesBySiruta.get('54975')).toBe(activeSeriesId === 'expenses' ? '2347672937.67' : '2663595516.59');
-    // …so the group has no value and only the no-data colour, says why, and keeps the counts of all its members.
+    // …so the group keeps its unfiltered total and counts, says it is filtered, and gets only the no-data colour.
     expect([...result.current.groupAggregates.keys()]).toEqual(['g-tm', 'g-cj', 'g-ct', 'g-is']);
     expect(result.current.groupAggregates.get('g-tm')).toEqual({
-      value: undefined, membersWithValue: 5, memberCount: 5, status: 'complete', filtered: true,
+      value: '3451667295.11', membersWithValue: 5, memberCount: 5, status: 'complete', filtered: true,
     });
     expect(result.current.groupAggregates.get('g-cj')).toEqual({ value: '2663595516.59', membersWithValue: 4, memberCount: 4, status: 'complete' });
     expect(result.current.bins.binsClassification.groupsBySiruta.get('g-tm')?.isNoData).toBe(true);

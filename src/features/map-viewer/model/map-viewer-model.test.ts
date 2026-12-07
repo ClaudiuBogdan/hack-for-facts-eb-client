@@ -142,6 +142,56 @@ describe('buildGroupAggregates', () => {
     expect(aggregates.get('g-none')).toEqual({ value: undefined, membersWithValue: 0, memberCount: 2, status: 'empty' });
   });
 
+  it('shows a grouped value whose members have no value, as the editor does', () => {
+    const source = execution('src');
+    const series = grouped('s', 'src', 'ws');
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['src', source], ['s', series]]),
+      domainsBySeriesId: new Map([['src', { type: 'uat' }], ['s', { type: 'group', groupWorkspaceId: 'ws' }]]),
+      unfilteredValuesBySeriesId: new Map([['src', new Map([['1', '10']])], ['s', new Map([['g-none', '4']])]]),
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map(),
+    });
+    expect(aggregates.get('g-none')).toEqual({ value: '4', membersWithValue: 0, memberCount: 2, status: 'partial' });
+  });
+
+  it('shows a grouped value without counts when its source values are unknown, as the editor does', () => {
+    const source = execution('src');
+    const series = grouped('s', 'src', 'ws');
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['src', source], ['s', series]]),
+      domainsBySeriesId: new Map([['src', { type: 'uat' }], ['s', { type: 'group', groupWorkspaceId: 'ws' }]]),
+      unfilteredValuesBySeriesId: new Map([['s', new Map([['g-partial', '15']])]]),
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map(),
+    });
+    const partial = aggregates.get('g-partial');
+    expect(partial).toEqual({ value: '15', status: 'complete' });
+    expect(partial?.membersWithValue).toBeUndefined();
+    expect(partial?.memberCount).toBeUndefined();
+    expect(aggregates.get('g-none')).toEqual({ value: undefined, status: 'empty' });
+  });
+
+  it('reads a calculation over groups from its group values, without counting members it never read', () => {
+    const series = execution('calc');
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['calc', series]]),
+      domainsBySeriesId: new Map([['calc', { type: 'group', groupWorkspaceId: 'ws' }]]),
+      unfilteredValuesBySeriesId: new Map([['calc', new Map([['g-partial', '20']])]]),
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map(),
+    });
+    expect(aggregates.get('g-partial')).toEqual({ value: '20', status: 'complete' });
+    expect(aggregates.get('g-partial')?.memberCount).toBeUndefined();
+    expect(aggregates.get('g-none')).toEqual({ value: undefined, status: 'empty' });
+  });
+
   it('gives no aggregates without an active series', () => {
     expect(buildGroupAggregates({
       workspace,

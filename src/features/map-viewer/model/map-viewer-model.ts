@@ -65,10 +65,17 @@ export interface MapViewerSeries {
 export type MapViewerNote = AdvancedMapDatasetJsonItem;
 
 /**
- * A group's total. `filtered`: the map's saved value filters remove the group, so it has no value (and no colour);
- * its counts and status stay those of its members.
+ * A group's total, before value filters. The counts are those of the members the value was made from, and absent
+ * when those members' values are unknown (a grouped series whose source is not loaded, a calculation over groups):
+ * never invented. `partial` is asserted only from real counts, so a value without counts is `complete`.
+ * `filtered`: the map's saved value filters remove the group. Its value stays for reading, but it gets no colour:
+ * anything that colours or classifies groups must read `filtered ? undefined : value`.
  */
-export type MapViewerGroupAggregate = ServerGroupAggregate & { readonly filtered?: true };
+export type MapViewerGroupAggregate = Omit<ServerGroupAggregate, 'membersWithValue' | 'memberCount'> & {
+  readonly membersWithValue?: number;
+  readonly memberCount?: number;
+  readonly filtered?: true;
+};
 
 /** The palette and classes of the active bins preset. */
 export type MapViewerBins = Pick<
@@ -124,20 +131,26 @@ interface GroupAggregateInputs {
   readonly groupValuesBySeriesId: FinancialMapGroupValuesBySeriesId;
 }
 
-/** A grouped series has its group values already; its members are counted from its source, as its value was made. */
+/**
+ * A grouped series has its group values already, shown as the editor shows them; its members are counted from its
+ * unfiltered source, as its value was made, and not at all when that source is not loaded.
+ */
 function groupedSeriesAggregate(
   inputs: GroupAggregateInputs,
   series: Extract<MapSupportedSeries, { type: 'map-grouped-value-series' }>,
   group: MapGroupWorkspace['groups'][number],
-): ServerGroupAggregate {
-  const counts = aggregateGroupMembers({
-    memberCodes: group.memberSirutaCodes,
-    values: inputs.unfilteredValuesBySeriesId.get(series.sourceSeriesId),
-    aggregation: 'sum',
-  });
+): MapViewerGroupAggregate {
+  const sourceValues = inputs.unfilteredValuesBySeriesId.get(series.sourceSeriesId);
+  const members = sourceValues
+    ? aggregateGroupMembers({ memberCodes: group.memberSirutaCodes, values: sourceValues, aggregation: 'sum' })
+    : undefined;
+  const counts: Pick<MapViewerGroupAggregate, 'membersWithValue' | 'memberCount'> = members
+    ? { membersWithValue: members.membersWithValue, memberCount: members.memberCount }
+    : {};
   const value = readMapDecimal(inputs.unfilteredValuesBySeriesId.get(series.id)?.get(group.id));
-  if (value !== undefined && counts.membersWithValue > 0) {
-    return { ...counts, value, status: counts.membersWithValue === counts.memberCount ? 'complete' : 'partial' };
+  if (value !== undefined) {
+    const partial = members !== undefined && members.membersWithValue < members.memberCount;
+    return { ...counts, value, status: partial ? 'partial' : 'complete' };
   }
   const source = inputs.seriesById.get(series.sourceSeriesId);
   const notAdditive = series.aggregation === 'sum'
@@ -159,8 +172,8 @@ function groupedSeriesAggregate(
 export function buildGroupAggregates(params: GroupAggregateInputs & {
   readonly activeSeries: MapSupportedSeries | undefined;
   readonly domainsBySeriesId: MapSeriesDomainCache;
-}): Map<string, ServerGroupAggregate> {
-  const aggregates = new Map<string, ServerGroupAggregate>();
+}): Map<string, MapViewerGroupAggregate> {
+  const aggregates = new Map<string, MapViewerGroupAggregate>();
   const series = params.activeSeries;
   if (!series) return aggregates;
 
@@ -171,14 +184,12 @@ export function buildGroupAggregates(params: GroupAggregateInputs & {
       continue;
     }
     if (domain?.type === 'group') {
-      // A calculation over grouped series has group values but no member values to count; another set's series has neither.
-      const memberCount = group.memberSirutaCodes.length;
+      // A calculation over grouped series has group values but no member values to count, so no counts, as in the
+      // editor; another set's series has neither.
       const value = domain.groupWorkspaceId === params.workspace.id
         ? readMapDecimal(params.unfilteredValuesBySeriesId.get(series.id)?.get(group.id))
         : undefined;
-      aggregates.set(group.id, value === undefined
-        ? { value: undefined, membersWithValue: 0, memberCount, status: 'empty' }
-        : { value, membersWithValue: memberCount, memberCount, status: 'complete' });
+      aggregates.set(group.id, { value, status: value === undefined ? 'empty' : 'complete' });
       continue;
     }
     const aggregation = seriesGroupAggregation(series, params.unitsBySeriesId.get(series.id));
@@ -201,11 +212,12 @@ export function buildGroupAggregates(params: GroupAggregateInputs & {
 }
 
 /**
- * Drops the value of every group the editor leaves blank under the saved value filters. The editor's own rule decides:
- * its render units, built from the filtered values with the same unit, give such a group no value.
+ * Marks `filtered` every group the editor leaves blank under the saved value filters, keeping its value and counts.
+ * The editor's own rule decides: its render units, built from the filtered values with the same unit, give such a
+ * group no value.
  */
 export function hideFilteredGroups(params: {
-  readonly aggregates: Map<string, ServerGroupAggregate>;
+  readonly aggregates: Map<string, MapViewerGroupAggregate>;
   readonly workspace: MapGroupWorkspace;
   readonly activeSeries: MapSupportedSeries | undefined;
   readonly valuesBySeriesId: MapSeriesVectorCache;
@@ -235,7 +247,7 @@ export function hideFilteredGroups(params: {
   for (const [groupId, aggregate] of params.aggregates) {
     const editorUnit = editorUnits.get(groupId);
     visible.set(groupId, aggregate.value !== undefined && editorUnit && editorUnit.value === undefined
-      ? { ...aggregate, value: undefined, filtered: true }
+      ? { ...aggregate, filtered: true }
       : aggregate);
   }
   return visible;

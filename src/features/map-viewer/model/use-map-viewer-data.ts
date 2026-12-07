@@ -254,7 +254,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   const coloursGroups = (activeGroupWorkspace?.groups.length ?? 0) > 0;
   const binsValues = useMemo(
     () => (coloursGroups
-      ? new Map([...groupAggregates].map(([groupId, aggregate]) => [groupId, aggregate.value]))
+      ? new Map([...groupAggregates].map(([groupId, aggregate]) => [groupId, aggregate.filtered ? undefined : aggregate.value]))
       : valuesBySiruta),
     [coloursGroups, groupAggregates, valuesBySiruta],
   );
