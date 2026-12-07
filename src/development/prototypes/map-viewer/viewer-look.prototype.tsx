@@ -1,0 +1,30 @@
+import type { PrototypeDefinition } from '@/development/harness/entry'
+import { VariantA, VariantB, VariantC, VariantEmbed, VariantIframe } from './viewer-look.variants'
+
+/**
+ * Public map viewer, phase 1, task 8: the looks of the viewer for the owner to choose from, on the published TEST map
+ * (`73dyMJXG1FLg`), served data only. The page-layout choices the design leaves open: details beside the map or below
+ * it, and where the control row sits.
+ *
+ * - `a`       control row in the head (as on `/map`), details beside the map from 1024 px
+ * - `b`       control row in the head, details below the map, full width, from 1024 px
+ * - `c`       a compact control row floating on the map's top-left corner, details beside the map
+ * - `embed`   embed size: 480 high, title, no description, compact controls, a click gives a link to the full page
+ * - `iframe`  the embed framed at 100 % × 480 and 360 × 480 (frames `?v=embed&bare=1`)
+ *
+ * Below 1024 px every page variant opens the details in a bottom sheet. The details' breakpoint is the window's, not
+ * the pane's: judge each look alone (`?v=a`), or stacked (`&layout=stack`).
+ */
+
+export const prototype = {
+  title: 'Map viewer — look',
+  spec: 'docs/superpowers/specs/2026-12-06-public-map-viewer-design.md',
+  variants: {
+    a: { title: 'A · Controls above, details beside', component: VariantA, note: 'the /map head; details on the right from 1024 px, a sheet below' },
+    b: { title: 'B · Controls above, details below', component: VariantB, note: 'details under the map, full width, from 1024 px; a sheet below' },
+    c: { title: 'C · Controls on the map, details beside', component: VariantC, note: 'a compact row on the map’s top-left corner; in the table view it moves to the head' },
+    embed: { title: 'Embed · 480', component: VariantEmbed, note: 'title on, description off; a click gives “Open on Transparenta.eu”; &bare=1 covers the window' },
+    iframe: { title: 'Embed in iframes', component: VariantIframe, note: '100 % × 480 and 360 × 480, framing ?v=embed&bare=1' },
+  },
+  compare: ['a', 'b', 'c'],
+} satisfies PrototypeDefinition

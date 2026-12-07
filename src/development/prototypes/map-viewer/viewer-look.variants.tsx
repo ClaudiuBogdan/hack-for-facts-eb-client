@@ -1,0 +1,93 @@
+import { useEffect } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { EMBED_HEIGHT, MapViewerPrototypeShell } from './viewer-look.shell'
+
+/** The published TEST map on the dev API: two group sets, three series, one grouped series. */
+const TEST_MAP_ID = '73dyMJXG1FLg'
+const PROTOTYPE_MARKER = 'TRANSPARENTA_PROTOTYPE_MUST_NOT_SHIP'
+/** The embed variant alone, as the iframe page frames it. */
+const BARE_EMBED_PATH = '/development/map-viewer/viewer-look?v=embed&bare=1'
+
+// The router JSON-parses search values: `bare=1` arrives as a number, `bare=true` as a boolean.
+const isOn = (value: unknown) => value === 1 || value === true || value === '1' || value === 'true'
+
+export function VariantA() {
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER}>
+      <MapViewerPrototypeShell publicId={TEST_MAP_ID} mode="page" controls="head" details="side" />
+    </div>
+  )
+}
+
+export function VariantB() {
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER}>
+      <MapViewerPrototypeShell publicId={TEST_MAP_ID} mode="page" controls="head" details="below" />
+    </div>
+  )
+}
+
+export function VariantC() {
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER}>
+      <MapViewerPrototypeShell publicId={TEST_MAP_ID} mode="page" controls="float" details="side" />
+    </div>
+  )
+}
+
+/**
+ * With `bare=1` the embed covers the whole window (the app's sidebar, header, footer, dock and the harness's own
+ * head stay underneath, still loaded) and the document does not scroll: the iframe page's view of it. Its layer sits
+ * above the dock and the feedback button (z-40) and under the portalled menus and the consent card (z-50).
+ */
+export function VariantEmbed() {
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  const bare = isOn(search.bare)
+
+  useEffect(() => {
+    if (!bare) return
+    const root = document.documentElement
+    const previous = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      root.style.overflow = previous
+    }
+  }, [bare])
+
+  const embed = <MapViewerPrototypeShell publicId={TEST_MAP_ID} mode="embed" controls="head" details="link" options={{ title: true, description: false }} />
+  if (bare) {
+    return (
+      <div data-dev-marker={PROTOTYPE_MARKER} className="fixed inset-0 z-45 overflow-hidden bg-background">
+        {embed}
+      </div>
+    )
+  }
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER} className="p-3">
+      <div className="overflow-hidden rounded-md border">{embed}</div>
+    </div>
+  )
+}
+
+/** The embed in iframes, as another site would frame it: full width and a 360 px phone column, both 480 high. */
+export function VariantIframe() {
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  // The page's language reaches the frame through its address, as the embed's will.
+  const src = search.lang === 'en' ? `${BARE_EMBED_PATH}&lang=en` : BARE_EMBED_PATH
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER} className="space-y-6 p-4">
+      <section className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">100 % × {EMBED_HEIGHT}</p>
+        <div className="border">
+          <iframe src={src} title="Embed, 100 % wide" width="100%" height={EMBED_HEIGHT} className="block w-full" />
+        </div>
+      </section>
+      <section className="space-y-1.5">
+        <p className="text-xs text-muted-foreground">360 × {EMBED_HEIGHT}</p>
+        <div className="inline-block border">
+          <iframe src={src} title="Embed, 360 px wide" width={360} height={EMBED_HEIGHT} className="block" />
+        </div>
+      </section>
+    </div>
+  )
+}
