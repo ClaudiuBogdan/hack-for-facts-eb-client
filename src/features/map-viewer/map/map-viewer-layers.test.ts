@@ -6,7 +6,12 @@ import type { MapViewerBins, MapViewerGroupAggregate } from '../model/map-viewer
 import {
   boundsOfCodes,
   buildFillColor,
+  buildFillPaint,
   buildGroupHover,
+  FILL_OPACITY,
+  LOADING_FILL_OPACITY,
+  shouldApplyStartView,
+  startViewKey,
   buildGroupOutlineFilter,
   buildMapHover,
   buildRenderKeys,
@@ -213,6 +218,59 @@ describe('buildFillColor', () => {
   })
 })
 
+describe('buildFillPaint', () => {
+  const LOADING = '#777777'
+  const values = new Map<string, string | number | undefined>([
+    ['1001', 50],
+    ['1002', undefined],
+  ])
+  const inputs = uatInputs(values, discreteBins(values))
+
+  it('is the loading colour while the model loads, never the no-data colour', () => {
+    const paint = buildFillPaint({ status: 'loading', inputs, loadingColor: LOADING })
+    expect(paint.color).toBe(LOADING)
+    expect(paint.color).not.toBe(NO_DATA)
+    expect(paint.opacity).toBe(LOADING_FILL_OPACITY)
+    expect(LOADING_FILL_OPACITY).toBeGreaterThan(0)
+    expect(LOADING_FILL_OPACITY).toBeLessThan(FILL_OPACITY)
+  })
+
+  it.each(['unavailable', 'error'] as const)('draws no fill when the model is %s, and claims no “no data”', (status) => {
+    const paint = buildFillPaint({ status, inputs, loadingColor: LOADING })
+    expect(paint.opacity).toBe(0)
+    expect(paint.color).not.toBe(NO_DATA)
+  })
+
+  it('is the model’s colours once ready', () => {
+    expect(buildFillPaint({ status: 'ready', inputs, loadingColor: LOADING })).toEqual({ color: buildFillColor(inputs), opacity: FILL_OPACITY })
+  })
+})
+
+describe('shouldApplyStartView', () => {
+  const view = { center: [45.9, 25] as [number, number], zoom: 7 }
+
+  it('applies a start view the map has not shown yet, once the model is ready', () => {
+    expect(shouldApplyStartView({ ready: true, userMoved: false, appliedKey: startViewKey(undefined), nextKey: startViewKey(view) })).toBe(true)
+  })
+
+  it('waits for a ready model', () => {
+    expect(shouldApplyStartView({ ready: false, userMoved: false, appliedKey: startViewKey(undefined), nextKey: startViewKey(view) })).toBe(false)
+  })
+
+  it('never moves a map the reader has moved', () => {
+    expect(shouldApplyStartView({ ready: true, userMoved: true, appliedKey: startViewKey(undefined), nextKey: startViewKey(view) })).toBe(false)
+  })
+
+  it('does not re-apply the view already applied, even from a new object', () => {
+    expect(shouldApplyStartView({ ready: true, userMoved: false, appliedKey: startViewKey(view), nextKey: startViewKey({ center: [45.9, 25], zoom: 7 }) })).toBe(false)
+  })
+
+  it('tells a fit from a camera and one fit from another', () => {
+    expect(startViewKey({ fitSiruta: ['1001'] })).not.toBe(startViewKey({ fitSiruta: ['1002'] }))
+    expect(startViewKey({ fitSiruta: ['1001'] })).not.toBe(startViewKey(view))
+  })
+})
+
 describe('buildRenderKeys', () => {
   it('maps members to their first group, and nothing without groups', () => {
     const active = workspace([
@@ -299,17 +357,27 @@ describe('buildGroupHover', () => {
 describe('buildMapHover', () => {
   const active = workspace([{ id: 'g-a', members: ['1001', '1002'] }])
   const groupAggregates = new Map<string, MapViewerGroupAggregate>([['g-a', { value: '30', status: 'partial', membersWithValue: 1, memberCount: 2 }]])
-  const base = { unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date' }
+  const base = { status: 'ready' as const, unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date' }
+  const readyHover = (args: Parameters<typeof buildMapHover>[0]) => {
+    const content = buildMapHover(args)
+    if (!content) throw new Error('expected hover content for a ready model')
+    return content
+  }
+
+  it.each(['loading', 'unavailable', 'error'] as const)('shows nothing while the model is %s', (status) => {
+    expect(buildMapHover({ ...base, status, siruta: '1001', valuesBySiruta: new Map(), activeSeriesDomain: 'uat' })).toBeNull()
+    expect(buildMapHover({ ...base, status, siruta: '1003', valuesBySiruta: new Map(), activeSeriesDomain: undefined })).toBeNull()
+  })
 
   it('UAT series in a group set: the UAT’s own value, then its group with the group’s value and counts', () => {
-    const content = buildMapHover({ ...base, siruta: '1001', valuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })
+    const content = readyHover({ ...base, siruta: '1001', valuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })
     expect(content.main).toEqual({ title: 'Comuna Unu', value: '10', missing: false, notes: [] })
     expect(content.group).toEqual({ title: 'Group g-a', value: '30', missing: false, notes: ['1 of 2 members have data'] })
     expect(content.member).toBeUndefined()
   })
 
   it('UAT series in a group set: a member without a value says the no-data text, not its group’s value', () => {
-    const content = buildMapHover({ ...base, siruta: '1002', valuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })
+    const content = readyHover({ ...base, siruta: '1002', valuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })
     expect(content.main.value).toBe('Fără date')
     expect(content.main.missing).toBe(true)
     expect(content.group?.value).toBe('30')
@@ -317,20 +385,20 @@ describe('buildMapHover', () => {
 
   it('group series: the group, with the UAT only named, never given the group’s value as its own', () => {
     // A grouped series' group value is copied onto its members.
-    const content = buildMapHover({ ...base, siruta: '1001', valuesBySiruta: new Map([['1001', '30'], ['1002', '30']]), activeSeriesDomain: 'group' })
+    const content = readyHover({ ...base, siruta: '1001', valuesBySiruta: new Map([['1001', '30'], ['1002', '30']]), activeSeriesDomain: 'group' })
     expect(content.main).toEqual({ title: 'Group g-a', value: '30', missing: false, notes: ['1 of 2 members have data'] })
     expect(content.member).toBe('Comuna Unu')
     expect(content.group).toBeUndefined()
   })
 
   it('a UAT outside the active set’s groups shows its own value', () => {
-    const content = buildMapHover({ ...base, siruta: '1003', valuesBySiruta: new Map([['1003', '5']]), activeSeriesDomain: 'uat' })
+    const content = readyHover({ ...base, siruta: '1003', valuesBySiruta: new Map([['1003', '5']]), activeSeriesDomain: 'uat' })
     expect(content.main).toEqual({ title: 'Comuna Unu', value: '5', missing: false, notes: [] })
     expect(content.group).toBeUndefined()
   })
 
   it('without a group set, the UAT’s own value', () => {
-    const content = buildMapHover({ ...base, activeGroupWorkspace: undefined, siruta: '1001', valuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })
+    const content = readyHover({ ...base, activeGroupWorkspace: undefined, siruta: '1001', valuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })
     expect(content).toEqual({ main: { title: 'Comuna Unu', value: '10', missing: false, notes: [] } })
   })
 })

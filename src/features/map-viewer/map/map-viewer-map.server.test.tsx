@@ -9,7 +9,7 @@ vi.mock('maplibre-gl', () => {
   throw new Error('MapLibre must not load on the server')
 })
 
-function model(): MapViewerModel {
+function model(status: MapViewerModel['status'] = 'ready'): MapViewerModel {
   const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({})
   return {
     title: 'Harta de test',
@@ -23,7 +23,7 @@ function model(): MapViewerModel {
     bins: { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined },
     notesBySiruta: new Map(),
     warnings: [],
-    status: 'ready',
+    status,
     mapState,
     mapViewType: 'UAT',
   }
@@ -48,6 +48,15 @@ describe('MapViewerMap on the server', () => {
     expect(html).toContain('aria-label="Map: Harta de test. Series: Cheltuieli"')
     expect(html).not.toContain('<canvas')
     expect(html).not.toContain('role="tooltip"')
+    expect(html).not.toContain('Loading data…')
+  })
+
+  it('says the data is loading, without a no-data claim, while the model loads', async () => {
+    const { MapViewerMap } = await import('./map-viewer-map')
+    const html = render(<MapViewerMap model={model('loading')} height={420} />)
+    expect(html).toContain('Loading data…')
+    expect(html).toContain('role="status"')
+    expect(html).not.toContain('No data')
   })
 
   it('holds the same height while its code loads', async () => {

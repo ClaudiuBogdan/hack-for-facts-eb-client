@@ -17,7 +17,7 @@ import {
   MAP_VIEWER_LAYER,
   MAP_VIEWER_SOURCE,
   boundsOfCodes,
-  buildFillColor,
+  buildFillPaint,
   buildGroupFocusFilter,
   buildGroupOutlineFilter,
   buildMapHover,
@@ -27,7 +27,10 @@ import {
   mapViewerLayers,
   noDataColorOf,
   noDataTextOf,
+  PADDED_ROMANIA_BOUNDS,
   resolveStartCamera,
+  shouldApplyStartView,
+  startViewKey,
   themePaint,
   type MapViewerHover,
   type MapViewerStartView,
@@ -43,6 +46,10 @@ import {
  * - Server and hydration render the frame alone, at `height`, so nothing moves when the map arrives. MapLibre, its
  *   stylesheet and its worker are imported in an effect, and the map is built once the shapes are in, so its first
  *   `idle` is a drawn map. Model changes reach it through `setPaintProperty`, `setFilter` and `setData`.
+ * - The map starts in parallel with the values. Until the model is ready the units wear a faint loading wash (never
+ *   the no-data colour), there is no hover and no selection, and a small "Loading data…" sits on the frame; an
+ *   unavailable or failed model draws no fills and leaves its message to the page. A start view or a minimum zoom
+ *   that arrives later is applied once the model is ready, unless the reader has already moved the map.
  * - Mouse: hover shows the value, a click selects. Touch: a tap shows the same and selects; on the whole country one
  *   finger scrolls the page and two move the map, zoomed in one finger pans (the `/map` rule).
  * - Marks for the measuring script: `viewer:map-mounted` and `viewer:map-first-idle`; the frame then carries
@@ -66,6 +73,8 @@ const ONE_FINGER_FROM = 0.3
 const MAX_ZOOM = 11
 const FIT_PADDING = 16
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
+/** The loading wash until the theme is read from the page (the map is not drawn before then). */
+const FALLBACK_LOADING_COLOR = '#94a3b8'
 
 /** MapLibre's gesture hint as a small pill in the page's colours (`map-engine.ts`'s `GESTURE_HINT`). */
 const GESTURE_HINT = cn(
@@ -153,7 +162,7 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   const [map, setMap] = useState<maplibregl.Map | null>(null)
   const [status, setStatus] = useState<Status>('pending')
   const [firstIdle, setFirstIdle] = useState(false)
-  const [hover, setHover] = useState<Hover | null>(null)
+  const [pointerHover, setHover] = useState<Hover | null>(null)
   const [selected, setSelected] = useState<MapViewerTarget | null>(null)
 
   // ── the shapes: the public view's files and cache entries ─────────────
@@ -167,10 +176,15 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   const featureBySiruta = useMemo(() => new Map(features.map((feature) => [codeOf(feature), feature])), [features])
 
   // ── what the model gives the map ──────────────────────────────────────
-  const fillColor = useMemo(
-    () => buildFillColor({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: workspace, bins: model.bins }),
+  const ready = model.status === 'ready'
+  // The theme's muted colour, read from the page once the map is built (and on a switch of theme): the loading wash.
+  const [loadingColor, setLoadingColor] = useState(FALLBACK_LOADING_COLOR)
+  const fillInputs = useMemo(
+    () => ({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: workspace, bins: model.bins }),
     [model.valuesBySiruta, model.groupAggregates, model.bins, workspace],
   )
+  const fillPaint = useMemo(() => buildFillPaint({ status: model.status, inputs: fillInputs, loadingColor }), [model.status, fillInputs, loadingColor])
+  const startKey = startViewKey(startView)
   const outlineFilter = useMemo(() => buildGroupOutlineFilter(workspace), [workspace])
   const renderKeys = useMemo(() => buildRenderKeys(workspace), [workspace])
   const noDataColor = noDataColorOf(model.bins)
@@ -186,10 +200,13 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   const unitName = (siruta: string) => resolveUatDisplayTitle(featureBySiruta.get(siruta)?.properties as UatProperties | undefined, siruta)
 
   // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
-  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, fillColor, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect })
+  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect })
   useEffect(() => {
-    latest.current = { shapes, counties, countyLabels, groupOutlines, fillColor, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect }
+    latest.current = { shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect }
   })
+  // The start view the map shows, and whether the reader has moved the map since (then no start view moves it).
+  const appliedStart = useRef<string | null>(null)
+  const userMoved = useRef(false)
 
   useEffect(() => {
     performance.mark('viewer:map-mounted')
@@ -245,6 +262,9 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
         fail('The viewer map could not start', error)
         return
       }
+      appliedStart.current = startViewKey(start.startView)
+      applied.current.set('min-zoom', start.minZoom)
+      applied.current.set('title', start.mapTitle)
 
       let loaded = false
       const coarse = window.matchMedia('(pointer: coarse)').matches
@@ -258,9 +278,10 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
         loaded = true
         // The padded Romania box, grown to hold the start view: a view larger than the max bounds makes MapLibre
         // zoom in past it.
-        const box = new maplibre.LngLatBounds([ROMANIA_BOUNDS[0][0] - 2, ROMANIA_BOUNDS[0][1] - 1.5], [ROMANIA_BOUNDS[1][0] + 2, ROMANIA_BOUNDS[1][1] + 1.5])
-        built.setMaxBounds(box.extend(built.getBounds()))
+        built.setMaxBounds(new maplibre.LngLatBounds(PADDED_ROMANIA_BOUNDS).extend(built.getBounds()))
         const now = latest.current
+        const theme = readTheme(container)
+        const paint = buildFillPaint({ status: now.status, inputs: now.fillInputs, loadingColor: theme.muted })
         const sources: ReadonlyArray<readonly [string, GeoJsonObject | null | undefined]> = [
           [MAP_VIEWER_SOURCE.units, now.shapes],
           [MAP_VIEWER_SOURCE.counties, now.counties],
@@ -272,11 +293,13 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
           built.addSource(id, { type: 'geojson', data: (data ?? EMPTY) as FeatureCollection, ...(id === MAP_VIEWER_SOURCE.units ? { promoteId: 'natcode' } : {}) })
           applied.current.set(id, data)
         }
-        for (const layer of mapViewerLayers(readTheme(container), now.noDataColor)) built.addLayer(layer)
-        built.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', now.fillColor)
+        for (const layer of mapViewerLayers(theme, now.noDataColor)) built.addLayer(layer)
+        built.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', paint.color)
+        built.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-opacity', paint.opacity)
         built.setFilter(MAP_VIEWER_LAYER.groupOutline, now.outlineFilter)
-        applied.current.set('fill-color', now.fillColor)
+        applied.current.set('fill-paint', paint)
         applied.current.set('outline-filter', now.outlineFilter)
+        setLoadingColor(theme.muted)
         built.once('idle', () => {
           performance.mark('viewer:map-first-idle')
           setFirstIdle(true)
@@ -292,9 +315,15 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
       built.on('webglcontextlost', () => fail('The viewer map lost its WebGL context', new Error('webglcontextlost')))
       built.on('zoomend', measureFit)
       built.on('resize', measureFit)
+      // Only a move the reader made carries the browser's event; the start view's own jumps do not.
+      built.on('movestart', (event: { originalEvent?: unknown }) => {
+        if (event.originalEvent) userMoved.current = true
+      })
       const themeWatch = new MutationObserver(() => {
         if (!loaded) return
-        for (const [layer, property, color] of themePaint(readTheme(container))) built.setPaintProperty(layer, property, color)
+        const theme = readTheme(container)
+        for (const [layer, property, color] of themePaint(theme)) built.setPaintProperty(layer, property, color)
+        setLoadingColor(theme.muted)
       })
       themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
       teardown = () => {
@@ -344,10 +373,36 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   }, [map, shapes, counties, countyLabels, groupOutlines])
 
   useEffect(() => {
-    if (!map || applied.current.get('fill-color') === fillColor) return
-    map.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', fillColor)
-    applied.current.set('fill-color', fillColor)
-  }, [map, fillColor])
+    if (!map || applied.current.get('fill-paint') === fillPaint) return
+    map.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', fillPaint.color)
+    map.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-opacity', fillPaint.opacity)
+    applied.current.set('fill-paint', fillPaint)
+  }, [map, fillPaint])
+
+  // The minimum zoom is a limit, not a view: it follows its prop even after the reader has moved the map.
+  useEffect(() => {
+    if (!map || applied.current.get('min-zoom') === minZoom) return
+    map.setMinZoom(minZoom)
+    applied.current.set('min-zoom', minZoom)
+  }, [map, minZoom])
+
+  // A start view that arrives with the model (or later) is applied, unless the reader has moved the map.
+  useEffect(() => {
+    if (!map || !shouldApplyStartView({ ready, userMoved: userMoved.current, appliedKey: appliedStart.current, nextKey: startKey })) return
+    appliedStart.current = startKey
+    const camera = resolveStartCamera(latest.current.startView, features)
+    map.setMaxBounds(null)
+    if (camera.kind === 'camera') map.jumpTo({ center: camera.center, zoom: camera.zoom })
+    else map.fitBounds(camera.bounds, { padding: FIT_PADDING, animate: false })
+    map.setMaxBounds(map.getBounds().extend(PADDED_ROMANIA_BOUNDS))
+  }, [map, ready, startKey, features])
+
+  // MapLibre names its canvas once, at creation; the map's title may arrive later.
+  useEffect(() => {
+    if (!map || applied.current.get('title') === mapTitle) return
+    map.getCanvas().setAttribute('aria-label', mapTitle)
+    applied.current.set('title', mapTitle)
+  }, [map, mapTitle])
 
   useEffect(() => {
     if (!map || applied.current.get('outline-filter') === outlineFilter) return
@@ -371,12 +426,17 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
     }
     const onMove = (event: maplibregl.MapMouseEvent) => {
       if (pointerType !== 'mouse') return
-      setHover(hoverAt(sirutaAt(event.point), event.point))
+      setHover(latest.current.ready ? hoverAt(sirutaAt(event.point), event.point) : null)
     }
     const onLeave = () => {
       if (pointerType === 'mouse') setHover(null)
     }
     const onClick = (event: maplibregl.MapMouseEvent) => {
+      // Nothing to show or select until the values are in.
+      if (!latest.current.ready) {
+        setHover(null)
+        return
+      }
       const siruta = sirutaAt(event.point)
       if (pointerType !== 'mouse') setHover(hoverAt(siruta, event.point))
       if (!siruta) {
@@ -409,6 +469,8 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   }, [map])
 
   // ── the hovered and selected units: outline, heavier group outline, name ─
+  // No hover until the values are in: an unloaded value must not read as a missing one.
+  const hover = ready ? pointerHover : null
   const hoverTarget = hover ? targetOf(hover.siruta) : null
   const hoverKey = targetKey(hoverTarget)
   const selectedKey = targetKey(selected)
@@ -465,6 +527,7 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   // ── what the hover (or a tap) shows ───────────────────────────────────
   const content = hover
     ? buildMapHover({
+        status: model.status,
         siruta: hover.siruta,
         unitName: unitName(hover.siruta),
         valuesBySiruta: model.valuesBySiruta,
@@ -494,6 +557,11 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
           <p className="rounded-md border bg-background/90 px-3 py-1.5 text-sm text-muted-foreground">{notice}</p>
         </div>
+      ) : null}
+      {model.status === 'loading' && !notice ? (
+        <p role="status" className="pointer-events-none absolute top-3 left-3 rounded-full border bg-background/90 px-3 py-1 text-xs text-muted-foreground">
+          {t`Loading data…`}
+        </p>
       ) : null}
       {hover && content ? (
         <div

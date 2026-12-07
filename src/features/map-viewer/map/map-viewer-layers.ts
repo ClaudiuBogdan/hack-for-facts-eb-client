@@ -9,7 +9,7 @@ import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map
 import { getContinuousGradientColor } from '@/lib/map-bins/bins'
 import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
 import type { MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
-import type { MapViewerBins, MapViewerGroupAggregate } from '../model/map-viewer-model'
+import type { MapViewerBins, MapViewerGroupAggregate, MapViewerModel } from '../model/map-viewer-model'
 
 /**
  * The viewer map's MapLibre style, pure: sources, layers, the fill colour
@@ -149,6 +149,26 @@ export function buildFillColor(inputs: FillInputs): ExpressionSpecification | st
   return ['match', CODE, ...arms, noData] as unknown as ExpressionSpecification
 }
 
+/** The loading wash: the theme's muted colour, faint enough never to read as the no-data colour or a class. */
+export const LOADING_FILL_OPACITY = 0.15
+
+type ModelStatus = MapViewerModel['status']
+
+export interface FillPaint {
+  readonly color: ExpressionSpecification | string
+  readonly opacity: number
+}
+
+/**
+ * The fill for the model's state. Unknown is not missing: while the values load, every unit gets the loading wash,
+ * and when they cannot be had (unavailable, error) no fill at all; the no-data colour is only for a value the
+ * loaded model lacks.
+ */
+export function buildFillPaint({ status, inputs, loadingColor }: { readonly status: ModelStatus; readonly inputs: FillInputs; readonly loadingColor: string }): FillPaint {
+  if (status === 'ready') return { color: buildFillColor(inputs), opacity: FILL_OPACITY }
+  return { color: loadingColor, opacity: status === 'loading' ? LOADING_FILL_OPACITY : 0 }
+}
+
 const groupIdIn = (ids: readonly string[]): FilterSpecification => ['in', ['get', 'groupId'], ['literal', [...ids]]] as FilterSpecification
 
 /** Only the active set's outlines: the outline source may still hold another set's while it is rebuilt. */
@@ -235,8 +255,10 @@ export interface MapViewerHoverContent {
  * What hovering (or tapping) a UAT shows. Outside a group set, or outside its groups, the UAT's own value. Inside a
  * group, a UAT series shows the UAT's own value and then its group's; a group series (whose value is copied onto
  * members) shows the group, naming the UAT. Without a known domain the group is shown, never a copied value.
+ * Nothing until the model is ready: an unloaded value is not a missing one.
  */
 export function buildMapHover({
+  status,
   siruta,
   unitName,
   valuesBySiruta,
@@ -246,6 +268,7 @@ export function buildMapHover({
   unit,
   noDataText,
 }: {
+  readonly status: ModelStatus
   readonly siruta: string
   readonly unitName: string
   readonly valuesBySiruta: ReadonlyMap<string, MapValue>
@@ -254,7 +277,8 @@ export function buildMapHover({
   readonly activeSeriesDomain: 'uat' | 'group' | undefined
   readonly unit: string | undefined
   readonly noDataText: string
-}): MapViewerHoverContent {
+}): MapViewerHoverContent | null {
+  if (status !== 'ready') return null
   const uat = () => buildUatHover({ name: unitName, value: valuesBySiruta.get(siruta), unit, noDataText })
   const group = activeGroupWorkspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
   if (!group) return { main: uat() }
@@ -398,6 +422,35 @@ export function resolveStartCamera(
   const fitted = startView && 'fitSiruta' in startView ? boundsOfCodes(features, startView.fitSiruta) : null
   return { kind: 'bounds', bounds: fitted ?? ROMANIA_BOUNDS }
 }
+
+/** A start view's identity: the same view from a new object is the same key. */
+export function startViewKey(startView: MapViewerStartView | undefined): string {
+  return JSON.stringify(startView ?? null)
+}
+
+/**
+ * Whether to move the map to the start view: once the model is ready, for a view not applied yet, and never once the
+ * reader has moved the map themselves.
+ */
+export function shouldApplyStartView({
+  ready,
+  userMoved,
+  appliedKey,
+  nextKey,
+}: {
+  readonly ready: boolean
+  readonly userMoved: boolean
+  readonly appliedKey: string | null
+  readonly nextKey: string
+}): boolean {
+  return ready && !userMoved && appliedKey !== nextKey
+}
+
+/** The landing's padded Romania box: the map cannot be panned past it (it grows to hold a start view outside it). */
+export const PADDED_ROMANIA_BOUNDS: LngLatBox = [
+  [ROMANIA_BOUNDS[0][0] - 2, ROMANIA_BOUNDS[0][1] - 1.5],
+  [ROMANIA_BOUNDS[1][0] + 2, ROMANIA_BOUNDS[1][1] + 1.5],
+]
 
 // ── layers ──────────────────────────────────────────────────────────────
 
