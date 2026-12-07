@@ -24,6 +24,7 @@ import {
 import { fireEvent, render, screen, within } from '@/test/test-utils'
 import publicRead from '../model/__fixtures__/public-read-test-map.json'
 import type { MapViewerGroupAggregate, MapViewerModel, MapViewerTableData } from '../model/map-viewer-model'
+import { buildUatHover, type MapViewerTarget } from '../map/map-viewer-layers'
 import { parseMapViewerOptions } from '../model/map-viewer-options'
 import { useMapViewerData } from '../model/use-map-viewer-data'
 import { MapViewerTable, buildMapViewerTableRows } from './map-viewer-table'
@@ -63,6 +64,11 @@ vi.mock('@/features/advanced-map-analytics/analytics-map-warmup', () => ({ warmA
 vi.mock('@/lib/auth', () => ({ useOptionalUser: () => null, hasAuthSession: () => false }))
 vi.mock('@/lib/api/map-series', () => ({ fetchGroupedSeriesData: fetchGrouped }))
 vi.mock('@/lib/api/map-population', () => ({ fetchMapPopulation: fetchPopulation }))
+// The cells' own text, watched to count how many rows render.
+vi.mock('../map/map-viewer-layers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../map/map-viewer-layers')>()
+  return { ...actual, buildUatHover: vi.fn(actual.buildUatHover) }
+})
 vi.mock('@/hooks/useGeoJson', () => ({
   useGeoJsonData: () => geometry,
   geoJsonQueryOptions: (mapViewType: string) => ({ queryKey: ['geoJsonData', mapViewType] }),
@@ -329,11 +335,14 @@ function setup(fixture: Fixture = {}): MapViewerModel {
   }
 }
 
-function renderTable(fixture: Fixture = {}, props: Partial<{ mode: 'page' | 'embed'; height: number; onSelect: (target: unknown) => void }> = {}) {
+function renderTable(
+  fixture: Fixture = {},
+  props: Partial<{ mode: 'page' | 'embed'; height: number; selected: MapViewerTarget | null; onSelect: (target: unknown) => void }> = {},
+) {
   const model = setup(fixture)
   return render(
     <div style={{ width: 360 }}>
-      <MapViewerTable model={model} mode={props.mode ?? 'page'} height={props.height ?? 480} selected={null} onSelect={props.onSelect ?? vi.fn()} />
+      <MapViewerTable model={model} mode={props.mode ?? 'page'} height={props.height ?? 480} selected={props.selected ?? null} onSelect={props.onSelect ?? vi.fn()} />
     </div>,
   )
 }
@@ -558,12 +567,71 @@ describe('MapViewerTable interaction', () => {
     expect(setItem).not.toHaveBeenCalled()
   })
 
-  it('renders the first 200 rows and the rest on request', () => {
+  it('renders the first 200 rows, then 200 more at a time, and starts again when the view changes', () => {
     const many = new Map(Array.from({ length: 250 }, (_, i) => [String(2000 + i), String(i + 1)]))
     renderTable({ workspace: null, series: [{ id: 'expenses', label: 'Cheltuieli', definition: execution('expenses') }], unfiltered: new Map([['expenses', many]]) })
     expect(screen.getAllByRole('rowheader')).toHaveLength(200)
-    fireEvent.click(screen.getByRole('button', { name: /Show all/ }))
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 50 more' }))
     expect(screen.getAllByRole('rowheader')).toHaveLength(250)
+    expect(screen.queryByRole('button', { name: /more$/ })).not.toBeInTheDocument()
+    // A new sort is a new list: its first 200 rows again.
+    fireEvent.click(within(screen.getAllByRole('columnheader')[0]!).getByRole('button'))
+    expect(screen.getAllByRole('rowheader')).toHaveLength(200)
+    fireEvent.click(screen.getByRole('button', { name: 'Show 50 more' }))
+    expect(screen.getAllByRole('rowheader')).toHaveLength(250)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'sat' } })
+    expect(screen.getAllByRole('rowheader')).toHaveLength(200)
+  })
+
+  it('offers 200 more rows at a time when more than 200 are left', () => {
+    const many = new Map(Array.from({ length: 450 }, (_, i) => [String(5000 + i), String(i + 1)]))
+    renderTable({ workspace: null, series: [{ id: 'expenses', label: 'Cheltuieli', definition: execution('expenses') }], unfiltered: new Map([['expenses', many]]) })
+    expect(screen.getAllByRole('rowheader')).toHaveLength(200)
+    fireEvent.click(screen.getByRole('button', { name: 'Show 200 more' }))
+    expect(screen.getAllByRole('rowheader')).toHaveLength(400)
+    fireEvent.click(screen.getByRole('button', { name: 'Show 50 more' }))
+    expect(screen.getAllByRole('rowheader')).toHaveLength(450)
+  })
+
+  it('re-renders only the rows whose selection changed', () => {
+    const model = setup({ workspace: null })
+    const view = (selected: MapViewerTarget | null) => <MapViewerTable model={model} mode="page" height={480} selected={selected} onSelect={vi.fn()} />
+    const { rerender } = render(view(null))
+    const callsFor = (name: RegExp) => vi.mocked(buildUatHover).mock.calls.filter(([input]) => name.test(input.name)).length
+    const before = { alba: callsFor(/Alba/), barsa: callsFor(/Bârsa/), dealu: callsFor(/Dealu/) }
+    expect(before.barsa).toBeGreaterThan(0)
+    // A new selection, and a new onSelect as a parent that does not memoise it would pass.
+    rerender(view({ kind: 'uat', siruta: '1001' }))
+    expect(callsFor(/Alba/)).toBeGreaterThan(before.alba)
+    expect(callsFor(/Bârsa/)).toBe(before.barsa)
+    expect(callsFor(/Dealu/)).toBe(before.dealu)
+    rerender(view({ kind: 'uat', siruta: '1004' }))
+    expect(callsFor(/Bârsa/)).toBe(before.barsa)
+    expect(screen.getByRole('rowheader', { name: /^Comuna Dealu/ }).closest('tr')).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('marks the selected row apart from a group row', () => {
+    renderTable({}, { selected: { kind: 'group', groupId: 'g-a' } })
+    const selected = screen.getByRole('rowheader', { name: 'Zona A' })
+    const selectedRow = selected.closest('tr')!
+    expect(selectedRow).toHaveAttribute('aria-current', 'true')
+    expect(selectedRow.className).toMatch(/(^|\s)bg-foreground\/10(\s|$)/)
+    expect(selected.className).toMatch(/(^|\s)border-l-foreground(\s|$)/)
+    expect(selectedRow.className).not.toMatch(/\bbg-accent/)
+    const group = screen.getByRole('rowheader', { name: 'Zona B' })
+    expect(group.closest('tr')?.className).toMatch(/(^|\s)bg-muted(\s|$)/)
+    expect(group.closest('tr')?.className).not.toMatch(/bg-foreground\/10/)
+    expect(group.className).not.toMatch(/border-l-foreground/)
+  })
+
+  it('marks a selected UAT row the same way', () => {
+    renderTable({}, { selected: { kind: 'uat', siruta: '1001' } })
+    const selected = screen.getByRole('rowheader', { name: /^Comuna Alba/ })
+    expect(selected.closest('tr')?.className).toMatch(/(^|\s)bg-foreground\/10(\s|$)/)
+    expect(selected.className).toMatch(/(^|\s)border-l-foreground(\s|$)/)
+    const other = screen.getByRole('rowheader', { name: /^Comuna Bârsa/ })
+    expect(other.closest('tr')?.className).not.toMatch(/bg-foreground\/10/)
   })
 })
 
@@ -599,5 +667,39 @@ describe('MapViewerTable on a phone', () => {
     expect(root?.className).toMatch(/\bmax-w-full\b/)
     // A 16 px search field on touch, so iOS does not zoom the page.
     expect(screen.getByRole('searchbox').className).toMatch(/\btext-base\b/)
+  })
+
+  it('caps the active column on a phone and wraps its label and notes', () => {
+    renderTable({ filtered: new Map([['expenses', new Map([['1002', '30']])]]) })
+    const active = screen.getAllByRole('columnheader')[1]!
+    expect(active).toHaveTextContent('Cheltuieli')
+    expect(active.className).toMatch(/(^|\s)max-w-\[8rem\](\s|$)/)
+    expect(active.className).toMatch(/(^|\s)sm:max-w-none(\s|$)/)
+    const label = within(active).getByText('Cheltuieli')
+    expect(label.className).toMatch(/(^|\s)whitespace-normal(\s|$)/)
+    expect(label.className).toMatch(/\[overflow-wrap:anywhere\]/)
+    // Alba is removed by the map's filters: its note wraps inside the capped column.
+    const cell = [...(screen.getByRole('rowheader', { name: /^Comuna Alba/ }).closest('tr')?.children ?? [])][1]!
+    expect(cell.className).toMatch(/(^|\s)max-w-\[8rem\](\s|$)/)
+    const content = cell.firstElementChild!
+    expect(content.className).toMatch(/(^|\s)max-w-28(\s|$)/)
+    expect(content.className).toMatch(/(^|\s)whitespace-normal(\s|$)/)
+    expect(content.className).toMatch(/\[overflow-wrap:anywhere\]/)
+    expect(within(cell as HTMLElement).getByText(EXCLUDED)).toBeInTheDocument()
+    // The other series keep their width and scroll.
+    const other = [...(screen.getByRole('rowheader', { name: /^Comuna Alba/ }).closest('tr')?.children ?? [])][2]!
+    expect(other.className).not.toMatch(/max-w-\[8rem\]/)
+  })
+
+  it('breaks a long group name inside the name column instead of widening it', () => {
+    const label = 'Asociatiadedezvoltareintercomunitarazonametropolitanaextinsa'
+    renderTable({ workspace: { ...WORKSPACE, groups: [{ id: 'g-long', label, memberSirutaCodes: ['1001'] }] } })
+    const name = screen.getByRole('rowheader', { name: label })
+    expect(name.className).toMatch(/(^|\s)w-36(\s|$)/)
+    expect(name.className).toMatch(/(^|\s)max-w-36(\s|$)/)
+    // The element that holds the text: a `break-words` there would set its own overflow-wrap and keep the width.
+    const text = within(name).getByText(label)
+    expect(text.className).toMatch(/\[overflow-wrap:anywhere\]/)
+    expect(text.className).not.toMatch(/\bbreak-words\b/)
   })
 })

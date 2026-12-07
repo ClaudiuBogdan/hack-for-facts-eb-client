@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { FeatureCollection, Geometry } from 'geojson'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
@@ -261,12 +261,13 @@ function useUatMetadata(mapViewType: MapViewerModel['mapViewType']) {
   return { ready: data !== undefined || Boolean(error), metadata }
 }
 
-function ValueCell({ part }: Readonly<{ part: MapViewerHover | null }>) {
+function ValueCell({ part, capped }: Readonly<{ part: MapViewerHover | null; capped: boolean }>) {
   // A series computed per group has no value of a UAT's own.
   if (!part) return <span aria-hidden="true" className="text-muted-foreground">–</span>
   return (
-    <div className="flex flex-col items-end">
-      <span className={cn('whitespace-nowrap tabular-nums', part.missing ? 'text-muted-foreground' : 'font-medium')}>{part.value}</span>
+    // The pinned column is capped on a phone: its text wraps, a word too long for it breaks.
+    <div className={cn('flex flex-col items-end', capped && 'max-w-28 whitespace-normal [overflow-wrap:anywhere] sm:max-w-none')}>
+      <span className={cn('tabular-nums', capped ? 'sm:whitespace-nowrap' : 'whitespace-nowrap', part.missing ? 'text-muted-foreground' : 'font-medium')}>{part.value}</span>
       {part.notes.map((note) => (
         <span key={note} className="text-xs text-muted-foreground">
           {note}
@@ -296,16 +297,80 @@ function TableSkeleton() {
 const SEGMENT =
   'h-9 rounded-none border-foreground/25 bg-background px-2.5 text-sm font-normal text-muted-foreground shadow-none hover:bg-background hover:text-foreground data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground data-[state=on]:hover:text-background'
 // The name and the active series stay in view; the other columns scroll under them, inside the table's own box. The
-// name column has a fixed width so the active column can be pinned right after it.
-const STICKY_NAME = 'sticky left-0 z-10 w-36 min-w-36 max-w-36 border-r text-left align-top sm:w-56 sm:min-w-56 sm:max-w-56'
-const STICKY_ACTIVE = 'sticky left-36 border-r sm:left-56'
+// name column has a fixed width so the active column can be pinned right after it: a name too long for it breaks
+// rather than widening it. The left border is the selected row's mark, transparent otherwise so nothing moves.
+const STICKY_NAME =
+  'sticky left-0 z-10 w-36 min-w-36 max-w-36 border-r border-l-2 border-l-transparent text-left align-top [overflow-wrap:anywhere] sm:w-56 sm:min-w-56 sm:max-w-56'
+// Capped on a phone, so the two pinned columns leave room for the others to scroll.
+const STICKY_ACTIVE = 'sticky left-36 max-w-[8rem] border-r sm:left-56 sm:max-w-none'
+// Pinned cells are opaque, so the columns scrolling under them do not show through: a selected row's tint is
+// layered over the background.
+const SELECTED_STICKY = 'bg-background bg-linear-to-r from-foreground/10 to-foreground/10'
+
+interface MapViewerTableRowProps {
+  readonly row: Row
+  readonly columns: readonly Column[]
+  readonly isSelected: boolean
+  readonly showCounty: boolean
+  readonly cellOf: (row: Row, column: Column) => MapViewerHover | null
+  readonly onSelect: (target: MapViewerTarget) => void
+}
+
+/** One row; memoised, so a new selection re-renders the two rows it moves between and not the others. */
+const MapViewerTableRow = memo(function MapViewerTableRow({ row, columns, isSelected, showCounty, cellOf, onSelect }: MapViewerTableRowProps) {
+  const target = targetOf(row)
+  const isGroup = row.kind === 'group'
+  let rowBackground = 'bg-background'
+  let stickyBackground = 'bg-background'
+  if (isSelected) {
+    rowBackground = 'bg-foreground/10'
+    stickyBackground = SELECTED_STICKY
+  } else if (isGroup) {
+    rowBackground = 'bg-muted'
+    stickyBackground = 'bg-muted'
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    onSelect(target)
+  }
+  return (
+    <TableRow
+      tabIndex={0}
+      aria-current={isSelected ? 'true' : undefined}
+      onClick={() => onSelect(target)}
+      onKeyDown={onKeyDown}
+      className={cn('cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', rowBackground)}
+    >
+      <th
+        scope="row"
+        className={cn(STICKY_NAME, stickyBackground, 'border-b px-2 py-2 font-normal', isGroup && 'font-semibold', row.kind === 'group-member' && 'pl-6', isSelected && 'border-l-foreground')}
+      >
+        <span className="block [overflow-wrap:anywhere]">{row.uatName}</span>
+        {row.kind === 'uat' && showCounty && row.countyName ? <span className="block text-xs text-muted-foreground">{row.countyName}</span> : null}
+      </th>
+      {columns.map((column) => (
+        <TableCell key={column.id} className={cn('border-b px-2 py-2 text-right align-top', column.active && cn(STICKY_ACTIVE, 'z-10', stickyBackground))}>
+          <ValueCell part={cellOf(row, column)} capped={column.active} />
+        </TableCell>
+      ))}
+    </TableRow>
+  )
+})
 
 export function MapViewerTable({ model, mode, height, selected, onSelect, className }: Readonly<MapViewerTableProps>) {
   const [preferredRowMode, setPreferredRowMode] = useState<AdvancedMapAnalyticsTableRowMode | null>(null)
   const [sort, setSort] = useState<SortState | null>(null)
   const [search, setSearch] = useState('')
   const [classes, setClasses] = useState<readonly string[]>([])
-  const [showAll, setShowAll] = useState(false)
+  // Rows shown past the first 200, for the view they were asked for: a new sort, search, filter or row view starts again.
+  const [more, setMore] = useState<{ readonly viewKey: string; readonly count: number }>({ viewKey: '', count: 0 })
+  // The rows get one function for good, so a parent that passes a new onSelect each render does not re-render them all.
+  const onSelectRef = useRef(onSelect)
+  useEffect(() => {
+    onSelectRef.current = onSelect
+  }, [onSelect])
+  const select = useCallback((target: MapViewerTarget) => onSelectRef.current(target), [])
   const names = useUatMetadata(model.mapViewType)
   const ready = model.status === 'ready' && names.ready
   const workspace = model.activeGroupWorkspace
@@ -377,20 +442,28 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
       }),
     [binsClassification, hasGroups, query, renderKeys, result.rows, searchTexts, selectedClasses, sortColumn, sortDesc, sources],
   )
-  const shown = showAll ? arranged : arranged.slice(0, MAP_VIEWER_TABLE_ROW_CAP)
+  const viewKey = JSON.stringify([rowMode, activeSort.columnId, activeSort.desc, query, selectedClasses, model.activeSeriesId])
+  const limit = MAP_VIEWER_TABLE_ROW_CAP + (more.viewKey === viewKey ? more.count : 0)
+  const shown = arranged.slice(0, limit)
+  const nextStep = Math.min(MAP_VIEWER_TABLE_ROW_CAP, arranged.length - shown.length)
 
+  const groupAggregates = model.groupAggregates
+  const tableAggregates = result.groupAggregatesByRowId
   /** What the hover and the details say: the active column's groups read the model's totals, with its filter mark. */
-  const cellOf = (row: Row, column: Column): MapViewerHover | null => {
-    if (row.kind !== 'group') {
-      const own = uatValueOf(row, column, sources)
-      return own ? buildUatHover({ name: row.uatName, value: own.value, unit: column.unit, noDataText, excluded: own.excluded }) : null
-    }
-    const value = row.valuesBySeriesId[column.id]
-    const modelAggregate = column.active ? model.groupAggregates.get(row.groupId ?? '') : undefined
-    const aggregate: MapViewerGroupAggregate = modelAggregate ??
-      result.groupAggregatesByRowId.get(getAdvancedMapAnalyticsTableRowId(row))?.[column.id] ?? { value, status: readMapDecimal(value) === undefined ? 'empty' : 'complete' }
-    return groupCellOf({ name: row.uatName, aggregate: { ...aggregate, value }, unit: column.unit, noDataText })
-  }
+  const cellOf = useCallback(
+    (row: Row, column: Column): MapViewerHover | null => {
+      if (row.kind !== 'group') {
+        const own = uatValueOf(row, column, sources)
+        return own ? buildUatHover({ name: row.uatName, value: own.value, unit: column.unit, noDataText, excluded: own.excluded }) : null
+      }
+      const value = row.valuesBySeriesId[column.id]
+      const modelAggregate = column.active ? groupAggregates.get(row.groupId ?? '') : undefined
+      const aggregate: MapViewerGroupAggregate = modelAggregate ??
+        tableAggregates.get(getAdvancedMapAnalyticsTableRowId(row))?.[column.id] ?? { value, status: readMapDecimal(value) === undefined ? 'empty' : 'complete' }
+      return groupCellOf({ name: row.uatName, aggregate: { ...aggregate, value }, unit: column.unit, noDataText })
+    },
+    [groupAggregates, noDataText, sources, tableAggregates],
+  )
 
   if (model.status === 'unavailable' || model.status === 'error') return null
 
@@ -406,11 +479,6 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
   const ariaSortOf = (columnId: string): 'ascending' | 'descending' | 'none' => {
     if (activeSort.columnId !== columnId) return 'none'
     return activeSort.desc ? 'descending' : 'ascending'
-  }
-  const onRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, target: MapViewerTarget) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    onSelect(target)
   }
   const hiddenUngroupedUatCount = result.hiddenUngroupedUatCount
 
@@ -495,8 +563,12 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
                     aria-sort={ariaSortOf(column.id)}
                     className={cn('sticky top-0 z-20 min-w-[7rem] border-b bg-background px-2 py-2 text-right align-top text-xs font-medium text-muted-foreground', column.active && cn(STICKY_ACTIVE, 'z-30 text-foreground'))}
                   >
-                    <button type="button" onClick={() => toggleSort(column.id)} className="ml-auto inline-flex max-w-[14rem] items-center justify-end gap-1 text-right hover:text-foreground">
-                      <span className={cn('line-clamp-2', column.active && 'font-semibold')}>{column.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(column.id)}
+                      className={cn('ml-auto inline-flex items-center justify-end gap-1 text-right hover:text-foreground', column.active ? 'max-w-28 sm:max-w-[14rem]' : 'max-w-[14rem]')}
+                    >
+                      <span className={cn('line-clamp-2 whitespace-normal [overflow-wrap:anywhere]', column.active && 'font-semibold')}>{column.label}</span>
                       <SortIcon direction={ariaSortOf(column.id)} />
                     </button>
                   </th>
@@ -511,39 +583,23 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
                   </TableCell>
                 </TableRow>
               ) : (
-                shown.map((row) => {
-                  const target = targetOf(row)
-                  const isSelected = isSameTarget(selected, target)
-                  const isGroup = row.kind === 'group'
-                  const rowBackground = isSelected || isGroup ? 'bg-muted' : 'bg-background'
-                  return (
-                    <TableRow
-                      key={getAdvancedMapAnalyticsTableRowId(row)}
-                      tabIndex={0}
-                      data-state={isSelected ? 'selected' : undefined}
-                      aria-current={isSelected ? 'true' : undefined}
-                      onClick={() => onSelect(target)}
-                      onKeyDown={(event) => onRowKeyDown(event, target)}
-                      className={cn('cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', rowBackground)}
-                    >
-                      <th scope="row" className={cn(STICKY_NAME, rowBackground, 'border-b px-2 py-2 font-normal', isGroup && 'font-semibold', row.kind === 'group-member' && 'pl-6')}>
-                        <span className="block break-words">{row.uatName}</span>
-                        {row.kind === 'uat' && model.mapViewType === 'UAT' && row.countyName ? <span className="block text-xs text-muted-foreground">{row.countyName}</span> : null}
-                      </th>
-                      {columns.map((column) => (
-                        <TableCell key={column.id} className={cn('border-b px-2 py-2 text-right align-top', column.active && cn(STICKY_ACTIVE, 'z-10', rowBackground))}>
-                          <ValueCell part={cellOf(row, column)} />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  )
-                })
+                shown.map((row) => (
+                  <MapViewerTableRow
+                    key={getAdvancedMapAnalyticsTableRowId(row)}
+                    row={row}
+                    columns={columns}
+                    isSelected={isSameTarget(selected, targetOf(row))}
+                    showCounty={model.mapViewType === 'UAT'}
+                    cellOf={cellOf}
+                    onSelect={select}
+                  />
+                ))
               )}
             </TableBody>
           </Table>
-          {!showAll && arranged.length > MAP_VIEWER_TABLE_ROW_CAP ? (
-            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setShowAll(true)}>
-              {t`Show all`} <span className="tabular-nums">({formatNumber(arranged.length)})</span>
+          {nextStep > 0 ? (
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setMore({ viewKey, count: limit - MAP_VIEWER_TABLE_ROW_CAP + nextStep })}>
+              {t`Show ${formatNumber(nextStep)} more`}
             </Button>
           ) : null}
         </>
