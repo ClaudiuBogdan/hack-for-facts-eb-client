@@ -23,12 +23,51 @@ export function sanitizeRedirect(value: unknown): string | undefined {
     const url = new URL(value, PROBE_ORIGIN)
     if (url.origin !== PROBE_ORIGIN) return undefined
     const path = `${url.pathname}${url.search}${url.hash}`
-    if (PERSONAL_CODE_RUN.test(path) || PERSONAL_CODE_RUN.test(safeDecode(path))) return undefined
-    if (isCookieSettingsPath(url.pathname)) return undefined
+    // Dot segments can normalise `/.//host` into a protocol-relative path.
+    if (path.startsWith('//')) return undefined
+    if (holdsPersonalCode(path)) return undefined
+    if ((decodedForms(url.pathname) ?? [url.pathname]).some(isCookieSettingsPath)) return undefined
     return path
   } catch {
     return undefined
   }
+}
+
+const MAX_DECODE_ROUNDS = 3
+/** What may sit between the digits of a code written by hand: a space (or `+`), a dot, a dash, an underscore. */
+const CODE_SEPARATORS = /[\s+.\-_]/gu
+
+/**
+ * Every form of a value its readers may decode, the raw one first, at most three rounds deep (the router decodes a
+ * query value again on the way back). Null when it is still encoded after them: not read to the end, so refused.
+ */
+function decodedForms(value: string): readonly string[] | null {
+  const forms = [value]
+  let current = value
+  for (let round = 0; round < MAX_DECODE_ROUNDS; round += 1) {
+    let next: string
+    try {
+      next = decodeURIComponent(current)
+    } catch {
+      return forms
+    }
+    if (next === current) return forms
+    forms.push(next)
+    current = next
+  }
+  return /%[0-9a-f]{2}/iu.test(current) ? null : forms
+}
+
+/**
+ * More digits than any CUI (10) in any decoded form: in a row, or within one path segment or query value once its
+ * separators are taken out (`599010-1401234`). Fail closed: a false alarm only costs the way back.
+ */
+function holdsPersonalCode(path: string): boolean {
+  const forms = decodedForms(path)
+  if (forms === null) return true
+  return forms.some(
+    (form) => PERSONAL_CODE_RUN.test(form) || form.split(/[/?&=#]/u).some((part) => PERSONAL_CODE_RUN.test(part.replace(CODE_SEPARATORS, ''))),
+  )
 }
 
 /** The settings page's own path, in any case, with or without a trailing slash (the router matches it either way). */
@@ -36,10 +75,3 @@ export function isCookieSettingsPath(pathname: string): boolean {
   return pathname.replace(/\/+$/u, '').toLowerCase() === COOKIE_SETTINGS_PATH
 }
 
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
-}

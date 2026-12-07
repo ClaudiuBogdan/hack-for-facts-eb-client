@@ -1,12 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const router = vi.hoisted(() => ({ navigate: vi.fn(), pathname: '/ins', locale: 'ro' as 'ro' | 'en' }))
+const router = vi.hoisted(() => ({ buildLocation: vi.fn(() => ({ href: '/next?lang=en' })), reload: vi.fn(), pathname: '/ins', locale: 'ro' as 'ro' | 'en' }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
-  useNavigate: () => router.navigate,
+  useRouter: () => ({ buildLocation: router.buildLocation }),
   useLocation: () => ({ pathname: router.pathname }),
 }))
+vi.mock('@/lib/reload-document', () => ({ reloadDocumentAt: router.reload }))
 vi.mock('@/lib/i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/i18n')>()),
   dynamicActivate: vi.fn(async () => undefined),
@@ -26,11 +27,15 @@ vi.mock('@lingui/react/macro', () => ({
 
 const { LanguageToggle } = await import('./language-toggle')
 
-type Navigation = { readonly to: string; readonly search: (previous: Record<string, unknown>) => Record<string, unknown>; readonly hash?: unknown; readonly replace: boolean; readonly reloadDocument: boolean }
-const lastNavigation = () => router.navigate.mock.calls[router.navigate.mock.calls.length - 1]?.[0] as Navigation
+type Navigation = { readonly to: string; readonly search: (previous: Record<string, unknown>) => Record<string, unknown>; readonly hash?: unknown }
+const lastNavigation = () => {
+  const calls = router.buildLocation.mock.calls as unknown as Navigation[][]
+  return calls[calls.length - 1]?.[0] as Navigation
+}
 
 afterEach(() => {
-  router.navigate.mockReset()
+  router.buildLocation.mockClear()
+  router.reload.mockReset()
   router.pathname = '/ins'
   router.locale = 'ro'
   window.history.replaceState(null, '', '/')
@@ -43,9 +48,11 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     window.history.replaceState(null, '', '/ins')
     render(<LanguageToggle />)
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
-    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
-    expect(lastNavigation()).toMatchObject({ to: '/ins', replace: true, reloadDocument: true })
+    await waitFor(() => expect(router.reload).toHaveBeenCalled())
+    expect(lastNavigation()).toMatchObject({ to: '/ins' })
     expect(lastNavigation().search({ view: 'table' })).toEqual({ view: 'table', lang: 'en' })
+    // A full document load at the new address, in place of the current entry (its history state kept).
+    expect(router.reload).toHaveBeenCalledWith('/next?lang=en')
   })
 
   it('switches to Romanian by removing lang, as a full document load', async () => {
@@ -53,8 +60,8 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     window.history.replaceState(null, '', '/ins?lang=en')
     render(<LanguageToggle />)
     fireEvent.click(screen.getByRole('button', { name: 'Română' }))
-    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
-    expect(lastNavigation()).toMatchObject({ to: '/ins', replace: true, reloadDocument: true })
+    await waitFor(() => expect(router.reload).toHaveBeenCalled())
+    expect(lastNavigation()).toMatchObject({ to: '/ins' })
     expect(lastNavigation().search({ view: 'table', lang: 'en' })).toEqual({ view: 'table', lang: undefined })
   })
 
@@ -62,7 +69,7 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     window.history.replaceState(null, '', '/ins')
     render(<LanguageToggle />)
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
-    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    await waitFor(() => expect(router.reload).toHaveBeenCalled())
     expect(document.cookie).not.toContain('user-locale')
     expect(window.localStorage.getItem('user-locale')).toBeNull()
   })
@@ -73,7 +80,7 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     window.history.replaceState(null, '', '/en/learning/budget')
     render(<LanguageToggle />)
     fireEvent.click(screen.getByRole('button', { name: 'Română' }))
-    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    await waitFor(() => expect(router.reload).toHaveBeenCalled())
     expect(lastNavigation().to).toBe('/ro/learning/budget')
     expect(lastNavigation().search({})).toEqual({ lang: undefined })
   })
@@ -83,7 +90,7 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     window.history.replaceState(null, '', '/ro/learning/budget')
     render(<LanguageToggle />)
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
-    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    await waitFor(() => expect(router.reload).toHaveBeenCalled())
     expect(lastNavigation().to).toBe('/en/learning/budget')
     expect(lastNavigation().search({ lang: 'ro' })).toEqual({ lang: undefined })
   })
@@ -93,7 +100,7 @@ describe('the language toggle: by address only (owner, 3 Dec 2026)', () => {
     router.pathname = '/legislation/analytics'
     render(<LanguageToggle />)
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
-    await waitFor(() => expect(router.navigate).toHaveBeenCalled())
+    await waitFor(() => expect(router.reload).toHaveBeenCalled())
     expect(lastNavigation().hash).toBe(true)
   })
 })

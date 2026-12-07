@@ -26,6 +26,26 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect('/entities/1234567890')).toBe('/entities/1234567890')
   })
 
+  it('refuses a personal code however it is spelled: encoded twice, or written with separators (Codex review)', () => {
+    const [birth, serial] = ['599010', '1401234']
+    // `%2531…` decodes to `%31…`, then to `1…`: the router decodes the query again on the way back.
+    expect(sanitizeRedirect(`/?ref=${birth}%25${['3', '1', serial.slice(1)].join('')}`)).toBeUndefined()
+    expect(sanitizeRedirect(`/?q=${birth}-${serial}`)).toBeUndefined()
+    expect(sanitizeRedirect(`/?q=${birth}+${serial}`)).toBeUndefined()
+    expect(sanitizeRedirect(`/?q=${birth}%20${serial}`)).toBeUndefined()
+    expect(sanitizeRedirect(`/search/${birth}.${serial}`)).toBeUndefined()
+    // Still encoded after three rounds: not read to the end, so refused.
+    expect(sanitizeRedirect('/?q=%2525252531')).toBeUndefined()
+    // Dates, ranges and separate CUIs stay as they are.
+    expect(sanitizeRedirect('/alegeri/ro:prezidentiale:2025:2025-05-04')).toBe('/alegeri/ro:prezidentiale:2025:2025-05-04')
+    expect(sanitizeRedirect('/entities/group/4305857/4267117?din=2016&pana=2025')).toBe('/entities/group/4305857/4267117?din=2016&pana=2025')
+  })
+
+  it('refuses the settings page however its path is written, and a path that normalises to another host', () => {
+    expect(sanitizeRedirect('/%63ookies')).toBeUndefined()
+    expect(sanitizeRedirect('/.//evil.example/path')).toBeUndefined()
+  })
+
   it('refuses the settings page itself, so it never nests in its own way back', () => {
     expect(sanitizeRedirect('/cookies')).toBeUndefined()
     expect(sanitizeRedirect('/cookies/')).toBeUndefined()

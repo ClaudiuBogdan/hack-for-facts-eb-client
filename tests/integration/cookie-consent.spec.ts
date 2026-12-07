@@ -316,6 +316,22 @@ test.describe('Consent Card', () => {
     await waitForPathname(page, /^\/$/)
   })
 
+  test('switching the settings to English keeps the way back (gsc-duplicates-20261207 review)', async ({ page }) => {
+    const card = await waitForCard(page)
+    await card.getByRole('link', { name: /toate setările|all settings/i }).click()
+    await waitForPathname(page, /^\/cookies$/)
+    await waitForHydration(page)
+
+    // The language setting sits in the sidebar's footer: the collapsed rail opens over the page on hover.
+    await page.locator('[data-sidebar="sidebar"]').first().hover()
+    await page.getByRole('group', { name: 'Limbă' }).getByRole('button', { name: 'English' }).click()
+    await page.waitForURL(/\/cookies\?lang=en$/)
+    await waitForHydration(page)
+
+    await page.getByRole('button', { name: /back to where/i }).click()
+    await waitForPathname(page, /^\/$/)
+  })
+
   test('card is hidden on /cookies page', async ({ page }) => {
     await page.goto('/cookies')
     await clearCookieConsent(page)
