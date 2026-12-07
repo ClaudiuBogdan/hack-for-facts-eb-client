@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import { classifySeriesValues } from '@/lib/map-bins/bins'
+import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
+import {
+  AdvancedMapAnalyticsBinsPresetSchema,
+  AdvancedMapAnalyticsUrlStateSchema,
+  createDefaultAdvancedMapAnalyticsSeries,
+  MapSupportedSeriesSchema,
+  type MapSupportedSeries,
+} from '@/schemas/advanced-map-analytics'
+import { fireEvent, render, screen, within } from '@/test/test-utils'
+import type { MapViewerBins, MapViewerModel } from '../model/map-viewer-model'
+import { MapViewerLegend, MapViewerSourceLine } from './map-viewer-legend'
+
+function ofType(type: MapSupportedSeries['type'], id: string): MapSupportedSeries {
+  return { ...createDefaultAdvancedMapAnalyticsSeries(type), id } as MapSupportedSeries
+}
+
+const NO_PRESET: MapViewerBins = { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined }
+
+function discreteBins(values: Map<string, string | number | undefined>): MapViewerBins {
+  const preset = AdvancedMapAnalyticsBinsPresetSchema.parse({
+    id: 'bins',
+    label: 'Bins',
+    config: {
+      intervalMode: 'discrete',
+      bins: [
+        { id: 'low', min: 0, max: 100, label: 'Puțin', color: '#ff0000' },
+        { id: 'high', min: 100, max: null, label: 'Mult', color: '#00ff00' },
+      ],
+      noData: { color: '#abcdef', label: '', showInTooltip: true },
+    },
+  })
+  return { activeBinsPreset: preset, binsClassification: classifySeriesValues(values, preset.config), binsCanApply: true, activeNoDataConfig: preset.config.noData }
+}
+
+function model(overrides: Partial<MapViewerModel> = {}, allSeries: MapSupportedSeries[] = [ofType('line-items-aggregated-yearly', 'expenses')]): MapViewerModel {
+  const active = allSeries[allSeries.length - 1]!
+  return {
+    title: 'Harta de test',
+    description: '',
+    series: [{ id: active.id, label: 'Cheltuieli', unit: 'RON', definition: active }],
+    activeSeriesId: active.id,
+    activeSeriesDomain: 'uat',
+    activeGroupWorkspace: undefined,
+    valuesBySiruta: new Map([['1001', '10'], ['1002', '30'], ['1003', undefined]]),
+    unfilteredValuesBySiruta: new Map([['1001', '10'], ['1002', '30'], ['1003', undefined]]),
+    groupAggregates: new Map(),
+    bins: NO_PRESET,
+    notesBySiruta: new Map(),
+    warnings: [],
+    status: 'ready',
+    mapState: AdvancedMapAnalyticsUrlStateSchema.parse({ series: allSeries }),
+    mapViewType: 'UAT',
+    ...overrides,
+  }
+}
+
+describe('MapViewerLegend', () => {
+  it('has a no-data item', () => {
+    render(<MapViewerLegend model={model()} />)
+    expect(screen.getByText('No data')).toBeInTheDocument()
+  })
+
+  it('lists the classes of discrete bins, and the no-data item once', () => {
+    const values = new Map<string, string | undefined>([['1001', '50'], ['1002', '150']])
+    render(<MapViewerLegend model={model({ valuesBySiruta: values, bins: discreteBins(values) })} />)
+    expect(screen.getByText(/Puțin/)).toBeInTheDocument()
+    expect(screen.getByText(/Mult/)).toBeInTheDocument()
+    expect(screen.getAllByText('No data')).toHaveLength(1)
+  })
+
+  it('claims no missing data while the values load', () => {
+    render(<MapViewerLegend model={model({ status: 'loading' })} />)
+    expect(screen.queryByText('No data')).not.toBeInTheDocument()
+  })
+})
+
+describe('MapViewerSourceLine', () => {
+  it('names the active series’ source and the site', () => {
+    render(<MapViewerSourceLine model={model()} />)
+    expect(screen.getByText('Source: Execution analytics · Transparenta.eu')).toBeInTheDocument()
+  })
+
+  it('names each source of a calculated series once, through its grouped and calculated parts', () => {
+    const calculation = MapSupportedSeriesSchema.parse({
+      ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'),
+      id: 'calc',
+      calculation: { op: 'divide', args: ['expenses', { op: 'sum', args: ['income', 'ins', 'grouped'] }] },
+    })
+    const grouped = MapSupportedSeriesSchema.parse({ type: 'map-grouped-value-series', id: 'grouped', sourceSeriesId: 'expenses', groupWorkspaceId: 'ws' })
+    const allSeries = [ofType('line-items-aggregated-yearly', 'expenses'), ofType('line-items-aggregated-yearly', 'income'), ofType('ins-series', 'ins'), grouped, calculation]
+    render(<MapViewerSourceLine model={model({}, allSeries)} />)
+    expect(screen.getByText('Source: Execution analytics, INS series · Transparenta.eu')).toBeInTheDocument()
+  })
+
+  it('keeps the map’s warnings behind one marker with their count', () => {
+    const warnings: MapSeriesWarning[] = [
+      { type: 'sparse_coverage', message: 'Only a few UATs have values.', seriesId: 'expenses' },
+      { type: 'server_note', message: 'The units differ.' },
+      { type: 'divide_by_zero', message: 'Another series failed.', seriesId: 'other' },
+    ]
+    render(<MapViewerSourceLine model={model({ warnings })} />)
+    const marker = screen.getByRole('button', { name: /Notes/ })
+    expect(marker).toHaveTextContent('2')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.queryByText('Few UATs have a value for this series.')).not.toBeInTheDocument()
+
+    fireEvent.click(marker)
+    const list = screen.getByRole('dialog')
+    // A known code reads in the site's words; an unknown one keeps the message it came with.
+    expect(within(list).getByText('Few UATs have a value for this series.')).toBeInTheDocument()
+    expect(within(list).queryByText('Only a few UATs have values.')).not.toBeInTheDocument()
+    expect(within(list).getByText('The units differ.')).toBeInTheDocument()
+    expect(within(list).queryByText('Another series failed.')).not.toBeInTheDocument()
+  })
+
+  it('counts the warnings of the series a grouped series is made from', () => {
+    const grouped = MapSupportedSeriesSchema.parse({ type: 'map-grouped-value-series', id: 'grouped', sourceSeriesId: 'expenses', groupWorkspaceId: 'ws' })
+    const warnings: MapSeriesWarning[] = [{ type: 'server_note', message: 'The source has few values.', seriesId: 'expenses' }]
+    render(<MapViewerSourceLine model={model({ warnings }, [ofType('line-items-aggregated-yearly', 'expenses'), grouped])} />)
+    fireEvent.click(screen.getByRole('button', { name: /Notes/ }))
+    expect(screen.getByText('The source has few values.')).toBeInTheDocument()
+  })
+
+  it('shows no marker without warnings', () => {
+    render(<MapViewerSourceLine model={model()} />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})

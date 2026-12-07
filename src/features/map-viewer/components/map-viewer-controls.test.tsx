@@ -1,0 +1,54 @@
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@/test/test-utils'
+import type { MapViewerSeries } from '../model/map-viewer-model'
+import { MapViewerControls } from './map-viewer-controls'
+
+const series = (id: string, label: string): MapViewerSeries => ({ id, label, unit: 'RON', definition: {} as MapViewerSeries['definition'] })
+const ONE = [series('expenses', 'Cheltuieli')]
+const TWO = [series('expenses', 'Cheltuieli'), series('income', 'Venituri')]
+
+describe('MapViewerControls', () => {
+  it('hides the series picker with one series', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={ONE} activeSeriesId="expenses" onSeriesChange={vi.fn()} />)
+    expect(screen.queryByRole('combobox', { name: 'Series' })).not.toBeInTheDocument()
+  })
+
+  it('shows the series picker with several series, naming the active one', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={TWO} activeSeriesId="income" onSeriesChange={vi.fn()} />)
+    expect(screen.getByRole('combobox', { name: 'Series' })).toHaveTextContent('Venituri')
+  })
+
+  it('hides the series picker when switching series is off', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={TWO} activeSeriesId="income" onSeriesChange={vi.fn()} seriesSwitch={false} />)
+    expect(screen.queryByRole('combobox', { name: 'Series' })).not.toBeInTheDocument()
+  })
+
+  it('switches between map and table', () => {
+    const onViewChange = vi.fn()
+    render(<MapViewerControls view="map" onViewChange={onViewChange} series={ONE} activeSeriesId="expenses" onSeriesChange={vi.fn()} />)
+    expect(screen.getByRole('radio', { name: 'Map' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }))
+    expect(onViewChange).toHaveBeenCalledWith('table')
+  })
+
+  it('has no view switch when the table is off', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={ONE} activeSeriesId="expenses" onSeriesChange={vi.fn()} tableSwitch={false} />)
+    expect(screen.queryByRole('radio', { name: 'Table' })).not.toBeInTheDocument()
+  })
+
+  it('takes the page’s extra view as a third option', () => {
+    const onViewChange = vi.fn()
+    render(
+      <MapViewerControls<'analysis'>
+        view="map"
+        onViewChange={onViewChange}
+        series={ONE}
+        activeSeriesId="expenses"
+        onSeriesChange={vi.fn()}
+        extraView={{ value: 'analysis', label: 'Analysis' }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
+    expect(onViewChange).toHaveBeenCalledWith('analysis')
+  })
+})

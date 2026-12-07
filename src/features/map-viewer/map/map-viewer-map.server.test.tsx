@@ -19,6 +19,7 @@ function model(status: MapViewerModel['status'] = 'ready'): MapViewerModel {
     activeSeriesDomain: 'uat',
     activeGroupWorkspace: undefined,
     valuesBySiruta: new Map([['1001', '10']]),
+    unfilteredValuesBySiruta: new Map([['1001', '10']]),
     groupAggregates: new Map(),
     bins: { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined },
     notesBySiruta: new Map(),

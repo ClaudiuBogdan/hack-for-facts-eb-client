@@ -248,6 +248,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   ]);
 
   const valuesBySiruta = seriesData.activeValues ?? EMPTY_VECTOR;
+  const unfilteredValuesBySiruta = (activeSeriesId ? seriesData.unfilteredValuesBySeriesId.get(activeSeriesId) : undefined) ?? EMPTY_VECTOR;
   // `buildActiveMapRenderUnitContext`'s test for a group series.
   const activeSeriesDomain = activeSeriesId ? seriesData.domainsBySeriesId.get(activeSeriesId)?.type : undefined;
 
@@ -318,6 +319,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       activeSeriesDomain,
       activeGroupWorkspace,
       valuesBySiruta,
+      unfilteredValuesBySiruta,
       groupAggregates,
       bins,
       notesBySiruta: NO_NOTES,
@@ -339,6 +341,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       seriesData.warnings,
       status,
       title,
+      unfilteredValuesBySiruta,
       valuesBySiruta,
     ],
   );

@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from 'vitest'
+import { AdvancedMapAnalyticsUrlStateSchema, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
+import { render, screen } from '@/test/test-utils'
+import type { MapViewerModel } from '../model/map-viewer-model'
+import { MapViewerMap } from './map-viewer-map'
+
+// No shapes: the map is never built, so only the frame and its selection rules are under test.
+vi.mock('@/hooks/useGeoJson', () => ({ useGeoJsonData: () => ({ data: undefined, error: null }) }))
+vi.mock('@/features/advanced-map-analytics/components/map-analytics-group-boundary-hooks', () => ({ useGroupWorkspaceBoundaryGeoJsonData: () => undefined }))
+
+function workspace(id: string): MapGroupWorkspace {
+  return { id, key: id, label: id, groups: [{ id: 'g-a', label: 'Zona A', memberSirutaCodes: ['1001', '1002'] }] }
+}
+
+function model(overrides: Partial<MapViewerModel> = {}): MapViewerModel {
+  return {
+    title: 'Harta de test',
+    description: '',
+    series: [{ id: 'expenses', label: 'Cheltuieli', unit: 'RON', definition: {} as MapViewerModel['series'][number]['definition'] }],
+    activeSeriesId: 'expenses',
+    activeSeriesDomain: 'uat',
+    activeGroupWorkspace: workspace('ws-a'),
+    valuesBySiruta: new Map([['1001', '10']]),
+    unfilteredValuesBySiruta: new Map([['1001', '10']]),
+    groupAggregates: new Map(),
+    bins: { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined },
+    notesBySiruta: new Map(),
+    warnings: [],
+    status: 'ready',
+    mapState: AdvancedMapAnalyticsUrlStateSchema.parse({}),
+    mapViewType: 'UAT',
+    ...overrides,
+  }
+}
+
+const SELECTED = { kind: 'uat', siruta: '1001' } as const
+
+describe('MapViewerMap selection', () => {
+  it('keeps the selection while the group set, view type and series stay', () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(<MapViewerMap model={model()} height={400} selected={SELECTED} onSelect={onSelect} />)
+    rerender(<MapViewerMap model={model({ valuesBySiruta: new Map([['1001', '11']]) })} height={400} selected={SELECTED} onSelect={onSelect} />)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('drops the selection when the active group set changes', () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(<MapViewerMap model={model()} height={400} selected={SELECTED} onSelect={onSelect} />)
+    rerender(<MapViewerMap model={model({ activeGroupWorkspace: workspace('ws-b') })} height={400} selected={SELECTED} onSelect={onSelect} />)
+    expect(onSelect).toHaveBeenCalledWith(null)
+  })
+
+  it.each([
+    ['the view type', { mapViewType: 'County' }],
+    ['the active series', { activeSeriesId: 'income' }],
+    ['the model goes back to loading', { status: 'loading' }],
+  ] as const)('drops the selection when %s changes', (_name, change) => {
+    const onSelect = vi.fn()
+    const { rerender } = render(<MapViewerMap model={model()} height={400} selected={SELECTED} onSelect={onSelect} />)
+    rerender(<MapViewerMap model={model(change)} height={400} selected={SELECTED} onSelect={onSelect} />)
+    expect(onSelect).toHaveBeenCalledWith(null)
+  })
+})
+
+describe('MapViewerMap frame name', () => {
+  it('names an untitled map without repeating “Map”', () => {
+    render(<MapViewerMap model={model({ title: '' })} height={400} />)
+    const frame = screen.getByRole('region')
+    expect(frame).toHaveAttribute('aria-label', 'Map. Series: Cheltuieli')
+  })
+
+  it('names an untitled map without a series as the map alone', () => {
+    render(<MapViewerMap model={model({ title: '', series: [], activeSeriesId: undefined })} height={400} />)
+    expect(screen.getByRole('region')).toHaveAttribute('aria-label', 'Map')
+  })
+})

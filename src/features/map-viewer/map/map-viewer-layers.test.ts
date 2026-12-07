@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Feature, Geometry } from 'geojson'
 import { classifySeriesValues } from '@/lib/map-bins/bins'
-import { AdvancedMapAnalyticsBinsPresetSchema, type AdvancedMapAnalyticsBinsPreset, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
+import {
+  AdvancedMapAnalyticsBinsPresetSchema,
+  AdvancedMapAnalyticsUrlStateSchema,
+  type AdvancedMapAnalyticsBinsPreset,
+  type MapGroupWorkspace,
+} from '@/schemas/advanced-map-analytics'
 import type { MapViewerBins, MapViewerGroupAggregate } from '../model/map-viewer-model'
 import {
   boundsOfCodes,
@@ -12,13 +17,20 @@ import {
   LOADING_FILL_OPACITY,
   shouldApplyStartView,
   startViewKey,
+  buildGroupFocusFilter,
   buildGroupOutlineFilter,
+  buildLegendScale,
   buildMapHover,
   buildRenderKeys,
   buildUatHover,
   countyLabelPoints,
+  groupLabelOf,
   labelPointOf,
+  resolveClickTarget,
   resolveStartCamera,
+  selectionScopeKey,
+  seriesLineage,
+  warningText,
   type FillInputs,
 } from './map-viewer-layers'
 import { ROMANIA_BOUNDS } from '@/features/landing/lib/budget-map-style'
@@ -479,5 +491,129 @@ describe('resolveStartCamera', () => {
   it('fits Romania by default and when no named UAT is known', () => {
     expect(resolveStartCamera(undefined, features)).toEqual({ kind: 'bounds', bounds: ROMANIA_BOUNDS })
     expect(resolveStartCamera({ fitSiruta: ['9999'] }, features)).toEqual({ kind: 'bounds', bounds: ROMANIA_BOUNDS })
+  })
+})
+
+describe('buildGroupFocusFilter', () => {
+  it('keeps only the active set’s group ids', () => {
+    const active = workspace([{ id: 'g-a', members: ['1001'] }])
+    expect(buildGroupFocusFilter(['g-a', 'g-other'], active)).toEqual(['in', ['get', 'groupId'], ['literal', ['g-a']]])
+  })
+
+  it('matches nothing without an active set', () => {
+    expect(buildGroupFocusFilter(['g-a'], undefined)).toEqual(['in', ['get', 'groupId'], ['literal', []]])
+  })
+})
+
+describe('groupLabelOf', () => {
+  it('takes the trimmed label, else the id', () => {
+    expect(groupLabelOf({ id: 'g-a', label: '  Zona Nord ' })).toBe('Zona Nord')
+    expect(groupLabelOf({ id: 'g-a', label: '   ' })).toBe('g-a')
+    expect(groupLabelOf({ id: 'g-a' })).toBe('g-a')
+  })
+})
+
+describe('resolveClickTarget', () => {
+  const renderKeys = buildRenderKeys(workspace([{ id: 'g-a', members: ['1001', '1002'] }]))
+
+  it('UAT series: a click on a UAT inside a group selects the UAT', () => {
+    expect(resolveClickTarget({ siruta: '1001', renderKeys, activeSeriesDomain: 'uat' })).toEqual({ kind: 'uat', siruta: '1001' })
+  })
+
+  it('group series, or no known domain: a click inside a group selects the group', () => {
+    expect(resolveClickTarget({ siruta: '1001', renderKeys, activeSeriesDomain: 'group' })).toEqual({ kind: 'group', groupId: 'g-a' })
+    expect(resolveClickTarget({ siruta: '1001', renderKeys, activeSeriesDomain: undefined })).toEqual({ kind: 'group', groupId: 'g-a' })
+  })
+
+  it('a UAT outside the groups is selected itself', () => {
+    expect(resolveClickTarget({ siruta: '1003', renderKeys, activeSeriesDomain: 'group' })).toEqual({ kind: 'uat', siruta: '1003' })
+  })
+})
+
+describe('selectionScopeKey', () => {
+  const scope = { activeGroupWorkspace: workspace([{ id: 'g-a', members: ['1001'] }], 'ws-a'), mapViewType: 'UAT' as const, activeSeriesId: 's-1', status: 'ready' as const }
+
+  it('changes with the group set, the view type, the series, and when the model leaves ready', () => {
+    const key = selectionScopeKey(scope)
+    expect(selectionScopeKey({ ...scope })).toBe(key)
+    expect(selectionScopeKey({ ...scope, activeGroupWorkspace: workspace([{ id: 'g-a', members: ['1001'] }], 'ws-b') })).not.toBe(key)
+    expect(selectionScopeKey({ ...scope, activeGroupWorkspace: undefined })).not.toBe(key)
+    expect(selectionScopeKey({ ...scope, mapViewType: 'County' })).not.toBe(key)
+    expect(selectionScopeKey({ ...scope, activeSeriesId: 's-2' })).not.toBe(key)
+    expect(selectionScopeKey({ ...scope, status: 'loading' })).not.toBe(key)
+  })
+})
+
+describe('buildLegendScale', () => {
+  it('discrete bins: the classes, without the no-data entry', () => {
+    const values = new Map<string, string | number | undefined>([['1001', 50], ['1002', 150]])
+    const scale = buildLegendScale(uatInputs(values, discreteBins(values)))
+    expect(scale).toEqual({
+      kind: 'classes',
+      classes: [
+        { id: 'low', label: expect.stringContaining('low'), color: LOWEST },
+        { id: 'high', label: expect.stringContaining('high'), color: HIGHEST },
+      ],
+    })
+  })
+
+  it('a continuous preset: its gradient over the range the map colours by', () => {
+    const values = new Map<string, string | number | undefined>([['1001', 10], ['1002', 30], ['1003', undefined]])
+    expect(buildLegendScale(uatInputs(values, continuousBins()))).toEqual({ kind: 'gradient', min: '10', max: '30', colors: ['#000000', '#ffffff'] })
+  })
+
+  it('no preset: the heatmap scale over the group values when the set has groups', () => {
+    const active = workspace([{ id: 'g-a', members: ['1001'] }, { id: 'g-b', members: ['1002'] }])
+    const scale = buildLegendScale({
+      valuesBySiruta: new Map([['1001', 1], ['1002', 2]]),
+      groupAggregates: new Map<string, MapViewerGroupAggregate>([
+        ['g-a', { value: '100', status: 'complete' }],
+        ['g-b', { value: '200', status: 'complete' }],
+      ]),
+      activeGroupWorkspace: active,
+      bins: noPresetBins(),
+    })
+    expect(scale.kind).toBe('gradient')
+    if (scale.kind !== 'gradient') return
+    expect([scale.min, scale.max]).toEqual(['100', '200'])
+    expect(scale.colors.length).toBeGreaterThan(2)
+  })
+
+  it('no value at all: no scale', () => {
+    expect(buildLegendScale(uatInputs(new Map([['1001', undefined]]), noPresetBins()))).toEqual({ kind: 'none' })
+  })
+})
+
+describe('seriesLineage', () => {
+  const series = AdvancedMapAnalyticsUrlStateSchema.parse({
+    series: [
+      { type: 'map-grouped-value-series', id: 'grouped', sourceSeriesId: 'base', groupWorkspaceId: 'ws' },
+      { type: 'uploaded-map-dataset', id: 'base', datasetPublicId: '00000000-0000-4000-8000-000000000000' },
+      { type: 'aggregated-series-calculation', id: 'calc', calculation: { op: 'divide', args: ['grouped', { op: 'sum', args: ['base', 2, 'calc'] }] } },
+    ],
+  }).series
+
+  it('walks grouped sources and calculation operands, each series once, the active one first', () => {
+    expect(seriesLineage('calc', series).map((entry) => entry.id)).toEqual(['calc', 'grouped', 'base'])
+  })
+
+  it('is empty for a series the map does not hold', () => {
+    expect(seriesLineage('gone', series)).toEqual([])
+    expect(seriesLineage(undefined, series)).toEqual([])
+  })
+})
+
+describe('warningText', () => {
+  it('reads a known code in the site’s words, not the library’s message', () => {
+    expect(warningText({ type: 'divide_by_zero', message: 'Division by zero in calc-1' })).toBe('Some values divide by zero and are left out.')
+    expect(warningText({ type: 'value_filter_no_matches', message: 'Value filters excluded all UAT rows.' })).toBe("The map's filters leave out every UAT.")
+  })
+
+  it('keeps an unknown code’s message as it came', () => {
+    expect(warningText({ type: 'a_new_server_code', message: 'Ceva nou de la server.' })).toBe('Ceva nou de la server.')
+  })
+
+  it('drops what only the editor needs', () => {
+    expect(warningText({ type: 'url_budget', message: 'Draft state is large (9000 characters).' })).toBeNull()
   })
 })

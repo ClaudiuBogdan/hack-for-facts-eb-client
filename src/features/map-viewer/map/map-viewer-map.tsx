@@ -23,18 +23,24 @@ import {
   buildMapHover,
   buildRenderKeys,
   countyLabelPoints,
+  groupLabelOf,
   labelPointOf,
   mapViewerLayers,
   noDataColorOf,
   noDataTextOf,
   PADDED_ROMANIA_BOUNDS,
+  resolveClickTarget,
   resolveStartCamera,
+  selectionScopeKey,
   shouldApplyStartView,
   startViewKey,
   themePaint,
   type MapViewerHover,
   type MapViewerStartView,
+  type MapViewerTarget,
 } from './map-viewer-layers'
+
+export type { MapViewerTarget }
 
 /**
  * The viewer's map: the model drawn on a lean MapLibre map modelled on the `/map` engine
@@ -52,17 +58,19 @@ import {
  *   that arrives later is applied once the model is ready, unless the reader has already moved the map.
  * - Mouse: hover shows the value, a click selects. Touch: a tap shows the same and selects; on the whole country one
  *   finger scrolls the page and two move the map, zoomed in one finger pans (the `/map` rule).
+ * - The selection is the parent's when it passes `selected`, else the map's own. A click on empty ground, or a change
+ *   of group set, view type or series, or the model leaving ready, clears it and reports `null`; the hover goes too.
  * - Marks for the measuring script: `viewer:map-mounted` and `viewer:map-first-idle`; the frame then carries
  *   `data-first-idle="true"`.
  */
-
-export type MapViewerTarget = { readonly kind: 'uat'; readonly siruta: string } | { readonly kind: 'group'; readonly groupId: string }
 
 export interface MapViewerMapProps {
   readonly model: MapViewerModel
   readonly height: number
   readonly startView?: MapViewerStartView
-  readonly onSelect?: (target: MapViewerTarget) => void
+  /** The selection when the parent keeps it (the details beside the map); left out, the map keeps its own. */
+  readonly selected?: MapViewerTarget | null
+  readonly onSelect?: (target: MapViewerTarget | null) => void
   readonly minZoom?: number
 }
 
@@ -156,14 +164,15 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
 
 const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
 
-export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP_ANALYTICS_MIN_ZOOM }: Readonly<MapViewerMapProps>) {
+export function MapViewerMap({ model, height, startView, selected: parentSelected, onSelect, minZoom = MAP_ANALYTICS_MIN_ZOOM }: Readonly<MapViewerMapProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map | null>(null)
   const [status, setStatus] = useState<Status>('pending')
   const [firstIdle, setFirstIdle] = useState(false)
   const [pointerHover, setHover] = useState<Hover | null>(null)
-  const [selected, setSelected] = useState<MapViewerTarget | null>(null)
+  const [ownSelected, setOwnSelected] = useState<MapViewerTarget | null>(null)
+  const selected = parentSelected === undefined ? ownSelected : parentSelected
 
   // ── the shapes: the public view's files and cache entries ─────────────
   const workspace = model.activeGroupWorkspace
@@ -191,19 +200,38 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
   const mapTitle = model.title || t`Map`
   const seriesLabel = activeSeries?.label
-  const frameLabel = seriesLabel ? t`Map: ${mapTitle}. Series: ${seriesLabel}` : t`Map: ${mapTitle}`
+  let frameLabel: string
+  if (model.title) frameLabel = seriesLabel ? t`Map: ${mapTitle}. Series: ${seriesLabel}` : t`Map: ${mapTitle}`
+  else frameLabel = seriesLabel ? t`Map. Series: ${seriesLabel}` : t`Map`
 
+  // What the hover outlines: a UAT inside a group brings its group's outline too.
   const targetOf = (siruta: string): MapViewerTarget => {
     const groupId = renderKeys.get(siruta)
     return groupId ? { kind: 'group', groupId } : { kind: 'uat', siruta }
   }
+  const clickTargetOf = (siruta: string) => resolveClickTarget({ siruta, renderKeys, activeSeriesDomain: model.activeSeriesDomain })
+  const select = (target: MapViewerTarget | null) => {
+    setOwnSelected(target)
+    onSelect?.(target)
+  }
   const unitName = (siruta: string) => resolveUatDisplayTitle(featureBySiruta.get(siruta)?.properties as UatProperties | undefined, siruta)
 
   // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
-  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect })
+  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect })
   useEffect(() => {
-    latest.current = { shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect }
+    latest.current = { shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect }
   })
+
+  // A selection or a hover belongs to the group set, view type and series it was made on, and to a ready model.
+  const scopeKey = selectionScopeKey(model)
+  const scope = useRef(scopeKey)
+  useEffect(() => {
+    if (scope.current === scopeKey) return
+    scope.current = scopeKey
+    setHover(null)
+    setOwnSelected(null)
+    if (latest.current.selected) latest.current.onSelect?.(null)
+  }, [scopeKey])
   // The start view the map shows, and whether the reader has moved the map since (then no start view moves it).
   const appliedStart = useRef<string | null>(null)
   const userMoved = useRef(false)
@@ -439,13 +467,7 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
       }
       const siruta = sirutaAt(event.point)
       if (pointerType !== 'mouse') setHover(hoverAt(siruta, event.point))
-      if (!siruta) {
-        setSelected(null)
-        return
-      }
-      const target = latest.current.targetOf(siruta)
-      setSelected(target)
-      latest.current.onSelect?.(target)
+      latest.current.select(siruta ? latest.current.clickTargetOf(siruta) : null)
     }
     // A tap's content belongs to where the map was.
     const onMoveStart = () => {
@@ -476,6 +498,8 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
   const selectedKey = targetKey(selected)
   // A UAT series in a group set leads its tooltip with the UAT, so the UAT is outlined as well as its group.
   const hoverUnit = hover && (hoverTarget?.kind === 'uat' || model.activeSeriesDomain === 'uat') ? hover.siruta : null
+  // A UAT selected inside a group (a UAT series) keeps its group's heavier outline, as its details show the group.
+  const selectedUnitGroup = selected?.kind === 'uat' ? (renderKeys.get(selected.siruta) ?? null) : null
   const focusState = useRef<{ hover: string | null; selected: string | null }>({ hover: null, selected: null })
   useEffect(() => {
     if (!map) return
@@ -499,7 +523,8 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
     focusState.current = next
 
     const groupIds = [targets.hover, targets.selected].flatMap((target) => (target?.kind === 'group' ? [target.groupId] : []))
-    map.setFilter(MAP_VIEWER_LAYER.groupFocus, buildGroupFocusFilter(groupIds))
+    if (selectedUnitGroup) groupIds.push(selectedUnitGroup)
+    map.setFilter(MAP_VIEWER_LAYER.groupFocus, buildGroupFocusFilter(groupIds, workspace))
 
     const labels: FeatureCollection<Point, { name: string }> = { type: 'FeatureCollection', features: [] }
     const seen = new Set<string>()
@@ -509,20 +534,23 @@ export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP
       if (seen.has(key)) continue
       seen.add(key)
       if (target.kind === 'uat') {
-        const point = labelPointOf(featureBySiruta.get(target.siruta)?.geometry)
-        const name = String(featureBySiruta.get(target.siruta)?.properties?.name ?? '').trim()
-        if (point && name) labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name } })
+        const feature = featureBySiruta.get(target.siruta)
+        const point = labelPointOf(feature?.geometry)
+        if (point && feature) {
+          const name = resolveUatDisplayTitle(feature.properties as UatProperties | undefined, target.siruta)
+          labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name } })
+        }
         continue
       }
       const group = workspace?.groups.find((entry) => entry.id === target.groupId)
       const box = group ? boundsOfCodes(features, group.memberSirutaCodes) : null
       if (group && box) {
         const center: [number, number] = [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2]
-        labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: center }, properties: { name: group.label ?? group.id } })
+        labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: center }, properties: { name: groupLabelOf(group) } })
       }
     }
     map.getSource<maplibregl.GeoJSONSource>(MAP_VIEWER_SOURCE.focusLabels)?.setData(labels)
-  }, [map, hoverKey, hoverUnit, selectedKey, featureBySiruta, features, workspace])
+  }, [map, hoverKey, hoverUnit, selectedKey, selectedUnitGroup, featureBySiruta, features, workspace])
 
   // ── what the hover (or a tap) shows ───────────────────────────────────
   const content = hover

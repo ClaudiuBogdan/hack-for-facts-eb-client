@@ -96,6 +96,11 @@ export interface MapViewerModel {
   readonly activeGroupWorkspace: MapGroupWorkspace | undefined;
   /** The active series' values by SIRUTA as the map shows them: value filters applied, group values on their members. */
   readonly valuesBySiruta: MapSeriesVector;
+  /**
+   * The active series' values by SIRUTA before value filters: the values its group counts and totals are made from.
+   * For reading only (the details); anything that colours or classifies reads `valuesBySiruta`.
+   */
+  readonly unfilteredValuesBySiruta: MapSeriesVector;
   /** One entry for every group of the active group set, with or without a total, for the active series. */
   readonly groupAggregates: Map<string, MapViewerGroupAggregate>;
   /** Classified by group id when a group set is active, by SIRUTA otherwise. */

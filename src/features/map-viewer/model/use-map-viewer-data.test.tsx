@@ -166,6 +166,25 @@ describe('useMapViewerData with a public map', () => {
     expect(result.current.bins.binsClassification.groupsBySiruta.get('g-cj')).toMatchObject({ groupId: 'all', isNoData: false });
   });
 
+  it('gives the active series\' values before value filters, the ones the group counts are made from', async () => {
+    const rule = createDefaultAdvancedMapAnalyticsValueFilterRule();
+    rule.operator = 'lt';
+    rule.value = 3_000_000_000;
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      seriesById(state, 'expenses').groupWorkspaceId = 'ws-test-metro';
+      state.activeSeriesId = 'expenses';
+      state.valueFilters = { rules: [rule] };
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.valuesBySiruta.get('155243')).toBeUndefined();
+    expect(result.current.unfilteredValuesBySiruta.get('155243')).toBeDefined();
+    const group = result.current.activeGroupWorkspace?.groups.find((entry) => entry.id === 'g-tm');
+    const withValue = group?.memberSirutaCodes.filter((code) => result.current.unfilteredValuesBySiruta.get(code) !== undefined).length;
+    expect(withValue).toBe(result.current.groupAggregates.get('g-tm')?.membersWithValue);
+  });
+
   it.each([
     ['expenses', 'uat'],
     ['expenses-metro', 'group'],

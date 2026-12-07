@@ -8,7 +8,9 @@ import { getHeatmapColor } from '@/components/maps/utils'
 import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map-style'
 import { getContinuousGradientColor } from '@/lib/map-bins/bins'
 import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
-import type { MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
+import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
+import type { MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
+import type { Operand } from '@/schemas/charts'
 import type { MapViewerBins, MapViewerGroupAggregate, MapViewerModel } from '../model/map-viewer-model'
 
 /**
@@ -87,6 +89,13 @@ function colourValues(inputs: FillInputs): ReadonlyMap<string, MapValue> {
   return new Map(groups.map((group) => [group.id, colourValueOfGroup(inputs.groupAggregates.get(group.id))]))
 }
 
+/** The range the gradient and the heatmap scale stretch over: the preset's percentiles, else 5 to 95. */
+function colourRange(bins: MapViewerBins, values: ReadonlyMap<string, MapValue>): { min: string; max: string } {
+  const config = bins.activeBinsPreset?.config
+  const continuous = config?.intervalMode === 'continuous'
+  return getMapDecimalRange(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
+}
+
 /**
  * A colour for each key with a value, on the public view's three paths: the discrete classes, the continuous
  * gradient, or the heatmap scale when there is no usable preset. A key without a value gets none (the no-data arm).
@@ -98,9 +107,7 @@ function colourByKey(inputs: FillInputs): Map<string, string> {
   const config = bins.activeBinsPreset?.config
   const continuous = config?.intervalMode === 'continuous'
   const noData = noDataColorOf(bins)
-  const range = bins.binsCanApply
-    ? undefined
-    : getMapDecimalRange(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
+  const range = bins.binsCanApply ? undefined : colourRange(bins, values)
 
   for (const [key, raw] of values) {
     const value = readMapDecimal(raw)
@@ -149,6 +156,32 @@ export function buildFillColor(inputs: FillInputs): ExpressionSpecification | st
   return ['match', CODE, ...arms, noData] as unknown as ExpressionSpecification
 }
 
+/** The legend's scale, as the fill colours are made: the classes, or a gradient over the values' range. */
+export type MapViewerLegendScale =
+  | { readonly kind: 'classes'; readonly classes: readonly { readonly id: string; readonly label: string; readonly color: string }[] }
+  | { readonly kind: 'gradient'; readonly min: string; readonly max: string; readonly colors: readonly string[] }
+  | { readonly kind: 'none' }
+
+const HEATMAP_STOPS = 11
+
+/** The classes without the no-data entry (the legend shows that one itself), or the gradient the map colours along. */
+export function buildLegendScale(inputs: FillInputs): MapViewerLegendScale {
+  const { bins } = inputs
+  if (bins.binsCanApply) {
+    const classes = bins.binsClassification.palette.filter((entry) => !entry.isNoData).map((entry) => ({ id: entry.groupId, label: entry.label, color: entry.color }))
+    return classes.length > 0 ? { kind: 'classes', classes } : { kind: 'none' }
+  }
+  const values = colourValues(inputs)
+  if (![...values.values()].some((value) => readMapDecimal(value) !== undefined)) return { kind: 'none' }
+  const { min, max } = colourRange(bins, values)
+  const config = bins.activeBinsPreset?.config
+  if (config?.intervalMode === 'continuous') {
+    const gradient = config.gradient ?? FALLBACK_GRADIENT
+    return { kind: 'gradient', min, max, colors: [gradient.startColor, gradient.endColor] }
+  }
+  return { kind: 'gradient', min, max, colors: Array.from({ length: HEATMAP_STOPS }, (_, index) => getHeatmapColor(index / (HEATMAP_STOPS - 1))) }
+}
+
 /** The loading wash: the theme's muted colour, faint enough never to read as the no-data colour or a class. */
 export const LOADING_FILL_OPACITY = 0.15
 
@@ -176,9 +209,66 @@ export function buildGroupOutlineFilter(workspace: MapGroupWorkspace | undefined
   return groupIdIn((workspace?.groups ?? []).map((group) => group.id))
 }
 
-/** The hovered and the selected group's outlines, drawn heavier. */
-export function buildGroupFocusFilter(groupIds: readonly string[]): FilterSpecification {
-  return groupIdIn(groupIds)
+/** The hovered and the selected group's outlines, drawn heavier: the active set's only, as the outlines. */
+export function buildGroupFocusFilter(groupIds: readonly string[], workspace: MapGroupWorkspace | undefined): FilterSpecification {
+  const active = new Set((workspace?.groups ?? []).map((group) => group.id))
+  return groupIdIn(groupIds.filter((id) => active.has(id)))
+}
+
+// ── selection ───────────────────────────────────────────────────────────
+
+export type MapViewerTarget = { readonly kind: 'uat'; readonly siruta: string } | { readonly kind: 'group'; readonly groupId: string }
+
+/** A group's name wherever it is shown: its label, else its id. */
+export function groupLabelOf(group: { readonly id: string; readonly label?: string }): string {
+  return group.label?.trim() || group.id
+}
+
+/**
+ * What a click on a UAT selects. A UAT series selects the UAT, even inside a group (its details then show the group);
+ * a group series, or one whose domain is unknown, selects the UAT's group. A UAT outside the groups is itself.
+ */
+export function resolveClickTarget({
+  siruta,
+  renderKeys,
+  activeSeriesDomain,
+}: {
+  readonly siruta: string
+  readonly renderKeys: ReadonlyMap<string, string>
+  readonly activeSeriesDomain: 'uat' | 'group' | undefined
+}): MapViewerTarget {
+  const groupId = renderKeys.get(siruta)
+  return groupId && activeSeriesDomain !== 'uat' ? { kind: 'group', groupId } : { kind: 'uat', siruta }
+}
+
+/**
+ * The active series and every series it is made from, through grouped sources and calculation operands, each once
+ * (the active one first): whose sources the source line names and whose warnings concern the map.
+ */
+export function seriesLineage(activeSeriesId: string | undefined, allSeries: readonly MapSupportedSeries[]): MapSupportedSeries[] {
+  const byId = new Map(allSeries.map((series) => [series.id, series]))
+  const lineage: MapSupportedSeries[] = []
+  const seen = new Set<string>()
+  const visit = (id: string) => {
+    const series = byId.get(id)
+    if (!series || seen.has(id)) return
+    seen.add(id)
+    lineage.push(series)
+    if (series.type === 'map-grouped-value-series') visit(series.sourceSeriesId)
+    if (series.type !== 'aggregated-series-calculation') return
+    const operands = (operand: Operand) => {
+      if (typeof operand === 'string') visit(operand)
+      else if (typeof operand === 'object') operand.args.forEach(operands)
+    }
+    operands(series.calculation)
+  }
+  if (activeSeriesId !== undefined) visit(activeSeriesId)
+  return lineage
+}
+
+/** What a selection and a hover belong to: when it changes (group set, view type, series, ready or not) they are dropped. */
+export function selectionScopeKey(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'mapViewType' | 'activeSeriesId' | 'status'>): string {
+  return JSON.stringify([model.activeGroupWorkspace?.id ?? null, model.mapViewType, model.activeSeriesId ?? null, model.status === 'ready'])
 }
 
 // ── hover content ───────────────────────────────────────────────────────
@@ -218,6 +308,67 @@ function unavailableText(reason: NonNullable<MapViewerGroupAggregate['unavailabl
   }
 }
 
+/** A value the map's saved value filters remove: shown, never coloured. */
+export function excludedByFiltersText(): string {
+  return t`excluded by the map's filters`
+}
+
+/**
+ * A warning in the site's words, by its code. A code without such words (a newer server code, or one whose meaning
+ * is not settled here) keeps the message it came with; what only the editor needs is dropped (null).
+ */
+export function warningText(warning: Pick<MapSeriesWarning, 'type' | 'message'>): string | null {
+  switch (warning.type) {
+    case 'url_budget':
+    case 'bins_auto_regenerated':
+    case 'bins_large_count':
+      return null
+    case 'missing_dependency':
+    case 'missing_grouping':
+    case 'invalid_grouped_series':
+    case 'domain_mismatch':
+      return t`Part of this series could not be calculated.`
+    case 'undefined_merge_result':
+      return t`Some values could not be calculated.`
+    case 'divide_by_zero':
+      return t`Some values divide by zero and are left out.`
+    case 'mixed_unit':
+    case 'ins_mixed_units':
+      return t`This series mixes different units.`
+    case 'sparse_coverage':
+      return t`Few UATs have a value for this series.`
+    case 'missing_population':
+      return t`Population is missing for some UATs.`
+    case 'missing_dataset_code':
+    case 'ins_dataset_missing':
+      return t`The INS dataset could not be found.`
+    case 'ins_no_observations':
+    case 'ins_no_siruta_values':
+      return t`INS has no values for this selection.`
+    case 'invalid_row':
+      return t`Some rows of the uploaded data were skipped.`
+    case 'duplicate_row':
+      return t`The uploaded data has duplicate rows.`
+    case 'value_filter_no_matches':
+      return t`The map's filters leave out every UAT.`
+    case 'value_filter_invalid_rule':
+    case 'value_filter_missing_series':
+    case 'value_filter_missing_active_series':
+    case 'value_filter_stats_invalid_parameters':
+    case 'value_filter_stats_insufficient_sample':
+    case 'value_filter_stats_zero_variance':
+    case 'value_filter_stats_no_defined_values':
+      return t`A filter of this map could not be applied.`
+    case 'bins_invalid_config':
+    case 'bins_no_active_series':
+    case 'bins_active_preset_missing':
+    case 'bins_empty_defined_values':
+      return t`The map's colour classes could not be applied.`
+    default:
+      return warning.message
+  }
+}
+
 export function buildGroupHover({
   name,
   aggregate,
@@ -239,7 +390,7 @@ export function buildGroupHover({
   const memberCount = aggregate?.memberCount
   if (membersWithValue !== undefined && memberCount !== undefined) notes.push(t`${membersWithValue} of ${memberCount} members have data`)
   if (aggregate?.unavailableReason) notes.push(unavailableText(aggregate.unavailableReason))
-  if (aggregate?.filtered) notes.push(t`excluded by the map's filters`)
+  if (aggregate?.filtered) notes.push(excludedByFiltersText())
   return { title: name, value, missing, notes }
 }
 
@@ -282,7 +433,7 @@ export function buildMapHover({
   const uat = () => buildUatHover({ name: unitName, value: valuesBySiruta.get(siruta), unit, noDataText })
   const group = activeGroupWorkspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
   if (!group) return { main: uat() }
-  const groupHover = buildGroupHover({ name: group.label?.trim() || group.id, aggregate: groupAggregates.get(group.id), unit, noDataText })
+  const groupHover = buildGroupHover({ name: groupLabelOf(group), aggregate: groupAggregates.get(group.id), unit, noDataText })
   return activeSeriesDomain === 'uat' ? { main: uat(), group: groupHover } : { main: groupHover, member: unitName }
 }
 
@@ -492,7 +643,7 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       id: MAP_VIEWER_LAYER.groupFocus,
       type: 'line',
       source: MAP_VIEWER_SOURCE.groups,
-      filter: buildGroupFocusFilter([]),
+      filter: buildGroupFocusFilter([], undefined),
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': theme.foreground, 'line-width': GROUP_LINE_WIDTH + 1.5 },
     },
