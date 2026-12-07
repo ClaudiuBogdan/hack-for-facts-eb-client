@@ -12,7 +12,7 @@ import {
   getFeatureHeatmapData,
   normalizeUatLabelName,
   normalizeWhitespace,
-  type ActiveMapRenderUnit,
+  type ActiveMapRenderUnit as CoreActiveMapRenderUnit,
   type LabelMode,
 } from './polygon-label-core';
 
@@ -22,9 +22,14 @@ export {
   formatAmount,
   getFeatureHeatmapData,
   normalizeUatLabelName,
-  type ActiveMapRenderUnit,
   type LabelMode,
 };
+
+export interface ActiveMapRenderUnit extends CoreActiveMapRenderUnit {
+  /** Members of the group with a value for the active series. */
+  membersWithValue?: number;
+  memberCount?: number;
+}
 
 export interface FeatureLabelGeometry {
   centroid: [number, number];

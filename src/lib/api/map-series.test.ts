@@ -18,7 +18,7 @@ import { createUploadedMapDatasetSeries } from '@/features/advanced-map-analytic
 import { createDefaultAdvancedMapAnalyticsSeries } from '@/schemas/advanced-map-analytics';
 import { configureBrowserApi } from './request-credentials';
 import { API_FETCH_REFERRER_POLICY } from './fetch-options';
-import { fetchGroupedSeriesData } from './map-series';
+import { MapSeriesRequestError, fetchGroupedSeriesData } from './map-series';
 
 function createSeriesRequest() {
   const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
@@ -239,6 +239,40 @@ describe('fetchGroupedSeriesData', () => {
     await expect(fetchGroupedSeriesData(createSeriesRequest())).rejects.toThrow(
       'Advanced map analytics grouped-series request failed: DB down'
     );
+  });
+
+  it('carries the HTTP status and the server error code of a rejected request', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: 'Bad Request',
+      text: vi.fn().mockResolvedValue(JSON.stringify({
+        ok: false, error: 'InvalidInputError', message: 'Group members must belong to the selected map boundaries',
+      })),
+    } satisfies Partial<Response>);
+
+    const error: unknown = await fetchGroupedSeriesData(createSeriesRequest()).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(MapSeriesRequestError);
+    expect(error).toMatchObject({
+      status: 400,
+      code: 'InvalidInputError',
+      message: 'Advanced map analytics grouped-series request failed: Group members must belong to the selected map boundaries',
+    });
+  });
+
+  it('carries the status of an auth failure', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      text: vi.fn().mockResolvedValue(JSON.stringify({ ok: false, error: 'UnauthorizedError' })),
+    } satisfies Partial<Response>);
+
+    await expect(fetchGroupedSeriesData(createSeriesRequest())).rejects.toMatchObject({
+      status: 401,
+      code: 'UnauthorizedError',
+      message: 'Sign in required for advanced map analytics data.',
+    });
   });
 
   it('fails when server returns invalid grouped-series payload shape', async () => {

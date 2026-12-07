@@ -1,4 +1,5 @@
 import { isFinancialPerCapita } from './financial-groups';
+import { seriesGroupAggregation } from './group-aggregate';
 import { MapDecimal, readMapDecimal } from './decimal';
 import type { Calculation, Operand } from '@/schemas/charts';
 import type { MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics';
@@ -186,7 +187,7 @@ export function calculateMapSeriesValues(
         const direct = isFinancialPerCapita(seriesById.get(series.sourceSeriesId));
         vector = new Map(grouping.groups.map(group => {
           const value = direct ? params.financialGroupValues?.find(cell => cell.groupWorkspaceId === grouping.id && cell.groupId === group.id && cell.sourceSeriesId === series.sourceSeriesId) : undefined;
-          if (value === undefined || value.value === null) pushWarning({
+          if ((value === undefined || value.value === null) && value?.unavailableReason !== 'invalid_group_request') pushWarning({
             type: 'missing_population', seriesId: series.id,
             message: direct ? 'This group requires complete annual population coverage.' : 'Summing a calculated per-capita series is unavailable; group its financial source first.',
             details: { groupId: group.id, reason: value?.unavailableReason, missingYears: value?.missingYears },
@@ -194,7 +195,12 @@ export function calculateMapSeriesValues(
           return [group.id, value?.value ?? undefined];
         }));
       } else {
-        vector = evaluateGroupedValueSeries({ series, grouping, sourceValues: sourceVector });
+        vector = evaluateGroupedValueSeries({
+          series,
+          grouping,
+          sourceValues: sourceVector,
+          aggregation: seriesGroupAggregation(seriesById.get(series.sourceSeriesId), unitsBySeriesId.get(series.sourceSeriesId)),
+        });
       }
       const domain = getGroupedSeriesDomain(series);
       valuesBySeriesId.set(series.id, vector);

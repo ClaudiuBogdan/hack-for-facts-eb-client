@@ -199,6 +199,7 @@ export function MapAnalyticsPublicView({
     mapValuesBySeriesId,
     domainsBySeriesId,
     unitsBySeriesId,
+    groupValuesBySeriesId,
     activeValues,
     activeSeriesId: resolvedActiveSeriesId,
     warnings: seriesWarnings,
@@ -228,17 +229,21 @@ export function MapAnalyticsPublicView({
         groupWorkspaces: mapState.groupWorkspaces,
         valuesBySeriesId,
         mapValuesBySeriesId,
+        unfilteredValuesBySeriesId,
         domainsBySeriesId,
+        groupValuesBySeriesId,
       }) : undefined,
     [
       mapState.mapViewType,
       activeSeries,
       activeUnit,
       domainsBySeriesId,
+      groupValuesBySeriesId,
       mapState.activeGroupWorkspaceId,
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
       resolvedActiveSeriesId,
+      unfilteredValuesBySeriesId,
       valuesBySeriesId,
     ]
   );
@@ -372,13 +377,17 @@ export function MapAnalyticsPublicView({
         valuesBySeriesId,
         mapValuesBySeriesId,
         domainsBySeriesId,
+        unitsBySeriesId,
+        groupValuesBySeriesId,
       }),
     [
       activeGroupWorkspaceIdForDisplay,
       domainsBySeriesId,
       enabledSeries,
+      groupValuesBySeriesId,
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
+      unitsBySeriesId,
       valuesBySeriesId,
     ]
   );
@@ -392,14 +401,18 @@ export function MapAnalyticsPublicView({
         valuesBySeriesId: unfilteredValuesBySeriesId,
         mapValuesBySeriesId,
         domainsBySeriesId,
+        unitsBySeriesId,
+        groupValuesBySeriesId,
       }),
     [
       activeGroupWorkspaceIdForDisplay,
       domainsBySeriesId,
       enabledSeries,
+      groupValuesBySeriesId,
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
       unfilteredValuesBySeriesId,
+      unitsBySeriesId,
     ]
   );
 
@@ -532,11 +545,13 @@ export function MapAnalyticsPublicView({
       activeSeriesId: resolvedActiveSeriesId,
       showMemberValues: showTableMemberValues,
       unknownCountyLabel: t`Unknown county`,
+      groupValuesBySeriesId,
     });
   }, [
     activeTableGroupWorkspace,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     groupValuesBySirutaCode,
     isTableComputationEnabled,
     manualGroupDisplayValuesBySeriesId,

@@ -86,7 +86,8 @@ export interface FinancialMapGroupValue {
   value: string | null;
   unit: string;
   missingYears: number[];
-  unavailableReason?: 'source_filtered_member' | 'source_unavailable_member' | 'normalization_unavailable';
+  /** `invalid_group_request` is set by the client when the server rejected the groups and the map was read without them. */
+  unavailableReason?: 'source_filtered_member' | 'source_unavailable_member' | 'normalization_unavailable' | 'invalid_group_request';
 }
 export interface GroupedSeriesDataResponse {
   groupValues?: FinancialMapGroupValue[];

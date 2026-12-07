@@ -1,4 +1,14 @@
-import { sumMapDecimals } from '@/lib/map-series/decimal';
+import {
+  aggregateGroupMembers,
+  seriesGroupAggregation,
+  type GroupAggregate,
+  type GroupAggregation,
+} from '@/lib/map-series/group-aggregate';
+import {
+  applyServerGroupValue,
+  type FinancialMapGroupValuesBySeriesId,
+  type ServerGroupAggregate,
+} from '@/lib/map-series/financial-groups';
 import type { ActiveMapRenderUnit } from '@/components/maps/polygonLabels';
 import type {
   MapGroupWorkspace,
@@ -11,9 +21,14 @@ import type {
   MapSeriesVectorCache,
 } from '@/lib/map-series/interfaces';
 
+export interface MapAnalyticsRenderUnit extends ActiveMapRenderUnit {
+  /** Why the server has no per-inhabitant value for the group. */
+  unavailableReason?: ServerGroupAggregate['unavailableReason'];
+}
+
 export interface ActiveMapRenderUnitContext {
   renderUnitIdBySirutaCode: Map<string, string>;
-  renderUnitsById: Map<string, ActiveMapRenderUnit>;
+  renderUnitsById: Map<string, MapAnalyticsRenderUnit>;
   valueBySirutaCode: Map<string, string | undefined>;
 }
 
@@ -40,29 +55,69 @@ function resolveWorkspaceGroups(params: {
 
 function sumGroupMemberValues(
   group: MapGroupWorkspace['groups'][number],
-  sourceVector: MapSeriesVector | undefined
-): string | undefined {
-  return sumMapDecimals(group.memberSirutaCodes.map(code => sourceVector?.get(code)));
+  sourceVector: MapSeriesVector | undefined,
+  aggregation: GroupAggregation
+): GroupAggregate {
+  return aggregateGroupMembers({ memberCodes: group.memberSirutaCodes, values: sourceVector, aggregation });
+}
+
+interface ResolvedGroupValue {
+  value: string | undefined;
+  membersWithValue?: number;
+  memberCount?: number;
+  unavailableReason?: ServerGroupAggregate['unavailableReason'];
 }
 
 function resolveGroupValue(params: {
   seriesId: string;
+  series: MapSupportedSeries | undefined;
+  resolvedUnit?: string;
   seriesDomain: MapSeriesDomain | undefined;
   groupWorkspaceId: string;
   group: MapGroupWorkspace['groups'][number];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
-}): string | undefined {
+  unfilteredValuesBySeriesId?: MapSeriesVectorCache;
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
+}): ResolvedGroupValue {
   if (params.seriesDomain?.type === 'group') {
-    return params.seriesDomain.groupWorkspaceId === params.groupWorkspaceId
-      ? params.valuesBySeriesId.get(params.seriesId)?.get(params.group.id)
-      : undefined;
+    if (params.seriesDomain.groupWorkspaceId !== params.groupWorkspaceId) {
+      return { value: undefined };
+    }
+    const value = params.valuesBySeriesId.get(params.seriesId)?.get(params.group.id);
+    if (params.series?.type !== 'map-grouped-value-series') {
+      return { value };
+    }
+    // The group value is computed from the unfiltered source, so the counts are too. A source
+    // that is not loaded gives no counts rather than zero.
+    const sourceSeriesId = params.series.sourceSeriesId;
+    const sourceVector =
+      params.unfilteredValuesBySeriesId?.get(sourceSeriesId) ??
+      params.valuesBySeriesId.get(sourceSeriesId) ??
+      params.mapValuesBySeriesId.get(sourceSeriesId);
+    if (!sourceVector) {
+      return { value };
+    }
+    const { membersWithValue, memberCount } = sumGroupMemberValues(params.group, sourceVector, 'sum');
+    return { value, membersWithValue, memberCount };
   }
 
   const sourceVector =
     params.valuesBySeriesId.get(params.seriesId) ??
     params.mapValuesBySeriesId.get(params.seriesId);
-  return sumGroupMemberValues(params.group, sourceVector);
+  const aggregation = seriesGroupAggregation(params.series, params.resolvedUnit);
+  const aggregate = sumGroupMemberValues(params.group, sourceVector, aggregation);
+  const resolved: ServerGroupAggregate = aggregation === 'server'
+    ? applyServerGroupValue({
+        aggregate,
+        groupValuesBySeriesId: params.groupValuesBySeriesId,
+        seriesId: params.seriesId,
+        groupWorkspaceId: params.groupWorkspaceId,
+        groupId: params.group.id,
+      })
+    : aggregate;
+  const { value, membersWithValue, memberCount, unavailableReason } = resolved;
+  return { value, membersWithValue, memberCount, ...(unavailableReason ? { unavailableReason } : {}) };
 }
 
 export function buildActiveMapRenderUnitContext(params: {
@@ -74,7 +129,11 @@ export function buildActiveMapRenderUnitContext(params: {
   groupWorkspaces: readonly MapGroupWorkspace[];
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
+  /** Every series' values before value filters; member counts of grouped series are read here. */
+  unfilteredValuesBySeriesId?: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
+  /** Server values of per-inhabitant groups, by series id, then by group id. */
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
 }): ActiveMapRenderUnitContext | undefined {
   if (!params.activeSeries || !params.activeSeriesId) {
     return undefined;
@@ -95,17 +154,21 @@ export function buildActiveMapRenderUnitContext(params: {
   }
 
   const renderUnitIdBySirutaCode = new Map<string, string>();
-  const renderUnitsById = new Map<string, ActiveMapRenderUnit>();
+  const renderUnitsById = new Map<string, MapAnalyticsRenderUnit>();
   const valueBySirutaCode = new Map<string, string | undefined>();
 
   for (const group of groups) {
-    const groupValue = resolveGroupValue({
+    const { value: groupValue, membersWithValue, memberCount, unavailableReason } = resolveGroupValue({
       seriesId: params.activeSeriesId,
+      series: params.activeSeries,
+      resolvedUnit: params.activeSeriesUnit,
       seriesDomain: activeSeriesDomain,
       groupWorkspaceId,
       group,
       valuesBySeriesId: params.valuesBySeriesId,
       mapValuesBySeriesId: params.mapValuesBySeriesId,
+      unfilteredValuesBySeriesId: params.unfilteredValuesBySeriesId,
+      groupValuesBySeriesId: params.groupValuesBySeriesId,
     });
 
     renderUnitsById.set(group.id, {
@@ -114,6 +177,9 @@ export function buildActiveMapRenderUnitContext(params: {
       memberSirutaCodes: group.memberSirutaCodes,
       value: groupValue,
       unit: params.activeSeriesUnit,
+      membersWithValue,
+      memberCount,
+      ...(unavailableReason ? { unavailableReason } : {}),
     });
 
     for (const sirutaCode of group.memberSirutaCodes) {
@@ -137,6 +203,8 @@ export function buildManualGroupDisplayValuesBySeriesId(params: {
   valuesBySeriesId: MapSeriesVectorCache;
   mapValuesBySeriesId: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
+  unitsBySeriesId?: ReadonlyMap<string, string | undefined>;
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
 }): MapSeriesVectorCache | undefined {
   const groups = resolveWorkspaceGroups({
     groupWorkspaces: params.groupWorkspaces,
@@ -155,13 +223,16 @@ export function buildManualGroupDisplayValuesBySeriesId(params: {
     const displayVector = new Map<string, string | undefined>();
 
     for (const group of groups) {
-      const groupValue = resolveGroupValue({
+      const { value: groupValue } = resolveGroupValue({
         seriesId: series.id,
+        series,
+        resolvedUnit: params.unitsBySeriesId?.get(series.id),
         seriesDomain,
         groupWorkspaceId: params.activeGroupWorkspaceId,
         group,
         valuesBySeriesId: params.valuesBySeriesId,
         mapValuesBySeriesId: params.mapValuesBySeriesId,
+        groupValuesBySeriesId: params.groupValuesBySeriesId,
       });
 
       for (const sirutaCode of group.memberSirutaCodes) {

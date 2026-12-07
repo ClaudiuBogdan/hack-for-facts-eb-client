@@ -6,7 +6,7 @@ import type {
   MapGroupWorkspace,
   MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics';
-import { fetchGroupedSeriesData } from '@/lib/api/map-series';
+import { MapSeriesRequestError, fetchGroupedSeriesData } from '@/lib/api/map-series';
 import { calculateMapSeriesValues } from '@/lib/map-series/calculation';
 import { parseGroupedSeriesWideCsv } from '@/lib/map-series/csv';
 import {
@@ -15,15 +15,17 @@ import {
   serializeRemoteFetchSeriesForRequest,
 } from '@/lib/map-series/grouped-series-request';
 import { applyAdvancedMapAnalyticsValueFilters } from '@/lib/map-series/value-filters';
+import { seriesGroupAggregation } from '@/lib/map-series/group-aggregate';
 import { projectGroupedValuesToSiruta } from '@/lib/map-series/grouping';
 import { GroupedSeriesDataResponseSchema } from '@/lib/map-series/interfaces';
 import type {
+  FinancialMapGroupValue,
   GroupedSeriesDataResponse,
   MapSeriesDomainCache,
   MapSeriesVectorCache,
   MapSeriesWarning,
 } from '@/lib/map-series/interfaces';
-import { buildFinancialMapGroups, matchesFinancialMapGroups } from '@/lib/map-series/financial-groups';
+import { buildFinancialMapGroups, financialMapGroupKey, matchesFinancialMapGroups } from '@/lib/map-series/financial-groups';
 import { useOptionalUser } from '@/lib/auth';
 import { useMapPopulationSeries } from './useMapPopulationSeries';
 
@@ -53,6 +55,8 @@ interface AdvancedMapAnalyticsSeriesDataResult {
   mapValuesBySeriesId: MapSeriesVectorCache;
   unitsBySeriesId: Map<string, string | undefined>;
   domainsBySeriesId: MapSeriesDomainCache;
+  /** Server values of the active group set's groups, by series id, then by group id. */
+  groupValuesBySeriesId: Map<string, Map<string, FinancialMapGroupValue>>;
   warnings: MapSeriesWarning[];
   matchedSirutaCodes?: Set<string>;
   activeSeriesId?: string;
@@ -113,7 +117,15 @@ export function useAdvancedMapAnalyticsSeriesData(
     [normalizedSeries]
   );
   const normalizedBaseSeries = remoteGroupedSeriesState.baseSeries;
-  const financialGroups = useMemo(() => buildFinancialMapGroups(normalizedSeries, params.groupWorkspaces), [normalizedSeries, params.groupWorkspaces]);
+  const financialGroups = useMemo(
+    () => buildFinancialMapGroupRequests({
+      series: normalizedSeries,
+      groupWorkspaces: params.groupWorkspaces,
+      activeGroupWorkspaceId: params.activeGroupWorkspaceId,
+      granularity: params.granularity ?? 'UAT',
+    }),
+    [normalizedSeries, params.groupWorkspaces, params.activeGroupWorkspaceId, params.granularity]
+  );
   // Snapshots are immutable inputs, not seeds for the shared live-query cache.
   const bundle = useMemo(() => {
     const parsed = GroupedSeriesDataResponseSchema.safeParse(params.bundledGroupedSeriesData);
@@ -126,20 +138,28 @@ export function useAdvancedMapAnalyticsSeriesData(
     !remoteGroupedSeriesState.remoteBaseSeries.some(series => series.type === 'uploaded-map-dataset')
       ? bundle : undefined;
 
+  const seriesDataQueryOptions = advancedMapAnalyticsSeriesDataQueryOptions({
+    series: normalizedSeries,
+    granularity: params.granularity ?? 'UAT',
+    authScope: user?.id ?? 'anonymous',
+    groupWorkspaces: params.groupWorkspaces,
+    activeGroupWorkspaceId: params.activeGroupWorkspaceId,
+  });
   const groupedDataQuery = useQuery<GroupedSeriesDataResponse, Error>({
-    ...advancedMapAnalyticsSeriesDataQueryOptions({
-      series: normalizedSeries,
-      granularity: params.granularity ?? 'UAT',
-      authScope: user?.id ?? 'anonymous',
-      groupWorkspaces: params.groupWorkspaces,
-    }),
+    ...seriesDataQueryOptions,
     enabled: compatibleBundle === undefined && isBrowser && (params.enabled ?? true),
+    // While only the group set changes, the previous values stay on screen; group values that no longer match a
+    // request are dropped below.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery && hasSameBaseRequest(previousQuery.queryKey, seriesDataQueryOptions.queryKey) ? previousData : undefined,
   });
 
   const population = useMapPopulationSeries(normalizedSeries, params.granularity ?? 'UAT', params.enabled ?? true, relevantWarningSeriesIds);
 
   const calculated = useMemo(() => {
     const groupedResponse = compatibleBundle ?? groupedDataQuery.data;
+    const requestedGroupKeys = new Set(financialGroups.map(financialMapGroupKey));
+    const groupValues = groupedResponse?.groupValues?.filter(value => requestedGroupKeys.has(financialMapGroupKey(value)));
     const baseVectors: MapSeriesVectorCache = new Map();
     const baseUnits = new Map<string, string | undefined>();
     const warnings: MapSeriesWarning[] = [];
@@ -231,7 +251,7 @@ export function useAdvancedMapAnalyticsSeriesData(
       series: normalizedSeries,
       groupWorkspaces: params.groupWorkspaces,
       baseValuesBySeriesId: baseVectors,
-      financialGroupValues: groupedResponse?.groupValues,
+      financialGroupValues: groupValues,
       unitsBySeriesId: baseUnits,
     });
 
@@ -249,6 +269,10 @@ export function useAdvancedMapAnalyticsSeriesData(
       domainsBySeriesId: calculationResult.domainsBySeriesId,
       groupWorkspaces: params.groupWorkspaces,
       activeGroupWorkspaceId: params.activeGroupWorkspaceId,
+      groupAggregationBySeriesId: new Map(normalizedSeries.map(series => [
+        series.id,
+        seriesGroupAggregation(series, calculationResult.unitsBySeriesId.get(series.id)),
+      ])),
       activeSeriesId: resolvedActiveSeriesId,
       rules: params.valueFilterRules ?? [],
     });
@@ -274,12 +298,23 @@ export function useAdvancedMapAnalyticsSeriesData(
       });
     }
 
+    const groupValuesBySeriesId = new Map<string, Map<string, FinancialMapGroupValue>>();
+    for (const groupValue of groupValues ?? []) {
+      if (groupValue.groupWorkspaceId !== params.activeGroupWorkspaceId) {
+        continue;
+      }
+      const seriesGroupValues = groupValuesBySeriesId.get(groupValue.sourceSeriesId) ?? new Map<string, FinancialMapGroupValue>();
+      seriesGroupValues.set(groupValue.groupId, groupValue);
+      groupValuesBySeriesId.set(groupValue.sourceSeriesId, seriesGroupValues);
+    }
+
     return {
       valuesBySeriesId: valueFilterResult.valuesBySeriesId,
       unfilteredValuesBySeriesId: calculationResult.valuesBySeriesId,
       mapValuesBySeriesId,
       unitsBySeriesId: calculationResult.unitsBySeriesId,
       domainsBySeriesId: calculationResult.domainsBySeriesId,
+      groupValuesBySeriesId,
       matchedSirutaCodes: valueFilterResult.matchedSirutaCodes,
       warnings,
     };
@@ -287,6 +322,7 @@ export function useAdvancedMapAnalyticsSeriesData(
     population.values, population.units, population.warnings,
     groupedDataQuery.data,
     compatibleBundle,
+    financialGroups,
     params.localUnitsBySeriesId,
     params.localValuesBySeriesId,
     params.groupWorkspaces,
@@ -306,6 +342,7 @@ export function useAdvancedMapAnalyticsSeriesData(
     mapValuesBySeriesId: calculated.mapValuesBySeriesId,
     unitsBySeriesId: calculated.unitsBySeriesId,
     domainsBySeriesId: calculated.domainsBySeriesId,
+    groupValuesBySeriesId: calculated.groupValuesBySeriesId,
     warnings: calculated.warnings,
     matchedSirutaCodes: calculated.matchedSirutaCodes,
     activeSeriesId: resolvedActiveSeriesId,
@@ -326,6 +363,7 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
   authScope?: string;
   series: MapSupportedSeries[];
   groupWorkspaces?: MapGroupWorkspace[];
+  activeGroupWorkspaceId?: string;
 }) {
   const normalizedSeries = params.series.map((series) =>
     normalizeSeriesDefaults(series)
@@ -334,7 +372,12 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
   const normalizedRemoteBaseSeries = remoteGroupedSeriesState.remoteBaseSeries;
   const baseSeriesHash = remoteGroupedSeriesState.remoteBaseSeriesHash;
   const granularity = params.granularity ?? 'UAT';
-  const groups = buildFinancialMapGroups(normalizedSeries, params.groupWorkspaces);
+  const groups = buildFinancialMapGroupRequests({
+    series: normalizedSeries,
+    groupWorkspaces: params.groupWorkspaces,
+    activeGroupWorkspaceId: params.activeGroupWorkspaceId,
+    granularity,
+  });
   return queryOptions<GroupedSeriesDataResponse, Error>({
     queryKey: ['advanced-map-analytics-series-data', granularity, params.authScope ?? 'anonymous', baseSeriesHash, JSON.stringify(groups)],
     queryFn: async () => {
@@ -355,16 +398,62 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
         };
       }
 
-      return fetchGroupedSeriesData({
-        granularity,
-        ...(groups.length === 0 ? {} : { groups }),
-        series: normalizedRemoteBaseSeries.map((series) => serializeRemoteFetchSeriesForRequest(series)) as typeof normalizedRemoteBaseSeries,
-      });
+      const series = normalizedRemoteBaseSeries.map((entry) => serializeRemoteFetchSeriesForRequest(entry)) as typeof normalizedRemoteBaseSeries;
+      if (groups.length === 0) {
+        return fetchGroupedSeriesData({ granularity, series });
+      }
+      try {
+        return await fetchGroupedSeriesData({ granularity, groups, series });
+      } catch (error) {
+        if (!isRejectedGroupRequest(error)) {
+          throw error;
+        }
+        // One stale or oversized group must not blank the whole map: read it without groups, their values missing.
+        const response = await fetchGroupedSeriesData({ granularity, series });
+        return {
+          ...response,
+          groupValues: groups.map((group): FinancialMapGroupValue => ({
+            ...group,
+            value: null,
+            unit: '',
+            missingYears: [],
+            unavailableReason: 'invalid_group_request',
+          })),
+        };
+      }
     },
     // Native values are publication-dependent; do not retain private or stale map results.
     staleTime: 0,
     gcTime: 0,
   });
+}
+
+/**
+ * The server rejects the whole request for one bad group: `InvalidInputError` from its checks, `ValidationError`
+ * from its request schema's limits. Only a request that carried groups is retried.
+ */
+function isRejectedGroupRequest(error: unknown): boolean {
+  return error instanceof MapSeriesRequestError && error.status === 400
+    && (error.code === 'InvalidInputError' || error.code === 'ValidationError');
+}
+
+/** Same boundaries, account and base series: the requests differ at most in their groups. */
+function hasSameBaseRequest(previousKey: readonly unknown[], currentKey: readonly unknown[]): boolean {
+  return JSON.stringify(previousKey.slice(0, -1)) === JSON.stringify(currentKey.slice(0, -1));
+}
+
+/** Group members are UATs, so the active group set is requested for UAT maps only. */
+function buildFinancialMapGroupRequests(params: {
+  series: MapSupportedSeries[];
+  groupWorkspaces?: MapGroupWorkspace[];
+  activeGroupWorkspaceId?: string;
+  granularity: 'UAT' | 'County';
+}) {
+  return buildFinancialMapGroups(
+    params.series,
+    params.groupWorkspaces,
+    params.granularity === 'UAT' ? params.activeGroupWorkspaceId : undefined
+  );
 }
 
 function normalizeSeriesDefaults(

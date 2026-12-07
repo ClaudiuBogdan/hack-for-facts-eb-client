@@ -1,5 +1,6 @@
 import type { Decimal } from 'decimal.js';
-import { MapDecimal, readMapDecimal, sumMapDecimals } from './decimal';
+import { MapDecimal, readMapDecimal } from './decimal';
+import { aggregateGroupMembers, type GroupAggregation } from './group-aggregate';
 import type {
   AdvancedMapAnalyticsStatsValueFilterRule,
   AdvancedMapAnalyticsThresholdValueFilterRule,
@@ -26,6 +27,8 @@ interface ApplyAdvancedMapAnalyticsValueFiltersInput {
   domainsBySeriesId?: MapSeriesDomainCache;
   groupWorkspaces?: readonly MapGroupWorkspace[];
   activeGroupWorkspaceId?: string;
+  /** How a UAT series adds up to a group; a series not listed is summed. */
+  groupAggregationBySeriesId?: ReadonlyMap<string, GroupAggregation>;
   activeSeriesId?: string;
   rules: AdvancedMapAnalyticsValueFilterRule[];
 }
@@ -288,11 +291,13 @@ function buildGroupAwareValueFilterInput(
     allValuesBySeriesId: buildGroupAwareVectorCache({
       valuesBySeriesId: input.allValuesBySeriesId,
       domainsBySeriesId: input.domainsBySeriesId,
+      groupAggregationBySeriesId: input.groupAggregationBySeriesId,
       activeGroupWorkspace,
     }),
     displayValuesBySeriesId: buildGroupAwareVectorCache({
       valuesBySeriesId: input.displayValuesBySeriesId,
       domainsBySeriesId: input.domainsBySeriesId,
+      groupAggregationBySeriesId: input.groupAggregationBySeriesId,
       activeGroupWorkspace,
     }),
     domainsBySeriesId,
@@ -329,6 +334,7 @@ function buildGroupAwareDomainsBySeriesId(params: {
 function buildGroupAwareVectorCache(params: {
   valuesBySeriesId: MapSeriesVectorCache;
   domainsBySeriesId?: MapSeriesDomainCache;
+  groupAggregationBySeriesId?: ReadonlyMap<string, GroupAggregation>;
   activeGroupWorkspace: MapGroupWorkspace;
 }): MapSeriesVectorCache {
   const groupedValuesBySeriesId: MapSeriesVectorCache = new Map();
@@ -338,7 +344,11 @@ function buildGroupAwareVectorCache(params: {
     groupedValuesBySeriesId.set(
       seriesId,
       domain.type === 'uat'
-        ? buildActiveGroupVector(vector, params.activeGroupWorkspace)
+        ? buildActiveGroupVector(
+            vector,
+            params.activeGroupWorkspace,
+            params.groupAggregationBySeriesId?.get(seriesId) ?? 'sum'
+          )
         : new Map(vector)
     );
   }
@@ -348,12 +358,17 @@ function buildGroupAwareVectorCache(params: {
 
 function buildActiveGroupVector(
   sourceVector: MapSeriesVector,
-  activeGroupWorkspace: MapGroupWorkspace
+  activeGroupWorkspace: MapGroupWorkspace,
+  aggregation: GroupAggregation
 ): MapSeriesVector {
   const vector: MapSeriesVector = new Map();
 
   for (const group of activeGroupWorkspace.groups) {
-    vector.set(group.id, sumMapDecimals(group.memberSirutaCodes.map(code => sourceVector.get(code))));
+    vector.set(group.id, aggregateGroupMembers({
+      memberCodes: group.memberSirutaCodes,
+      values: sourceVector,
+      aggregation,
+    }).value);
   }
 
   return vector;

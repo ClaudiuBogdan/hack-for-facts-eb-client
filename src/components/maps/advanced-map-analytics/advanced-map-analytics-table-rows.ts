@@ -1,4 +1,12 @@
-import { sumMapDecimals } from '@/lib/map-series/decimal';
+import {
+  aggregateGroupMembers,
+  seriesGroupAggregation,
+} from '@/lib/map-series/group-aggregate';
+import {
+  applyServerGroupValue,
+  type FinancialMapGroupValuesBySeriesId,
+  type ServerGroupAggregate,
+} from '@/lib/map-series/financial-groups';
 import type {
   MapGroup,
   MapGroupWorkspace,
@@ -6,7 +14,6 @@ import type {
 } from '@/schemas/advanced-map-analytics';
 import type {
   MapSeriesDomainCache,
-  MapSeriesVector,
   MapSeriesVectorCache,
 } from '@/lib/map-series/interfaces';
 import {
@@ -24,13 +31,18 @@ export interface AdvancedMapAnalyticsTableUatMetadata {
   entityCui?: string;
 }
 
+/** Group totals of UAT series, by group row id, then by series id. */
+export type AdvancedMapAnalyticsGroupAggregatesByRowId = ReadonlyMap<string, Readonly<Record<string, ServerGroupAggregate>>>;
+
 export interface AdvancedMapAnalyticsTableRowsResult {
   rows: AdvancedMapAnalyticsTableRow[];
   rowMode: AdvancedMapAnalyticsTableRowMode;
   hiddenUngroupedUatCount: number;
+  groupAggregatesByRowId: AdvancedMapAnalyticsGroupAggregatesByRowId;
 }
 
 const EMPTY_TABLE_ROWS: AdvancedMapAnalyticsTableRow[] = [];
+const EMPTY_GROUP_AGGREGATES: AdvancedMapAnalyticsGroupAggregatesByRowId = new Map();
 const TABLE_ROW_NAME_COLLATOR = new Intl.Collator(undefined, {
   sensitivity: 'base',
 });
@@ -39,6 +51,7 @@ export const EMPTY_ADVANCED_MAP_ANALYTICS_TABLE_ROWS_RESULT: AdvancedMapAnalytic
   rows: EMPTY_TABLE_ROWS,
   rowMode: 'uat_rows',
   hiddenUngroupedUatCount: 0,
+  groupAggregatesByRowId: EMPTY_GROUP_AGGREGATES,
 };
 
 export function getDefaultAdvancedMapAnalyticsTableRowMode(params: {
@@ -81,6 +94,8 @@ export function buildAdvancedMapAnalyticsTableRows(params: {
   activeSeriesId?: string;
   showMemberValues: boolean;
   unknownCountyLabel: string;
+  /** Server values of per-inhabitant groups, by series id, then by group id. */
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
 }): AdvancedMapAnalyticsTableRowsResult {
   const effectiveRowMode = resolveAdvancedMapAnalyticsTableRowMode({
     preferredRowMode: params.rowMode,
@@ -92,10 +107,11 @@ export function buildAdvancedMapAnalyticsTableRows(params: {
       rows: buildUatRows(params),
       rowMode: 'uat_rows',
       hiddenUngroupedUatCount: 0,
+      groupAggregatesByRowId: EMPTY_GROUP_AGGREGATES,
     };
   }
 
-  const rows = buildGroupRows({
+  const { rows, groupAggregatesByRowId } = buildGroupRows({
     ...params,
     rowMode: effectiveRowMode,
     activeGroupWorkspace: params.activeGroupWorkspace,
@@ -114,6 +130,7 @@ export function buildAdvancedMapAnalyticsTableRows(params: {
       mapValuesBySeriesId: params.mapValuesBySeriesId,
       domainsBySeriesId: params.domainsBySeriesId,
     }),
+    groupAggregatesByRowId,
   };
 }
 
@@ -196,8 +213,10 @@ function buildGroupRows(params: {
   activeSeriesId?: string;
   showMemberValues: boolean;
   unknownCountyLabel: string;
-}): AdvancedMapAnalyticsTableRow[] {
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
+}): { rows: AdvancedMapAnalyticsTableRow[]; groupAggregatesByRowId: AdvancedMapAnalyticsGroupAggregatesByRowId } {
   const seriesById = new Map(params.enabledSeries.map((series) => [series.id, series]));
+  const groupAggregatesByRowId = new Map<string, Record<string, ServerGroupAggregate>>();
   const rowScopeSeriesColumns = getRowScopeSeriesColumns({
     seriesColumns: params.seriesColumns,
     activeSeriesId: params.activeSeriesId,
@@ -221,23 +240,36 @@ function buildGroupRows(params: {
       : undefined;
     const groupRowId = getGroupTableRowId(params.activeGroupWorkspace.id, group.id);
     const groupValuesBySeriesId: Record<string, string | undefined> = {};
+    const groupAggregatesBySeriesId: Record<string, ServerGroupAggregate> = {};
 
     for (const seriesColumn of params.seriesColumns) {
-      groupValuesBySeriesId[seriesColumn.id] = resolveGroupRowSeriesValue({
+      const resolved = resolveGroupRowSeriesValue({
+        series: seriesById.get(seriesColumn.id),
+        resolvedUnit: seriesColumn.unit,
         seriesId: seriesColumn.id,
         group,
         groupWorkspaceId: params.activeGroupWorkspace.id,
         valuesBySeriesId: params.valuesBySeriesId,
         domainsBySeriesId: params.domainsBySeriesId,
+        groupValuesBySeriesId: params.groupValuesBySeriesId,
       });
+      groupValuesBySeriesId[seriesColumn.id] = resolved.value;
+      if (resolved.aggregate) {
+        groupAggregatesBySeriesId[seriesColumn.id] = resolved.aggregate;
+      }
     }
 
+    // A group whose members have values stays listed even when its total cannot be added.
     const hasScopedValue = rowScopeSeriesColumns.some(
-      (seriesColumn) => groupValuesBySeriesId[seriesColumn.id] !== undefined
+      (seriesColumn) =>
+        groupValuesBySeriesId[seriesColumn.id] !== undefined ||
+        (groupAggregatesBySeriesId[seriesColumn.id]?.membersWithValue ?? 0) > 0
     );
     if (!hasScopedValue) {
       continue;
     }
+
+    groupAggregatesByRowId.set(groupRowId, groupAggregatesBySeriesId);
 
     rows.push({
       rowId: groupRowId,
@@ -332,29 +364,49 @@ function buildGroupRows(params: {
     }
   }
 
-  return rows;
+  return { rows, groupAggregatesByRowId };
 }
 
 function resolveGroupRowSeriesValue(params: {
+  series: MapSupportedSeries | undefined;
+  resolvedUnit?: string;
   seriesId: string;
   group: MapGroup;
   groupWorkspaceId: string;
   valuesBySeriesId: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
-}): string | undefined {
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
+}): { value: string | undefined; aggregate?: ServerGroupAggregate } {
   const domain = params.domainsBySeriesId.get(params.seriesId);
   const vector = params.valuesBySeriesId.get(params.seriesId);
   if (!domain || !vector) {
-    return undefined;
+    return { value: undefined };
   }
 
   if (domain.type === 'group') {
-    return domain.groupWorkspaceId === params.groupWorkspaceId
-      ? vector.get(params.group.id)
-      : undefined;
+    return {
+      value: domain.groupWorkspaceId === params.groupWorkspaceId
+        ? vector.get(params.group.id)
+        : undefined,
+    };
   }
 
-  return sumMemberValues(vector, getOrderedGroupMemberCodes(params.group));
+  const aggregation = seriesGroupAggregation(params.series, params.resolvedUnit);
+  const memberAggregate = aggregateGroupMembers({
+    memberCodes: getOrderedGroupMemberCodes(params.group),
+    values: vector,
+    aggregation,
+  });
+  const aggregate = aggregation === 'server'
+    ? applyServerGroupValue({
+        aggregate: memberAggregate,
+        groupValuesBySeriesId: params.groupValuesBySeriesId,
+        seriesId: params.seriesId,
+        groupWorkspaceId: params.groupWorkspaceId,
+        groupId: params.group.id,
+      })
+    : memberAggregate;
+  return { value: aggregate.value, aggregate };
 }
 
 function resolveMemberRowSeriesValue(params: {
@@ -374,10 +426,6 @@ function resolveMemberRowSeriesValue(params: {
   }
 
   return params.valuesBySeriesId.get(params.seriesId)?.get(params.sirutaCode);
-}
-
-function sumMemberValues(vector: MapSeriesVector, memberSirutaCodes: string[]): string | undefined {
-  return sumMapDecimals(memberSirutaCodes.map(code => vector.get(code)));
 }
 
 function getOrderedGroupMemberCodes(group: MapGroup): string[] {

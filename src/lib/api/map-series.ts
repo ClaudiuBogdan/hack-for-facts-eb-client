@@ -14,6 +14,19 @@ import { markSentryError } from '@/lib/sentry-error-context';
 const logger = createLogger('map-series-client');
 
 const GROUPED_SERIES_ENDPOINT_PATH = '/api/v1/advanced-map-analytics/grouped-series';
+/** A grouped-series request the server answered with an HTTP error: its status and the server's error code. */
+export class MapSeriesRequestError extends Error {
+  readonly status?: number;
+  readonly code?: string;
+
+  constructor(message: string, options: { readonly status?: number; readonly code?: string } = {}) {
+    super(message);
+    this.name = 'MapSeriesRequestError';
+    this.status = options.status;
+    this.code = options.code;
+  }
+}
+
 const UNAUTHORIZED_MESSAGE = 'Sign in required for advanced map analytics data.';
 const FORBIDDEN_MESSAGE = 'Your account is not allowlisted for advanced map analytics access.';
 
@@ -59,6 +72,17 @@ function getEnvelopeMessage(payload: unknown): string | undefined {
   const record = payload as Record<string, unknown>;
   const message = record.message;
   return typeof message === 'string' && message.trim().length > 0 ? message : undefined;
+}
+
+/** The server names its error type in `error` (e.g. `InvalidInputError`); `code` where a handler sends one. */
+function getEnvelopeErrorCode(payload: unknown): string | undefined {
+  if (typeof payload !== 'object' || payload === null) {
+    return undefined;
+  }
+
+  const record = payload as Record<string, unknown>;
+  const code = record.code ?? record.error;
+  return typeof code === 'string' && code.trim().length > 0 ? code : undefined;
 }
 
 function buildHttpErrorMessage(
@@ -135,7 +159,10 @@ export async function fetchGroupedSeriesData(
     const parsed = parseJsonSafely(rawText);
 
     if (!response.ok) {
-      throw new Error(buildHttpErrorMessage(response.status, response.statusText, parsed, rawText));
+      throw new MapSeriesRequestError(
+        buildHttpErrorMessage(response.status, response.statusText, parsed, rawText),
+        { status: response.status, code: getEnvelopeErrorCode(parsed) }
+      );
     }
 
     if (typeof parsed !== 'object' || parsed === null) {

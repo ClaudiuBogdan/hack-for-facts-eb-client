@@ -115,6 +115,29 @@ describe('calculateMapSeriesValues', () => {
     expect(result.valuesBySeriesId.get(groupedSeries.id)?.get('county:CJ')).toBe("25");
   });
 
+  it('never sums a grouped INS percentage series', () => {
+    const percentSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'percent', unit: '%' };
+    const resolvedPercentSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'resolved', unit: '' };
+    const groupedOver = (id: string, sourceSeriesId: string) => MapGroupedValueSeriesConfigurationSchema.parse({
+      id,
+      type: 'map-grouped-value-series',
+      sourceSeriesId,
+      groupWorkspaceId: 'county',
+      aggregation: 'sum',
+    });
+    const memberValues = new Map([['1001', '12.5'], ['1002', '7.5']]);
+
+    const result = calculateMapSeriesValues({
+      series: [percentSeries, resolvedPercentSeries, groupedOver('grouped_percent', 'percent'), groupedOver('grouped_resolved', 'resolved')],
+      groupWorkspaces: [{ id: 'county', key: 'county', label: 'County', groups: [{ id: 'county:CJ', memberSirutaCodes: ['1001', '1002'] }] }],
+      baseValuesBySeriesId: new Map([['percent', memberValues], ['resolved', memberValues]]),
+      unitsBySeriesId: new Map([['resolved', '%']]),
+    });
+
+    expect(result.valuesBySeriesId.get('grouped_percent')?.get('county:CJ')).toBeUndefined();
+    expect(result.valuesBySeriesId.get('grouped_resolved')?.get('county:CJ')).toBeUndefined();
+  });
+
   it('guards malformed grouped series dependency cycles', () => {
     const groupedSeries = MapGroupedValueSeriesConfigurationSchema.parse({
       id: 'grouped',
@@ -375,5 +398,28 @@ describe('calculateMapSeriesValues', () => {
     });
 
     expect(result.valuesBySeriesId.get(calcSeries.id)?.get('1001')).toBe("6");
+  });
+
+  it('gives no population warning to groups whose request the server rejected', () => {
+    const source = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    if (source.type !== 'line-items-aggregated-yearly') throw new Error('Invalid fixture');
+    source.filter.normalization = 'per_capita';
+    const grouped = MapGroupedValueSeriesConfigurationSchema.parse({
+      id: 'grouped', type: 'map-grouped-value-series', sourceSeriesId: source.id, groupWorkspaceId: 'workspace', aggregation: 'sum',
+    });
+    const workspace: MapGroupWorkspace = { id: 'workspace', key: 'custom', label: 'Custom', groups: [{ id: 'g', memberSirutaCodes: ['1001', '1002'] }] };
+    const result = calculateMapSeriesValues({
+      series: [source, grouped],
+      groupWorkspaces: [workspace],
+      baseValuesBySeriesId: new Map([[source.id, new Map([['1001', '10'], ['1002', '20']])]]),
+      financialGroupValues: [{
+        groupWorkspaceId: 'workspace', groupId: 'g', sourceSeriesId: source.id, memberTerritoryCodes: ['1001', '1002'],
+        value: null, unit: '', missingYears: [], unavailableReason: 'invalid_group_request',
+      }],
+    });
+
+    expect(result.valuesBySeriesId.get(grouped.id)?.has('g')).toBe(true);
+    expect(result.valuesBySeriesId.get(grouped.id)?.get('g')).toBeUndefined();
+    expect(result.warnings.filter(warning => warning.type === 'missing_population')).toEqual([]);
   });
 });

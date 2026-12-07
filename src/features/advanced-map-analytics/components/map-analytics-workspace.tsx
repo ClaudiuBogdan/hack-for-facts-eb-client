@@ -2296,6 +2296,7 @@ export function MapAnalyticsWorkspace({
     mapValuesBySeriesId,
     domainsBySeriesId,
     unitsBySeriesId,
+    groupValuesBySeriesId,
     warnings: seriesWarnings,
     activeSeriesId,
     activeValues,
@@ -2340,7 +2341,9 @@ export function MapAnalyticsWorkspace({
             groupWorkspaces: mapState.groupWorkspaces,
             valuesBySeriesId,
             mapValuesBySeriesId,
+            unfilteredValuesBySeriesId,
             domainsBySeriesId,
+            groupValuesBySeriesId,
           })
         : undefined,
     [
@@ -2349,10 +2352,12 @@ export function MapAnalyticsWorkspace({
       activeSeriesId,
       activeUnit,
       domainsBySeriesId,
+      groupValuesBySeriesId,
       mapState.activeGroupWorkspaceId,
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
       mapViewType,
+      unfilteredValuesBySeriesId,
       valuesBySeriesId,
     ]
   );
@@ -2883,14 +2888,18 @@ export function MapAnalyticsWorkspace({
       valuesBySeriesId,
       mapValuesBySeriesId,
       domainsBySeriesId,
+      unitsBySeriesId,
+      groupValuesBySeriesId,
     });
   }, [
     activeManualGroupId,
     activePanelGroupWorkspaceId,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     mapState.groupWorkspaces,
     mapValuesBySeriesId,
+    unitsBySeriesId,
     valuesBySeriesId,
   ]);
 
@@ -2903,15 +2912,19 @@ export function MapAnalyticsWorkspace({
       valuesBySeriesId: unfilteredValuesBySeriesId,
       mapValuesBySeriesId,
       domainsBySeriesId,
+      unitsBySeriesId,
+      groupValuesBySeriesId,
     });
   }, [
     activeManualGroupId,
     activePanelGroupWorkspaceId,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     mapState.groupWorkspaces,
     mapValuesBySeriesId,
     unfilteredValuesBySeriesId,
+    unitsBySeriesId,
   ]);
 
   const activeSeriesDisplayValues = activeSeriesId
@@ -3126,12 +3139,14 @@ export function MapAnalyticsWorkspace({
       activeSeriesId,
       showMemberValues: showTableMemberValues,
       unknownCountyLabel: t`Unknown county`,
+      groupValuesBySeriesId,
     });
   }, [
     activeSeriesId,
     activeTableGroupWorkspace,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     groupValuesBySirutaCode,
     isTableComputationEnabled,
     manualGroupDisplayValuesBySeriesId,
