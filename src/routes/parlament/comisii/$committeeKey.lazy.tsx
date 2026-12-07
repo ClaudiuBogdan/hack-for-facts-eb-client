@@ -1,9 +1,23 @@
 import { createLazyFileRoute } from '@tanstack/react-router'
 import { ParliamentCommitteeDetailPage } from '@/features/parliament/components/parliament-committee-detail-page'
+import { ParliamentNotFoundPage } from '@/features/parliament/components/parliament-not-found-page'
 
 export const Route = createLazyFileRoute('/parlament/comisii/$committeeKey')({
   component: ParliamentCommitteeDetailRoutePage,
+  // The server's 404 for a committee the API does not have.
+  notFoundComponent: CommitteeNotFound,
 })
+
+function CommitteeNotFound() {
+  return (
+    <ParliamentNotFoundPage
+      breadcrumbLabel="Comisie negăsită"
+      title="Comisia nu a fost găsită"
+      description="Cheia nu corespunde niciunei comisii publicate."
+      actions={[{ label: 'Toate comisiile', to: '/parlament/comisii', variant: 'primary' }]}
+    />
+  )
+}
 
 function ParliamentCommitteeDetailRoutePage() {
   const { committeeKey } = Route.useParams()

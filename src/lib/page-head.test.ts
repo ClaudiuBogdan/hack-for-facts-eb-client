@@ -13,6 +13,11 @@ describe('localizedPageUrl', () => {
     expect(localizedPageUrl({ siteUrl: 'https://transparenta.eu/', path: '/x', locale: 'ro' })).toBe('https://transparenta.eu/x')
     expect(localizedPageUrl({ siteUrl: 'https://transparenta.eu', path: '/x', locale: 'en' })).toBe('https://transparenta.eu/x?lang=en')
   })
+
+  it('adds lang=en after a page whose address is a list tab (gsc-duplicates-20261207)', () => {
+    expect(localizedPageUrl({ siteUrl: 'https://transparenta.eu', path: '/parlament?tab=voturi', locale: 'en' })).toBe('https://transparenta.eu/parlament?tab=voturi&lang=en')
+    expect(localizedPageUrl({ siteUrl: 'https://transparenta.eu', path: '/parlament?tab=voturi', locale: 'ro' })).toBe('https://transparenta.eu/parlament?tab=voturi')
+  })
 })
 
 describe('clampDescription', () => {

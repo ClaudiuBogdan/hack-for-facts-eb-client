@@ -33,32 +33,37 @@ export function BillRouteLayout({ billId }: Props) {
   }
 
   if (!bill) {
-    return (
-      <ParliamentNotFoundPage
-        breadcrumbLabel="Proiect negăsit"
-        title="Proiectul de lege nu a fost găsit"
-        description="Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte."
-        actions={[
-          {
-            label: 'Lista proiectelor',
-            to: '/parlament',
-            search: { tab: 'proiecte' },
-            variant: 'primary',
-          },
-          {
-            label: 'Prezentare Parlament',
-            to: '/parlament',
-            search: { tab: 'prezentare' },
-            variant: 'secondary',
-          },
-        ]}
-      />
-    )
+    return <BillNotFoundPage />
   }
 
   return (
     <BillProfileLayout bill={bill} activeTab={activeTab}>
       <Outlet />
     </BillProfileLayout>
+  )
+}
+
+/** A bill the API does not have: the page's own view, and the route's not-found view (a real 404 on the server). */
+export function BillNotFoundPage() {
+  return (
+    <ParliamentNotFoundPage
+      breadcrumbLabel="Proiect negăsit"
+      title="Proiectul de lege nu a fost găsit"
+      description="Nu am găsit proiectul legislativ cerut. Verifică linkul sau revino la lista de proiecte."
+      actions={[
+        {
+          label: 'Lista proiectelor',
+          to: '/parlament',
+          search: { tab: 'proiecte' },
+          variant: 'primary',
+        },
+        {
+          label: 'Prezentare Parlament',
+          to: '/parlament',
+          search: { tab: 'prezentare' },
+          variant: 'secondary',
+        },
+      ]}
+    />
   )
 }

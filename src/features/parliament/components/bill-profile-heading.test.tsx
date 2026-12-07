@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, className }: { readonly children: ReactNode; readonly className?: string }) => <a className={className}>{children}</a>,
+}))
+
+const { fetchParliamentBillDetailMock } = await import('../api/parliament-api.mock')
+const { BillDetailPageHeader } = await import('./bill-detail-page-header')
+const { BillDetailHero } = await import('./bill-detail-hero')
+
+/**
+ * The page's one H1 is the bill's own title, not the section's name: every bill page had led with "Proiecte
+ * legislative", the same heading as every other bill (gsc-duplicates-20261207). The section's name stays on screen.
+ */
+describe('a bill page’s heading', () => {
+  it('is the bill’s own title, once', async () => {
+    const bill = await fetchParliamentBillDetailMock('pl-x-2026-buget')
+    if (!bill) throw new Error('fixture missing')
+    render(
+      <>
+        <BillDetailPageHeader bill={bill} />
+        <BillDetailHero bill={bill} />
+      </>,
+    )
+    const headings = screen.getAllByRole('heading', { level: 1 })
+    expect(headings).toHaveLength(1)
+    expect(headings[0]).toHaveTextContent(bill.title)
+    expect(screen.getAllByText('Proiecte legislative').length).toBeGreaterThan(0)
+  })
+})

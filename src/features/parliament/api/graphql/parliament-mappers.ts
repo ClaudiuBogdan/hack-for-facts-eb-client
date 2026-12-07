@@ -631,6 +631,7 @@ function mapBallot(raw: RawParliamentBallot, chamber: GraphqlChamber) {
     positionStatus: toPositionStatus(raw.positionStatus),
     observationCount: raw.observationCount,
     observedChoices: toObservedChoices(raw.observedChoices),
+    ...(raw.mandateKey && raw.constituencyName?.trim() ? { judet: raw.constituencyName.trim() } : {}),
   };
 }
 
@@ -1024,9 +1025,9 @@ export function mapBillRelatedVotes(
   // Prime the vote-summary cache from the full related-vote payload so the bill
   // tabs' sync `getParliamentVoteSummary` / `getVoteDivisionNumber` getters
   // resolve (the related votes carry tally + division on the live surface).
-  for (const v of raw.relatedVotes) {
-    primeRelatedVoteSummary(v);
-  }
+  const summaryByVoteKey = new Map(
+    raw.relatedVotes.map((v) => [v.voteKey, primeRelatedVoteSummary(v)] as const),
+  );
   // `voteLinks` carries the ROLE of each bill↔vote edge (`final_adoption`, …).
   // Only a `linked` edge is trustworthy — an unresolved one is a candidate, not
   // a fact — so unresolved roles are dropped rather than surfaced.
@@ -1048,6 +1049,8 @@ export function mapBillRelatedVotes(
         // cards below it can never disagree about whether the division carried.
         outcome: toOutcome(v.outcome, v.tally),
         ...(linkRole ? { linkRole } : {}),
+        // The full summary travels with the record: a server-rendered page never primes the browser cache.
+        summary: summaryByVoteKey.get(v.voteKey),
       };
     })
     .sort(
@@ -1163,7 +1166,7 @@ function primeRelatedVoteSummary(v: {
   divisionNumber: number | null;
   sourceUrl?: string | null;
   tally: RawParliamentTally;
-}): void {
+}): ParliamentVoteSummary {
   const chamber = fromGraphqlVoteChamber(v.chamber) ?? "camera";
   const outcome = toOutcome(v.outcome, v.tally);
   const summary = ParliamentVoteSummarySchema.parse({
@@ -1182,11 +1185,13 @@ function primeRelatedVoteSummary(v: {
       nuAVotat: num(v.tally.nuAVotat),
     },
     ...(httpUrl(v.sourceUrl) ? { sourceUrl: httpUrl(v.sourceUrl) } : {}),
+    ...(num(v.divisionNumber) > 0 ? { divisionNumber: num(v.divisionNumber) } : {}),
   });
   primeVoteSummary(
     summary,
     num(v.divisionNumber) > 0 ? num(v.divisionNumber) : undefined,
   );
+  return summary;
 }
 
 /**
@@ -1272,6 +1277,7 @@ export function mapBillDetail(
       : undefined;
 
   return ParliamentBillDetailSchema.parse({
+    ...(raw.canonicalBillKey?.trim() ? { canonicalBillId: raw.canonicalBillKey.trim() } : {}),
     ...summary,
     longTitle: raw.title ?? summary.title,
     summary: summaryText,

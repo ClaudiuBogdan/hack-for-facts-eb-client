@@ -23,9 +23,10 @@ export function BillDetailPageHeader({ bill }: Props) {
         <div className="flex items-start justify-between gap-4 py-5 sm:py-6">
           <div className="min-w-0">
             <p className="text-base font-bold leading-tight">Parlamentul României</p>
-            <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem]">
+            {/* The section's name, as it looks; the page's H1 is the bill's own title, in the hero (gsc-duplicates-20261207). */}
+            <p className="mt-3 text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem]">
               Proiecte legislative
-            </h1>
+            </p>
           </div>
           <div
             className="flex shrink-0 items-center gap-2 border border-white/25 px-3 py-2"

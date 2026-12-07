@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { ExternalLink } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -11,6 +11,7 @@ import {
 } from '../hooks/use-parliament-data'
 import { formatVoteDayLong } from '../lib/formatting'
 import { classifyStenogramFailure } from '../lib/parliament-stenogram-error'
+import { speechFocusKey } from '../lib/speech-focus'
 import { isLegacySpeechKey } from '../lib/parliament-speech-keys'
 import {
   sessionDisplayTitle,
@@ -63,8 +64,12 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
   const speech = useParliamentSpeechDetail(fallbackEnabled ? speechKey : '')
 
   const target = context.data
-  const canonicalKey =
-    target?.redirect?.canonicalSpeechKey ?? target?.segment?.speechKey
+  // The same rule as the server's 301: a highlight only for a contribution returned as a public segment.
+  const canonicalKey = target ? speechFocusKey(target) : undefined
+  // The reader's language rides along, as on the server's redirect.
+  const lang = useLocation({
+    select: (location) => ((location.search as { readonly lang?: unknown }).lang === 'en' ? 'en' : undefined),
+  })
 
   useEffect(() => {
     if (!target) return
@@ -72,10 +77,10 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
       to: '/parlament/stenograme/sedinte/$sessionKey',
       params: { sessionKey: target.session.sessionKey },
       // `session_only` carries no proven block, so no highlight is requested.
-      search: canonicalKey ? { interventie: canonicalKey } : {},
+      search: { ...(canonicalKey ? { interventie: canonicalKey } : {}), ...(lang ? { lang } : {}) },
       replace: true,
     })
-  }, [target, canonicalKey, navigate])
+  }, [target, canonicalKey, lang, navigate])
 
   if (context.isLoading || (fallbackEnabled && speech.isLoading)) {
     return (
@@ -131,7 +136,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           <Link
             to="/parlament/stenograme/sedinte/$sessionKey"
             params={{ sessionKey: target.session.sessionKey }}
-            search={canonicalKey ? { interventie: canonicalKey } : {}}
+            search={{ ...(canonicalKey ? { interventie: canonicalKey } : {}), ...(lang ? { lang } : {}) }}
             className={stenogramLinkClassName}
           >
             {sittingTitle}

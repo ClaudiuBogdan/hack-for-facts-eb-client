@@ -2,10 +2,15 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 import { ParliamentSearchSchema } from '@/schemas/parliament-search'
 import { createNoStoreHeaders, createPublicPageCacheHeaders } from '@/lib/http-cache'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { getSiteUrl } from '@/config/env'
+import { buildParliamentListHead, parliamentHubPage } from '@/features/parliament/seo/parliament-head'
 
 export interface ParliamentLoaderData {
   /** False when one of the hub's server reads failed: that render is served once, not cached. */
   readonly complete: boolean
+  /** The request's origin, for the head's canonical (the same on the server and in the browser). */
+  readonly siteUrl?: string
 }
 
 /**
@@ -34,14 +39,27 @@ export const Route = createFileRoute('/parlament/')({
   },
   loaderDeps: ({ search }) => ({ tab: search.tab }),
   loader: async ({ context, deps }): Promise<ParliamentLoaderData> => {
-    if ((deps.tab ?? 'prezentare') !== 'prezentare') return { complete: true }
+    const siteUrl = await Promise.resolve()
+      .then(() => readRequestOrigin())
+      .catch(() => undefined)
+    const origin = siteUrl ? { siteUrl } : {}
+    if ((deps.tab ?? 'prezentare') !== 'prezentare') return { complete: true, ...origin }
     const hub = await import('@/features/parliament/api/parliament-hub-ssr')
     if (!shouldBlockLoaderForSsr()) {
       hub.prefetchParliamentHub(context.queryClient)
-      return { complete: true }
+      return { complete: true, ...origin }
     }
-    return hub.seedParliamentHubForSsr(context.queryClient)
+    return { ...(await hub.seedParliamentHubForSsr(context.queryClient)), ...origin }
   },
+  // The hub and each list tab's page one are indexed under their own address; a filter or a later page is crawled,
+  // not indexed (owner, 7 Dec 2026, gsc-duplicates-20261207).
+  head: ({ loaderData, match }) =>
+    buildParliamentListHead({
+      page: parliamentHubPage(match.search.tab),
+      siteUrl: loaderData?.siteUrl ?? getSiteUrl(),
+      locale: match.context.locale,
+      search: match.search,
+    }),
   // A render with a failed read is not worth caching for everyone: it is
   // served once and the next request reads again.
   headers: ({ loaderData }) =>

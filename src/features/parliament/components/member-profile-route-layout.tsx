@@ -36,32 +36,37 @@ export function MemberProfileRouteLayout({ memberId }: Props) {
   }
 
   if (!member) {
-    return (
-      <ParliamentNotFoundPage
-        breadcrumbLabel="Parlamentar negăsit"
-        title="Parlamentarul nu a fost găsit"
-        description="Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri."
-        actions={[
-          {
-            label: 'Lista membrilor',
-            to: '/parlament',
-            search: { tab: 'grupuri' },
-            variant: 'primary',
-          },
-          {
-            label: 'Prezentare Parlament',
-            to: '/parlament',
-            search: { tab: 'prezentare' },
-            variant: 'secondary',
-          },
-        ]}
-      />
-    )
+    return <MemberNotFoundPage />
   }
 
   return (
     <MemberProfileLayout member={member} activeTab={activeTab}>
       <Outlet />
     </MemberProfileLayout>
+  )
+}
+
+/** A member the API does not have: the page's own view, and the route's not-found view (a real 404 on the server). */
+export function MemberNotFoundPage() {
+  return (
+    <ParliamentNotFoundPage
+      breadcrumbLabel="Parlamentar negăsit"
+      title="Parlamentarul nu a fost găsit"
+      description="Nu am găsit profilul parlamentarului cerut. Verifică linkul sau revino la lista de membri."
+      actions={[
+        {
+          label: 'Lista membrilor',
+          to: '/parlament',
+          search: { tab: 'grupuri' },
+          variant: 'primary',
+        },
+        {
+          label: 'Prezentare Parlament',
+          to: '/parlament',
+          search: { tab: 'prezentare' },
+          variant: 'secondary',
+        },
+      ]}
+    />
   )
 }

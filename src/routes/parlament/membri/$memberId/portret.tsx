@@ -1,10 +1,3 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 
-export const Route = createFileRoute('/parlament/membri/$memberId/portret')({
-  headers: () =>
-    createPublicPageCacheHeaders({
-      sharedMaxAgeSeconds: 600,
-      staleWhileRevalidateSeconds: 3600,
-    }),
-})
+export const Route = createFileRoute('/parlament/membri/$memberId/portret')({})

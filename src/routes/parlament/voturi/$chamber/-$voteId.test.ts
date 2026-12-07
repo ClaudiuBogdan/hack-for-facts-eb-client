@@ -43,13 +43,13 @@ describe('/parlament/voturi/$chamber/$voteId route', () => {
     const { Route } = await import('./$voteId')
     const route = Route as unknown as {
       params: { parse: (input: unknown) => unknown }
-      headers: () => unknown
+      headers: (context: { loaderData?: unknown }) => unknown
     }
 
     expect(route.params.parse({ chamber: 'senat', voteId: 'senat:8D1' })).toEqual(
       { chamber: 'senat', voteId: 'senat:8D1' },
     )
-    route.headers()
+    route.headers({ loaderData: undefined })
     expect(cacheHeadersMock).toHaveBeenCalledWith({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
