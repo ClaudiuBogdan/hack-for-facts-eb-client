@@ -93,4 +93,48 @@ describe('financial map group integration', () => {
     grouped.aggregation = 'sum'; source.filter.normalization = 'total';
     expect(buildFinancialMapGroups([source, grouped], [workspace])).toEqual([]);
   });
+  it('orders series by code unit at the cap, so the server bundles the same series in any locale', () => {
+    const { source } = fixture();
+    const groups = Array.from({ length: 150 }, (_, index) => ({ id: `g${index}`, label: `G${index}`, memberSirutaCodes: [`S${index}`] }));
+    const active: MapGroupWorkspace = { id: 'active', key: 'custom', label: 'Active', groups };
+    const requests = buildFinancialMapGroups([{ ...source, id: 'ä' }, { ...source, id: 'z' }], [active], 'active');
+    expect(requests).toHaveLength(150);
+    expect(requests.every(request => request.sourceSeriesId === 'z')).toBe(true);
+  });
+  it('orders the requests by code unit', () => {
+    const { source } = fixture();
+    const active: MapGroupWorkspace = { id: 'active', key: 'custom', label: 'Active', groups: [
+      { id: 'ä', label: 'A', memberSirutaCodes: ['A'] },
+      { id: 'z', label: 'B', memberSirutaCodes: ['B'] },
+      { id: 'Z', label: 'C', memberSirutaCodes: ['C'] },
+    ] };
+    expect(buildFinancialMapGroups([source], [active], 'active').map(request => request.groupId)).toEqual(['Z', 'z', 'ä']);
+  });
+  it('skips a blank group id but keeps the other groups', () => {
+    const { source, grouped, workspace } = fixture();
+    const withBlank: MapGroupWorkspace = { ...workspace, groups: [{ id: ' ', label: 'Blank', memberSirutaCodes: ['Z'] }, ...workspace.groups] };
+    const expected = [{ groupWorkspaceId: 'workspace', groupId: 'g', sourceSeriesId: source.id, memberTerritoryCodes: ['A', 'B'] }];
+    expect(buildFinancialMapGroups([source], [withBlank], 'workspace')).toEqual(expected);
+    expect(buildFinancialMapGroups([{ ...source, enabled: false }, grouped], [withBlank])).toEqual(expected);
+  });
+  it('server parity: sources " z " and "a" at the cap admit "a" only', () => {
+    const { source } = fixture();
+    const groups = Array.from({ length: 150 }, (_, index) => ({ id: `g${index}`, label: `G${index}`, memberSirutaCodes: [`S${index}`] }));
+    const active: MapGroupWorkspace = { id: 'active', key: 'custom', label: 'Active', groups };
+    const requests = buildFinancialMapGroups([{ ...source, id: ' z ' }, { ...source, id: 'a' }], [active], 'active');
+    expect(requests).toHaveLength(150);
+    expect(requests.every(request => request.sourceSeriesId === 'a')).toBe(true);
+  });
+  it('gives a blank or padded source id no active-set requests', () => {
+    const { source, workspace } = fixture();
+    expect(buildFinancialMapGroups([{ ...source, id: ' money ' }], [workspace], 'workspace')).toEqual([]);
+    expect(buildFinancialMapGroups([{ ...source, id: ' ' }], [workspace], 'workspace')).toEqual([]);
+    expect(buildFinancialMapGroups([{ ...source, id: '' }], [workspace], 'workspace')).toEqual([]);
+  });
+  it('skips a group set whose workspace id is blank', () => {
+    const { source, grouped, workspace } = fixture();
+    const blank: MapGroupWorkspace = { ...workspace, id: ' ' };
+    expect(buildFinancialMapGroups([source], [blank], ' ')).toEqual([]);
+    expect(buildFinancialMapGroups([source, { ...grouped, groupWorkspaceId: ' ' }], [blank])).toEqual([]);
+  });
 });
