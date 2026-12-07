@@ -81,7 +81,7 @@ export interface MapViewerMapProps {
   /** The frame fills its parent's height (the full-bleed page); `height` is then unused but by the table. */
   readonly fill?: boolean
   /**
-   * Room kept clear of the fitted view, from the cards floating on the map (`fitPaddingFromCards`). New padding refits
+   * The fitted view's padding (`desktopFitPadding` from `md`, `phoneFitPadding` below). New padding refits
    * a fitted start view until the reader moves the map (`shouldRefitToPadding`); it never pans on its own after that.
    */
   readonly fitPadding?: FitPadding

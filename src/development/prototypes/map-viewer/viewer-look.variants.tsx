@@ -1,5 +1,7 @@
 import { useEffect, type CSSProperties } from 'react'
-import { useSearch } from '@tanstack/react-router'
+import { Link, useSearch } from '@tanstack/react-router'
+import type { MapViewerTitleLook } from '@/features/map-viewer/components/map-viewer-title-card'
+import { cn } from '@/lib/utils'
 import { PageShellA2 } from './viewer-look.a2'
 import { PageShellA3 } from './viewer-look.a3'
 import { EMBED_HEIGHT, MapViewerPrototypeShell } from './viewer-look.shell'
@@ -37,17 +39,58 @@ Valorile sunt nominale, în lei, fără ajustare la inflație. Populația este c
 
 Pentru metodă și surse, vezi [site-ul INS](https://insse.ro). Întrebările despre date le poți trimite echipei Transparenta.eu.`
 
+
+/** The title look by `&card=`: 2 editorial (the owner's choice, the default), 1 refined. The router reads `card=1` as 1. */
+function titleLookOf(value: unknown): MapViewerTitleLook {
+  return String(value) === '1' ? 'refined' : 'editorial'
+}
+
 /**
- * The harness's own head and variant row above the pane, which the real page does not have (it has no top bar): the
- * full-bleed map's height leaves them out. About their height with one variant shown; a constant, not measured.
+ * The prototype's own bar for A3's title look (the harness's bar has no place for a prototype's options): a thin row
+ * above the pane. Its height is part of `--viewer-top`.
  */
-const HARNESS_TOP: CSSProperties = { ['--viewer-top' as string]: '7rem' }
+function TitleLookBar({ look }: Readonly<{ look: MapViewerTitleLook }>) {
+  const options = [
+    { card: 2, look: 'editorial', label: 'Card 2 · editorial' },
+    { card: 1, look: 'refined', label: 'Card 1 · refined' },
+  ] as const
+  return (
+    <div className="flex h-8 items-center gap-1.5 border-b px-3 text-xs">
+      <span className="text-muted-foreground">Title</span>
+      {options.map((option) => (
+        <Link
+          key={option.card}
+          to="/development/$"
+          params={{ _splat: 'map-viewer/viewer-look' }}
+          search={(previous) => ({ ...previous, card: option.card })}
+          className={cn('rounded border px-2 py-0.5', option.look === look ? 'bg-foreground text-background' : 'hover:bg-muted')}
+        >
+          {option.label}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The harness's own head and variant row above the pane (about 7rem with one variant shown; a constant, not measured),
+ * and A3's title-look bar (2rem). The real page has no top bar.
+ */
+const HARNESS_TOP_A3: CSSProperties = { ['--viewer-top' as string]: '9rem' }
 
 export function VariantA3() {
   const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  const look = titleLookOf(search.card)
   return (
-    <div data-dev-marker={PROTOTYPE_MARKER} style={HARNESS_TOP}>
-      <PageShellA3 publicId={TEST_MAP_ID} description={isOn(search.longdesc) ? LONG_DESCRIPTION : undefined} />
+    <div data-dev-marker={PROTOTYPE_MARKER} style={HARNESS_TOP_A3}>
+      <TitleLookBar look={look} />
+      <PageShellA3
+        publicId={TEST_MAP_ID}
+        description={isOn(search.longdesc) ? LONG_DESCRIPTION : undefined}
+        titleLook={look}
+        scrim={search.scrim === 'soft' ? 'soft' : 'strong'}
+        dark={isOn(search.dark)}
+      />
     </div>
   )
 }

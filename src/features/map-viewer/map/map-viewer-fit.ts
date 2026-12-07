@@ -1,8 +1,11 @@
 /**
- * Where the map fits Romania when cards float on it: `fitBounds` padding from the cards' boxes. Each card is kept out
- * of the fitted area by a band along one of the two frame edges nearest it (a top-left card: a top band or a left
- * band); of all the choices, the one that leaves the fitted shape largest wins. A card's band reaches its far edge plus
- * a gap. The padding always leaves the map at least 40 % of each axis.
+ * Where the map fits Romania on the full-bleed page (owner, Live fix 5: "center the map on the screen").
+ *
+ * - From `md`: Romania fitted to the whole frame with the same margin on every side (24 px, 32 px past 1440 px of frame
+ *   width), centred. The cards float over the empty corners around it; their sizes never move the map.
+ * - Below `md`: the frame is sized from Romania with the title chip above it and the legend below (`phoneFrameMaxHeight`);
+ *   the fit keeps a band above for the chip and one below for the legend, and the same margin left and right, so Romania
+ *   sits centred across. The bands leave the map at least 40 % of the height.
  */
 
 export interface FitRect {
@@ -19,81 +22,47 @@ export interface FitPadding {
   readonly left: number
 }
 
-/** The frame's edge to a fitted shape with no card near it (the map's own `FIT_PADDING`). */
+/** The frame's edge to a fitted shape with no card near it (the map's own `FIT_PADDING`; a phone's sides). */
 export const FIT_BASE = 16
 /** Between a card and the fitted shape. */
 const FIT_GAP = 12
-/** The share of each axis the fitted area keeps, however large the cards. */
+/** The share of the height the fitted area keeps on a phone, however large the chip and the legend. */
 const MIN_SHARE = 0.4
-/** Romania's box on a Web Mercator map, width over height (about 9.5° by 6.8° of projected latitude). */
-export const ROMANIA_FIT_ASPECT = 1.4
-/** More cards than this are not weighed one by one (2^n choices); the rest take their cheaper side alone. */
-const MAX_WEIGHED = 8
+/** From `md`, the uniform margin; past `WIDE_FRAME` px of frame width, the wider one. */
+export const DESKTOP_FIT_MARGIN = 24
+export const WIDE_FIT_MARGIN = 32
+export const WIDE_FRAME = 1440
 
-type Side = keyof FitPadding
-type Band = readonly [Side, number]
-
-function bandsOf(card: FitRect, frame: { readonly width: number; readonly height: number }): readonly [Band, Band] {
-  const horizontal: [Side, number] = (card.left + card.right) / 2 < frame.width / 2 ? ['left', card.right + FIT_GAP] : ['right', frame.width - card.left + FIT_GAP]
-  const vertical: [Side, number] = (card.top + card.bottom) / 2 < frame.height / 2 ? ['top', card.bottom + FIT_GAP] : ['bottom', frame.height - card.top + FIT_GAP]
-  return [vertical, horizontal]
+/** From `md`: the same margin on every side, whatever floats on the map. */
+export function desktopFitPadding(frameWidth: number): FitPadding {
+  const margin = frameWidth > WIDE_FRAME ? WIDE_FIT_MARGIN : DESKTOP_FIT_MARGIN
+  return { top: margin, right: margin, bottom: margin, left: margin }
 }
 
-function fittedSize(padding: FitPadding, frame: { readonly width: number; readonly height: number }, aspect: number): number {
-  const width = frame.width - padding.left - padding.right
-  const height = frame.height - padding.top - padding.bottom
-  return Math.min(width / aspect, height)
-}
-
-function clampAxis(near: number, far: number, length: number): [number, number] {
-  const most = (1 - MIN_SHARE) * length
-  if (near + far <= most) return [near, far]
-  const scale = most / (near + far)
-  return [Math.floor(near * scale), Math.floor(far * scale)]
-}
-
-export function fitPaddingFromCards({
+/**
+ * Below `md`: a band above for the chip (to its bottom, plus a gap) and one below for the legend (from its top, plus a
+ * gap), the base margin left and right (Romania centred across). Without a chip or a legend, the base margin there.
+ */
+export function phoneFitPadding({
   frame,
-  cards,
-  aspect = ROMANIA_FIT_ASPECT,
+  head,
+  legend,
 }: {
-  /** The map frame's size; the cards' boxes are relative to its top-left corner. */
   readonly frame: { readonly width: number; readonly height: number }
-  readonly cards: readonly FitRect[]
-  /** The fitted shape's width over its height. */
-  readonly aspect?: number
+  /** Boxes relative to the frame's top-left corner; null or empty when not shown. */
+  readonly head: FitRect | null | undefined
+  readonly legend: FitRect | null | undefined
 }): FitPadding {
-  const shown = cards.filter(
-    (card) => card.right > card.left && card.bottom > card.top && card.right > 0 && card.bottom > 0 && card.left < frame.width && card.top < frame.height,
-  )
-  const options = shown.map((card) => bandsOf(card, frame))
-  const weighed = options.slice(0, MAX_WEIGHED)
-  const rest = options.slice(MAX_WEIGHED)
-
-  let best: FitPadding = { top: FIT_BASE, right: FIT_BASE, bottom: FIT_BASE, left: FIT_BASE }
-  let bestSize = -Infinity
-  for (let choice = 0; choice < 2 ** weighed.length; choice += 1) {
-    const padding = { top: FIT_BASE, right: FIT_BASE, bottom: FIT_BASE, left: FIT_BASE }
-    weighed.forEach((bands, index) => {
-      const [side, amount] = (choice >> index) & 1 ? bands[1] : bands[0]
-      padding[side] = Math.max(padding[side], Math.ceil(amount))
-    })
-    for (const bands of rest) {
-      const cheaper = bands
-        .map(([side, amount]) => ({ side, amount, size: fittedSize({ ...padding, [side]: Math.max(padding[side], Math.ceil(amount)) }, frame, aspect) }))
-        .sort((a, b) => b.size - a.size)[0]
-      if (cheaper) padding[cheaper.side] = Math.max(padding[cheaper.side], Math.ceil(cheaper.amount))
-    }
-    const size = fittedSize(padding, frame, aspect)
-    if (size > bestSize) {
-      best = padding
-      bestSize = size
-    }
+  const shown = (box: FitRect | null | undefined): box is FitRect => box != null && box.right > box.left && box.bottom > box.top
+  let top = shown(head) ? Math.max(FIT_BASE, Math.ceil(head.bottom + FIT_GAP)) : FIT_BASE
+  let bottom = shown(legend) ? Math.max(FIT_BASE, Math.ceil(frame.height - legend.top + FIT_GAP)) : FIT_BASE
+  const most = (1 - MIN_SHARE) * frame.height
+  if (top + bottom > most) {
+    const scale = most / (top + bottom)
+    top = Math.floor(top * scale)
+    bottom = Math.floor(bottom * scale)
   }
-
-  const [left, right] = clampAxis(best.left, best.right, frame.width)
-  const [top, bottom] = clampAxis(best.top, best.bottom, frame.height)
-  return { top, right, bottom, left }
+  return { top, right: FIT_BASE, bottom, left: FIT_BASE }
 }
 
 /** A padding's identity, for knowing whether the map already has it; none is the map's own base margin. */

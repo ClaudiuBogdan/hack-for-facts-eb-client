@@ -71,4 +71,13 @@ describe('MapViewerControls', () => {
     expect(screen.getByRole('radio', { name: 'Map' })).not.toHaveClass('h-10')
     expect(screen.getByRole('combobox', { name: 'Series' })).toHaveClass('h-8')
   })
+
+  it('floating: the switch and the picker each on the page’s ground with a hairline border and a small shadow', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={TWO} activeSeriesId="income" onSeriesChange={vi.fn()} size="compact" floating />)
+    expect(screen.getByLabelText('View')).toHaveClass('shadow-sm')
+    expect(screen.getByRole('radio', { name: 'Map' })).toHaveClass('border-border', 'bg-background')
+    const picker = screen.getByRole('combobox', { name: 'Series' })
+    expect(picker).toHaveClass('border-border', 'bg-background', 'shadow-sm')
+    expect(picker).not.toHaveClass('shadow-none')
+  })
 })

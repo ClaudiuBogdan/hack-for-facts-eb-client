@@ -143,6 +143,10 @@ Prototypes on `/development/…` with served data (a published TEST map on dev, 
     - The description is markdown and can be long. It shows a few lines with "Arată mai mult / mai puțin".
   - The owner asked to keep improving the prototype's design before the page switches to it.
   - The owner approved server change S1 (§13) the same day.
+- **Owner rounds 2 and 3, 7 Dec: look A3, editorial title.**
+  - Round 2 (owner): the map fills the page and the UI floats over it. The title and description sit top left, the controls top right, the legend bottom left, and the details under the controls. Romania is fitted into the space the overlays leave free. The description is one line, and "Mai mult" opens a dialog ("Despre această hartă"). On the phone: a title strip with an options sheet, and details in a bottom sheet.
+  - Round 3 (owner): the controls have no card around them, and the title block needed more polish. Of the two styles shown, the owner chose **editorial**: no box, a larger title and a one-line description directly on the map over a soft fade. The phone keeps the strip.
+  - Source and notes are the last line of the legend card, because the app's fixed Feedback button covers the bottom-right corner.
 
 - **Server-rendered content.** The server renders the page frame: title, description, control row, legend frame and source line. It renders the table's rows only when the reader opens the Table view by URL (`view=table`) and the public read carries bundled values for every series. Otherwise the rows load in the browser. In map view no rows are in the HTML. Reason: the UAT shapes file (400 KB) would otherwise load on the server for every request.
 - **Dataset previews stay with the editor.** The dataset editor's preview and the uploaded-dataset dialog show private or unsaved data inside signed-in editor pages. They keep using the editor workspace and are not part of phase 4. Phase 5 deletes the public viewer, `MapAnalyticsPublicPreviewCard` and the workspace's code paths that only those used, not the workspace's preview layout as a whole.

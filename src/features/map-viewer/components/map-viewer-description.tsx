@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { t } from '@lingui/core/macro'
+import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { flattenMarkdownLine } from './map-viewer-markdown-line'
@@ -123,9 +124,16 @@ export function MapViewerDescriptionLine({ markdown, onMore, className }: Readon
         {text}
       </span>
       {overflows || parts > 1 ? (
-        <Button type="button" variant="link" size="sm" aria-haspopup="dialog" className="h-auto shrink-0 p-0 text-sm font-medium" onClick={(event) => onMore(event.currentTarget)}>
+        // An inline link-like button in the text's colour, its chevron saying it opens more.
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          className="inline-flex shrink-0 items-center gap-0.5 self-center rounded-sm text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={(event) => onMore(event.currentTarget)}
+        >
           {t`More`}
-        </Button>
+          <ChevronRight size={14} aria-hidden="true" />
+        </button>
       ) : null}
     </p>
   )

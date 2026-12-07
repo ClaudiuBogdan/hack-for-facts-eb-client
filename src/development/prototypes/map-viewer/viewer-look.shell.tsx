@@ -103,6 +103,7 @@ export function Controls({
   onChanged,
   layout,
   size,
+  floating,
   className,
 }: Readonly<{
   state: ViewerState
@@ -110,12 +111,14 @@ export function Controls({
   onChanged?: () => void
   layout?: 'row' | 'sheet'
   size?: 'default' | 'compact'
+  floating?: boolean
   className?: string
 }>) {
   return (
     <MapViewerControls<never>
       layout={layout}
       size={size}
+      floating={floating}
       view={state.view}
       onViewChange={(view) => {
         state.setView(view)

@@ -1,39 +1,48 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fitPaddingFromCards, fitPaddingKey, phoneFrameMaxHeight, refitFittedView, shouldRefitToPadding, type RefitTarget } from './map-viewer-fit'
+import { desktopFitPadding, fitPaddingKey, phoneFitPadding, phoneFrameMaxHeight, refitFittedView, shouldRefitToPadding, type RefitTarget } from './map-viewer-fit'
 
 const FRAME = { width: 1200, height: 800 }
 const TITLE = { left: 12, top: 12, right: 396, bottom: 112 }
-const CONTROLS = { left: 900, top: 12, right: 1188, bottom: 52 }
 const LEGEND = { left: 12, top: 600, right: 252, bottom: 788 }
-const FOOTER = { left: 800, top: 752, right: 1188, bottom: 770 }
 
-describe('fitPaddingFromCards', () => {
-  it('is the base margin with no cards', () => {
-    expect(fitPaddingFromCards({ frame: FRAME, cards: [] })).toEqual({ top: 16, right: 16, bottom: 16, left: 16 })
+describe('desktopFitPadding', () => {
+  it('is 24 px on every side up to a 1440 px frame, and 32 px past it', () => {
+    expect(desktopFitPadding(1200)).toEqual({ top: 24, right: 24, bottom: 24, left: 24 })
+    expect(desktopFitPadding(1440)).toEqual({ top: 24, right: 24, bottom: 24, left: 24 })
+    expect(desktopFitPadding(2000)).toEqual({ top: 32, right: 32, bottom: 32, left: 32 })
   })
 
-  it('keeps each card out of the fitted area along the side that leaves Romania largest', () => {
-    // Romania is wide and short: the title and the controls take a band above it, the source line a thin one below, and
-    // the tall legend a band to its left (a band below it would cost more height than the left one costs width).
-    expect(fitPaddingFromCards({ frame: FRAME, cards: [TITLE, CONTROLS, LEGEND, FOOTER] })).toEqual({ top: 124, right: 16, bottom: 60, left: 264 })
+  it('takes no cards: whatever floats on the map, the padding is the frame width’s alone', () => {
+    // Its only input is the frame's width: a card's size, or a details card, cannot change it, and nothing refits for them.
+    expect(fitPaddingKey(desktopFitPadding(1200))).toBe(fitPaddingKey(desktopFitPadding(1300)))
+  })
+})
+
+describe('phoneFitPadding', () => {
+  const PHONE = { width: 360, height: 430 }
+  const CHIP = { left: 8, top: 8, right: 352, bottom: 52 }
+  const PHONE_LEGEND = { left: 8, top: 346, right: 296, bottom: 422 }
+
+  it('keeps a band above for the chip and one below for the legend, and the same margin left and right', () => {
+    const padding = phoneFitPadding({ frame: PHONE, head: CHIP, legend: PHONE_LEGEND })
+    expect(padding).toEqual({ top: 64, right: 16, bottom: 96, left: 16 })
+    // Centred across: the legend's width (it is narrower than the frame) never makes a side band.
+    expect(padding.left).toBe(padding.right)
   })
 
-  it('takes a top band for a wide, short card on a wide frame', () => {
-    expect(fitPaddingFromCards({ frame: FRAME, cards: [TITLE] })).toEqual({ top: 124, right: 16, bottom: 16, left: 16 })
+  it('uses the base margin where nothing is shown', () => {
+    expect(phoneFitPadding({ frame: PHONE, head: null, legend: { left: 0, top: 0, right: 0, bottom: 0 } })).toEqual({ top: 16, right: 16, bottom: 16, left: 16 })
   })
 
-  it('ignores cards that are hidden (no size) or outside the frame', () => {
-    const hidden = { left: 0, top: 0, right: 0, bottom: 0 }
-    const outside = { left: 1300, top: 900, right: 1400, bottom: 1000 }
-    expect(fitPaddingFromCards({ frame: FRAME, cards: [hidden, outside] })).toEqual({ top: 16, right: 16, bottom: 16, left: 16 })
+  it('leaves the map at least 40 % of the height, however large the chip and the legend', () => {
+    const padding = phoneFitPadding({ frame: { width: 360, height: 400 }, head: { ...CHIP, bottom: 220 }, legend: { ...PHONE_LEGEND, top: 120 } })
+    expect(400 - padding.top - padding.bottom).toBeGreaterThanOrEqual(160)
+    expect(padding.left).toBe(padding.right)
   })
 
-  it('leaves the map at least 40 % of each axis, however large the cards', () => {
-    const phone = { width: 360, height: 400 }
-    const tall = { left: 8, top: 8, right: 300, bottom: 380 }
-    const padding = fitPaddingFromCards({ frame: phone, cards: [tall, { left: 8, top: 300, right: 352, bottom: 392 }] })
-    expect(phone.width - padding.left - padding.right).toBeGreaterThanOrEqual(0.4 * phone.width)
-    expect(phone.height - padding.top - padding.bottom).toBeGreaterThanOrEqual(0.4 * phone.height)
+  it('is what the phone frame’s height is sized for: Romania between the chip and the legend', () => {
+    // 1200 × 800 boxes stand for a large phone-width frame: the title above, the legend below.
+    expect(phoneFitPadding({ frame: FRAME, head: TITLE, legend: LEGEND })).toEqual({ top: 124, right: 16, bottom: 212, left: 16 })
   })
 })
 

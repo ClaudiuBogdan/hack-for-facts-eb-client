@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { fitPaddingFromCards, fitPaddingKey, phoneFrameMaxHeight, type FitPadding, type FitRect } from '../map/map-viewer-fit'
+import { desktopFitPadding, fitPaddingKey, phoneFitPadding, phoneFrameMaxHeight, type FitPadding, type FitRect } from '../map/map-viewer-fit'
 
 /**
  * The full-bleed viewer: the map (or the table) fills the frame, and everything else floats on it in fixed places, the
@@ -11,9 +11,11 @@ import { fitPaddingFromCards, fitPaddingKey, phoneFrameMaxHeight, type FitPaddin
  *   the controls;
  * - bottom left: the legend; bottom right, from `md`: the source line, above the map's credits.
  *
- * The head, the controls, the legend and the source line are measured (in the browser, again when they or the frame
- * change size), and `body` gets the `fitPadding` that keeps them off the fitted map (`fitPaddingFromCards`) and the
- * `topClear` under the top cards (where a table starts). The details are not measured: opening them never refits the map.
+ * `body` gets the `fitPadding` for the map and the `topClear` under the top cards (where a table starts), measured in the
+ * browser, again when the frame or the cards change size. From `md` the padding is the same on every side
+ * (`desktopFitPadding`): Romania is centred in the whole frame and the cards float over the corners around it, so no
+ * card, the details included, ever refits the map. Below `md` it keeps Romania between the chip and the legend
+ * (`phoneFitPadding`).
  *
  * With `phoneFitsContent`, below `md` the frame is no taller than Romania at its width plus the chip and the legend
  * (`phoneFrameMaxHeight`), so no empty band of map is left under Romania. Until measured, the page's own estimate (a
@@ -64,10 +66,12 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
       const frameBox = frame.getBoundingClientRect()
       if (frameBox.width <= 0 || frameBox.height <= 0) return
       const boxes = cards.map((ref) => (ref.current ? relative(ref.current.getBoundingClientRect(), frameBox) : null))
-      const shown = boxes.filter((box): box is FitRect => box !== null && box.right > box.left && box.bottom > box.top)
-      const fitPadding = fitPaddingFromCards({ frame: { width: frameBox.width, height: frameBox.height }, cards: shown })
       const [headBox, controlsBox, legendBox] = boxes
-      const phone = phoneFitsContent && typeof window.matchMedia === 'function' && !window.matchMedia(MD).matches
+      const wide = typeof window.matchMedia === 'function' && window.matchMedia(MD).matches
+      const fitPadding = wide
+        ? desktopFitPadding(frameBox.width)
+        : phoneFitPadding({ frame: { width: frameBox.width, height: frameBox.height }, head: headBox, legend: legendBox })
+      const phone = phoneFitsContent && !wide
       setPhoneMaxHeight(phone ? phoneFrameMaxHeight({ width: frameBox.width, headHeight: heightOf(headBox), legendHeight: heightOf(legendBox) }) : undefined)
       const top = [headBox, controlsBox].filter((box): box is FitRect => box != null && box.bottom > box.top)
       const topClear = Math.ceil(Math.max(0, ...top.map((box) => box.bottom))) + GAP
@@ -93,7 +97,7 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
       <div data-slot="body" className="absolute inset-0">
         {body(layout)}
       </div>
-      <div ref={headRef} data-slot="head" className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] md:top-3 md:left-3 md:max-w-[min(24rem,calc(50%-1.5rem))] lg:max-w-sm">
+      <div ref={headRef} data-slot="head" className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] md:top-3 md:left-3 md:max-w-[min(25rem,calc(50%-1.5rem))]">
         {head}
       </div>
       {/* The column is the room the details may take: it lets the map through; only its cards take the pointer. */}

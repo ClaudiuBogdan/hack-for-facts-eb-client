@@ -8,7 +8,9 @@ import { VariantA, VariantA2, VariantA3, VariantB, VariantC, VariantEmbed, Varia
  *
  * - `a3`      the owner's round 2 (7 Dec): the map fills the page, edge to edge and the window's height; the title
  *             card (title, one-line description, „More" → „About this map"), the controls, the details, the legend and
- *             the source line float on it, and Romania is fitted into the room they leave. `&longdesc=1` as in a2.
+ *             the source line float on it, and Romania is fitted into the room they leave. `&card=2|1` picks the
+ *             title look (editorial on a scrim, the owner's choice and the default; refined card); `&scrim=soft` the
+ *             lighter scrim; `&dark=1` a dark palette for the contrast check; `&longdesc=1` as in a2.
  *             The default.
  * - `a2`      the owner's choice, A, with their round 1 (7 Dec): a one-line phone head with an options drawer, the
  *             description as Markdown clamped to three lines, details as a card over the map; `&longdesc=1` swaps in
@@ -30,7 +32,7 @@ export const prototype = {
     a3: {
       title: 'A3 · Full-bleed map, owner round 2',
       component: VariantA3,
-      note: 'the map fills the page; title card, controls, details, legend and source float on it; More → About this map; &longdesc=1',
+      note: 'the map fills the page; title, controls, details and legend float on it; &card=2 editorial (default) | 1 refined; &scrim=soft; &dark=1; &longdesc=1',
     },
     a2: {
       title: 'A2 · A, owner round 1',

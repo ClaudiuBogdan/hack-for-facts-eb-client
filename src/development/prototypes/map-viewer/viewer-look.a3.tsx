@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { t } from '@lingui/core/macro'
-import { SlidersHorizontal } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { MapViewerAboutDialog, type MapViewerAboutAt } from '@/features/map-viewer/components/map-viewer-about-dialog'
-import { MapViewerDescription, MapViewerDescriptionLine } from '@/features/map-viewer/components/map-viewer-description'
+import { MapViewerDescription } from '@/features/map-viewer/components/map-viewer-description'
 import { MapViewerDetails } from '@/features/map-viewer/components/map-viewer-details'
 import { MapViewerLegend, MapViewerSourceLine } from '@/features/map-viewer/components/map-viewer-legend'
 import { MapViewerOptionsSheet } from '@/features/map-viewer/components/map-viewer-options-sheet'
 import { MapViewerOverlayFrame } from '@/features/map-viewer/components/map-viewer-overlay-frame'
 import { MapViewerTable } from '@/features/map-viewer/components/map-viewer-table'
+import { MapViewerTitleCard, type MapViewerScrimStrength, type MapViewerTitleLook } from '@/features/map-viewer/components/map-viewer-title-card'
+import { mapViewerTitleMeta } from '@/features/map-viewer/components/map-viewer-title-meta'
 import { MapViewerMapLazy, MapViewerMapPlace } from '@/features/map-viewer/map/map-viewer-map-lazy'
 import { cn } from '@/lib/utils'
+import { withDarkPalette } from './viewer-look.dark'
 import { Controls, PAGE_MAP_HEIGHT, SelectionScopeWatch, ValuesFailed, useViewerState } from './viewer-look.shell'
 
 /**
@@ -23,13 +23,19 @@ import { Controls, PAGE_MAP_HEIGHT, SelectionScopeWatch, ValuesFailed, useViewer
  * - Top left, the title card: the title (two lines at most) and the description as one plain line, „More" opening
  *   „About this map" (the whole description, the source and the notes). On a phone, a chip: the title on one line and
  *   the options button, whose sheet is A2's.
- * - Top right from `md`, the Map | Table switch and the series; the details under them, scrolling inside the room left.
+ * - Top right from `md`, the Map | Table switch and the series, each floating on its own (no panel; owner round 3); the
+ *   details under them, scrolling inside the room left.
+ * - The title block in two looks (owner round 3, `&card=1|2`): `editorial`, the text on a scrim, the owner's choice and
+ *   the default (round 4); `refined`, a card. `&scrim=soft` gives round 3's lighter scrim; `&dark=1` paints the map
+ *   dark to judge the title's contrast.
  * - Bottom left the legend card, whose last line (from `md`) is the source and the Notes marker (it opens the same dialog,
  *   at the notes). Not bottom right: the app's Feedback button sits there on every page. In the table view the card
  *   keeps the source line alone. On a phone the source is in the options sheet.
  * - On a phone the frame is no taller than Romania at its width plus the chip and the legend (measured; until then,
  *   `75vw + 9.5rem`), so no empty band of map is left under Romania.
- * - Romania is fitted into the room the cards leave (`fitPaddingFromCards`), again when they change size, until the
+ * - From `md` Romania is fitted to the whole frame, centred, 24 px from every edge (32 px past 1440 px); the cards float
+ *   over the corners around it and never move it (owner, Live fix 5). On a phone it sits between the chip and the
+ *   legend, centred across. It is fitted again when the frame changes size, until the
  *   reader moves the map. The table fills the same frame under the same cards, so a switch of view moves no control.
  */
 
@@ -54,31 +60,37 @@ interface AboutOpen {
   readonly opener: HTMLElement
 }
 
-export function PageShellA3({ publicId, description: descriptionOverride }: Readonly<{ publicId: string; description?: string }>) {
+export function PageShellA3({
+  publicId,
+  description: descriptionOverride,
+  titleLook = 'editorial',
+  scrim = 'strong',
+  dark = false,
+}: Readonly<{ publicId: string; description?: string; titleLook?: MapViewerTitleLook; scrim?: MapViewerScrimStrength; dark?: boolean }>) {
   const state = useViewerState(publicId, undefined)
   const { model, body, view, selected, setSelected } = state
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [about, setAbout] = useState<AboutOpen | null>(null)
+  // `&dark=1`: the map and its legend in a dark palette, to judge the title's contrast (prototype only).
+  const darkBins = useMemo(() => withDarkPalette(model.bins), [model.bins])
+  const painted = dark ? { ...model, bins: darkBins } : model
   const description = descriptionOverride ?? model.description
   const onMap = view === 'map'
   const viewer = body === 'viewer'
   const close = () => setSelected(null)
 
   const head = (
-    <div className={cn(CARD, 'flex items-center gap-1 py-1 pr-1 pl-3 md:block md:px-4 md:py-3')}>
-      {model.title ? (
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight md:line-clamp-2 md:text-base md:leading-snug md:whitespace-normal">{model.title}</h1>
-      ) : (
-        <Skeleton className="h-5 w-40 max-w-full md:h-6 md:w-56" />
-      )}
-      {description ? (
-        <MapViewerDescriptionLine markdown={description} onMore={(opener) => setAbout({ at: 'top', opener })} className="mt-1 hidden md:flex" />
-      ) : null}
+    <MapViewerTitleCard
+      look={titleLook}
+      scrim={scrim}
+      title={model.title}
+      description={description}
+      meta={viewer ? mapViewerTitleMeta(model) : undefined}
+      onMore={(opener) => setAbout({ at: 'top', opener })}
+      onOptions={() => setDrawerOpen(true)}
+    >
       {viewer && model.status === 'error' ? <ValuesFailed className="mt-1 hidden text-xs md:flex" /> : null}
-      <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 md:hidden" aria-label={t`Options`} onClick={() => setDrawerOpen(true)}>
-        <SlidersHorizontal className="size-4" aria-hidden="true" />
-      </Button>
-    </div>
+    </MapViewerTitleCard>
   )
 
   const details = selected ? <MapViewerDetails model={model} selected={selected} onClose={close} placement="overlay" className={DETAILS_CARD} /> : null
@@ -89,12 +101,12 @@ export function PageShellA3({ publicId, description: descriptionOverride }: Read
         className={cn(FRAME_HEIGHT, PHONE_FRAME_ESTIMATE)}
         phoneFitsContent
         head={head}
-        controls={<Controls state={state} options={undefined} size="compact" className={cn(CARD, 'gap-1.5 p-1.5 sm:gap-1.5')} />}
+        controls={<Controls state={state} options={undefined} size="compact" floating className="gap-2 sm:gap-2" />}
         details={details}
         legend={
           viewer ? (
             <div className={cn(CARD, 'px-3 py-2 md:p-3', !onMap && 'hidden md:block md:py-1.5')}>
-              {onMap ? <MapViewerLegend model={model} rowBelowMd titleClassName="text-xs" /> : null}
+              {onMap ? <MapViewerLegend model={painted} rowBelowMd titleClassName="text-xs" /> : null}
               {/* The card's last line: the source and the Notes marker (on a phone, in the options sheet). */}
               <MapViewerSourceLine
                 model={model}
@@ -117,7 +129,7 @@ export function PageShellA3({ publicId, description: descriptionOverride }: Read
             <>
               <SelectionScopeWatch model={model} clear={setSelected} />
               {onMap ? (
-                <MapViewerMapLazy model={model} height={PAGE_MAP_HEIGHT} fill fitPadding={fitPadding} selected={selected} onSelect={setSelected} tapTooltip={false} />
+                <MapViewerMapLazy model={painted} height={PAGE_MAP_HEIGHT} fill fitPadding={fitPadding} selected={selected} onSelect={setSelected} tapTooltip={false} />
               ) : (
                 // The table's scroll box starts under the top cards (its rows never pass behind them) and stays beside the
                 // details card from 1024 px.

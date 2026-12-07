@@ -21,6 +21,12 @@ function mockBoxes() {
   })
 }
 
+/** From md: the suite's matchMedia matches nothing (a phone) unless told otherwise. */
+function wide() {
+  // A stub, not a spy: the suite's matchMedia is itself a mock, which `restoreAllMocks` does not put back.
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 768px)', media: query }) as MediaQueryList)
+}
+
 function Body({ view, layout }: Readonly<{ view: 'map' | 'table'; layout: MapViewerOverlayLayout }>) {
   return view === 'map' ? <div data-testid="map" data-padding={JSON.stringify(layout.fitPadding ?? null)} /> : <div data-testid="table" style={{ paddingTop: layout.topClear }} />
 }
@@ -61,16 +67,25 @@ describe('MapViewerOverlayFrame', () => {
     expect(controls.closest('[data-slot="controls"]')).toBe(slot)
   })
 
-  it('gives the body the fit padding from the measured cards and the room under the top cards', () => {
+  it('from md, centres Romania in the whole frame: the same padding on every side, whatever the cards measure', () => {
     mockBoxes()
+    wide()
     const { rerender } = render(frame('map'))
-    expect(JSON.parse(screen.getByTestId('map').dataset.padding ?? 'null')).toEqual({ top: 124, right: 16, bottom: 60, left: 264 })
+    expect(JSON.parse(screen.getByTestId('map').dataset.padding ?? 'null')).toEqual({ top: 24, right: 24, bottom: 24, left: 24 })
     rerender(frame('table'))
+    // The table still starts under the top cards.
     expect(screen.getByTestId('table')).toHaveStyle({ paddingTop: '124px' })
+  })
+
+  it('below md, keeps Romania between the chip and the legend, centred across', () => {
+    mockBoxes()
+    render(frame('map'))
+    expect(JSON.parse(screen.getByTestId('map').dataset.padding ?? 'null')).toEqual({ top: 124, right: 16, bottom: 212, left: 16 })
   })
 
   it('puts the details under the controls, and opening them does not change the fit padding', () => {
     mockBoxes()
+    wide()
     const { rerender } = render(frame('map'))
     const before = screen.getByTestId('map').dataset.padding
     rerender(frame('map', true))
@@ -86,7 +101,7 @@ describe('MapViewerOverlayFrame', () => {
     expect(document.querySelector('[data-viewer-frame]')).toHaveStyle({ maxHeight: '1228px' })
     unmount()
 
-    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({ matches: query === '(min-width: 768px)', media: query }) as MediaQueryList)
+    wide()
     render(frame('map', false, true))
     expect((document.querySelector('[data-viewer-frame]') as HTMLElement).style.maxHeight).toBe('')
   })

@@ -39,12 +39,20 @@ export interface MapViewerControlsProps<V extends string = never> {
   readonly layout?: 'row' | 'sheet'
   /** `compact`: 32 px tall, for a group floating on the map. */
   readonly size?: 'default' | 'compact'
+  /**
+   * The switch and the picker float on the map on their own, with no panel behind them: each on the page's ground with
+   * a hairline border and a small shadow, so it reads over the map.
+   */
+  readonly floating?: boolean
   readonly className?: string
 }
 
 // `/map`'s segments: square, a quiet border, the chosen option filled in the text's colour.
 const SEGMENT =
   'h-10 gap-1.5 rounded-none border-foreground/25 bg-background px-3 text-sm font-normal text-muted-foreground shadow-none hover:bg-background hover:text-foreground data-[state=on]:bg-foreground data-[state=on]:text-background data-[state=on]:hover:bg-foreground data-[state=on]:hover:text-background'
+
+/** A floating picker: the page's ground, a hairline border, a small shadow. */
+const FLOATING_PICKER = 'border-border bg-background shadow-sm'
 
 export function MapViewerControls<V extends string = never>({
   view,
@@ -57,6 +65,7 @@ export function MapViewerControls<V extends string = never>({
   seriesSwitch = true,
   layout = 'row',
   size = 'default',
+  floating = false,
   className,
 }: Readonly<MapViewerControlsProps<V>>) {
   const views: MapViewerViewOption<MapViewerView | V>[] = [
@@ -77,7 +86,7 @@ export function MapViewerControls<V extends string = never>({
         groups={[{ options: series.map((entry) => ({ value: entry.id, label: entry.label })) }]}
         onChange={onSeriesChange}
         label={t`Series`}
-        triggerClassName={cn('h-10 w-full gap-2 rounded-none border-foreground/25 shadow-none', compact && 'h-8 px-2.5')}
+        triggerClassName={cn('h-10 w-full gap-2 rounded-none border-foreground/25 shadow-none', compact && 'h-8 px-2.5', floating && FLOATING_PICKER)}
       />
     </div>
   ) : null
@@ -88,14 +97,14 @@ export function MapViewerControls<V extends string = never>({
       value={view}
       onValueChange={(next) => next && onViewChange(next as MapViewerView | V)}
       aria-label={t`View`}
-      className={sheet ? 'w-full gap-0' : 'ml-auto gap-0'}
+      className={sheet ? 'w-full gap-0' : cn('ml-auto gap-0', floating && 'shadow-sm')}
     >
       {views.map((option, index) => (
         <ToggleGroupItem
           key={option.value}
           value={option.value}
           aria-label={option.icon ? option.label : undefined}
-          className={cn(SEGMENT, index > 0 && '-ml-px', sheet && 'flex-1', compact && 'h-8 px-2.5')}
+          className={cn(SEGMENT, index > 0 && '-ml-px', sheet && 'flex-1', compact && 'h-8 px-2.5', floating && 'border-border')}
         >
           {option.icon}
           {/* With an icon, in a row the word from `sm`: on a phone the icon carries it, named for assistive tech. A sheet has the room. */}
