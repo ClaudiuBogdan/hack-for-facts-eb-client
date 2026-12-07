@@ -1,5 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
+import { getSiteUrl } from '@/config/env'
+import { buildParliamentListHead } from '@/features/parliament/seo/parliament-head'
 import {
   parseAgendaSearch,
   type ParliamentAgendaSearch,
@@ -16,6 +19,11 @@ import {
 export const Route = createFileRoute('/parlament/agenda/')({
   validateSearch: (search: Record<string, unknown>): ParliamentAgendaSearch =>
     parseAgendaSearch(search),
+  // Page one, without a filter, is indexed under its own address; a filter or a later page is crawled, not indexed
+  // (owner, 7 Dec 2026, gsc-duplicates-20261207).
+  loader: async () => ({ siteUrl: await Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined) }),
+  head: ({ loaderData, match }) =>
+    buildParliamentListHead({ page: 'agenda', siteUrl: loaderData?.siteUrl ?? getSiteUrl(), locale: match.context.locale, search: match.search }),
   headers: () =>
     createPublicPageCacheHeaders({
       sharedMaxAgeSeconds: 600,

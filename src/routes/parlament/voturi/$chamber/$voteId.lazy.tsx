@@ -15,7 +15,14 @@ import { useParliamentVoteDetail } from '@/features/parliament/hooks/use-parliam
 
 export const Route = createLazyFileRoute('/parlament/voturi/$chamber/$voteId')({
   component: ParliamentVoteDetailRoutePage,
+  // The server's 404 for a division the API does not have: the page's own not-found view.
+  notFoundComponent: ParliamentVoteRouteNotFound,
 })
+
+function ParliamentVoteRouteNotFound() {
+  const { chamber, voteId } = Route.useParams()
+  return <ParliamentVoteNotFoundPage chamber={chamber} voteId={voteId} />
+}
 
 // Group colours are a derive-on-access Proxy (safe to read at module scope).
 const groupColors = getParliamentGroupColorMap()

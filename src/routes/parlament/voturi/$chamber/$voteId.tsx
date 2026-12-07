@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { FILTERED_VIEW, parliamentRecordHeaders, parliamentRecordRouteHead } from '@/features/parliament/seo/parliament-head'
 import {
   parseVoteDetailSearch,
   type VoteDetailSearch,
@@ -20,9 +20,15 @@ export const Route = createFileRoute('/parlament/voturi/$chamber/$voteId')({
   // tab the first paint shows, with no client-side correction step.
   validateSearch: (search: Record<string, unknown>): VoteDetailSearch =>
     parseVoteDetailSearch(search),
-  headers: () =>
-    createPublicPageCacheHeaders({
-      sharedMaxAgeSeconds: 600,
-      staleWhileRevalidateSeconds: 3600,
-    }),
+  // The server reads the division before the render and seeds it under the page's key, so the HTML names it and
+  // carries a canonical of its own (gsc-duplicates-20261207). A division the API does not have is a 404; a failed or
+  // late read (the detail reads several ballot pages) a 503 shell no cache keeps. A chosen tab of positions is crawled
+  // but not indexed (owner, 7 Dec 2026).
+  loader: async ({ context, params }) => {
+    const { loadVotePage } = await import('@/features/parliament/seo/parliament-record-loader')
+    return loadVotePage(context.queryClient, params.chamber, params.voteId)
+  },
+  headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
+  head: ({ loaderData, match }) =>
+    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: match.search.alegere ? FILTERED_VIEW : null }),
 })

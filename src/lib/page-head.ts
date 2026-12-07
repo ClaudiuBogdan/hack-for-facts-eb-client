@@ -32,11 +32,14 @@ export const DESCRIPTION_MAX_LENGTH = 160
 /**
  * The page's address in one language: Romanian is the bare path, English the
  * same path with `?lang=en`, the pattern the NGO, companies-hub and
- * public-enterprise heads already use. Never any other search parameter.
+ * public-enterprise heads already use. Never any other search parameter, but
+ * the one a page's own address carries: a list tab (`/parlament?tab=voturi`)
+ * takes `&lang=en` after it.
  */
 export function localizedPageUrl({ siteUrl, path, locale }: { readonly siteUrl: string; readonly path: string; readonly locale: SeoLocale }): string {
   const url = `${siteUrl.replace(/\/+$/u, '')}${path}`
-  return locale === 'en' ? `${url}?lang=en` : url
+  if (locale !== 'en') return url
+  return `${url}${url.includes('?') ? '&' : '?'}lang=en`
 }
 
 /** A description cut at a word boundary, with an ellipsis, when it runs past what a search engine shows. */

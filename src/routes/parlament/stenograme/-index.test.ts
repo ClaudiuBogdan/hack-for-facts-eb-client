@@ -43,33 +43,36 @@ describe('/parlament/stenograme routes', () => {
     })
   })
 
-  it('legacy speech route sets cache headers and a share-worthy title', async () => {
+  it('legacy speech route sets cache headers, and a standalone turn is not indexed (gsc-duplicates-20261207)', async () => {
     const { Route } = await import('./$speechKey')
     const route = Route as unknown as {
-      headers: () => unknown
-      head: () => { meta: Array<{ title?: string }> }
+      headers: (context: { loaderData?: unknown }) => unknown
+      head: (context: { loaderData?: unknown; match: { context: { locale: 'ro' | 'en' } } }) => { meta?: Array<{ name?: string; content?: string }> }
     }
-    route.headers()
+    route.headers({ loaderData: undefined })
     expect(cacheHeadersMock).toHaveBeenCalled()
-    expect(route.head().meta[0]?.title).toContain('Stenogramă')
+    expect(route.head({ loaderData: { status: 'unlisted' }, match: { context: { locale: 'ro' } } }).meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
   })
 
   it('sitting reader route validates `interventie` and caches publicly', async () => {
     const { Route } = await import('./sedinte.$sessionKey')
     const route = Route as unknown as {
-      headers: () => unknown
-      head: () => { meta: Array<{ title?: string }> }
+      headers: (context: { loaderData?: unknown }) => unknown
+      head: (context: never) => { meta: Array<{ title?: string }> }
       validateSearch: { parse: (input: unknown) => unknown }
     }
     expect(
       route.validateSearch.parse({ interventie: 'canon:sp:3', junk: 1 }),
     ).toEqual({ interventie: 'canon:sp:3' })
-    route.headers()
+    route.headers({ loaderData: undefined })
     expect(cacheHeadersMock).toHaveBeenCalledWith({
       sharedMaxAgeSeconds: 600,
       staleWhileRevalidateSeconds: 3600,
     })
-    expect(route.head().meta[0]?.title).toContain('Stenograma ședinței')
+    // The sitting names itself from the record the server read (gsc-duplicates-20261207).
+    const facts = { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', title: 'Şedinţa Camerei Deputaţilor din 25 februarie 2026', date: '2026-02-25', speeches: 179, speakers: 63, transcribed: true }
+    const head = route.head({ loaderData: { status: 'found', facts, siteUrl: 'https://transparenta.eu' }, match: { context: { locale: 'ro' }, search: {} } } as never)
+    expect(head.meta[0]?.title).toContain('Stenograma: Şedinţa Camerei Deputaţilor din 25 februarie 2026')
   })
 })
 

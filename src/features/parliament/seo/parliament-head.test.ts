@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest'
+import { BILL_TAB_VIEWS, buildParliamentRecordHead, FILTERED_VIEW, MEMBER_TAB_VIEWS, type ParliamentRecordFacts } from './parliament-head'
+
+const SITE = 'https://transparenta.eu'
+
+type Head = ReturnType<typeof buildParliamentRecordHead>
+const titleOf = (head: Head) => head.meta.find((tag) => 'title' in tag)?.title
+const robotsOf = (head: Head) => head.meta.find((tag) => tag.name === 'robots')?.content
+const descriptionOf = (head: Head) => head.meta.find((tag) => tag.name === 'description')?.content
+const canonicalOf = (head: Head) => head.links.filter((link) => link.rel === 'canonical').map((link) => link.href)
+
+/** The two bills Google folded into one (Search Console, 5 Dec 2026), as the API and cdep.ro give them. */
+const BILL_23604: ParliamentRecordFacts = {
+  kind: 'bill',
+  path: '/parlament/proiecte/23604',
+  number: 'PL-x 690/2026',
+  title: 'Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.40/2026 privind stabilirea unor măsuri la nivelul administraţiei publice centrale',
+  summary: 'Proiectul de lege are ca obiect de reglementare stabilirea unor măsuri la nivelul administraţiei publice centrale.',
+  status: 'adoptat',
+}
+const BILL_23510: ParliamentRecordFacts = {
+  kind: 'bill',
+  path: '/parlament/proiecte/23510',
+  number: 'PL-x 779/2026',
+  title: 'Proiect de Lege pentru modificarea şi completarea Ordonanţei Guvernului nr.1/2000 privind organizarea activităţii şi funcţionarea instituţiilor de medicină legală',
+  summary: 'Proiectul de lege are ca obiect de reglementare modificarea şi completarea Ordonanţei Guvernului nr.1/2000.',
+  status: 'la comisii',
+}
+
+describe('parliament record heads (gsc-duplicates-20261207)', () => {
+  it('gives two distinct bills two canonicals and two titles, neither the generic shell', () => {
+    const first = buildParliamentRecordHead({ facts: BILL_23604, siteUrl: SITE, locale: 'ro' })
+    const second = buildParliamentRecordHead({ facts: BILL_23510, siteUrl: SITE, locale: 'ro' })
+
+    expect(canonicalOf(first)).toEqual(['https://transparenta.eu/parlament/proiecte/23604'])
+    expect(canonicalOf(second)).toEqual(['https://transparenta.eu/parlament/proiecte/23510'])
+    expect(titleOf(first)).not.toBe(titleOf(second))
+    expect(descriptionOf(first)).not.toBe(descriptionOf(second))
+    for (const head of [first, second]) {
+      expect(titleOf(head)).not.toBe('Transparenta.eu')
+      expect(robotsOf(head)).toBe('index,follow')
+    }
+    expect(titleOf(first)).toMatch(/^PL-x 690\/2026: Proiect de Lege pentru aprobarea Ordonanţei de urgenţă/u)
+    expect(titleOf(first)).toMatch(/ — Transparenta\.eu$/u)
+  })
+
+  it('names its English page and both languages beside it', () => {
+    const head = buildParliamentRecordHead({ facts: BILL_23604, siteUrl: SITE, locale: 'en' })
+    expect(canonicalOf(head)).toEqual(['https://transparenta.eu/parlament/proiecte/23604?lang=en'])
+    expect(head.links).toContainEqual({ rel: 'alternate', hrefLang: 'ro', href: 'https://transparenta.eu/parlament/proiecte/23604' })
+    expect(head.links).toContainEqual({ rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/parlament/proiecte/23604' })
+  })
+
+  it('keeps a record’s tabs crawled but unindexed, with no canonical of their own', () => {
+    const tab = buildParliamentRecordHead({ facts: BILL_23604, siteUrl: SITE, locale: 'ro', view: BILL_TAB_VIEWS['/parlament/proiecte/$billId/documente'] })
+    expect(robotsOf(tab)).toBe('noindex,follow')
+    expect(canonicalOf(tab)).toEqual([])
+    expect(titleOf(tab)).toMatch(/^Documente — PL-x 690\/2026: /u)
+    expect(Object.keys(MEMBER_TAB_VIEWS)).toHaveLength(8)
+    expect(robotsOf(buildParliamentRecordHead({ facts: BILL_23604, siteUrl: SITE, locale: 'ro', view: FILTERED_VIEW }))).toBe('noindex,follow')
+  })
+
+  it('names a vote by its subject and day, and says its outcome and tally', () => {
+    const head = buildParliamentRecordHead({
+      facts: {
+        kind: 'vote',
+        path: '/parlament/voturi/camera/cdep%3A37477',
+        chamber: 'camera',
+        title: 'Proiectul de Lege privind aprobarea OUG nr. 40/2026',
+        heldAt: '2026-10-21T12:00:00Z',
+        outcome: 'Adoptat',
+        votesFor: 210,
+        votesAgainst: 45,
+        abstentions: 12,
+      },
+      siteUrl: SITE,
+      locale: 'ro',
+    })
+    expect(titleOf(head)).toBe('Vot: Proiectul de Lege privind aprobarea OUG nr. 40/2026 (21 octombrie 2026) — Transparenta.eu')
+    expect(descriptionOf(head)).toMatch(/^Adoptat: 210 pentru, 45 împotrivă, 12 abțineri\. Camera Deputaților, 21 octombrie 2026\./u)
+    expect(canonicalOf(head)).toEqual(['https://transparenta.eu/parlament/voturi/camera/cdep%3A37477'])
+  })
+
+  it('names a member with their chamber and term', () => {
+    const head = buildParliamentRecordHead({
+      facts: { kind: 'member', path: '/parlament/membri/2%3A2024%3A302', name: 'Ana Popescu', chamber: 'senat', group: 'PNL', county: 'Cluj', term: '2024–2028' },
+      siteUrl: SITE,
+      locale: 'ro',
+    })
+    expect(titleOf(head)).toBe('Ana Popescu, senator, legislatura 2024–2028 — Transparenta.eu')
+    expect(descriptionOf(head)).toMatch(/^Ana Popescu: senator, PNL, Cluj, legislatura 2024–2028\./u)
+  })
+
+  it('indexes a transcribed sitting, and not one whose words are not transcribed', () => {
+    const facts: ParliamentRecordFacts = {
+      kind: 'sitting',
+      path: '/parlament/stenograme/sedinte/cdep%3A8980',
+      title: 'Şedinţa Camerei Deputaţilor din 25 februarie 2026',
+      date: '2026-02-25',
+      speeches: 179,
+      speakers: 63,
+      transcribed: true,
+    }
+    const head = buildParliamentRecordHead({ facts, siteUrl: SITE, locale: 'ro' })
+    expect(titleOf(head)).toBe('Stenograma: Şedinţa Camerei Deputaţilor din 25 februarie 2026 — Transparenta.eu')
+    expect(descriptionOf(head)).toMatch(/179 intervenții, 63 vorbitori/u)
+    expect(robotsOf(head)).toBe('index,follow')
+    expect(robotsOf(buildParliamentRecordHead({ facts: { ...facts, transcribed: false }, siteUrl: SITE, locale: 'ro' }))).toBe('noindex,follow')
+  })
+
+  it('cuts a very long title at a word, keeping the site’s name', () => {
+    const head = buildParliamentRecordHead({ facts: { ...BILL_23604, title: `${'Proiect de lege foarte lung '.repeat(10)}final` }, siteUrl: SITE, locale: 'ro' })
+    expect(titleOf(head)).toMatch(/…— Transparenta\.eu$|… — Transparenta\.eu$/u)
+    expect((titleOf(head) ?? '').length).toBeLessThan(150)
+  })
+})
+
+describe('parliament list heads: page one of each list is indexed, filters and later pages are not (owner, 7 Dec 2026)', () => {
+  it('indexes the hub and each list tab’s page one under its own address', async () => {
+    const { buildParliamentListHead } = await import('./parliament-head')
+    const hub = buildParliamentListHead({ page: 'hub', siteUrl: SITE, locale: 'ro', search: {} })
+    expect(canonicalOf(hub)).toEqual(['https://transparenta.eu/parlament'])
+    expect(robotsOf(hub)).toBe('index,follow')
+    expect(titleOf(hub)).not.toBe('Transparenta.eu')
+
+    const votes = buildParliamentListHead({ page: 'voturi', siteUrl: SITE, locale: 'en', search: { tab: 'voturi', page: 1, pageSize: 50 } })
+    expect(canonicalOf(votes)).toEqual(['https://transparenta.eu/parlament?tab=voturi&lang=en'])
+    expect(robotsOf(votes)).toBe('index,follow')
+    expect(titleOf(votes)).not.toBe(titleOf(hub))
+
+    expect(canonicalOf(buildParliamentListHead({ page: 'stenograme', siteUrl: SITE, locale: 'ro', search: {} }))).toEqual(['https://transparenta.eu/parlament/stenograme'])
+  })
+
+  it('keeps a filtered list and a later page crawled but unindexed', async () => {
+    const { buildParliamentListHead } = await import('./parliament-head')
+    for (const search of [{ tab: 'voturi', chamber: 'senat' }, { tab: 'proiecte', page: 2 }, { tab: 'voturi', from: '2026-01-01' }]) {
+      const head = buildParliamentListHead({ page: search.tab === 'voturi' ? 'voturi' : 'proiecte', siteUrl: SITE, locale: 'ro', search })
+      expect(robotsOf(head)).toBe('noindex,follow')
+      expect(canonicalOf(head)).toEqual([])
+    }
+  })
+})

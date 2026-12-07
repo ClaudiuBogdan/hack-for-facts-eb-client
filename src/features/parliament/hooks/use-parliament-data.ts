@@ -9,23 +9,16 @@ import type {
 } from '@/schemas/parliament'
 import type { VotesListScope } from '../lib/votes-filter-state'
 import {
-  fetchParliamentAgenda,
   fetchParliamentBillScheduling,
-  fetchParliamentSpeechContext,
   fetchParliamentStenogramSessions,
-  fetchParliamentTranscript,
-  fetchParliamentBillDetail,
   fetchParliamentChamberComposition,
-  fetchParliamentCommittee,
   fetchParliamentCommitteeDocuments,
   fetchParliamentCommittees,
-  fetchParliamentGroup,
   fetchParliamentGroupCohesion,
   fetchParliamentVoteKindCounts,
   fetchParliamentGroupMembers,
   fetchParliamentGroups,
   fetchParliamentJudete,
-  fetchParliamentMember,
   fetchParliamentMemberInitiatives,
   fetchParliamentMemberProfile,
   fetchParliamentMemberVoteActivity,
@@ -34,9 +27,7 @@ import {
   fetchParliamentMemberSpeechActivity,
   fetchParliamentMembers,
   fetchParliamentSpeechActivity,
-  fetchParliamentSpeechDetail,
   fetchParliamentSpeeches,
-  fetchParliamentVoteDetail,
   fetchParliamentVotes,
 } from '../api/parliament-api'
 import { LATEST_LEGISLATURE } from '../api/graphql/parliament-translate'
@@ -50,6 +41,17 @@ import {
   parliamentVoteActivityQuery,
   parliamentVotesQuery,
 } from './parliament-hub-queries'
+import {
+  parliamentAgendaQuery,
+  parliamentBillQuery,
+  parliamentCommitteeQuery,
+  parliamentGroupQuery,
+  parliamentMemberQuery,
+  parliamentSpeechContextQuery,
+  parliamentSpeechQuery,
+  parliamentTranscriptQuery,
+  parliamentVoteQuery,
+} from './parliament-record-queries'
 import type { ParliamentVotesFilterInput } from '../api/graphql/parliament-filters'
 import type { ParliamentAgendaFilterInput } from '../api/parliament-agenda-api.live'
 import type { MemberVotesFilterInput } from '../lib/member-votes-filter'
@@ -100,11 +102,7 @@ export function useParliamentChamberComposition(
 }
 
 export function useParliamentMember(memberId: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'member', memberId],
-    queryFn: () => fetchParliamentMember(memberId),
-    enabled: Boolean(memberId),
-  })
+  return useQuery({ ...parliamentMemberQuery(memberId), enabled: Boolean(memberId) })
 }
 
 export function useParliamentGroups(chamber?: 'camera' | 'senat') {
@@ -123,12 +121,7 @@ export function useParliamentGroup(groupId: string, legislature?: string) {
   // Resolved BEFORE it reaches the key, so `undefined` and the latest year are
   // one cache entry — the page asks for both (the shown term, and the latest for
   // a stable heading) and on the current term those must not be two fetches.
-  const leg = legislature ?? LATEST_LEGISLATURE
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'group', groupId, leg],
-    queryFn: () => fetchParliamentGroup(groupId, leg),
-    enabled: Boolean(groupId),
-  })
+  return useQuery({ ...parliamentGroupQuery(groupId, legislature), enabled: Boolean(groupId) })
 }
 
 export function useParliamentGroupMembers(groupId: string, legislature?: string) {
@@ -195,11 +188,7 @@ export function useParliamentVoteDetail(
   chamber: ParliamentChamber,
   voteId: string,
 ) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'vote', chamber, voteId],
-    queryFn: () => fetchParliamentVoteDetail(chamber, voteId),
-    enabled: Boolean(chamber && voteId),
-  })
+  return useQuery({ ...parliamentVoteQuery(chamber, voteId), enabled: Boolean(chamber && voteId) })
 }
 
 export function useParliamentMemberVotingHistory(
@@ -359,11 +348,7 @@ export function useParliamentBillActivity(year: number) {
 }
 
 export function useParliamentSpeechDetail(speechKey: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'speech', speechKey],
-    queryFn: () => fetchParliamentSpeechDetail(speechKey),
-    enabled: Boolean(speechKey),
-  })
+  return useQuery({ ...parliamentSpeechQuery(speechKey), enabled: Boolean(speechKey) })
 }
 
 // ── canonical stenogram sittings ────────────────────────────────────────────
@@ -402,21 +387,11 @@ export function useParliamentStenogramSessions(
  * where one actually helps.
  */
 export function useParliamentTranscript(sessionKey: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'transcript', sessionKey],
-    queryFn: ({ signal }) => fetchParliamentTranscript(sessionKey, { signal }),
-    enabled: Boolean(sessionKey),
-    retry: false,
-  })
+  return useQuery({ ...parliamentTranscriptQuery(sessionKey), enabled: Boolean(sessionKey) })
 }
 
 export function useParliamentSpeechContext(speechKey: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'speech-context', speechKey],
-    queryFn: () => fetchParliamentSpeechContext(speechKey),
-    enabled: Boolean(speechKey),
-    retry: false,
-  })
+  return useQuery({ ...parliamentSpeechContextQuery(speechKey), enabled: Boolean(speechKey) })
 }
 
 
@@ -456,11 +431,7 @@ export function useParliamentBills(search: ParliamentBillsSearch) {
 }
 
 export function useParliamentBillDetail(billId: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'bill', billId],
-    queryFn: () => fetchParliamentBillDetail(billId),
-    enabled: Boolean(billId),
-  })
+  return useQuery({ ...parliamentBillQuery(billId), enabled: Boolean(billId) })
 }
 
 export function useParliamentFreshness() {
@@ -504,11 +475,7 @@ export function useParliamentCommitteesBrowse(
 }
 
 export function useParliamentCommittee(committeeKey: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'committee', committeeKey],
-    queryFn: () => fetchParliamentCommittee(committeeKey),
-    enabled: Boolean(committeeKey),
-  })
+  return useQuery({ ...parliamentCommitteeQuery(committeeKey), enabled: Boolean(committeeKey) })
 }
 
 /**
@@ -559,11 +526,7 @@ export function useParliamentAgendas(page: number, filter?: ParliamentAgendaFilt
 }
 
 export function useParliamentAgenda(agendaKey: string) {
-  return useQuery({
-    queryKey: [...PARLIAMENT_QUERY_KEY, 'agenda', agendaKey],
-    queryFn: () => fetchParliamentAgenda(agendaKey),
-    staleTime: 5 * 60 * 1000,
-  })
+  return useQuery({ ...parliamentAgendaQuery(agendaKey), staleTime: 5 * 60 * 1000 })
 }
 
 /** A bill's scheduling history. Enabled only when a bill key is known. */

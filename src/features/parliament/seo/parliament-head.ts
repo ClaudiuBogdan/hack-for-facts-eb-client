@@ -1,0 +1,345 @@
+import type { I18n, MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+import { getSiteUrl } from '@/config/env'
+import { createPublicPageCacheHeaders } from '@/lib/http-cache'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead, type SeoLocale } from '@/lib/page-head'
+import { createDegradedHeaders } from '@/lib/ssr/page-response'
+
+/**
+ * The heads of the parliament pages (gsc-duplicates-20261207). Every bill, vote, member, sitting, committee, group and
+ * agenda day was served the same generic shell — "Transparenta.eu", no canonical — so Google folded distinct records
+ * into one (`/parlament/proiecte/23604` under `/23510`). Each record page now names itself: its own title and
+ * description, a self-canonical built from the record's own key, and the ro/en alternates.
+ *
+ * Owner, 7 Dec 2026: a record's base page is indexed; its tabs and filtered views are `noindex,follow` (crawled, links
+ * followed). A view of the same content (`?interventie=` in a sitting) keeps the base page's canonical.
+ *
+ * This module is in the route files' eager chunk: it takes plain facts, never the parliament schemas
+ * (`-route-tree-weight.test.ts`); the facts are read by `parliament-record-loader.ts`, loaded with the loaders.
+ */
+
+export type ParliamentChamberKey = 'camera' | 'senat'
+
+export type ParliamentRecordFacts =
+  | {
+      readonly kind: 'bill'
+      readonly path: string
+      readonly number: string | null
+      readonly title: string
+      readonly summary: string | null
+      readonly status: string | null
+    }
+  | {
+      readonly kind: 'vote'
+      readonly path: string
+      readonly chamber: ParliamentChamberKey
+      readonly title: string
+      readonly heldAt: string | null
+      readonly outcome: string | null
+      readonly votesFor: number
+      readonly votesAgainst: number
+      readonly abstentions: number | null
+    }
+  | {
+      readonly kind: 'member'
+      readonly path: string
+      readonly name: string
+      readonly chamber: ParliamentChamberKey
+      readonly group: string | null
+      readonly county: string | null
+      readonly term: string | null
+    }
+  | {
+      readonly kind: 'sitting'
+      readonly path: string
+      readonly title: string
+      readonly date: string | null
+      readonly speeches: number | null
+      readonly speakers: number | null
+      /** False when the sitting is known but its words are not (a capture kept as source only): no page to index. */
+      readonly transcribed: boolean
+    }
+  | {
+      readonly kind: 'committee'
+      readonly path: string
+      readonly name: string
+      readonly chamber: ParliamentChamberKey | null
+      readonly legislature: string | null
+    }
+  | {
+      readonly kind: 'group'
+      readonly path: string
+      readonly name: string
+      readonly chamber: ParliamentChamberKey | null
+      readonly members: number | null
+    }
+  | {
+      readonly kind: 'agenda'
+      readonly path: string
+      readonly title: string
+      readonly chamber: ParliamentChamberKey | null
+      readonly date: string | null
+      readonly items: number | null
+      readonly bills: number | null
+    }
+
+const SITE_SUFFIX = ' — Transparenta.eu'
+/** Where a record's own title is cut inside the page title, so the site's name and a tab's stay in view. */
+const TITLE_PART_MAX = 110
+
+const CHAMBER: Record<ParliamentChamberKey, MessageDescriptor> = {
+  camera: msg`Camera Deputaților`,
+  senat: msg`Senatul`,
+}
+
+function clampTitle(text: string): string {
+  const clean = text.replace(/\s+/gu, ' ').trim()
+  if (clean.length <= TITLE_PART_MAX) return clean
+  return `${clean.slice(0, TITLE_PART_MAX - 1).replace(/ [^ ]*$/u, '').replace(/[ ,;:.–—-]+$/u, '')}…`
+}
+
+function formatDate(value: string | null, locale: SeoLocale): string | null {
+  if (!value) return null
+  const day = /^(\d{4})-(\d{2})-(\d{2})/u.exec(value)
+  if (!day) return null
+  const date = new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])))
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+}
+
+function formatCount(value: number, locale: SeoLocale): string {
+  return new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'ro-RO').format(value)
+}
+
+const join = (parts: readonly (string | null | undefined)[], separator = ', ') => parts.filter((part): part is string => Boolean(part)).join(separator)
+
+/** The record's own name and sentence, in the response's language around the source's words. */
+function describeRecord(facts: ParliamentRecordFacts, translator: I18n, locale: SeoLocale): { readonly title: string; readonly description: string } {
+  switch (facts.kind) {
+    case 'bill': {
+      const title = facts.number ? `${facts.number}: ${clampTitle(facts.title)}` : clampTitle(facts.title)
+      const status = facts.status ? translator._(msg`Stadiu: ${facts.status}.`) : null
+      return { title, description: facts.summary ? join([facts.summary], '') : join([facts.number ? `${facts.number}: ${facts.title}.` : `${facts.title}.`, status], ' ') }
+    }
+    case 'vote': {
+      const chamber = translator._(CHAMBER[facts.chamber])
+      const date = formatDate(facts.heldAt, locale)
+      const votesFor = formatCount(facts.votesFor, locale)
+      const votesAgainst = formatCount(facts.votesAgainst, locale)
+      const tally =
+        facts.abstentions === null
+          ? translator._(msg`${votesFor} pentru, ${votesAgainst} împotrivă`)
+          : translator._(msg`${votesFor} pentru, ${votesAgainst} împotrivă, ${formatCount(facts.abstentions, locale)} abțineri`)
+      return {
+        title: `${translator._(msg`Vot`)}: ${clampTitle(facts.title)}${date ? ` (${date})` : ''}`,
+        description: `${join([facts.outcome, tally], ': ')}. ${join([chamber, date])}. ${facts.title}`,
+      }
+    }
+    case 'member': {
+      const role = facts.chamber === 'senat' ? translator._(msg`senator`) : translator._(msg`deputat`)
+      const term = facts.term ? translator._(msg`legislatura ${facts.term}`) : null
+      return {
+        title: `${facts.name}, ${join([role, term])}`,
+        description: `${facts.name}: ${join([role, facts.group, facts.county, term])}. ${translator._(msg`Voturi, intervenții, inițiative legislative și întrebări în Parlamentul României.`)}`,
+      }
+    }
+    case 'sitting': {
+      const date = formatDate(facts.date, locale)
+      const counts =
+        facts.speeches !== null && facts.speakers !== null
+          ? translator._(msg`${formatCount(facts.speeches, locale)} intervenții, ${formatCount(facts.speakers, locale)} vorbitori`)
+          : null
+      return {
+        title: `${translator._(msg`Stenograma`)}: ${clampTitle(facts.title)}`,
+        description: `${join([facts.title, date])}. ${counts ? `${counts}. ` : ''}${translator._(msg`Textul integral al dezbaterii, pe vorbitori.`)}`,
+      }
+    }
+    case 'committee': {
+      const chamber = facts.chamber ? translator._(CHAMBER[facts.chamber]) : null
+      const legislature = facts.legislature ? translator._(msg`legislatura ${facts.legislature}`) : null
+      return {
+        title: join([clampTitle(facts.name), chamber], ' — '),
+        description: `${join([facts.name, chamber, legislature])}. ${translator._(msg`Membri, documente și proiecte în lucru.`)}`,
+      }
+    }
+    case 'group': {
+      const chamber = facts.chamber ? translator._(CHAMBER[facts.chamber]) : null
+      const members = facts.members !== null ? translator._(msg`${formatCount(facts.members, locale)} membri`) : null
+      return {
+        title: join([clampTitle(facts.name), chamber], ' — '),
+        description: `${join([facts.name, chamber, members])}. ${translator._(msg`Membri, coeziunea la vot și activitate.`)}`,
+      }
+    }
+    case 'agenda': {
+      const chamber = facts.chamber ? translator._(CHAMBER[facts.chamber]) : null
+      const date = formatDate(facts.date, locale)
+      const items = facts.items !== null ? translator._(msg`${formatCount(facts.items, locale)} puncte`) : null
+      const bills = facts.bills !== null ? translator._(msg`${formatCount(facts.bills, locale)} proiecte de lege`) : null
+      return {
+        title: join([clampTitle(facts.title), chamber], ' — '),
+        description: `${join([facts.title, chamber, date])}. ${join([items, bills])}.`.replace(/\.\s*\.$/u, '.'),
+      }
+    }
+  }
+}
+
+/**
+ * A parliament record page's head. `view` names a tab or a filtered view of the record: such a page says
+ * `noindex,follow` and names no canonical; the base page is indexed under its own address, in the response's
+ * language, beside its ro/en alternates. A sitting whose words are not transcribed is not indexed either.
+ */
+export function buildParliamentRecordHead(input: {
+  readonly facts: ParliamentRecordFacts
+  readonly siteUrl: string
+  readonly locale: SeoLocale
+  readonly view?: MessageDescriptor | null
+}) {
+  const { facts, siteUrl, locale } = input
+  const translator = translatorFor(locale)
+  const record = describeRecord(facts, translator, locale)
+  const view = input.view ? translator._(input.view) : null
+  const indexable = !view && (facts.kind !== 'sitting' || facts.transcribed)
+  return buildRouteHead({
+    siteUrl,
+    path: facts.path,
+    locale,
+    title: `${view ? `${view} — ` : ''}${record.title}${SITE_SUFFIX}`,
+    description: record.description,
+    indexable,
+  })
+}
+
+/** The tabs of a bill's page, by the route that draws each: the base page has none. */
+export const BILL_TAB_VIEWS: Readonly<Record<string, MessageDescriptor>> = {
+  '/parlament/proiecte/$billId/documente': msg`Documente`,
+  '/parlament/proiecte/$billId/etape': msg`Etape`,
+  '/parlament/proiecte/$billId/voturi': msg`Voturi`,
+}
+
+/** The tabs of a member's page, by the route that draws each: the base page has none. */
+export const MEMBER_TAB_VIEWS: Readonly<Record<string, MessageDescriptor>> = {
+  '/parlament/membri/$memberId/alegeri': msg`Alegeri`,
+  '/parlament/membri/$memberId/contact': msg`Contact`,
+  '/parlament/membri/$memberId/initiative': msg`Inițiative`,
+  '/parlament/membri/$memberId/interese': msg`Interese`,
+  '/parlament/membri/$memberId/interventii': msg`Intervenții`,
+  '/parlament/membri/$memberId/intrebari': msg`Întrebări`,
+  '/parlament/membri/$memberId/portret': msg`Portret`,
+  '/parlament/membri/$memberId/voturi': msg`Voturi`,
+}
+
+/** A filtered or narrowed view of a record (a vote's positions, a group's term or roster filter). */
+export const FILTERED_VIEW: MessageDescriptor = msg`Selecție`
+
+/** What a record route's loader hands its head and headers (`ParliamentRecordLoad`, read structurally here). */
+export type ParliamentRecordHeadLoad =
+  | { readonly status: 'found'; readonly facts: ParliamentRecordFacts; readonly siteUrl?: string }
+  | { readonly status: 'unlisted' | 'degraded' | 'client' }
+
+const UNLISTED_HEAD = { meta: [{ name: 'robots', content: 'noindex,follow' }] }
+
+/**
+ * A record route's head: the record's own on the server's render (and a client navigation that found it in the
+ * cache); `noindex,follow` for a page served without a record of its own (a sitting kept as source only, a standalone
+ * turn); nothing for a degraded shell or a client navigation still reading, so the site's generic tags stay and no
+ * canonical points anywhere.
+ */
+export function parliamentRecordRouteHead(input: { readonly load: unknown; readonly locale: SeoLocale; readonly view?: MessageDescriptor | null }) {
+  const load = input.load as ParliamentRecordHeadLoad | undefined
+  if (load?.status === 'unlisted') return UNLISTED_HEAD
+  if (load?.status !== 'found') return {}
+  return buildParliamentRecordHead({ facts: load.facts, siteUrl: load.siteUrl ?? getSiteUrl(), locale: input.locale, view: input.view })
+}
+
+/**
+ * A record route's headers: the public page cache, except for a degraded shell, which is a 503 no cache keeps (the
+ * layout's CDN directive would otherwise outlive it). Only the record route sets them; its tabs set none, so theirs
+ * never override a degraded answer.
+ */
+export function parliamentRecordHeaders(load: unknown): Record<string, string> {
+  if ((load as ParliamentRecordHeadLoad | undefined)?.status === 'degraded') return { ...createDegradedHeaders(), 'CDN-Cache-Control': 'no-store' }
+  return createPublicPageCacheHeaders({ sharedMaxAgeSeconds: 600, staleWhileRevalidateSeconds: 3600 })
+}
+
+/** The deepest match's route id: the tab on screen under a record's layout route. */
+export function leafRouteId(matches: readonly { readonly routeId: string }[]): string | undefined {
+  return matches[matches.length - 1]?.routeId
+}
+
+export type ParliamentListPage = 'hub' | 'voturi' | 'proiecte' | 'grupuri' | 'comisii' | 'agenda' | 'stenograme'
+
+const LIST_PAGES: Readonly<Record<ParliamentListPage, { readonly path: string; readonly title: MessageDescriptor; readonly description: MessageDescriptor }>> = {
+  hub: {
+    path: '/parlament',
+    title: msg`Parlamentul României: voturi, proiecte de lege și parlamentari`,
+    description: msg`Voturile din Camera Deputaților și Senat, proiectele de lege, grupurile parlamentare, comisiile, ordinea de zi și stenogramele ședințelor, din datele publice ale Parlamentului.`,
+  },
+  voturi: {
+    path: '/parlament?tab=voturi',
+    title: msg`Voturi în Parlament`,
+    description: msg`Voturile din Camera Deputaților și Senat: rezultatul, voturile pe grupuri parlamentare și pe fiecare parlamentar.`,
+  },
+  proiecte: {
+    path: '/parlament?tab=proiecte',
+    title: msg`Proiecte de lege în Parlament`,
+    description: msg`Proiectele de lege din Camera Deputaților și Senat: stadiul, inițiatorii, etapele procedurii și voturile.`,
+  },
+  grupuri: {
+    path: '/parlament?tab=grupuri',
+    title: msg`Grupuri parlamentare și parlamentari`,
+    description: msg`Grupurile parlamentare din Camera Deputaților și Senat, membrii lor și coeziunea la vot.`,
+  },
+  comisii: {
+    path: '/parlament/comisii',
+    title: msg`Comisii parlamentare`,
+    description: msg`Comisiile Camerei Deputaților și ale Senatului: membri, documente și proiectele de lege în lucru.`,
+  },
+  agenda: {
+    path: '/parlament/agenda',
+    title: msg`Ordinea de zi a Parlamentului`,
+    description: msg`Ordinile de zi aprobate ale Camerei Deputaților și Senatului: punctele dezbătute și proiectele de lege.`,
+  },
+  stenograme: {
+    path: '/parlament/stenograme',
+    title: msg`Stenogramele ședințelor Parlamentului`,
+    description: msg`Textul integral al ședințelor Camerei Deputaților și Senatului, pe vorbitori și intervenții.`,
+  },
+}
+
+/** Keys that leave a list on its page one: the tab itself, the language, the page size, page 1 written out. */
+function isPageOne(search: Readonly<Record<string, unknown>>): boolean {
+  return Object.entries(search).every(
+    ([key, value]) =>
+      value === undefined || key === 'tab' || key === 'lang' || key === 'pageSize' || (key === 'page' && Number(value) === 1),
+  )
+}
+
+/** The hub's page for its `tab`: the overview unless a list tab is named. */
+export function parliamentHubPage(tab: unknown): ParliamentListPage {
+  return tab === 'voturi' || tab === 'proiecte' || tab === 'grupuri' ? tab : 'hub'
+}
+
+/**
+ * The head of the parliament hub, its list tabs and the section lists (owner, 7 Dec 2026): page one of each, without
+ * a filter, is indexed under its own address (`/parlament`, `/parlament?tab=voturi`, `/parlament/comisii`) — the lists
+ * are Google's way to the records until a parliament sitemap exists. A filtered view or a later page is crawled, not
+ * indexed, and names no canonical; a page size alone keeps page one's canonical.
+ */
+export function buildParliamentListHead(input: {
+  readonly page: ParliamentListPage
+  readonly siteUrl: string
+  readonly locale: SeoLocale
+  readonly search: Readonly<Record<string, unknown>>
+}) {
+  const translator = translatorFor(input.locale)
+  const page = LIST_PAGES[input.page]
+  return buildRouteHead({
+    siteUrl: input.siteUrl,
+    path: page.path,
+    locale: input.locale,
+    title: `${translator._(page.title)}${SITE_SUFFIX}`,
+    description: translator._(page.description),
+    indexable: isPageOne(input.search),
+  })
+}
