@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Info } from 'lucide-react'
 import { SignInToSeeMore } from '@/components/auth/sign-in-to-see-more'
 import { useAuthScope, usePagingGate } from '@/components/auth/use-paging-gate'
 import { BudgetAnalyticsError } from '@/components/entity-analytics/BudgetAnalyticsError'
@@ -19,7 +19,7 @@ import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
 import type { PublicInstitutionsState } from '../hooks/use-public-institutions-page'
 import { isCompleteExport, percentText, placeName, rankingCsv } from '../lib/public-institutions-format'
 import { previousYearQueryOptions } from '../api/public-institutions-queries'
-import { changeOf } from '../lib/public-institutions-selection'
+import { DETAILED_REPORT, changeOf } from '../lib/public-institutions-selection'
 import { entityLinkSearch, withLanguage } from '../lib/public-institutions-entity-link'
 import { RANKING_ID } from '../lib/public-institutions-anchors'
 import { Amount } from './public-institutions-parts'
@@ -182,6 +182,43 @@ function Change({ now, before, locale, pending }: { readonly now: number | null 
   return <span className="text-muted-foreground">{ratio == null ? '—' : percentText(ratio, locale, true)}</span>
 }
 
+/**
+ * Whether the detailed reports can answer an empty ranking: the principal officers' reports hold none of the
+ * institutions the filters chose (by name or by kind), in the whole list, not only on a later page. Not per
+ * inhabitant: there only local councils are ranked, and a school stays out in the detailed reports too.
+ */
+function offersDetailed(page: PublicInstitutionsState, total: number): boolean {
+  const { filter } = page.selection
+  const chosen = (filter.entity_cuis?.length ?? 0) > 0 || (filter.entity_types?.length ?? 0) > 0
+  return page.reports === 'principal' && !page.perCapita && total === 0 && chosen
+}
+
+/**
+ * An empty ranking of principal credit officers: the filters chose a school, a
+ * hospital or another institution that reports through its officer. Its own
+ * report is in the detailed reports, one click away (owner, 7 December 2026).
+ */
+function NoPrincipalOfficer({ onDetailed }: { readonly onDetailed: () => void }) {
+  return (
+    <div className="flex max-w-3xl gap-3 py-8">
+      <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="space-y-3 text-sm">
+        <div className="space-y-1">
+          <p className="font-semibold text-foreground">{t`Nicio instituție printre ordonatorii principali`}</p>
+          <p className="text-muted-foreground">{t`Școlile, spitalele și celelalte instituții din subordine raportează prin ordonatorul lor principal: cu raportul lor apar doar în rapoartele detaliate.`}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onDetailed}
+          className="inline-flex min-h-11 items-center border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-9"
+        >
+          {t`Treci la Detaliat`}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function PublicInstitutionsRanking({ page }: { readonly page: PublicInstitutionsState }) {
   const { ranking, perCapita, selection, locale, currency } = page
   const rows: readonly EntityAnalyticsDataPoint[] = ranking.data?.nodes ?? []
@@ -214,7 +251,11 @@ export function PublicInstitutionsRanking({ page }: { readonly page: PublicInsti
       ) : !ranking.data ? (
         <div className="h-[36rem] animate-pulse bg-muted/30" aria-busy="true" aria-label={t`Se încarcă clasamentul`} />
       ) : rows.length === 0 ? (
-        <p className="py-6 text-sm text-muted-foreground">{t`Nicio instituție în această selecție.`}</p>
+        offersDetailed(page, total) ? (
+          <NoPrincipalOfficer onDetailed={() => page.setFilter({ report_type: DETAILED_REPORT })} />
+        ) : (
+          <p className="py-6 text-sm text-muted-foreground">{t`Nicio instituție în această selecție.`}</p>
+        )
       ) : (
         <div className={cn(ranking.isFetching && 'opacity-70 transition-opacity')}>
           <Table>

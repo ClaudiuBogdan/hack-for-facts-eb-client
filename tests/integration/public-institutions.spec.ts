@@ -69,11 +69,43 @@ test.describe('Public institutions page', () => {
     await expect(page.getByRole('columnheader', { name: /pe locuitor|per resident/i })).toBeVisible()
   })
 
-  test('opens every filter in a sheet', async ({ page }) => {
+  test('opens every filter in a sheet, the institutions first with their search open', async ({ page }) => {
     await page.goto('/public-institutions')
     await waitForHydration(page)
     await page.getByRole('button', { name: /^filtre|^filters/i }).first().click()
-    await expect(page.getByRole('dialog').getByRole('heading', { name: /toate filtrele|all filters/i })).toBeVisible()
+    const sheet = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: /toate filtrele|all filters/i }) })
+    await expect(sheet).toBeVisible()
+    // The first field of the panel is the institutions' search (owner, 7 December 2026).
+    await expect(sheet.getByRole('textbox').first()).toHaveAccessibleName(/caută entități|search entities/i)
+    await expect(sheet.getByRole('textbox').first()).toBeVisible()
+  })
+
+  // A hospital reports through its principal officer: on „Ordonator principal" the selection is empty (owner, 7 December 2026).
+  test('says an empty selection once, and opens the detailed reports in one click', async ({ page }) => {
+    const filter = {
+      account_category: 'ch',
+      report_period: { type: 'YEAR', selection: { interval: { start: '2026', end: '2026' } } },
+      normalization: 'total',
+      report_type: 'Executie bugetara agregata la nivel de ordonator principal',
+      entity_cuis: ['4288080'],
+    }
+    await page.goto(`/public-institutions?filter=${encodeURIComponent(JSON.stringify(filter))}`)
+    await waitForHydration(page)
+    const ranking = page.getByRole('region', { name: /clasament|ranking/i })
+    await expect(ranking.getByText(/nicio instituție printre ordonatorii principali|no institution among the main authorising officers/i)).toBeVisible()
+    // One message: no empty figures, no empty breakdown, no links to them.
+    await expect(page.getByRole('region', { name: /cifre-cheie|key figures/i })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: /pe ce se cheltuie banii|what the money is spent on/i })).toHaveCount(0)
+    await expect(page.getByRole('navigation', { name: /părțile paginii|parts of the page/i })).toHaveCount(0)
+    // The switch keeps the hospital: the detailed read asks for it (the browser's reads answer from a fixture, any institution).
+    const detailedRead = page.waitForRequest((request) => {
+      const body = request.postData() ?? ''
+      return body.includes('EntityAnalytics') && body.includes('4288080') && !body.includes('PRINCIPAL_AGGREGATED')
+    })
+    await ranking.getByRole('button', { name: /treci la detaliat|switch to detailed/i }).click()
+    await detailedRead
+    await expect(page.getByRole('group', { name: /rapoartele|the reports/i }).getByRole('button', { name: /detaliat|detailed/i })).toHaveAttribute('aria-pressed', 'true')
+    await expect(ranking.locator('tbody tr').first()).toBeVisible()
   })
 
   test('opens an old line-items link at the breakdown', async ({ page }) => {

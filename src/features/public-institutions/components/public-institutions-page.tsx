@@ -65,7 +65,7 @@ function FiltersSheet({ page }: { readonly page: PublicInstitutionsState }) {
           <SheetDescription className="sr-only">{t`Restrânge instituțiile și sumele după loc, clasificație, sector și altele.`}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <EntityAnalyticsFilter currency={page.currency} normalization={page.selection.filter.normalization} showViewSwitch={false} />
+          <EntityAnalyticsFilter currency={page.currency} normalization={page.selection.filter.normalization} showViewSwitch={false} entitiesFirst />
         </div>
       </SheetContent>
     </Sheet>
@@ -75,28 +75,34 @@ function FiltersSheet({ page }: { readonly page: PublicInstitutionsState }) {
 /** The page from its state: the route's, or the design harness's. */
 export function PublicInstitutionsView({ page }: { readonly page: PublicInstitutionsState }) {
   // A link that asked for the old page's line items opens at the breakdown, once.
+  // A selection with no institution says so once, in the ranking's place: its figures and its breakdown would each say it again
+  // (owner, 7 December 2026). Only a read that answered: after a failed one, the ranking shows the error and the rest stays.
+  const empty = !page.ranking.isError && page.ranking.data?.pageInfo.totalCount === 0
   const askedForLines = page.view === 'line-items'
   const jumped = useRef(false)
   useEffect(() => {
     const settled = page.ranking.data != null || page.ranking.isError
-    if (!askedForLines || jumped.current || !settled) return
+    // Not while the breakdown is not drawn: the jump waits for it (a switch to the detailed reports draws it).
+    if (!askedForLines || jumped.current || !settled || empty) return
     jumped.current = true
     jumpTo(BREAKDOWN_ID)
-  }, [askedForLines, page.ranking.data, page.ranking.isError])
+  }, [askedForLines, page.ranking.data, page.ranking.isError, empty])
   return (
     // Round commas, „ș" and „ț" (`ss03`), as on the landing and /national-budget.
     <div className="relative w-full overflow-x-clip bg-background [font-feature-settings:'ss03']">
       <PublicInstitutionsHead page={page} onFilters={() => page.setFiltersOpen(true)} />
-      <PublicInstitutionsBar page={page} />
-      <PublicInstitutionsFigures page={page} />
+      <PublicInstitutionsBar page={page} sections={!empty} />
+      {empty ? null : <PublicInstitutionsFigures page={page} />}
       <RuledFrame className="py-6 sm:py-8">
         <PublicInstitutionsRanking page={page} />
       </RuledFrame>
-      <div className="border-t">
-        <RuledFrame className="py-8 sm:py-10">
-          <PublicInstitutionsBreakdown page={page} readNow={askedForLines} />
-        </RuledFrame>
-      </div>
+      {empty ? null : (
+        <div className="border-t">
+          <RuledFrame className="py-8 sm:py-10">
+            <PublicInstitutionsBreakdown page={page} readNow={askedForLines} />
+          </RuledFrame>
+        </div>
+      )}
       <SourceLine page={page} />
       <FiltersSheet page={page} />
     </div>

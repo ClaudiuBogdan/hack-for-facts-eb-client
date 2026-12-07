@@ -36,7 +36,19 @@ import { NormalizationModeSelect } from '@/components/normalization/normalizatio
 import { getNormalizationUnit } from '@/lib/utils'
 import type { AnalyticsFilterType, Currency } from '@/schemas/charts'
 
-export function EntityAnalyticsFilter({ currency = 'RON', normalization, showViewSwitch = true }: { readonly currency?: Currency; readonly normalization?: AnalyticsFilterType['normalization']; /** Off where the page shows the table and the breakdown together. */ readonly showViewSwitch?: boolean }) {
+export function EntityAnalyticsFilter({
+  currency = 'RON',
+  normalization,
+  showViewSwitch = true,
+  entitiesFirst = false,
+}: {
+  readonly currency?: Currency
+  readonly normalization?: AnalyticsFilterType['normalization']
+  /** Off where the page shows the table and the breakdown together. */
+  readonly showViewSwitch?: boolean
+  /** The institutions first and open, their search the first thing in the panel: where a reader comes looking for one (/public-institutions). */
+  readonly entitiesFirst?: boolean
+}) {
   const { filter, setFilter, resetFilter, view, setView } = useEntityAnalyticsFilter()
   // Label stores (cache + API-backed)
   const entityLabelsStore = useEntityLabel((filter.entity_cuis ?? []) as string[])
@@ -397,6 +409,17 @@ export function EntityAnalyticsFilter({ currency = 'RON', normalization, showVie
 
   const accordionValue = excludeValue
 
+  const entitiesSection = (
+    <FilterListContainer
+      title={t`Entities`}
+      icon={<Building2 className="w-4 h-4" />}
+      listComponent={EntityList}
+      selected={selectedEntityOptions}
+      setSelected={updateEntityOptions}
+      defaultOpen={entitiesFirst}
+    />
+  )
+
   return (
     <Card className="flex flex-col w-full h-full">
       <CardHeader className="sticky top-0 z-10 bg-background py-4 px-6 border-b flex-shrink-0">
@@ -411,6 +434,7 @@ export function EntityAnalyticsFilter({ currency = 'RON', normalization, showVie
         </div>
       </CardHeader>
       <CardContent className="flex flex-col flex-1 min-h-0 p-0 space-y-1 overflow-y-auto">
+        {entitiesFirst ? entitiesSection : null}
 
         {showViewSwitch ? (
         <div className="p-3 border-b">
@@ -463,13 +487,7 @@ export function EntityAnalyticsFilter({ currency = 'RON', normalization, showVie
           <PeriodFilter value={filter.report_period as ReportPeriodInput | undefined} onChange={updatePeriod} />
         </FilterContainer>
 
-        <FilterListContainer
-          title={t`Entities`}
-          icon={<Building2 className="w-4 h-4" />}
-          listComponent={EntityList}
-          selected={selectedEntityOptions}
-          setSelected={updateEntityOptions}
-        />
+        {entitiesFirst ? null : entitiesSection}
 
         <FilterContainer
           title={t`Main Creditor`}

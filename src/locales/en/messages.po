@@ -36442,6 +36442,10 @@ msgstr "No court by that name. Try a city or a county."
 msgid "Nicio instituție în această selecție."
 msgstr "No institution in this selection."
 
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:196
+msgid "Nicio instituție printre ordonatorii principali"
+msgstr "No institution among the main authorising officers"
+
 #. placeholder {0}: String(resolved.anchorYear)
 #: src/features/parliament/components/parliament-speech-activity-panel.tsx:257
 msgid "Nicio intervenție în plen în {0}."
@@ -47046,6 +47050,10 @@ msgstr "Remove:"
 msgid "școli: salariile profesorilor, învățământul primar și gimnazial"
 msgstr "schools: teachers' wages, primary and lower secondary education"
 
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:197
+msgid "Școlile, spitalele și celelalte instituții din subordine raportează prin ordonatorul lor principal: cu raportul lor apar doar în rapoartele detaliate."
+msgstr "Schools, hospitals and other subordinate institutions report through their main authorising officer, so their own reports appear only in the detailed reports."
+
 #: src/components/charts/components/filters-details/CompaniesSeriesFilter.tsx:26
 msgid "Scope"
 msgstr "Scope"
@@ -53915,6 +53923,10 @@ msgstr "Treaty"
 #: src/lib/commitments-metrics.ts:33
 msgid "Treasury payments"
 msgstr "Treasury payments"
+
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:204
+msgid "Treci la Detaliat"
+msgstr "Switch to Detailed"
 
 #: src/components/classification-explorer/ClassificationExplorer.tsx:220
 msgid "Tree view"

@@ -36438,6 +36438,10 @@ msgstr "Nicio instanță cu acest nume. Încearcă un oraș sau un județ."
 msgid "Nicio instituție în această selecție."
 msgstr "Nicio instituție în această selecție."
 
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:196
+msgid "Nicio instituție printre ordonatorii principali"
+msgstr "Nicio instituție printre ordonatorii principali"
+
 #. placeholder {0}: String(resolved.anchorYear)
 #: src/features/parliament/components/parliament-speech-activity-panel.tsx:257
 msgid "Nicio intervenție în plen în {0}."
@@ -47042,6 +47046,10 @@ msgstr "Scoate:"
 msgid "școli: salariile profesorilor, învățământul primar și gimnazial"
 msgstr "școli: salariile profesorilor, învățământul primar și gimnazial"
 
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:197
+msgid "Școlile, spitalele și celelalte instituții din subordine raportează prin ordonatorul lor principal: cu raportul lor apar doar în rapoartele detaliate."
+msgstr "Școlile, spitalele și celelalte instituții din subordine raportează prin ordonatorul lor principal: cu raportul lor apar doar în rapoartele detaliate."
+
 #: src/components/charts/components/filters-details/CompaniesSeriesFilter.tsx:26
 msgid "Scope"
 msgstr "Selecția"
@@ -53911,6 +53919,10 @@ msgstr "Tratat"
 #: src/lib/commitments-metrics.ts:33
 msgid "Treasury payments"
 msgstr "Plăți prin trezorerie"
+
+#: src/features/public-institutions/components/public-institutions-ranking.tsx:204
+msgid "Treci la Detaliat"
+msgstr "Treci la Detaliat"
 
 #: src/components/classification-explorer/ClassificationExplorer.tsx:220
 msgid "Tree view"

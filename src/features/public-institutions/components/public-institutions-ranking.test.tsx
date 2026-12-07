@@ -5,6 +5,7 @@ import { defaultEntityAnalyticsFilter } from '@/lib/entity-analytics-query'
 import { ApiAuthRequiredError } from '@/lib/api/auth-required'
 import type { EntityAnalyticsDataPoint } from '@/schemas/entity-analytics'
 import type { PublicInstitutionsState } from '../hooks/use-public-institutions-page'
+import { DETAILED_REPORT } from '../lib/public-institutions-selection'
 
 /**
  * The ranking's foot under the paging rule (owner, 1 December 2026): a later
@@ -62,24 +63,34 @@ function state({
   page = 1,
   shownPage = page,
   rankingRefusal = null,
+  nodes = ROWS,
+  reports = 'principal',
+  filter = defaultEntityAnalyticsFilter,
+  perCapita = false,
 }: {
   readonly total: number
   readonly page?: number
   readonly shownPage?: number
   readonly rankingRefusal?: unknown
+  readonly nodes?: readonly EntityAnalyticsDataPoint[]
+  readonly reports?: 'principal' | 'detailed' | 'secondary'
+  readonly filter?: typeof defaultEntityAnalyticsFilter
+  readonly perCapita?: boolean
 }) {
   return {
     page,
+    reports,
+    setFilter: vi.fn(),
     pageSize: 25,
     locale: 'ro',
     currency: 'RON',
     unit: 'RON',
-    perCapita: false,
+    perCapita,
     coverage: null,
     setPagination: vi.fn(),
     setSorting: vi.fn(),
     selection: {
-      filter: defaultEntityAnalyticsFilter,
+      filter,
       rankingFilter: defaultEntityAnalyticsFilter,
       measure: 'total',
       sortBy: 'total_amount',
@@ -89,7 +100,7 @@ function state({
       year: null,
     },
     ranking: {
-      data: { nodes: ROWS, pageInfo: { totalCount: total, hasNextPage: total > 25, hasPreviousPage: false } },
+      data: { nodes, pageInfo: { totalCount: total, hasNextPage: total > 25, hasPreviousPage: false } },
       error: null,
       isError: false,
       isFetching: false,
@@ -196,5 +207,52 @@ describe('PublicInstitutionsRanking, the institution names', () => {
   it('keep the language and leave the ranking’s own keys behind (a span of years opens the institution’s default year)', () => {
     render(<PublicInstitutionsRanking page={state({ total: 3 })} />)
     expect(JSON.parse(screen.getByRole('link', { name: 'Instituția 1' }).getAttribute('data-search') ?? 'null')).toEqual({ lang: 'en' })
+  })
+})
+
+/** An empty ranking of principal officers, when the filters chose a school or a hospital (owner, 7 December 2026). */
+describe('PublicInstitutionsRanking, empty', () => {
+  const HOSPITAL = { ...defaultEntityAnalyticsFilter, entity_cuis: ['4288080'] }
+  const SCHOOLS = { ...defaultEntityAnalyticsFilter, entity_types: ['admin_school'] }
+  const plain = () => screen.getByText('Nicio instituție în această selecție.')
+  const switchButton = () => screen.queryByRole('button', { name: 'Treci la Detaliat' })
+
+  it('says the principal officers hold none of the chosen institutions, and switches to the detailed reports in one click', () => {
+    const page = state({ total: 0, nodes: [], filter: HOSPITAL })
+    render(<PublicInstitutionsRanking page={page} />)
+    expect(screen.getByText('Nicio instituție printre ordonatorii principali')).toBeInTheDocument()
+    expect(screen.getByText(/raportează prin ordonatorul lor principal/u)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Treci la Detaliat' }))
+    expect(page.setFilter).toHaveBeenCalledWith({ report_type: DETAILED_REPORT })
+  })
+
+  it('offers the switch for a chosen kind of institution too', () => {
+    render(<PublicInstitutionsRanking page={state({ total: 0, nodes: [], filter: SCHOOLS })} />)
+    expect(switchButton()).toBeInTheDocument()
+  })
+
+  it('offers no switch where the detailed reports are already shown, or the secondary officers’', () => {
+    const { rerender } = render(<PublicInstitutionsRanking page={state({ total: 0, nodes: [], filter: HOSPITAL, reports: 'detailed' })} />)
+    expect(plain()).toBeInTheDocument()
+    expect(switchButton()).not.toBeInTheDocument()
+    rerender(<PublicInstitutionsRanking page={state({ total: 0, nodes: [], filter: HOSPITAL, reports: 'secondary' })} />)
+    expect(switchButton()).not.toBeInTheDocument()
+  })
+
+  it('offers no switch per inhabitant, where only local councils are ranked and a school stays out either way', () => {
+    render(<PublicInstitutionsRanking page={state({ total: 0, nodes: [], filter: HOSPITAL, perCapita: true })} />)
+    expect(plain()).toBeInTheDocument()
+    expect(switchButton()).not.toBeInTheDocument()
+  })
+
+  it('offers no switch when no institution was chosen: the detailed reports would not find one either', () => {
+    render(<PublicInstitutionsRanking page={state({ total: 0, nodes: [] })} />)
+    expect(plain()).toBeInTheDocument()
+    expect(switchButton()).not.toBeInTheDocument()
+  })
+
+  it('offers no switch on an empty later page of a list that has institutions', () => {
+    render(<PublicInstitutionsRanking page={state({ total: 30, page: 3, nodes: [], filter: HOSPITAL })} />)
+    expect(switchButton()).not.toBeInTheDocument()
   })
 })
