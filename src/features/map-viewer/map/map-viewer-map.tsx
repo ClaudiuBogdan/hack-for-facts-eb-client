@@ -1,0 +1,517 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type * as maplibregl from 'maplibre-gl'
+import type { FeatureCollection, GeoJsonObject, Point } from 'geojson'
+import { t } from '@lingui/core/macro'
+import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
+import type { UatFeature, UatProperties } from '@/components/maps/interfaces'
+import { MAPLIBRE_GLYPHS_URL, resolveSelfHostedGlyphPath } from '@/components/maps/map-glyphs'
+import { useGroupWorkspaceBoundaryGeoJsonData } from '@/features/advanced-map-analytics/components/map-analytics-group-boundary-hooks'
+import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boundary-data'
+import { MAP_ANALYTICS_MIN_ZOOM } from '@/features/advanced-map-analytics/map-viewport-utils'
+import { ROMANIA_BOUNDS, mapAttribution, mapLocale, readTheme, type MapWords } from '@/features/landing/lib/budget-map-style'
+import { useGeoJsonData } from '@/hooks/useGeoJson'
+import { createLogger } from '@/lib/logger'
+import { cn } from '@/lib/utils'
+import type { MapViewerModel } from '../model/map-viewer-model'
+import {
+  MAP_VIEWER_LAYER,
+  MAP_VIEWER_SOURCE,
+  boundsOfCodes,
+  buildFillColor,
+  buildGroupFocusFilter,
+  buildGroupOutlineFilter,
+  buildMapHover,
+  buildRenderKeys,
+  countyLabelPoints,
+  labelPointOf,
+  mapViewerLayers,
+  noDataColorOf,
+  noDataTextOf,
+  resolveStartCamera,
+  themePaint,
+  type MapViewerHover,
+  type MapViewerStartView,
+} from './map-viewer-layers'
+
+/**
+ * The viewer's map: the model drawn on a lean MapLibre map modelled on the `/map` engine
+ * (`landing/components/budget-map/map-engine.ts`), as the engine comparison ruled (variant B).
+ *
+ * - Layers: the UAT fills from one `match` expression (no-data colour for anything without a value), county borders,
+ *   the active group set's outlines, the hovered or selected unit's outline, county names, and the hovered or
+ *   selected unit's name.
+ * - Server and hydration render the frame alone, at `height`, so nothing moves when the map arrives. MapLibre, its
+ *   stylesheet and its worker are imported in an effect, and the map is built once the shapes are in, so its first
+ *   `idle` is a drawn map. Model changes reach it through `setPaintProperty`, `setFilter` and `setData`.
+ * - Mouse: hover shows the value, a click selects. Touch: a tap shows the same and selects; on the whole country one
+ *   finger scrolls the page and two move the map, zoomed in one finger pans (the `/map` rule).
+ * - Marks for the measuring script: `viewer:map-mounted` and `viewer:map-first-idle`; the frame then carries
+ *   `data-first-idle="true"`.
+ */
+
+export type MapViewerTarget = { readonly kind: 'uat'; readonly siruta: string } | { readonly kind: 'group'; readonly groupId: string }
+
+export interface MapViewerMapProps {
+  readonly model: MapViewerModel
+  readonly height: number
+  readonly startView?: MapViewerStartView
+  readonly onSelect?: (target: MapViewerTarget) => void
+  readonly minZoom?: number
+}
+
+const logger = createLogger('map-viewer-map')
+
+/** Zoomed in past the whole country by this much, one finger pans on a touch screen (as on `/map`). */
+const ONE_FINGER_FROM = 0.3
+const MAX_ZOOM = 11
+const FIT_PADDING = 16
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
+
+/** MapLibre's gesture hint as a small pill in the page's colours (`map-engine.ts`'s `GESTURE_HINT`). */
+const GESTURE_HINT = cn(
+  '[&_.maplibregl-cooperative-gesture-screen]:bg-transparent!',
+  '[&_.maplibregl-cooperative-gesture-screen]:text-sm! [&_.maplibregl-cooperative-gesture-screen]:leading-snug! [&_.maplibregl-cooperative-gesture-screen]:text-foreground!',
+  '[&_.maplibregl-cooperative-gesture-screen>div]:rounded-full [&_.maplibregl-cooperative-gesture-screen>div]:border [&_.maplibregl-cooperative-gesture-screen>div]:bg-background/95',
+  '[&_.maplibregl-cooperative-gesture-screen>div]:px-4 [&_.maplibregl-cooperative-gesture-screen>div]:py-1.5 [&_.maplibregl-cooperative-gesture-screen>div]:text-center [&_.maplibregl-cooperative-gesture-screen>div]:shadow-sm',
+)
+
+/** MapLibre's credits in the page's colours (`map-engine.ts`'s `ATTRIBUTION`). */
+const ATTRIBUTION = cn(
+  '[&_.maplibregl-ctrl-attrib]:bg-background/80! [&_.maplibregl-ctrl-attrib]:text-[10px]! [&_.maplibregl-ctrl-attrib]:text-muted-foreground!',
+  '[&_.maplibregl-ctrl-attrib_a]:text-muted-foreground! [&_.maplibregl-ctrl-attrib_a:hover]:text-foreground!',
+  'dark:[&_.maplibregl-ctrl-attrib-button]:invert',
+)
+
+type MapLibre = typeof import('maplibre-gl')
+
+/** MapLibre, its stylesheet, and its workers and glyphs started (`prewarmInteractiveMap`, which shares its chunk). */
+async function loadMapLibre(): Promise<MapLibre> {
+  const [maplibre, prewarm] = await Promise.all([
+    import('maplibre-gl'),
+    import('@/components/maps/interactive-map-prewarm'),
+    import('maplibre-gl/dist/maplibre-gl.css'),
+  ])
+  prewarm.prewarmInteractiveMap()
+  return maplibre
+}
+
+/** WebGL 2, which MapLibre draws with; checked in the browser before anything is built. */
+function supportsWebGl2(): boolean {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'))
+  } catch {
+    return false
+  }
+}
+
+const transformRequest: maplibregl.RequestTransformFunction = (url, resourceType) => {
+  if (String(resourceType) !== 'Glyphs') return undefined
+  const path = resolveSelfHostedGlyphPath(url)
+  return path ? { url: new URL(path, window.location.href).href } : undefined
+}
+
+function featuresOf(data: GeoJsonObject | null | undefined): UatFeature[] {
+  if (data?.type !== 'FeatureCollection') return []
+  const features = (data as { features?: unknown }).features
+  return Array.isArray(features) ? (features as UatFeature[]) : []
+}
+
+const codeOf = (feature: { properties?: Record<string, unknown> | null } | undefined) => String(feature?.properties?.natcode ?? '').trim()
+
+type Status = 'pending' | 'ready' | 'unsupported' | 'failed'
+
+interface Hover {
+  readonly siruta: string
+  readonly x: number
+  readonly y: number
+  /** The tooltip opens toward the frame's middle, so it stays inside. */
+  readonly flipX: boolean
+  readonly flipY: boolean
+}
+
+/** One unit in the tooltip: its name, an optional second line, its value and its notes. */
+function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtitle?: string }>) {
+  return (
+    <>
+      <p className="text-sm font-medium leading-tight">{hover.title}</p>
+      {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
+      <p className={cn('mt-1 text-sm tabular-nums', hover.missing ? 'text-muted-foreground' : 'font-semibold')}>{hover.value}</p>
+      {hover.notes.map((note) => (
+        <p key={note} className="text-xs text-muted-foreground">
+          {note}
+        </p>
+      ))}
+    </>
+  )
+}
+
+const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
+
+export function MapViewerMap({ model, height, startView, onSelect, minZoom = MAP_ANALYTICS_MIN_ZOOM }: Readonly<MapViewerMapProps>) {
+  const frameRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [map, setMap] = useState<maplibregl.Map | null>(null)
+  const [status, setStatus] = useState<Status>('pending')
+  const [firstIdle, setFirstIdle] = useState(false)
+  const [hover, setHover] = useState<Hover | null>(null)
+  const [selected, setSelected] = useState<MapViewerTarget | null>(null)
+
+  // ── the shapes: the public view's files and cache entries ─────────────
+  const workspace = model.activeGroupWorkspace
+  const { data: rawShapes, error: shapesError } = useGeoJsonData(model.mapViewType)
+  const shapes = useMemo(() => adaptMapBoundaryData(rawShapes, model.mapViewType) ?? null, [rawShapes, model.mapViewType])
+  const features = useMemo(() => featuresOf(shapes), [shapes])
+  const { data: counties } = useGeoJsonData('County')
+  const countyLabels = useMemo(() => countyLabelPoints(counties), [counties])
+  const groupOutlines = useGroupWorkspaceBoundaryGeoJsonData({ enabled: model.mapViewType === 'UAT' && Boolean(workspace), workspace, geoJsonFeatures: features })
+  const featureBySiruta = useMemo(() => new Map(features.map((feature) => [codeOf(feature), feature])), [features])
+
+  // ── what the model gives the map ──────────────────────────────────────
+  const fillColor = useMemo(
+    () => buildFillColor({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: workspace, bins: model.bins }),
+    [model.valuesBySiruta, model.groupAggregates, model.bins, workspace],
+  )
+  const outlineFilter = useMemo(() => buildGroupOutlineFilter(workspace), [workspace])
+  const renderKeys = useMemo(() => buildRenderKeys(workspace), [workspace])
+  const noDataColor = noDataColorOf(model.bins)
+  const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
+  const mapTitle = model.title || t`Map`
+  const seriesLabel = activeSeries?.label
+  const frameLabel = seriesLabel ? t`Map: ${mapTitle}. Series: ${seriesLabel}` : t`Map: ${mapTitle}`
+
+  const targetOf = (siruta: string): MapViewerTarget => {
+    const groupId = renderKeys.get(siruta)
+    return groupId ? { kind: 'group', groupId } : { kind: 'uat', siruta }
+  }
+  const unitName = (siruta: string) => resolveUatDisplayTitle(featureBySiruta.get(siruta)?.properties as UatProperties | undefined, siruta)
+
+  // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
+  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, fillColor, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect })
+  useEffect(() => {
+    latest.current = { shapes, counties, countyLabels, groupOutlines, fillColor, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, targetOf, onSelect }
+  })
+
+  useEffect(() => {
+    performance.mark('viewer:map-mounted')
+  }, [])
+
+  // Built once, when the shapes first arrive; a later change of shapes is a `setData`, not a new map.
+  const [shapesArrived, setShapesArrived] = useState(false)
+  if (features.length > 0 && !shapesArrived) setShapesArrived(true)
+
+  // What each source and paint holds, so a re-render with the same data does not re-tile it.
+  const applied = useRef(new Map<string, unknown>())
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!shapesArrived || !container) return
+    let cancelled = false
+    let teardown: (() => void) | null = null
+    const fail = (message: string, error: unknown) => {
+      logger.error(message, { error })
+      setStatus('failed')
+    }
+
+    const build = (maplibre: MapLibre) => {
+      const start = latest.current
+      const camera = resolveStartCamera(start.startView, start.features)
+      const words: MapWords = {
+        windows: t`Folosește Ctrl + scroll pentru zoom pe hartă`,
+        mac: t`Folosește ⌘ + scroll pentru zoom pe hartă`,
+        mobile: t`Folosește două degete pentru a muta harta`,
+        title: start.mapTitle,
+        attributionToggle: t`Arată sursele hărții`,
+        boundaries: t`Limite UAT: ANCPI, prin`,
+      }
+      let built: maplibregl.Map
+      try {
+        built = new maplibre.Map({
+          container,
+          style: { version: 8, glyphs: MAPLIBRE_GLYPHS_URL, sources: {}, layers: [] },
+          ...(camera.kind === 'camera' ? { center: camera.center, zoom: camera.zoom } : { bounds: camera.bounds, fitBoundsOptions: { padding: FIT_PADDING } }),
+          minZoom: start.minZoom,
+          maxZoom: MAX_ZOOM,
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchPitch: false,
+          cooperativeGestures: true,
+          attributionControl: { customAttribution: mapAttribution(words) },
+          renderWorldCopies: false,
+          locale: mapLocale(words),
+          transformRequest,
+        })
+        built.touchZoomRotate.disableRotation()
+      } catch (error) {
+        fail('The viewer map could not start', error)
+        return
+      }
+
+      let loaded = false
+      const coarse = window.matchMedia('(pointer: coarse)').matches
+      const measureFit = () => {
+        if (!coarse) return
+        const fitZoom = built.cameraForBounds(ROMANIA_BOUNDS)?.zoom ?? built.getZoom()
+        if (built.getZoom() > fitZoom + ONE_FINGER_FROM) built.cooperativeGestures.disable()
+        else built.cooperativeGestures.enable()
+      }
+      built.on('load', () => {
+        loaded = true
+        // The padded Romania box, grown to hold the start view: a view larger than the max bounds makes MapLibre
+        // zoom in past it.
+        const box = new maplibre.LngLatBounds([ROMANIA_BOUNDS[0][0] - 2, ROMANIA_BOUNDS[0][1] - 1.5], [ROMANIA_BOUNDS[1][0] + 2, ROMANIA_BOUNDS[1][1] + 1.5])
+        built.setMaxBounds(box.extend(built.getBounds()))
+        const now = latest.current
+        const sources: ReadonlyArray<readonly [string, GeoJsonObject | null | undefined]> = [
+          [MAP_VIEWER_SOURCE.units, now.shapes],
+          [MAP_VIEWER_SOURCE.counties, now.counties],
+          [MAP_VIEWER_SOURCE.countyLabels, now.countyLabels],
+          [MAP_VIEWER_SOURCE.groups, now.groupOutlines],
+          [MAP_VIEWER_SOURCE.focusLabels, EMPTY],
+        ]
+        for (const [id, data] of sources) {
+          built.addSource(id, { type: 'geojson', data: (data ?? EMPTY) as FeatureCollection, ...(id === MAP_VIEWER_SOURCE.units ? { promoteId: 'natcode' } : {}) })
+          applied.current.set(id, data)
+        }
+        for (const layer of mapViewerLayers(readTheme(container), now.noDataColor)) built.addLayer(layer)
+        built.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', now.fillColor)
+        built.setFilter(MAP_VIEWER_LAYER.groupOutline, now.outlineFilter)
+        applied.current.set('fill-color', now.fillColor)
+        applied.current.set('outline-filter', now.outlineFilter)
+        built.once('idle', () => {
+          performance.mark('viewer:map-first-idle')
+          setFirstIdle(true)
+        })
+        measureFit()
+        setStatus('ready')
+        setMap(built)
+      })
+      built.on('error', (event: maplibregl.ErrorEvent) => {
+        if (loaded) logger.warn('The viewer map reported an error', { error: event.error })
+        else fail('The viewer map failed while loading', event.error)
+      })
+      built.on('webglcontextlost', () => fail('The viewer map lost its WebGL context', new Error('webglcontextlost')))
+      built.on('zoomend', measureFit)
+      built.on('resize', measureFit)
+      const themeWatch = new MutationObserver(() => {
+        if (!loaded) return
+        for (const [layer, property, color] of themePaint(readTheme(container))) built.setPaintProperty(layer, property, color)
+      })
+      themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
+      teardown = () => {
+        themeWatch.disconnect()
+        applied.current.clear()
+        setMap(null)
+        built.remove()
+      }
+    }
+
+    if (!supportsWebGl2()) {
+      queueMicrotask(() => {
+        if (!cancelled) setStatus('unsupported')
+      })
+      return () => {
+        cancelled = true
+      }
+    }
+    loadMapLibre().then(
+      (maplibre) => {
+        if (!cancelled) build(maplibre)
+      },
+      (error: unknown) => {
+        if (!cancelled) fail('The viewer map code did not load', error)
+      },
+    )
+    return () => {
+      cancelled = true
+      teardown?.()
+    }
+  }, [shapesArrived])
+
+  // ── model and shape changes, applied to the map built ─────────────────
+  useEffect(() => {
+    if (!map) return
+    const sources: ReadonlyArray<readonly [string, GeoJsonObject | null | undefined]> = [
+      [MAP_VIEWER_SOURCE.units, shapes],
+      [MAP_VIEWER_SOURCE.counties, counties],
+      [MAP_VIEWER_SOURCE.countyLabels, countyLabels],
+      [MAP_VIEWER_SOURCE.groups, groupOutlines],
+    ]
+    for (const [id, data] of sources) {
+      if (!data || applied.current.get(id) === data) continue
+      map.getSource<maplibregl.GeoJSONSource>(id)?.setData(data as FeatureCollection)
+      applied.current.set(id, data)
+    }
+  }, [map, shapes, counties, countyLabels, groupOutlines])
+
+  useEffect(() => {
+    if (!map || applied.current.get('fill-color') === fillColor) return
+    map.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', fillColor)
+    applied.current.set('fill-color', fillColor)
+  }, [map, fillColor])
+
+  useEffect(() => {
+    if (!map || applied.current.get('outline-filter') === outlineFilter) return
+    map.setFilter(MAP_VIEWER_LAYER.groupOutline, outlineFilter)
+    applied.current.set('outline-filter', outlineFilter)
+  }, [map, outlineFilter])
+
+  // ── the pointer: hover under a mouse, a tap under a finger, a click or a tap selects ─
+  useEffect(() => {
+    if (!map) return
+    const frame = frameRef.current
+    const sirutaAt = (point: maplibregl.PointLike) => codeOf(map.queryRenderedFeatures(point, { layers: [MAP_VIEWER_LAYER.fill] })[0]) || null
+    const hoverAt = (siruta: string | null, point: { x: number; y: number }): Hover | null =>
+      siruta
+        ? { siruta, x: point.x, y: point.y, flipX: frame ? point.x > frame.clientWidth / 2 : false, flipY: frame ? point.y > frame.clientHeight / 2 : false }
+        : null
+    // The kind of pointer last used: a touch laptop's mouse brings hover back on its first move.
+    let pointerType = 'mouse'
+    const onPointer = (event: PointerEvent) => {
+      pointerType = event.pointerType
+    }
+    const onMove = (event: maplibregl.MapMouseEvent) => {
+      if (pointerType !== 'mouse') return
+      setHover(hoverAt(sirutaAt(event.point), event.point))
+    }
+    const onLeave = () => {
+      if (pointerType === 'mouse') setHover(null)
+    }
+    const onClick = (event: maplibregl.MapMouseEvent) => {
+      const siruta = sirutaAt(event.point)
+      if (pointerType !== 'mouse') setHover(hoverAt(siruta, event.point))
+      if (!siruta) {
+        setSelected(null)
+        return
+      }
+      const target = latest.current.targetOf(siruta)
+      setSelected(target)
+      latest.current.onSelect?.(target)
+    }
+    // A tap's content belongs to where the map was.
+    const onMoveStart = () => {
+      if (pointerType !== 'mouse') setHover(null)
+    }
+    const canvas = map.getCanvasContainer()
+    canvas.addEventListener('pointerdown', onPointer)
+    canvas.addEventListener('pointermove', onPointer)
+    map.on('mousemove', onMove)
+    map.on('mouseout', onLeave)
+    map.on('click', onClick)
+    map.on('movestart', onMoveStart)
+    return () => {
+      canvas.removeEventListener('pointerdown', onPointer)
+      canvas.removeEventListener('pointermove', onPointer)
+      map.off('mousemove', onMove)
+      map.off('mouseout', onLeave)
+      map.off('click', onClick)
+      map.off('movestart', onMoveStart)
+    }
+  }, [map])
+
+  // ── the hovered and selected units: outline, heavier group outline, name ─
+  const hoverTarget = hover ? targetOf(hover.siruta) : null
+  const hoverKey = targetKey(hoverTarget)
+  const selectedKey = targetKey(selected)
+  // A UAT series in a group set leads its tooltip with the UAT, so the UAT is outlined as well as its group.
+  const hoverUnit = hover && (hoverTarget?.kind === 'uat' || model.activeSeriesDomain === 'uat') ? hover.siruta : null
+  const focusState = useRef<{ hover: string | null; selected: string | null }>({ hover: null, selected: null })
+  useEffect(() => {
+    if (!map) return
+    const parse = (key: string | null): MapViewerTarget | null => {
+      if (!key) return null
+      const split = key.indexOf(':')
+      const id = key.slice(split + 1)
+      return key.slice(0, split) === 'group' ? { kind: 'group', groupId: id } : { kind: 'uat', siruta: id }
+    }
+    const targets = { hover: parse(hoverKey), selected: parse(selectedKey) }
+    const next = {
+      hover: hoverUnit,
+      selected: targets.selected?.kind === 'uat' ? targets.selected.siruta : null,
+    }
+    for (const state of ['hover', 'selected'] as const) {
+      const previous = focusState.current[state]
+      if (previous === next[state]) continue
+      if (previous) map.setFeatureState({ source: MAP_VIEWER_SOURCE.units, id: previous }, { [state]: false })
+      if (next[state]) map.setFeatureState({ source: MAP_VIEWER_SOURCE.units, id: next[state] }, { [state]: true })
+    }
+    focusState.current = next
+
+    const groupIds = [targets.hover, targets.selected].flatMap((target) => (target?.kind === 'group' ? [target.groupId] : []))
+    map.setFilter(MAP_VIEWER_LAYER.groupFocus, buildGroupFocusFilter(groupIds))
+
+    const labels: FeatureCollection<Point, { name: string }> = { type: 'FeatureCollection', features: [] }
+    const seen = new Set<string>()
+    for (const target of [targets.hover, targets.selected]) {
+      if (!target) continue
+      const key = targetKey(target) ?? ''
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (target.kind === 'uat') {
+        const point = labelPointOf(featureBySiruta.get(target.siruta)?.geometry)
+        const name = String(featureBySiruta.get(target.siruta)?.properties?.name ?? '').trim()
+        if (point && name) labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name } })
+        continue
+      }
+      const group = workspace?.groups.find((entry) => entry.id === target.groupId)
+      const box = group ? boundsOfCodes(features, group.memberSirutaCodes) : null
+      if (group && box) {
+        const center: [number, number] = [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2]
+        labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: center }, properties: { name: group.label ?? group.id } })
+      }
+    }
+    map.getSource<maplibregl.GeoJSONSource>(MAP_VIEWER_SOURCE.focusLabels)?.setData(labels)
+  }, [map, hoverKey, hoverUnit, selectedKey, featureBySiruta, features, workspace])
+
+  // ── what the hover (or a tap) shows ───────────────────────────────────
+  const content = hover
+    ? buildMapHover({
+        siruta: hover.siruta,
+        unitName: unitName(hover.siruta),
+        valuesBySiruta: model.valuesBySiruta,
+        groupAggregates: model.groupAggregates,
+        activeGroupWorkspace: workspace,
+        activeSeriesDomain: model.activeSeriesDomain,
+        unit: activeSeries?.unit,
+        noDataText: noDataTextOf(model.bins),
+      })
+    : null
+
+  let notice: string | null = null
+  if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
+  else if (status === 'failed' || shapesError) notice = t`Harta nu s-a putut încărca.`
+
+  return (
+    <div
+      ref={frameRef}
+      role="region"
+      aria-label={frameLabel}
+      data-first-idle={firstIdle ? 'true' : undefined}
+      className="relative w-full overflow-hidden bg-muted/20"
+      style={{ height }}
+    >
+      <div ref={containerRef} className={cn('absolute inset-0', GESTURE_HINT, ATTRIBUTION)} />
+      {notice ? (
+        <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
+          <p className="rounded-md border bg-background/90 px-3 py-1.5 text-sm text-muted-foreground">{notice}</p>
+        </div>
+      ) : null}
+      {hover && content ? (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute z-10 w-max max-w-64 rounded-md border bg-popover px-3 py-2 text-popover-foreground shadow-md"
+          style={{
+            ...(hover.flipX ? { right: `calc(100% - ${hover.x - 12}px)` } : { left: hover.x + 12 }),
+            ...(hover.flipY ? { bottom: `calc(100% - ${hover.y - 12}px)` } : { top: hover.y + 12 }),
+          }}
+        >
+          <HoverPart hover={content.main} subtitle={content.member} />
+          {content.group ? (
+            <div className="mt-2 border-t pt-2">
+              <HoverPart hover={content.group} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  )
+}

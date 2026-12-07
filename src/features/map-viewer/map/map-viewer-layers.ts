@@ -1,0 +1,495 @@
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from 'maplibre-gl'
+import type { Feature, FeatureCollection, GeoJsonObject, Geometry, Point, Position } from 'geojson'
+import { t } from '@lingui/core/macro'
+import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
+import { DEFAULT_FEATURE_STYLE } from '@/components/maps/constants'
+import { MAP_LABEL_FONTSTACK } from '@/components/maps/map-glyphs'
+import { getHeatmapColor } from '@/components/maps/utils'
+import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map-style'
+import { getContinuousGradientColor } from '@/lib/map-bins/bins'
+import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
+import type { MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
+import type { MapViewerBins, MapViewerGroupAggregate } from '../model/map-viewer-model'
+
+/**
+ * The viewer map's MapLibre style, pure: sources, layers, the fill colour
+ * expression built from the model, the group outline filter, label points,
+ * the start camera and the hover content. `map-viewer-map.tsx` only applies
+ * these.
+ */
+
+export const MAP_VIEWER_SOURCE = {
+  units: 'units',
+  counties: 'counties',
+  countyLabels: 'county-labels',
+  groups: 'group-outlines',
+  focusLabels: 'focus-labels',
+} as const
+
+export const MAP_VIEWER_LAYER = {
+  fill: 'unit-fill',
+  unitLine: 'unit-line',
+  countyLine: 'county-line',
+  groupOutline: 'group-outline',
+  groupFocus: 'group-focus',
+  unitFocus: 'unit-focus',
+  countyLabels: 'county-labels',
+  focusLabels: 'focus-labels',
+} as const
+
+/** The no-data colour when the map has no bins preset, as the public view gives it. */
+const FALLBACK_NO_DATA_COLOR = '#cccccc'
+/** The public view's gradient when a preset has none. */
+const FALLBACK_GRADIENT = { startColor: '#fff7bc', endColor: '#d7301f' }
+/** The fill opacity the public view gives a coloured UAT; the no-data colour is drawn at the same. */
+export const FILL_OPACITY = 0.7
+
+const CODE: ExpressionSpecification = ['to-string', ['get', 'natcode']]
+
+type MapValue = string | number | undefined
+
+export function noDataColorOf(bins: MapViewerBins): string {
+  return bins.activeNoDataConfig?.color ?? FALLBACK_NO_DATA_COLOR
+}
+
+export function noDataTextOf(bins: MapViewerBins): string {
+  return bins.activeNoDataConfig?.label || t`No data`
+}
+
+/**
+ * Each member's group in the active set, by SIRUTA; empty when the set has no groups (then UATs are what is
+ * coloured, as in the editor). A SIRUTA listed in two groups belongs to the first.
+ */
+export function buildRenderKeys(workspace: MapGroupWorkspace | undefined): Map<string, string> {
+  const keys = new Map<string, string>()
+  for (const group of workspace?.groups ?? []) {
+    for (const code of group.memberSirutaCodes) if (!keys.has(code)) keys.set(code, group.id)
+  }
+  return keys
+}
+
+export interface FillInputs {
+  readonly valuesBySiruta: ReadonlyMap<string, MapValue>
+  readonly groupAggregates: ReadonlyMap<string, MapViewerGroupAggregate>
+  readonly activeGroupWorkspace: MapGroupWorkspace | undefined
+  readonly bins: MapViewerBins
+}
+
+/** A group's value as anything that colours it reads it: a group the value filters remove has none. */
+export function colourValueOfGroup(aggregate: MapViewerGroupAggregate | undefined): MapValue {
+  return aggregate?.filtered ? undefined : aggregate?.value
+}
+
+/** The values the colours are made from, by group id when the active set has groups, by SIRUTA otherwise. */
+function colourValues(inputs: FillInputs): ReadonlyMap<string, MapValue> {
+  const groups = inputs.activeGroupWorkspace?.groups ?? []
+  if (groups.length === 0) return inputs.valuesBySiruta
+  return new Map(groups.map((group) => [group.id, colourValueOfGroup(inputs.groupAggregates.get(group.id))]))
+}
+
+/**
+ * A colour for each key with a value, on the public view's three paths: the discrete classes, the continuous
+ * gradient, or the heatmap scale when there is no usable preset. A key without a value gets none (the no-data arm).
+ */
+function colourByKey(inputs: FillInputs): Map<string, string> {
+  const { bins } = inputs
+  const values = colourValues(inputs)
+  const colours = new Map<string, string>()
+  const config = bins.activeBinsPreset?.config
+  const continuous = config?.intervalMode === 'continuous'
+  const noData = noDataColorOf(bins)
+  const range = bins.binsCanApply
+    ? undefined
+    : getMapDecimalRange(values.values(), continuous ? (config?.continuousPercentiles?.min ?? 5) : 5, continuous ? (config?.continuousPercentiles?.max ?? 95) : 95)
+
+  for (const [key, raw] of values) {
+    const value = readMapDecimal(raw)
+    if (value === undefined) continue
+    if (bins.binsCanApply) {
+      const classified = bins.binsClassification.groupsBySiruta.get(key)
+      if (classified && !classified.isNoData) colours.set(key, classified.color)
+      continue
+    }
+    if (!range) continue
+    if (continuous) {
+      colours.set(key, getContinuousGradientColor(value, range, config?.gradient ?? FALLBACK_GRADIENT, noData))
+      continue
+    }
+    if (new MapDecimal(range.min).eq(range.max)) {
+      colours.set(key, new MapDecimal(value).isZero() ? (DEFAULT_FEATURE_STYLE.fillColor ?? noData) : getHeatmapColor(0.5))
+      continue
+    }
+    colours.set(key, getHeatmapColor(normalizeMapDecimal(value, range.min, range.max)))
+  }
+  return colours
+}
+
+/**
+ * `fill-color` as one `match` on the SIRUTA code, one arm per colour. A missing value, a filtered group, a UAT
+ * outside the active set's groups and a code the model does not know all fall to the no-data colour, never to a class.
+ */
+export function buildFillColor(inputs: FillInputs): ExpressionSpecification | string {
+  const noData = noDataColorOf(inputs.bins)
+  const colours = colourByKey(inputs)
+  const renderKeys = buildRenderKeys(inputs.activeGroupWorkspace)
+  const codesByColour = new Map<string, string[]>()
+  const add = (code: string, colour: string | undefined) => {
+    if (!colour || code.length === 0) return
+    const codes = codesByColour.get(colour)
+    if (codes) codes.push(code)
+    else codesByColour.set(colour, [code])
+  }
+  if ((inputs.activeGroupWorkspace?.groups.length ?? 0) > 0) {
+    for (const [code, groupId] of renderKeys) add(code, colours.get(groupId))
+  } else {
+    for (const [code, colour] of colours) add(code, colour)
+  }
+  if (codesByColour.size === 0) return noData
+  const arms = [...codesByColour.entries()].flatMap(([colour, codes]) => [codes, colour])
+  return ['match', CODE, ...arms, noData] as unknown as ExpressionSpecification
+}
+
+const groupIdIn = (ids: readonly string[]): FilterSpecification => ['in', ['get', 'groupId'], ['literal', [...ids]]] as FilterSpecification
+
+/** Only the active set's outlines: the outline source may still hold another set's while it is rebuilt. */
+export function buildGroupOutlineFilter(workspace: MapGroupWorkspace | undefined): FilterSpecification {
+  return groupIdIn((workspace?.groups ?? []).map((group) => group.id))
+}
+
+/** The hovered and the selected group's outlines, drawn heavier. */
+export function buildGroupFocusFilter(groupIds: readonly string[]): FilterSpecification {
+  return groupIdIn(groupIds)
+}
+
+// ── hover content ───────────────────────────────────────────────────────
+
+export interface MapViewerHover {
+  readonly title: string
+  /** The formatted value with its unit, or the text that stands for it (never a 0 for a missing value). */
+  readonly value: string
+  readonly missing: boolean
+  readonly notes: readonly string[]
+}
+
+export function buildUatHover({
+  name,
+  value,
+  unit,
+  noDataText,
+}: {
+  readonly name: string
+  readonly value: MapValue
+  readonly unit: string | undefined
+  readonly noDataText: string
+}): MapViewerHover {
+  const missing = readMapDecimal(value) === undefined
+  return { title: name, value: missing ? noDataText : formatAdvancedMapAnalyticsSeriesValue(value, unit), missing, notes: [] }
+}
+
+function unavailableText(reason: NonNullable<MapViewerGroupAggregate['unavailableReason']>): string {
+  switch (reason) {
+    case 'source_filtered_member':
+    case 'source_unavailable_member':
+      return t`no data for some members`
+    case 'normalization_unavailable':
+      return t`cannot be calculated per inhabitant`
+    case 'invalid_group_request':
+      return t`the group could not be calculated`
+  }
+}
+
+export function buildGroupHover({
+  name,
+  aggregate,
+  unit,
+  noDataText,
+}: {
+  readonly name: string
+  readonly aggregate: MapViewerGroupAggregate | undefined
+  readonly unit: string | undefined
+  readonly noDataText: string
+}): MapViewerHover {
+  const missing = readMapDecimal(aggregate?.value) === undefined
+  let value = noDataText
+  if (!missing) value = formatAdvancedMapAnalyticsSeriesValue(aggregate?.value, unit)
+  else if (aggregate?.status === 'not_additive') value = t`cannot be added up`
+
+  const notes: string[] = []
+  const membersWithValue = aggregate?.membersWithValue
+  const memberCount = aggregate?.memberCount
+  if (membersWithValue !== undefined && memberCount !== undefined) notes.push(t`${membersWithValue} of ${memberCount} members have data`)
+  if (aggregate?.unavailableReason) notes.push(unavailableText(aggregate.unavailableReason))
+  if (aggregate?.filtered) notes.push(t`excluded by the map's filters`)
+  return { title: name, value, missing, notes }
+}
+
+export interface MapViewerHoverContent {
+  readonly main: MapViewerHover
+  /** A UAT series in a group set: the hovered UAT's group, shown after the UAT's own value. */
+  readonly group?: MapViewerHover
+  /** A group series: the hovered member, named only; the group's value is never shown as its own. */
+  readonly member?: string
+}
+
+/**
+ * What hovering (or tapping) a UAT shows. Outside a group set, or outside its groups, the UAT's own value. Inside a
+ * group, a UAT series shows the UAT's own value and then its group's; a group series (whose value is copied onto
+ * members) shows the group, naming the UAT. Without a known domain the group is shown, never a copied value.
+ */
+export function buildMapHover({
+  siruta,
+  unitName,
+  valuesBySiruta,
+  groupAggregates,
+  activeGroupWorkspace,
+  activeSeriesDomain,
+  unit,
+  noDataText,
+}: {
+  readonly siruta: string
+  readonly unitName: string
+  readonly valuesBySiruta: ReadonlyMap<string, MapValue>
+  readonly groupAggregates: ReadonlyMap<string, MapViewerGroupAggregate>
+  readonly activeGroupWorkspace: MapGroupWorkspace | undefined
+  readonly activeSeriesDomain: 'uat' | 'group' | undefined
+  readonly unit: string | undefined
+  readonly noDataText: string
+}): MapViewerHoverContent {
+  const uat = () => buildUatHover({ name: unitName, value: valuesBySiruta.get(siruta), unit, noDataText })
+  const group = activeGroupWorkspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
+  if (!group) return { main: uat() }
+  const groupHover = buildGroupHover({ name: group.label?.trim() || group.id, aggregate: groupAggregates.get(group.id), unit, noDataText })
+  return activeSeriesDomain === 'uat' ? { main: uat(), group: groupHover } : { main: groupHover, member: unitName }
+}
+
+// ── geometry: label points, bounds, the start camera ─────────────────────
+
+function ringArea(ring: readonly Position[]): number {
+  let area = 0
+  for (let i = 0; i < ring.length; i += 1) {
+    const [x0 = 0, y0 = 0] = ring[i] ?? []
+    const [x1 = 0, y1 = 0] = ring[(i + 1) % ring.length] ?? []
+    area += x0 * y1 - x1 * y0
+  }
+  return area / 2
+}
+
+function ringCentroid(ring: readonly Position[]): [number, number] | null {
+  if (ring.length === 0) return null
+  const area = ringArea(ring)
+  if (area === 0) {
+    const sum = ring.reduce<[number, number]>((acc, [x = 0, y = 0]) => [acc[0] + x, acc[1] + y], [0, 0])
+    return [sum[0] / ring.length, sum[1] / ring.length]
+  }
+  let cx = 0
+  let cy = 0
+  for (let i = 0; i < ring.length; i += 1) {
+    const [x0 = 0, y0 = 0] = ring[i] ?? []
+    const [x1 = 0, y1 = 0] = ring[(i + 1) % ring.length] ?? []
+    const cross = x0 * y1 - x1 * y0
+    cx += (x0 + x1) * cross
+    cy += (y0 + y1) * cross
+  }
+  return [cx / (6 * area), cy / (6 * area)]
+}
+
+/** Where a shape's name goes: the centre of its largest polygon's outer ring. */
+export function labelPointOf(geometry: Geometry | null | undefined): [number, number] | null {
+  if (!geometry) return null
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : []
+  let largest: Position[] | undefined
+  let largestArea = -1
+  for (const polygon of polygons) {
+    const outer = polygon[0]
+    if (!outer) continue
+    const area = Math.abs(ringArea(outer))
+    if (area > largestArea) {
+      largest = outer
+      largestArea = area
+    }
+  }
+  return largest ? ringCentroid(largest) : null
+}
+
+export type LabelPointCollection = FeatureCollection<Point, { readonly name: string; readonly code: string }>
+
+/** A point per county: its name in capitals and its code, which the map shows where the name does not fit. */
+export function countyLabelPoints(counties: GeoJsonObject | null | undefined): LabelPointCollection {
+  const features = counties?.type === 'FeatureCollection' ? (counties as FeatureCollection).features : []
+  const points: LabelPointCollection['features'] = []
+  for (const feature of features) {
+    const point = labelPointOf(feature.geometry)
+    const name = String(feature.properties?.name ?? '').trim()
+    if (!point || name.length === 0) continue
+    points.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: point },
+      properties: { name: name.toLocaleUpperCase('ro-RO'), code: String(feature.properties?.mnemonic ?? name) },
+    })
+  }
+  return { type: 'FeatureCollection', features: points }
+}
+
+export type LngLatBox = [[number, number], [number, number]]
+
+function eachPosition(geometry: Geometry | null | undefined, visit: (position: Position) => void): void {
+  if (!geometry) return
+  switch (geometry.type) {
+    case 'Point':
+      visit(geometry.coordinates)
+      return
+    case 'MultiPoint':
+    case 'LineString':
+      geometry.coordinates.forEach(visit)
+      return
+    case 'MultiLineString':
+    case 'Polygon':
+      for (const line of geometry.coordinates) line.forEach(visit)
+      return
+    case 'MultiPolygon':
+      for (const polygon of geometry.coordinates) for (const ring of polygon) ring.forEach(visit)
+      return
+    case 'GeometryCollection':
+      for (const part of geometry.geometries) eachPosition(part, visit)
+  }
+}
+
+/** The box holding the shapes with these SIRUTA codes; null when none is known. */
+export function boundsOfCodes(features: readonly Feature<Geometry | null, Record<string, unknown> | null>[], codes: readonly string[]): LngLatBox | null {
+  const wanted = new Set(codes)
+  let west = Infinity
+  let south = Infinity
+  let east = -Infinity
+  let north = -Infinity
+  for (const feature of features) {
+    if (!wanted.has(String(feature.properties?.natcode ?? ''))) continue
+    eachPosition(feature.geometry, ([lng = NaN, lat = NaN]) => {
+      if (!Number.isFinite(lng) || !Number.isFinite(lat)) return
+      west = Math.min(west, lng)
+      south = Math.min(south, lat)
+      east = Math.max(east, lng)
+      north = Math.max(north, lat)
+    })
+  }
+  return Number.isFinite(west)
+    ? [
+        [west, south],
+        [east, north],
+      ]
+    : null
+}
+
+/**
+ * Where the map opens: a centre and zoom (the centre `[lat, lng]`, as the map state saves it) or fitted to some
+ * UATs (or groups' members); Romania when unset or when none of the codes is known.
+ */
+export type MapViewerStartView = { readonly center: [number, number]; readonly zoom: number } | { readonly fitSiruta: readonly string[] }
+
+export type StartCamera = { readonly kind: 'camera'; readonly center: [number, number]; readonly zoom: number } | { readonly kind: 'bounds'; readonly bounds: LngLatBox }
+
+export function resolveStartCamera(
+  startView: MapViewerStartView | undefined,
+  features: readonly Feature<Geometry | null, Record<string, unknown> | null>[],
+): StartCamera {
+  if (startView && 'center' in startView) {
+    const [lat, lng] = startView.center
+    if (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(startView.zoom)) return { kind: 'camera', center: [lng, lat], zoom: startView.zoom }
+  }
+  const fitted = startView && 'fitSiruta' in startView ? boundsOfCodes(features, startView.fitSiruta) : null
+  return { kind: 'bounds', bounds: fitted ?? ROMANIA_BOUNDS }
+}
+
+// ── layers ──────────────────────────────────────────────────────────────
+
+/** `InteractiveMap`'s group outline: width and opacity; the colour follows the theme. */
+const GROUP_LINE_WIDTH = 2.5
+const GROUP_LINE_OPACITY = 0.9
+const HALO = 1.5
+/** County names: the code below this zoom, where the names do not fit (the landing's `COUNTY_NAME_ZOOM`, 700 px). */
+const COUNTY_NAME_ZOOM = Math.log2((700 * 360) / (512 * 9.45))
+
+const focused: ExpressionSpecification = ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'selected'], false]]
+
+/** Every layer, in drawing order. The fill colour and the two filters are set from the model afterwards. */
+export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpecification[] {
+  return [
+    { id: MAP_VIEWER_LAYER.fill, type: 'fill', source: MAP_VIEWER_SOURCE.units, paint: { 'fill-color': noDataColor, 'fill-opacity': FILL_OPACITY } },
+    {
+      // The borders between UATs appear as the reader comes closer, in the background colour.
+      id: MAP_VIEWER_LAYER.unitLine,
+      type: 'line',
+      source: MAP_VIEWER_SOURCE.units,
+      paint: { 'line-color': theme.background, 'line-width': ['interpolate', ['linear'], ['zoom'], 5.5, 0, 7, 0.5, 10, 1] },
+    },
+    {
+      id: MAP_VIEWER_LAYER.countyLine,
+      type: 'line',
+      source: MAP_VIEWER_SOURCE.counties,
+      paint: { 'line-color': theme.foreground, 'line-opacity': 0.5, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 10, 1.25] },
+    },
+    {
+      id: MAP_VIEWER_LAYER.groupOutline,
+      type: 'line',
+      source: MAP_VIEWER_SOURCE.groups,
+      filter: buildGroupOutlineFilter(undefined),
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': theme.foreground, 'line-width': GROUP_LINE_WIDTH, 'line-opacity': GROUP_LINE_OPACITY },
+    },
+    {
+      id: MAP_VIEWER_LAYER.groupFocus,
+      type: 'line',
+      source: MAP_VIEWER_SOURCE.groups,
+      filter: buildGroupFocusFilter([]),
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': theme.foreground, 'line-width': GROUP_LINE_WIDTH + 1.5 },
+    },
+    {
+      id: MAP_VIEWER_LAYER.unitFocus,
+      type: 'line',
+      source: MAP_VIEWER_SOURCE.units,
+      paint: { 'line-color': theme.foreground, 'line-width': ['case', focused, 2, 0] },
+    },
+    {
+      id: MAP_VIEWER_LAYER.countyLabels,
+      type: 'symbol',
+      source: MAP_VIEWER_SOURCE.countyLabels,
+      layout: {
+        'text-field': ['step', ['zoom'], ['get', 'code'], COUNTY_NAME_ZOOM, ['get', 'name']],
+        'text-font': [MAP_LABEL_FONTSTACK],
+        'text-size': 10,
+        'text-letter-spacing': 0.08,
+        'text-padding': 2,
+      },
+      paint: { 'text-color': theme.muted, 'text-halo-color': theme.background, 'text-halo-width': HALO },
+    },
+    {
+      id: MAP_VIEWER_LAYER.focusLabels,
+      type: 'symbol',
+      source: MAP_VIEWER_SOURCE.focusLabels,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': [MAP_LABEL_FONTSTACK],
+        'text-size': 12,
+        'text-max-width': 12,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+      },
+      paint: { 'text-color': theme.foreground, 'text-halo-color': theme.background, 'text-halo-width': HALO },
+    },
+  ]
+}
+
+/** What a switch of theme re-paints. */
+export function themePaint(theme: MapTheme): ReadonlyArray<readonly [string, 'line-color' | 'text-color' | 'text-halo-color', string]> {
+  return [
+    [MAP_VIEWER_LAYER.unitLine, 'line-color', theme.background],
+    [MAP_VIEWER_LAYER.countyLine, 'line-color', theme.foreground],
+    [MAP_VIEWER_LAYER.groupOutline, 'line-color', theme.foreground],
+    [MAP_VIEWER_LAYER.groupFocus, 'line-color', theme.foreground],
+    [MAP_VIEWER_LAYER.unitFocus, 'line-color', theme.foreground],
+    [MAP_VIEWER_LAYER.countyLabels, 'text-color', theme.muted],
+    [MAP_VIEWER_LAYER.countyLabels, 'text-halo-color', theme.background],
+    [MAP_VIEWER_LAYER.focusLabels, 'text-color', theme.foreground],
+    [MAP_VIEWER_LAYER.focusLabels, 'text-halo-color', theme.background],
+  ]
+}

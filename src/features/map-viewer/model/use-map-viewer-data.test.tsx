@@ -166,6 +166,33 @@ describe('useMapViewerData with a public map', () => {
     expect(result.current.bins.binsClassification.groupsBySiruta.get('g-cj')).toMatchObject({ groupId: 'all', isNoData: false });
   });
 
+  it.each([
+    ['expenses', 'uat'],
+    ['expenses-metro', 'group'],
+  ] as const)('says whether the active series is computed per UAT or per group, as the editor decides: %s', async (activeSeriesId, domain) => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      seriesById(state, 'expenses').groupWorkspaceId = 'ws-test-metro';
+      state.activeSeriesId = activeSeriesId;
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.activeGroupWorkspace?.id).toBe('ws-test-metro');
+    expect(result.current.activeSeriesId).toBe(activeSeriesId);
+    expect(result.current.activeSeriesDomain).toBe(domain);
+  });
+
+  it('has no active series domain without an active series', async () => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      seriesById(state, 'expenses-metro').enabled = false;
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.activeSeriesId).toBeUndefined();
+    expect(result.current.activeSeriesDomain).toBeUndefined();
+  });
+
   it('classifies group totals by group in a group view, and UAT values by SIRUTA in a set without groups', async () => {
     const discrete = discretePreset;
     fetchPayload.mockResolvedValue(recordedRead(discrete));

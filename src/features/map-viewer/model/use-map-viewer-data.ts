@@ -248,6 +248,8 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   ]);
 
   const valuesBySiruta = seriesData.activeValues ?? EMPTY_VECTOR;
+  // `buildActiveMapRenderUnitContext`'s test for a group series.
+  const activeSeriesDomain = activeSeriesId ? seriesData.domainsBySeriesId.get(activeSeriesId)?.type : undefined;
 
   // A group set with groups colours groups, so the classes are those of the group totals; one without groups colours
   // UATs, as in the editor.
@@ -313,6 +315,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       description,
       series,
       activeSeriesId,
+      activeSeriesDomain,
       activeGroupWorkspace,
       valuesBySiruta,
       groupAggregates,
@@ -325,6 +328,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
     }),
     [
       activeGroupWorkspace,
+      activeSeriesDomain,
       activeSeriesId,
       bins,
       description,

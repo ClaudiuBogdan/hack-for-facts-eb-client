@@ -88,6 +88,11 @@ export interface MapViewerModel {
   readonly description: string;
   readonly series: readonly MapViewerSeries[];
   readonly activeSeriesId: string | undefined;
+  /**
+   * Whether the active series is computed per UAT or per group, as the editor's render units decide it (the series'
+   * domain): a group series' value is copied onto its members, so a member never shows it as its own.
+   */
+  readonly activeSeriesDomain: 'uat' | 'group' | undefined;
   readonly activeGroupWorkspace: MapGroupWorkspace | undefined;
   /** The active series' values by SIRUTA as the map shows them: value filters applied, group values on their members. */
   readonly valuesBySiruta: MapSeriesVector;
