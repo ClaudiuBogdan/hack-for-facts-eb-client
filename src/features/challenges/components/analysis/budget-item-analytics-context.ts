@@ -8,6 +8,7 @@ import type {
 import {
   defaultCommitmentsPeriodStartYear,
   defaultExecutionPeriodStartYear,
+  defaultYearRange,
 } from '@/schemas/charts'
 import type { ReportPeriodInput, GqlReportType } from '@/schemas/reporting'
 import {
@@ -93,7 +94,8 @@ export type BudgetItemAnalyticsFilters = {
   readonly commitmentsAllTimeframeLabel: string
 }
 
-const BUDGET_ITEM_ANALYTICS_CONTROL_END_YEAR = 2025
+/** The trend's last year: the shared range's, so it reaches the year in progress the entity page opens on. */
+const BUDGET_ITEM_ANALYTICS_CONTROL_END_YEAR = defaultYearRange.end
 
 export { normalizeBudgetItemAnalyticsCode }
 

@@ -115,11 +115,11 @@ describe('buildBudgetItemAnalyticsFilters', () => {
     expect(result.commitmentsMapFilter.report_period).toEqual(
       getBudgetItemAnalyticsAllTimeframePeriod('commitments', 'YEAR'),
     )
-    expect(result.executionAllTimeframeLabel).toBe('2016-2025 yearly')
-    expect(result.commitmentsAllTimeframeLabel).toBe('2019-2025 yearly')
+    expect(result.executionAllTimeframeLabel).toBe('2016-2026 yearly')
+    expect(result.commitmentsAllTimeframeLabel).toBe('2019-2026 yearly')
   })
 
-  it('keeps the all-timeframe period pinned to the hardcoded 2025 end year', () => {
+  it('ends the all-timeframe period at the last year of the shared range (2026), whatever year is selected', () => {
     const result = buildBudgetItemAnalyticsFilters(
       {
         ...defaultContext,
@@ -146,6 +146,7 @@ describe('buildBudgetItemAnalyticsFilters', () => {
     expect(result.commitmentsMapFilter.report_period).toEqual(
       getBudgetItemAnalyticsAllTimeframePeriod('commitments', 'YEAR'),
     )
+    expect(result.executionMapFilter.report_period).toMatchObject({ type: 'YEAR', selection: { interval: { start: '2016', end: '2026' } } })
   })
 
   it('builds quarterly all-timeframe periods and labels when the selected period is quarterly', () => {
@@ -181,7 +182,7 @@ describe('buildBudgetItemAnalyticsFilters', () => {
       selection: {
         interval: {
           start: '2016-Q1',
-          end: '2025-Q4',
+          end: '2026-Q4',
         },
       },
     })
@@ -190,12 +191,12 @@ describe('buildBudgetItemAnalyticsFilters', () => {
       selection: {
         interval: {
           start: '2019-Q1',
-          end: '2025-Q4',
+          end: '2026-Q4',
         },
       },
     })
-    expect(result.executionAllTimeframeLabel).toBe('2016-2025 quarterly')
-    expect(result.commitmentsAllTimeframeLabel).toBe('2019-2025 quarterly')
+    expect(result.executionAllTimeframeLabel).toBe('2016-2026 quarterly')
+    expect(result.commitmentsAllTimeframeLabel).toBe('2019-2026 quarterly')
   })
 
   it('builds monthly all-timeframe periods and labels when the selected period is monthly', () => {
@@ -231,7 +232,7 @@ describe('buildBudgetItemAnalyticsFilters', () => {
       selection: {
         interval: {
           start: '2016-01',
-          end: '2025-12',
+          end: '2026-12',
         },
       },
     })
@@ -240,12 +241,12 @@ describe('buildBudgetItemAnalyticsFilters', () => {
       selection: {
         interval: {
           start: '2019-01',
-          end: '2025-12',
+          end: '2026-12',
         },
       },
     })
-    expect(result.executionAllTimeframeLabel).toBe('2016-2025 monthly')
-    expect(result.commitmentsAllTimeframeLabel).toBe('2019-2025 monthly')
+    expect(result.executionAllTimeframeLabel).toBe('2016-2026 monthly')
+    expect(result.commitmentsAllTimeframeLabel).toBe('2019-2026 monthly')
   })
 
   it('adds expense_types only to execution filters when an expense type is selected', () => {

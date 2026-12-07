@@ -7,7 +7,8 @@
  *   members, here all seven, in 2016–2026)
  *   come from tests/fixtures/ssr-api, written by hand for this spec (the figures are made up, not recorded):
  *   EntityGroupIdentity-865ecbbe01ee, and GetExecutionLineItemsAnalytics-2bd614f0ef4c (principal report) and
- *   -4af8642e0a40 (detailed). Their 2025 figures are `PRINCIPAL` and `DETAILED` below, the earlier years smaller; a
+ *   -4af8642e0a40 (detailed). Their 2026 figures (the page's default year since 6 Dec 2026) are `PRINCIPAL` and `DETAILED`
+ *   below, the earlier years smaller (2025 between 2024 and 2026, so a page showing 2025 fails); a
  *   recording over them would change what is asserted. Normally the browser reuses the server's answers. When a
  *   server read passes the page's SSR deadline, the route drops it and the browser reads it again (by design); the
  *   harness then answers that read from the same fixture (same variables, same key), so the page shows the same
@@ -27,9 +28,9 @@ import { waitForHydration } from '../utils/test-helpers'
 const CUIS = ['4204038', '4267117', '4316422', '4340730', '4420465', '4433953', '4505359'] as const
 const CANONICAL = `/entities/group/${CUIS.join('-')}`
 const TITLE = 'Grup de 7 instituții publice'
-const YEAR = 2025
+const YEAR = 2026
 
-/** The 2025 key figures in lei, the same as the server fixtures' last answered year. */
+/** The default year's (2026) key figures in lei, the same as the server fixtures' last answered year. */
 const PRINCIPAL = { income: 9_840_000_000, expense: 9_210_000_000 } as const
 const DETAILED = { income: 21_470_000_000, expense: 20_950_000_000 } as const
 /** As the compact cards show them: income, expenses, income − expenses. */
@@ -62,7 +63,7 @@ const isDetailed = (filter: Filter | undefined) => /DETAILED|detaliat/iu.test(fi
 const isPrincipal = (reportType: string) => /PRINCIPAL_AGGREGATED|ordonator principal/iu.test(reportType)
 const figuresOf = (filter: Filter | undefined) => (isDetailed(filter) ? DETAILED : PRINCIPAL)
 
-/** The years a YEAR period names (`2016`–`2026` for a trend, `2025` for the report period). */
+/** The years a YEAR period names (`2016`–`2026` for a trend, `2026` for the report period). */
 function yearsOf(period: unknown): readonly number[] {
   const interval = (period as { selection?: { interval?: { start?: string; end?: string } } } | undefined)?.selection?.interval
   const start = Number(interval?.start ?? YEAR)

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import { formatPercent } from '@/features/landing/lib/budget-map-format'
 import type { MeasureId } from '@/features/landing/lib/budget-map-measures'
 import type { NumberLocale } from '@/features/landing/lib/national-facts'
@@ -73,12 +74,15 @@ export function MapPageTable({
   basis,
   level,
   locale,
+  year,
 }: {
   readonly data: MapPageData
   readonly measureId: MeasureId
   readonly basis: Basis
   readonly level: Level
   readonly locale: NumberLocale
+  /** The figures' year: a primărie's page opens on it. */
+  readonly year: string
 }) {
   const { uats, counties, figures, tableFailed, retryTable } = data
   const county = level === 'county'
@@ -231,7 +235,7 @@ export function MapPageTable({
                   <TableCell className={PLACE}>{place(row)}</TableCell>
                   <TableCell className={NAME}>
                     {row.cui ? (
-                      <Link to="/entities/$cui" params={{ cui: row.cui }} className="font-medium text-primary underline-offset-4 hover:underline">
+                      <Link to="/entities/$cui" params={{ cui: row.cui }} search={entityYearSearch(year) as never} className="font-medium text-primary underline-offset-4 hover:underline">
                         {row.name}
                       </Link>
                     ) : (

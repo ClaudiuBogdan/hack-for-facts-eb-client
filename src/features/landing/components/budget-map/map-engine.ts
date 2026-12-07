@@ -8,6 +8,7 @@ import { MAPLIBRE_GLYPHS_URL, resolveSelfHostedGlyphPath } from '@/components/ma
 import { countyNameRo } from '@/lib/territory-counties'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import type { BudgetFigures, Measure } from '../../lib/budget-map-measures'
 import { ROMANIA_BOUNDS, SOURCE, applyTheme, mapLocale, mapAttribution, mapLayers, readTheme, type MapWords } from '../../lib/budget-map-style'
 import type { NumberLocale } from '../../lib/national-facts'
@@ -225,10 +226,11 @@ export const COUNTY_TARGET: PointerTarget = { layer: 'county-fill', source: SOUR
  * opens its page. Under a finger: a tap outlines it and opens a popover; the
  * popover and the outline go when the map moves.
  *
+ * `year` is the map's: a click opens the primărie's page on it.
  * `target` is the primării unless the counties are what is coloured. A tooltip
  * or popover made for one target is not handed out for the other.
  */
-export function useUatPointer(map: maplibregl.Map | null, frameRef: React.RefObject<HTMLDivElement | null>, target: PointerTarget = UAT_TARGET) {
+export function useUatPointer(map: maplibregl.Map | null, frameRef: React.RefObject<HTMLDivElement | null>, year: string, target: PointerTarget = UAT_TARGET) {
   const navigate = useNavigate()
   const { layer, source, key } = target
   const [tooltip, setTooltip] = useState<{ siruta: string; source: string; x: number; y: number; frame: { width: number; height: number } } | null>(null)
@@ -277,7 +279,7 @@ export function useUatPointer(map: maplibregl.Map | null, frameRef: React.RefObj
     const onClick = (event: maplibregl.MapMouseEvent) => {
       const uat = uatAt(event.point)
       if (pointerType === 'mouse') {
-        if (uat?.cui) void navigate({ to: '/entities/$cui', params: { cui: uat.cui } })
+        if (uat?.cui) void navigate({ to: '/entities/$cui', params: { cui: uat.cui }, search: entityYearSearch(year) as never })
         return
       }
       outlineRef.current(uat?.siruta ?? null)
@@ -304,7 +306,7 @@ export function useUatPointer(map: maplibregl.Map | null, frameRef: React.RefObj
       map.off('click', onClick)
       map.off('movestart', onMoveStart)
     }
-  }, [map, frameRef, navigate, layer, source, key])
+  }, [map, frameRef, navigate, year, layer, source, key])
 
   return {
     tooltip: tooltip?.source === source ? tooltip : null,

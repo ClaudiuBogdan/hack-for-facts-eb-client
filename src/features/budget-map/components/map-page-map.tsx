@@ -105,7 +105,7 @@ export default function MapPageMap({
     status === 'unsupported' ? t`Harta nu poate fi afișată în acest browser.` : status === 'failed' || failed ? t`Harta nu s-a putut încărca.` : ready ? null : t`Se încarcă harta…`
 
   // ── the primărie or the county under a mouse or a finger ──────────────
-  const { tooltip, popover, closePopover } = useUatPointer(map, frameRef, county ? COUNTY_TARGET : UAT_TARGET)
+  const { tooltip, popover, closePopover } = useUatPointer(map, frameRef, year, county ? COUNTY_TARGET : UAT_TARGET)
   const amount = amountFormat(basis)
   const infoOf = (code: string): UatInfo | null => {
     if (!figures) return null
@@ -161,7 +161,7 @@ export default function MapPageMap({
           </div>
         ) : null}
       </div>
-      {popover && popoverInfo ? <UatPopover info={popoverInfo} locale={locale} at={popover.at} onClose={closePopover} amount={amount} /> : null}
+      {popover && popoverInfo ? <UatPopover info={popoverInfo} locale={locale} year={year} at={popover.at} onClose={closePopover} amount={amount} /> : null}
       <MapPageLegend
         className="border-t px-4 py-4 md:absolute md:bottom-3 md:left-3 md:w-80 md:rounded-md md:border md:bg-background/95 md:p-3 md:shadow-sm"
         measure={measure}

@@ -4,6 +4,7 @@ import { t } from '@lingui/core/macro'
 import { ArrowRight, X } from 'lucide-react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import { formatAmount, formatPercent } from '../../lib/budget-map-format'
 import type { NumberLocale } from '../../lib/national-facts'
 
@@ -109,10 +110,13 @@ export function UatPopover({
   at,
   onClose,
   amount,
+  year,
 }: {
   readonly info: UatInfo
   readonly locale: NumberLocale
   readonly amount?: AmountFormat
+  /** The map's year: the primărie's page opens on it. */
+  readonly year: string
   readonly at: { readonly x: number; readonly y: number }
   readonly onClose: () => void
 }) {
@@ -135,6 +139,7 @@ export function UatPopover({
           <Link
             to="/entities/$cui"
             params={{ cui: info.cui }}
+            search={entityYearSearch(year) as never}
             className="mt-2 flex min-h-11 items-center justify-between rounded-md border px-3 text-sm font-medium text-primary hover:bg-muted"
           >
             {t`Deschide pagina primăriei`} <ArrowRight className="size-4" />

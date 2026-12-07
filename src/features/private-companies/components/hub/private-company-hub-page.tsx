@@ -105,15 +105,14 @@ const ACTIVITY_QUESTION: Readonly<
 
 /**
  * One row's companies in the analysis: the exact selection (ONRC with its
- * revision, ANAF with none), under its ranking's question, in the release the
- * ranking was read from (`editie`) — a later release could answer with other
- * companies.
+ * revision, ANAF with none), under its ranking's question, in the analysis's
+ * current release. No `editie`: the API withdraws old releases (release 7, after a
+ * privacy change, 6 Dec 2026), and a link pinned to one then opens no figures.
  */
 function activityRowSearch(measure: ActivityMeasure, row: HubActivityRow) {
   const question = ACTIVITY_QUESTION[measure]
   const selector = row.source === 'ONRC' && row.revision ? { source: row.source, code: row.code, revision: row.revision } : { source: row.source, code: row.code }
   return hubAnalysisSearch(ACTIVITIES.source.fiscalYear, {
-    release: ACTIVITIES.source.releaseId,
     metric: question.metric,
     scope: { ...question.scope, activity: [selector] },
   })
@@ -299,8 +298,6 @@ export function PrivateCompanyHubPage({ search }: { readonly search: CompanyHubS
             measure={activityMeasure}
             rowLink={(row) => activityRowSearch(activityMeasure, row)}
             analysis={hubAnalysisSearch(ACTIVITIES.source.fiscalYear, {
-              // The release the ranking was read from: the same groups, the same totals.
-              release: ACTIVITIES.source.releaseId,
               panel: 'defalcare',
               dimension: 'ACTIVITY',
               metric: ACTIVITY_QUESTION[activityMeasure].metric,

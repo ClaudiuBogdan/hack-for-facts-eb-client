@@ -6,7 +6,7 @@ import { ChevronDown } from 'lucide-react'
 
 import { plotOf } from '@/features/national-budget/analytics/lib/exact'
 import { cn } from '@/lib/utils'
-import { siteKeys } from '../lib/home-data'
+import { entityYearSearch } from '@/features/entities/lib/entity-year-link'
 import { moneyText } from '../lib/home-format'
 import { perResident } from '../lib/per-resident'
 import { leiWord, residentText } from '../lib/person-format'
@@ -73,7 +73,7 @@ function Rows({ title, parts, previous, swatch }: { readonly title: string; read
               <span className="flex min-w-0 items-baseline gap-2 text-sm">
                 {swatch ? <span className={cn('size-2.5 shrink-0 translate-y-px rounded-[2px]', part.fill.className)} style={part.fill.style} aria-hidden="true" /> : null}
                 {part.cui ? (
-                  <Link to="/entities/$cui" params={{ cui: part.cui }} search={((before: Record<string, unknown>) => siteKeys(before)) as never} className="transition-colors hover:text-primary sm:truncate">
+                  <Link to="/entities/$cui" params={{ cui: part.cui }} search={entityYearSearch(view.year) as never} className="transition-colors hover:text-primary sm:truncate">
                     {part.label}
                   </Link>
                 ) : (

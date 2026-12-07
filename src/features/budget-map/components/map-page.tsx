@@ -191,7 +191,7 @@ export function MapPage() {
         </div>
       </header>
       {view === 'table' ? (
-        <MapPageTable data={data} measureId={measureId} basis={basis} level={level} locale={locale} />
+        <MapPageTable data={data} measureId={measureId} basis={basis} level={level} locale={locale} year={year} />
       ) : mounted ? (
         <ErrorBoundary fallback={MapFailed}>
           <Suspense fallback={<div className={MAP_PLACE}>{t`Se încarcă harta…`}</div>}>

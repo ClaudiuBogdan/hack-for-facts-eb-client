@@ -12,7 +12,7 @@ import { useUserInflationAdjusted } from '@/lib/hooks/useUserInflationAdjusted'
 import { getNormalizationUnit } from '@/lib/utils'
 import type { ReportPeriodInput } from '@/schemas/reporting'
 import { coverageQueryOptions, rankingQueryOptions } from '../api/public-institutions-queries'
-import { coveragePlan, DETAILED_REPORT, lastMonthOf, SECONDARY_REPORT, selectionOf, type Preferences } from '../lib/public-institutions-selection'
+import { coveragePlan, DETAILED_REPORT, hasMonth, lastMonthOf, SECONDARY_REPORT, selectionOf, type Preferences } from '../lib/public-institutions-selection'
 import { chipsOf, sentenceOf, subjectOf, topicOf, whoOf } from '../lib/public-institutions-text'
 
 /**
@@ -92,7 +92,7 @@ function useYearCoverage(year: number | null, filter: { readonly account_categor
   const plan = year == null ? null : coveragePlan(year, new Date())
   const base = { account_category: filter.account_category, report_type: filter.report_type }
   const december = useQuery({ ...coverageQueryOptions(plan === 'december' ? year : null, 'december', base), enabled: rankingReady })
-  const decemberHere = december.data ? lastMonthOf(december.data[0]?.data ?? []) != null : null
+  const decemberHere = december.data && year != null ? hasMonth(december.data[0]?.data ?? [], `${year}-12`) : null
   const months = useQuery({ ...coverageQueryOptions(plan === 'months' || (plan === 'december' && decemberHere === false) ? year : null, 'months', base), enabled: rankingReady })
   if (year == null || plan == null) return null
   if (plan === 'whole' || decemberHere === true) return { year, status: 'complete' }

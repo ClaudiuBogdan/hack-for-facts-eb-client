@@ -258,7 +258,7 @@ describe('BudgetItemAnalytics', () => {
     expect(screen.getByText('Execution')).toBeInTheDocument()
     expect(screen.getByText('Commitments')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Selected period: 2025' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '2016-2025 yearly' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2016-2026 yearly' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Show extra options' })).toBeInTheDocument()
     expect(screen.queryByText('Report type')).not.toBeInTheDocument()
     expect(screen.getByTestId('chart-renderer')).toBeInTheDocument()
@@ -608,7 +608,7 @@ describe('BudgetItemAnalytics', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: '2019-2025 yearly' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2019-2026 yearly' })).toBeInTheDocument()
     expect(screen.queryByText('Metric')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show extra options' }))

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { countyNameRo } from '@/lib/territory-counties'
 import { cn, getUserLocale } from '@/lib/utils'
 import { useBudgetMapData } from '../../hooks/use-budget-map-data'
-import { coverageOf, measureById, measureValues, type MeasureId } from '../../lib/budget-map-measures'
+import { BUDGET_YEAR, coverageOf, measureById, measureValues, type MeasureId } from '../../lib/budget-map-measures'
 import { ROMANIA_BOUNDS, SOURCE, countyLabelPoints, fillColorExpression, uatLabelPoints, type MapWords } from '../../lib/budget-map-style'
 import type { NumberLocale } from '../../lib/national-facts'
 import { ATTRIBUTION, GESTURE_HINT, buildInfo, useMapInstance, useUatPointer } from './map-engine'
@@ -94,7 +94,7 @@ export default function BudgetMap({ measureId }: { readonly measureId: MeasureId
 
   // ── the primărie under a mouse or a finger ────────────────────────────
   // An open popover follows a switch of maps: what it says is built from the map shown.
-  const { tooltip, popover, closePopover } = useUatPointer(map, frameRef)
+  const { tooltip, popover, closePopover } = useUatPointer(map, frameRef, BUDGET_YEAR)
   const infoOf = (code: string): UatInfo | null => (figures ? buildInfo(code, uatProps.get(code), figures, measure, valueOf(code), i18n._(measure.title), locale) : null)
   const tooltipInfo = tooltip ? infoOf(tooltip.siruta) : null
   const popoverInfo = popover ? infoOf(popover.siruta) : null
@@ -133,7 +133,7 @@ export default function BudgetMap({ measureId }: { readonly measureId: MeasureId
           </div>
         ) : null}
       </RuledFrame>
-      {popover && popoverInfo ? <UatPopover info={popoverInfo} locale={locale} at={popover.at} onClose={closePopover} /> : null}
+      {popover && popoverInfo ? <UatPopover info={popoverInfo} locale={locale} year={BUDGET_YEAR} at={popover.at} onClose={closePopover} /> : null}
       <RuledFrame className="pt-4 pb-14">
         <MapLegend
           measure={measure}

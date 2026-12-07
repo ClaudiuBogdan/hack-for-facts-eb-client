@@ -348,8 +348,8 @@ test.describe('Entity Analytics - Comprehensive Tests', () => {
         page.getByRole('button', { name: /perioadă|period/i }).first()
       ).toBeVisible({ timeout: 10000 })
 
-      // Check for 2025 tag
-      await expect(page.locator('text="2025"').first()).toBeVisible()
+      // The default year's tag: 2026, the year in progress (owner, 6 Dec 2026)
+      await expect(page.locator('text="2026"').first()).toBeVisible()
     })
 
     test('displays entity filter section', async ({ page }) => {

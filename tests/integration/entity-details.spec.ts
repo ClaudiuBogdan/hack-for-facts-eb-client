@@ -206,6 +206,43 @@ test.describe('Entity Details Page', () => {
   })
 })
 
+// The owner's default (6 Dec 2026): a bare address opens on 2026, the year in progress, and reads its line items for 2026.
+test.describe('Entity Details - default year', () => {
+  test('a bare address opens on 2026 and reads that year', async ({ page, mockApi }) => {
+    if (mockApi.mode === 'live') {
+      test.skip()
+      return
+    }
+    await mockEntityDetailsOperations(mockApi)
+    type LineItemFilter = { reportingYear?: { eq?: unknown }; frequency?: { eq?: unknown }; accountCategory?: { eq?: unknown }; entityCuis?: { in?: unknown[] } }
+    const lineItemFilters: LineItemFilter[] = []
+    await page.route('**/graphql**', async (route) => {
+      const request = route.request()
+      if (request.method() === 'POST' && /query\s+GetEntityLineItems\b/.test(request.postData() ?? '')) {
+        const filter = (request.postDataJSON() as { variables?: { filter?: LineItemFilter } } | null)?.variables?.filter
+        if (filter) lineItemFilters.push(filter)
+      }
+      await route.fallback()
+    })
+
+    await page.goto(`/entities/${TEST_ENTITY_CUI}`)
+    await expect(page.getByRole('heading', { name: /MUNICIPIUL CLUJ-NAPOCA/i, level: 1 })).toBeVisible({ timeout: 15000 })
+    await waitForHydration(page)
+
+    await expect(page.getByRole('button', { name: /deschide filtrele de raportare|open reporting filters/i }).first()).toContainText('2026')
+    // Both the income and the expenses are read for the whole of 2026, for this institution.
+    const yearReadsFor = (category: string) =>
+      lineItemFilters.some(
+        (filter) =>
+          filter.accountCategory?.eq === category &&
+          filter.reportingYear?.eq === 2026 &&
+          filter.frequency?.eq === 'YEAR' &&
+          JSON.stringify(filter.entityCuis?.in) === JSON.stringify([TEST_ENTITY_CUI]),
+      )
+    await expect.poll(() => [yearReadsFor('INCOME'), yearReadsFor('EXPENSE')], { timeout: 30000 }).toEqual([true, true])
+  })
+})
+
 // The page scrolls; the line items never get a scroll of their own, even when names wrap on a narrow phone.
 test.describe('Entity Details - line items on a phone', () => {
   test.use({ viewport: { width: 320, height: 720 }, isMobile: true, hasTouch: true })

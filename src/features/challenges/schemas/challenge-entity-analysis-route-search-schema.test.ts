@@ -228,7 +228,7 @@ describe('challenge entity analytics search normalization', () => {
   it('defaults period, month, and quarter when they are missing', () => {
     expect(normalizeChallengeEntityAnalysisSearch(undefined)).toMatchObject({
       period: 'YEAR',
-      year: 2025,
+      year: 2026,
       month: '01',
       quarter: 'Q1',
     })
@@ -253,17 +253,17 @@ describe('challenge entity analytics search normalization', () => {
     ).toBe(false)
   })
 
-  it('accepts 2026 while keeping 2025 as the default selected year', () => {
+  it('opens on 2026, the year in progress, and still accepts an earlier year', () => {
     expect(
       ChallengeEntityAnalysisRouteSearchSchema.parse({
-        year: 2026,
+        year: 2025,
       }),
     ).toMatchObject({
-      year: 2026,
+      year: 2025,
     })
 
     expect(normalizeChallengeEntityAnalysisSearch(undefined)).toMatchObject({
-      year: 2025,
+      year: 2026,
     })
   })
 
