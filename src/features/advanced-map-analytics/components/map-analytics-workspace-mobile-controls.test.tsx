@@ -549,10 +549,6 @@ vi.mock('@/components/ui/LoadingSpinner', () => ({
   LoadingSpinner: ({ text }: { text?: string }) => <div>{text ?? 'Loading...'}</div>,
 }));
 
-vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel', () => ({
-  AdvancedMapAnalyticsConfigPanel: ({ onMapViewTypeChange }: { onMapViewTypeChange?: (value: 'County') => void }) => <button onClick={() => onMapViewTypeChange?.('County')}>Config Panel</button>,
-}));
-
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-series-panel', () => ({
   AdvancedMapAnalyticsSeriesPanel: (props: Record<string, unknown>) => {
     latestSeriesPanelProps = props;
@@ -717,7 +713,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     const toggleButton = screen.getByRole('button', { name: 'Show Map Controls' });
     expect(toggleButton).toBeInTheDocument();
     expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('Config Panel')).not.toBeInTheDocument();
+    expect(screen.queryByText('Series Panel')).not.toBeInTheDocument();
     expect(screen.getByTestId('map-analytics-quick-actions')).toBeInTheDocument();
     const controlsContainer = screen.getByRole('complementary');
     expect(controlsContainer).toHaveClass('border-r');
@@ -865,7 +861,6 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     const expandedButton = screen.getByRole('button', { name: 'Hide Map Controls' });
     expect(expandedButton).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Config Panel')).toBeInTheDocument();
     expect(screen.getByText('Series Panel')).toBeInTheDocument();
     expect(screen.getByText('Value Filters Panel')).toBeInTheDocument();
     expect(screen.getByText('Bins Panel')).toBeInTheDocument();
@@ -894,7 +889,6 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
 
     expect(screen.queryByRole('button', { name: 'Show Map Controls' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Hide Map Controls' })).not.toBeInTheDocument();
-    expect(screen.getByText('Config Panel')).toBeInTheDocument();
     expect(screen.getByText('Series Panel')).toBeInTheDocument();
     expect(screen.getByText('Value Filters Panel')).toBeInTheDocument();
     expect(screen.getByText('Bins Panel')).toBeInTheDocument();
@@ -2955,11 +2949,44 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     const setMapState = vi.fn();
     const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
     render(<MapAnalyticsWorkspace mode="owner" mapState={state} setMapState={setMapState} capabilities={{ readOnly: false }} />);
-    await screen.findByText('Config Panel');
+    const boundaries = await screen.findByRole('combobox', { name: 'Map boundaries' });
     setMapState.mockClear();
-    fireEvent.click(screen.getByText('Config Panel'));
+    fireEvent.keyDown(boundaries, { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'County' }));
     expect(setMapState).not.toHaveBeenCalled();
     expect(toastWarningMock).toHaveBeenCalledWith(expect.stringContaining('groups or uploaded'));
+  });
+
+  it('opens About this map and Map settings from the title block, above the folded population note', async () => {
+    mockIsMobile.mockReturnValue(false);
+    const onOpenAboutDialog = vi.fn();
+    const onOpenOwnerConfig = vi.fn();
+    const { MapAnalyticsWorkspace } = await import('./map-analytics-workspace');
+    render(
+      <MapAnalyticsWorkspace
+        mode="owner"
+        mapState={createMapState({ mapName: 'Budget map' })}
+        setMapState={vi.fn()}
+        capabilities={{ readOnly: false }}
+        onOpenAboutDialog={onOpenAboutDialog}
+        onOpenOwnerConfig={onOpenOwnerConfig}
+      />
+    );
+
+    const views = screen.getByRole('radiogroup', { name: 'Advanced map analytics active view' });
+    const title = screen.getByRole('heading', { level: 1, name: 'Budget map' });
+    const note = screen.getByRole('button', { name: 'Population methodology' });
+    expect(note).toHaveAttribute('aria-expanded', 'false');
+    expect(views.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(screen.getByText('Series Panel')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit title and description' }));
+    expect(onOpenAboutDialog).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Add description' }));
+    expect(onOpenAboutDialog).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Map settings' }));
+    expect(onOpenOwnerConfig).toHaveBeenCalledTimes(1);
   });
 
   it('uses county geometry as the primary map when requested', async () => {
@@ -4564,7 +4591,7 @@ describe('MapAnalyticsWorkspace mobile controls', () => {
     render(<MapAnalyticsWorkspace mode="public" layout="standalone"
       mapState={createMapState({ activeView })} setMapState={vi.fn()} capabilities={{ readOnly: true }} />);
     await screen.findByTestId(activeView === 'map' ? 'interactive-map' : 'advanced-map-analytics-main-view');
-    expect(screen.queryByText('Config Panel')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Map boundaries' })).not.toBeInTheDocument();
     expect(screen.queryByText('Value Filters Panel')).not.toBeInTheDocument();
     expect(screen.queryByText('Bins Panel')).not.toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Advanced map analytics active view' })).toBeInTheDocument();

@@ -9,6 +9,7 @@ import { AuthSignInButton, useAuth } from '@/lib/auth';
 import { type AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
 import { MapAnalyticsWorkspace } from '@/features/advanced-map-analytics/components/map-analytics-workspace';
 import { MapAnalyticsOwnerConfigModal } from '@/features/advanced-map-analytics/components/map-analytics-owner-config-modal';
+import { MapAnalyticsAboutDialog } from '@/features/advanced-map-analytics/components/map-analytics-about-dialog';
 import { MapAnalyticsSaveSnapshotDialog } from '@/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog';
 import { MapAnalyticsLocalSnapshotsModal } from '@/features/advanced-map-analytics/components/map-analytics-local-snapshots-modal';
 import {
@@ -44,7 +45,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   const snapshotKey = JSON.stringify([user?.id ?? null, mapId]);
   const navigate = useNavigate({ from: '/maps/editor/$mapId' });
   const [isOwnerConfigModalOpen, setIsOwnerConfigModalOpen] = useState(false);
-  const [ownerConfigDescriptionEditorOpen, setOwnerConfigDescriptionEditorOpen] = useState(false);
+  const [isAboutDialogOpen, setIsAboutDialogOpen] = useState(false);
   const [isSaveSnapshotDialogOpen, setIsSaveSnapshotDialogOpen] = useState(false);
   const [isLocalSnapshotsModalOpen, setIsLocalSnapshotsModalOpen] = useState(false);
   const [isInitialStateResolved, setIsInitialStateResolved] = useState(false);
@@ -108,6 +109,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
   useEffect(() => {
     setIsSaveSnapshotDialogOpen(false);
     setIsLocalSnapshotsModalOpen(false);
+    setIsAboutDialogOpen(false);
   }, [mapId]);
 
   const viewportRestore = useMemo(() => readMapEditorViewportRestore(mapId), [mapId]);
@@ -222,22 +224,32 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
 
   const workspaceCapabilities = useMemo(() => ({ readOnly: false }), []);
   const openOwnerConfig = useCallback(() => setIsOwnerConfigModalOpen(true), []);
-  const openOwnerDescriptionConfig = useCallback(() => {
-    setIsOwnerConfigModalOpen(true);
-    setOwnerConfigDescriptionEditorOpen(true);
-  }, []);
+  const openAboutDialog = useCallback(() => setIsAboutDialogOpen(true), []);
   const requestSaveSnapshot = useCallback(() => setIsSaveSnapshotDialogOpen(true), []);
   const openLocalSnapshots = useCallback(() => setIsLocalSnapshotsModalOpen(true), []);
-  const handleOwnerConfigOpenChange = useCallback((nextOpen: boolean) => {
-    setIsOwnerConfigModalOpen(nextOpen);
-    if (!nextOpen) {
-      setOwnerConfigDescriptionEditorOpen(false);
-    }
-  }, []);
   const handleMapNameChange = useCallback((nextMapName: string) => {
     setMapState((previousState) => ({
       ...previousState,
       mapName: nextMapName,
+    }));
+  }, [setMapState]);
+  const handleSaveAbout = useCallback(({ title, description }: { title: string; description: string }) => {
+    // Only what changed: a description write stamps the draft as edited.
+    if (title !== mapState.mapName) {
+      handleMapNameChange(title);
+    }
+    if (description !== mapDescriptionDraft) {
+      setMapDescriptionDraft(description);
+    }
+    setIsAboutDialogOpen(false);
+  }, [handleMapNameChange, mapDescriptionDraft, mapState.mapName, setMapDescriptionDraft]);
+  const handleCountyBoundariesEnabledChange = useCallback((enabled: boolean) => {
+    setMapState((previousState) => ({
+      ...previousState,
+      mapLayers: {
+        ...previousState.mapLayers,
+        countyBoundaries: enabled,
+      },
     }));
   }, [setMapState]);
   const handleLoadSnapshot = useCallback((nextMapState: AdvancedMapAnalyticsUrlState, nextMapDescription: string) => {
@@ -324,7 +336,7 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         mapDescription={mapDescriptionDraft}
         capabilities={workspaceCapabilities}
         onOpenOwnerConfig={openOwnerConfig}
-        onOpenOwnerDescriptionConfig={openOwnerDescriptionConfig}
+        onOpenAboutDialog={openAboutDialog}
         hasPendingChanges={isInitialStateResolved && isDirty}
         onRequestSaveSnapshot={requestSaveSnapshot}
         onOpenLocalSnapshots={openLocalSnapshots}
@@ -343,20 +355,25 @@ export function MapAnalyticsEditorPage({ mapId, mapState, setMapState }: Readonl
         open={isOwnerConfigModalOpen}
         mapId={mapId}
         currentMapState={mapState}
-        mapName={mapState.mapName}
         currentVisibility={mapQuery.data.state}
         currentPublicId={mapQuery.data.publicId}
         publicVisibilityErrorMessage={uploadedDatasetPublicBlockingMessage}
-        openDescriptionEditor={ownerConfigDescriptionEditorOpen}
         mapDescription={mapDescriptionDraft}
-        onMapDescriptionChange={setMapDescriptionDraft}
-        onOpenChange={handleOwnerConfigOpenChange}
+        onOpenChange={setIsOwnerConfigModalOpen}
+        onCountyBoundariesEnabledChange={handleCountyBoundariesEnabledChange}
         onRequestSaveSnapshot={requestSaveSnapshot}
         onBeforeExportConfig={handleBeforeExportConfig}
-        onMapNameChange={handleMapNameChange}
         onLoadSnapshot={handleLoadSnapshot}
         onApplyImportedConfig={handleApplyImportedConfig}
         onDeleted={handleDeleted}
+      />
+
+      <MapAnalyticsAboutDialog
+        open={isAboutDialogOpen}
+        title={mapState.mapName}
+        description={mapDescriptionDraft}
+        onOpenChange={setIsAboutDialogOpen}
+        onSave={handleSaveAbout}
       />
 
       <MapAnalyticsSaveSnapshotDialog

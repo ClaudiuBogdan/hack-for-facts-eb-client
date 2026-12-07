@@ -126,11 +126,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={onOpenChange}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={onLoadSnapshot}
         onApplyImportedConfig={vi.fn()}
@@ -162,11 +161,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={onRequestSaveSnapshot}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={vi.fn()}
@@ -187,12 +185,11 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         publicVisibilityErrorMessage="Public maps can use only unlisted or public datasets."
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={vi.fn()}
@@ -208,123 +205,6 @@ describe('MapAnalyticsOwnerConfigModal', () => {
     );
   });
 
-  it('opens split description editor from config modal and emits description changes', async () => {
-    const onMapDescriptionChange = vi.fn();
-    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
-
-    render(
-      <MapAnalyticsOwnerConfigModal
-        open
-        mapId="map_1"
-        currentMapState={baseMapState}
-        mapName="My map"
-        mapDescription="# Existing description"
-        currentVisibility="private"
-        currentPublicId={null}
-        onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
-        onMapDescriptionChange={onMapDescriptionChange}
-        onRequestSaveSnapshot={vi.fn()}
-        onLoadSnapshot={vi.fn()}
-        onApplyImportedConfig={vi.fn()}
-        onDeleted={vi.fn()}
-      />
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Edit description' }));
-
-    expect(screen.getByText('Map description')).toBeInTheDocument();
-    const descriptionInput = screen.getByLabelText('Map description markdown editor');
-    fireEvent.change(descriptionInput, {
-      target: { value: '## Updated description' },
-    });
-    expect(onMapDescriptionChange).not.toHaveBeenCalled();
-    fireEvent.blur(descriptionInput);
-    expect(onMapDescriptionChange).toHaveBeenCalledWith('## Updated description');
-  });
-
-  it('does not reopen inline-triggered description editor after visibility updates', async () => {
-    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
-    const modalProps = {
-      open: true,
-      mapId: 'map_1',
-      currentMapState: baseMapState,
-      mapName: 'My map',
-      mapDescription: '# Existing description',
-      currentPublicId: null,
-      openDescriptionEditor: true,
-      onOpenChange: vi.fn(),
-      onMapNameChange: vi.fn(),
-      onMapDescriptionChange: vi.fn(),
-      onRequestSaveSnapshot: vi.fn(),
-      onLoadSnapshot: vi.fn(),
-      onApplyImportedConfig: vi.fn(),
-      onDeleted: vi.fn(),
-    };
-
-    const { rerender } = render(
-      <MapAnalyticsOwnerConfigModal
-        {...modalProps}
-        currentVisibility="private"
-      />
-    );
-
-    expect(screen.getByLabelText('Map description markdown editor')).toBeInTheDocument();
-
-    const descriptionDialog = screen
-      .getAllByRole('dialog')
-      .find((dialog) => within(dialog).queryByLabelText('Map description markdown editor'));
-    expect(descriptionDialog).toBeDefined();
-    fireEvent.click(within(descriptionDialog!).getByRole('button', { name: 'Close' }));
-
-    await waitFor(() => {
-      expect(screen.queryByLabelText('Map description markdown editor')).not.toBeInTheDocument();
-    });
-
-    rerender(
-      <MapAnalyticsOwnerConfigModal
-        {...modalProps}
-        currentVisibility="public"
-      />
-    );
-
-    expect(screen.queryByLabelText('Map description markdown editor')).not.toBeInTheDocument();
-  });
-
-  it('keeps map title typing local until the input commits', async () => {
-    const onMapNameChange = vi.fn();
-    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
-
-    render(
-      <MapAnalyticsOwnerConfigModal
-        open
-        mapId="map_1"
-        currentMapState={baseMapState}
-        mapName="My map"
-        currentVisibility="private"
-        currentPublicId={null}
-        onOpenChange={vi.fn()}
-        onMapNameChange={onMapNameChange}
-        onRequestSaveSnapshot={vi.fn()}
-        onLoadSnapshot={vi.fn()}
-        onApplyImportedConfig={vi.fn()}
-        onDeleted={vi.fn()}
-      />
-    );
-
-    const titleInput = screen.getByLabelText('Map title');
-    fireEvent.change(titleInput, {
-      target: { value: 'Responsiveness check' },
-    });
-
-    expect(titleInput).toHaveValue('Responsiveness check');
-    expect(onMapNameChange).not.toHaveBeenCalled();
-
-    fireEvent.blur(titleInput);
-
-    expect(onMapNameChange).toHaveBeenCalledWith('Responsiveness check');
-  });
-
   it('loads snapshot after confirmation and only replaces current config', async () => {
     const onLoadSnapshot = vi.fn();
     const currentMapDescription = 'Current map description';
@@ -335,12 +215,11 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         mapDescription={currentMapDescription}
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={onLoadSnapshot}
         onApplyImportedConfig={vi.fn()}
@@ -373,11 +252,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={onOpenChange}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={vi.fn()}
@@ -406,11 +284,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="public"
         currentPublicId="abc123"
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={vi.fn()}
@@ -448,11 +325,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={onApplyImportedConfig}
@@ -460,8 +336,7 @@ describe('MapAnalyticsOwnerConfigModal', () => {
       />
     );
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Map configuration actions' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Paste config' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Paste config' }));
 
     await waitFor(() => {
       expect(onApplyImportedConfig).toHaveBeenCalledWith(
@@ -501,11 +376,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={onApplyImportedConfig}
@@ -548,11 +422,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onLoadSnapshot={vi.fn()}
         onApplyImportedConfig={onApplyImportedConfig}
@@ -588,11 +461,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onBeforeExportConfig={onBeforeExportConfig}
         onLoadSnapshot={vi.fn()}
@@ -601,8 +473,7 @@ describe('MapAnalyticsOwnerConfigModal', () => {
       />
     );
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Map configuration actions' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export config' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export config' }));
 
     await waitFor(() => {
       expect(onBeforeExportConfig).toHaveBeenCalledTimes(1);
@@ -630,11 +501,10 @@ describe('MapAnalyticsOwnerConfigModal', () => {
         open
         mapId="map_1"
         currentMapState={baseMapState}
-        mapName="My map"
         currentVisibility="private"
         currentPublicId={null}
         onOpenChange={vi.fn()}
-        onMapNameChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
         onRequestSaveSnapshot={vi.fn()}
         onBeforeExportConfig={onBeforeExportConfig}
         onLoadSnapshot={vi.fn()}
@@ -643,8 +513,7 @@ describe('MapAnalyticsOwnerConfigModal', () => {
       />
     );
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Map configuration actions' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export config' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export config' }));
 
     await waitFor(() => {
       expect(onBeforeExportConfig).toHaveBeenCalledTimes(1);
@@ -657,5 +526,97 @@ describe('MapAnalyticsOwnerConfigModal', () => {
     });
 
     createElementSpy.mockRestore();
+  });
+
+  it('turns the county boundaries on and off from the Map section', async () => {
+    const onCountyBoundariesEnabledChange = vi.fn();
+    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
+    const modalProps = {
+      open: true,
+      mapId: 'map_1',
+      currentVisibility: 'private' as const,
+      currentPublicId: null,
+      onOpenChange: vi.fn(),
+      onCountyBoundariesEnabledChange,
+      onRequestSaveSnapshot: vi.fn(),
+      onLoadSnapshot: vi.fn(),
+      onApplyImportedConfig: vi.fn(),
+      onDeleted: vi.fn(),
+    };
+    const { rerender } = render(<MapAnalyticsOwnerConfigModal {...modalProps} currentMapState={baseMapState} />);
+
+    expect(screen.getByText('Map')).toBeInTheDocument();
+    expect(screen.queryByText('General')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Map title')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit description' })).not.toBeInTheDocument();
+
+    const countySwitch = screen.getByRole('switch', { name: 'Toggle county boundaries' });
+    expect(countySwitch).toBeChecked();
+    expect(countySwitch).toBeEnabled();
+    expect(screen.queryByText('Only for UAT boundaries')).not.toBeInTheDocument();
+    fireEvent.click(countySwitch);
+    expect(onCountyBoundariesEnabledChange).toHaveBeenLastCalledWith(false);
+
+    const withoutCounties = AdvancedMapAnalyticsUrlStateSchema.parse({ mapLayers: { countyBoundaries: false } });
+    rerender(<MapAnalyticsOwnerConfigModal {...modalProps} currentMapState={withoutCounties} />);
+    expect(screen.getByRole('switch', { name: 'Toggle county boundaries' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('switch', { name: 'Toggle county boundaries' }));
+    expect(onCountyBoundariesEnabledChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('disables the county boundaries switch on a county map', async () => {
+    const onCountyBoundariesEnabledChange = vi.fn();
+    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
+    render(
+      <MapAnalyticsOwnerConfigModal
+        open
+        mapId="map_1"
+        currentMapState={AdvancedMapAnalyticsUrlStateSchema.parse({ mapViewType: 'County' })}
+        currentVisibility="private"
+        currentPublicId={null}
+        onOpenChange={vi.fn()}
+        onCountyBoundariesEnabledChange={onCountyBoundariesEnabledChange}
+        onRequestSaveSnapshot={vi.fn()}
+        onLoadSnapshot={vi.fn()}
+        onApplyImportedConfig={vi.fn()}
+        onDeleted={vi.fn()}
+      />
+    );
+
+    const countySwitch = screen.getByRole('switch', { name: 'Toggle county boundaries' });
+    expect(countySwitch).toBeDisabled();
+    expect(screen.getByText('Only for UAT boundaries')).toBeInTheDocument();
+    fireEvent.click(countySwitch);
+    expect(onCountyBoundariesEnabledChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the configuration actions as buttons in their own section, after the version history', async () => {
+    const { MapAnalyticsOwnerConfigModal } = await import('./map-analytics-owner-config-modal');
+    render(
+      <MapAnalyticsOwnerConfigModal
+        open
+        mapId="map_1"
+        currentMapState={baseMapState}
+        currentVisibility="private"
+        currentPublicId={null}
+        onOpenChange={vi.fn()}
+        onCountyBoundariesEnabledChange={vi.fn()}
+        onRequestSaveSnapshot={vi.fn()}
+        onLoadSnapshot={vi.fn()}
+        onApplyImportedConfig={vi.fn()}
+        onDeleted={vi.fn()}
+      />
+    );
+
+    const sectionNames = ['Map', 'Visibility', 'Version history', 'Configuration', 'Danger zone'];
+    const labels = sectionNames.map((name) => screen.getByText(name));
+    labels.slice(1).forEach((label, index) => {
+      expect(labels[index].compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    const configurationSection = labels[3].closest('section');
+    expect(configurationSection).not.toBeNull();
+    for (const name of ['Export config', 'Import file', 'Copy config', 'Paste config']) {
+      expect(within(configurationSection!).getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 });

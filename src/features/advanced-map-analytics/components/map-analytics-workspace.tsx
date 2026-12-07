@@ -115,7 +115,6 @@ import {
   getGroupMetadataKey,
   resolveSeriesDisplayValueForSiruta,
 } from '@/lib/map-series/grouping';
-import { AdvancedMapAnalyticsConfigPanel } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-config-panel';
 import { ViewTypeRadioGroup } from '@/components/filters/ViewTypeRadioGroup';
 import { AdvancedMapAnalyticsBinsModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal';
 import { AdvancedMapAnalyticsBinsPanel } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-bins-panel';
@@ -134,7 +133,7 @@ import {
 } from './map-analytics-entity-details-panel';
 import { buildPublicEntityGroupContext } from './map-analytics-public-view-helpers';
 import { MapAnalyticsQuickActions } from './map-analytics-quick-actions';
-import { MapAnalyticsDescriptionInline } from './map-analytics-description-inline';
+import { MapAnalyticsEditorHeader } from './map-analytics-editor-header';
 import { MapAnalyticsGroupWorkspaceImportDialog } from './map-analytics-group-workspace-import-dialog';
 import {
   useGroupWorkspaceBoundaryGeoJsonData,
@@ -287,7 +286,8 @@ interface MapAnalyticsWorkspaceProps {
   mode: 'owner' | 'public';
   capabilities: MapAnalyticsWorkspaceCapabilities;
   onOpenOwnerConfig?: () => void;
-  onOpenOwnerDescriptionConfig?: () => void;
+  /** Opens "About this map", where the owner edits the title and the description. */
+  onOpenAboutDialog?: () => void;
   hasPendingChanges?: boolean;
   onRequestSaveSnapshot?: () => void;
   onOpenLocalSnapshots?: () => void;
@@ -513,7 +513,7 @@ export function MapAnalyticsWorkspace({
   mode,
   capabilities,
   onOpenOwnerConfig,
-  onOpenOwnerDescriptionConfig,
+  onOpenAboutDialog,
   hasPendingChanges = false,
   onRequestSaveSnapshot,
   onOpenLocalSnapshots,
@@ -1788,15 +1788,6 @@ export function MapAnalyticsWorkspace({
     [updateState]
   );
 
-  const toggleConfigPanelCollapsed = useCallback(
-    (collapsed: boolean) => {
-      updateState((draft) => {
-        draft.configPanelCollapsed = collapsed;
-      });
-    },
-    [updateState]
-  );
-
   const toggleValueFiltersPanelCollapsed = useCallback(
     (collapsed: boolean) => {
       updateState((draft) => {
@@ -1998,15 +1989,6 @@ export function MapAnalyticsWorkspace({
       });
     },
     [isReadOnly, updateState]
-  );
-
-  const setCountyBoundariesEnabled = useCallback(
-    (enabled: boolean) => {
-      updateState((draft) => {
-        draft.mapLayers.countyBoundaries = enabled;
-      });
-    },
-    [updateState]
   );
 
   const setRoadsEnabled = useCallback(
@@ -3675,32 +3657,17 @@ export function MapAnalyticsWorkspace({
     geoJsonFeatures,
   });
   const canCreateManualGroups = !isReadOnly && !isPreviewLayout && mapViewType === 'UAT';
+  const handleMapViewTypeChange = mapViewTypeOverride === undefined && !isReadOnly ? (next: MapViewType) => {
+    if (next === mapViewType) return;
+    if (mapState.groupWorkspaces.some(workspace => workspace.groups.length > 0)
+      || mapState.series.some(series => series.type === 'uploaded-map-dataset')) {
+      toast.info(t`This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries.`);
+      return;
+    }
+    updateState(draft => { draft.mapViewType = next; });
+  } : undefined;
   const controlsPanels = (
     <>
-      <AdvancedMapAnalyticsConfigPanel
-        collapsed={Boolean(mapState.configPanelCollapsed)}
-        countyBoundariesEnabled={mapState.mapLayers.countyBoundaries}
-        mapViewType={mapViewType}
-        onMapViewTypeChange={mapViewTypeOverride === undefined && !isReadOnly ? (next) => {
-          if (next === mapViewType) return;
-          if (mapState.groupWorkspaces.some(workspace => workspace.groups.length > 0)
-            || mapState.series.some(series => series.type === 'uploaded-map-dataset')) {
-            toast.info(t`This map has groups or uploaded data tied to its boundaries. Create a new map to use different boundaries.`);
-            return;
-          }
-          updateState(draft => { draft.mapViewType = next; });
-        } : undefined}
-        warningCount={combinedWarnings.length}
-        readOnly={isReadOnly}
-        onToggleCollapsed={toggleConfigPanelCollapsed}
-        onCountyBoundariesEnabledChange={setCountyBoundariesEnabled}
-        onOpenConfig={() => {
-          if (!isReadOnly && onOpenOwnerConfig) {
-            onOpenOwnerConfig();
-          }
-        }}
-        onOpenWarnings={() => setIsWarningsModalOpen(true)}
-      />
       <ManualGroupWorkspacePanel
         enabled={isManualGroupCreateMode}
         canEdit={canCreateManualGroups}
@@ -3944,7 +3911,6 @@ export function MapAnalyticsWorkspace({
         )}
       >
         <div className={cn("flex-1 space-y-0 px-5 py-2", isStandaloneLayout && "flex flex-wrap items-center justify-between gap-4")}>
-          <PopulationMethodologyNote />
           <div className="pt-2 pb-4">
             <ViewTypeRadioGroup
               value={mapState.activeView}
@@ -3958,27 +3924,21 @@ export function MapAnalyticsWorkspace({
             />
           </div>
 
-          {/* Map title and description */}
-          <div className="pb-4 space-y-1">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">{mapName}</h1>
-            {mapDescription.trim().length > 0 ? (
-              <MapAnalyticsDescriptionInline
-                description={mapDescription}
-                collapsedMaxHeightClassName="max-h-24"
-                fadeFromClassName={shouldOverlayMobileControls ? 'from-card' : 'from-background'}
-              />
-            ) : null}
-            {!isReadOnly && onOpenOwnerDescriptionConfig ? (
-              <button
-                type="button"
-                onClick={onOpenOwnerDescriptionConfig}
-                className="inline-flex w-fit items-center gap-1 rounded text-xs font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <Pencil className="h-3 w-3" />
-                {mapDescription.trim().length > 0 ? t`Edit description` : t`Add description`}
-              </button>
-            ) : null}
-          </div>
+          <MapAnalyticsEditorHeader
+            title={mapName}
+            description={mapDescription}
+            readOnly={isReadOnly}
+            // The standalone row keeps its own warnings link.
+            warningCount={isStandaloneLayout ? 0 : combinedWarnings.length}
+            mapViewType={mapViewType}
+            onOpenWarnings={() => setIsWarningsModalOpen(true)}
+            onEditAbout={onOpenAboutDialog}
+            onOpenSettings={onOpenOwnerConfig}
+            onMapViewTypeChange={isStandaloneLayout ? undefined : handleMapViewTypeChange}
+            fadeFromClassName={shouldOverlayMobileControls ? 'from-card' : 'from-background'}
+            className={isStandaloneLayout ? 'border-b-0 pb-0' : undefined}
+          />
+          <PopulationMethodologyNote variant="disclosure" />
 
           {isStandaloneLayout ? (
             combinedWarnings.length > 0 ? <button type="button" className="text-sm underline" onClick={() => setIsWarningsModalOpen(true)}>{t`Warnings`} ({combinedWarnings.length})</button> : null

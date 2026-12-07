@@ -15949,6 +15949,10 @@ msgstr "confidențial"
 msgid "Config"
 msgstr "Configurare"
 
+#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:493
+msgid "Configuration"
+msgstr "Configurație"
+
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:305
 msgid "Configuration copied"
 msgstr "Configurație copiată"
@@ -21432,6 +21436,14 @@ msgstr "Disc, total"
 msgid "Discard & close"
 msgstr "Renunță și închide"
 
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:194
+msgid "Discard changes"
+msgstr "Renunță la modificări"
+
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:190
+msgid "Discard changes?"
+msgstr "Renunți la modificări?"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:606
 msgid "Discard local edits?"
 msgstr "Renunți la modificările locale?"
@@ -22696,6 +22708,10 @@ msgstr "Editează grupul"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:133
 msgid "Edit series"
 msgstr "Editează serie"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-header.tsx:58
+msgid "Edit title and description"
+msgstr "Editează titlul și descrierea"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:212
 msgid "Edit Value Filter Rule"
@@ -31762,6 +31778,10 @@ msgstr "Justiție / Portalul instanțelor"
 msgid "Keep <0>{0}</0> in CC so we can track the request"
 msgstr "Păstrezi <0>{0}</0> în CC pentru a putea urmări cererea"
 
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:193
+msgid "Keep editing"
+msgstr "Continuă editarea"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:95
 msgid "Keeps UATs whose values fall between two percentiles of the selected series. Use this when absolute thresholds are misleading because data is very skewed."
 msgstr "Păstrează UAT-urile ale căror valori cad între două percentile din seria selectată. Folosește asta când pragurile absolute sunt înșelătoare deoarece datele sunt foarte asimetrice."
@@ -40018,6 +40038,10 @@ msgstr "Doar {coverage} din {grain} au o locație cunoscută a furnizorului. Hă
 #~ msgid "Only contracts with a verified amendment chain are adjusted; contracts whose amendments cannot be ordered reliably are excluded rather than silently served as awarded. Rankings and maps remain on awarded value."
 #~ msgstr "Sunt ajustate doar contractele cu un lanț verificat de acte adiționale; contractele ale căror acte nu pot fi ordonate în mod fiabil sunt excluse, nu afișate tacit ca atribuite. Clasamentele și hărțile rămân pe valoarea atribuită."
 
+#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:332
+msgid "Only for UAT boundaries"
+msgstr "Doar pentru limitele UAT"
+
 #: src/components/charts/components/views/SeriesConfigView.tsx:553
 msgid "Only observations with values"
 msgstr "Doar observații cu valori"
@@ -42893,6 +42917,10 @@ msgstr "Grilă populație: Pornit"
 #: src/features/map-viewer/map/map-viewer-layers.ts:418
 msgid "Population is missing for some UATs."
 msgstr "Populația lipsește pentru unele UAT-uri."
+
+#: src/components/normalization/population-methodology-note.tsx:32
+msgid "Population methodology"
+msgstr "Metodologia populației"
 
 #: src/lib/population-methodology.ts:6
 msgid "Population methodology: Bucharest sector figures for 2020 are provisional INS data (January 1 domicile population). Bucharest city uses a separate series. Missing years use the latest verified earlier population of the same territory and measure, with its original source year retained. Years without an earlier observation remain unavailable."
@@ -52602,6 +52630,10 @@ msgstr "Pasul pe care îl cauți nu există sau este posibil să fi fost mutat."
 msgid "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 msgstr "Filtrul de text caută doar în titlurile înregistrărilor, așa că înregistrările fără titlu lipsesc din toate cifrele de aici. Lista de înregistrări caută și în numele părților și în identificatori, deci numărul ei de rezultate diferă în mod justificat."
 
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:129
+msgid "The title can't be empty."
+msgstr "Titlul nu poate fi gol."
+
 #: src/features/map-viewer/map/map-viewer-layers.ts:428
 msgid "The uploaded data has duplicate rows."
 msgstr "Datele încărcate au rânduri duplicate."
@@ -57481,6 +57513,10 @@ msgstr "Spațiul de lucru a fost șters"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4628
 msgid "Workspace name"
 msgstr "Nume spațiu de lucru"
+
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:135
+msgid "Write"
+msgstr "Scrie"
 
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:316
 msgid "Write an argued contestation based on the analyzed data from the local budget."

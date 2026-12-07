@@ -15,6 +15,7 @@ const workspaceMock = vi.fn();
 const workspaceMountMock = vi.fn();
 const workspaceUnmountMock = vi.fn();
 const ownerConfigModalMock = vi.fn();
+const aboutDialogMock = vi.fn();
 const saveSnapshotDialogMock = vi.fn();
 const localSnapshotsModalMock = vi.fn();
 const navigateMock = vi.fn();
@@ -98,6 +99,13 @@ vi.mock('./map-analytics-owner-config-modal', () => ({
   },
 }));
 
+vi.mock('./map-analytics-about-dialog', () => ({
+  MapAnalyticsAboutDialog: (props: unknown) => {
+    aboutDialogMock(props);
+    return <div data-testid="about-dialog" />;
+  },
+}));
+
 vi.mock('./map-analytics-save-snapshot-dialog', () => ({
   MapAnalyticsSaveSnapshotDialog: (props: unknown) => {
     saveSnapshotDialogMock(props);
@@ -161,6 +169,7 @@ describe('MapAnalyticsEditorPage', () => {
     workspaceMountMock.mockReset();
     workspaceUnmountMock.mockReset();
     ownerConfigModalMock.mockReset();
+    aboutDialogMock.mockReset();
     saveSnapshotDialogMock.mockReset();
     localSnapshotsModalMock.mockReset();
     navigateMock.mockReset();
@@ -247,8 +256,13 @@ describe('MapAnalyticsEditorPage', () => {
       expect.objectContaining({
         currentPublicId: 'public_abc123',
         mapDescription: '## Saved map description',
-        onMapDescriptionChange: expect.any(Function),
         onRequestSaveSnapshot: expect.any(Function),
+      })
+    );
+    expect(aboutDialogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: '## Saved map description',
+        onSave: expect.any(Function),
       })
     );
   });
@@ -696,6 +710,120 @@ describe('MapAnalyticsEditorPage', () => {
     });
 
     expect(navigateMock).toHaveBeenCalledWith({ to: '/maps/editor', replace: true });
+  });
+
+  it('opens About this map from the workspace and saves the title and the description', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        publicId: null,
+        title: 'Map one',
+        description: null,
+        state: 'private',
+        lastSnapshot: {
+          config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one snapshot' }),
+        },
+      },
+    });
+    mapEditorDraftByMapId.set('map1', { mapDescription: 'Old text', updatedAt: null });
+    const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' });
+    const setMapState = vi.fn();
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={mapState} setMapState={setMapState} />);
+
+    const lastAboutProps = () =>
+      aboutDialogMock.mock.lastCall?.[0] as {
+        open: boolean;
+        title: string;
+        description: string;
+        onSave: (input: { title: string; description: string }) => void;
+      };
+    await waitFor(() => expect(lastAboutProps()).toMatchObject({ open: false, title: 'Map one', description: 'Old text' }));
+    const workspaceProps = workspaceMock.mock.lastCall?.[0] as { onOpenAboutDialog?: () => void };
+    act(() => workspaceProps.onOpenAboutDialog?.());
+    expect(lastAboutProps().open).toBe(true);
+    expect(ownerConfigModalMock.mock.lastCall?.[0]).toMatchObject({ open: false });
+
+    setMapState.mockClear();
+    act(() => lastAboutProps().onSave({ title: 'Renamed map', description: 'New text' }));
+
+    expect(updateMapDescriptionMock).toHaveBeenCalledWith('map1', 'New text');
+    const nameUpdater = setMapState.mock.lastCall?.[0] as (state: typeof mapState) => typeof mapState;
+    expect(nameUpdater(mapState).mapName).toBe('Renamed map');
+    expect(lastAboutProps().open).toBe(false);
+  });
+
+  it('writes only the field that changed when About this map saves', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        publicId: null,
+        title: 'Map one',
+        description: null,
+        state: 'private',
+        lastSnapshot: {
+          config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one snapshot' }),
+        },
+      },
+    });
+    mapEditorDraftByMapId.set('map1', { mapDescription: 'Old text', updatedAt: null });
+    const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' });
+    const setMapState = vi.fn();
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={mapState} setMapState={setMapState} />);
+    await waitFor(() => expect(aboutDialogMock).toHaveBeenCalled());
+
+    setMapState.mockClear();
+    updateMapDescriptionMock.mockClear();
+    const aboutProps = aboutDialogMock.mock.lastCall?.[0] as {
+      title: string;
+      description: string;
+      onSave: (input: { title: string; description: string }) => void;
+    };
+    act(() => aboutProps.onSave({ title: aboutProps.title, description: aboutProps.description }));
+
+    expect(setMapState).not.toHaveBeenCalled();
+    expect(updateMapDescriptionMock).not.toHaveBeenCalled();
+  });
+
+  it('sets the county boundaries from Map settings', async () => {
+    useAuthMock.mockReturnValue({ isLoaded: true, isSignedIn: true });
+    useMapQueryMock.mockReturnValue({
+      isLoading: false,
+      error: null,
+      data: {
+        publicId: null,
+        title: 'Map one',
+        description: null,
+        state: 'private',
+        lastSnapshot: {
+          config: AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one snapshot' }),
+        },
+      },
+    });
+    const mapState = AdvancedMapAnalyticsUrlStateSchema.parse({ mapName: 'Map one' });
+    const setMapState = vi.fn();
+
+    const { MapAnalyticsEditorPage } = await import('./map-analytics-editor-page');
+    render(<MapAnalyticsEditorPage mapId="map1" mapState={mapState} setMapState={setMapState} />);
+    await waitFor(() => expect(ownerConfigModalMock).toHaveBeenCalled());
+
+    setMapState.mockClear();
+    const modalProps = ownerConfigModalMock.mock.lastCall?.[0] as {
+      onCountyBoundariesEnabledChange: (enabled: boolean) => void;
+    };
+    act(() => modalProps.onCountyBoundariesEnabledChange(false));
+
+    const updater = setMapState.mock.lastCall?.[0] as (state: typeof mapState) => typeof mapState;
+    const nextState = updater(mapState);
+    expect(nextState.mapLayers.countyBoundaries).toBe(false);
+    expect({ ...nextState, mapLayers: mapState.mapLayers }).toEqual(mapState);
   });
 
   it('passes dirty and local snapshots state to workspace controls', async () => {

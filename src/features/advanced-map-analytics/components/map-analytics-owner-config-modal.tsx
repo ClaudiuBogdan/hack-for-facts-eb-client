@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Copy, Download, EyeOff, Globe, Loader2, ClipboardPaste, MoreHorizontal, Upload, Trash2 } from 'lucide-react';
+import { Copy, Download, EyeOff, Globe, Loader2, ClipboardPaste, Upload, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,12 +19,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -33,8 +27,6 @@ import { ModalHeader, ModalTitle } from '@/components/ui/modal-header';
 import { modalHeaderClassName, modalSizes } from '@/components/ui/modal-sizes';
 import { Switch } from '@/components/ui/switch';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
-import { AdvancedMapAnalyticsDescriptionModal } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-description-modal';
-import { useBufferedCommittedValue } from '@/lib/hooks/useBufferedCommittedValue';
 import {
   createMapConfigTransferEnvelope,
   parseMapConfigTransferInput,
@@ -54,15 +46,12 @@ interface MapAnalyticsOwnerConfigModalProps {
   open: boolean;
   mapId: string;
   currentMapState: AdvancedMapAnalyticsUrlState;
-  mapName: string;
   mapDescription?: string;
   currentVisibility: AdvancedMapAnalyticsVisibility;
   currentPublicId: string | null;
   publicVisibilityErrorMessage?: string | null;
-  openDescriptionEditor?: boolean;
   onOpenChange: (open: boolean) => void;
-  onMapNameChange: (nextMapName: string) => void;
-  onMapDescriptionChange?: (nextDescription: string) => void;
+  onCountyBoundariesEnabledChange: (enabled: boolean) => void;
   onRequestSaveSnapshot: () => void;
   onBeforeExportConfig?: () => Promise<void> | void;
   onLoadSnapshot: (mapState: AdvancedMapAnalyticsUrlState, mapDescription: string) => void;
@@ -74,15 +63,12 @@ export function MapAnalyticsOwnerConfigModal({
   open,
   mapId,
   currentMapState,
-  mapName,
   mapDescription = '',
   currentVisibility,
   currentPublicId,
   publicVisibilityErrorMessage = null,
-  openDescriptionEditor = false,
   onOpenChange,
-  onMapNameChange,
-  onMapDescriptionChange,
+  onCountyBoundariesEnabledChange,
   onRequestSaveSnapshot,
   onBeforeExportConfig,
   onLoadSnapshot,
@@ -95,7 +81,6 @@ export function MapAnalyticsOwnerConfigModal({
   const [pendingVisibilityTarget, setPendingVisibilityTarget] = useState<AdvancedMapAnalyticsVisibility | null>(null);
   const [pendingLoadSnapshotId, setPendingLoadSnapshotId] = useState<string | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
-  const [isDescriptionEditorModalOpen, setIsDescriptionEditorModalOpen] = useState(false);
   const importConfigFileInputRef = useRef<HTMLInputElement | null>(null);
   const wasOpenRef = useRef(false);
 
@@ -103,10 +88,7 @@ export function MapAnalyticsOwnerConfigModal({
   const updateMapMutation = useUpdateAdvancedMapAnalyticsMapMutation();
   const deleteMapMutation = useDeleteAdvancedMapAnalyticsMapMutation();
   const isBusy = updateMapMutation.isPending || deleteMapMutation.isPending;
-  const mapTitleDraft = useBufferedCommittedValue({
-    value: mapName,
-    onCommit: onMapNameChange,
-  });
+  const isCountyMap = currentMapState.mapViewType === 'County';
 
   useEffect(() => {
     if (!open) {
@@ -125,8 +107,7 @@ export function MapAnalyticsOwnerConfigModal({
     setPendingVisibilityTarget(null);
     setPendingLoadSnapshotId(null);
     setIsDeleteConfirmOpen(false);
-    setIsDescriptionEditorModalOpen(openDescriptionEditor);
-  }, [open, currentVisibility, openDescriptionEditor]);
+  }, [open, currentVisibility]);
 
   const snapshots = snapshotsQuery.data?.snapshots ?? [];
   const canGoPrevious = page > 1;
@@ -150,24 +131,6 @@ export function MapAnalyticsOwnerConfigModal({
     return `${window.location.origin}${path}`;
   }, [normalizedPublicId, visibility]);
   const modalDescription = t`Manage your map settings, visibility, and version history.`;
-  const currentMapStateForActions = useMemo(
-    () =>
-      currentMapState.mapName === mapTitleDraft.value
-        ? currentMapState
-        : {
-            ...currentMapState,
-            mapName: mapTitleDraft.value,
-          },
-    [currentMapState, mapTitleDraft.value]
-  );
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      mapTitleDraft.commit();
-    }
-
-    onOpenChange(nextOpen);
-  };
 
   const handleRequestVisibilityToggle = (checked: boolean) => {
     const nextVisibility: AdvancedMapAnalyticsVisibility = checked ? 'public' : 'private';
@@ -203,11 +166,6 @@ export function MapAnalyticsOwnerConfigModal({
     } finally {
       setPendingVisibilityTarget(null);
     }
-  };
-
-  const handleRequestSaveCheckpoint = () => {
-    mapTitleDraft.commit();
-    onRequestSaveSnapshot();
   };
 
   const handleConfirmLoadSnapshot = async () => {
@@ -255,20 +213,18 @@ export function MapAnalyticsOwnerConfigModal({
   };
 
   const getConfigExportFileName = () => {
-    const normalizedMapName = slugify(mapTitleDraft.value) || 'untitled-map';
+    const normalizedMapName = slugify(currentMapState.mapName) || 'untitled-map';
     const exportTimestamp = new Date().toISOString().replace(/[:.]/g, '-');
     return `map-config-${normalizedMapName}-${exportTimestamp}.json`;
   };
 
   const buildTransferPayload = () =>
     createMapConfigTransferEnvelope({
-      mapState: currentMapStateForActions,
+      mapState: currentMapState,
       mapDescription,
     });
 
   const handleExportConfigFile = async () => {
-    mapTitleDraft.commit();
-
     if (onBeforeExportConfig) {
       try {
         await onBeforeExportConfig();
@@ -297,8 +253,6 @@ export function MapAnalyticsOwnerConfigModal({
   };
 
   const handleCopyConfigToClipboard = async () => {
-    mapTitleDraft.commit();
-
     try {
       const transferPayload = buildTransferPayload();
       await navigator.clipboard.writeText(JSON.stringify(transferPayload, null, 2));
@@ -349,9 +303,10 @@ export function MapAnalyticsOwnerConfigModal({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className={cn(modalSizes.xl, "max-h-[90dvh] overflow-y-auto p-0 gap-0")}
+          // One track that may shrink: a version row's nowrap title or description must not widen the dialog.
+          className={cn(modalSizes.xl, "max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto p-0 gap-0")}
           aria-describedby={undefined}
         >
           {/* Header */}
@@ -367,82 +322,27 @@ export function MapAnalyticsOwnerConfigModal({
 
           {/* Content */}
           <div className="px-6 py-5 space-y-8">
-            {/* General Section */}
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t`General`}</p>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 -mr-1 text-muted-foreground"
-                      disabled={isBusy}
-                      aria-label={t`Map configuration actions`}
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => void handleExportConfigFile()}>
-                      <Download className="mr-2 h-4 w-4" />
-                      {t`Export config`}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => importConfigFileInputRef.current?.click()}>
-                      <Upload className="mr-2 h-4 w-4" />
-                      {t`Import file`}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void handleCopyConfigToClipboard()}>
-                      <Copy className="mr-2 h-4 w-4" />
-                      {t`Copy config`}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void handlePasteConfigFromClipboard()}>
-                      <ClipboardPaste className="mr-2 h-4 w-4" />
-                      {t`Paste config`}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <FormField label={t`Map title`} htmlFor="map-title-input">
-                <Input
-                  id="map-title-input"
-                  value={mapTitleDraft.value}
-                  onChange={(event) => mapTitleDraft.setValue(event.currentTarget.value)}
-                  onBlur={mapTitleDraft.commit}
-                  disabled={isBusy}
-                  placeholder={t`My Budget Analysis Map…`}
-                />
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    {t`This title is displayed at the top of your map.`}
-                  </p>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    onClick={() => setIsDescriptionEditorModalOpen(true)}
-                    disabled={isBusy}
-                    className="h-auto p-0 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                  >
-                    {t`Edit description`}
-                  </Button>
+            {/* Map Section */}
+            <section className="space-y-5">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t`Map`}</p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-sm font-medium">{t`County boundaries`}</span>
+                  {isCountyMap ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t`Only for UAT boundaries`}</p>
+                  ) : null}
                 </div>
-              </FormField>
-
-              <input
-                ref={importConfigFileInputRef}
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(event) => {
-                  void handleImportConfigFile(event);
-                }}
-              />
-            </div>
+                <Switch
+                  checked={currentMapState.mapLayers.countyBoundaries}
+                  onCheckedChange={onCountyBoundariesEnabledChange}
+                  disabled={isCountyMap}
+                  aria-label={t`Toggle county boundaries`}
+                />
+              </div>
+            </section>
 
             {/* Visibility Section */}
-            <div className="space-y-5">
+            <section className="space-y-5">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t`Visibility`}</p>
 
               <div className="flex items-center justify-between gap-3">
@@ -497,14 +397,14 @@ export function MapAnalyticsOwnerConfigModal({
                   </div>
                 </FormField>
               )}
-            </div>
+            </section>
 
             {/* Version History Section */}
-            <div className="space-y-5">
+            <section className="space-y-5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t`Version history`}</p>
                 <Button
-                  onClick={handleRequestSaveCheckpoint}
+                  onClick={onRequestSaveSnapshot}
                   disabled={isBusy}
                   size="sm"
                 >
@@ -586,10 +486,43 @@ export function MapAnalyticsOwnerConfigModal({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
+
+            {/* Configuration Section */}
+            <section className="space-y-5">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t`Configuration`}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={() => void handleExportConfigFile()}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  {t`Export config`}
+                </Button>
+                <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={() => importConfigFileInputRef.current?.click()}>
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {t`Import file`}
+                </Button>
+                <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={() => void handleCopyConfigToClipboard()}>
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  {t`Copy config`}
+                </Button>
+                <Button type="button" size="sm" variant="outline" disabled={isBusy} onClick={() => void handlePasteConfigFromClipboard()}>
+                  <ClipboardPaste className="h-4 w-4" aria-hidden="true" />
+                  {t`Paste config`}
+                </Button>
+              </div>
+
+              <input
+                ref={importConfigFileInputRef}
+                type="file"
+                accept="application/json"
+                className="hidden"
+                onChange={(event) => {
+                  void handleImportConfigFile(event);
+                }}
+              />
+            </section>
 
             {/* Danger Zone */}
-            <div className="space-y-5">
+            <section className="space-y-5">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t`Danger zone`}</p>
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
@@ -605,18 +538,10 @@ export function MapAnalyticsOwnerConfigModal({
                   {t`Delete map`}
                 </Button>
               </div>
-            </div>
+            </section>
           </div>
         </DialogContent>
       </Dialog>
-
-      <AdvancedMapAnalyticsDescriptionModal
-        open={isDescriptionEditorModalOpen}
-        onOpenChange={setIsDescriptionEditorModalOpen}
-        description={mapDescription}
-        mode="edit"
-        onDescriptionChange={(desc) => onMapDescriptionChange?.(desc)}
-      />
 
       <AlertDialog open={isVisibilityConfirmOpen} onOpenChange={(nextOpen) => !nextOpen && setPendingVisibilityTarget(null)}>
         <AlertDialogContent>

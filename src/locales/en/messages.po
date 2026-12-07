@@ -15949,6 +15949,10 @@ msgstr "confidential"
 msgid "Config"
 msgstr "Config"
 
+#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:493
+msgid "Configuration"
+msgstr "Configuration"
+
 #: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:305
 msgid "Configuration copied"
 msgstr "Configuration copied"
@@ -21432,6 +21436,14 @@ msgstr "Pie, total"
 msgid "Discard & close"
 msgstr "Discard & close"
 
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:194
+msgid "Discard changes"
+msgstr "Discard changes"
+
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:190
+msgid "Discard changes?"
+msgstr "Discard changes?"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:606
 msgid "Discard local edits?"
 msgstr "Discard local edits?"
@@ -22696,6 +22708,10 @@ msgstr "Edit group"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:133
 msgid "Edit series"
 msgstr "Edit series"
+
+#: src/features/advanced-map-analytics/components/map-analytics-editor-header.tsx:58
+msgid "Edit title and description"
+msgstr "Edit title and description"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:212
 msgid "Edit Value Filter Rule"
@@ -31766,6 +31782,10 @@ msgstr "Justice / The courts' portal"
 msgid "Keep <0>{0}</0> in CC so we can track the request"
 msgstr "Keep <0>{0}</0> in CC so we can track the request"
 
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:193
+msgid "Keep editing"
+msgstr "Keep editing"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-value-filter-editor-modal.tsx:95
 msgid "Keeps UATs whose values fall between two percentiles of the selected series. Use this when absolute thresholds are misleading because data is very skewed."
 msgstr "Keeps UATs whose values fall between two percentiles of the selected series. Use this when absolute thresholds are misleading because data is very skewed."
@@ -40022,6 +40042,10 @@ msgstr "Only {coverage} of {grain} have a known supplier location. Maps and area
 #~ msgid "Only contracts with a verified amendment chain are adjusted; contracts whose amendments cannot be ordered reliably are excluded rather than silently served as awarded. Rankings and maps remain on awarded value."
 #~ msgstr "Only contracts with a verified amendment chain are adjusted; contracts whose amendments cannot be ordered reliably are excluded rather than silently served as awarded. Rankings and maps remain on awarded value."
 
+#: src/features/advanced-map-analytics/components/map-analytics-owner-config-modal.tsx:332
+msgid "Only for UAT boundaries"
+msgstr "Only for UAT boundaries"
+
 #: src/components/charts/components/views/SeriesConfigView.tsx:553
 msgid "Only observations with values"
 msgstr "Only observations with values"
@@ -42897,6 +42921,10 @@ msgstr "Population grid: On"
 #: src/features/map-viewer/map/map-viewer-layers.ts:418
 msgid "Population is missing for some UATs."
 msgstr "Population is missing for some UATs."
+
+#: src/components/normalization/population-methodology-note.tsx:32
+msgid "Population methodology"
+msgstr "Population methodology"
 
 #: src/lib/population-methodology.ts:6
 msgid "Population methodology: Bucharest sector figures for 2020 are provisional INS data (January 1 domicile population). Bucharest city uses a separate series. Missing years use the latest verified earlier population of the same territory and measure, with its original source year retained. Years without an earlier observation remain unavailable."
@@ -52606,6 +52634,10 @@ msgstr "The step you're looking for doesn't exist or may have been moved."
 msgid "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 msgstr "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:129
+msgid "The title can't be empty."
+msgstr "The title can't be empty."
+
 #: src/features/map-viewer/map/map-viewer-layers.ts:428
 msgid "The uploaded data has duplicate rows."
 msgstr "The uploaded data has duplicate rows."
@@ -57485,6 +57517,10 @@ msgstr "Workspace deleted"
 #: src/features/advanced-map-analytics/components/map-analytics-workspace.tsx:4628
 msgid "Workspace name"
 msgstr "Workspace name"
+
+#: src/features/advanced-map-analytics/components/map-analytics-about-dialog.tsx:135
+msgid "Write"
+msgstr "Write"
 
 #: src/features/campaigns/buget/components/interactive/ContestationBuilder.tsx:316
 msgid "Write an argued contestation based on the analyzed data from the local budget."
