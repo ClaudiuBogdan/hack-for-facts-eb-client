@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { createPublicPageCacheHeaders } from '@/lib/http-cache'
 import {
   parseBillStagesSearch,
   type BillStagesSearch,
@@ -11,9 +10,4 @@ export const Route = createFileRoute('/parlament/proiecte/$billId/etape')({
   // default rather than throwing the page away.
   validateSearch: (search: Record<string, unknown>): BillStagesSearch =>
     parseBillStagesSearch(search),
-  headers: () =>
-    createPublicPageCacheHeaders({
-      sharedMaxAgeSeconds: 600,
-      staleWhileRevalidateSeconds: 3600,
-    }),
 })

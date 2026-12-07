@@ -1359,6 +1359,9 @@ export const PARLIAMENT_BILL_QUERY = /* GraphQL */ `
   query ParliamentBill($billKey: ID!) {
     parliamentBill(billKey: $billKey) {
       billKey
+      # The canonical view of a bill stored under both chambers' keys (its Senate twin points here); null on the
+      # canonical view itself. A twin's page names the canonical bill as its canonical URL (gsc-duplicates-20261207).
+      canonicalBillKey
       plxNumber
       plxYear
       senateNumber
@@ -1583,6 +1586,7 @@ const rawBillDetailSchema = rawBillSummarySchema.merge(rawBillSourceFactsSchema)
   // Optional for transports that omit the key, NOT for older servers — see
   // `rawBillSourceFactsSchema` for why that distinction matters.
   dossierBillKeys: z.array(z.string()).nullable().optional(),
+  canonicalBillKey: z.string().nullable().optional(),
   events: z.array(rawBillEventSchema),
   documents: z.array(rawBillDocumentSchema),
   initiators: z.array(rawBillInitiatorSchema),

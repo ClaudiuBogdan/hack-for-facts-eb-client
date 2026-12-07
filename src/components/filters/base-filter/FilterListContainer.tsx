@@ -17,10 +17,12 @@ interface FilterContainerProps {
     setSelected: React.Dispatch<React.SetStateAction<OptionItem<string | number>[]>>;
     title: string;
     icon: React.ReactNode;
+    /** Open on arrival, its list and search in view: where a page leads with this filter. */
+    defaultOpen?: boolean;
 }
 
 
-export function FilterListContainer({ listComponent: ListComponent, title, icon, selected, setSelected }: FilterContainerProps) {
+export function FilterListContainer({ listComponent: ListComponent, title, icon, selected, setSelected, defaultOpen = false }: FilterContainerProps) {
     const [showAllSelected, setShowAllSelected] = useState(false);
 
     const toggleSelect = (option: OptionItem) => {
@@ -47,7 +49,7 @@ export function FilterListContainer({ listComponent: ListComponent, title, icon,
 
     return (
         <div className="border-b">
-            <Accordion type="single" collapsible className="w-full">
+            <Accordion type="single" collapsible className="w-full" defaultValue={defaultOpen ? title : undefined}>
                 <AccordionItem value={title} className="border-none">
                     <AccordionTrigger className="px-4 py-3 text-sm font-medium hover:bg-muted/50">
                         <div className="flex items-center gap-2">

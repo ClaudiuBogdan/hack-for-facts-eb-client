@@ -90,8 +90,8 @@ vi.mock('@/hooks/filters/useFilterLabels', () => ({
 
 // Mock filter components to simplify testing
 vi.mock('./base-filter/FilterListContainer', () => ({
-  FilterListContainer: ({ title }: { title: string }) => (
-    <div data-testid={`filter-list-${title}`}>{title}</div>
+  FilterListContainer: ({ title, defaultOpen }: { title: string; defaultOpen?: boolean }) => (
+    <div data-testid={`filter-list-${title}`} data-open={defaultOpen ? 'true' : 'false'}>{title}</div>
   ),
 }))
 
@@ -201,6 +201,24 @@ vi.mock('./tag-filter', () => ({
 // ============================================================================
 
 describe('EntityAnalyticsFilter', () => {
+  it('can put the institutions first and open, so their search is the first thing in the panel (owner, 7 December 2026)', () => {
+    render(<EntityAnalyticsFilter entitiesFirst />)
+    const entities = screen.getByTestId('filter-list-Entities')
+    expect(entities).toHaveAttribute('data-open', 'true')
+    // Before every other section: the income/expense choice, the normalization, the period.
+    for (const later of [screen.getByText('Revenues/Expenses'), screen.getByTestId('normalization-select'), screen.getByTestId('filter-container-Period')]) {
+      expect(entities.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(screen.getAllByTestId('filter-list-Entities')).toHaveLength(1)
+  })
+
+  it('keeps the institutions after the period, closed, where the page does not ask otherwise', () => {
+    render(<EntityAnalyticsFilter />)
+    const entities = screen.getByTestId('filter-list-Entities')
+    expect(entities).toHaveAttribute('data-open', 'false')
+    expect(screen.getByTestId('filter-container-Period').compareDocumentPosition(entities) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('does not rewrite or discard explicit normalization settings on mount', () => {
     mockFilter.currency = 'EUR'
     mockFilter.inflation_adjusted = true

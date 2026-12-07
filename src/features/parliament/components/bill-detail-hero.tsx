@@ -74,9 +74,9 @@ export function BillDetailHero({ bill }: Props) {
         )}
       >
         <div>
-          <h2 className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem]">
+          <h1 className="text-2xl font-bold leading-tight sm:text-3xl lg:text-[2rem]">
             {bill.title}
-          </h2>
+          </h1>
           <p className="mt-3 text-base font-bold text-white">{getBillTypeLabel(bill.billType)}</p>
           <p className="mt-3 text-base text-white/90">
             Inițiat în {getChamberLabel(bill.originatingChamber)} · {bill.number}

@@ -1,0 +1,203 @@
+import { QueryClient } from '@tanstack/react-query'
+import { isNotFound, isRedirect } from '@tanstack/react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ParliamentBillDetail, ParliamentMember, ParliamentStenogramTranscript } from '@/schemas/parliament'
+import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-error'
+
+const state = vi.hoisted(() => ({ server: true, deadlineMs: 0 }))
+vi.mock('@/lib/ssr/loader-blocking', () => ({ shouldBlockLoaderForSsr: () => state.server }))
+const markResponseDegraded = vi.hoisted(() => vi.fn(async () => undefined))
+vi.mock('@/lib/ssr/page-response', () => ({ markResponseDegraded, readRequestOrigin: async () => 'https://transparenta.eu' }))
+vi.mock('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/entities/page-core/bootstrap/entity-page-ssr-deadline')>()),
+  createEntityPageSsrDeadline: () => (state.deadlineMs > 0 ? { deadlineMs: state.deadlineMs, startedAt: Date.now(), now: Date.now } : undefined),
+}))
+const api = vi.hoisted(() => ({
+  fetchParliamentBillDetail: vi.fn(),
+  fetchParliamentMember: vi.fn(),
+  fetchParliamentTranscript: vi.fn(),
+  fetchParliamentSpeechContext: vi.fn(),
+  fetchParliamentSpeechDetail: vi.fn(),
+}))
+vi.mock('../api/parliament-api', async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), ...api }))
+
+const { loadBillPage, loadMemberPage, loadSittingPage, loadSpeechPage, memberFacts } = await import('./parliament-record-loader')
+const { parliamentBillQuery, parliamentTranscriptQuery } = await import('../hooks/parliament-record-queries')
+
+const BILL = {
+  billId: '23604',
+  number: 'PL-x 690/2026',
+  title: 'Proiect de Lege pentru aprobarea OUG nr.40/2026',
+  longTitle: 'Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.40/2026',
+  objectOfRegulation: 'Stabilirea unor măsuri la nivelul administraţiei publice centrale.',
+  currentStageLabel: 'adoptat',
+} as unknown as ParliamentBillDetail
+
+function thrownBy(run: () => Promise<unknown>): Promise<unknown> {
+  return run().then(
+    () => undefined,
+    (error: unknown) => error,
+  )
+}
+
+beforeEach(() => {
+  state.server = true
+  state.deadlineMs = 0
+  markResponseDegraded.mockClear()
+  for (const fn of Object.values(api)) fn.mockReset()
+})
+
+describe('a parliament record page on the server', () => {
+  it('seeds the record under the page hook’s key and hands the head its facts', async () => {
+    api.fetchParliamentBillDetail.mockResolvedValue(BILL)
+    const client = new QueryClient()
+    const load = await loadBillPage(client, '23604')
+    expect(client.getQueryData(parliamentBillQuery('23604').queryKey)).toBe(BILL)
+    expect(load).toEqual({
+      status: 'found',
+      siteUrl: 'https://transparenta.eu',
+      facts: {
+        kind: 'bill',
+        path: '/parlament/proiecte/23604',
+        number: 'PL-x 690/2026',
+        title: 'Proiect de Lege pentru aprobarea Ordonanţei de urgenţă a Guvernului nr.40/2026',
+        summary: 'Stabilirea unor măsuri la nivelul administraţiei publice centrale.',
+        status: 'adoptat',
+      },
+    })
+    expect(markResponseDegraded).not.toHaveBeenCalled()
+  })
+
+  it('answers a record the API does not have with a real not-found', async () => {
+    api.fetchParliamentBillDetail.mockResolvedValue(null)
+    expect(isNotFound(await thrownBy(() => loadBillPage(new QueryClient(), '99999999')))).toBe(true)
+  })
+
+  it('serves a failed read as a degraded shell, never as a not-found', async () => {
+    api.fetchParliamentBillDetail.mockRejectedValue(new Error('socket hang up'))
+    expect(await loadBillPage(new QueryClient(), '23604')).toEqual({ status: 'degraded' })
+    expect(markResponseDegraded).toHaveBeenCalledTimes(1)
+  })
+
+  it('serves a read past the SSR deadline as a degraded shell', async () => {
+    state.deadlineMs = 20
+    api.fetchParliamentBillDetail.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(BILL), 200)))
+    expect(await loadBillPage(new QueryClient(), '23604')).toEqual({ status: 'degraded' })
+    expect(markResponseDegraded).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a parliament record page in the browser', () => {
+  it('starts the read and returns at once', async () => {
+    state.server = false
+    api.fetchParliamentBillDetail.mockImplementation(() => new Promise(() => undefined))
+    expect(await loadBillPage(new QueryClient(), '23604')).toEqual({ status: 'client' })
+    expect(api.fetchParliamentBillDetail).toHaveBeenCalledWith('23604')
+  })
+
+  it('names the page from a record already in the cache', async () => {
+    state.server = false
+    const client = new QueryClient()
+    client.setQueryData(parliamentBillQuery('23604').queryKey, BILL)
+    expect(await loadBillPage(client, '23604')).toMatchObject({ status: 'found', facts: { path: '/parlament/proiecte/23604' } })
+    expect(api.fetchParliamentBillDetail).not.toHaveBeenCalled()
+  })
+})
+
+describe('a bill stored under both chambers’ keys', () => {
+  it('names the canonical bill from its Senate twin, so the two views share one canonical', async () => {
+    const { billFacts } = await import('./parliament-record-loader')
+    const twin = { ...BILL, billId: 'senat:1-1998', number: 'L 1/1998', canonicalBillId: '464' } as unknown as ParliamentBillDetail
+    expect(billFacts(twin).path).toBe('/parlament/proiecte/464')
+    expect(billFacts(BILL).path).toBe('/parlament/proiecte/23604')
+  })
+})
+
+describe('a member', () => {
+  it('is addressed as the router writes its key, with its term', () => {
+    const member = { memberId: '2:2024:302', firstName: 'Ana', lastName: 'Popescu', chamber: 'senat', groupName: 'PNL', judetName: 'Cluj', mandateStart: '2024-12-20', mandateEnd: '2028-12-20' } as ParliamentMember
+    expect(memberFacts(member)).toEqual({ kind: 'member', path: '/parlament/membri/2%3A2024%3A302', name: 'Ana Popescu', chamber: 'senat', group: 'PNL', county: 'Cluj', term: '2024–2028' })
+  })
+
+  it('takes the term from the mandate key when the record has no mandate dates (Codex review)', () => {
+    const member = { memberId: '2:2020:12', firstName: 'Ion', lastName: 'Ionescu', chamber: 'camera', groupName: 'PSD', judetName: 'Iași' } as ParliamentMember
+    expect(memberFacts(member)).toMatchObject({ term: '2020' })
+  })
+
+  it('reads through the shared loader', async () => {
+    api.fetchParliamentMember.mockResolvedValue(null)
+    expect(isNotFound(await thrownBy(() => loadMemberPage(new QueryClient(), '2:2024:999')))).toBe(true)
+  })
+})
+
+describe('a sitting', () => {
+  const failure = (kind: 'not_found' | 'transcript_unavailable' | 'transport') => new ParliamentStenogramFailureError({ kind, message: kind, retryable: kind === 'transport' })
+
+  it('is indexed under its own key when transcribed, and seeded for the reader', async () => {
+    const transcript = {
+      session: { sessionKey: 'cdep:8980', title: 'Şedinţa Camerei Deputaţilor din 25 februarie 2026', sessionDate: '2026-02-25', speechCount: 179, speakerCount: 63 },
+      segments: [{}],
+    } as unknown as ParliamentStenogramTranscript
+    api.fetchParliamentTranscript.mockResolvedValue(transcript)
+    const client = new QueryClient()
+    expect(await loadSittingPage(client, 'cdep:8980')).toMatchObject({
+      status: 'found',
+      facts: { kind: 'sitting', path: '/parlament/stenograme/sedinte/cdep%3A8980', transcribed: true, speeches: 179, speakers: 63 },
+    })
+    expect(client.getQueryData(parliamentTranscriptQuery('cdep:8980').queryKey)).toBe(transcript)
+  })
+
+  it('is a 404 when the API does not know it, unlisted when only its source is kept, degraded otherwise', async () => {
+    api.fetchParliamentTranscript.mockRejectedValueOnce(failure('not_found'))
+    expect(isNotFound(await thrownBy(() => loadSittingPage(new QueryClient(), 'cdep:1')))).toBe(true)
+    api.fetchParliamentTranscript.mockRejectedValueOnce(
+      new ParliamentStenogramFailureError({ kind: 'transcript_unavailable', reason: 'source_only', message: 'source only', retryable: false }),
+    )
+    expect(await loadSittingPage(new QueryClient(), 'cdep:2')).toEqual({ status: 'unlisted' })
+    // No reason the API names as a fact: an outage, not a page to drop (Codex review, round 2).
+    api.fetchParliamentTranscript.mockRejectedValueOnce(failure('transcript_unavailable'))
+    expect(await loadSittingPage(new QueryClient(), 'cdep:2b')).toEqual({ status: 'degraded' })
+    markResponseDegraded.mockClear()
+    api.fetchParliamentTranscript.mockRejectedValueOnce(failure('transport'))
+    expect(await loadSittingPage(new QueryClient(), 'cdep:3')).toEqual({ status: 'degraded' })
+    expect(markResponseDegraded).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a transcript the API cannot serve right now as an outage, never as a page to drop (Codex review)', async () => {
+    api.fetchParliamentTranscript.mockRejectedValueOnce(
+      new ParliamentStenogramFailureError({ kind: 'transcript_unavailable', reason: 'projection_unavailable', message: 'down', retryable: true }),
+    )
+    expect(await loadSittingPage(new QueryClient(), 'cdep:4')).toEqual({ status: 'degraded' })
+  })
+})
+
+describe('a shared contribution link', () => {
+  it('answers with a permanent redirect to its sitting, the contribution highlighted, the language kept', async () => {
+    api.fetchParliamentSpeechContext.mockResolvedValue({ speechKey: 'cdep:old', session: { sessionKey: 'cdep:8980' }, segment: { speechKey: 'canon:cdep:8980#00144' }, redirect: null })
+    const thrown = await thrownBy(() => loadSpeechPage(new QueryClient(), 'cdep:old', 'en'))
+    expect(isRedirect(thrown)).toBe(true)
+    expect(thrown).toMatchObject({
+      options: { to: '/parlament/stenograme/sedinte/$sessionKey', params: { sessionKey: 'cdep:8980' }, search: { interventie: 'canon:cdep:8980#00144', lang: 'en' }, statusCode: 301 },
+    })
+  })
+
+  it('names no contribution the server withheld: no public segment, no highlight (Codex review)', async () => {
+    api.fetchParliamentSpeechContext.mockResolvedValue({
+      speechKey: 'cdep:restricted',
+      session: { sessionKey: 'cdep:8980' },
+      segment: null,
+      redirect: { canonicalSpeechKey: 'canon:cdep:8980#00150' },
+    })
+    const thrown = (await thrownBy(() => loadSpeechPage(new QueryClient(), 'cdep:restricted', undefined))) as { options: { search: unknown } }
+    expect(thrown).toMatchObject({ options: { params: { sessionKey: 'cdep:8980' }, statusCode: 301 } })
+    expect(thrown.options.search).toEqual({})
+  })
+
+  it('serves the standalone turn unindexed when no sitting holds it, and is a 404 when nothing does', async () => {
+    api.fetchParliamentSpeechContext.mockResolvedValue(null)
+    api.fetchParliamentSpeechDetail.mockResolvedValueOnce({ speechKey: 'senat:1' })
+    expect(await loadSpeechPage(new QueryClient(), 'senat:1', undefined)).toEqual({ status: 'unlisted' })
+    api.fetchParliamentSpeechDetail.mockResolvedValueOnce(null)
+    expect(isNotFound(await thrownBy(() => loadSpeechPage(new QueryClient(), 'senat:2', undefined)))).toBe(true)
+  })
+})

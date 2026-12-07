@@ -90,7 +90,8 @@ export function BillDetailsTab({ bill }: Props) {
   // own title, so the role and the chamber are the only things that tell a
   // procedural division apart from the final vote.
   const relatedVoteCards = bill.relatedVotes.flatMap((vote) => {
-    const summary = getParliamentVoteSummary(vote.chamber, vote.voteId)
+    // The summary the record carries first: a server-rendered page never primes the browser cache.
+    const summary = vote.summary ?? getParliamentVoteSummary(vote.chamber, vote.voteId)
     return summary ? [{ summary, linkRole: vote.linkRole }] : []
   })
 

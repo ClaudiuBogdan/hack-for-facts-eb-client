@@ -265,6 +265,18 @@ describe('FilterListContainer', () => {
   })
 
   describe('accordion behavior', () => {
+    it('starts closed, so its list is not read until asked', () => {
+      render(<FilterListContainer {...defaultProps} />)
+      expect(screen.queryByTestId('list-component')).not.toBeInTheDocument()
+    })
+
+    it('starts open where the page asks it to, its list (and search) in view, and still closes on click', () => {
+      render(<FilterListContainer {...defaultProps} defaultOpen />)
+      expect(screen.getByTestId('list-component')).toBeInTheDocument()
+      fireEvent.click(screen.getByText('Test List Filter'))
+      expect(screen.queryByTestId('list-component')).not.toBeInTheDocument()
+    })
+
     it('toggles accordion content on click', () => {
       render(<FilterListContainer {...defaultProps} />)
 

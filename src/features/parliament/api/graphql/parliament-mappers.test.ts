@@ -826,3 +826,33 @@ describe("mapMemberInitiatives", () => {
     });
   });
 });
+
+/**
+ * A page the server renders from its own read (gsc-duplicates-20261207) hydrates the mapped record without the
+ * browser ever running the mapper, so whatever the page draws must travel in the record itself, not only in the
+ * browser-only summary cache the mapper primes.
+ */
+describe("mapped records carry what their pages draw (server-rendered pages)", () => {
+  it("a bill's related vote carries its full summary: tally and division", () => {
+    const detail = mapBillDetail(goldenBill);
+    expect(detail.relatedVotes[0]?.summary).toMatchObject({
+      voteId: "cdep:29892",
+      chamber: "camera",
+      divisionNumber: 3629,
+      tally: { pentru: 275, impotriva: 0, abtinere: 1, nuAVotat: 1 },
+    });
+    expect(() => ParliamentBillDetailSchema.parse(detail)).not.toThrow();
+  });
+
+  it("a vote's ballot carries its member's county", () => {
+    const detail = mapVoteDetail(goldenVoteDetail);
+    expect(detail.memberVotes[0]).toMatchObject({ memberId: "2:2020:12", judet: "BRAŞOV" });
+  });
+});
+
+describe("mapBillDetail canonicalBillKey (gsc-duplicates-20261207)", () => {
+  it("keeps the API's canonical bill for a twin view, and none for the canonical view", () => {
+    expect(mapBillDetail({ ...goldenBill, canonicalBillKey: "464" }).canonicalBillId).toBe("464");
+    expect(mapBillDetail({ ...goldenBill, canonicalBillKey: null }).canonicalBillId).toBeUndefined();
+  });
+});

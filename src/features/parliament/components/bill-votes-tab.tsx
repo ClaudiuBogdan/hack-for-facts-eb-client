@@ -29,7 +29,8 @@ export function BillVotesTab({ bill }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {bill.relatedVotes.map((vote) => {
-          const summary = getParliamentVoteSummary(vote.chamber, vote.voteId)
+          // The summary the record carries first: a server-rendered page never primes the browser cache.
+          const summary = vote.summary ?? getParliamentVoteSummary(vote.chamber, vote.voteId)
           if (!summary) return null
 
           return (

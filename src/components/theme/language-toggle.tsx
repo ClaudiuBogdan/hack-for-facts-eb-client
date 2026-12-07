@@ -5,12 +5,13 @@ import { RailIndicator } from "@/components/sidebar/rail-indicator";
 import { FlagGb, FlagRo } from "@/components/sidebar/flag-icons";
 import { Analytics } from "@/lib/analytics";
 import { getUserLocale } from "@/lib/utils";
-import { useNavigate, useLocation } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { reloadDocumentAt } from "@/lib/reload-document";
 
 export function LanguageToggle() {
   const { t } = useLingui();
   const userLocale = getUserLocale();
-  const navigate = useNavigate();
+  const router = useRouter();
   const location = useLocation();
 
   async function setLocale(locale: "en" | "ro"): Promise<void> {
@@ -25,14 +26,14 @@ export function LanguageToggle() {
       : currentPath;
     // The address alone carries the language (owner, 3 Dec 2026): a learning page's prefix, else `lang=en` for
     // English and no `lang` for Romanian. The reader stays on the same section (its fragment).
-    // Hard reload required, as some components don't update the translation immediately
-    navigate({
+    // Hard reload required, as some components don't update the translation immediately. In place of the current
+    // entry and with its history state kept: the cookie settings carry the reader's way back there.
+    const next = router.buildLocation({
       to: nextPath,
       search: (prev: Record<string, unknown>) => ({ ...prev, lang: !hasLocalePrefix && locale === "en" ? "en" : undefined }),
       hash: true,
-      replace: true,
-      reloadDocument: true,
-    } as Parameters<typeof navigate>[0]);
+    } as Parameters<typeof router.buildLocation>[0]);
+    reloadDocumentAt(next.href);
   }
 
   return (

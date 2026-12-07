@@ -1,4 +1,5 @@
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
+import { useCookieSettingsReturnTarget } from '@/features/privacy/hooks/use-cookie-settings-return-target'
 import { CookieSettingsPage } from '@/features/privacy/components/cookie-settings-page'
 
 export const Route = createLazyFileRoute('/cookies')({
@@ -6,15 +7,15 @@ export const Route = createLazyFileRoute('/cookies')({
 })
 
 function CookiesRoute() {
-  const { redirect } = Route.useSearch()
+  // The link's history state, or an old inbound `?redirect=`: a same-origin path, validated again where it is read.
+  const returnTo = useCookieSettingsReturnTarget()
   const navigate = useNavigate()
 
   return (
     <CookieSettingsPage
-      redirect={redirect}
+      redirect={returnTo}
       onReturn={() => {
-        // `redirect` is a same-origin path the route has already validated.
-        if (redirect) void navigate({ href: redirect })
+        if (returnTo) void navigate({ href: returnTo })
       }}
     />
   )

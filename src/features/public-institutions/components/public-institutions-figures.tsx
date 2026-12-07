@@ -9,20 +9,24 @@ import { percentText } from '../lib/public-institutions-format'
 import { BREAKDOWN_ID, jumpTo, partsOf, RANKING_ID } from '../lib/public-institutions-anchors'
 
 /** The selection in a line, and the two parts of the answer to jump between. */
-export function PublicInstitutionsBar({ page }: { readonly page: PublicInstitutionsState }) {
+/** `sections`: off when the page has no ranking and no breakdown to jump to (an empty selection). */
+export function PublicInstitutionsBar({ page, sections = true }: { readonly page: PublicInstitutionsState; readonly sections?: boolean }) {
   return (
-    <div className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm">
+    // With no links, a phone (where the sentence is hidden) would get an empty strip.
+    <div className={cn('sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm', !sections && 'hidden md:block')}>
       <RuledFrame className="flex min-h-11 items-center justify-between gap-6">
         <p className="hidden min-w-0 truncate text-sm font-semibold text-foreground md:block">{page.sentence}</p>
-        <nav aria-label={t`Părțile paginii`} className="ml-auto flex shrink-0 items-center gap-5 text-sm">
-          <button type="button" onClick={() => jumpTo(RANKING_ID)} className="min-h-11 text-muted-foreground hover:text-foreground">
-            {t`Clasament`}
-          </button>
-          <button type="button" onClick={() => jumpTo(BREAKDOWN_ID)} className="min-h-11 text-muted-foreground hover:text-foreground">
-            <span className="sm:hidden">{t`Structură`}</span>
-            <span className="hidden sm:inline">{page.income ? t`De unde vin banii` : t`Pe ce se cheltuie`}</span>
-          </button>
-        </nav>
+        {sections ? (
+          <nav aria-label={t`Părțile paginii`} className="ml-auto flex shrink-0 items-center gap-5 text-sm">
+            <button type="button" onClick={() => jumpTo(RANKING_ID)} className="min-h-11 text-muted-foreground hover:text-foreground">
+              {t`Clasament`}
+            </button>
+            <button type="button" onClick={() => jumpTo(BREAKDOWN_ID)} className="min-h-11 text-muted-foreground hover:text-foreground">
+              <span className="sm:hidden">{t`Structură`}</span>
+              <span className="hidden sm:inline">{page.income ? t`De unde vin banii` : t`Pe ce se cheltuie`}</span>
+            </button>
+          </nav>
+        ) : null}
       </RuledFrame>
     </div>
   )
@@ -98,7 +102,10 @@ export function PublicInstitutionsFigures({ page }: { readonly page: PublicInsti
         ) : (
           <dl className="grid grid-cols-2 lg:grid-cols-4">
             {cells.map((cell, index) => (
-              <div key={cell.key} className={cn('flex flex-col px-4 py-5 sm:px-5 sm:py-7', index % 2 === 1 && 'border-l', index >= 2 && 'border-t lg:border-t-0', index >= 1 && 'lg:border-l')}>
+              <div
+                key={cell.key}
+                className={cn('flex flex-col px-4 py-5 sm:px-5 sm:py-7', index % 2 === 1 && 'border-l', index >= 2 && 'border-t lg:border-t-0', index >= 1 && 'lg:border-l')}
+              >
                 <dt className="order-2 mt-2">
                   <span className="block text-sm font-medium text-foreground">{cell.label}</span>
                   {/* Room for a note on every figure, so the band keeps its height as notes come and go. */}
