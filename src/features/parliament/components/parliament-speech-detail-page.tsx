@@ -136,7 +136,7 @@ export function ParliamentSpeechDetailPage({ speechKey }: Props) {
           <Link
             to="/parlament/stenograme/sedinte/$sessionKey"
             params={{ sessionKey: target.session.sessionKey }}
-            search={canonicalKey ? { interventie: canonicalKey } : {}}
+            search={{ ...(canonicalKey ? { interventie: canonicalKey } : {}), ...(lang ? { lang } : {}) }}
             className={stenogramLinkClassName}
           >
             {sittingTitle}

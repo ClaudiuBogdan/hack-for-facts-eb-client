@@ -345,6 +345,6 @@ export function buildParliamentListHead(input: {
 }
 
 /** A group's page narrowed by its roster filters or to another term (`q`, `judet`, `legislatura`); the language is not one. */
-export function isGroupViewFiltered(search: Readonly<Record<string, unknown>>): boolean {
-  return ['q', 'judet', 'legislatura'].some((key) => search[key] !== undefined && search[key] !== '')
+export function isGroupViewFiltered(search: { readonly q?: unknown; readonly judet?: unknown; readonly legislatura?: unknown }): boolean {
+  return [search.q, search.judet, search.legislatura].some((value) => value !== undefined && value !== '')
 }

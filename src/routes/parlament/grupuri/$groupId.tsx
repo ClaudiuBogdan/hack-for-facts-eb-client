@@ -20,5 +20,5 @@ export const Route = createFileRoute('/parlament/grupuri/$groupId')({
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: isGroupViewFiltered(match.search) ? FILTERED_VIEW : null }),
+    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: isGroupViewFiltered(parseGroupDetailSearch(match.search)) ? FILTERED_VIEW : null }),
 })

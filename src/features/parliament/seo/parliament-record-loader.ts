@@ -252,7 +252,9 @@ export async function loadSittingPage(queryClient: QueryClient, sessionKey: stri
   if (read.error instanceof ParliamentStenogramFailureError) {
     if (read.error.failure.kind === 'not_found') throw notFound()
     // Kept as source only: a fact, served unindexed. The projection being down is an outage: degraded, retried.
-    if (read.error.failure.kind === 'transcript_unavailable' && !read.error.failure.retryable) return { status: 'unlisted' }
+    // Only a reason the API names as a fact; an absent or unknown one is treated as an outage.
+    const { failure } = read.error
+    if (failure.kind === 'transcript_unavailable' && (failure.reason === 'source_only' || failure.reason === 'no_public_segments')) return { status: 'unlisted' }
   }
   return degraded(query, read.error)
 }

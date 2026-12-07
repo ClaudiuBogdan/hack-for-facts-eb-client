@@ -43,3 +43,35 @@ describe('a bill’s votes tab (gsc-duplicates-20261207)', () => {
     expect(screen.getAllByText(/275/u).length).toBeGreaterThan(0)
   })
 })
+
+describe('a bill’s overview (gsc-duplicates-20261207, Codex review round 2)', () => {
+  it('draws its related votes from the summaries the record carries, with no browser cache behind them', async () => {
+    const { fetchParliamentBillDetailMock } = await import('../api/parliament-api.mock')
+    const { BillDetailsTab } = await import('./bill-details-tab')
+    const fixture = await fetchParliamentBillDetailMock('pl-x-2026-buget')
+    if (!fixture) throw new Error('fixture missing')
+    const [first] = fixture.relatedVotes
+    if (!first) throw new Error('fixture has no related vote')
+    const bill = {
+      ...fixture,
+      relatedVotes: [
+        {
+          ...first,
+          summary: {
+            voteId: first.voteId,
+            chamber: first.chamber,
+            title: first.title,
+            heldAt: first.heldAt,
+            voteType: 'deschis',
+            outcome: 'adoptat',
+            outcomeLabel: 'Adoptat',
+            tally: { pentru: 247, impotriva: 12, abtinere: 3, nuAVotat: 4 },
+            divisionNumber: 4101,
+          },
+        },
+      ],
+    } as unknown as ParliamentBillDetail
+    render(<BillDetailsTab bill={bill} />)
+    expect(screen.getAllByText(/247/u).length).toBeGreaterThan(0)
+  })
+})

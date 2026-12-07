@@ -150,8 +150,14 @@ describe('a sitting', () => {
   it('is a 404 when the API does not know it, unlisted when only its source is kept, degraded otherwise', async () => {
     api.fetchParliamentTranscript.mockRejectedValueOnce(failure('not_found'))
     expect(isNotFound(await thrownBy(() => loadSittingPage(new QueryClient(), 'cdep:1')))).toBe(true)
-    api.fetchParliamentTranscript.mockRejectedValueOnce(failure('transcript_unavailable'))
+    api.fetchParliamentTranscript.mockRejectedValueOnce(
+      new ParliamentStenogramFailureError({ kind: 'transcript_unavailable', reason: 'source_only', message: 'source only', retryable: false }),
+    )
     expect(await loadSittingPage(new QueryClient(), 'cdep:2')).toEqual({ status: 'unlisted' })
+    // No reason the API names as a fact: an outage, not a page to drop (Codex review, round 2).
+    api.fetchParliamentTranscript.mockRejectedValueOnce(failure('transcript_unavailable'))
+    expect(await loadSittingPage(new QueryClient(), 'cdep:2b')).toEqual({ status: 'degraded' })
+    markResponseDegraded.mockClear()
     api.fetchParliamentTranscript.mockRejectedValueOnce(failure('transport'))
     expect(await loadSittingPage(new QueryClient(), 'cdep:3')).toEqual({ status: 'degraded' })
     expect(markResponseDegraded).toHaveBeenCalledTimes(1)
