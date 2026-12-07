@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 import { Trans } from "@lingui/react/macro";
 import { chartUrlStateSchema } from "@/schemas/chart-search";
 
@@ -7,10 +7,36 @@ type GetChartsStore = typeof import("@/components/charts/chartsStore").getCharts
 /** The charts store, once loaded: the loader brings it alongside the editor's code, so entering never waits on it. */
 let getChartsStore: GetChartsStore | undefined;
 
+/**
+ * An address whose path kept the route's placeholder, or a value that was never an id: what a link published with
+ * its params missing would read (`/charts/$chartId`, `/charts/undefined`). Nothing is ever saved under one.
+ */
+function isChartIdPlaceholder(chartId: string): boolean {
+    const id = chartId.trim();
+    return id === "" || id.startsWith("$") || id === "undefined" || id === "null";
+}
+
+/**
+ * The editor and every shared view of it: drawn in the browser from the address's own chart, with no curated public
+ * page behind it, so no address of it belongs in a search index (owner, 7 Dec 2026, gsc-duplicates-20261207). Its
+ * links are still followed; no canonical is named.
+ */
+const ROBOTS = { name: "robots", content: "noindex,follow" };
+
 export const Route = createFileRoute("/charts/$chartId")({
     ssr: false,
     validateSearch: chartUrlStateSchema,
     component: RouteComponent,
+    head: () => ({ meta: [ROBOTS] }),
+    // A placeholder link that carries a chart opens it under the chart's own id; one with nothing to draw goes to the
+    // list. Before `onEnter`, so nothing is saved under the placeholder.
+    beforeLoad: ({ params, search }) => {
+        if (!isChartIdPlaceholder(params.chartId)) return;
+        if (search.z === undefined && search.chart.series.length > 0 && !isChartIdPlaceholder(search.chart.id)) {
+            throw redirect({ to: "/charts/$chartId", params: { chartId: search.chart.id }, search, replace: true });
+        }
+        throw redirect({ to: "/charts", replace: true });
+    },
     // In parallel with the editor's chunk, and only until the store has arrived: an edit (a search change) does not wait on it.
     loader: async () => {
         if (getChartsStore || typeof window === "undefined") return;

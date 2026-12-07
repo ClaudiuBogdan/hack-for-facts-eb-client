@@ -66,3 +66,49 @@ test.describe('a chart link with the chart compressed', () => {
     expect(saved).not.toContain('d4m4g3d0')
   })
 })
+
+/**
+ * What a search engine is told (gsc-duplicates-20261207): the editor and its shared links are no page of the index;
+ * the list of charts is. Read from the server's own HTML, before any script runs.
+ */
+test.describe('chart addresses and the search index', () => {
+  const robotsOf = (html: string) => /<meta name="robots" content="([^"]*)"/u.exec(html)?.[1] ?? null
+
+  test('a shared chart link says noindex,follow in its server HTML and names no canonical', async ({ page, request }) => {
+    const chart = { ...bigChart('sh4r3d00'), series: bigChart('sh4r3d00').series.slice(0, 1) }
+    const response = await request.get(`/charts/${chart.id}?z=${encodeChartState(chart)}&view=overview`)
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    expect(robotsOf(html)).toBe('noindex,follow')
+    expect(html).not.toContain('rel="canonical"')
+    // And the reader still gets the chart.
+    await page.goto(response.url())
+    await expect(page.locator('.recharts-line')).toHaveCount(1, { timeout: 15000 })
+  })
+
+  test('a placeholder link carrying a chart opens it under the chart’s own id, and saves nothing under the placeholder', async ({ page }) => {
+    const chart = { ...bigChart('pl4c3h0l'), series: bigChart('pl4c3h0l').series.slice(0, 1) }
+    await page.goto(`/charts/%24chartId?z=${encodeChartState(chart)}&view=overview`)
+    await page.waitForURL(/\/charts\/pl4c3h0l\?/u, { timeout: 15000 })
+    await expect(page.locator('.recharts-line')).toHaveCount(1, { timeout: 15000 })
+    const saved = await page.evaluate(() => localStorage.getItem('saved-charts') ?? '')
+    expect(saved).not.toContain('$chartId')
+  })
+
+  test('a placeholder link with nothing to draw goes to the chart list', async ({ page, request }) => {
+    const raw = await request.get('/charts/%24chartId?view=overview')
+    expect(robotsOf(await raw.text())).toBe('noindex,follow')
+    await page.goto('/charts/%24chartId?view=overview')
+    await page.waitForURL((url) => url.pathname === '/charts', { timeout: 15000 })
+    const saved = await page.evaluate(() => localStorage.getItem('saved-charts') ?? '')
+    expect(saved).not.toContain('$chartId')
+  })
+
+  test('the chart list stays a page of the index, with its canonical', async ({ request }) => {
+    const response = await request.get('/charts')
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    expect(robotsOf(html)).not.toBe('noindex,follow')
+    expect(html).toMatch(/<link rel="canonical" href="[^"]*\/charts"/u)
+  })
+})
