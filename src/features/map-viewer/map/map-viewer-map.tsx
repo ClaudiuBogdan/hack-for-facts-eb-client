@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils'
 import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
 import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import { fitPaddingKey, refitFittedView, shouldRefitToPadding, type FitPadding } from './map-viewer-fit'
+import { connectMapViewerZoom, isWholeCountryCamera, type MapViewerZoomHandle } from './map-viewer-zoom'
+import { onceUntilRejected } from './map-viewer-once'
 import {
   DEFAULT_MAP_VIEWER_DISPLAY,
   layerVisibility,
@@ -25,6 +27,7 @@ import {
   createGroupCentres,
   createLabelWriter,
   savedMapLayers,
+  overlayInsertBefore,
   viewportOfCamera,
   buildFillPaint,
   buildGroupFocusFilter,
@@ -103,6 +106,8 @@ export interface MapViewerMapProps {
   readonly minZoom?: number
   /** Whether a tap shows the tooltip as well as selecting: on in the embed (its only details), off where a sheet opens. */
   readonly tapTooltip?: boolean
+  /** The page's zoom buttons (`MapViewerZoomControls`): once built, the map attaches its zoom and reset to them. */
+  readonly zoomControl?: MapViewerZoomHandle
 }
 
 const logger = createLogger('map-viewer-map')
@@ -196,14 +201,13 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
 const displayKey = (display: MapViewerDisplay) => `${display.outlines}:${display.labels}`
 
 // The PMTiles reader, registered with MapLibre once, the first time a saved overlay is drawn. Its chunk loads quietly:
-// a stale deploy's failure leaves the overlays out (logged), never reloads the page.
-let pmtilesRegistered: Promise<void> | null = null
-function registerPmtiles(): Promise<void> {
-  pmtilesRegistered ??= Promise.all([quietImport(() => import('pmtiles')), import('maplibre-gl')]).then(([{ Protocol }, maplibre]) => {
+// a stale deploy's failure leaves the overlays out (logged), never reloads the page; a failed load is tried again the
+// next time the map draws an overlay (Astra r2 7).
+const registerPmtiles = onceUntilRejected(() =>
+  Promise.all([quietImport(() => import('pmtiles')), import('maplibre-gl')]).then(([{ Protocol }, maplibre]) => {
     maplibre.addProtocol('pmtiles', new Protocol().tile)
-  })
-  return pmtilesRegistered
-}
+  }),
+)
 
 const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
 
@@ -220,6 +224,7 @@ export function MapViewerMap({
   onSelect,
   minZoom = MAP_ANALYTICS_MIN_ZOOM,
   tapTooltip = true,
+  zoomControl,
 }: Readonly<MapViewerMapProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -347,6 +352,8 @@ export function MapViewerMap({
   // The start view the map shows, and whether the reader has moved the map since (then no start view moves it).
   const appliedStart = useRef<string | null>(null)
   const userMoved = useRef(false)
+  // Whether the view is the whole-country fit, not moved since (the zoom buttons' reset is then off).
+  const atReset = useRef(false)
   // The padding the fitted view was last fitted with.
   const fitKey = fitPaddingKey(fitPadding)
   const appliedFit = useRef('')
@@ -410,6 +417,7 @@ export function MapViewerMap({
       }
       appliedStart.current = startViewKey(start.startView)
       appliedFit.current = fitPaddingKey(typeof start.padding === 'number' ? undefined : start.padding)
+      atReset.current = isWholeCountryCamera(camera)
       applied.current.set('min-zoom', start.minZoom)
       applied.current.set('title', start.mapTitle)
 
@@ -494,6 +502,7 @@ export function MapViewerMap({
       const markReaderMove = (event: { originalEvent?: unknown }) => {
         if (!event.originalEvent) return
         userMoved.current = true
+        atReset.current = false
         readerMoving = true
       }
       built.on('movestart', markReaderMove)
@@ -578,6 +587,7 @@ export function MapViewerMap({
     if (!map || !shouldApplyStartView({ ready, userMoved: userMoved.current, appliedKey: appliedStart.current, nextKey: startKey })) return
     appliedStart.current = startKey
     const camera = resolveStartCamera(latest.current.startView, features)
+    atReset.current = isWholeCountryCamera(camera)
     map.setMaxBounds(null)
     if (camera.kind === 'camera') map.jumpTo({ center: camera.center, zoom: camera.zoom })
     else {
@@ -586,6 +596,28 @@ export function MapViewerMap({
     }
     map.setMaxBounds(map.getBounds().extend(PADDED_ROMANIA_BOUNDS))
   }, [map, ready, startKey, features, fitKey])
+
+  // The page's zoom buttons: what the map allows them now (after every frame of a move and every resize), and their
+  // actions. A button's zoom carries the click as the reader's event, so the move watch above writes where it ends to
+  // the address, as a wheel's does. Reset is the first load's fit: the reader's moves are forgotten (a later resize
+  // fits it again), and the start view is the fitted one again (the page clears the address's centre and zoom).
+  useEffect(() => {
+    if (!map || !zoomControl) return
+    return connectMapViewerZoom({
+      map,
+      handle: zoomControl,
+      isAtReset: () => atReset.current,
+      padding: () => latest.current.padding,
+      outer: PADDED_ROMANIA_BOUNDS,
+      afterReset: () => {
+        const { padding: now } = latest.current
+        userMoved.current = false
+        atReset.current = true
+        appliedStart.current = startViewKey(undefined)
+        appliedFit.current = fitPaddingKey(typeof now === 'number' ? undefined : now)
+      },
+    })
+  }, [map, zoomControl])
 
   // The cards on the map changed size (they arrived, a title wrapped, the window was resized): the fitted view is fitted
   // again into the room they leave, until the reader moves the map. A card that is not measured (the details) never moves it.
@@ -623,11 +655,13 @@ export function MapViewerMap({
     registerPmtiles()
       .then(() => {
         if (!alive) return
-        for (const overlay of shown) {
+        const hasLayer = (id: string) => map.getLayer(id) !== undefined
+        saved.overlays.forEach((overlay, index) => {
+          if (overlay.visibility !== 'visible') return
           if (!map.getSource(overlay.sourceId)) map.addSource(overlay.sourceId, overlay.source)
-          if (!map.getLayer(overlay.layer.id)) map.addLayer(overlay.layer, map.getLayer(overlay.beforeId) ? overlay.beforeId : undefined)
+          if (!hasLayer(overlay.layer.id)) map.addLayer(overlay.layer, overlayInsertBefore(saved.overlays, index, hasLayer))
           map.setLayoutProperty(overlay.layer.id, 'visibility', 'visible')
-        }
+        })
       })
       .catch((error: unknown) => logger.warn('The saved map layers could not be drawn', { error }))
     return () => {

@@ -34,7 +34,16 @@ function ActionRow({ icon, label, onClick }: Readonly<{ icon: ReactNode; label: 
   )
 }
 
-export function MapViewerPageActions({ model, className }: Readonly<{ model: MapViewerModel; className?: string }>) {
+export function MapViewerPageActions({
+  model,
+  address = () => window.location.href,
+  className,
+}: Readonly<{
+  model: MapViewerModel
+  /** The address to copy: the page's as it stands by default; the page adds a move not written to it yet. */
+  address?: () => string
+  className?: string
+}>) {
   const { isSignedIn } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -43,9 +52,9 @@ export function MapViewerPageActions({ model, className }: Readonly<{ model: Map
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const copyLink = async () => {
-    const address = window.location.href
+    const full = address()
     // A short link for a signed-in reader, as today's quick action; the full address when it cannot be made.
-    const link = isSignedIn ? await ensureShortRedirectUrl(address, getSiteUrl(), queryClient).catch(() => address) : address
+    const link = isSignedIn ? await ensureShortRedirectUrl(full, getSiteUrl(), queryClient).catch(() => full) : full
     try {
       await navigator.clipboard.writeText(link)
       toast.success(t`Link copied to clipboard`)

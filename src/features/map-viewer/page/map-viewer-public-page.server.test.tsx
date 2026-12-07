@@ -57,6 +57,21 @@ describe('MapViewerPublicPage on the server (spec §12)', () => {
     expect(html).toContain('Source: ')
   })
 
+  it('renders the zoom buttons in place over the map, inert until the map attaches itself', async () => {
+    const html = await serverHtml({ read: recordedRead(), search: {} })
+    const group = /<div data-map-zoom=""[^>]*>(.*?)<\/div><\/div>/.exec(html)?.[1] ?? ''
+    expect(group).toContain('aria-label="Zoom in"')
+    expect(group).toContain('aria-label="Zoom out"')
+    expect(group).toContain('aria-label="Show the whole country"')
+    expect(group.match(/aria-disabled="true"/g)).toHaveLength(3)
+    expect(html).toContain('data-slot="zoom"')
+  })
+
+  it('has no zoom buttons over the Table view', async () => {
+    const html = await serverHtml({ read: recordedRead(), search: { view: 'table' } })
+    expect(html).not.toContain('data-map-zoom')
+  })
+
   it('renders the Table view’s rows when the address opens it and the bundle serves every value', async () => {
     const html = await serverHtml({ read: recordedRead(withoutPopulation), search: { view: 'table' } })
     expect(html).toContain('data-map-viewer-table')

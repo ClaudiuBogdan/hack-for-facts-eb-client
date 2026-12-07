@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
 import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas'
-import { pendingPublicMapPayload, publicMapQueryKey, startPublicMapRead } from '@/features/advanced-map-analytics/hooks/public-map-read'
+import { isPublicMapGone, pendingPublicMapPayload, publicMapQueryKey, startPublicMapRead } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import { buildPublicMapHead, publicMapHeadOf, type PublicMapHead } from '@/features/map-viewer/page/map-viewer-public-head'
 import { mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode, warmMapViewerGeometry } from '@/features/map-viewer/map/map-viewer-warmup'
 import { MapViewerPublicPagePending } from '@/features/map-viewer/page/map-viewer-public-page-pending'
@@ -56,7 +56,7 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       const warming = warmMapViewerCode(view)
       // A map the API last answered 404 for is gone, whatever the cache still holds: no head of its own, no new read
       // (the page shows it unavailable).
-      if (isApiNotFound(queryClient.getQueryState(publicMapQueryKey(publicId))?.error)) return { requestSiteUrl, head: undefined }
+      if (isPublicMapGone(queryClient.getQueryState(publicMapQueryKey(publicId))?.error)) return { requestSiteUrl, head: undefined }
       // The read starts at the click, not awaited, unless the page already has the map fresh: the response only. The
       // page's query takes it and decodes it with code that arrives with the page itself (the map's schemas stay out of
       // the route tree, which every page evaluates). Rejections surface through the page's own error state.

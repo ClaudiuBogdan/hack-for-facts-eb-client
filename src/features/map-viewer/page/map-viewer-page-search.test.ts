@@ -7,6 +7,7 @@ import {
   withMapViewerPageSettings,
   withMapViewerPageView,
   withMapViewerPageViewport,
+  withoutMapViewerPageViewport,
 } from './map-viewer-page-search'
 
 describe('parseMapViewerPageSearch', () => {
@@ -94,6 +95,29 @@ describe("the map's view in the address (Astra 8)", () => {
     expect(next).toEqual({ view: 'table', series: 'expenses', selectedSiruta: '155243', mapCenter: [45.7489, 21.2272], mapZoom: 8.46 })
     // Read back, it is the same view: the camera comes back after Table and Map.
     expect(mapViewerStartViewOf(parseMapViewerPageSearch(next).viewport, {})).toEqual({ center: [45.7489, 21.2272], zoom: 8.46 })
+  })
+
+  it('drops both mapCenter and mapZoom for the zoom buttons’ reset, keeping every other key; read back, Romania is fitted', () => {
+    const next = withoutMapViewerPageViewport({ view: 'map', series: 'expenses', selectedSiruta: '155243', mapCenter: [45.75, 21.23], mapZoom: 9, lang: 'en' })
+    expect(next).toEqual({ view: 'map', series: 'expenses', selectedSiruta: '155243', mapCenter: undefined, mapZoom: undefined, lang: 'en' })
+    expect(mapViewerStartViewOf(parseMapViewerPageSearch(next).viewport, { mapCenter: [44, 26], mapZoom: 7 })).toBeUndefined()
+  })
+
+  it('writes nothing once closed (the page went away), not even a move reported after it, until opened again (Astra r2 2)', () => {
+    vi.useFakeTimers()
+    const write = vi.fn()
+    const writer = createMapViewerViewportWriter<number>(write)
+    writer.schedule(1)
+    expect(writer.peek()).toBe(1)
+    writer.close()
+    writer.schedule(2)
+    vi.advanceTimersByTime(1000)
+    expect(write).not.toHaveBeenCalled()
+    expect(writer.peek()).toBeUndefined()
+    writer.open()
+    writer.schedule(3)
+    vi.advanceTimersByTime(300)
+    expect(write).toHaveBeenCalledWith(3)
   })
 
   it('writes once, 300 ms after the last move, the last view; a pending write can be flushed or dropped', () => {

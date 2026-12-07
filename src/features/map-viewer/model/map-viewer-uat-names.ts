@@ -4,6 +4,7 @@ import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics
 import type { UatProperties } from '@/components/maps/interfaces'
 import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boundary-data'
 import { resolveGeoJsonAssetUrl, type MapViewType } from '@/hooks/useGeoJson'
+import { mapViewerUatNamesQueryKey } from '../map/map-viewer-warmup'
 
 /**
  * The UATs' (or counties') names and counties by SIRUTA, which the table's rows are named by.
@@ -77,7 +78,7 @@ export const readServerUatNames = createIsomorphicFn()
 export function mapViewerUatNamesQueryOptions(mapViewType: MapViewType) {
   return {
     // The shapes file's dated name is the server's to read: a new file is a new deploy, and a new server process.
-    queryKey: ['map-viewer-uat-names', mapViewType] as const,
+    queryKey: mapViewerUatNamesQueryKey(mapViewType),
     queryFn: () => readServerUatNames(mapViewType),
     staleTime: Number.POSITIVE_INFINITY,
   }

@@ -133,6 +133,51 @@ describe('MapViewerOverlayFrame', () => {
     expect(root.style.maxHeight).toBe('')
     expect(root.querySelector('[data-slot="phone-map-room"]')).toBeNull()
     expect(root.querySelector('[data-slot="head"]')).toHaveClass('absolute', 'top-2', 'left-2')
-    expect(root.querySelector('[data-slot="legend"]')).toHaveClass('absolute', 'bottom-2', 'left-2')
+    expect(root.querySelector('[data-slot="legend"]')?.parentElement).toHaveClass('absolute', 'bottom-2', 'left-2')
+  })
+})
+
+describe('MapViewerOverlayFrame zoom buttons', () => {
+  const withZoom = ({ panel = false, zoom = true } = {}) => (
+    <MapViewerOverlayFrame
+      body={(layout) => <Body view="map" layout={layout} />}
+      head={<h1>Harta de test</h1>}
+      controls={<button type="button">Map | Table</button>}
+      details={<aside aria-label="Cluj-Napoca" />}
+      panel={panel ? <aside aria-label="Map settings" /> : undefined}
+      legend={<p>Legend</p>}
+      zoom={zoom ? <button type="button">Zoom in</button> : undefined}
+    />
+  )
+  const zoomSlot = () => screen.getByRole('button', { name: 'Zoom in' }).closest('[data-slot="zoom"]')
+
+  it('puts them on the right edge, 12 px in, 72 px up from md and just above the legend on a phone', () => {
+    render(withZoom())
+    const slot = zoomSlot()
+    const stack = slot?.parentElement
+    expect(slot?.closest('[data-slot="body"]')).toBeNull()
+    // One stack with the legend: on a phone a column, the buttons first (above), at its right end, 8 + 4 px in.
+    expect(stack).toHaveClass('absolute', 'right-2', 'bottom-2', 'flex-col', 'items-end', 'md:right-3', 'md:bottom-3', 'md:flex-row-reverse')
+    expect(slot).toHaveClass('mr-1', 'md:mr-0', 'md:mb-15')
+    expect(stack?.querySelector('[data-slot="legend"]')).not.toBeNull()
+    // The legend's own box (the phone's fit reads it) does not hold them.
+    expect(slot?.closest('[data-slot="legend"]')).toBeNull()
+  })
+
+  it('moves them left with the settings panel, as the top controls', () => {
+    const { rerender } = render(withZoom())
+    expect(zoomSlot()?.parentElement).not.toHaveClass('md:right-93')
+    rerender(withZoom({ panel: true }))
+    expect(zoomSlot()?.parentElement).toHaveClass('md:right-93')
+    expect(document.querySelector('[data-slot="right"]')).toHaveClass('md:right-93')
+  })
+
+  it('stops the details above them', () => {
+    const { rerender } = render(withZoom())
+    expect(document.querySelector('[data-slot="right"]')).toHaveClass('bottom-45')
+    expect(document.querySelector('[data-slot="right"]')).not.toHaveClass('bottom-14')
+    rerender(withZoom({ zoom: false }))
+    expect(document.querySelector('[data-slot="right"]')).toHaveClass('bottom-14')
+    expect(screen.queryByRole('button', { name: 'Zoom in' })).toBeNull()
   })
 })

@@ -27,7 +27,9 @@ vi.mock('@/features/map-viewer/map/map-viewer-warmup', async (importOriginal) =>
   warmMapViewerGeometry: warmMapViewerGeometryMock,
 }));
 
-vi.mock('@/features/advanced-map-analytics/hooks/public-map-read', () => ({
+vi.mock('@/features/advanced-map-analytics/hooks/public-map-read', async (importOriginal) => ({
+  isPublicMapGone: (await importOriginal<typeof import('@/features/advanced-map-analytics/hooks/public-map-read')>()).isPublicMapGone,
+  keepPublicMapGone: (await importOriginal<typeof import('@/features/advanced-map-analytics/hooks/public-map-read')>()).keepPublicMapGone,
   startPublicMapRead: startPublicMapReadMock,
   pendingPublicMapPayload: pendingPublicMapPayloadMock,
   publicMapQueryKey: (publicId: string) => ['advanced-map-analytics', 'public', publicId],
@@ -391,6 +393,16 @@ describe('maps public route: server-rendered head and table names', () => {
       getQueryState: vi.fn(() => ({ error: { status: 404 } })),
       ensureQueryData: vi.fn(),
     }
+    const { Route } = await import('./$mapId')
+    const { loader } = Route as unknown as { loader: (input: Record<string, unknown>) => Promise<unknown> }
+    await expect(loader({ context: { queryClient }, params: { mapId: '73dyMJXG1FLg' }, location: { search: {} } })).resolves.toMatchObject({ head: undefined })
+    expect(startPublicMapReadMock).not.toHaveBeenCalled()
+  })
+
+  it('names no map either while a later failure keeps the 404 standing (a 503 after it, Astra r2 1)', async () => {
+    const { keepPublicMapGone } = await import('@/features/advanced-map-analytics/hooks/public-map-read')
+    const downAfterGone = keepPublicMapGone({ status: 503 }, { status: 404 })
+    const queryClient = { getQueryData: vi.fn(() => publicMap), getQueryState: vi.fn(() => ({ error: downAfterGone })), ensureQueryData: vi.fn() }
     const { Route } = await import('./$mapId')
     const { loader } = Route as unknown as { loader: (input: Record<string, unknown>) => Promise<unknown> }
     await expect(loader({ context: { queryClient }, params: { mapId: '73dyMJXG1FLg' }, location: { search: {} } })).resolves.toMatchObject({ head: undefined })

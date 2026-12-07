@@ -5,6 +5,7 @@ import {
   resolveSeriesDisplayUnit,
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils';
 import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas';
+import { isPublicMapGone } from '@/features/advanced-map-analytics/hooks/public-map-read';
 import { useAdvancedMapAnalyticsPublicMapQuery } from '@/features/advanced-map-analytics/hooks/use-advanced-map-analytics';
 import { useUploadedMapDatasetPayloads } from '@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-payloads';
 import { applyMapRuntimeConfig } from '@/features/advanced-map-analytics/map-runtime-config';
@@ -351,8 +352,9 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   );
 
   let status: MapViewerModel['status'];
-  // A confirmed 404 wins over the map the cache still holds: the map was unpublished since it was read.
-  if (isPublic && publicQuery.error?.status === 404) {
+  // A confirmed 404 wins over the map the cache still holds: the map was unpublished since it was read. It stays so
+  // through later failures of another kind, until a read succeeds (`isPublicMapGone`).
+  if (isPublic && isPublicMapGone(publicQuery.error)) {
     status = 'unavailable';
   } else if (isPublic && !publicMap) {
     status = publicQuery.error ? 'error' : 'loading';

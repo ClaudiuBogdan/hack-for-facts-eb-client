@@ -49336,6 +49336,10 @@ msgstr "Afișează drumurile"
 msgid "Show spending"
 msgstr "Arată cheltuieli"
 
+#: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:76
+msgid "Show the whole country"
+msgstr "Arată toată țara"
+
 #: src/components/charts/components/chart-config/GlobalSettingsCard.tsx:67
 msgid "Show Tooltip"
 msgstr "Afișează indiciu"
@@ -57708,6 +57712,14 @@ msgstr "Ziua de vot nu are scrutine în date."
 #: src/features/parliament/components/parliament-stenogram-controls.tsx:197
 msgid "Ziua: {day}"
 msgstr ""
+
+#: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:69
+msgid "Zoom in"
+msgstr "Mărește"
+
+#: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:72
+msgid "Zoom out"
+msgstr "Micșorează"
 
 #: src/features/statistics/lib/territory-derived.ts:119
 msgid "Σ POP201D / Σ POP108D × 1.000"

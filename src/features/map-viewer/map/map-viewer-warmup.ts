@@ -6,9 +6,16 @@ import { quietImport } from '@/lib/chunk-recovery'
  * What the public map page's route warms before the page draws (Astra 12), for the view the address asks for: the
  * viewer's own map chunk (never the editor's `InteractiveMap`) for the map view, and the shapes the view reads once the
  * map's type is known. The map draws its units and the counties (their lines and names); the table and the analysis
- * read only the units' names, which come from the units' shapes in the browser. Small on purpose: the route tree,
- * which every page evaluates, imports it.
+ * read only the units' names, which come from the units' shapes in the browser, unless the page already holds them
+ * (the server's read of the names, for a Table it rendered): then the table and the analysis warm nothing, and a view
+ * that still lacks them loads the shapes itself (`useMapViewerUatNames`). Small on purpose: the route tree, which every
+ * page evaluates, imports it.
  */
+
+/** The UAT names' query key (`mapViewerUatNamesQueryOptions`), here so the route can read it without their code. */
+export function mapViewerUatNamesQueryKey(mapViewType: MapViewType) {
+  return ['map-viewer-uat-names', mapViewType] as const
+}
 
 export type MapViewerWarmView = 'map' | 'table' | 'analysis'
 
@@ -38,6 +45,8 @@ export async function warmMapViewerCode(view: MapViewerWarmView): Promise<void> 
 /** The shapes the view reads, once the map's type is known. Not awaited by the route. */
 export function warmMapViewerGeometry(queryClient: QueryClient, view: MapViewerWarmView, mapViewType: MapViewType | undefined): void {
   if (typeof window === 'undefined') return
+  // The table and the analysis read the shapes for the names only: none when the page holds the names (Astra r2 4).
+  if (view !== 'map' && mapViewType && queryClient.getQueryData(mapViewerUatNamesQueryKey(mapViewType)) !== undefined) return
   for (const type of mapViewerWarmGeometry(view, mapViewType)) void queryClient.prefetchQuery(geoJsonQueryOptions(type))
 }
 

@@ -10,6 +10,10 @@ import { desktopFitPadding, fitPaddingKey, phoneFitPadding, type FitPadding, typ
  * - top right, from `md`: the controls, and under them the details, which scroll inside the room left and never cover
  *   the controls;
  * - bottom left: the legend; bottom right, from `md`: the source line, above the map's credits.
+ * - `zoom`, the map's zoom buttons: on the right edge, 12 px in. From `md` their bottom is 72 px up (clear of the app's
+ *   Feedback button and the map's credits), they move left with the panel as the controls do, and the details stop above
+ *   them. Below `md` they sit just above the legend, in one stack with it (no size measured: the server's HTML has them in
+ *   place); the legend's own box, which the phone's fit reads, does not hold them.
  *
  * `body` gets the `fitPadding` for the map and the `topClear` under the top cards (where a table starts), measured in the
  * browser, again when the frame or the cards change size. From `md` the padding is the same on every side
@@ -42,6 +46,8 @@ export interface MapViewerOverlayFrameProps {
   readonly footer?: ReactNode
   /** From `md`, the right-hand panel (hidden below `md`). */
   readonly panel?: ReactNode
+  /** The map's zoom buttons (`MapViewerZoomControls`), when the map is shown. */
+  readonly zoom?: ReactNode
   readonly className?: string
 }
 
@@ -60,8 +66,14 @@ const relative = (box: DOMRect, frame: DOMRect): FitRect => ({
 /** The panel's width (`w-90`, 360 px); the controls move left by it and a gap (372 px) while it is open. */
 const PANEL_WIDTH = 'w-90'
 const RIGHT_OF_PANEL = 'md:right-93'
+/**
+ * From `md`, the zoom buttons' bottom: 72 px up (the stack's 12 px and this 60 px). The details' column then ends above
+ * the buttons (98 px tall: three 32 px buttons and two hairlines in a 1 px border) and a gap: 180 px up.
+ */
+const ZOOM_LIFT = 'md:mb-15'
+const ABOVE_ZOOM = 'bottom-45'
 
-export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, className }: Readonly<MapViewerOverlayFrameProps>) {
+export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, zoom, className }: Readonly<MapViewerOverlayFrameProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
@@ -104,7 +116,8 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
       <div
         data-slot="right"
         className={cn(
-          'pointer-events-none absolute top-3 right-3 bottom-14 z-20 hidden max-w-[calc(50%-1.5rem)] flex-col items-end gap-2 md:flex lg:max-w-none',
+          'pointer-events-none absolute top-3 right-3 z-20 hidden max-w-[calc(50%-1.5rem)] flex-col items-end gap-2 md:flex lg:max-w-none',
+          zoom ? ABOVE_ZOOM : 'bottom-14',
           panel && RIGHT_OF_PANEL,
         )}
       >
@@ -122,8 +135,22 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
           {panel}
         </div>
       ) : null}
-      <div ref={legendRef} data-slot="legend" className="absolute bottom-2 left-2 z-10 max-w-[calc(100%-4rem)] md:bottom-3 md:left-3 md:max-w-72">
-        {legend}
+      {/* The bottom row: the legend on the left; the zoom buttons on the right (below `md`, just above the legend). */}
+      <div
+        data-slot="bottom"
+        className={cn(
+          'pointer-events-none absolute right-2 bottom-2 left-2 z-10 flex flex-col items-end gap-2 md:right-3 md:bottom-3 md:left-3 md:flex-row-reverse md:items-end md:justify-between',
+          zoom && panel && RIGHT_OF_PANEL,
+        )}
+      >
+        {zoom ? (
+          <div data-slot="zoom" className={cn('pointer-events-auto mr-1 shrink-0 md:mr-0', ZOOM_LIFT)}>
+            {zoom}
+          </div>
+        ) : null}
+        <div ref={legendRef} data-slot="legend" className="pointer-events-auto max-w-[calc(100%-3rem)] self-start md:max-w-72">
+          {legend}
+        </div>
       </div>
       {/* Above MapLibre's credits, which sit in the bottom-right corner. */}
       <div ref={footerRef} data-slot="footer" className="absolute right-2 bottom-7 z-10 hidden max-w-[calc(50%-1rem)] md:block">

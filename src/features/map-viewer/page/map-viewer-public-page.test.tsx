@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
@@ -15,6 +15,9 @@ const navigate = vi.hoisted(() => vi.fn())
 const auth = vi.hoisted(() => ({ isSignedIn: false }))
 const analyticsProps = vi.hoisted(() => vi.fn())
 const handoff = vi.hoisted(() => vi.fn(() => 'clone-ref'))
+const mapZoom = vi.hoisted(() => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), reset: vi.fn(), settle: vi.fn() }))
+/** The stand-in map's last `onViewportChange`, to report a move after the page went away. */
+const mapReports = vi.hoisted(() => ({ onViewportChange: undefined as undefined | ((viewport: { center: [number, number]; zoom: number }) => void) }))
 const geometry = vi.hoisted(() => ({
   data: {
     type: 'FeatureCollection',
@@ -77,22 +80,34 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 // No WebGL in jsdom: the map is a marked box that reports its selection.
 vi.mock('../map/map-viewer-map-lazy', () => ({
   MapViewerMapPlace: () => <div data-testid="map-place" />,
-  MapViewerMapLazy: ({
+  MapViewerMapLazy: function MapStandIn({
     selected,
     startView,
     onViewportChange,
+    zoomControl,
   }: {
     selected: unknown
     startView?: unknown
     onViewportChange?: (viewport: { center: [number, number]; zoom: number }) => void
-  }) => (
-    <div data-testid="map" data-selected={JSON.stringify(selected)} data-start-view={JSON.stringify(startView ?? null)}>
-      {/* The reader's move, as the map reports it when the move ends. */}
-      <button type="button" onClick={() => onViewportChange?.({ center: [45.748912, 21.227187], zoom: 8.4567 })}>
-        reader moves the map
-      </button>
-    </div>
-  ),
+    zoomControl?: import('../map/map-viewer-zoom').MapViewerZoomHandle
+  }) {
+    mapReports.onViewportChange = onViewportChange
+    // The built map attaches itself to the zoom buttons: here, moved off the whole-country fit.
+    useEffect(() => {
+      if (!zoomControl) return
+      const detach = zoomControl.attach(mapZoom)
+      zoomControl.publish({ ready: true, canZoomIn: true, canZoomOut: true, canReset: true })
+      return detach
+    }, [zoomControl])
+    return (
+      <div data-testid="map" data-selected={JSON.stringify(selected)} data-start-view={JSON.stringify(startView ?? null)}>
+        {/* The reader's move, as the map reports it when the move ends. */}
+        <button type="button" onClick={() => onViewportChange?.({ center: [45.748912, 21.227187], zoom: 8.4567 })}>
+          reader moves the map
+        </button>
+      </div>
+    )
+  },
 }))
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view', () => ({
   AdvancedMapAnalyticsAnalyticsView: (props: Record<string, unknown>) => {
@@ -134,7 +149,8 @@ function renderPage({
   read = recordedRead(),
   seeded = true,
   onUnavailable,
-}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void } = {}) {
+  onAvailable,
+}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void; onAvailable?: () => void } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['geoJsonData', 'UAT', '/geojson/uat-2026-10-28.json'], geometry.data)
   if (seeded) client.setQueryData(['advanced-map-analytics', 'public', PUBLIC_ID], decodePublicMapPayload(read))
@@ -152,6 +168,7 @@ function renderPage({
           setCurrent((previous) => update(previous))
         }}
         onUnavailable={onUnavailable}
+        onAvailable={onAvailable}
       />
     )
   }
@@ -282,6 +299,30 @@ describe('MapViewerPublicPage', () => {
     }
   })
 
+  it('zooms with the buttons through the map, and its reset clears the view from the address, every other key kept, in place', () => {
+    for (const action of Object.values(mapZoom)) action.mockClear()
+    vi.useFakeTimers()
+    try {
+      const { lastSearch, onSearchChangeCalls } = renderPage({ search: { series: 'expenses', selectedSiruta: '155243', mapCenter: [45.75, 21.23], mapZoom: 9 } })
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
+      expect(mapZoom.zoomIn).toHaveBeenCalledTimes(1)
+      expect(mapZoom.zoomOut).toHaveBeenCalledTimes(1)
+      // A move whose end is still waiting to be written when the reader resets: dropped, never written after the reset.
+      fireEvent.click(screen.getByRole('button', { name: 'reader moves the map' }))
+      const changes = onSearchChangeCalls()
+      fireEvent.click(screen.getByRole('button', { name: 'Show the whole country' }))
+      expect(mapZoom.reset).toHaveBeenCalledTimes(1)
+      expect(onSearchChangeCalls()).toBe(changes + 1)
+      expect(lastSearch()).toEqual({ series: 'expenses', selectedSiruta: '155243', mapCenter: undefined, mapZoom: undefined })
+      act(() => vi.advanceTimersByTime(1000))
+      expect(onSearchChangeCalls()).toBe(changes + 1)
+      expect(screen.getByTestId('map')).toHaveAttribute('data-start-view', 'null')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('puts Copy link above About in the settings panel, and the editable copy for a signed-in reader only', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
@@ -301,6 +342,54 @@ describe('MapViewerPublicPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy link' })))
     expect(writeText).toHaveBeenCalledWith(window.location.href)
+  })
+
+  it('copies the move the reader just made, not written to the address yet (Astra r2 5)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const writeText = vi.fn(async (_text: string) => undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      const { onSearchChangeCalls } = renderPage({ search: { series: 'expenses' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Map settings' }))
+      fireEvent.click(screen.getByRole('button', { name: 'reader moves the map' }))
+      const changes = onSearchChangeCalls()
+      await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Copy link' })))
+      const copied = new URL(writeText.mock.calls[0]?.[0] ?? '')
+      expect(copied.pathname).toBe(window.location.pathname)
+      expect(JSON.parse(copied.searchParams.get('mapCenter') ?? 'null')).toEqual([45.7489, 21.2272])
+      expect(copied.searchParams.get('mapZoom')).toBe('8.46')
+      expect(copied.searchParams.get('series')).toBe('expenses')
+      // The copy does not write it: the pending write still does, once.
+      expect(onSearchChangeCalls()).toBe(changes)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('never writes a move reported after the page went away (a glide cut short by leaving the route, Astra r2 2)', () => {
+    vi.useFakeTimers()
+    try {
+      const { onSearchChangeCalls, unmount } = renderPage()
+      const report = mapReports.onViewportChange
+      const changes = onSearchChangeCalls()
+      unmount()
+      report?.({ center: [45.75, 21.23], zoom: 9 })
+      act(() => vi.advanceTimersByTime(1000))
+      expect(onSearchChangeCalls()).toBe(changes)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ends a gliding move at the view switch and writes where it got to with the view, in one address change (Astra r2 2)', () => {
+    const { lastSearch, onSearchChangeCalls } = renderPage({ search: { series: 'expenses' } })
+    // The map ends its glide when asked, reporting where it got to, as MapLibre's `stop()` ends a reader's move.
+    mapZoom.settle.mockImplementationOnce(() => mapReports.onViewportChange?.({ center: [45.748912, 21.227187], zoom: 8.4567 }))
+    const changes = onSearchChangeCalls()
+    fireEvent.click(within(screen.getAllByLabelText('View')[0]!).getByRole('radio', { name: 'Table' }))
+    expect(mapZoom.settle).toHaveBeenCalled()
+    expect(onSearchChangeCalls()).toBe(changes + 1)
+    expect(lastSearch()).toEqual({ series: 'expenses', view: 'table', mapCenter: [45.7489, 21.2272], mapZoom: 8.46 })
   })
 
   it('hands the map to a new editable map, as today’s quick action, for a signed-in reader', () => {
@@ -371,6 +460,27 @@ describe('MapViewerPublicPage', () => {
     expect(screen.queryByRole('heading', { level: 1, name: TITLE })).not.toBeInTheDocument()
     expect(document.title).toBe('Transparenta.eu')
     expect(onUnavailable).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a map the API said is gone unavailable through a later failure of another kind, until a read succeeds (Astra r2 1)', async () => {
+    const onAvailable = vi.fn()
+    const { client } = renderPage({ onAvailable })
+    const refetch = () => act(async () => void (await client.refetchQueries({ queryKey: ['advanced-map-analytics', 'public', PUBLIC_ID] })))
+    fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Public map not found', 404))
+    await refetch()
+    expect(await screen.findByText('Public map unavailable')).toBeInTheDocument()
+    // The reader comes back while the API is down: the copy the cache still holds is not shown again.
+    fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Service unavailable', 503))
+    await refetch()
+    await refetch()
+    expect(screen.getByText('Public map unavailable')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: TITLE })).not.toBeInTheDocument()
+    // Republished: the map is shown again, and the route is told (it makes the head again).
+    onAvailable.mockClear()
+    fetchPayload.mockResolvedValue(publicRead.data)
+    await refetch()
+    expect(await screen.findByRole('heading', { level: 1, name: TITLE })).toBeInTheDocument()
+    expect(onAvailable).toHaveBeenCalled()
   })
 
   it.each([

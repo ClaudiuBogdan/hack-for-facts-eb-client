@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mapViewerWarmGeometry, mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode } from './map-viewer-warmup'
+import { QueryClient } from '@tanstack/react-query'
+import { mapViewerUatNamesQueryOptions } from '../model/map-viewer-uat-names'
+import { mapViewerWarmGeometry, mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode, warmMapViewerGeometry } from './map-viewer-warmup'
 
 const quietImport = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock('@/lib/chunk-recovery', () => ({ quietImport }))
@@ -22,6 +24,22 @@ describe("the public map route's warm-up (Astra 12)", () => {
     expect(mapViewerWarmGeometry('analysis', 'County')).toEqual(['County'])
     // Not before the map's type is known: no UAT shapes for a county map.
     expect(mapViewerWarmGeometry('map', undefined)).toEqual([])
+  })
+
+  it('warms no shapes for the table or the analysis when the page already holds the names (Astra r2 4)', () => {
+    const client = new QueryClient()
+    const prefetch = vi.spyOn(client, 'prefetchQuery').mockResolvedValue()
+    warmMapViewerGeometry(client, 'analysis', 'UAT')
+    expect(prefetch).toHaveBeenCalledTimes(1)
+    prefetch.mockClear()
+    // The server's read of the names (a Table it rendered), hydrated: the same key the views read.
+    client.setQueryData(mapViewerUatNamesQueryOptions('UAT').queryKey, [['155243', 'Municipiu Timișoara', 'Timiș']])
+    warmMapViewerGeometry(client, 'analysis', 'UAT')
+    warmMapViewerGeometry(client, 'table', 'UAT')
+    expect(prefetch).not.toHaveBeenCalled()
+    // The map draws the shapes: still warmed.
+    warmMapViewerGeometry(client, 'map', 'UAT')
+    expect(prefetch).toHaveBeenCalledTimes(2)
   })
 
   it("reads the view and the map's type as the page does", () => {

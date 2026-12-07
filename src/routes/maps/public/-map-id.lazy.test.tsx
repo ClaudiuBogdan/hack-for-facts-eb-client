@@ -66,6 +66,26 @@ describe('PublicMapRouteComponent', () => {
     expect(invalidateMock).toHaveBeenCalledTimes(1)
   })
 
+  it("makes the route's head again when the map is shown after the loader made none (a republished map, Astra r2 3), once", async () => {
+    const { PublicMapRouteComponent } = await import('./$mapId.lazy')
+    mockedLoaderData = { head: undefined }
+    render(<PublicMapRouteComponent />)
+    const { onAvailable } = pagePropsSpy.mock.calls[0]?.[0] as { onAvailable: () => void }
+    onAvailable()
+    expect(invalidateMock).toHaveBeenCalledTimes(1)
+    // A loader that still makes no head does not loop.
+    onAvailable()
+    expect(invalidateMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a head the loader made as it is when the map is shown', async () => {
+    const { PublicMapRouteComponent } = await import('./$mapId.lazy')
+    mockedLoaderData = { head: { title: 'Map', description: '' } }
+    render(<PublicMapRouteComponent />)
+    ;(pagePropsSpy.mock.calls[0]?.[0] as { onAvailable: () => void }).onAvailable()
+    expect(invalidateMock).not.toHaveBeenCalled()
+  })
+
   it('renders the viewer’s page with the map id and the address’s search, as it is', async () => {
     mockedSearch = { selectedSiruta: 179132, view: 'table', lang: 'en' }
     const { PublicMapRouteComponent } = await import('./$mapId.lazy')

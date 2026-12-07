@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { createLazyFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { MapViewerPublicPage } from '@/features/map-viewer/page/map-viewer-public-page'
 import { MapAnalyticsPublicMapUnavailable } from '@/features/map-viewer/page/map-viewer-public-unavailable'
@@ -37,5 +37,15 @@ export function PublicMapRouteComponent() {
     if (head) void router.invalidate()
   }, [head, router])
 
-  return <MapViewerPublicPage publicId={publicId} search={search} onSearchChange={onSearchChange} onUnavailable={onUnavailable} />
+  // A map shown with no head of its own (the loader saw a cached 404 or a failed read; the page's query read it since):
+  // the loader runs again, now from the read, so the title, the description and the canonical come back (Astra r2 3).
+  // Once per map: a loader that still makes no head does not loop.
+  const recovered = useRef<string | null>(null)
+  const onAvailable = useCallback(() => {
+    if (head || recovered.current === publicId) return
+    recovered.current = publicId
+    void router.invalidate()
+  }, [head, publicId, router])
+
+  return <MapViewerPublicPage publicId={publicId} search={search} onSearchChange={onSearchChange} onUnavailable={onUnavailable} onAvailable={onAvailable} />
 }

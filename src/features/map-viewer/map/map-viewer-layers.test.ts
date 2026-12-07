@@ -32,6 +32,7 @@ import {
   labelPointOf,
   layerVisibility,
   savedMapLayers,
+  overlayInsertBefore,
   mapFrameSize,
   resolveClickTarget,
   resolveStartCamera,
@@ -794,6 +795,17 @@ describe('savedMapLayers (Astra 9)', () => {
     expect(roads?.layer).toMatchObject({ type: 'line', 'source-layer': 'roads', source: 'roads' })
     expect(grid?.layer).toMatchObject({ type: 'fill', 'source-layer': 'ro_pop_grid', minzoom: 6, maxzoom: 11 })
     expect([grid?.beforeId, roads?.beforeId]).toEqual(['unit-line', 'unit-line'])
+  })
+  it('inserts the grid under roads the map already draws (a refreshed snapshot that turns the grid on, Astra r2 6)', () => {
+    const { overlays } = savedMapLayers({ countyBoundaries: true, roads: true, populationGrid: true })
+    const drawn = (ids: string[]) => (id: string) => ids.includes(id)
+    // Roads drawn earlier: the grid goes under them.
+    expect(overlayInsertBefore(overlays, 0, drawn(['unit-line', 'roads-line']))).toBe('roads-line')
+    // Both new, added in the list's order: the grid under the outlines, then the roads above it, under the outlines.
+    expect(overlayInsertBefore(overlays, 0, drawn(['unit-line']))).toBe('unit-line')
+    expect(overlayInsertBefore(overlays, 1, drawn(['unit-line', 'population-grid-fill']))).toBe('unit-line')
+    // No outlines layer (not built yet): on top.
+    expect(overlayInsertBefore(overlays, 1, drawn([]))).toBeUndefined()
   })
 })
 

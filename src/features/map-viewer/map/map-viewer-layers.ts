@@ -924,3 +924,14 @@ export function savedMapLayers(mapLayers: AdvancedMapAnalyticsMapLayers | undefi
     ],
   }
 }
+
+/**
+ * Where an overlay goes in the map's layers: under the first overlay listed after it that the map already draws (the
+ * grid under roads drawn earlier, Astra r2 6), else under its own `beforeId` when the map has it, else on top.
+ */
+export function overlayInsertBefore(overlays: readonly MapViewerOverlay[], index: number, hasLayer: (id: string) => boolean): string | undefined {
+  const above = overlays.slice(index + 1).find((overlay) => hasLayer(overlay.layer.id))
+  if (above) return above.layer.id
+  const own = overlays[index]?.beforeId
+  return own && hasLayer(own) ? own : undefined
+}

@@ -49340,6 +49340,10 @@ msgstr "Show roads"
 msgid "Show spending"
 msgstr "Show spending"
 
+#: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:76
+msgid "Show the whole country"
+msgstr "Show the whole country"
+
 #: src/components/charts/components/chart-config/GlobalSettingsCard.tsx:67
 msgid "Show Tooltip"
 msgstr "Show Tooltip"
@@ -57712,6 +57716,14 @@ msgstr "The ballot day has no contests in the data."
 #: src/features/parliament/components/parliament-stenogram-controls.tsx:197
 msgid "Ziua: {day}"
 msgstr "Ziua: {day}"
+
+#: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:69
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/features/map-viewer/components/map-viewer-zoom-controls.tsx:72
+msgid "Zoom out"
+msgstr "Zoom out"
 
 #: src/features/statistics/lib/territory-derived.ts:119
 msgid "Σ POP201D / Σ POP108D × 1.000"

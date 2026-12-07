@@ -15,7 +15,7 @@ import { parseMapViewerOptions } from '../model/map-viewer-options'
  * - `mapCenter` (`[lat, lng]`) and `mapZoom`: the map's view, as today's page kept it in its address: a link shared from
  *   either page opens on the same view (the first fit is skipped, the bounds kept). Each is read alone, as today's page
  *   did; the page fills a missing one from the map's saved view. Written after the reader moves the map (rounded, 300
- *   ms after the last move), never for the page's own fits.
+ *   ms after the last move), never for the page's own fits; both dropped by the zoom buttons' reset to the whole country.
  *
  * A write returns the previous search with only its own keys changed, every other key kept; a default removes its
  * key (`undefined`).
@@ -96,17 +96,25 @@ export function withMapViewerPageViewport(previous: Search, viewport: { readonly
   return { ...previous, mapCenter: [roundTo(viewport.center[0], 4), roundTo(viewport.center[1], 4)], mapZoom: roundTo(viewport.zoom, 2) }
 }
 
+/** The search without the map's view (the zoom buttons' reset to the whole country): the page fits Romania again. */
+export function withoutMapViewerPageViewport(previous: Search): Record<string, unknown> {
+  return { ...previous, mapCenter: undefined, mapZoom: undefined }
+}
+
 /** The delay between the reader's last move and the address write. */
 export const MAP_VIEWER_VIEWPORT_WRITE_DELAY_MS = 300
 
 /**
  * The map's view written to the address once the reader stops moving it: the last view, 300 ms after the last move.
- * `take` hands a pending view over (the view switch writes it with the view, in one address change); `flush` writes it
- * now; `cancel` drops it (the page goes away: a late write would bring the reader back).
+ * `take` hands a pending view over (the view switch writes it with the view, in one address change); `peek` reads it
+ * without taking it (the copied link holds it); `flush` writes it now; `cancel` drops it. `close` drops it and every
+ * later one, until `open`: the page has gone away, and a late write (a move cut short by the page's unmount, reported
+ * after it) would navigate the page that came after it (Astra r2 2).
  */
 export function createMapViewerViewportWriter<T>(write: (viewport: T) => void, delay = MAP_VIEWER_VIEWPORT_WRITE_DELAY_MS) {
   let pending: { readonly viewport: T } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  let closed = false
   const cancel = () => {
     clearTimeout(timer)
     timer = undefined
@@ -122,11 +130,20 @@ export function createMapViewerViewportWriter<T>(write: (viewport: T) => void, d
     if (due !== undefined) write(due)
   }
   const schedule = (viewport: T) => {
+    if (closed) return
     clearTimeout(timer)
     pending = { viewport }
     timer = setTimeout(flush, delay)
   }
-  return { schedule, take, flush, cancel }
+  const peek = (): T | undefined => pending?.viewport
+  const close = () => {
+    closed = true
+    cancel()
+  }
+  const open = () => {
+    closed = false
+  }
+  return { schedule, take, peek, flush, cancel, close, open }
 }
 
 /** The search with a new view: the map's is the default, so its key goes. */

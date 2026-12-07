@@ -23,6 +23,25 @@ export function publicMapQueryKey(publicId: string) {
   return ['advanced-map-analytics', 'public', publicId] as const;
 }
 
+/**
+ * A map the API answered 404 for is gone until a read of it succeeds again (Astra r2 1): a later failure of another kind
+ * (a 503 while the reader comes back) keeps it gone, so the copy the cache still holds is never shown again. The query
+ * function marks such a failure (`keepPublicMapGone`); the page and the route read it (`isPublicMapGone`).
+ */
+const goneErrors = new WeakSet<object>();
+
+/** Whether a public read's error says the map is gone: the API's 404, or a later failure while the 404 still stood. */
+export function isPublicMapGone(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  return ('status' in error && error.status === 404) || goneErrors.has(error);
+}
+
+/** The query function's failure, marked gone when the map was gone before it (`previous`, the query's last error). */
+export function keepPublicMapGone(error: unknown, previous: unknown): unknown {
+  if (typeof error === 'object' && error !== null && isPublicMapGone(previous)) goneErrors.add(error);
+  return error;
+}
+
 /** How long a decoded public map stays fresh (its query's `staleTime`). */
 export const PUBLIC_MAP_STALE_MS = 60_000;
 

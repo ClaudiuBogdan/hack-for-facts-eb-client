@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { stringifyAppSearch } from '@/lib/router-search-codec'
 import { cn } from '@/lib/utils'
 import { MapViewerAboutDialog, type MapViewerAboutAt } from '../components/map-viewer-about-dialog'
 import { MapViewerControls, type MapViewerViewOption } from '../components/map-viewer-controls'
@@ -16,6 +17,7 @@ import { MapViewerDetails } from '../components/map-viewer-details'
 import { MapViewerLegend, MapViewerSourceLine } from '../components/map-viewer-legend'
 import { MapViewerOptionsSheet } from '../components/map-viewer-options-sheet'
 import { MapViewerOverlayFrame } from '../components/map-viewer-overlay-frame'
+import { MapViewerZoomControls } from '../components/map-viewer-zoom-controls'
 import { MapViewerSettings, MapViewerSettingsButton, MapViewerSettingsPanel } from '../components/map-viewer-settings-panel'
 import type { MapViewerSettingsState } from '../components/map-viewer-settings-search'
 import { MapViewerTable } from '../components/map-viewer-table'
@@ -24,7 +26,9 @@ import { mapViewerTitleMeta } from '../components/map-viewer-title-meta'
 import { selectionScopeKey, shouldDropSelection, type MapViewerStartView, type MapViewerTarget } from '../map/map-viewer-layers'
 import { MapViewerMapLazy, MapViewerMapPlace } from '../map/map-viewer-map-lazy'
 import type { MapViewerMapProps } from '../map/map-viewer-map'
+import { createMapViewerZoomHandle } from '../map/map-viewer-zoom'
 import type { MapViewerModel } from '../model/map-viewer-model'
+import { isFailedMapValuesQuery } from '../model/map-viewer-values-queries'
 import type { ViewerBody } from './map-viewer-body'
 import { MapViewerPageActions } from './map-viewer-page-actions'
 import {
@@ -35,6 +39,7 @@ import {
   withMapViewerPageSettings,
   withMapViewerPageView,
   withMapViewerPageViewport,
+  withoutMapViewerPageViewport,
   type MapViewerPageView,
 } from './map-viewer-page-search'
 import { publicMapDocumentTitle } from './map-viewer-public-head'
@@ -106,11 +111,12 @@ export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
 
 /**
  * A failed values request in the Table or the Analysis view, at every width: what failed, and a retry of the failed
- * requests (the series data, the population). The map view says it in its title card from `md`.
+ * requests behind it (the series data, the population and its shapes; `isFailedMapValuesQuery`). The map view says it
+ * in its title card from `md`.
  */
-function ValuesFailedState() {
+function ValuesFailedState({ mapViewType }: Readonly<{ mapViewType: MapViewerModel['mapViewType'] }>) {
   const queryClient = useQueryClient()
-  const retry = () => void queryClient.refetchQueries({ type: 'active', predicate: (query) => query.state.status === 'error' })
+  const retry = () => void queryClient.refetchQueries({ type: 'active', predicate: (query) => isFailedMapValuesQuery(query, mapViewType) })
   return (
     <div data-testid="values-failed" className="grid place-items-center gap-3 py-12 text-center">
       <ValuesFailed className="justify-center" />
@@ -149,6 +155,10 @@ export interface MapViewerPageShellProps {
   readonly onViewportChange?: MapViewerMapProps['onViewportChange']
   /** The frame's height in place of the page's column (`PAGE_FRAME`): the prototype's harness sizes it itself. */
   readonly frameClassName?: string
+  /** The map's zoom buttons (on by default; an embed may turn them off). */
+  readonly zoomControls?: boolean
+  /** After the zoom buttons' reset to the whole country: the page drops the view it keeps in the address. */
+  readonly onViewportReset?: () => void
 }
 
 /** The A3 look, controlled: the frame, its floating cards, the settings, „About this map" and the phone's sheet. */
@@ -171,6 +181,8 @@ export function MapViewerPageShell({
   frameClassName = PAGE_FRAME,
   startView,
   onViewportChange,
+  zoomControls = true,
+  onViewportReset,
 }: Readonly<MapViewerPageShellProps>) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerOpener, setDrawerOpener] = useState<HTMLElement | null>(null)
@@ -186,6 +198,10 @@ export function MapViewerPageShell({
   // A page without the Analysis view shows the map for an address that asks for it.
   const shownView: MapViewerPageView = view === 'analysis' && !renderAnalysis ? 'map' : view
   const onMap = shownView === 'map'
+  // The zoom buttons, in the server's HTML in place over the map (inert until the map attaches itself to them). The map
+  // attaches itself also without them (an embed's): a view switch ends its move through it.
+  const [zoomHandle] = useState(createMapViewerZoomHandle)
+  const zoomShown = zoomControls && onMap && (body === 'viewer' || body === 'place')
   const close = useCallback(() => onSelectedChange(null), [onSelectedChange])
   const settingsProps = {
     model,
@@ -204,6 +220,8 @@ export function MapViewerPageShell({
       floating={layout === 'row'}
       view={shownView}
       onViewChange={(next) => {
+        // A move still gliding is ended first: the page writes where it got to with the view, in one address change.
+        zoomHandle.settle()
         onViewChange(next)
         onChanged?.()
       }}
@@ -273,6 +291,7 @@ export function MapViewerPageShell({
         }
         details={details}
         panel={panel}
+        zoom={zoomShown ? <MapViewerZoomControls handle={zoomHandle} onReset={onViewportReset} /> : undefined}
         legend={
           viewer ? (
             <div className={cn(CARD, 'px-3 py-2 md:p-3', !onMap && 'hidden md:block md:py-1.5')}>
@@ -307,12 +326,13 @@ export function MapViewerPageShell({
                   display={settings.display}
                   startView={startView}
                   onViewportChange={onViewportChange}
+                  zoomControl={zoomHandle}
                   selected={selected}
                   onSelect={onSelectedChange}
                   tapTooltip={false}
                 />
               ) : null}
-              {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState />) : null}
+              {!onMap && model.status === 'error' ? besideCards(topClear, <ValuesFailedState mapViewType={model.mapViewType} />) : null}
               {shownView === 'table' && model.status !== 'error'
                 ? besideCards(topClear, <MapViewerTable model={model} mode="page" height={PAGE_MAP_HEIGHT} selected={selected} onSelect={onSelectedChange} />)
                 : null}
@@ -347,10 +367,12 @@ export interface MapViewerPublicPageProps {
   readonly onSearchChange: (update: (previous: Readonly<Record<string, unknown>>) => Record<string, unknown>) => void
   /** Called once the map turns out to be unavailable (a 404, also after it was shown): the route drops the map's head. */
   readonly onUnavailable?: () => void
+  /** Called when the map is shown: the route makes the map's head if it had none (the map was read only since). */
+  readonly onAvailable?: () => void
 }
 
 /** The route's page: the shell with the address's state, the Analysis view, the page's actions and the tab's title. */
-export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavailable }: Readonly<MapViewerPublicPageProps>) {
+export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavailable, onAvailable }: Readonly<MapViewerPublicPageProps>) {
   const { view, settings, selected, viewport } = parseMapViewerPageSearch(search)
   const { model, body } = useMapViewerPage(publicId, settings.seriesId)
   // The route's head names the map on the server path; after a client navigation the page names the tab itself.
@@ -360,6 +382,12 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
   useEffect(() => {
     if (unavailable) onUnavailable?.()
   }, [unavailable, onUnavailable])
+  // The map shown (a republished map read after a cached 404, a read that failed and succeeded on its retry): the
+  // route makes its head again if it had none (Astra r2 3).
+  const available = body === 'viewer'
+  useEffect(() => {
+    if (available) onAvailable?.()
+  }, [available, onAvailable])
   const onSelectedChange = useCallback((target: MapViewerTarget | null) => onSearchChange((previous) => withMapViewerPageSelection(previous, target)), [onSearchChange])
   // The reader's moves go to the address, 300 ms after the last one (Astra 8); a pending one is written before the view
   // changes, and dropped when the page goes away (a late write would bring the reader back here).
@@ -372,7 +400,17 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
       onSearchChangeRef.current((previous) => withMapViewerPageViewport(previous, viewport)),
     ),
   )
-  useEffect(() => () => viewportWriter.cancel(), [viewportWriter])
+  // Closed while the page is away (also between React's development remount): no write once the route has exited.
+  useEffect(() => {
+    viewportWriter.open()
+    return () => viewportWriter.close()
+  }, [viewportWriter])
+  // The address the copied link holds: the page's own, with a move not written yet (Astra r2 5).
+  const linkAddress = () => {
+    const pending = viewportWriter.peek()
+    if (!pending) return window.location.href
+    return `${window.location.origin}${window.location.pathname}${stringifyAppSearch(withMapViewerPageViewport(search, pending))}`
+  }
 
   if (body === 'unavailable' || body === 'error') return <MapAnalyticsPublicMapUnavailable isNotFound={body === 'unavailable'} />
 
@@ -392,12 +430,17 @@ export function MapViewerPublicPage({ publicId, search, onSearchChange, onUnavai
       onSelectedChange={onSelectedChange}
       startView={mapViewerStartViewOf(viewport, model.mapState)}
       onViewportChange={viewportWriter.schedule}
+      onViewportReset={() => {
+        // The reset may have cut a move short, whose end is still waiting to be written: dropped with the view.
+        viewportWriter.cancel()
+        onSearchChange(withoutMapViewerPageViewport)
+      }}
       renderAnalysis={() => (
         <Suspense fallback={<Skeleton role="status" aria-label={t`Loading…`} className="h-56 w-full" />}>
           <MapViewerAnalysisLazy model={model} />
         </Suspense>
       )}
-      actions={<MapViewerPageActions model={model} />}
+      actions={<MapViewerPageActions model={model} address={linkAddress} />}
       aboutNotes={<PopulationMethodologyNote />}
     />
   )
