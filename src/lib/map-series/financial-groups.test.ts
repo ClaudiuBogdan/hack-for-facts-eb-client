@@ -53,6 +53,39 @@ describe('financial map group integration', () => {
     const after = advancedMapAnalyticsSeriesDataQueryOptions({ series, groupWorkspaces: [{ ...workspace, groups: [{ ...workspace.groups[0], memberSirutaCodes: ['A'] }] }] });
     expect(before.queryKey).not.toEqual(after.queryKey);
   });
+  it('requests the active group set for a per-inhabitant series', () => {
+    const { source } = fixture();
+    const active: MapGroupWorkspace = { id: 'active', key: 'custom', label: 'Active', groups: [
+      { id: 'g1', label: 'One', memberSirutaCodes: ['B', 'A'] },
+      { id: 'g2', label: 'Two', memberSirutaCodes: ['C'] },
+    ] };
+    const requests = buildFinancialMapGroups([source], [active], 'active');
+    expect(requests).toEqual([
+      { groupWorkspaceId: 'active', groupId: 'g1', sourceSeriesId: source.id, memberTerritoryCodes: ['A', 'B'] },
+      { groupWorkspaceId: 'active', groupId: 'g2', sourceSeriesId: source.id, memberTerritoryCodes: ['C'] },
+    ]);
+    expect(buildFinancialMapGroups([source], [active])).toEqual([]);
+    expect(buildFinancialMapGroups([{ ...source, enabled: false }], [active], 'active')).toEqual([]);
+    expect(buildFinancialMapGroups([{ ...source, filter: { ...source.filter, normalization: 'total' } }], [active], 'active')).toEqual([]);
+  });
+  it('adds active-set requests by whole series within the server limit of 256 groups', () => {
+    const { source } = fixture();
+    const second = { ...source, id: `${source.id}-second` };
+    const groups = Array.from({ length: 200 }, (_, index) => ({ id: `g${index}`, label: `G${index}`, memberSirutaCodes: [`S${index}`] }));
+    const active: MapGroupWorkspace = { id: 'active', key: 'custom', label: 'Active', groups };
+    const requests = buildFinancialMapGroups([source, second], [active], 'active');
+    expect(requests).toHaveLength(200);
+    expect(new Set(requests.map(request => request.sourceSeriesId)).size).toBe(1);
+  });
+  it('changes the live query with the active group set, for UAT maps only', () => {
+    const { source, workspace } = fixture();
+    const other: MapGroupWorkspace = { ...workspace, id: 'other' };
+    const options = (activeGroupWorkspaceId: string | undefined, granularity: 'UAT' | 'County' = 'UAT') =>
+      advancedMapAnalyticsSeriesDataQueryOptions({ series: [source], groupWorkspaces: [workspace, other], activeGroupWorkspaceId, granularity }).queryKey;
+    expect(options('workspace')).not.toEqual(options(undefined));
+    expect(options('workspace')).not.toEqual(options('other'));
+    expect(options('workspace', 'County')).toEqual(options(undefined, 'County'));
+  });
   it('keeps first-observation and additive nominal groups local', () => {
     const { source, grouped, workspace } = fixture();
     grouped.aggregation = 'first';

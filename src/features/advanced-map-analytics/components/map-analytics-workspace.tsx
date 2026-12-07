@@ -2296,6 +2296,7 @@ export function MapAnalyticsWorkspace({
     mapValuesBySeriesId,
     domainsBySeriesId,
     unitsBySeriesId,
+    groupValuesBySeriesId,
     warnings: seriesWarnings,
     activeSeriesId,
     activeValues,
@@ -2342,6 +2343,7 @@ export function MapAnalyticsWorkspace({
             mapValuesBySeriesId,
             unfilteredValuesBySeriesId,
             domainsBySeriesId,
+            groupValuesBySeriesId,
           })
         : undefined,
     [
@@ -2350,6 +2352,7 @@ export function MapAnalyticsWorkspace({
       activeSeriesId,
       activeUnit,
       domainsBySeriesId,
+      groupValuesBySeriesId,
       mapState.activeGroupWorkspaceId,
       mapState.groupWorkspaces,
       mapValuesBySeriesId,
@@ -2886,12 +2889,14 @@ export function MapAnalyticsWorkspace({
       mapValuesBySeriesId,
       domainsBySeriesId,
       unitsBySeriesId,
+      groupValuesBySeriesId,
     });
   }, [
     activeManualGroupId,
     activePanelGroupWorkspaceId,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     mapState.groupWorkspaces,
     mapValuesBySeriesId,
     unitsBySeriesId,
@@ -2908,12 +2913,14 @@ export function MapAnalyticsWorkspace({
       mapValuesBySeriesId,
       domainsBySeriesId,
       unitsBySeriesId,
+      groupValuesBySeriesId,
     });
   }, [
     activeManualGroupId,
     activePanelGroupWorkspaceId,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     mapState.groupWorkspaces,
     mapValuesBySeriesId,
     unfilteredValuesBySeriesId,
@@ -3132,12 +3139,14 @@ export function MapAnalyticsWorkspace({
       activeSeriesId,
       showMemberValues: showTableMemberValues,
       unknownCountyLabel: t`Unknown county`,
+      groupValuesBySeriesId,
     });
   }, [
     activeSeriesId,
     activeTableGroupWorkspace,
     domainsBySeriesId,
     enabledSeries,
+    groupValuesBySeriesId,
     groupValuesBySirutaCode,
     isTableComputationEnabled,
     manualGroupDisplayValuesBySeriesId,

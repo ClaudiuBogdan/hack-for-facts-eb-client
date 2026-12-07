@@ -4,7 +4,7 @@ import {
   createDefaultAdvancedMapAnalyticsSeries,
   type MapGroupWorkspace,
 } from '@/schemas/advanced-map-analytics';
-import type { MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
+import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
 import {
   buildActiveMapRenderUnitContext,
   buildManualGroupDisplayValuesBySeriesId,
@@ -129,6 +129,70 @@ describe('map analytics render units', () => {
 
     expect(display?.get('rate')?.has('1001')).toBe(true);
     expect(display?.get('rate')?.get('1001')).toBeUndefined();
+  });
+
+  describe('takes a per-inhabitant group value from the server', () => {
+    const perCapitaBase = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    if (perCapitaBase.type !== 'line-items-aggregated-yearly') throw new Error('Invalid fixture');
+    const perCapitaSeries = { ...perCapitaBase, id: 'source', filter: { ...perCapitaBase.filter, normalization: 'per_capita' as const } };
+    const serverValue = (groupWorkspaceId: string, value: string | null, unavailableReason?: FinancialMapGroupValue['unavailableReason']): FinancialMapGroupValue => ({
+      groupWorkspaceId, groupId: 'grp_1', sourceSeriesId: 'source', memberTerritoryCodes: ['1001', '1002', '1003'],
+      value, unit: 'RON/capita', missingYears: [], ...(unavailableReason ? { unavailableReason } : {}),
+    });
+    const build = (value: FinancialMapGroupValue) => buildActiveMapRenderUnitContext({
+      activeSeriesId: 'source',
+      activeSeries: perCapitaSeries,
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      valuesBySeriesId,
+      mapValuesBySeriesId: valuesBySeriesId,
+      domainsBySeriesId,
+      groupValuesBySeriesId: new Map([['source', new Map([['grp_1', value]])]]),
+    });
+
+    it('with the member counts of the shown values', () => {
+      const context = build(serverValue(workspace.id, '7.25'));
+      expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: '7.25', membersWithValue: 2, memberCount: 3 });
+      expect(context?.valueBySirutaCode.get('1002')).toBe('7.25');
+    });
+
+    it('with the reason when the server has no value', () => {
+      const context = build(serverValue(workspace.id, null, 'source_unavailable_member'));
+      expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: undefined, unavailableReason: 'source_unavailable_member' });
+    });
+
+    it('never from another group set with the same group id', () => {
+      const context = build(serverValue('elsewhere', '7.25'));
+      expect(context?.renderUnitsById.get('grp_1')?.value).toBeUndefined();
+    });
+
+    it('in the display values of every member', () => {
+      const display = buildManualGroupDisplayValuesBySeriesId({
+        activeGroupWorkspaceId: workspace.id,
+        groupWorkspaces: [workspace],
+        enabledSeries: [perCapitaSeries],
+        valuesBySeriesId,
+        mapValuesBySeriesId: valuesBySeriesId,
+        domainsBySeriesId,
+        groupValuesBySeriesId: new Map([['source', new Map([['grp_1', serverValue(workspace.id, '7.25')]])]]),
+      });
+      expect(display?.get('source')?.get('1002')).toBe('7.25');
+    });
+
+    it('not when no member of the group has a shown value', () => {
+      const filtered: MapSeriesVectorCache = new Map([['source', new Map()]]);
+      const context = buildActiveMapRenderUnitContext({
+        activeSeriesId: 'source',
+        activeSeries: perCapitaSeries,
+        activeGroupWorkspaceId: workspace.id,
+        groupWorkspaces: [workspace],
+        valuesBySeriesId: filtered,
+        mapValuesBySeriesId: filtered,
+        domainsBySeriesId,
+        groupValuesBySeriesId: new Map([['source', new Map([['grp_1', serverValue(workspace.id, '7.25')]])]]),
+      });
+      expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: undefined, membersWithValue: 0 });
+    });
   });
 
   it('shows the partial group total on every member', () => {

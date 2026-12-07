@@ -1124,6 +1124,117 @@ describe('native map request identity', () => {
     expect(county.staleTime).toBe(0);
     expect(county.gcTime).toBe(0);
   });
+  describe('exposes server group values by series and group', () => {
+    beforeEach(() => {
+      fetchGroupedSeriesDataMock.mockReset();
+    });
+
+    function perCapitaFixture() {
+      const source = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+      if (source.type !== 'line-items-aggregated-yearly') throw new Error('Invalid fixture');
+      source.filter.normalization = 'per_capita';
+      const active: MapGroupWorkspace = { id: 'active', key: 'custom', label: 'Active', groups: [{ id: 'g1', label: 'One', memberSirutaCodes: ['1001', '1002'] }] };
+      const other: MapGroupWorkspace = { id: 'other', key: 'custom', label: 'Other', groups: [{ id: 'g1', label: 'Other one', memberSirutaCodes: ['1003'] }] };
+      const grouped = createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series');
+      if (grouped.type !== 'map-grouped-value-series') throw new Error('Invalid fixture');
+      grouped.sourceSeriesId = source.id;
+      grouped.groupWorkspaceId = other.id;
+      grouped.aggregation = 'sum';
+      const base = makeGroupedResponse({
+        series: [{ id: source.id, unit: 'RON/capita' }],
+        rows: [{ series_id: source.id, siruta_code: '1001', value: 10 }, { series_id: source.id, siruta_code: '1002', value: 20 }, { series_id: source.id, siruta_code: '1003', value: 40 }],
+      });
+      const groupValue = (workspaceId: string, members: string[], value: string | null) => ({
+        groupWorkspaceId: workspaceId, groupId: 'g1', sourceSeriesId: source.id, memberTerritoryCodes: members, value, unit: 'RON/capita', missingYears: [],
+      });
+      return { source, grouped, active, other, base, groupValue };
+    }
+
+    it('reuses a bundle made for the active group set', async () => {
+      const { source, grouped, active, other, base, groupValue } = perCapitaFixture();
+      const series = [source, grouped];
+      const bundle = { ...base, groupValues: [groupValue('active', ['1001', '1002'], '12.5'), groupValue('other', ['1003'], '40')] };
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series, groupWorkspaces: [active, other], activeGroupWorkspaceId: 'active', defaultCurrency: 'RON', defaultInflationAdjusted: false,
+        bundledGroupedSeriesData: bundle, bundledRemoteBaseSeriesHash: getRemoteGroupedSeriesHash(series),
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(fetchGroupedSeriesDataMock).not.toHaveBeenCalled();
+      expect(result.current.groupValuesBySeriesId.get(source.id)?.get('g1')).toMatchObject({ groupWorkspaceId: 'active', value: '12.5' });
+      expect(result.current.groupValuesBySeriesId.get(source.id)?.size).toBe(1);
+    });
+
+    it('fetches live when a saved bundle was made without the active group set', async () => {
+      const { source, grouped, active, other, base, groupValue } = perCapitaFixture();
+      const series = [source, grouped];
+      const oldBundle = { ...base, groupValues: [groupValue('other', ['1003'], '40')] };
+      fetchGroupedSeriesDataMock.mockResolvedValue({ ...base, groupValues: [
+        { ...groupValue('active', ['1001', '1002'], null), unavailableReason: 'normalization_unavailable' as const },
+        groupValue('other', ['1003'], '40'),
+      ] });
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series, groupWorkspaces: [active, other], activeGroupWorkspaceId: 'active', defaultCurrency: 'RON', defaultInflationAdjusted: false,
+        bundledGroupedSeriesData: oldBundle, bundledRemoteBaseSeriesHash: getRemoteGroupedSeriesHash(series),
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.groupValuesBySeriesId.get(source.id)?.get('g1')).toMatchObject({ value: null, unavailableReason: 'normalization_unavailable' }));
+      expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(1);
+      expect(fetchGroupedSeriesDataMock).toHaveBeenCalledWith(expect.objectContaining({
+        groups: expect.arrayContaining([expect.objectContaining({ groupWorkspaceId: 'active', groupId: 'g1', sourceSeriesId: source.id })]),
+      }));
+    });
+
+    it('keeps the previous values while another group set loads', async () => {
+      const { source, active, other, base, groupValue } = perCapitaFixture();
+      const second = { ...base, payload: { ...base.payload, data: base.payload.data.replace(',10', ',11') } };
+      let resolveSecond: (value: unknown) => void = () => undefined;
+      fetchGroupedSeriesDataMock
+        .mockResolvedValueOnce({ ...base, groupValues: [groupValue('active', ['1001', '1002'], '15')] })
+        .mockImplementationOnce(() => new Promise(resolve => { resolveSecond = resolve; }));
+      const { result, rerender } = renderHook(({ activeGroupWorkspaceId }) => useAdvancedMapAnalyticsSeriesData({
+        series: [source], groupWorkspaces: [active, other], activeGroupWorkspaceId, defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper(), initialProps: { activeGroupWorkspaceId: 'active' } });
+      await waitFor(() => expect(result.current.valuesBySeriesId.get(source.id)?.get('1001')).toBe('10'));
+
+      rerender({ activeGroupWorkspaceId: 'other' });
+      await waitFor(() => expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(2));
+      expect(result.current.valuesBySeriesId.get(source.id)?.get('1001')).toBe('10');
+      expect(result.current.groupValuesBySeriesId.size).toBe(0);
+
+      resolveSecond({ ...second, groupValues: [groupValue('other', ['1003'], '40')] });
+      await waitFor(() => expect(result.current.valuesBySeriesId.get(source.id)?.get('1001')).toBe('11'));
+      expect(result.current.groupValuesBySeriesId.get(source.id)?.get('g1')).toMatchObject({ groupWorkspaceId: 'other', value: '40' });
+    });
+
+    it('never keeps the previous values for other map boundaries', async () => {
+      const { source, active, base } = perCapitaFixture();
+      fetchGroupedSeriesDataMock
+        .mockResolvedValueOnce(base)
+        .mockImplementationOnce(() => new Promise(() => undefined));
+      const { result, rerender } = renderHook(({ granularity }) => useAdvancedMapAnalyticsSeriesData({
+        series: [source], granularity, groupWorkspaces: [active], activeGroupWorkspaceId: 'active', defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper(), initialProps: { granularity: 'UAT' as 'UAT' | 'County' } });
+      await waitFor(() => expect(result.current.valuesBySeriesId.get(source.id)?.get('1001')).toBe('10'));
+
+      rerender({ granularity: 'County' });
+      await waitFor(() => expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(2));
+      expect(result.current.valuesBySeriesId.get(source.id)?.get('1001')).toBeUndefined();
+    });
+
+    it('keeps reusing a bundle when no group set is active', async () => {
+      const { source, grouped, active, other, base, groupValue } = perCapitaFixture();
+      const series = [source, grouped];
+      const bundle = { ...base, groupValues: [groupValue('other', ['1003'], '40')] };
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series, groupWorkspaces: [active, other], defaultCurrency: 'RON', defaultInflationAdjusted: false,
+        bundledGroupedSeriesData: bundle, bundledRemoteBaseSeriesHash: getRemoteGroupedSeriesHash(series),
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(fetchGroupedSeriesDataMock).not.toHaveBeenCalled();
+      expect(result.current.valuesBySeriesId.get(grouped.id)?.get('g1')).toBe('40');
+      expect(result.current.groupValuesBySeriesId.size).toBe(0);
+    });
+  });
+
   it('rejects UAT snapshots and fetches county values through the hook', async () => {
     const series = [createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly')];
     const bundle = makeGroupedResponse({ series, rows: [{ series_id: series[0].id, siruta_code: '54975', value: 10 }] });

@@ -1,8 +1,12 @@
 import {
   aggregateGroupMembers,
   seriesGroupAggregation,
-  type GroupAggregate,
 } from '@/lib/map-series/group-aggregate';
+import {
+  applyServerGroupValue,
+  type FinancialMapGroupValuesBySeriesId,
+  type ServerGroupAggregate,
+} from '@/lib/map-series/financial-groups';
 import type {
   MapGroup,
   MapGroupWorkspace,
@@ -28,7 +32,7 @@ export interface AdvancedMapAnalyticsTableUatMetadata {
 }
 
 /** Group totals of UAT series, by group row id, then by series id. */
-export type AdvancedMapAnalyticsGroupAggregatesByRowId = ReadonlyMap<string, Readonly<Record<string, GroupAggregate>>>;
+export type AdvancedMapAnalyticsGroupAggregatesByRowId = ReadonlyMap<string, Readonly<Record<string, ServerGroupAggregate>>>;
 
 export interface AdvancedMapAnalyticsTableRowsResult {
   rows: AdvancedMapAnalyticsTableRow[];
@@ -90,6 +94,8 @@ export function buildAdvancedMapAnalyticsTableRows(params: {
   activeSeriesId?: string;
   showMemberValues: boolean;
   unknownCountyLabel: string;
+  /** Server values of per-inhabitant groups, by series id, then by group id. */
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
 }): AdvancedMapAnalyticsTableRowsResult {
   const effectiveRowMode = resolveAdvancedMapAnalyticsTableRowMode({
     preferredRowMode: params.rowMode,
@@ -207,9 +213,10 @@ function buildGroupRows(params: {
   activeSeriesId?: string;
   showMemberValues: boolean;
   unknownCountyLabel: string;
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
 }): { rows: AdvancedMapAnalyticsTableRow[]; groupAggregatesByRowId: AdvancedMapAnalyticsGroupAggregatesByRowId } {
   const seriesById = new Map(params.enabledSeries.map((series) => [series.id, series]));
-  const groupAggregatesByRowId = new Map<string, Record<string, GroupAggregate>>();
+  const groupAggregatesByRowId = new Map<string, Record<string, ServerGroupAggregate>>();
   const rowScopeSeriesColumns = getRowScopeSeriesColumns({
     seriesColumns: params.seriesColumns,
     activeSeriesId: params.activeSeriesId,
@@ -233,7 +240,7 @@ function buildGroupRows(params: {
       : undefined;
     const groupRowId = getGroupTableRowId(params.activeGroupWorkspace.id, group.id);
     const groupValuesBySeriesId: Record<string, string | undefined> = {};
-    const groupAggregatesBySeriesId: Record<string, GroupAggregate> = {};
+    const groupAggregatesBySeriesId: Record<string, ServerGroupAggregate> = {};
 
     for (const seriesColumn of params.seriesColumns) {
       const resolved = resolveGroupRowSeriesValue({
@@ -244,6 +251,7 @@ function buildGroupRows(params: {
         groupWorkspaceId: params.activeGroupWorkspace.id,
         valuesBySeriesId: params.valuesBySeriesId,
         domainsBySeriesId: params.domainsBySeriesId,
+        groupValuesBySeriesId: params.groupValuesBySeriesId,
       });
       groupValuesBySeriesId[seriesColumn.id] = resolved.value;
       if (resolved.aggregate) {
@@ -367,7 +375,8 @@ function resolveGroupRowSeriesValue(params: {
   groupWorkspaceId: string;
   valuesBySeriesId: MapSeriesVectorCache;
   domainsBySeriesId: MapSeriesDomainCache;
-}): { value: string | undefined; aggregate?: GroupAggregate } {
+  groupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
+}): { value: string | undefined; aggregate?: ServerGroupAggregate } {
   const domain = params.domainsBySeriesId.get(params.seriesId);
   const vector = params.valuesBySeriesId.get(params.seriesId);
   if (!domain || !vector) {
@@ -382,11 +391,21 @@ function resolveGroupRowSeriesValue(params: {
     };
   }
 
-  const aggregate = aggregateGroupMembers({
+  const aggregation = seriesGroupAggregation(params.series, params.resolvedUnit);
+  const memberAggregate = aggregateGroupMembers({
     memberCodes: getOrderedGroupMemberCodes(params.group),
     values: vector,
-    aggregation: seriesGroupAggregation(params.series, params.resolvedUnit),
+    aggregation,
   });
+  const aggregate = aggregation === 'server'
+    ? applyServerGroupValue({
+        aggregate: memberAggregate,
+        groupValuesBySeriesId: params.groupValuesBySeriesId,
+        seriesId: params.seriesId,
+        groupWorkspaceId: params.groupWorkspaceId,
+        groupId: params.group.id,
+      })
+    : memberAggregate;
   return { value: aggregate.value, aggregate };
 }
 
