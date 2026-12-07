@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultAdvancedMapAnalyticsSeries, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics';
-import type { MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
+import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
 import {
   buildAdvancedMapAnalyticsTableRows,
   compareAdvancedMapAnalyticsRowsByNameAndKey,
@@ -295,6 +295,57 @@ describe('advanced map analytics table rows', () => {
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0]?.valuesBySeriesId.rate).toBeUndefined();
     expect(result.groupAggregatesByRowId.get(result.rows[0]?.rowId ?? '')?.rate?.status).toBe('not_additive');
+  });
+
+  describe('takes a per-inhabitant group value from the server', () => {
+    const perCapitaBase = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    if (perCapitaBase.type !== 'line-items-aggregated-yearly') throw new Error('Invalid fixture');
+    const perCapitaSeries = { ...perCapitaBase, id: 'perCapita', filter: { ...perCapitaBase.filter, normalization: 'per_capita' as const } };
+    const perCapitaValues: MapSeriesVectorCache = new Map([[perCapitaSeries.id, new Map([['1001', '10']])]]);
+    const serverValue = (groupWorkspaceId: string, value: string | null, unavailableReason?: FinancialMapGroupValue['unavailableReason']): FinancialMapGroupValue => ({
+      groupWorkspaceId, groupId: 'grp_1', sourceSeriesId: perCapitaSeries.id, memberTerritoryCodes: ['1001', '1002'],
+      value, unit: 'RON/capita', missingYears: [], ...(unavailableReason ? { unavailableReason } : {}),
+    });
+    const build = (value: FinancialMapGroupValue) => buildAdvancedMapAnalyticsTableRows({
+      rowMode: 'group_rows',
+      activeGroupWorkspace: workspace,
+      seriesColumns: [{ id: perCapitaSeries.id, label: 'Per inhabitant' }],
+      enabledSeries: [perCapitaSeries],
+      valuesBySeriesId: perCapitaValues,
+      mapValuesBySeriesId: perCapitaValues,
+      domainsBySeriesId: new Map([[perCapitaSeries.id, { type: 'uat' }]]),
+      groupValuesBySirutaCode,
+      uatMetadataBySirutaCode,
+      activeSeriesId: perCapitaSeries.id,
+      showMemberValues: true,
+      unknownCountyLabel: 'Unknown county',
+      groupValuesBySeriesId: new Map([[perCapitaSeries.id, new Map([['grp_1', value]])]]),
+    });
+
+    it('with the member counts of the shown values', () => {
+      const result = build(serverValue(workspace.id, '4.5'));
+      expect(result.rows[0]?.valuesBySeriesId.perCapita).toBe('4.5');
+      expect(result.groupAggregatesByRowId.get(result.rows[0]?.rowId ?? '')?.perCapita).toEqual({
+        value: '4.5',
+        membersWithValue: 1,
+        memberCount: 2,
+        status: 'partial',
+      });
+    });
+
+    it('with the reason when the server has no value', () => {
+      const result = build(serverValue(workspace.id, null, 'source_filtered_member'));
+      expect(result.rows[0]?.valuesBySeriesId.perCapita).toBeUndefined();
+      expect(result.groupAggregatesByRowId.get(result.rows[0]?.rowId ?? '')?.perCapita).toMatchObject({
+        value: undefined,
+        unavailableReason: 'source_filtered_member',
+      });
+    });
+
+    it('never from another group set with the same group id', () => {
+      const result = build(serverValue('elsewhere', '4.5'));
+      expect(result.rows[0]?.valuesBySeriesId.perCapita).toBeUndefined();
+    });
   });
 
   it('reads the column unit of an INS series with no unit of its own', () => {
