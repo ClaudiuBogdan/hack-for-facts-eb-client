@@ -1,11 +1,14 @@
 import type { PrototypeDefinition } from '@/development/harness/entry'
-import { VariantA, VariantB, VariantC, VariantEmbed, VariantIframe } from './viewer-look.variants'
+import { VariantA, VariantA2, VariantB, VariantC, VariantEmbed, VariantIframe } from './viewer-look.variants'
 
 /**
  * Public map viewer, phase 1, task 8: the looks of the viewer for the owner to choose from, on the published TEST map
  * (`73dyMJXG1FLg`), served data only. The page-layout choices the design leaves open: details beside the map or below
  * it, and where the control row sits.
  *
+ * - `a2`      the owner's choice, A, with their round 1 (7 Dec): a one-line phone head with an options drawer, the
+ *             description as Markdown clamped to three lines, details as a card over the map; `&longdesc=1` swaps in
+ *             a long sample description. The default.
  * - `a`       control row in the head (as on `/map`), details beside the map from 1024 px
  * - `b`       control row in the head, details below the map, full width, from 1024 px
  * - `c`       a compact control row floating on the map's top-left corner, details beside the map
@@ -20,11 +23,16 @@ export const prototype = {
   title: 'Map viewer — look',
   spec: 'docs/superpowers/specs/2026-12-06-public-map-viewer-design.md',
   variants: {
+    a2: {
+      title: 'A2 · A, owner round 1',
+      component: VariantA2,
+      note: 'phone: title + options drawer; description clamped with Show more; details over the map from 1024 px; &longdesc=1 for a long description',
+    },
     a: { title: 'A · Controls above, details beside', component: VariantA, note: 'the /map head; details on the right from 1024 px, a sheet below' },
     b: { title: 'B · Controls above, details below', component: VariantB, note: 'details under the map, full width, from 1024 px; a sheet below' },
     c: { title: 'C · Controls on the map, details beside', component: VariantC, note: 'a compact row on the map’s top-left corner; in the table view it moves to the head' },
     embed: { title: 'Embed · 480', component: VariantEmbed, note: 'title on, description off; a click gives “Open on Transparenta.eu”; &bare=1 covers the window' },
     iframe: { title: 'Embed in iframes', component: VariantIframe, note: '100 % × 480 and 360 × 480, framing ?v=embed&bare=1' },
   },
-  compare: ['a', 'b', 'c'],
+  compare: ['a2'],
 } satisfies PrototypeDefinition

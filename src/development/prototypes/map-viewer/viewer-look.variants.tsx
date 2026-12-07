@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useSearch } from '@tanstack/react-router'
+import { PageShellA2 } from './viewer-look.a2'
 import { EMBED_HEIGHT, MapViewerPrototypeShell } from './viewer-look.shell'
 
 /** The published TEST map on the dev API: two group sets, three series, one grouped series. */
@@ -15,6 +16,31 @@ export function VariantA() {
   return (
     <div data-dev-marker={PROTOTYPE_MARKER}>
       <MapViewerPrototypeShell publicId={TEST_MAP_ID} mode="page" controls="head" details="side" />
+    </div>
+  )
+}
+
+/**
+ * A map author's long description, for `&longdesc=1`: the TEST map's own is one line, too short to show the clamp.
+ * Sample data in the author's language, not an interface text.
+ */
+const LONG_DESCRIPTION = `Harta arată cheltuielile primăriilor din zonele metropolitane, pe locuitor, în anul ales. Fiecare zonă adună primăriile membre care au raportat execuția bugetară; o primărie fără date nu este numărată ca zero.
+
+## Cum se citește
+
+- Culoarea unei zone vine din totalul membrilor ei împărțit la populația lor.
+- Conturul gros desparte zonele; numele zonei stă deasupra conturului.
+- Un clic pe o zonă îi arată membrii și câți dintre ei au date.
+
+Valorile sunt nominale, în lei, fără ajustare la inflație. Populația este cea de la 1 ianuarie a anului, după INS.
+
+Pentru metodă și surse, vezi [site-ul INS](https://insse.ro). Întrebările despre date le poți trimite echipei Transparenta.eu.`
+
+export function VariantA2() {
+  const search = useSearch({ strict: false }) as Readonly<Record<string, unknown>>
+  return (
+    <div data-dev-marker={PROTOTYPE_MARKER}>
+      <PageShellA2 publicId={TEST_MAP_ID} description={isOn(search.longdesc) ? LONG_DESCRIPTION : undefined} />
     </div>
   )
 }

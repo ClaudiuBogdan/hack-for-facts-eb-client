@@ -31,7 +31,7 @@ import { MapViewerNotesMarker } from './map-viewer-legend'
 
 /**
  * The details of the selected UAT or group: its name (and county), its value, the group it belongs to or its members
- * with their values, the uploaded note, and the caveats behind one marker. Beside the map from 1024 px, a sheet from
+ * with their values, the uploaded note, and the caveats behind one marker. Beside or over the map from 1024 px, a sheet from
  * the bottom below. Values and notes are the hover's: the same texts and the same rule that a group series' value is
  * never shown as a member's own.
  */
@@ -40,10 +40,21 @@ export interface MapViewerDetailsProps {
   readonly model: MapViewerModel
   readonly selected: MapViewerTarget | null
   readonly onClose: () => void
+  /**
+   * From 1024 px: `panel` is a column beside the map; `overlay` is a card floating over the map's right side, inside the
+   * map's frame (which must be `relative`), so the map keeps its width and view. Below 1024 px both are the sheet.
+   */
+  readonly placement?: 'panel' | 'overlay'
   readonly className?: string
 }
 
 const WIDE = '(min-width: 1024px)'
+const PANEL = 'w-80 shrink-0 overflow-y-auto border-l bg-background p-4'
+/**
+ * Over the map's top right: at most 360 px wide, its own scroll, and clear of the frame's bottom, where MapLibre's
+ * credits sit (right) and the legend card (left).
+ */
+const OVERLAY = 'absolute top-3 right-3 z-20 max-h-[calc(100%-4.5rem)] w-90 max-w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-md border bg-background p-4 shadow-lg'
 /** Up to this many members, the list is shown whole; past it, a search box and a scrolled list. */
 const MEMBERS_WITHOUT_SEARCH = 8
 
@@ -243,7 +254,7 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
   }
 }
 
-export function MapViewerDetails({ model, selected, onClose, className }: Readonly<MapViewerDetailsProps>) {
+export function MapViewerDetails({ model, selected, onClose, placement = 'panel', className }: Readonly<MapViewerDetailsProps>) {
   // The width is read from the browser after hydration (false on the server, where nothing is selected anyway).
   const wide = useMediaQuery(WIDE)
   const content = useDetailsContent(model, selected)
@@ -252,7 +263,7 @@ export function MapViewerDetails({ model, selected, onClose, className }: Readon
 
   if (wide) {
     return (
-      <aside aria-label={content.title} className={cn('w-80 shrink-0 overflow-y-auto border-l bg-background p-4', className)}>
+      <aside aria-label={content.title} data-placement={placement} className={cn(placement === 'overlay' ? OVERLAY : PANEL, className)}>
         <div className="mb-3 flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-base font-semibold leading-tight break-words">{content.title}</h2>

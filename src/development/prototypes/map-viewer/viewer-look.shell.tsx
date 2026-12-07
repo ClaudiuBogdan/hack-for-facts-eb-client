@@ -64,7 +64,7 @@ function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewerModel;
   return null
 }
 
-function useViewerState(publicId: string, options: MapViewerPrototypeShellProps['options']) {
+export function useViewerState(publicId: string, options: MapViewerPrototypeShellProps['options']) {
   const [view, setView] = useState<MapViewerView>('map')
   const [seriesId, setSeriesId] = useState<string | undefined>(undefined)
   const [selected, setSelected] = useState<MapViewerTarget | null>(null)
@@ -76,7 +76,7 @@ function useViewerState(publicId: string, options: MapViewerPrototypeShellProps[
   return { model, body, view, setView, setSeriesId, selected, setSelected }
 }
 
-type ViewerState = ReturnType<typeof useViewerState>
+export type ViewerState = ReturnType<typeof useViewerState>
 
 function BodyMessage({ body, height, fitWidth }: Readonly<{ body: Exclude<ViewerBody, 'viewer' | 'place'>; height: number; fitWidth: boolean }>) {
   const size = mapFrameSize({ height, fitWidth })
@@ -88,7 +88,7 @@ function BodyMessage({ body, height, fitWidth }: Readonly<{ body: Exclude<Viewer
 }
 
 /** The values failed while the map itself was read: a small mark and the words, beside the mounted viewer. */
-function ValuesFailed({ className }: Readonly<{ className?: string }>) {
+export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
   return (
     <p role="alert" className={cn('flex items-center gap-2 text-sm', className)}>
       <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
@@ -97,23 +97,36 @@ function ValuesFailed({ className }: Readonly<{ className?: string }>) {
   )
 }
 
-function Controls({ state, options, className }: Readonly<{ state: ViewerState; options: MapViewerPrototypeShellProps['options']; className?: string }>) {
+export function Controls({
+  state,
+  options,
+  onChanged,
+  layout,
+  className,
+}: Readonly<{ state: ViewerState; options: MapViewerPrototypeShellProps['options']; onChanged?: () => void; layout?: 'row' | 'sheet'; className?: string }>) {
   return (
     <MapViewerControls<never>
+      layout={layout}
       view={state.view}
-      onViewChange={state.setView}
+      onViewChange={(view) => {
+        state.setView(view)
+        onChanged?.()
+      }}
       tableSwitch={options?.table ?? DEFAULT_MAP_VIEWER_OPTIONS.table}
       seriesSwitch={options?.seriesSwitch ?? DEFAULT_MAP_VIEWER_OPTIONS.seriesSwitch}
       series={state.model.series}
       activeSeriesId={state.model.activeSeriesId}
-      onSeriesChange={state.setSeriesId}
+      onSeriesChange={(seriesId) => {
+        state.setSeriesId(seriesId)
+        onChanged?.()
+      }}
       className={className}
     />
   )
 }
 
 /** The map or the table, behind the gate; `overlay` sits on the map (legend, floating controls). */
-function ViewerBodyArea({
+export function ViewerBodyArea({
   state,
   mode,
   height,
@@ -141,7 +154,8 @@ function ViewerBodyArea({
         </div>
       ) : (
         <div className="relative">
-          <MapViewerMapLazy model={model} height={height} fitWidth={fitWidth} selected={selected} onSelect={setSelected} />
+          {/* A tap shows the tooltip only in the embed: on a page the details sheet shows the same. */}
+          <MapViewerMapLazy model={model} height={height} fitWidth={fitWidth} selected={selected} onSelect={setSelected} tapTooltip={mode === 'embed'} />
           {overlay}
         </div>
       )}

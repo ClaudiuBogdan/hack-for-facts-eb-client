@@ -25,6 +25,7 @@ import {
   buildUatHover,
   countyLabelPoints,
   groupLabelOf,
+  groupLabelPoints,
   labelPointOf,
   mapFrameSize,
   resolveClickTarget,
@@ -33,6 +34,7 @@ import {
   selectionScopeKey,
   seriesLineage,
   shouldDropSelection,
+  showsTooltipOnClick,
   warningText,
   type FillInputs,
 } from './map-viewer-layers'
@@ -493,6 +495,39 @@ describe('boundsOfCodes', () => {
 
   it('is null when no named shape is known', () => {
     expect(boundsOfCodes(features, ['9999'])).toBeNull()
+  })
+})
+
+describe('groupLabelPoints', () => {
+  const features: Feature<Geometry, { natcode: string }>[] = [
+    { type: 'Feature', geometry: square(20, 44, 1), properties: { natcode: '1001' } },
+    { type: 'Feature', geometry: square(22, 45, 1), properties: { natcode: '1002' } },
+    { type: 'Feature', geometry: square(25, 46, 1), properties: { natcode: '1003' } },
+  ]
+
+  it('names each group of the active set at the top centre of its members, above its outline', () => {
+    const points = groupLabelPoints({ workspace: workspace([{ id: 'g-a', members: ['1001', '1002'] }, { id: 'g-b', members: ['1003'] }]), features })
+    expect(points.features.map((point) => [point.properties.name, point.properties.code, point.geometry.coordinates])).toEqual([
+      ['Group g-a', 'g-a', [21.5, 46]],
+      ['Group g-b', 'g-b', [25.5, 47]],
+    ])
+  })
+
+  it('leaves out a group with no known shape, and is empty without a group set', () => {
+    expect(groupLabelPoints({ workspace: workspace([{ id: 'g-x', members: ['9999'] }]), features }).features).toEqual([])
+    expect(groupLabelPoints({ workspace: undefined, features }).features).toEqual([])
+  })
+})
+
+describe('showsTooltipOnClick', () => {
+  it('shows a mouse click nothing new: the hover already shows it', () => {
+    expect(showsTooltipOnClick({ pointerType: 'mouse', tapTooltip: true })).toBe(false)
+  })
+
+  it('shows a tap the tooltip only where no details open for it (the embed)', () => {
+    expect(showsTooltipOnClick({ pointerType: 'touch', tapTooltip: true })).toBe(true)
+    expect(showsTooltipOnClick({ pointerType: 'touch', tapTooltip: false })).toBe(false)
+    expect(showsTooltipOnClick({ pointerType: 'pen', tapTooltip: false })).toBe(false)
   })
 })
 

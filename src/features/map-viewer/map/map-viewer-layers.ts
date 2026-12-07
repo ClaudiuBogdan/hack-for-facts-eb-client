@@ -25,6 +25,7 @@ export const MAP_VIEWER_SOURCE = {
   counties: 'counties',
   countyLabels: 'county-labels',
   groups: 'group-outlines',
+  groupLabels: 'group-labels',
   focusLabels: 'focus-labels',
 } as const
 
@@ -32,10 +33,12 @@ export const MAP_VIEWER_LAYER = {
   fill: 'unit-fill',
   unitLine: 'unit-line',
   countyLine: 'county-line',
+  groupHalo: 'group-halo',
   groupOutline: 'group-outline',
   groupFocus: 'group-focus',
   unitFocus: 'unit-focus',
   countyLabels: 'county-labels',
+  groupLabels: 'group-labels',
   focusLabels: 'focus-labels',
 } as const
 
@@ -222,6 +225,14 @@ export type MapViewerTarget = { readonly kind: 'uat'; readonly siruta: string } 
 /** A group's name wherever it is shown: its label, else its id. */
 export function groupLabelOf(group: { readonly id: string; readonly label?: string }): string {
   return group.label?.trim() || group.id
+}
+
+/**
+ * Whether a click also shows the tooltip. A mouse has shown it already on hover; a tap shows it only where no details
+ * open for the tap (the embed): on a page the sheet shows the same, and both at once cover the map.
+ */
+export function showsTooltipOnClick({ pointerType, tapTooltip }: { readonly pointerType: string; readonly tapTooltip: boolean }): boolean {
+  return pointerType !== 'mouse' && tapTooltip
 }
 
 /**
@@ -552,6 +563,31 @@ export function countyLabelPoints(counties: GeoJsonObject | null | undefined): L
 
 export type LngLatBox = [[number, number], [number, number]]
 
+/**
+ * A name for each group of the active set, at the top centre of its members' box: the label sits above the outline
+ * (`text-anchor: bottom`), so it names a small group at the country's zoom without covering it, and never sits where the
+ * hovered group's own name goes (its centre). A group with no known shape gets none.
+ */
+export function groupLabelPoints({
+  workspace,
+  features,
+}: {
+  readonly workspace: MapGroupWorkspace | undefined
+  readonly features: readonly Feature<Geometry | null, Record<string, unknown> | null>[]
+}): LabelPointCollection {
+  const points: LabelPointCollection['features'] = []
+  for (const group of workspace?.groups ?? []) {
+    const box = boundsOfCodes(features, group.memberSirutaCodes)
+    if (!box) continue
+    points.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [(box[0][0] + box[1][0]) / 2, box[1][1]] },
+      properties: { name: groupLabelOf(group), code: group.id },
+    })
+  }
+  return { type: 'FeatureCollection', features: points }
+}
+
 function eachPosition(geometry: Geometry | null | undefined, visit: (position: Position) => void): void {
   if (!geometry) return
   switch (geometry.type) {
@@ -653,6 +689,11 @@ export const PADDED_ROMANIA_BOUNDS: LngLatBox = [
 /** `InteractiveMap`'s group outline: width and opacity; the colour follows the theme. */
 const GROUP_LINE_WIDTH = 2.5
 const GROUP_LINE_OPACITY = 0.9
+/**
+ * Thinner at the country's zoom, where a 2.5 px line over a small group reads as a dark blot; a background-coloured
+ * halo under it parts it from the fills.
+ */
+const groupLineWidth = (extra: number): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], 5, 1.25 + extra, 8, GROUP_LINE_WIDTH + extra]
 const HALO = 1.5
 /** County names: the code below this zoom, where the names do not fit (the landing's `COUNTY_NAME_ZOOM`, 700 px). */
 const COUNTY_NAME_ZOOM = Math.log2((700 * 360) / (512 * 9.45))
@@ -677,12 +718,20 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       paint: { 'line-color': theme.foreground, 'line-opacity': 0.5, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 10, 1.25] },
     },
     {
+      id: MAP_VIEWER_LAYER.groupHalo,
+      type: 'line',
+      source: MAP_VIEWER_SOURCE.groups,
+      filter: buildGroupOutlineFilter(undefined),
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': theme.background, 'line-width': groupLineWidth(2), 'line-opacity': 0.85 },
+    },
+    {
       id: MAP_VIEWER_LAYER.groupOutline,
       type: 'line',
       source: MAP_VIEWER_SOURCE.groups,
       filter: buildGroupOutlineFilter(undefined),
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': theme.foreground, 'line-width': GROUP_LINE_WIDTH, 'line-opacity': GROUP_LINE_OPACITY },
+      paint: { 'line-color': theme.foreground, 'line-width': groupLineWidth(0), 'line-opacity': GROUP_LINE_OPACITY },
     },
     {
       id: MAP_VIEWER_LAYER.groupFocus,
@@ -690,7 +739,7 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
       source: MAP_VIEWER_SOURCE.groups,
       filter: buildGroupFocusFilter([], undefined),
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': theme.foreground, 'line-width': GROUP_LINE_WIDTH + 1.5 },
+      paint: { 'line-color': theme.foreground, 'line-width': groupLineWidth(1.5) },
     },
     {
       id: MAP_VIEWER_LAYER.unitFocus,
@@ -710,6 +759,22 @@ export function mapViewerLayers(theme: MapTheme, noDataColor: string): LayerSpec
         'text-padding': 2,
       },
       paint: { 'text-color': theme.muted, 'text-halo-color': theme.background, 'text-halo-width': HALO },
+    },
+    {
+      // Above the county names, so a group's name wins a collision with a county's.
+      id: MAP_VIEWER_LAYER.groupLabels,
+      type: 'symbol',
+      source: MAP_VIEWER_SOURCE.groupLabels,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': [MAP_LABEL_FONTSTACK],
+        'text-size': 11,
+        'text-anchor': 'bottom',
+        'text-offset': [0, -0.25],
+        'text-max-width': 10,
+        'text-padding': 2,
+      },
+      paint: { 'text-color': theme.foreground, 'text-halo-color': theme.background, 'text-halo-width': HALO },
     },
     {
       id: MAP_VIEWER_LAYER.focusLabels,
@@ -733,11 +798,14 @@ export function themePaint(theme: MapTheme): ReadonlyArray<readonly [string, 'li
   return [
     [MAP_VIEWER_LAYER.unitLine, 'line-color', theme.background],
     [MAP_VIEWER_LAYER.countyLine, 'line-color', theme.foreground],
+    [MAP_VIEWER_LAYER.groupHalo, 'line-color', theme.background],
     [MAP_VIEWER_LAYER.groupOutline, 'line-color', theme.foreground],
     [MAP_VIEWER_LAYER.groupFocus, 'line-color', theme.foreground],
     [MAP_VIEWER_LAYER.unitFocus, 'line-color', theme.foreground],
     [MAP_VIEWER_LAYER.countyLabels, 'text-color', theme.muted],
     [MAP_VIEWER_LAYER.countyLabels, 'text-halo-color', theme.background],
+    [MAP_VIEWER_LAYER.groupLabels, 'text-color', theme.foreground],
+    [MAP_VIEWER_LAYER.groupLabels, 'text-halo-color', theme.background],
     [MAP_VIEWER_LAYER.focusLabels, 'text-color', theme.foreground],
     [MAP_VIEWER_LAYER.focusLabels, 'text-halo-color', theme.background],
   ]

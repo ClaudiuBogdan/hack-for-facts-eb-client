@@ -21,8 +21,15 @@ const isSafeExternalHref = (href: string | undefined): boolean => {
  * A map description's Markdown. Sanitizes disallowed elements and only allows
  * http/https links (other anchors render as plain text). Loaded on demand by
  * `MapDescriptionRenderer`, which styles it.
+ *
+ * `allowImages` off (the map viewer, embeds included): an image is its alt text,
+ * and nothing is requested from the image's host, so no third party learns of
+ * the reader. On by default, as the public page has always drawn them.
  */
-export function MapDescriptionMarkdown({ description }: Readonly<{ description: string }>) {
+export function MapDescriptionMarkdown({
+  description,
+  allowImages = true,
+}: Readonly<{ description: string; allowImages?: boolean }>) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
@@ -38,6 +45,7 @@ export function MapDescriptionMarkdown({ description }: Readonly<{ description: 
             </a>
           );
         },
+        ...(allowImages ? {} : { img: ({ alt }) => (alt ? <span>{alt}</span> : null) }),
       }}
     >
       {description}

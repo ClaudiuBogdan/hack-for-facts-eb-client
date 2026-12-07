@@ -51,4 +51,17 @@ describe('MapViewerControls', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Analysis' }))
     expect(onViewChange).toHaveBeenCalledWith('analysis')
   })
+
+  it('in a sheet: the view switch first, full width, its words shown beside the icons; then the series', () => {
+    render(<MapViewerControls view="map" onViewChange={vi.fn()} series={TWO} activeSeriesId="income" onSeriesChange={vi.fn()} layout="sheet" />)
+    const views = screen.getByLabelText('View')
+    const picker = screen.getByRole('combobox', { name: 'Series' })
+    expect(views).toHaveClass('w-full')
+    expect(views.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    for (const name of ['Map', 'Table']) {
+      const item = screen.getByRole('radio', { name })
+      expect(item).toHaveClass('flex-1')
+      expect(item.querySelector('span')).not.toHaveClass('hidden')
+    }
+  })
 })

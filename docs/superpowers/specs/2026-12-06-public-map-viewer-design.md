@@ -136,6 +136,14 @@ Prototypes on `/development/…` with served data (a published TEST map on dev, 
 
 ## 12. Calls made by the lead (the owner may correct them)
 
+- **Look chosen by the owner, 7 Dec (task 8 gate).**
+  - The owner chose **A**: the head and the Hartă|Tabel switch sit above the map, as on /map. The owner asked for these changes:
+    - On a phone the head takes too much space. The controls collapse into a drawer.
+    - The details panel overlays the map on the right and does not push the map aside.
+    - The description is markdown and can be long. It shows a few lines with "Arată mai mult / mai puțin".
+  - The owner asked to keep improving the prototype's design before the page switches to it.
+  - The owner approved server change S1 (§13) the same day.
+
 - **Server-rendered content.** The server renders the page frame: title, description, control row, legend frame and source line. It renders the table's rows only when the reader opens the Table view by URL (`view=table`) and the public read carries bundled values for every series. Otherwise the rows load in the browser. In map view no rows are in the HTML. Reason: the UAT shapes file (400 KB) would otherwise load on the server for every request.
 - **Dataset previews stay with the editor.** The dataset editor's preview and the uploaded-dataset dialog show private or unsaved data inside signed-in editor pages. They keep using the editor workspace and are not part of phase 4. Phase 5 deletes the public viewer, `MapAnalyticsPublicPreviewCard` and the workspace's code paths that only those used, not the workspace's preview layout as a whole.
 - **Caching of the embed page.** `public, max-age=300, stale-while-revalidate=600`, with the theme fixed to light; a `theme` option can come later. An unpublish takes effect within about 5 minutes. Root decides the headers.

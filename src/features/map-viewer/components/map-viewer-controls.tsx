@@ -32,6 +32,11 @@ export interface MapViewerControlsProps<V extends string = never> {
   readonly onSeriesChange: (seriesId: string) => void
   /** Whether readers may switch series. Default on. */
   readonly seriesSwitch?: boolean
+  /**
+   * `row`: one row, the picker then the switch at the end, the switch's words from `sm` (the page's head). `sheet`: a
+   * column, the switch first and full width with its words beside the icons, then the picker (the phone's options sheet).
+   */
+  readonly layout?: 'row' | 'sheet'
   readonly className?: string
 }
 
@@ -48,6 +53,7 @@ export function MapViewerControls<V extends string = never>({
   activeSeriesId,
   onSeriesChange,
   seriesSwitch = true,
+  layout = 'row',
   className,
 }: Readonly<MapViewerControlsProps<V>>) {
   const views: MapViewerViewOption<MapViewerView | V>[] = [
@@ -58,38 +64,55 @@ export function MapViewerControls<V extends string = never>({
   const showViews = views.length > 1
   const showSeries = seriesSwitch && series.length > 1
   if (!showViews && !showSeries) return null
+  const sheet = layout === 'sheet'
 
+  const picker = showSeries ? (
+    <div className={sheet ? 'w-full' : 'min-w-0 flex-1 sm:w-72 sm:flex-none'}>
+      <ChoiceSelect
+        value={activeSeriesId ?? ''}
+        groups={[{ options: series.map((entry) => ({ value: entry.id, label: entry.label })) }]}
+        onChange={onSeriesChange}
+        label={t`Series`}
+        triggerClassName="h-10 w-full gap-2 rounded-none border-foreground/25 shadow-none"
+      />
+    </div>
+  ) : null
+  const switcher = showViews ? (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      value={view}
+      onValueChange={(next) => next && onViewChange(next as MapViewerView | V)}
+      aria-label={t`View`}
+      className={sheet ? 'w-full gap-0' : 'ml-auto gap-0'}
+    >
+      {views.map((option, index) => (
+        <ToggleGroupItem
+          key={option.value}
+          value={option.value}
+          aria-label={option.icon ? option.label : undefined}
+          className={cn(SEGMENT, index > 0 && '-ml-px', sheet && 'flex-1')}
+        >
+          {option.icon}
+          {/* With an icon, in a row the word from `sm`: on a phone the icon carries it, named for assistive tech. A sheet has the room. */}
+          <span className={option.icon && !sheet ? 'hidden sm:inline' : undefined}>{option.label}</span>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  ) : null
+
+  if (sheet) {
+    return (
+      <div className={cn('flex flex-col gap-3', className)}>
+        {switcher}
+        {picker}
+      </div>
+    )
+  }
   return (
     <div className={cn('flex flex-wrap items-center gap-2 sm:gap-3', className)}>
-      {showSeries ? (
-        <div className="min-w-0 flex-1 sm:w-72 sm:flex-none">
-          <ChoiceSelect
-            value={activeSeriesId ?? ''}
-            groups={[{ options: series.map((entry) => ({ value: entry.id, label: entry.label })) }]}
-            onChange={onSeriesChange}
-            label={t`Series`}
-            triggerClassName="h-10 w-full gap-2 rounded-none border-foreground/25 shadow-none"
-          />
-        </div>
-      ) : null}
-      {showViews ? (
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          value={view}
-          onValueChange={(next) => next && onViewChange(next as MapViewerView | V)}
-          aria-label={t`View`}
-          className="ml-auto gap-0"
-        >
-          {views.map((option, index) => (
-            <ToggleGroupItem key={option.value} value={option.value} aria-label={option.icon ? option.label : undefined} className={cn(SEGMENT, index > 0 && '-ml-px')}>
-              {option.icon}
-              {/* With an icon, the word from `sm`: on a phone the icon carries it, named for assistive tech. */}
-              <span className={option.icon ? 'hidden sm:inline' : undefined}>{option.label}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      ) : null}
+      {picker}
+      {switcher}
     </div>
   )
 }

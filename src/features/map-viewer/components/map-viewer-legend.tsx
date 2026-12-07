@@ -47,7 +47,14 @@ function Swatch({ color }: Readonly<{ color: string }>) {
   return <span className="h-2.5 w-4 shrink-0 rounded-[2px] border border-foreground/10" style={{ background: color }} aria-hidden="true" />
 }
 
-export function MapViewerLegend({ model, className }: Readonly<{ model: MapViewerModel; className?: string }>) {
+export interface MapViewerLegendProps {
+  readonly model: MapViewerModel
+  /** Below `md`, the classes in a wrapped row rather than a list: the compact legend under a phone's map. */
+  readonly rowBelowMd?: boolean
+  readonly className?: string
+}
+
+export function MapViewerLegend({ model, rowBelowMd = false, className }: Readonly<MapViewerLegendProps>) {
   const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
   // The series' label, as the picker and the table's column name it: a bins preset's own title may be another series'.
   const title = activeSeries?.label
@@ -61,7 +68,7 @@ export function MapViewerLegend({ model, className }: Readonly<{ model: MapViewe
     <section aria-label={t`Legend`} className={cn('text-foreground', className)} data-legend="map-viewer">
       {title ? <p className="text-sm font-medium leading-tight">{title}</p> : null}
       {scale.kind === 'classes' ? (
-        <ul className="mt-2 space-y-1">
+        <ul className={cn('mt-2', rowBelowMd ? 'flex flex-wrap gap-x-3 gap-y-1 md:block md:space-y-1' : 'space-y-1')}>
           {scale.classes.map((entry) => (
             <li key={entry.id} className="flex items-center gap-2 text-xs">
               <Swatch color={entry.color} />

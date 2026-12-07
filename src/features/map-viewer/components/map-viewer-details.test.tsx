@@ -203,3 +203,40 @@ describe('MapViewerDetails caveats of a grouped series', () => {
     expect(screen.getByText('No population for Alba.')).toBeInTheDocument()
   })
 })
+
+describe('MapViewerDetails as an overlay', () => {
+  function Frame({ selected }: { readonly selected: boolean }) {
+    return (
+      <div data-testid="frame" className="relative w-full">
+        <div data-testid="map" className="h-full w-full" />
+        <MapViewerDetails model={model()} selected={selected ? { kind: 'group', groupId: 'g-a' } : null} onClose={vi.fn()} placement="overlay" />
+      </div>
+    )
+  }
+
+  it('floats inside the map frame and leaves the map the frame’s whole width', () => {
+    setWide(true)
+    const { rerender } = render(<Frame selected={false} />)
+    const frame = screen.getByTestId('frame')
+    const map = screen.getByTestId('map')
+    const before = { frame: frame.className, map: map.className, children: frame.children.length }
+    expect(before.children).toBe(1)
+
+    rerender(<Frame selected />)
+    const card = within(frame).getByRole('complementary', { name: 'Zona A' })
+    // Out of the flow, so it takes no width from the map; nothing about the frame or the map changes.
+    expect(card).toHaveClass('absolute', 'right-3', 'top-3')
+    expect(card).not.toHaveClass('w-80', 'border-l')
+    expect(frame.className).toBe(before.frame)
+    expect(map.className).toBe(before.map)
+    expect(frame.firstElementChild).toBe(map)
+    expect([...frame.children].filter((child) => child !== map).every((child) => child.classList.contains('absolute'))).toBe(true)
+  })
+
+  it('is the bottom sheet below 1024 px, as the panel is', () => {
+    setWide(false)
+    render(<Frame selected />)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+})

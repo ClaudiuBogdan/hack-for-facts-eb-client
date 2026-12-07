@@ -13,6 +13,7 @@ import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
 import type { MapViewerModel } from '../model/map-viewer-model'
+import { collapseNewCompactAttribution } from './map-viewer-attribution'
 import {
   MAP_VIEWER_LAYER,
   MAP_VIEWER_SOURCE,
@@ -24,6 +25,7 @@ import {
   buildRenderKeys,
   countyLabelPoints,
   groupLabelOf,
+  groupLabelPoints,
   labelPointOf,
   mapFrameSize,
   mapViewerLayers,
@@ -35,6 +37,7 @@ import {
   selectionScopeKey,
   shouldApplyStartView,
   shouldDropSelection,
+  showsTooltipOnClick,
   startViewKey,
   themePaint,
   type MapViewerHover,
@@ -49,8 +52,8 @@ export type { MapViewerTarget }
  * (`landing/components/budget-map/map-engine.ts`), as the engine comparison ruled (variant B).
  *
  * - Layers: the UAT fills from one `match` expression (no-data colour for anything without a value), county borders,
- *   the active group set's outlines, the hovered or selected unit's outline, county names, and the hovered or
- *   selected unit's name.
+ *   the active group set's outlines (on a halo) and names, the hovered or selected unit's outline, county names, and
+ *   the hovered or selected unit's name.
  * - Server and hydration render the frame alone, at `height` (or, with `fitWidth`, at its width's share of it), so
  *   nothing moves when the map arrives. MapLibre, its
  *   stylesheet and its worker are imported in an effect, and the map is built once the shapes are in, so its first
@@ -59,7 +62,8 @@ export type { MapViewerTarget }
  *   the no-data colour), there is no hover and no selection, and a small "Loading data…" sits on the frame; an
  *   unavailable or failed model draws no fills and leaves its message to the page. A start view or a minimum zoom
  *   that arrives later is applied once the model is ready, unless the reader has already moved the map.
- * - Mouse: hover shows the value, a click selects. Touch: a tap shows the same and selects; on the whole country one
+ * - Mouse: hover shows the value, a click selects. Touch: a tap selects, and shows the value too unless `tapTooltip` is
+ *   off (a page, where the details sheet shows it); on the whole country one
  *   finger scrolls the page and two move the map, zoomed in one finger pans (the `/map` rule).
  * - The selection is the parent's when it passes `selected`, else the map's own. A click on empty ground, or a change
  *   of group set, view type or series, or the model leaving ready, clears it and reports `null`; the hover goes too.
@@ -78,6 +82,8 @@ export interface MapViewerMapProps {
   readonly selected?: MapViewerTarget | null
   readonly onSelect?: (target: MapViewerTarget | null) => void
   readonly minZoom?: number
+  /** Whether a tap shows the tooltip as well as selecting: on in the embed (its only details), off where a sheet opens. */
+  readonly tapTooltip?: boolean
 }
 
 const logger = createLogger('map-viewer-map')
@@ -170,7 +176,16 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
 
 const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
 
-export function MapViewerMap({ model, height, fitWidth, startView, selected: parentSelected, onSelect, minZoom = MAP_ANALYTICS_MIN_ZOOM }: Readonly<MapViewerMapProps>) {
+export function MapViewerMap({
+  model,
+  height,
+  fitWidth,
+  startView,
+  selected: parentSelected,
+  onSelect,
+  minZoom = MAP_ANALYTICS_MIN_ZOOM,
+  tapTooltip = true,
+}: Readonly<MapViewerMapProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map | null>(null)
@@ -189,6 +204,10 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
   const countyLabels = useMemo(() => countyLabelPoints(counties), [counties])
   const groupOutlines = useGroupWorkspaceBoundaryGeoJsonData({ enabled: model.mapViewType === 'UAT' && Boolean(workspace), workspace, geoJsonFeatures: features })
   const featureBySiruta = useMemo(() => new Map(features.map((feature) => [codeOf(feature), feature])), [features])
+  const groupLabels = useMemo(
+    () => groupLabelPoints({ workspace: model.mapViewType === 'UAT' ? workspace : undefined, features }),
+    [features, model.mapViewType, workspace],
+  )
 
   // ── what the model gives the map ──────────────────────────────────────
   const ready = model.status === 'ready'
@@ -223,9 +242,9 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
   const unitName = (siruta: string) => resolveUatDisplayTitle(featureBySiruta.get(siruta)?.properties as UatProperties | undefined, siruta)
 
   // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
-  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect })
+  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip })
   useEffect(() => {
-    latest.current = { shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect }
+    latest.current = { shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip }
   })
 
   // A selection or a hover belongs to the group set, view type and series it was made on, and is dropped when a ready
@@ -324,6 +343,7 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
           [MAP_VIEWER_SOURCE.counties, now.counties],
           [MAP_VIEWER_SOURCE.countyLabels, now.countyLabels],
           [MAP_VIEWER_SOURCE.groups, now.groupOutlines],
+          [MAP_VIEWER_SOURCE.groupLabels, now.groupLabels],
           [MAP_VIEWER_SOURCE.focusLabels, EMPTY],
         ]
         for (const [id, data] of sources) {
@@ -333,6 +353,7 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
         for (const layer of mapViewerLayers(theme, now.noDataColor)) built.addLayer(layer)
         built.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-color', paint.color)
         built.setPaintProperty(MAP_VIEWER_LAYER.fill, 'fill-opacity', paint.opacity)
+        built.setFilter(MAP_VIEWER_LAYER.groupHalo, now.outlineFilter)
         built.setFilter(MAP_VIEWER_LAYER.groupOutline, now.outlineFilter)
         applied.current.set('fill-paint', paint)
         applied.current.set('outline-filter', now.outlineFilter)
@@ -352,6 +373,13 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
       built.on('webglcontextlost', () => fail('The viewer map lost its WebGL context', new Error('webglcontextlost')))
       built.on('zoomend', measureFit)
       built.on('resize', measureFit)
+      // On a narrow frame MapLibre's credits are an (i) button: closed from the start (they open on a tap), not two lines over the map.
+      let attributionCompact = false
+      const collapseCredits = () => {
+        attributionCompact = collapseNewCompactAttribution({ root: container, wasCompact: attributionCompact })
+      }
+      built.on('load', collapseCredits)
+      built.on('resize', collapseCredits)
       // Only a move the reader made carries the browser's event; the start view's own jumps do not.
       built.on('movestart', (event: { originalEvent?: unknown }) => {
         if (event.originalEvent) userMoved.current = true
@@ -401,13 +429,14 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
       [MAP_VIEWER_SOURCE.counties, counties],
       [MAP_VIEWER_SOURCE.countyLabels, countyLabels],
       [MAP_VIEWER_SOURCE.groups, groupOutlines],
+      [MAP_VIEWER_SOURCE.groupLabels, groupLabels],
     ]
     for (const [id, data] of sources) {
       if (!data || applied.current.get(id) === data) continue
       map.getSource<maplibregl.GeoJSONSource>(id)?.setData(data as FeatureCollection)
       applied.current.set(id, data)
     }
-  }, [map, shapes, counties, countyLabels, groupOutlines])
+  }, [map, shapes, counties, countyLabels, groupOutlines, groupLabels])
 
   useEffect(() => {
     if (!map || applied.current.get('fill-paint') === fillPaint) return
@@ -443,6 +472,7 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
 
   useEffect(() => {
     if (!map || applied.current.get('outline-filter') === outlineFilter) return
+    map.setFilter(MAP_VIEWER_LAYER.groupHalo, outlineFilter)
     map.setFilter(MAP_VIEWER_LAYER.groupOutline, outlineFilter)
     applied.current.set('outline-filter', outlineFilter)
   }, [map, outlineFilter])
@@ -475,7 +505,8 @@ export function MapViewerMap({ model, height, fitWidth, startView, selected: par
         return
       }
       const siruta = sirutaAt(event.point)
-      if (pointerType !== 'mouse') setHover(hoverAt(siruta, event.point))
+      if (showsTooltipOnClick({ pointerType, tapTooltip: latest.current.tapTooltip })) setHover(hoverAt(siruta, event.point))
+      else if (pointerType !== 'mouse') setHover(null)
       latest.current.select(siruta ? latest.current.clickTargetOf(siruta) : null)
     }
     // A tap's content belongs to where the map was.
