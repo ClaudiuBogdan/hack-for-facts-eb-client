@@ -86,6 +86,8 @@ test.describe('chart addresses and the search index', () => {
     await expect(page.locator('.recharts-line')).toHaveCount(1, { timeout: 15000 })
   })
 
+  // Whether a chart opened straight from a link is saved is the editor's own matter (unchanged here); nothing is saved
+  // under the placeholder either way.
   test('a placeholder link carrying a chart opens it under the chart’s own id, and saves nothing under the placeholder', async ({ page }) => {
     const chart = { ...bigChart('pl4c3h0l'), series: bigChart('pl4c3h0l').series.slice(0, 1) }
     await page.goto(`/charts/%24chartId?z=${encodeChartState(chart)}&view=overview`)
