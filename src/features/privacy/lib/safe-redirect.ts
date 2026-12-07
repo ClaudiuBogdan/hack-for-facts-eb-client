@@ -27,7 +27,7 @@ export function sanitizeRedirect(value: unknown): string | undefined {
     const path = `${url.pathname}${url.search}${url.hash}`
     // Dot segments can normalise `/.//host` into a protocol-relative path.
     if (path.startsWith('//')) return undefined
-    if (holdsPersonalCode(url)) return undefined
+    if (holdsPersonalCode(url, path)) return undefined
     if ((decodedForms(url.pathname) ?? [url.pathname]).some(isCookieSettingsPath)) return undefined
     return path
   } catch {
@@ -38,9 +38,6 @@ export function sanitizeRedirect(value: unknown): string | undefined {
 const MAX_DECODE_ROUNDS = 3
 /** What may sit between the digits of a code written by hand: a space (or `+`), a dot, a dash, an underscore. */
 const CODE_SEPARATORS = /[\s+.\-_]/gu
-/** A personal code's own length once its separators are out: a group's CUIs joined by dashes are longer. */
-const CODE_LENGTH_RUN = /(?<![0-9])[0-9]{13}(?![0-9])/u
-
 /**
  * Every form of one value its readers may decode, the raw one first, at most three rounds deep (the router decodes a
  * query value again on the way back). Null when an escape is left unread — still encoded after the rounds, or behind
@@ -63,25 +60,40 @@ function decodedForms(value: string): readonly string[] | null {
   return /%[0-9a-f]{2}/iu.test(current) ? null : forms
 }
 
-/** One path segment, query value or fragment: more digits in a row than any CUI (10), or a code's 13 between separators. */
-function partHoldsPersonalCode(part: string): boolean {
+/** More digits than any CUI (10), in a row or once the separators between them are taken out, in any decoded form. */
+function holdsLongDigitRun(part: string): boolean {
   const forms = decodedForms(part)
   if (forms === null) return true
-  return forms.some((form) => PERSONAL_CODE_RUN.test(form) || CODE_LENGTH_RUN.test(form.replace(CODE_SEPARATORS, '')))
+  return forms.some((form) => PERSONAL_CODE_RUN.test(form) || PERSONAL_CODE_RUN.test(form.replace(CODE_SEPARATORS, '')))
 }
 
 /**
- * Each path segment, each query value — as given, and as the app's search codec writes it back on the way (it reads
- * `59901014e5` as a number) — and the fragment, each read on its own. Fail closed: a false alarm only costs the way back.
+ * A path segment: the same, dash-piece by dash-piece. The group route joins its CUIs with dashes
+ * (`/entities/group/4267117-4505359`); a code split by a dash inside a path is no address of this site.
  */
-function holdsPersonalCode(url: URL): boolean {
-  const parts = [...url.pathname.split('/'), url.hash.slice(1), ...url.searchParams.values()]
+function segmentHoldsLongDigitRun(segment: string): boolean {
+  const forms = decodedForms(segment)
+  if (forms === null) return true
+  return forms.some((form) => form.split('-').some(holdsLongDigitRun))
+}
+
+/**
+ * The whole address in a row (the guard as it was), each path segment, each query key and value — as given, and as
+ * the app's search codec writes them back on the way (it reads `59901014e5` as a number) — and the fragment, each
+ * read on its own. Fail closed: a false alarm only costs the way back.
+ */
+function holdsPersonalCode(url: URL, path: string): boolean {
+  if (PERSONAL_CODE_RUN.test(path)) return true
+  if (url.pathname.split('/').some(segmentHoldsLongDigitRun)) return true
+  const query: string[] = [url.hash.slice(1)]
   try {
-    parts.push(...new URLSearchParams(stringifyAppSearch(parseAppSearch(url.search))).values())
+    for (const params of [url.searchParams, new URLSearchParams(stringifyAppSearch(parseAppSearch(url.search)))]) {
+      for (const [key, value] of params) query.push(key, value)
+    }
   } catch {
     return true
   }
-  return parts.some(partHoldsPersonalCode)
+  return query.some(holdsLongDigitRun)
 }
 
 export function isCookieSettingsPath(pathname: string): boolean {

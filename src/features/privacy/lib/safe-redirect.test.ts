@@ -49,6 +49,15 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect('/?label=%25')).toBe('/?label=%25')
   })
 
+  it('refuses a code in a query key, and one written with more separators than a code has (security review)', () => {
+    const [birth, serial] = ['599010', '1401234']
+    expect(sanitizeRedirect(`/?${birth}${serial}=1`)).toBeUndefined()
+    expect(sanitizeRedirect(`/?${birth}-${serial}=1`)).toBeUndefined()
+    expect(sanitizeRedirect(`/?q=${birth}-${serial}-5`)).toBeUndefined()
+    expect(sanitizeRedirect(`/?q=1-${birth}-${serial}`)).toBeUndefined()
+    expect(sanitizeRedirect(`/#${birth}-${serial}`)).toBeUndefined()
+  })
+
   it('refuses a value the app’s search codec writes out as a personal code (Codex review, round 2)', () => {
     // `59901014e5` is read as a number, and written back as thirteen digits.
     expect(sanitizeRedirect(`/?q=${'59901014'}e5`)).toBeUndefined()
