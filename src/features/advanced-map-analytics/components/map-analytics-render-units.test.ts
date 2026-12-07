@@ -3,6 +3,7 @@ import {
   MapGroupedValueSeriesConfigurationSchema,
   createDefaultAdvancedMapAnalyticsSeries,
   type MapGroupWorkspace,
+  type MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics';
 import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
 import {
@@ -49,6 +50,23 @@ describe('map analytics render units', () => {
       valuesBySeriesId: rateValues,
       mapValuesBySeriesId: rateValues,
       domainsBySeriesId: new Map([['rate', { type: 'uat' }]]),
+    });
+
+    expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: undefined, membersWithValue: 3, memberCount: 3 });
+  });
+
+  it('never sums a calculation in % (its operands\' unit), whatever its source (Astra 2)', () => {
+    const calculation = { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), id: 'calc', unit: '' } as MapSupportedSeries;
+    const calcValues: MapSeriesVectorCache = new Map([['calc', new Map([['1001', '10'], ['1002', '20'], ['1003', '5']])]]);
+    const context = buildActiveMapRenderUnitContext({
+      activeSeriesId: 'calc',
+      activeSeries: calculation,
+      activeSeriesUnit: '%',
+      activeGroupWorkspaceId: workspace.id,
+      groupWorkspaces: [workspace],
+      valuesBySeriesId: calcValues,
+      mapValuesBySeriesId: calcValues,
+      domainsBySeriesId: new Map([['calc', { type: 'uat' }]]),
     });
 
     expect(context?.renderUnitsById.get('grp_1')).toMatchObject({ value: undefined, membersWithValue: 3, memberCount: 3 });

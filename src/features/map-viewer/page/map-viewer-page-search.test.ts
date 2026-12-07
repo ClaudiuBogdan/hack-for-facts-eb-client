@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { mapViewerStartViewOf, parseMapViewerPageSearch, withMapViewerPageSelection, withMapViewerPageSettings, withMapViewerPageView } from './map-viewer-page-search'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  createMapViewerViewportWriter,
+  mapViewerStartViewOf,
+  parseMapViewerPageSearch,
+  withMapViewerPageSelection,
+  withMapViewerPageSettings,
+  withMapViewerPageView,
+  withMapViewerPageViewport,
+} from './map-viewer-page-search'
 
 describe('parseMapViewerPageSearch', () => {
   it('reads an empty address as the map, the saved series, everything drawn and nothing selected', () => {
@@ -75,5 +83,45 @@ describe('today’s mapCenter and mapZoom', () => {
     const previous = { mapCenter: [45.75, 21.23], mapZoom: 9 }
     expect(withMapViewerPageView(previous, 'table')).toMatchObject(previous)
     expect(withMapViewerPageSelection(previous, { kind: 'uat', siruta: '1001' })).toMatchObject(previous)
+  })
+})
+
+describe("the map's view in the address (Astra 8)", () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('writes mapCenter as [lat, lng] to 4 decimals and mapZoom to 2, keeping every other key', () => {
+    const next = withMapViewerPageViewport({ view: 'table', series: 'expenses', selectedSiruta: '155243' }, { center: [45.748912345, 21.227187654], zoom: 8.456789 })
+    expect(next).toEqual({ view: 'table', series: 'expenses', selectedSiruta: '155243', mapCenter: [45.7489, 21.2272], mapZoom: 8.46 })
+    // Read back, it is the same view: the camera comes back after Table and Map.
+    expect(mapViewerStartViewOf(parseMapViewerPageSearch(next).viewport, {})).toEqual({ center: [45.7489, 21.2272], zoom: 8.46 })
+  })
+
+  it('writes once, 300 ms after the last move, the last view; a pending write can be flushed or dropped', () => {
+    vi.useFakeTimers()
+    const write = vi.fn()
+    const writer = createMapViewerViewportWriter(write)
+    writer.schedule({ center: [45, 21], zoom: 7 })
+    vi.advanceTimersByTime(200)
+    writer.schedule({ center: [46, 22], zoom: 8 })
+    vi.advanceTimersByTime(299)
+    expect(write).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(write).toHaveBeenCalledTimes(1)
+    expect(write).toHaveBeenLastCalledWith({ center: [46, 22], zoom: 8 })
+    writer.schedule({ center: [47, 23], zoom: 9 })
+    writer.flush()
+    expect(write).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(300)
+    expect(write).toHaveBeenCalledTimes(2)
+    writer.schedule({ center: [48, 24], zoom: 10 })
+    writer.cancel()
+    vi.advanceTimersByTime(300)
+    expect(write).toHaveBeenCalledTimes(2)
+    // Taken: handed over, never written by the writer itself.
+    writer.schedule({ center: [49, 25], zoom: 11 })
+    expect(writer.take()).toEqual({ center: [49, 25], zoom: 11 })
+    expect(writer.take()).toBeUndefined()
+    vi.advanceTimersByTime(300)
+    expect(write).toHaveBeenCalledTimes(2)
   })
 })

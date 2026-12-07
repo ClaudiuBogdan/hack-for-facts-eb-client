@@ -777,6 +777,7 @@ export const AdvancedMapAnalyticsMapLayersSchema = z.object({
   roads: z.boolean().default(false),
   populationGrid: z.boolean().default(false),
 });
+export type AdvancedMapAnalyticsMapLayers = z.infer<typeof AdvancedMapAnalyticsMapLayersSchema>;
 
 export const AdvancedMapAnalyticsUrlStateSchema = z.preprocess(
   migrateLegacyAdvancedMapAnalyticsStateInput,

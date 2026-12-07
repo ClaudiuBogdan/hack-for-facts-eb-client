@@ -6,6 +6,7 @@ import {
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils';
 import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas';
 import { useAdvancedMapAnalyticsPublicMapQuery } from '@/features/advanced-map-analytics/hooks/use-advanced-map-analytics';
+import { useUploadedMapDatasetPayloads } from '@/features/advanced-map-analytics/hooks/use-uploaded-map-dataset-payloads';
 import { applyMapRuntimeConfig } from '@/features/advanced-map-analytics/map-runtime-config';
 import { useOptionalUser } from '@/lib/auth';
 import { useAdvancedMapAnalyticsBins } from '@/hooks/useAdvancedMapAnalyticsBins';
@@ -58,8 +59,8 @@ type DataOverrides = Pick<
 const EMPTY_MAP_STATE = AdvancedMapAnalyticsUrlStateSchema.parse({});
 const EMPTY_VECTOR: MapSeriesVector = new Map();
 const NO_GROUP_AGGREGATES = new Map<string, MapViewerGroupAggregate>();
-// The series-data hook exposes no uploaded-dataset notes; the editor reads them with its own dataset queries.
 const NO_NOTES = new Map<string, MapViewerNote>();
+const NO_SERIES: MapSupportedSeries[] = [];
 const READ_ONLY = (): void => {};
 
 // A key rather than the object: callers pass overrides inline, and a new object every render would recompute the map.
@@ -231,6 +232,18 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   });
   const activeSeries = choosableSeries.find((series) => series.id === activeSeriesId);
 
+  // The active uploaded series' notes (text, link, Markdown) for a selected UAT, from its dataset's public payload, as
+  // the editor reads them (ME-21). Only the active series' dataset, only in the browser, and only by its public id:
+  // a reader of a public map never calls the owner's API (a series with no public id has no notes here).
+  const notesSeries = useMemo(
+    () =>
+      // The schema keeps exactly one of the owner's id and the public id on a series.
+      activeSeries?.type === 'uploaded-map-dataset' && activeSeries.datasetPublicId?.trim() ? [activeSeries] : NO_SERIES,
+    [activeSeries],
+  );
+  const { payloadsBySeriesId } = useUploadedMapDatasetPayloads(notesSeries, isHydrated && notesSeries.length > 0);
+  const notesBySiruta = (activeSeriesId ? payloadsBySeriesId.get(activeSeriesId) : undefined) ?? NO_NOTES;
+
   const seriesData = useAdvancedMapAnalyticsSeriesData({
     series: mapState.series,
     granularity: mapViewType,
@@ -294,8 +307,9 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       unfilteredValuesBySeriesId: seriesData.unfilteredValuesBySeriesId,
       domainsBySeriesId: seriesData.domainsBySeriesId,
       groupValuesBySeriesId: seriesData.groupValuesBySeriesId,
+      unitsBySeriesId: seriesData.unitsBySeriesId,
     }),
-    [seriesData.domainsBySeriesId, seriesData.groupValuesBySeriesId, seriesData.unfilteredValuesBySeriesId, seriesData.valuesBySeriesId],
+    [seriesData.domainsBySeriesId, seriesData.groupValuesBySeriesId, seriesData.unfilteredValuesBySeriesId, seriesData.unitsBySeriesId, seriesData.valuesBySeriesId],
   );
 
   const valuesBySiruta = seriesData.activeValues ?? EMPTY_VECTOR;
@@ -337,9 +351,11 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
   );
 
   let status: MapViewerModel['status'];
-  if (isPublic && !publicMap) {
-    if (publicQuery.error) status = publicQuery.error.status === 404 ? 'unavailable' : 'error';
-    else status = 'loading';
+  // A confirmed 404 wins over the map the cache still holds: the map was unpublished since it was read.
+  if (isPublic && publicQuery.error?.status === 404) {
+    status = 'unavailable';
+  } else if (isPublic && !publicMap) {
+    status = publicQuery.error ? 'error' : 'loading';
   } else if (seriesData.error) {
     status = 'error';
   } else if (!isHydrated) {
@@ -374,7 +390,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       groupAggregates,
       tableData,
       bins,
-      notesBySiruta: NO_NOTES,
+      notesBySiruta,
       warnings: seriesData.warnings,
       status,
       mapState,
@@ -389,6 +405,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       groupAggregates,
       mapState,
       mapViewType,
+      notesBySiruta,
       series,
       seriesData.warnings,
       status,

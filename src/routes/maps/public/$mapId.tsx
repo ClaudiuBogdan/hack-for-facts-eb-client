@@ -1,10 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { getSiteUrl } from '@/config/env'
-import { warmAdvancedAnalyticsMapResources } from '@/features/advanced-map-analytics/analytics-map-warmup'
 import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas'
 import { pendingPublicMapPayload, publicMapQueryKey, startPublicMapRead } from '@/features/advanced-map-analytics/hooks/public-map-read'
 import { buildPublicMapHead, publicMapHeadOf, type PublicMapHead } from '@/features/map-viewer/page/map-viewer-public-head'
+import { mapViewerWarmViewOf, publicMapViewTypeOf, warmMapViewerCode, warmMapViewerGeometry } from '@/features/map-viewer/map/map-viewer-warmup'
 import { MapViewerPublicPagePending } from '@/features/map-viewer/page/map-viewer-public-page-pending'
 import { translatorFor } from '@/lib/i18n'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
@@ -49,9 +49,14 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       .then(() => readRequestOrigin())
       .catch(() => undefined)
 
-    const warming = warmAdvancedAnalyticsMapResources({ queryClient })
-
     if (!shouldBlockLoaderForSsr()) {
+      // The viewer's own map chunk for the map view (never the editor's map), and later the shapes the asked view
+      // reads, once the map's type is known: none of it for a view that does not draw it.
+      const view = mapViewerWarmViewOf((location.search as Readonly<Record<string, unknown>>).view)
+      const warming = warmMapViewerCode(view)
+      // A map the API last answered 404 for is gone, whatever the cache still holds: no head of its own, no new read
+      // (the page shows it unavailable).
+      if (isApiNotFound(queryClient.getQueryState(publicMapQueryKey(publicId))?.error)) return { requestSiteUrl, head: undefined }
       // The read starts at the click, not awaited, unless the page already has the map fresh: the response only. The
       // page's query takes it and decodes it with code that arrives with the page itself (the map's schemas stay out of
       // the route tree, which every page evaluates). Rejections surface through the page's own error state.
@@ -60,22 +65,25 @@ export const Route = createFileRoute('/maps/public/$mapId')({
       // (src/lib/route-code-warmup.ts). A visit does not wait for it.
       if (preload) await warming
       const cached = queryClient.getQueryData(publicMapQueryKey(publicId))
-      if (cached !== undefined) return { requestSiteUrl, head: publicMapHeadOf(cached) }
+      if (cached !== undefined) {
+        warmMapViewerGeometry(queryClient, view, publicMapViewTypeOf(cached))
+        return { requestSiteUrl, head: publicMapHeadOf(cached) }
+      }
       // A failed read (an unknown map, the network) is the page's to show: the head keeps the root's.
       const answer = await pendingPublicMapPayload(publicId)?.catch(() => undefined)
+      warmMapViewerGeometry(queryClient, view, publicMapViewTypeOf(answer))
       return { requestSiteUrl, head: publicMapHeadOf(answer) }
     }
 
     // The server reads and decodes the map before rendering it (its code is the server's own, never a chunk the
     // browser fetches), so the page's frame, title and description are in the HTML and hydrate with no new read.
-    const { advancedMapAnalyticsPublicMapQueryOptions, warmCountyBoundariesIfUsed } = await import('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics')
+    const { advancedMapAnalyticsPublicMapQueryOptions } = await import('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics')
     const publicMap = await queryClient.ensureQueryData(advancedMapAnalyticsPublicMapQueryOptions(publicId)).catch((error: unknown) => {
       // The API answers 404 alike for an unknown id and for a map that is not public: the page answers 404 too. Any
       // other failure stays an error.
       if (isApiNotFound(error)) throw notFound()
       throw error
     })
-    warmCountyBoundariesIfUsed(queryClient, publicMap)
     if ((location.search as Readonly<Record<string, unknown>>).view === 'table') await prefetchServerTableNames(queryClient, publicMap)
     return { requestSiteUrl, head: publicMapHeadOf(publicMap) }
   },

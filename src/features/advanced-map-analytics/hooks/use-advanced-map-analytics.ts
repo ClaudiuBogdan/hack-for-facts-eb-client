@@ -1,6 +1,5 @@
 import { useOptionalUser } from '@/lib/auth';
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { warmAdvancedAnalyticsMapResources } from '@/features/advanced-map-analytics/analytics-map-warmup';
 import { dropPublicMapReads, PUBLIC_MAP_STALE_MS, publicMapQueryKey, takePublicMapRead } from './public-map-read';
 import { fetchPublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-transport';
 import type { AdvancedMapAnalyticsUrlState } from '@/schemas/advanced-map-analytics';
@@ -156,29 +155,18 @@ export function useAdvancedMapAnalyticsSnapshotsQuery(
   });
 }
 
-/** County boundaries are a separate, large GeoJSON payload: worth warming only for a map that draws them. */
-export function warmCountyBoundariesIfUsed(queryClient: QueryClient, publicMap: AdvancedMapAnalyticsMapDetail | undefined): void {
-  if (publicMap?.lastSnapshot.config.mapLayers.countyBoundaries) {
-    void warmAdvancedAnalyticsMapResources({
-      queryClient,
-      includeCountyGeoJson: true,
-      preloadInteractiveMap: false,
-    });
-  }
-}
-
 export function advancedMapAnalyticsPublicMapQueryOptions(publicId: string) {
   return queryOptions<AdvancedMapAnalyticsMapDetail, AdvancedMapAnalyticsApiError>({
     queryKey: advancedMapAnalyticsKeys.public(publicId),
-    queryFn: async ({ client }) => {
+    // No shapes are warmed here: the public page's route warms what the view it opens reads (Astra 12), and a table or
+    // an analysis reads no county shapes.
+    queryFn: async () => {
       // The server reads and decodes in one go; its render is hydrated as is.
       if (import.meta.env.SSR) return getPublicAdvancedMapAnalyticsMap(publicId);
       // In the browser the route started this read at the click: the first
       // fetch takes it, so a visit makes one request; a retry or a refetch
       // asks the network again, as any query does.
-      const publicMap = decodePublicMapPayload(await (takePublicMapRead(publicId) ?? fetchPublicMapPayload(publicId)));
-      warmCountyBoundariesIfUsed(client, publicMap);
-      return publicMap;
+      return decodePublicMapPayload(await (takePublicMapRead(publicId) ?? fetchPublicMapPayload(publicId)));
     },
     staleTime: PUBLIC_MAP_STALE_MS,
   });

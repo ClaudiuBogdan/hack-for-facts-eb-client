@@ -524,6 +524,33 @@ describe('MapViewerTable: a series of no group set in the group views (lead deci
     if (order[0] === 'expenses') expect(screen.queryByRole('rowheader', { name: /^Zona B/ })).toBeNull()
     else expect(cellsOf('Zona B')[columnIndexOf('Cheltuieli')]?.textContent).toBe(`${NO_DATA}0 of 1 members have data`)
   })
+
+  it("filters by the UATs' own colours, member by member, when the active series colours UATs under a group set (Astra 6)", () => {
+    // The map colours UATs by SIRUTA (the series belongs to no set): Alba is low, Bârsa high; groups have no colour.
+    const bins: MapViewerModel['bins'] = {
+      activeBinsPreset: undefined,
+      binsClassification: {
+        groupsBySiruta: new Map([
+          ['1001', { groupId: 'low', label: 'Mic', color: '#fee391', isNoData: false }],
+          ['1002', { groupId: 'high', label: 'Mare', color: '#993404', isNoData: false }],
+        ]),
+        palette: [
+          { groupId: 'low', label: 'Mic', color: '#fee391', isNoData: false },
+          { groupId: 'high', label: 'Mare', color: '#993404', isNoData: false },
+        ],
+        warnings: [],
+      },
+      binsCanApply: true,
+      activeNoDataConfig: undefined,
+    }
+    renderTable({ series, unfiltered: values, groupAggregates: modelAggregates('expenses'), model: { bins } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mic' }))
+    // Zona A stays with its one low member; its high and uncoloured members, and Zona B, go.
+    expect(screen.getAllByRole('rowheader').map((header) => header.textContent)).toEqual([expect.stringMatching(/^Zona A/), expect.stringMatching(/^Comuna Alba/)])
+    // Groups alone: a group is kept when one of its members has the colour.
+    fireEvent.click(screen.getByRole('radio', { name: 'Groups' }))
+    expect(screen.getAllByRole('rowheader').map((header) => header.textContent)).toEqual([expect.stringMatching(/^Zona A/)])
+  })
 })
 
 describe('MapViewerTable loading', () => {

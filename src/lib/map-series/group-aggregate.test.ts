@@ -6,7 +6,7 @@ import {
 } from '@/schemas/advanced-map-analytics';
 import { aggregateGroupMembers, seriesGroupAggregation } from './group-aggregate';
 
-function executionSeries(normalization: 'total' | 'per_capita' | 'per_capita_euro'): MapSupportedSeries {
+function executionSeries(normalization: 'total' | 'per_capita' | 'per_capita_euro' | 'percent_gdp'): MapSupportedSeries {
   const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
   if (series.type !== 'line-items-aggregated-yearly') throw new Error('Expected an execution series.');
   return { ...series, filter: { ...series.filter, normalization } };
@@ -121,6 +121,22 @@ describe('seriesGroupAggregation', () => {
     expect(seriesGroupAggregation(uploaded('%'))).toBe('not_additive');
     expect(seriesGroupAggregation(uploaded(''), '%')).toBe('not_additive');
   });
+
+  it('does not add a calculation whose unit is a percentage or a rate, its own or the one it resolved to', () => {
+    // A calculation of no unit of its own takes its operands' (`calculateMapSeriesValues`).
+    const calculation = { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), unit: '' } as MapSupportedSeries
+    expect(seriesGroupAggregation(calculation, '%')).toBe('not_additive')
+    expect(seriesGroupAggregation({ ...calculation, unit: '%' } as MapSupportedSeries)).toBe('not_additive')
+    expect(seriesGroupAggregation(calculation, 'lei / locuitor')).toBe('not_additive')
+    expect(seriesGroupAggregation(calculation, 'RON')).toBe('sum')
+    expect(seriesGroupAggregation(calculation)).toBe('sum')
+  })
+
+  it('adds a financial series as % of GDP (shares of the same GDP), whatever its unit says; a total in RON too', () => {
+    expect(seriesGroupAggregation(executionSeries('percent_gdp'), '% PIB')).toBe('sum')
+    expect(seriesGroupAggregation(executionSeries('percent_gdp'), '%')).toBe('sum')
+    expect(seriesGroupAggregation(executionSeries('total'), 'RON')).toBe('sum')
+  })
 
   it('adds grouped-value series', () => {
     expect(seriesGroupAggregation(createDefaultAdvancedMapAnalyticsSeries('map-grouped-value-series'))).toBe('sum');

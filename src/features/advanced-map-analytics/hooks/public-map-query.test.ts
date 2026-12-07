@@ -100,14 +100,14 @@ it('does not hand over a read older than its window, so freshness counts from th
   expect(map).toEqual(mapWith(false, 'visit'));
 });
 
-it('warms the county boundaries for a map that draws them', async () => {
+it('warms no shapes itself: the route warms what the opened view reads, so a table or an analysis reads no county shapes (Astra 12)', async () => {
   const queryClient = client();
   fetchPayload.mockResolvedValue({});
   decode.mockReturnValue(mapWith(true));
 
   await queryClient.fetchQuery(advancedMapAnalyticsPublicMapQueryOptions('m7'));
 
-  expect(warm).toHaveBeenCalledWith({ queryClient, includeCountyGeoJson: true, preloadInteractiveMap: false });
+  expect(warm).not.toHaveBeenCalled();
 });
 
 it('aborts and forgets a read nobody takes, so an abandoned hover holds no connection or payload', () => {

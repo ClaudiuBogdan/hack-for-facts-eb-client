@@ -18,6 +18,13 @@ import type {
   PointLike,
 } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
+import {
+  populationGridFillPaint,
+  populationGridLayer,
+  populationGridSource,
+  roadsLayer,
+  roadsSource,
+} from '@/components/maps/map-overlay-layers';
 import type {
   Feature,
   GeoJsonObject,
@@ -126,12 +133,6 @@ const POPULATION_GRID_LAYER_ID = 'interactive-map-population-grid-fill';
 const MAPLIBRE_ATTRIBUTION_LABEL = 'MapLibre';
 const MAPLIBRE_ATTRIBUTION_HTML =
   `<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">${MAPLIBRE_ATTRIBUTION_LABEL}</a>`;
-const ROMANIA_ROADS_PMTILES_URL =
-  'https://s3.devostack.com/transparenta-eu-assets/maps/romania-main-roads.pmtiles';
-const ROMANIA_POPULATION_GRID_PMTILES_URL =
-  'https://s3.devostack.com/transparenta-eu-assets/maps/ro-pop-grid-eurostat-census-2021-v2.2-z6-z10.pmtiles';
-const POPULATION_GRID_SOURCE_LAYER = 'ro_pop_grid';
-const POPULATION_GRID_VALUE_FIELD = 'TOT_P_2021';
 const MAP_STYLE: maplibregl.StyleSpecification = {
   version: 8,
   glyphs: MAPLIBRE_GLYPHS_URL,
@@ -863,105 +864,24 @@ function addMapSourcesAndLayers(map: MapLibreMap): void {
 function ensureRoadLayer(map: MapLibreMap): void {
   if (!map.getSource(ROADS_SOURCE_ID)) {
     registerPmtilesProtocol();
-    map.addSource(ROADS_SOURCE_ID, {
-      type: 'vector',
-      url: `pmtiles://${ROMANIA_ROADS_PMTILES_URL}`,
-    });
+    map.addSource(ROADS_SOURCE_ID, roadsSource());
   }
 
   if (map.getLayer(ROADS_LAYER_ID)) {
     return;
   }
 
-  map.addLayer(
-    {
-      id: ROADS_LAYER_ID,
-      type: 'line',
-      source: ROADS_SOURCE_ID,
-      'source-layer': 'roads',
-      layout: {
-        'line-cap': 'round',
-        'line-join': 'round',
-      },
-      paint: {
-        'line-color': [
-          'match',
-          ['get', 'highway'],
-          ['motorway', 'trunk'],
-          '#f97316',
-          ['primary', 'secondary'],
-          '#f59e0b',
-          '#9ca3af',
-        ],
-        'line-opacity': 0.68,
-        'line-width': [
-          'interpolate',
-          ['linear'],
-          ['zoom'],
-          5,
-          0.35,
-          8,
-          0.8,
-          11,
-          1.8,
-          14,
-          4,
-        ],
-      },
-    },
-    MAIN_LINE_LAYER_ID,
-  );
+  map.addLayer(roadsLayer({ id: ROADS_LAYER_ID, source: ROADS_SOURCE_ID }), MAIN_LINE_LAYER_ID);
 }
 
 function buildPopulationGridFillPaint(): maplibregl.FillLayerSpecification['paint'] {
-  const populationValue: ExpressionSpecification = [
-    'coalesce',
-    ['to-number', ['get', POPULATION_GRID_VALUE_FIELD]],
-    0,
-  ];
-
-  return {
-    'fill-color': [
-      'interpolate',
-      ['linear'],
-      populationValue,
-      0,
-      'rgba(255,255,255,0)',
-      25,
-      '#fff7ed',
-      100,
-      '#fed7aa',
-      500,
-      '#fb923c',
-      1500,
-      '#ef4444',
-      5000,
-      '#991b1b',
-      15000,
-      '#450a0a',
-    ],
-    'fill-opacity': [
-      'interpolate',
-      ['linear'],
-      ['zoom'],
-      6,
-      0.2,
-      8,
-      0.36,
-      10,
-      0.52,
-    ],
-    'fill-outline-color': 'rgba(120, 53, 15, 0.16)',
-  };
+  return populationGridFillPaint();
 }
 
 function ensurePopulationGridLayer(map: MapLibreMap): void {
   if (!map.getSource(POPULATION_GRID_SOURCE_ID)) {
     registerPmtilesProtocol();
-    map.addSource(POPULATION_GRID_SOURCE_ID, {
-      type: 'vector',
-      url: `pmtiles://${ROMANIA_POPULATION_GRID_PMTILES_URL}`,
-    });
+    map.addSource(POPULATION_GRID_SOURCE_ID, populationGridSource());
   }
 
   if (map.getLayer(POPULATION_GRID_LAYER_ID)) {
@@ -969,15 +889,7 @@ function ensurePopulationGridLayer(map: MapLibreMap): void {
   }
 
   map.addLayer(
-    {
-      id: POPULATION_GRID_LAYER_ID,
-      type: 'fill',
-      source: POPULATION_GRID_SOURCE_ID,
-      'source-layer': POPULATION_GRID_SOURCE_LAYER,
-      minzoom: 6,
-      maxzoom: 11,
-      paint: buildPopulationGridFillPaint(),
-    },
+    populationGridLayer({ id: POPULATION_GRID_LAYER_ID, source: POPULATION_GRID_SOURCE_ID }),
     map.getLayer(ROADS_LAYER_ID) ? ROADS_LAYER_ID : MAIN_LINE_LAYER_ID,
   );
 }

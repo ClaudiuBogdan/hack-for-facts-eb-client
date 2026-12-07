@@ -82,7 +82,10 @@ export type MapViewerGroupAggregate = Omit<ServerGroupAggregate, 'membersWithVal
 export type MapViewerTableData = Pick<
   ReturnType<typeof useAdvancedMapAnalyticsSeriesData>,
   'valuesBySeriesId' | 'unfilteredValuesBySeriesId' | 'domainsBySeriesId' | 'groupValuesBySeriesId'
->;
+> & {
+  /** Every series' unit as the values came with it (calculations' included); Analysis labels any published series. */
+  readonly unitsBySeriesId?: ReadonlyMap<string, string | undefined>;
+};
 
 export const EMPTY_MAP_VIEWER_TABLE_DATA: MapViewerTableData = {
   valuesBySeriesId: new Map(),

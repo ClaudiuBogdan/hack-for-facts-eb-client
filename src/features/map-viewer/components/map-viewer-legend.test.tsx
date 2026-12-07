@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { classifySeriesValues } from '@/lib/map-bins/bins'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
 import {
@@ -11,6 +11,18 @@ import {
 import { fireEvent, render, screen, within } from '@/test/test-utils'
 import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerBins, type MapViewerModel } from '../model/map-viewer-model'
 import { MapViewerLegend, MapViewerSourceLine } from './map-viewer-legend'
+
+const legendScale = vi.hoisted(() => ({ calls: 0 }))
+vi.mock('../map/map-viewer-layers', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../map/map-viewer-layers')>()
+  return {
+    ...actual,
+    buildLegendScale: (...args: Parameters<typeof actual.buildLegendScale>) => {
+      legendScale.calls += 1
+      return actual.buildLegendScale(...args)
+    },
+  }
+})
 
 function ofType(type: MapSupportedSeries['type'], id: string): MapSupportedSeries {
   return { ...createDefaultAdvancedMapAnalyticsSeries(type), id } as MapSupportedSeries
@@ -58,6 +70,36 @@ function model(overrides: Partial<MapViewerModel> = {}, allSeries: MapSupportedS
 }
 
 describe('MapViewerLegend', () => {
+  it('computes its scale once for the same values, colouring set, aggregates and bins (Astra 14)', () => {
+    const shown = model()
+    const { rerender } = render(<MapViewerLegend model={shown} />)
+    const first = legendScale.calls
+    // A selection or the settings panel re-renders the legend with a new model object holding the same values.
+    rerender(<MapViewerLegend model={{ ...shown, title: 'Alt titlu' }} />)
+    expect(legendScale.calls).toBe(first)
+    rerender(<MapViewerLegend model={{ ...shown, valuesBySiruta: new Map([['1001', '5']]) }} />)
+    expect(legendScale.calls).toBe(first + 1)
+  })
+
+  it('keeps its scale when a group set colours the map and the model is rebuilt around the same set (Astra 14)', () => {
+    const grouped = { ...ofType('map-grouped-value-series', 'by-zone'), groupWorkspaceId: 'ws' } as MapSupportedSeries
+    const set = { id: 'ws', key: 'ws', label: 'Zone', groups: [{ id: 'g-a', label: 'Zona A', memberSirutaCodes: ['1001', '1002'] }] }
+    const shown = model(
+      { activeGroupWorkspace: set, activeSeriesDomain: 'group', groupAggregates: new Map([['g-a', { value: '40', status: 'complete', membersWithValue: 2, memberCount: 2 }]]) },
+      [grouped],
+    )
+    const { rerender } = render(<MapViewerLegend model={shown} />)
+    const first = legendScale.calls
+    rerender(<MapViewerLegend model={{ ...shown, series: [...shown.series], title: 'Alt titlu' }} />)
+    expect(legendScale.calls).toBe(first)
+  })
+
+  it('says no series is active, and shows no no-data swatch, when the map has no active series (Astra 11)', () => {
+    render(<MapViewerLegend model={model({ activeSeriesId: undefined, activeSeriesDomain: undefined, valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map() })} />)
+    expect(screen.getByText('No active series')).toBeInTheDocument()
+    expect(screen.queryByText('No data')).not.toBeInTheDocument()
+  })
+
   it('has a no-data item', () => {
     render(<MapViewerLegend model={model()} />)
     expect(screen.getByText('No data')).toBeInTheDocument()

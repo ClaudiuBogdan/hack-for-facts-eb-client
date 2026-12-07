@@ -44,7 +44,7 @@ export interface MapViewerTitleCardProps {
   /** „2025 · RON" (`mapViewerTitleMeta`); the refined card only, and only when there is one. */
   readonly meta?: string
   readonly onMore: (opener: HTMLElement) => void
-  readonly onOptions: () => void
+  readonly onOptions: (opener: HTMLElement) => void
   /** Under the description (a values-failed mark). */
   readonly children?: ReactNode
 }
@@ -111,7 +111,7 @@ export function MapViewerTitleCard({ look, scrim = 'strong', title, description,
       {description ? <MapViewerDescriptionLine markdown={description} onMore={onMore} className={cn('mt-1 hidden md:flex', editorial && EDITORIAL_TEXT_HALO)} /> : null}
       {!editorial && meta ? <p className="mt-1.5 hidden text-xs text-muted-foreground tabular-nums md:block">{meta}</p> : null}
       {children}
-      <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 md:hidden" aria-label={t`Options`} onClick={onOptions}>
+      <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0 md:hidden" aria-label={t`Options`} onClick={(event) => onOptions(event.currentTarget)}>
         <SlidersHorizontal className="size-4" aria-hidden="true" />
       </Button>
     </div>

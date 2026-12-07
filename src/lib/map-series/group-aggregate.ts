@@ -13,7 +13,7 @@ export interface GroupAggregate {
   readonly status: 'complete' | 'partial' | 'empty' | 'not_additive';
 }
 
-// INS and uploaded-dataset unit texts (Romanian or English) for percentages, rates (per mille, "la 1000 locuitori",
+// Unit texts (Romanian or English) for percentages, rates (per mille, "la 1000 locuitori",
 // per inhabitant) and densities ("pe km pătrat", "/km²"). Matched without diacritics.
 const NOT_ADDITIVE_UNIT_PATTERNS: readonly RegExp[] = [
   /[%‰]/,
@@ -30,13 +30,29 @@ function isNotAdditiveUnit(unit: string | undefined): boolean {
   return text.length > 0 && NOT_ADDITIVE_UNIT_PATTERNS.some(pattern => pattern.test(text));
 }
 
-/** `resolvedUnit` (the unit the data came with) decides only when the series has no unit of its own. */
+/**
+ * Financial series as a share of GDP (`percent_gdp`): every UAT's amount over the same year's national GDP, so a group's
+ * share is the sum of its members' shares, although the unit reads "%". Decided by the normalisation, not the unit text.
+ */
+function isFinancialShareOfGdp(series: MapSupportedSeries | undefined): boolean {
+  return (series?.type === 'line-items-aggregated-yearly' || series?.type === 'commitments-analytics')
+    && series.filter.normalization === 'percent_gdp';
+}
+
+function ownUnit(series: MapSupportedSeries | undefined): string | undefined {
+  const unit = series && 'unit' in series ? (series as { unit?: unknown }).unit : undefined;
+  return typeof unit === 'string' && unit.trim() ? unit : undefined;
+}
+
+/**
+ * How a series' UAT values add up to a group, for every kind of series (calculations included): per-inhabitant
+ * financial values come from the server; a percentage, a rate or a density is not added up. `resolvedUnit` (the unit
+ * the data came with) decides only when the series has no unit of its own.
+ */
 export function seriesGroupAggregation(series: MapSupportedSeries | undefined, resolvedUnit?: string): GroupAggregation {
   if (isFinancialPerCapita(series)) return 'server';
-  if (series?.type === 'ins-series' || series?.type === 'uploaded-map-dataset') {
-    const unit = series.unit?.trim() ? series.unit : resolvedUnit;
-    if (isNotAdditiveUnit(unit)) return 'not_additive';
-  }
+  if (isFinancialShareOfGdp(series)) return 'sum';
+  if (isNotAdditiveUnit(ownUnit(series) ?? resolvedUnit)) return 'not_additive';
   return 'sum';
 }
 

@@ -1,0 +1,50 @@
+import type { QueryClient } from '@tanstack/react-query'
+import { geoJsonQueryOptions, type MapViewType } from '@/hooks/useGeoJson'
+import { quietImport } from '@/lib/chunk-recovery'
+
+/**
+ * What the public map page's route warms before the page draws (Astra 12), for the view the address asks for: the
+ * viewer's own map chunk (never the editor's `InteractiveMap`) for the map view, and the shapes the view reads once the
+ * map's type is known. The map draws its units and the counties (their lines and names); the table and the analysis
+ * read only the units' names, which come from the units' shapes in the browser. Small on purpose: the route tree,
+ * which every page evaluates, imports it.
+ */
+
+export type MapViewerWarmView = 'map' | 'table' | 'analysis'
+
+/** The view the address asks for, read as the page reads it: anything but `table` or `analysis` is the map. */
+export function mapViewerWarmViewOf(value: unknown): MapViewerWarmView {
+  return value === 'table' || value === 'analysis' ? value : 'map'
+}
+
+/** The map's own chunk, as `MapViewerMapLazy` loads it: a failure is quiet (the page's own load reports it). */
+export function loadMapViewerMapModule(): Promise<unknown> {
+  return quietImport(() => import('./map-viewer-map'))
+}
+
+/** The shapes a view reads for a map of the given type; none until the type is known. */
+export function mapViewerWarmGeometry(view: MapViewerWarmView, mapViewType: MapViewType | undefined): MapViewType[] {
+  if (!mapViewType) return []
+  if (view !== 'map' || mapViewType === 'County') return [mapViewType]
+  return [mapViewType, 'County']
+}
+
+/** The map chunk, for the map view only. Settled, never rejected. */
+export async function warmMapViewerCode(view: MapViewerWarmView): Promise<void> {
+  if (typeof window === 'undefined' || view !== 'map') return
+  await Promise.allSettled([loadMapViewerMapModule()])
+}
+
+/** The shapes the view reads, once the map's type is known. Not awaited by the route. */
+export function warmMapViewerGeometry(queryClient: QueryClient, view: MapViewerWarmView, mapViewType: MapViewType | undefined): void {
+  if (typeof window === 'undefined') return
+  for (const type of mapViewerWarmGeometry(view, mapViewType)) void queryClient.prefetchQuery(geoJsonQueryOptions(type))
+}
+
+/** The map's type from the public read, decoded or as the API sent it; undefined when it is not there. */
+export function publicMapViewTypeOf(map: unknown): MapViewType | undefined {
+  if (typeof map !== 'object' || map === null) return undefined
+  const shape = map as { lastSnapshot?: { config?: { mapViewType?: unknown } }; snapshot?: { state?: { mapViewType?: unknown } } }
+  const type = shape.lastSnapshot?.config?.mapViewType ?? shape.snapshot?.state?.mapViewType ?? 'UAT'
+  return type === 'County' ? 'County' : type === 'UAT' ? 'UAT' : undefined
+}

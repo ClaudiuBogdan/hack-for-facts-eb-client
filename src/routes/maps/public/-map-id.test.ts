@@ -8,6 +8,8 @@ const warmAdvancedAnalyticsMapResourcesMock = vi.fn();
 const advancedMapAnalyticsPublicMapQueryOptionsMock = vi.fn();
 const startPublicMapReadMock = vi.fn();
 const pendingPublicMapPayloadMock = vi.fn((_publicId: string): Promise<unknown> | undefined => undefined);
+const warmMapViewerCodeMock = vi.fn();
+const warmMapViewerGeometryMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => routeStub,
@@ -16,6 +18,13 @@ vi.mock('@tanstack/react-router', () => ({
 
 vi.mock('@/features/advanced-map-analytics/analytics-map-warmup', () => ({
   warmAdvancedAnalyticsMapResources: warmAdvancedAnalyticsMapResourcesMock,
+}));
+
+// The viewer's own warm-up (Astra 12): its map chunk and the shapes the asked view reads, never the editor's map.
+vi.mock('@/features/map-viewer/map/map-viewer-warmup', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/map-viewer/map/map-viewer-warmup')>()),
+  warmMapViewerCode: warmMapViewerCodeMock,
+  warmMapViewerGeometry: warmMapViewerGeometryMock,
 }));
 
 vi.mock('@/features/advanced-map-analytics/hooks/public-map-read', () => ({
@@ -40,11 +49,6 @@ vi.mock('@/features/map-viewer/model/map-viewer-uat-names', () => ({
 // The server's path only: the browser's loader never imports the decoding hooks.
 vi.mock('@/features/advanced-map-analytics/hooks/use-advanced-map-analytics', () => ({
   advancedMapAnalyticsPublicMapQueryOptions: advancedMapAnalyticsPublicMapQueryOptionsMock,
-  warmCountyBoundariesIfUsed: (queryClient: unknown, publicMap: { lastSnapshot?: { config?: { mapLayers?: { countyBoundaries?: boolean } } } } | undefined) => {
-    if (publicMap?.lastSnapshot?.config?.mapLayers?.countyBoundaries) {
-      void warmAdvancedAnalyticsMapResourcesMock({ queryClient, includeCountyGeoJson: true, preloadInteractiveMap: false });
-    }
-  },
 }));
 
 describe('maps public route loader', () => {
@@ -60,11 +64,14 @@ describe('maps public route loader', () => {
     }));
     startPublicMapReadMock.mockReset();
     pendingPublicMapPayloadMock.mockReset().mockReturnValue(undefined);
+    warmMapViewerCodeMock.mockReset().mockResolvedValue(undefined);
+    warmMapViewerGeometryMock.mockReset();
   });
 
-  it('starts the map\'s payload read and the base warm-up in the browser, leaving the decoding to the page', async () => {
+  it('starts the map\'s payload read and the viewer\'s warm-up in the browser, leaving the decoding to the page', async () => {
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockResolvedValue({
         lastSnapshot: {
           config: {
@@ -92,21 +99,36 @@ describe('maps public route loader', () => {
     expect(startPublicMapReadMock).toHaveBeenCalledWith(queryClient, 'public-map-1');
     expect(advancedMapAnalyticsPublicMapQueryOptionsMock).not.toHaveBeenCalled();
     expect(queryClient.ensureQueryData).not.toHaveBeenCalled();
-    expect(warmAdvancedAnalyticsMapResourcesMock).toHaveBeenCalledTimes(1);
-    expect(warmAdvancedAnalyticsMapResourcesMock).toHaveBeenCalledWith({
-      queryClient,
-    });
+    // The viewer's map chunk, never the editor's InteractiveMap or the UAT shapes before the map's type is known.
+    expect(warmMapViewerCodeMock).toHaveBeenCalledWith('map');
+    expect(warmAdvancedAnalyticsMapResourcesMock).not.toHaveBeenCalled();
   });
 
-  it('waits for the base warm-up on a hover preload only, so its code arrives inside the quiet preload', async () => {
+  it.each([
+    [{}, 'map'],
+    [{ view: 'table' }, 'table'],
+    [{ view: 'analysis' }, 'analysis'],
+  ] as const)('warms for the view the address asks for (%o), and the shapes of the map\'s own type once it is read (Astra 12)', async (search, view) => {
+    const queryClient = { getQueryData: vi.fn(), getQueryState: vi.fn(), ensureQueryData: vi.fn() };
+    pendingPublicMapPayloadMock.mockReturnValue(Promise.resolve({ title: 'Harta', snapshot: { state: { mapViewType: 'County' } } }));
+    const { Route } = await import('./$mapId');
+    const { loader } = Route as unknown as { loader: (input: Record<string, unknown>) => Promise<unknown> };
+    await loader({ context: { queryClient }, location: { search }, params: { mapId: 'm' } });
+    expect(warmMapViewerCodeMock).toHaveBeenCalledWith(view);
+    expect(warmMapViewerGeometryMock).toHaveBeenCalledWith(queryClient, view, 'County');
+    expect(warmAdvancedAnalyticsMapResourcesMock).not.toHaveBeenCalled();
+  });
+
+  it('waits for the viewer\'s map chunk on a hover preload only, so its code arrives inside the quiet preload', async () => {
     let settle: () => void = () => undefined;
-    warmAdvancedAnalyticsMapResourcesMock.mockReturnValue(
+    warmMapViewerCodeMock.mockReturnValue(
       new Promise<void>((resolve) => {
         settle = resolve;
       }),
     );
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockResolvedValue({
         lastSnapshot: { config: { mapLayers: { countyBoundaries: false } } },
       }),
@@ -168,6 +190,7 @@ describe('maps public route loader', () => {
     // pendingComponent (the router's 200 ms), not a frozen previous page.
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn(() => new Promise(() => {})),
     };
     const loader = await importLoader();
@@ -179,15 +202,14 @@ describe('maps public route loader', () => {
     // The request starts at click time; the decoding query is never run by the route.
     expect(startPublicMapReadMock).toHaveBeenCalledTimes(1);
     expect(queryClient.ensureQueryData).not.toHaveBeenCalled();
-    expect(warmAdvancedAnalyticsMapResourcesMock).toHaveBeenCalledWith({
-      queryClient,
-    });
+    expect(warmMapViewerCodeMock).toHaveBeenCalledWith('map');
   });
 
   it('does await the map while server-rendering', async () => {
     let settle: (value: unknown) => void = () => {};
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn(
         () => new Promise((resolve) => { settle = resolve; }),
       ),
@@ -210,16 +232,14 @@ describe('maps public route loader', () => {
     settle({ lastSnapshot: { config: { mapLayers: { countyBoundaries: true } } } });
     await pending;
     expect(finished).toBe(true);
-    expect(warmAdvancedAnalyticsMapResourcesMock).toHaveBeenNthCalledWith(2, {
-      queryClient,
-      includeCountyGeoJson: true,
-      preloadInteractiveMap: false,
-    });
+    // The server warms nothing: shapes are the browser's, by the view it opens.
+    expect(warmAdvancedAnalyticsMapResourcesMock).not.toHaveBeenCalled();
   });
 
   it('does not let a failed map fetch reject the client navigation', async () => {
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockRejectedValue(new Error('boom')),
     };
     const loader = await importLoader();
@@ -234,6 +254,7 @@ describe('maps public route loader', () => {
   it('answers an unknown or unpublished map with the router not-found while server-rendering', async () => {
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockRejectedValue(new AdvancedMapAnalyticsApiError('Public map not found', 404)),
     };
     const loader = await importLoader();
@@ -250,6 +271,7 @@ describe('maps public route loader', () => {
   ])('keeps %s as the original error while server-rendering', async (_label, failure) => {
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn().mockRejectedValue(failure),
     };
     const loader = await importLoader();
@@ -266,6 +288,7 @@ describe('maps public route: server-rendered head and table names', () => {
     vi.resetModules()
     canServerRenderTableRowsMock.mockReset().mockReturnValue(true)
     pendingPublicMapPayloadMock.mockReset().mockReturnValue(undefined)
+    startPublicMapReadMock.mockReset()
     readServerUatNamesMock.mockClear()
     advancedMapAnalyticsPublicMapQueryOptionsMock.mockImplementation((publicId: string) => ({ queryKey: ['advanced-map-analytics', 'public', publicId] }))
   })
@@ -279,6 +302,7 @@ describe('maps public route: server-rendered head and table names', () => {
   async function serverLoad(search: Record<string, unknown>) {
     const queryClient = {
       getQueryData: vi.fn(),
+      getQueryState: vi.fn(),
       ensureQueryData: vi.fn(async (options: { queryKey: readonly unknown[]; queryFn?: () => unknown }) =>
         options.queryKey[0] === 'map-viewer-uat-names' ? options.queryFn?.() : publicMap,
       ),
@@ -329,7 +353,7 @@ describe('maps public route: server-rendered head and table names', () => {
     pendingPublicMapPayloadMock.mockReturnValue(
       Promise.resolve({ title: 'Titlu publicat', description: '**Cheltuieli** pe zone metropolitane', snapshot: { state: { mapName: 'Cheltuieli pe zone' } } }),
     )
-    const queryClient = { getQueryData: vi.fn(() => undefined), ensureQueryData: vi.fn() }
+    const queryClient = { getQueryData: vi.fn(() => undefined), getQueryState: vi.fn(), ensureQueryData: vi.fn() }
     const { Route } = await import('./$mapId')
     const { loader, head } = Route as unknown as {
       loader: (input: Record<string, unknown>) => Promise<unknown>
@@ -347,7 +371,7 @@ describe('maps public route: server-rendered head and table names', () => {
 
   it('keeps the root\'s head after a client navigation to a map that cannot be read', async () => {
     pendingPublicMapPayloadMock.mockReturnValue(Promise.reject(new Error('Public map not found')))
-    const queryClient = { getQueryData: vi.fn(() => undefined), ensureQueryData: vi.fn() }
+    const queryClient = { getQueryData: vi.fn(() => undefined), getQueryState: vi.fn(), ensureQueryData: vi.fn() }
     const { Route } = await import('./$mapId')
     const { loader } = Route as unknown as { loader: (input: Record<string, unknown>) => Promise<unknown> }
     await expect(loader({ context: { queryClient }, params: { mapId: 'noSuchMap000' }, location: { search: {} } })).resolves.toMatchObject({ head: undefined })
@@ -361,8 +385,20 @@ describe('maps public route: server-rendered head and table names', () => {
     expect(pendingComponent).toBe(MapViewerPublicPagePending)
   })
 
+  it('names no map from a cache whose last read was a 404, and starts no read for it (Astra 1)', async () => {
+    const queryClient = {
+      getQueryData: vi.fn(() => publicMap),
+      getQueryState: vi.fn(() => ({ error: { status: 404 } })),
+      ensureQueryData: vi.fn(),
+    }
+    const { Route } = await import('./$mapId')
+    const { loader } = Route as unknown as { loader: (input: Record<string, unknown>) => Promise<unknown> }
+    await expect(loader({ context: { queryClient }, params: { mapId: '73dyMJXG1FLg' }, location: { search: {} } })).resolves.toMatchObject({ head: undefined })
+    expect(startPublicMapReadMock).not.toHaveBeenCalled()
+  })
+
   it('names the map in the browser from the cache, without waiting for a read', async () => {
-    const queryClient = { getQueryData: vi.fn(() => publicMap), ensureQueryData: vi.fn() }
+    const queryClient = { getQueryData: vi.fn(() => publicMap), getQueryState: vi.fn(), ensureQueryData: vi.fn() }
     const { Route } = await import('./$mapId')
     const { loader } = Route as unknown as { loader: (input: Record<string, unknown>) => Promise<unknown> }
     await expect(loader({ context: { queryClient }, params: { mapId: '73dyMJXG1FLg' }, location: { search: {} } })).resolves.toMatchObject({

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Feature, Geometry } from 'geojson'
 import { classifySeriesValues } from '@/lib/map-bins/bins'
 import {
@@ -10,6 +10,9 @@ import {
 import type { MapViewerBins, MapViewerGroupAggregate } from '../model/map-viewer-model'
 import {
   boundsOfCodes,
+  createGroupCentres,
+  createLabelWriter,
+  viewportOfCamera,
   buildFillColor,
   buildFillPaint,
   buildGroupHover,
@@ -28,6 +31,7 @@ import {
   groupLabelPoints,
   labelPointOf,
   layerVisibility,
+  savedMapLayers,
   mapFrameSize,
   resolveClickTarget,
   resolveStartCamera,
@@ -390,7 +394,7 @@ describe('buildGroupHover', () => {
 describe('buildMapHover', () => {
   const active = workspace([{ id: 'g-a', members: ['1001', '1002'] }])
   const groupAggregates = new Map<string, MapViewerGroupAggregate>([['g-a', { value: '30', status: 'partial', membersWithValue: 1, memberCount: 2 }]])
-  const base = { status: 'ready' as const, unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date' }
+  const base = { status: 'ready' as const, unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date', hasActiveSeries: true }
   type HoverArgs = Parameters<typeof buildMapHover>[0]
   // Without value filters, the map's values are the unfiltered ones.
   const readyHover = (args: Omit<HoverArgs, 'unfilteredValuesBySiruta'> & Partial<Pick<HoverArgs, 'unfilteredValuesBySiruta'>>) => {
@@ -398,6 +402,11 @@ describe('buildMapHover', () => {
     if (!content) throw new Error('expected hover content for a ready model')
     return content
   }
+
+  it('names the unit with no value line when the map has no active series (Astra 11)', () => {
+    const none = buildMapHover({ ...base, siruta: '1001', valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map(), activeSeriesDomain: undefined, hasActiveSeries: false })
+    expect(none).toEqual({ main: { title: 'Comuna Unu', value: '', missing: false, notes: [] } })
+  })
 
   it.each(['loading', 'unavailable', 'error'] as const)('shows nothing while the model is %s', (status) => {
     expect(buildMapHover({ ...base, status, siruta: '1001', valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })).toBeNull()
@@ -496,6 +505,48 @@ describe('boundsOfCodes', () => {
 
   it('is null when no named shape is known', () => {
     expect(boundsOfCodes(features, ['9999'])).toBeNull()
+  })
+})
+
+describe('hover labels (Astra 13)', () => {
+  const features: Feature<Geometry, { natcode: string }>[] = [
+    { type: 'Feature', geometry: square(20, 44, 1), properties: { natcode: '1001' } },
+    { type: 'Feature', geometry: square(25, 46, 1), properties: { natcode: '1002' } },
+  ]
+  const set = workspace([{ id: 'g-a', members: ['1001', '1002'] }])
+
+  it("works out a group's label point once, however many of its members the pointer crosses", () => {
+    const shapes = [...features]
+    const centreOf = createGroupCentres(shapes, set)
+    const first = centreOf('g-a')
+    expect(first).toEqual([23, 45.5])
+    // A shape added after the first ask is not read again: the point is kept for the group.
+    shapes.push({ type: 'Feature', geometry: square(40, 40, 1), properties: { natcode: '1001' } })
+    expect(centreOf('g-a')).toBe(first)
+    expect(centreOf('g-unknown')).toBeNull()
+  })
+
+  it('makes no second setData for the same group under two hovered members', () => {
+    const setData = vi.fn()
+    const write = createLabelWriter(setData)
+    const centreOf = createGroupCentres(features, set)
+    const build = () => ({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: centreOf('g-a') }, properties: { name: 'Zona A' } }] })
+    // The hover moves from member 1001 to member 1002: its target, the group, is the same.
+    write('group:g-a|', build)
+    write('group:g-a|', build)
+    expect(setData).toHaveBeenCalledTimes(1)
+    write('uat:1001|', build)
+    write('|', build)
+    expect(setData).toHaveBeenCalledTimes(3)
+    // New shapes: the same targets are written again.
+    write('|', build, [features])
+    expect(setData).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('viewportOfCamera (Astra 8)', () => {
+  it("turns MapLibre's lng, lat into the address's [lat, lng]", () => {
+    expect(viewportOfCamera({ lng: 21.2272, lat: 45.7489 }, 8.5)).toEqual({ center: [45.7489, 21.2272], zoom: 8.5 })
   })
 })
 
@@ -711,6 +762,38 @@ describe('warningText', () => {
 
   it('drops what only the editor needs', () => {
     expect(warningText({ type: 'url_budget', message: 'Draft state is large (9000 characters).' })).toBeNull()
+  })
+})
+
+describe('savedMapLayers (Astra 9)', () => {
+  const visibilityOf = (saved: ReturnType<typeof savedMapLayers>) => ({
+    countyLine: saved.countyLine,
+    ...Object.fromEntries(saved.overlays.map((overlay) => [overlay.layer.id, overlay.visibility])),
+  })
+
+  it('keeps the defaults when the map saved no settings: county boundaries on, roads and population grid off', () => {
+    expect(visibilityOf(savedMapLayers(undefined))).toEqual({ countyLine: 'visible', 'roads-line': 'none', 'population-grid-fill': 'none' })
+  })
+
+  it('follows the saved settings, each on its own', () => {
+    expect(visibilityOf(savedMapLayers({ countyBoundaries: false, roads: true, populationGrid: false }))).toEqual({
+      countyLine: 'none',
+      'roads-line': 'visible',
+      'population-grid-fill': 'none',
+    })
+    expect(visibilityOf(savedMapLayers({ countyBoundaries: true, roads: false, populationGrid: true }))).toEqual({
+      countyLine: 'visible',
+      'roads-line': 'none',
+      'population-grid-fill': 'visible',
+    })
+  })
+
+  it("draws them from the editor's files and styles, under the units' outlines, the grid under the roads", () => {
+    const [grid, roads] = savedMapLayers({ countyBoundaries: true, roads: true, populationGrid: true }).overlays
+    expect(roads?.source).toEqual({ type: 'vector', url: 'pmtiles://https://s3.devostack.com/transparenta-eu-assets/maps/romania-main-roads.pmtiles' })
+    expect(roads?.layer).toMatchObject({ type: 'line', 'source-layer': 'roads', source: 'roads' })
+    expect(grid?.layer).toMatchObject({ type: 'fill', 'source-layer': 'ro_pop_grid', minzoom: 6, maxzoom: 11 })
+    expect([grid?.beforeId, roads?.beforeId]).toEqual(['unit-line', 'unit-line'])
   })
 })
 

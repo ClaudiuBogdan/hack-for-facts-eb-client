@@ -156,6 +156,19 @@ Prototypes on `/development/…` with served data (a published TEST map on dev, 
   - Desktop 1280: first map canvas at 3.3 s, 3.6 MB of JS transferred, 800 ms of long tasks.
   - Phone 360: first map canvas at 2.4 s, 3.6 MB of JS, 480 ms of long tasks.
   - With the group set "Zone metropolitane" active, only grouped UATs are coloured, and the map opens zoomed into the centre of the country, with one group in view.
+- **After, measured on 7 Dec (Task 10).** Median of 5 warm runs per cell, headless, no throttling. The old page was also re-measured the same day, so compare the same-day columns: the 6 Dec figure was a single cold load, and a cold load on 7 Dec gave 3.5 s.
+  - **JS transferred.** Two local Nitro builds with the same env: new (80d67463d) 3432 KB, old (c9f2b8b85) 4177 KB, 18 % less. Old on dev-chronos: 4309 KB.
+  - **Long tasks.** Desktop: new 299 ms, old build 347 ms, dev-chronos 406 ms. Phone: new 333 ms, old build 447 ms, dev-chronos 450 ms.
+  - **Desktop 1280:**
+    - first canvas: new 1.46 s, old build 1.75 s, dev-chronos 2.16 s;
+    - data drawn: new 1.96 s, old build 2.46 s, dev-chronos 2.96 s;
+    - map finished: new 2.35 s, old build 4.15 s, dev-chronos 4.25 s.
+  - **Phone 360:**
+    - first canvas: new 1.34 s, old build 1.55 s, dev-chronos 1.92 s;
+    - map finished: new 1.94 s, old build 2.76 s, dev-chronos 3.25 s;
+    - data drawn: new 1.75 s. The old page opens with no data in view, so it has no data-drawn time.
+  - **Caveat.** The new page ran from a local build behind one extra local hop, and dev-chronos runs behind Cloudflare, so the times are indicative. JS and long tasks compare like for like.
+  - **Biggest new-page chunks.** maplibre-gl 951 KB (lazy), index 838 KB, the Lingui catalogue 658 KB. Report and raw data: the session's gates/perf-phase1.md.
 
 ## 13. Server change (named, needs the owner's approval)
 

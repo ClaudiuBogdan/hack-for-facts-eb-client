@@ -36,7 +36,7 @@ import {
   type MapViewerHover,
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
-import type { MapViewerGroupAggregate, MapViewerModel, MapViewerTableData } from '../model/map-viewer-model'
+import { modelColouringGroupWorkspace, type MapViewerGroupAggregate, type MapViewerModel, type MapViewerTableData } from '../model/map-viewer-model'
 import { mapViewerUatNamesQueryOptions, uatNamesFromEntries, uatNamesFromShapes } from '../model/map-viewer-uat-names'
 
 /**
@@ -186,13 +186,42 @@ function sortValueOf(row: Row, column: Column, sources: ValueSources): string | 
   return row.kind === 'group' ? row.valuesBySeriesId[column.id] : uatValueOf(row, column, sources)?.value
 }
 
-/** The colour class the map paints a row in: a group's, for a group, its members and a grouped UAT; else the UAT's. */
-function classOf(
-  row: Row,
-  { hasGroups, renderKeys, classification }: { readonly hasGroups: boolean; readonly renderKeys: ReadonlyMap<string, string>; readonly classification: MapViewerModel['bins']['binsClassification'] },
-): string {
-  const key = row.kind === 'uat' ? (hasGroups ? renderKeys.get(row.sirutaCode ?? '') : row.sirutaCode) : row.groupId
+type Classification = MapViewerModel['bins']['binsClassification']
+
+function classOfKey(key: string | undefined, classification: Classification): string {
   return (key === undefined ? undefined : classification.groupsBySiruta.get(key)?.groupId) ?? NO_DATA_GROUP_ID
+}
+
+/**
+ * Whether the colour filter keeps a row. When groups are coloured, a group, its members and a grouped UAT take the
+ * group's class. When UATs are (a series of no set, under a set), every UAT row and member row takes its own; a group
+ * row has none (`undefined`: its block keeps the members that match), and a group listed alone is kept when one of its
+ * members is.
+ */
+function rowInClasses(
+  row: Row,
+  {
+    selected,
+    coloursGroups,
+    groupsAlone,
+    renderKeys,
+    classification,
+  }: {
+    readonly selected: readonly string[]
+    readonly coloursGroups: boolean
+    readonly groupsAlone: boolean
+    readonly renderKeys: ReadonlyMap<string, string>
+    readonly classification: Classification
+  },
+): boolean | undefined {
+  if (selected.length === 0) return true
+  if (coloursGroups) {
+    const key = row.kind === 'uat' ? renderKeys.get(row.sirutaCode ?? '') : row.groupId
+    return selected.includes(classOfKey(key, classification))
+  }
+  if (row.kind !== 'group') return selected.includes(classOfKey(row.sirutaCode, classification))
+  if (groupsAlone) return (row.memberSirutaCodes ?? []).some((code) => selected.includes(classOfKey(code, classification)))
+  return undefined
 }
 
 function byName(left: Row, right: Row): number {
@@ -212,15 +241,19 @@ function arrangeRows({
 }: {
   readonly rows: readonly Row[]
   readonly matches: (row: Row) => boolean
-  readonly inClasses: (row: Row) => boolean
+  /** `undefined` for a row with no class of its own (a group whose members are coloured): its matching members decide. */
+  readonly inClasses: (row: Row) => boolean | undefined
   /** Absent when sorting by name. */
   readonly sortValueOf: ((row: Row) => string | undefined) | undefined
   readonly desc: boolean
 }): Row[] {
   const blocks = toBlocks(rows).flatMap((block): Block[] => {
-    if (!inClasses(block.parent)) return []
-    if (matches(block.parent)) return [block]
-    const hits = block.children.filter(matches)
+    const parentIn = inClasses(block.parent)
+    if (parentIn === false) return []
+    const children = parentIn === undefined ? block.children.filter((child) => inClasses(child) === true) : block.children
+    if (parentIn === undefined && children.length === 0) return []
+    if (matches(block.parent)) return [{ parent: block.parent, children }]
+    const hits = children.filter(matches)
     return hits.length > 0 ? [{ parent: block.parent, children: hits }] : []
   })
   const keyed = blocks.map((block) => ({ block, value: valueOf ? readMapDecimal(valueOf(block.parent)) : undefined }))
@@ -406,7 +439,10 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
     return texts
   }, [names.metadata, result.rows, rowMode])
 
-  const renderKeys = useMemo(() => buildRenderKeys(workspace), [workspace])
+  // What the map colours: the groups of the active series' set, or UATs (a series of no set keeps UAT colours).
+  const colouring = modelColouringGroupWorkspace(model)
+  const coloursGroups = (colouring?.groups.length ?? 0) > 0
+  const renderKeys = useMemo(() => buildRenderKeys(colouring), [colouring])
   const { binsCanApply, binsClassification } = model.bins
   const classFilter = ready && binsCanApply && binsClassification.palette.length > 0
   const selectedClasses = useMemo(
@@ -426,11 +462,11 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
       arrangeRows({
         rows: result.rows,
         matches: (row) => query.length === 0 || (searchTexts.get(getAdvancedMapAnalyticsTableRowId(row)) ?? '').includes(query),
-        inClasses: (row) => selectedClasses.length === 0 || selectedClasses.includes(classOf(row, { hasGroups, renderKeys, classification: binsClassification })),
+        inClasses: (row) => rowInClasses(row, { selected: selectedClasses, coloursGroups, groupsAlone: rowMode === 'group_rows', renderKeys, classification: binsClassification }),
         sortValueOf: sortColumn ? (row) => sortValueOf(row, sortColumn, sources) : undefined,
         desc: sortDesc,
       }),
-    [binsClassification, hasGroups, query, renderKeys, result.rows, searchTexts, selectedClasses, sortColumn, sortDesc, sources],
+    [binsClassification, coloursGroups, query, renderKeys, result.rows, rowMode, searchTexts, selectedClasses, sortColumn, sortDesc, sources],
   )
   const viewKey = JSON.stringify([rowMode, activeSort.columnId, activeSort.desc, query, selectedClasses, model.activeSeriesId])
   const limit = MAP_VIEWER_TABLE_ROW_CAP + (more.viewKey === viewKey ? more.count : 0)

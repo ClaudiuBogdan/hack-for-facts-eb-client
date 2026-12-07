@@ -263,6 +263,16 @@ export function useAdvancedMapAnalyticsSeriesData(
       );
     }
 
+    const groupValuesBySeriesId = new Map<string, Map<string, FinancialMapGroupValue>>();
+    for (const groupValue of groupValues ?? []) {
+      if (groupValue.groupWorkspaceId !== params.activeGroupWorkspaceId) {
+        continue;
+      }
+      const seriesGroupValues = groupValuesBySeriesId.get(groupValue.sourceSeriesId) ?? new Map<string, FinancialMapGroupValue>();
+      seriesGroupValues.set(groupValue.groupId, groupValue);
+      groupValuesBySeriesId.set(groupValue.sourceSeriesId, seriesGroupValues);
+    }
+
     const valueFilterResult = applyAdvancedMapAnalyticsValueFilters({
       allValuesBySeriesId: calculationResult.valuesBySeriesId,
       displayValuesBySeriesId,
@@ -273,6 +283,8 @@ export function useAdvancedMapAnalyticsSeriesData(
         series.id,
         seriesGroupAggregation(series, calculationResult.unitsBySeriesId.get(series.id)),
       ])),
+      // A per-inhabitant group compares by the server's value, the one the map shows.
+      serverGroupValuesBySeriesId: groupValuesBySeriesId,
       activeSeriesId: resolvedActiveSeriesId,
       rules: params.valueFilterRules ?? [],
     });
@@ -296,16 +308,6 @@ export function useAdvancedMapAnalyticsSeriesData(
         message: `Draft state is large (${params.serializedDraftLength} characters).` +
           ' Consider reducing the number of series/filters.',
       });
-    }
-
-    const groupValuesBySeriesId = new Map<string, Map<string, FinancialMapGroupValue>>();
-    for (const groupValue of groupValues ?? []) {
-      if (groupValue.groupWorkspaceId !== params.activeGroupWorkspaceId) {
-        continue;
-      }
-      const seriesGroupValues = groupValuesBySeriesId.get(groupValue.sourceSeriesId) ?? new Map<string, FinancialMapGroupValue>();
-      seriesGroupValues.set(groupValue.groupId, groupValue);
-      groupValuesBySeriesId.set(groupValue.sourceSeriesId, seriesGroupValues);
     }
 
     return {

@@ -7,6 +7,7 @@ import {
   type MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics';
 import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
+import { buildActiveMapRenderUnitContext } from '@/features/advanced-map-analytics/components/map-analytics-render-units';
 import { buildGroupAggregates, colouringGroupWorkspace, resolveViewerActiveSeriesId, selectChoosableSeries, selectViewSeries } from './map-viewer-model';
 
 function execution(id: string, extra: Partial<{ groupWorkspaceId: string; enabled: boolean; normalization: 'total' | 'per_capita' }> = {}): MapSupportedSeries {
@@ -126,6 +127,49 @@ describe('buildGroupAggregates', () => {
       groupValuesBySeriesId: new Map(),
     });
     expect(aggregates.get('g-partial')).toEqual({ value: undefined, membersWithValue: 2, memberCount: 3, status: 'not_additive' });
+  });
+
+  it('never adds a calculation in %, as the editor does not (Astra 2)', () => {
+    const calculation = { ...createDefaultAdvancedMapAnalyticsSeries('aggregated-series-calculation'), id: 's', unit: '' } as MapSupportedSeries;
+    const values: MapSeriesVectorCache = new Map([['s', new Map([['1', '10'], ['2', '20']])]]);
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: calculation,
+      seriesById: new Map([['s', calculation]]),
+      domainsBySeriesId: uatDomains,
+      unfilteredValuesBySeriesId: values,
+      unitsBySeriesId: new Map([['s', '%']]),
+      groupValuesBySeriesId: new Map(),
+    });
+    expect(aggregates.get('g-partial')).toEqual({ value: undefined, membersWithValue: 2, memberCount: 3, status: 'not_additive' });
+  });
+
+  it('gives the editor\'s total for a group with a member that has no shape (Bucharest counted, Astra 4 rejected)', () => {
+    // The editor adds every member's value, drawn or not: the viewer matches its numbers.
+    const series = execution('s', { groupWorkspaceId: 'ws' });
+    const values: MapSeriesVectorCache = new Map([['s', new Map([['4', '7'], ['179132', '100']])]]);
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['s', series]]),
+      domainsBySeriesId: uatDomains,
+      unfilteredValuesBySeriesId: values,
+      unitsBySeriesId: new Map([['s', 'RON']]),
+      groupValuesBySeriesId: new Map(),
+    });
+    const editor = buildActiveMapRenderUnitContext({
+      activeSeriesId: 's',
+      activeSeries: series,
+      activeSeriesUnit: 'RON',
+      activeGroupWorkspaceId: 'ws',
+      groupWorkspaces: [workspace],
+      valuesBySeriesId: values,
+      mapValuesBySeriesId: values,
+      unfilteredValuesBySeriesId: values,
+      domainsBySeriesId: uatDomains,
+    })?.renderUnitsById.get('g-none');
+    expect(aggregates.get('g-none')).toEqual({ value: '107', membersWithValue: 2, memberCount: 2, status: 'complete' });
+    expect(editor).toMatchObject({ value: '107', membersWithValue: 2, memberCount: 2 });
   });
 
   it('takes a per-inhabitant group value from the server and keeps its reason when it has none', () => {

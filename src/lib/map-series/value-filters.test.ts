@@ -573,5 +573,28 @@ describe('applyAdvancedMapAnalyticsValueFilters', () => {
 
       expect(result.valuesBySeriesId.get('active')?.size).toBe(0);
     });
+
+    it('compares a per-inhabitant group by the server\'s value, as the map shows it (Astra 3)', () => {
+      // Per-inhabitant members (2 and 3 lei) never add up to the group's 50: the server's value is the group's.
+      const perCapita = createVectorCache({ active: { a: 2, b: 3, c: 1 } });
+      const serverValue = (groupId: string, value: string | null) => ({
+        memberTerritoryCodes: [], groupWorkspaceId: 'manual', groupId, sourceSeriesId: 'active', value, unit: 'RON/loc.', missingYears: [],
+      });
+      const result = applyAdvancedMapAnalyticsValueFilters({
+        allValuesBySeriesId: perCapita,
+        displayValuesBySeriesId: perCapita,
+        domainsBySeriesId: new Map([['active', { type: 'uat' }]]),
+        groupWorkspaces,
+        activeGroupWorkspaceId: 'manual',
+        groupAggregationBySeriesId: new Map([['active', 'server']]),
+        serverGroupValuesBySeriesId: new Map([['active', new Map([['g1', serverValue('g1', '50')], ['g2', serverValue('g2', '4')]])]]),
+        activeSeriesId: 'active',
+        rules: [{ ...rule, value: 10 }],
+      });
+
+      expect(result.valuesBySeriesId.get('active')?.get('a')).toBe('2');
+      expect(result.valuesBySeriesId.get('active')?.get('b')).toBe('3');
+      expect(result.valuesBySeriesId.get('active')?.has('c')).toBe(false);
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { t } from '@lingui/core/macro'
 import { Info } from 'lucide-react'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
@@ -75,10 +76,17 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
   // The series' label, as the picker and the table's column name it: a bins preset's own title may be another series'.
   const title = activeSeries?.label
   const ready = model.status === 'ready'
-  // Nothing is classed, and nothing called missing, until the values are in.
-  const scale = ready
-    ? buildLegendScale({ valuesBySiruta: model.valuesBySiruta, groupAggregates: model.groupAggregates, activeGroupWorkspace: modelColouringGroupWorkspace(model), bins: model.bins })
-    : { kind: 'none' as const }
+  // With no active series nothing is classed and nothing is missing: the map says so rather than "No data".
+  const noSeries = model.activeSeriesId === undefined
+  // The colouring set is the model's own set object (or none), so it is stable between renders.
+  const colouring = modelColouringGroupWorkspace(model)
+  const { valuesBySiruta, groupAggregates, bins } = model
+  // Nothing is classed, and nothing called missing, until the values are in. Memoised: the range sorts every value, and
+  // a selection or the settings panel re-renders the legend.
+  const scale = useMemo(
+    () => (ready && !noSeries ? buildLegendScale({ valuesBySiruta, groupAggregates, activeGroupWorkspace: colouring, bins }) : { kind: 'none' as const }),
+    [ready, noSeries, valuesBySiruta, groupAggregates, colouring, bins],
+  )
 
   return (
     <section aria-label={t`Legend`} className={cn('text-foreground', className)} data-legend="map-viewer">
@@ -102,7 +110,8 @@ export function MapViewerLegend({ model, rowBelowMd = false, titleClassName, cla
           </div>
         </div>
       ) : null}
-      {ready ? (
+      {ready && noSeries ? <p className="text-xs text-muted-foreground">{t`No active series`}</p> : null}
+      {ready && !noSeries ? (
         <p className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
           <Swatch color={noDataColorOf(model.bins)} />
           {noDataTextOf(model.bins)}

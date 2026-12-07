@@ -1,15 +1,16 @@
-import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, FilterSpecification, LayerSpecification, VectorSourceSpecification } from 'maplibre-gl'
 import type { Feature, FeatureCollection, GeoJsonObject, Geometry, Point, Position } from 'geojson'
 import { t } from '@lingui/core/macro'
 import { formatAdvancedMapAnalyticsSeriesValue } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-formatting'
 import { DEFAULT_FEATURE_STYLE } from '@/components/maps/constants'
 import { MAP_LABEL_FONTSTACK } from '@/components/maps/map-glyphs'
+import { populationGridLayer, populationGridSource, roadsLayer, roadsSource } from '@/components/maps/map-overlay-layers'
 import { getHeatmapColor } from '@/components/maps/utils'
 import { ROMANIA_BOUNDS, type MapTheme } from '@/features/landing/lib/budget-map-style'
 import { getContinuousGradientColor } from '@/lib/map-bins/bins'
 import { MapDecimal, getMapDecimalRange, normalizeMapDecimal, readMapDecimal } from '@/lib/map-series/decimal'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
-import type { MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
+import type { AdvancedMapAnalyticsMapLayers, MapGroupWorkspace, MapSupportedSeries } from '@/schemas/advanced-map-analytics'
 import type { Operand } from '@/schemas/charts'
 import type { MapViewerBins, MapViewerGroupAggregate, MapViewerModel } from '../model/map-viewer-model'
 
@@ -497,6 +498,7 @@ export function buildMapHover({
   activeSeriesDomain,
   unit,
   noDataText,
+  hasActiveSeries,
 }: {
   readonly status: ModelStatus
   readonly siruta: string
@@ -508,8 +510,11 @@ export function buildMapHover({
   readonly activeSeriesDomain: 'uat' | 'group' | undefined
   readonly unit: string | undefined
   readonly noDataText: string
+  /** Without an active series there is no value to show (not a missing one): the unit is named only. */
+  readonly hasActiveSeries: boolean
 }): MapViewerHoverContent | null {
   if (status !== 'ready') return null
+  if (!hasActiveSeries) return { main: { title: unitName, value: '', missing: false, notes: [] } }
   const uat = () => buildUatHover({ name: unitName, unit, noDataText, ...readUatValue({ siruta, valuesBySiruta, unfilteredValuesBySiruta }) })
   const group = activeGroupWorkspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
   if (!group) return { main: uat() }
@@ -833,4 +838,89 @@ export function themePaint(theme: MapTheme): ReadonlyArray<readonly [string, 'li
     [MAP_VIEWER_LAYER.focusLabels, 'text-color', theme.foreground],
     [MAP_VIEWER_LAYER.focusLabels, 'text-halo-color', theme.background],
   ]
+}
+
+/**
+ * Each group's label point, the centre of its members' bounds, worked out once per group for the shapes and the set
+ * given: the pointer crossing a group's members asks for it on every move.
+ */
+export function createGroupCentres(
+  features: readonly Feature<Geometry | null, Record<string, unknown> | null>[],
+  workspace: MapGroupWorkspace | undefined,
+): (groupId: string) => [number, number] | null {
+  const centres = new Map<string, [number, number] | null>()
+  return (groupId) => {
+    const known = centres.get(groupId)
+    if (known !== undefined) return known
+    const group = workspace?.groups.find((entry) => entry.id === groupId)
+    const box = group ? boundsOfCodes(features, group.memberSirutaCodes) : null
+    const centre: [number, number] | null = box ? [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2] : null
+    centres.set(groupId, centre)
+    return centre
+  }
+}
+
+/**
+ * Writes the hover and selection labels only when what they name changes (`key`), or what they are built from
+ * (`inputs`, by identity: new shapes, a new set): moving between two members of one group writes nothing.
+ */
+export function createLabelWriter<T>(write: (data: T) => void): (key: string, build: () => T, inputs?: readonly unknown[]) => void {
+  let last: { readonly key: string; readonly inputs: readonly unknown[] } | undefined
+  return (key, build, inputs = []) => {
+    if (last && last.key === key && last.inputs.length === inputs.length && last.inputs.every((input, index) => input === inputs[index])) return
+    last = { key, inputs }
+    write(build())
+  }
+}
+
+/** The map's view as the address keeps it: MapLibre's centre is `lng, lat`, the address's `[lat, lng]`. */
+export function viewportOfCamera(center: { readonly lng: number; readonly lat: number }, zoom: number): { readonly center: [number, number]; readonly zoom: number } {
+  return { center: [center.lat, center.lng], zoom }
+}
+
+/** The saved map's overlays (`mapLayers`), as the viewer draws them. */
+export const MAP_VIEWER_OVERLAY = {
+  roadsSource: 'roads',
+  roads: 'roads-line',
+  populationGridSource: 'population-grid',
+  populationGrid: 'population-grid-fill',
+} as const
+
+export interface MapViewerOverlay {
+  readonly sourceId: string
+  readonly source: VectorSourceSpecification
+  readonly layer: LayerSpecification
+  readonly beforeId: string
+  readonly visibility: 'visible' | 'none'
+}
+
+/**
+ * What the published map's layer settings show, as today's page showed them: the county boundaries (on unless saved
+ * off), and the roads and the population grid (off unless saved on), from the editor's own files and styles, under the
+ * units' outlines (the grid under the roads). An overlay saved off is listed only to be hidden if it was drawn.
+ */
+export function savedMapLayers(mapLayers: AdvancedMapAnalyticsMapLayers | undefined): {
+  readonly countyLine: 'visible' | 'none'
+  readonly overlays: readonly MapViewerOverlay[]
+} {
+  const shown = (on: boolean | undefined) => (on ? 'visible' : 'none')
+  return {
+    countyLine: shown(mapLayers?.countyBoundaries ?? true),
+    overlays: [
+      {
+        sourceId: MAP_VIEWER_OVERLAY.populationGridSource,
+        source: populationGridSource(),
+        layer: populationGridLayer({ id: MAP_VIEWER_OVERLAY.populationGrid, source: MAP_VIEWER_OVERLAY.populationGridSource }),
+        beforeId: MAP_VIEWER_LAYER.unitLine,
+        visibility: shown(mapLayers?.populationGrid),
+      },
+      {
+        sourceId: MAP_VIEWER_OVERLAY.roadsSource,
+        source: roadsSource(),
+        layer: roadsLayer({ id: MAP_VIEWER_OVERLAY.roads, source: MAP_VIEWER_OVERLAY.roadsSource }),
+        beforeId: MAP_VIEWER_LAYER.unitLine,
+        visibility: shown(mapLayers?.roads),
+      },
+    ],
+  }
 }

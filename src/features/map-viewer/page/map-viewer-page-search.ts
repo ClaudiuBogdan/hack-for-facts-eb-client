@@ -12,9 +12,10 @@ import { parseMapViewerOptions } from '../model/map-viewer-options'
  * - `series`, `outlines`, `labels`: the settings panel's choices (`mapViewerSettingsSearch`).
  * - `selectedSiruta`: the selected UAT, the key today's page wrote, so links shared from it still select.
  *   `selectedGroup`: the selected group (new: today's page had no group selection, so no older key to read).
- * - `mapCenter` (`[lat, lng]`) and `mapZoom`: the view today's page kept in its address. Read, never written: a link
- *   shared from today's page opens on the same view (the first fit is skipped, the bounds kept). Each is read alone, as
- *   today's page did; the page fills a missing one from the map's saved view.
+ * - `mapCenter` (`[lat, lng]`) and `mapZoom`: the map's view, as today's page kept it in its address: a link shared from
+ *   either page opens on the same view (the first fit is skipped, the bounds kept). Each is read alone, as today's page
+ *   did; the page fills a missing one from the map's saved view. Written after the reader moves the map (rounded, 300
+ *   ms after the last move), never for the page's own fits.
  *
  * A write returns the previous search with only its own keys changed, every other key kept; a default removes its
  * key (`undefined`).
@@ -86,6 +87,46 @@ export function parseMapViewerPageSearch(search: Search): MapViewerPageSearchSta
     selected,
     viewport: { center: readCenter(search.mapCenter), zoom: readZoom(search.mapZoom) },
   }
+}
+
+const roundTo = (value: number, digits: number): number => Number(value.toFixed(digits))
+
+/** The search with the map's view the reader moved to: the centre `[lat, lng]` to 4 decimals (about 10 m), the zoom to 2. */
+export function withMapViewerPageViewport(previous: Search, viewport: { readonly center: readonly [number, number]; readonly zoom: number }): Record<string, unknown> {
+  return { ...previous, mapCenter: [roundTo(viewport.center[0], 4), roundTo(viewport.center[1], 4)], mapZoom: roundTo(viewport.zoom, 2) }
+}
+
+/** The delay between the reader's last move and the address write. */
+export const MAP_VIEWER_VIEWPORT_WRITE_DELAY_MS = 300
+
+/**
+ * The map's view written to the address once the reader stops moving it: the last view, 300 ms after the last move.
+ * `take` hands a pending view over (the view switch writes it with the view, in one address change); `flush` writes it
+ * now; `cancel` drops it (the page goes away: a late write would bring the reader back).
+ */
+export function createMapViewerViewportWriter<T>(write: (viewport: T) => void, delay = MAP_VIEWER_VIEWPORT_WRITE_DELAY_MS) {
+  let pending: { readonly viewport: T } | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const cancel = () => {
+    clearTimeout(timer)
+    timer = undefined
+    pending = undefined
+  }
+  const take = (): T | undefined => {
+    const due = pending
+    cancel()
+    return due?.viewport
+  }
+  const flush = () => {
+    const due = take()
+    if (due !== undefined) write(due)
+  }
+  const schedule = (viewport: T) => {
+    clearTimeout(timer)
+    pending = { viewport }
+    timer = setTimeout(flush, delay)
+  }
+  return { schedule, take, flush, cancel }
 }
 
 /** The search with a new view: the map's is the default, so its key goes. */

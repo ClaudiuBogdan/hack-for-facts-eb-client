@@ -77,8 +77,21 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 // No WebGL in jsdom: the map is a marked box that reports its selection.
 vi.mock('../map/map-viewer-map-lazy', () => ({
   MapViewerMapPlace: () => <div data-testid="map-place" />,
-  MapViewerMapLazy: ({ selected, startView }: { selected: unknown; startView?: unknown }) => (
-    <div data-testid="map" data-selected={JSON.stringify(selected)} data-start-view={JSON.stringify(startView ?? null)} />
+  MapViewerMapLazy: ({
+    selected,
+    startView,
+    onViewportChange,
+  }: {
+    selected: unknown
+    startView?: unknown
+    onViewportChange?: (viewport: { center: [number, number]; zoom: number }) => void
+  }) => (
+    <div data-testid="map" data-selected={JSON.stringify(selected)} data-start-view={JSON.stringify(startView ?? null)}>
+      {/* The reader's move, as the map reports it when the move ends. */}
+      <button type="button" onClick={() => onViewportChange?.({ center: [45.748912, 21.227187], zoom: 8.4567 })}>
+        reader moves the map
+      </button>
+    </div>
   ),
 }))
 vi.mock('@/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view', () => ({
@@ -116,22 +129,38 @@ function wide(on: boolean) {
 }
 
 /** The page with its address in state, as the route keeps it; `client` already holding the map unless told otherwise. */
-function renderPage({ search = {}, read = recordedRead(), seeded = true }: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean } = {}) {
+function renderPage({
+  search = {},
+  read = recordedRead(),
+  seeded = true,
+  onUnavailable,
+}: { search?: Record<string, unknown>; read?: unknown; seeded?: boolean; onUnavailable?: () => void } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['geoJsonData', 'UAT', '/geojson/uat-2026-10-28.json'], geometry.data)
   if (seeded) client.setQueryData(['advanced-map-analytics', 'public', PUBLIC_ID], decodePublicMapPayload(read))
   const searches: Record<string, unknown>[] = []
+  let changes = 0
   function Harness() {
     const [current, setCurrent] = useState<Record<string, unknown>>(search)
     searches.push(current)
-    return <MapViewerPublicPage publicId={PUBLIC_ID} search={current} onSearchChange={(update) => setCurrent((previous) => update(previous))} />
+    return (
+      <MapViewerPublicPage
+        publicId={PUBLIC_ID}
+        search={current}
+        onSearchChange={(update) => {
+          changes += 1
+          setCurrent((previous) => update(previous))
+        }}
+        onUnavailable={onUnavailable}
+      />
+    )
   }
   const view = render(
     <QueryClientProvider client={client}>
       <Harness />
     </QueryClientProvider>,
   )
-  return { ...view, client, lastSearch: () => searches[searches.length - 1] ?? {} }
+  return { ...view, client, lastSearch: () => searches[searches.length - 1] ?? {}, onSearchChangeCalls: () => changes }
 }
 
 beforeEach(() => {
@@ -190,6 +219,31 @@ describe('MapViewerPublicPage', () => {
     expect(fetchGrouped).not.toHaveBeenCalled()
   })
 
+  it("gives Analysis every published series with its unit, so a widget saved against another set's series charts it (Astra 5)", async () => {
+    const read = recordedRead((state) => {
+      state.series.push({
+        ...state.series.find((series) => series.id === 'expenses-metro')!,
+        id: 'expenses-far',
+        label: 'Cheltuieli pe macroregiune',
+        unit: 'RON',
+        groupWorkspaceId: 'ws-test-far',
+      })
+      // The distribution widget saved against the other set's series.
+      ;(state.analyticsWidgets as Array<Record<string, unknown>>).find((widget) => widget.key === 'distribution')!.seriesId = 'expenses-far'
+    })
+    renderPage({ search: { view: 'analysis' }, read })
+    expect(await screen.findByTestId('analysis-widgets')).toBeInTheDocument()
+    const props = analyticsProps.mock.lastCall?.[0] as {
+      series: Array<{ id: string }>
+      unitsBySeriesId: Map<string, string | undefined>
+      valuesBySeriesId: Map<string, Map<string, string>>
+    }
+    expect(props.series.map((series) => series.id)).toContain('expenses-far')
+    expect(props.unitsBySeriesId.get('expenses-far')).toBe('RON')
+    expect(props.valuesBySeriesId.get('expenses-far')?.get('g-vest')).toBeDefined()
+    expect((props as unknown as { widgets: Array<{ key: string; seriesId?: string }> }).widgets.find((widget) => widget.key === 'distribution')?.seriesId).toBe('expenses-far')
+  })
+
   it('selects the UAT of today’s shared links (selectedSiruta), and clears it into the address', async () => {
     const { lastSearch } = renderPage({ search: { selectedSiruta: 155243 } })
     expect(screen.getByTestId('map')).toHaveAttribute('data-selected', JSON.stringify({ kind: 'uat', siruta: '155243' }))
@@ -203,6 +257,29 @@ describe('MapViewerPublicPage', () => {
     unmount()
     renderPage()
     expect(screen.getByTestId('map')).toHaveAttribute('data-start-view', 'null')
+  })
+
+  it('writes where the reader moved the map to the address, 300 ms on, every other key kept; Table and back opens it there (Astra 8)', () => {
+    vi.useFakeTimers()
+    try {
+      const { lastSearch, onSearchChangeCalls } = renderPage({ search: { series: 'expenses', selectedSiruta: '155243' } })
+      fireEvent.click(screen.getByRole('button', { name: 'reader moves the map' }))
+      act(() => vi.advanceTimersByTime(299))
+      expect(lastSearch().mapCenter).toBeUndefined()
+      act(() => vi.advanceTimersByTime(1))
+      expect(lastSearch()).toEqual({ series: 'expenses', selectedSiruta: '155243', mapCenter: [45.7489, 21.2272], mapZoom: 8.46 })
+      // A move just before the switch to Table is written with it, in the same address change, not lost.
+      fireEvent.click(screen.getByRole('button', { name: 'reader moves the map' }))
+      const views = () => screen.getAllByLabelText('View')[0]!
+      const changes = onSearchChangeCalls()
+      fireEvent.click(within(views()).getByRole('radio', { name: 'Table' }))
+      expect(onSearchChangeCalls()).toBe(changes + 1)
+      expect(lastSearch()).toMatchObject({ view: 'table', mapCenter: [45.7489, 21.2272], mapZoom: 8.46 })
+      fireEvent.click(within(views()).getByRole('radio', { name: 'Map' }))
+      expect(screen.getByTestId('map')).toHaveAttribute('data-start-view', JSON.stringify({ center: [45.7489, 21.2272], zoom: 8.46 }))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('puts Copy link above About in the settings panel, and the editable copy for a signed-in reader only', () => {
@@ -246,6 +323,22 @@ describe('MapViewerPublicPage', () => {
     expect(within(sheet).getByRole('radio', { name: 'Analysis' })).toBeInTheDocument()
   })
 
+  it.each(['Escape', 'Close'] as const)('gives the focus back to Options when the phone sheet closes by %s, as Safari does not focus a clicked button (Astra 15)', async (how) => {
+    wide(false)
+    renderPage()
+    const options = screen.getByRole('button', { name: 'Options' })
+    // A click alone, with no focus on the button: what Safari does.
+    fireEvent.click(options)
+    const sheet = screen.getByRole('dialog')
+    if (how === 'Escape') fireEvent.keyDown(sheet, { key: 'Escape' })
+    else {
+      const closes = within(sheet).getAllByRole('button', { name: 'Close' })
+      fireEvent.click(closes[closes.length - 1]!)
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(options).toHaveFocus()
+  })
+
   it('on a phone, gives the map, the table and the analysis the whole height down to the dock', () => {
     wide(false)
     renderPage({ search: { view: 'table' } })
@@ -263,6 +356,45 @@ describe('MapViewerPublicPage', () => {
     renderPage({ seeded: false })
     expect(await screen.findByText('Public map unavailable')).toBeInTheDocument()
     expect(screen.getByText('This map does not exist or is no longer public.')).toBeInTheDocument()
+  })
+
+  it("shows the unavailable card once a refetch confirms the cached map is gone (404), leaves the map's title and says so (Astra 1)", async () => {
+    const onUnavailable = vi.fn()
+    const { client } = renderPage({ onUnavailable })
+    expect(screen.getByRole('heading', { level: 1, name: TITLE })).toBeInTheDocument()
+    fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Public map not found', 404))
+    document.title = 'Transparenta.eu'
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['advanced-map-analytics', 'public', PUBLIC_ID] })
+    })
+    expect(await screen.findByText('Public map unavailable')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: TITLE })).not.toBeInTheDocument()
+    expect(document.title).toBe('Transparenta.eu')
+    expect(onUnavailable).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['table', true],
+    ['analysis', true],
+    ['table', false],
+    ['analysis', false],
+  ] as const)('on a failed values request, the %s view shows the failure with a retry (wide: %s), never an endless skeleton (Astra 10)', async (view, isWide) => {
+    wide(isWide)
+    const read = recordedRead((state) => {
+      ;(state.series.find((series) => series.id === 'expenses') as { filter: Record<string, unknown> }).filter.normalization = 'per_capita'
+    })
+    fetchGrouped.mockRejectedValue(new MapSeriesRequestError('down', { status: 503, code: 'ServiceUnavailable' }))
+    renderPage({ search: { view }, read })
+    const failure = await screen.findByTestId('values-failed')
+    expect(within(failure).getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Loading…' })).not.toBeInTheDocument()
+    // One alert on the page: the title card's is for the map view.
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    fetchGrouped.mockResolvedValue(publicRead.data.groupedSeriesData)
+    const calls = fetchGrouped.mock.calls.length
+    fireEvent.click(within(failure).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(fetchGrouped.mock.calls.length).toBeGreaterThan(calls))
+    await waitFor(() => expect(screen.queryByTestId('values-failed')).not.toBeInTheDocument())
   })
 
   it('names the tab after the map', () => {

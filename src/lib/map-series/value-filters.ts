@@ -1,6 +1,7 @@
 import type { Decimal } from 'decimal.js';
 import { MapDecimal, readMapDecimal } from './decimal';
 import { aggregateGroupMembers, type GroupAggregation } from './group-aggregate';
+import { applyServerGroupValue, type FinancialMapGroupValuesBySeriesId } from './financial-groups';
 import type {
   AdvancedMapAnalyticsStatsValueFilterRule,
   AdvancedMapAnalyticsThresholdValueFilterRule,
@@ -29,6 +30,8 @@ interface ApplyAdvancedMapAnalyticsValueFiltersInput {
   activeGroupWorkspaceId?: string;
   /** How a UAT series adds up to a group; a series not listed is summed. */
   groupAggregationBySeriesId?: ReadonlyMap<string, GroupAggregation>;
+  /** The server's group values of per-inhabitant series (`server` aggregation): a group compares by them, as it shows. */
+  serverGroupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
   activeSeriesId?: string;
   rules: AdvancedMapAnalyticsValueFilterRule[];
 }
@@ -292,12 +295,14 @@ function buildGroupAwareValueFilterInput(
       valuesBySeriesId: input.allValuesBySeriesId,
       domainsBySeriesId: input.domainsBySeriesId,
       groupAggregationBySeriesId: input.groupAggregationBySeriesId,
+      serverGroupValuesBySeriesId: input.serverGroupValuesBySeriesId,
       activeGroupWorkspace,
     }),
     displayValuesBySeriesId: buildGroupAwareVectorCache({
       valuesBySeriesId: input.displayValuesBySeriesId,
       domainsBySeriesId: input.domainsBySeriesId,
       groupAggregationBySeriesId: input.groupAggregationBySeriesId,
+      serverGroupValuesBySeriesId: input.serverGroupValuesBySeriesId,
       activeGroupWorkspace,
     }),
     domainsBySeriesId,
@@ -335,6 +340,7 @@ function buildGroupAwareVectorCache(params: {
   valuesBySeriesId: MapSeriesVectorCache;
   domainsBySeriesId?: MapSeriesDomainCache;
   groupAggregationBySeriesId?: ReadonlyMap<string, GroupAggregation>;
+  serverGroupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
   activeGroupWorkspace: MapGroupWorkspace;
 }): MapSeriesVectorCache {
   const groupedValuesBySeriesId: MapSeriesVectorCache = new Map();
@@ -344,11 +350,13 @@ function buildGroupAwareVectorCache(params: {
     groupedValuesBySeriesId.set(
       seriesId,
       domain.type === 'uat'
-        ? buildActiveGroupVector(
-            vector,
-            params.activeGroupWorkspace,
-            params.groupAggregationBySeriesId?.get(seriesId) ?? 'sum'
-          )
+        ? buildActiveGroupVector({
+            sourceVector: vector,
+            activeGroupWorkspace: params.activeGroupWorkspace,
+            aggregation: params.groupAggregationBySeriesId?.get(seriesId) ?? 'sum',
+            seriesId,
+            serverGroupValuesBySeriesId: params.serverGroupValuesBySeriesId,
+          })
         : new Map(vector)
     );
   }
@@ -356,19 +364,37 @@ function buildGroupAwareVectorCache(params: {
   return groupedValuesBySeriesId;
 }
 
-function buildActiveGroupVector(
-  sourceVector: MapSeriesVector,
-  activeGroupWorkspace: MapGroupWorkspace,
-  aggregation: GroupAggregation
-): MapSeriesVector {
+/** A group's value as the map shows it: its members added up, or the server's value for a per-inhabitant series. */
+function buildActiveGroupVector({
+  sourceVector,
+  activeGroupWorkspace,
+  aggregation,
+  seriesId,
+  serverGroupValuesBySeriesId,
+}: {
+  sourceVector: MapSeriesVector;
+  activeGroupWorkspace: MapGroupWorkspace;
+  aggregation: GroupAggregation;
+  seriesId: string;
+  serverGroupValuesBySeriesId?: FinancialMapGroupValuesBySeriesId;
+}): MapSeriesVector {
   const vector: MapSeriesVector = new Map();
 
   for (const group of activeGroupWorkspace.groups) {
-    vector.set(group.id, aggregateGroupMembers({
+    const aggregate = aggregateGroupMembers({
       memberCodes: group.memberSirutaCodes,
       values: sourceVector,
       aggregation,
-    }).value);
+    });
+    vector.set(group.id, aggregation === 'server'
+      ? applyServerGroupValue({
+          aggregate,
+          groupValuesBySeriesId: serverGroupValuesBySeriesId,
+          seriesId,
+          groupWorkspaceId: activeGroupWorkspace.id,
+          groupId: group.id,
+        }).value
+      : aggregate.value);
   }
 
   return vector;

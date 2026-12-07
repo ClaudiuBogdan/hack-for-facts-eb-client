@@ -10,6 +10,7 @@ import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boun
 import { MAP_ANALYTICS_MIN_ZOOM } from '@/features/advanced-map-analytics/map-viewport-utils'
 import { ROMANIA_BOUNDS, mapAttribution, mapLocale, readTheme, type MapWords } from '@/features/landing/lib/budget-map-style'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
+import { quietImport } from '@/lib/chunk-recovery'
 import { createLogger } from '@/lib/logger'
 import { cn } from '@/lib/utils'
 import { modelColouringGroupWorkspace, type MapViewerModel } from '../model/map-viewer-model'
@@ -21,7 +22,10 @@ import {
   type MapViewerDisplay,
   MAP_VIEWER_LAYER,
   MAP_VIEWER_SOURCE,
-  boundsOfCodes,
+  createGroupCentres,
+  createLabelWriter,
+  savedMapLayers,
+  viewportOfCamera,
   buildFillPaint,
   buildGroupFocusFilter,
   buildGroupOutlineFilter,
@@ -91,6 +95,8 @@ export interface MapViewerMapProps {
   /** Group outlines and labels shown or hidden (`layerVisibility`); all shown when left out. */
   readonly display?: MapViewerDisplay
   readonly startView?: MapViewerStartView
+  /** Called when a move the reader made ends (never for the map's own fits and jumps): the centre `[lat, lng]`, the zoom. */
+  readonly onViewportChange?: (viewport: { readonly center: [number, number]; readonly zoom: number }) => void
   /** The selection when the parent keeps it (the details beside the map); left out, the map keeps its own. */
   readonly selected?: MapViewerTarget | null
   readonly onSelect?: (target: MapViewerTarget | null) => void
@@ -177,7 +183,7 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
     <>
       <p className="text-sm font-medium leading-tight">{hover.title}</p>
       {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
-      <p className={cn('mt-1 text-sm tabular-nums', hover.missing ? 'text-muted-foreground' : 'font-semibold')}>{hover.value}</p>
+      {hover.value ? <p className={cn('mt-1 text-sm tabular-nums', hover.missing ? 'text-muted-foreground' : 'font-semibold')}>{hover.value}</p> : null}
       {hover.notes.map((note) => (
         <p key={note} className="text-xs text-muted-foreground">
           {note}
@@ -189,6 +195,16 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
 
 const displayKey = (display: MapViewerDisplay) => `${display.outlines}:${display.labels}`
 
+// The PMTiles reader, registered with MapLibre once, the first time a saved overlay is drawn. Its chunk loads quietly:
+// a stale deploy's failure leaves the overlays out (logged), never reloads the page.
+let pmtilesRegistered: Promise<void> | null = null
+function registerPmtiles(): Promise<void> {
+  pmtilesRegistered ??= Promise.all([quietImport(() => import('pmtiles')), import('maplibre-gl')]).then(([{ Protocol }, maplibre]) => {
+    maplibre.addProtocol('pmtiles', new Protocol().tile)
+  })
+  return pmtilesRegistered
+}
+
 const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
 
 export function MapViewerMap({
@@ -199,6 +215,7 @@ export function MapViewerMap({
   fitPadding,
   display = DEFAULT_MAP_VIEWER_DISPLAY,
   startView,
+  onViewportChange,
   selected: parentSelected,
   onSelect,
   minZoom = MAP_ANALYTICS_MIN_ZOOM,
@@ -263,9 +280,55 @@ export function MapViewerMap({
 
   // The latest of everything, for MapLibre's handlers and the build, which run outside React's render.
   const padding = fitPadding ?? FIT_PADDING
-  const latest = useRef({ shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding, display })
+  const latest = useRef({
+    shapes,
+    counties,
+    countyLabels,
+    groupOutlines,
+    groupLabels,
+    fillInputs,
+    status: model.status,
+    ready,
+    outlineFilter,
+    noDataColor,
+    features,
+    startView,
+    minZoom,
+    mapTitle,
+    clickTargetOf,
+    select,
+    selected,
+    onSelect,
+    tapTooltip,
+    padding,
+    display,
+    onViewportChange,
+  })
   useEffect(() => {
-    latest.current = { shapes, counties, countyLabels, groupOutlines, groupLabels, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect, tapTooltip, padding, display }
+    latest.current = {
+      shapes,
+      counties,
+      countyLabels,
+      groupOutlines,
+      groupLabels,
+      fillInputs,
+      status: model.status,
+      ready,
+      outlineFilter,
+      noDataColor,
+      features,
+      startView,
+      minZoom,
+      mapTitle,
+      clickTargetOf,
+      select,
+      selected,
+      onSelect,
+      tapTooltip,
+      padding,
+      display,
+      onViewportChange,
+    }
   })
 
   // A selection or a hover belongs to the group set, view type and series it was made on, and is dropped when a ready
@@ -423,9 +486,22 @@ export function MapViewerMap({
         const now = latest.current
         refitFittedView({ map: built, camera: resolveStartCamera(now.startView, now.features), padding: now.padding, userMoved: userMoved.current, outer: PADDED_ROMANIA_BOUNDS })
       })
-      // Only a move the reader made carries the browser's event; the start view's own jumps do not.
-      built.on('movestart', (event: { originalEvent?: unknown }) => {
-        if (event.originalEvent) userMoved.current = true
+      // Only a move the reader made carries the browser's event; the start view's own jumps do not. Where such a move
+      // ends goes to the address (`onViewportChange`); a fit or a jump never does.
+      let readerMoving = false
+      // Every frame of a reader's move carries its event, also one that began while the map was still easing on its
+      // own (MapLibre then sends no new `movestart`).
+      const markReaderMove = (event: { originalEvent?: unknown }) => {
+        if (!event.originalEvent) return
+        userMoved.current = true
+        readerMoving = true
+      }
+      built.on('movestart', markReaderMove)
+      built.on('move', markReaderMove)
+      built.on('moveend', () => {
+        if (!readerMoving) return
+        readerMoving = false
+        latest.current.onViewportChange?.(viewportOfCamera(built.getCenter(), built.getZoom()))
       })
       const themeWatch = new MutationObserver(() => {
         if (!loaded) return
@@ -435,6 +511,8 @@ export function MapViewerMap({
       })
       themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] })
       teardown = () => {
+        // A reader's move cut short by the map going away (a switch to Table mid-zoom) still says where it got to.
+        if (readerMoving) latest.current.onViewportChange?.(viewportOfCamera(built.getCenter(), built.getZoom()))
         themeWatch.disconnect()
         applied.current.clear()
         setMap(null)
@@ -527,6 +605,37 @@ export function MapViewerMap({
     applied.current.set('display', shownKey)
   }, [map, shownKey])
 
+  // The published map's layer settings, as today's page drew them (Astra 9): county boundaries on unless saved off; the
+  // roads and the population grid, from the editor's files and styles, only when saved on (their reader loads then).
+  const mapLayers = model.mapState.mapLayers
+  const savedLayersKey = JSON.stringify(mapLayers ?? null)
+  useEffect(() => {
+    if (!map || applied.current.get('saved-layers') === savedLayersKey) return
+    applied.current.set('saved-layers', savedLayersKey)
+    const saved = savedMapLayers(mapLayers)
+    if (map.getLayer(MAP_VIEWER_LAYER.countyLine)) map.setLayoutProperty(MAP_VIEWER_LAYER.countyLine, 'visibility', saved.countyLine)
+    for (const overlay of saved.overlays) {
+      if (overlay.visibility === 'none' && map.getLayer(overlay.layer.id)) map.setLayoutProperty(overlay.layer.id, 'visibility', 'none')
+    }
+    const shown = saved.overlays.filter((overlay) => overlay.visibility === 'visible')
+    if (shown.length === 0) return
+    let alive = true
+    registerPmtiles()
+      .then(() => {
+        if (!alive) return
+        for (const overlay of shown) {
+          if (!map.getSource(overlay.sourceId)) map.addSource(overlay.sourceId, overlay.source)
+          if (!map.getLayer(overlay.layer.id)) map.addLayer(overlay.layer, map.getLayer(overlay.beforeId) ? overlay.beforeId : undefined)
+          map.setLayoutProperty(overlay.layer.id, 'visibility', 'visible')
+        }
+      })
+      .catch((error: unknown) => logger.warn('The saved map layers could not be drawn', { error }))
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the settings' content, not their object
+  }, [map, savedLayersKey])
+
   // MapLibre names its canvas once, at creation; the map's title may arrive later.
   useEffect(() => {
     if (!map || applied.current.get('title') === mapTitle) return
@@ -605,6 +714,15 @@ export function MapViewerMap({
   // A UAT selected inside a group (a UAT series) keeps its group's heavier outline, as its details show the group.
   const selectedUnitGroup = selected?.kind === 'uat' ? (renderKeys.get(selected.siruta) ?? null) : null
   const focusState = useRef<{ hover: string | null; selected: string | null }>({ hover: null, selected: null })
+  // A group's label point once per group, and the label source written only when its targets change (Astra 13).
+  const groupCentreOf = useMemo(() => createGroupCentres(features, workspace), [features, workspace])
+  const writeLabels = useMemo(
+    () =>
+      map
+        ? createLabelWriter<FeatureCollection<Point, { name: string }>>((data) => map.getSource<maplibregl.GeoJSONSource>(MAP_VIEWER_SOURCE.focusLabels)?.setData(data))
+        : undefined,
+    [map],
+  )
   useEffect(() => {
     if (!map) return
     const parse = (key: string | null): MapViewerTarget | null => {
@@ -630,31 +748,34 @@ export function MapViewerMap({
     if (selectedUnitGroup) groupIds.push(selectedUnitGroup)
     map.setFilter(MAP_VIEWER_LAYER.groupFocus, buildGroupFocusFilter(groupIds, workspace))
 
-    const labels: FeatureCollection<Point, { name: string }> = { type: 'FeatureCollection', features: [] }
-    const seen = new Set<string>()
-    for (const target of [targets.hover, targets.selected]) {
-      if (!target) continue
-      const key = targetKey(target) ?? ''
-      if (seen.has(key)) continue
-      seen.add(key)
-      if (target.kind === 'uat') {
-        const feature = featureBySiruta.get(target.siruta)
-        const point = labelPointOf(feature?.geometry)
-        if (point && feature) {
-          const name = resolveUatDisplayTitle(feature.properties as UatProperties | undefined, target.siruta)
-          labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name } })
+    writeLabels?.(
+      `${hoverKey ?? ''}|${selectedKey ?? ''}`,
+      () => {
+        const labels: FeatureCollection<Point, { name: string }> = { type: 'FeatureCollection', features: [] }
+        const seen = new Set<string>()
+        for (const target of [targets.hover, targets.selected]) {
+          if (!target) continue
+          const key = targetKey(target) ?? ''
+          if (seen.has(key)) continue
+          seen.add(key)
+          if (target.kind === 'uat') {
+            const feature = featureBySiruta.get(target.siruta)
+            const point = labelPointOf(feature?.geometry)
+            if (point && feature) {
+              const name = resolveUatDisplayTitle(feature.properties as UatProperties | undefined, target.siruta)
+              labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point }, properties: { name } })
+            }
+            continue
+          }
+          const group = workspace?.groups.find((entry) => entry.id === target.groupId)
+          const center = group ? groupCentreOf(group.id) : null
+          if (group && center) labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: center }, properties: { name: groupLabelOf(group) } })
         }
-        continue
-      }
-      const group = workspace?.groups.find((entry) => entry.id === target.groupId)
-      const box = group ? boundsOfCodes(features, group.memberSirutaCodes) : null
-      if (group && box) {
-        const center: [number, number] = [(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2]
-        labels.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: center }, properties: { name: groupLabelOf(group) } })
-      }
-    }
-    map.getSource<maplibregl.GeoJSONSource>(MAP_VIEWER_SOURCE.focusLabels)?.setData(labels)
-  }, [map, hoverKey, hoverUnit, selectedKey, selectedUnitGroup, featureBySiruta, features, workspace])
+        return labels
+      },
+      [featureBySiruta, groupCentreOf],
+    )
+  }, [map, hoverKey, hoverUnit, selectedKey, selectedUnitGroup, featureBySiruta, workspace, groupCentreOf, writeLabels])
 
   // ── what the hover (or a tap) shows ───────────────────────────────────
   const content = hover
@@ -669,6 +790,7 @@ export function MapViewerMap({
         activeSeriesDomain: model.activeSeriesDomain,
         unit: activeSeries?.unit,
         noDataText: noDataTextOf(model.bins),
+        hasActiveSeries: model.activeSeriesId !== undefined,
       })
     : null
 

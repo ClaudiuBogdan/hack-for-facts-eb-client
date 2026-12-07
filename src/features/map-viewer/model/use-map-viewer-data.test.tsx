@@ -19,6 +19,8 @@ import { canServerRenderTableRows, useMapViewerData } from './use-map-viewer-dat
 const fetchPayload = vi.hoisted(() => vi.fn());
 const fetchGrouped = vi.hoisted(() => vi.fn());
 const fetchPopulation = vi.hoisted(() => vi.fn());
+const fetchPublicDataset = vi.hoisted(() => vi.fn());
+const fetchOwnerDataset = vi.hoisted(() => vi.fn());
 const geometry = vi.hoisted(() => ({
   data: { type: 'FeatureCollection', features: [] },
   isLoading: false,
@@ -34,6 +36,11 @@ vi.mock('@/features/advanced-map-analytics/analytics-map-warmup', () => ({ warmA
 vi.mock('@/lib/auth', () => ({ useOptionalUser: () => null, hasAuthSession: () => false }));
 vi.mock('@/lib/api/map-series', () => ({ fetchGroupedSeriesData: fetchGrouped }));
 vi.mock('@/lib/api/map-population', () => ({ fetchMapPopulation: fetchPopulation }));
+vi.mock('@/features/advanced-map-datasets/api/advanced-map-datasets-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/advanced-map-datasets/api/advanced-map-datasets-api')>()),
+  getPublicAdvancedMapDataset: fetchPublicDataset,
+  getAdvancedMapDataset: fetchOwnerDataset,
+}));
 vi.mock('@/hooks/useGeoJson', () => ({
   useGeoJsonData: () => geometry,
   geoJsonQueryOptions: (mapViewType: string) => ({ queryKey: ['geoJsonData', mapViewType] }),
@@ -81,6 +88,8 @@ beforeEach(() => {
   fetchPayload.mockReset();
   fetchGrouped.mockReset().mockResolvedValue(emptyGroupedResponse);
   fetchPopulation.mockReset().mockResolvedValue([]);
+  fetchPublicDataset.mockReset();
+  fetchOwnerDataset.mockReset().mockResolvedValue({ rows: [] });
 });
 
 describe('useMapViewerData with a public map', () => {
@@ -251,6 +260,75 @@ describe('useMapViewerData with a public map', () => {
     expect(noGroups.result.current.bins.binsClassification.groupsBySiruta.has('100004')).toBe(true);
   });
 
+  it('keeps a per-inhabitant group whose server value passes the saved filter, and hides one whose value does not (Astra 3)', async () => {
+    const rule = { ...createDefaultAdvancedMapAnalyticsValueFilterRule(), operator: 'gt' as const, value: 10 };
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      const expenses = seriesById(state, 'expenses');
+      expenses.groupWorkspaceId = 'ws-test-metro';
+      (expenses.filter as Record<string, unknown>).normalization = 'per_capita';
+      state.activeSeriesId = 'expenses';
+      state.valueFilters = { rules: [rule] };
+    }));
+    // The server answers each requested group by its exact membership.
+    const workspaces = (publicRead.data.snapshot.state as unknown as { groupWorkspaces: Array<{ id: string; groups: Array<{ id: string; memberSirutaCodes: string[] }> }> }).groupWorkspaces;
+    const members = (groupId: string) => [...(workspaces.find((workspace) => workspace.id === 'ws-test-metro')!.groups.find((group) => group.id === groupId)!.memberSirutaCodes)].sort();
+    const groupValue = (groupId: string, value: string) => ({
+      memberTerritoryCodes: members(groupId), groupWorkspaceId: 'ws-test-metro', groupId, sourceSeriesId: 'expenses', value, unit: 'RON/loc.', missingYears: [],
+    });
+    fetchGrouped.mockResolvedValue({
+      ...publicRead.data.groupedSeriesData,
+      groupValues: [groupValue('g-tm', '50'), groupValue('g-cj', '5'), groupValue('g-ct', '50'), groupValue('g-is', '50')],
+    });
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' }, parseMapViewerOptions({ series: 'expenses' }));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.activeSeriesId).toBe('expenses');
+    expect(result.current.groupAggregates.get('g-tm')).toMatchObject({ value: '50' });
+    expect(result.current.groupAggregates.get('g-tm')?.filtered).toBeFalsy();
+    expect(result.current.groupAggregates.get('g-cj')).toMatchObject({ value: '5', filtered: true });
+  });
+
+  it('gives a selected UAT the note its uploaded dataset holds: text, link or Markdown (Astra 7, ME-21)', async () => {
+    const datasetPublicId = '00000000-0000-4000-8000-0000000000aa';
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      delete state.activeGroupWorkspaceId;
+      state.series.push({ id: 'uploaded', type: 'uploaded-map-dataset', enabled: true, label: 'Note', unit: '', datasetPublicId, config: {} });
+      state.activeSeriesId = 'uploaded';
+    }));
+    const text = { type: 'text', value: { text: 'O notă' } };
+    const link = { type: 'link', value: { url: 'https://example.org/raport', label: 'Raport' } };
+    const markdown = { type: 'markdown', value: { markdown: '**Notă**' } };
+    fetchPublicDataset.mockResolvedValue({
+      rows: [
+        { sirutaCode: '155243', valueNumber: '1', valueJson: text },
+        { sirutaCode: '54975', valueNumber: '2', valueJson: link },
+        { sirutaCode: '60419', valueNumber: '3', valueJson: markdown },
+        { sirutaCode: '95060', valueNumber: '4', valueJson: null },
+      ],
+    });
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' }, parseMapViewerOptions({ series: 'uploaded' }));
+    await waitFor(() => expect(result.current.notesBySiruta.size).toBe(3));
+    expect(fetchPublicDataset).toHaveBeenCalledWith(datasetPublicId);
+    expect(result.current.notesBySiruta.get('155243')).toEqual(text);
+    expect(result.current.notesBySiruta.get('54975')).toEqual(link);
+    expect(result.current.notesBySiruta.get('60419')).toEqual(markdown);
+  });
+
+  it('never calls the owner\'s dataset API for notes: a series saved with its owner id only has none here (Astra 7)', async () => {
+    // The schema allows exactly one of datasetId and datasetPublicId; this one is the owner's.
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      delete state.activeGroupWorkspaceId;
+      state.series.push({ id: 'private', type: 'uploaded-map-dataset', enabled: true, label: 'Privat', unit: '', datasetId: '00000000-0000-4000-8000-0000000000cc', config: {} });
+      state.activeSeriesId = 'private';
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' }, parseMapViewerOptions({ series: 'private' }));
+    await waitFor(() => expect(result.current.status).not.toBe('loading'));
+    expect(result.current.mapState.series.some((series) => series.id === 'private')).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchOwnerDataset).not.toHaveBeenCalled();
+    expect(fetchPublicDataset).not.toHaveBeenCalled();
+    expect(result.current.notesBySiruta.size).toBe(0);
+  });
+
   it('switches to a series the options ask for, only within the group set', async () => {
     fetchPayload.mockResolvedValue(recordedRead((state) => {
       delete state.activeGroupWorkspaceId;
@@ -330,6 +408,19 @@ describe('useMapViewerData with a public map', () => {
   it('is unavailable for a map that is not public (404)', async () => {
     fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Requested map resource was not found.', 404));
     const { result } = renderViewer({ kind: 'public', publicId: 'missing' });
+    await waitFor(() => expect(result.current.status).toBe('unavailable'));
+  });
+
+  it('is unavailable when a refetch confirms the cached map is gone (404), whatever the cache still holds (Astra 1)', async () => {
+    fetchPayload.mockResolvedValue(recordedRead());
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+    const { result } = renderHook(() => useMapViewerData({ kind: 'public', publicId: '73dyMJXG1FLg' }, defaultOptions), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    fetchPayload.mockRejectedValue(new AdvancedMapAnalyticsApiError('Requested map resource was not found.', 404));
+    await client.refetchQueries({ queryKey: ['advanced-map-analytics', 'public', '73dyMJXG1FLg'] });
     await waitFor(() => expect(result.current.status).toBe('unavailable'));
   });
 
