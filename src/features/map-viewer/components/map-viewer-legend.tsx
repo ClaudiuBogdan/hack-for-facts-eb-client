@@ -49,7 +49,8 @@ function Swatch({ color }: Readonly<{ color: string }>) {
 
 export function MapViewerLegend({ model, className }: Readonly<{ model: MapViewerModel; className?: string }>) {
   const activeSeries = model.series.find((series) => series.id === model.activeSeriesId)
-  const title = model.bins.activeBinsPreset?.config.title?.trim() || activeSeries?.label
+  // The series' label, as the picker and the table's column name it: a bins preset's own title may be another series'.
+  const title = activeSeries?.label
   const ready = model.status === 'ready'
   // Nothing is classed, and nothing called missing, until the values are in.
   const scale = ready

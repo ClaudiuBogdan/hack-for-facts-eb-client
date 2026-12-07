@@ -71,6 +71,16 @@ describe('MapViewerLegend', () => {
     expect(screen.getAllByText('No data')).toHaveLength(1)
   })
 
+  it('is titled with the active series’ label, not the bins preset’s own title', () => {
+    const values = new Map<string, string | undefined>([['1001', '50'], ['1002', '150']])
+    const bins = discreteBins(values)
+    const preset = bins.activeBinsPreset!
+    const named = { ...bins, activeBinsPreset: { ...preset, config: { ...preset.config, title: 'Cheltuieli UAT' } } }
+    render(<MapViewerLegend model={model({ valuesBySiruta: values, bins: named })} />)
+    expect(screen.getByText('Cheltuieli')).toBeInTheDocument()
+    expect(screen.queryByText('Cheltuieli UAT')).not.toBeInTheDocument()
+  })
+
   it('claims no missing data while the values load', () => {
     render(<MapViewerLegend model={model({ status: 'loading' })} />)
     expect(screen.queryByText('No data')).not.toBeInTheDocument()

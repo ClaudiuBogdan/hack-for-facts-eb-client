@@ -26,6 +26,7 @@ import {
   countyLabelPoints,
   groupLabelOf,
   labelPointOf,
+  mapFrameSize,
   resolveClickTarget,
   resolveStartCamera,
   readUatValue,
@@ -567,6 +568,19 @@ describe('selectionScopeKey', () => {
     // A whole model is passed in practice: its status is there, and ignored.
     const loading = { ...scope, status: 'loading' as const }
     expect(selectionScopeKey(loading)).toBe(key)
+  })
+})
+
+describe('mapFrameSize', () => {
+  it('keeps a fixed height by default (the embed)', () => {
+    expect(mapFrameSize({ height: 480 })).toEqual({ className: '', style: { height: 480 } })
+  })
+
+  it('makes the height follow the width when asked: three quarters of it, at least 280 px, at most the height', () => {
+    const size = mapFrameSize({ height: 520, fitWidth: true })
+    expect(size.className.split(' ')).toEqual(expect.arrayContaining(['aspect-4/3', 'min-h-70']))
+    // No fixed height: the server renders the same frame, and the width decides it, up to 520 on a desktop.
+    expect(size.style).toEqual({ maxHeight: 520 })
   })
 })
 

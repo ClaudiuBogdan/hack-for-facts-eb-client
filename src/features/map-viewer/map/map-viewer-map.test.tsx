@@ -84,9 +84,20 @@ describe('MapViewerMap container', () => {
   // container sized by `absolute inset-0` collapses to MapLibre's default height and the map is drawn blank.
   it('is sized by its own height and width, not by absolute positioning', () => {
     render(<MapViewerMap model={model()} height={400} />)
-    const container = screen.getByRole('region').firstElementChild
+    const container = screen.getByRole('region').firstElementChild?.firstElementChild
     expect(container).toHaveClass('h-full', 'w-full')
     expect(container).not.toHaveClass('absolute')
+  })
+
+  it('has a fixed height by default, and one that follows the width with fitWidth', () => {
+    const { unmount } = render(<MapViewerMap model={model()} height={480} />)
+    expect(screen.getByRole('region')).toHaveStyle({ height: '480px' })
+    unmount()
+    render(<MapViewerMap model={model()} height={520} fitWidth />)
+    const frame = screen.getByRole('region')
+    expect(frame).toHaveClass('aspect-4/3', 'min-h-70')
+    expect(frame).toHaveStyle({ maxHeight: '520px' })
+    expect(frame.style.height).toBe('')
   })
 })
 

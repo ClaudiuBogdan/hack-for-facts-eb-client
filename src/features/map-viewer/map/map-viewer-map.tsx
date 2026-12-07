@@ -25,6 +25,7 @@ import {
   countyLabelPoints,
   groupLabelOf,
   labelPointOf,
+  mapFrameSize,
   mapViewerLayers,
   noDataColorOf,
   noDataTextOf,
@@ -50,7 +51,8 @@ export type { MapViewerTarget }
  * - Layers: the UAT fills from one `match` expression (no-data colour for anything without a value), county borders,
  *   the active group set's outlines, the hovered or selected unit's outline, county names, and the hovered or
  *   selected unit's name.
- * - Server and hydration render the frame alone, at `height`, so nothing moves when the map arrives. MapLibre, its
+ * - Server and hydration render the frame alone, at `height` (or, with `fitWidth`, at its width's share of it), so
+ *   nothing moves when the map arrives. MapLibre, its
  *   stylesheet and its worker are imported in an effect, and the map is built once the shapes are in, so its first
  *   `idle` is a drawn map. Model changes reach it through `setPaintProperty`, `setFilter` and `setData`.
  * - The map starts in parallel with the values. Until the model is ready the units wear a faint loading wash (never
@@ -67,7 +69,10 @@ export type { MapViewerTarget }
 
 export interface MapViewerMapProps {
   readonly model: MapViewerModel
+  /** The frame's height; with `fitWidth`, its most. */
   readonly height: number
+  /** The height follows the width (`mapFrameSize`): the page's map. */
+  readonly fitWidth?: boolean
   readonly startView?: MapViewerStartView
   /** The selection when the parent keeps it (the details beside the map); left out, the map keeps its own. */
   readonly selected?: MapViewerTarget | null
@@ -165,7 +170,7 @@ function HoverPart({ hover, subtitle }: Readonly<{ hover: MapViewerHover; subtit
 
 const targetKey = (target: MapViewerTarget | null) => (target ? (target.kind === 'group' ? `group:${target.groupId}` : `uat:${target.siruta}`) : null)
 
-export function MapViewerMap({ model, height, startView, selected: parentSelected, onSelect, minZoom = MAP_ANALYTICS_MIN_ZOOM }: Readonly<MapViewerMapProps>) {
+export function MapViewerMap({ model, height, fitWidth, startView, selected: parentSelected, onSelect, minZoom = MAP_ANALYTICS_MIN_ZOOM }: Readonly<MapViewerMapProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map | null>(null)
@@ -572,6 +577,7 @@ export function MapViewerMap({ model, height, startView, selected: parentSelecte
       })
     : null
 
+  const frameSize = mapFrameSize({ height, fitWidth })
   let notice: string | null = null
   if (status === 'unsupported') notice = t`Harta nu poate fi afișată în acest browser.`
   else if (status === 'failed' || shapesError) notice = t`Harta nu s-a putut încărca.`
@@ -582,11 +588,14 @@ export function MapViewerMap({ model, height, startView, selected: parentSelecte
       role="region"
       aria-label={frameLabel}
       data-first-idle={firstIdle ? 'true' : undefined}
-      className="relative w-full overflow-hidden bg-muted/20"
-      style={{ height }}
+      className={cn('relative w-full overflow-hidden bg-muted/20', frameSize.className)}
+      style={frameSize.style}
     >
-      {/* Sized by its own height and width: MapLibre's stylesheet makes it `position: relative`, which would undo `absolute inset-0`. */}
-      <div ref={containerRef} className={cn('h-full w-full', GESTURE_HINT, ATTRIBUTION)} />
+      {/* MapLibre's stylesheet makes its container `position: relative`, which would undo `absolute inset-0` on it: the
+          container fills a plain absolute box instead, which holds whether the frame's height is fixed or follows its width. */}
+      <div className="absolute inset-0">
+        <div ref={containerRef} className={cn('h-full w-full', GESTURE_HINT, ATTRIBUTION)} />
+      </div>
       {notice ? (
         <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
           <p className="rounded-md border bg-background/90 px-3 py-1.5 text-sm text-muted-foreground">{notice}</p>

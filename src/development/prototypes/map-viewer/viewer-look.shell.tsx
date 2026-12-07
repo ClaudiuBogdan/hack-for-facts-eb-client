@@ -7,7 +7,7 @@ import { MapViewerControls, type MapViewerView } from '@/features/map-viewer/com
 import { MapViewerDetails } from '@/features/map-viewer/components/map-viewer-details'
 import { MapViewerLegend, MapViewerSourceLine } from '@/features/map-viewer/components/map-viewer-legend'
 import { MapViewerTable } from '@/features/map-viewer/components/map-viewer-table'
-import { selectionScopeKey, shouldDropSelection, type MapViewerTarget } from '@/features/map-viewer/map/map-viewer-layers'
+import { mapFrameSize, selectionScopeKey, shouldDropSelection, type MapViewerTarget } from '@/features/map-viewer/map/map-viewer-layers'
 import { MapViewerMapLazy, MapViewerMapPlace } from '@/features/map-viewer/map/map-viewer-map-lazy'
 import type { MapViewerModel } from '@/features/map-viewer/model/map-viewer-model'
 import { DEFAULT_MAP_VIEWER_OPTIONS, type MapViewerOptions } from '@/features/map-viewer/model/map-viewer-options'
@@ -38,7 +38,7 @@ export interface MapViewerPrototypeShellProps {
   readonly options?: Partial<Omit<MapViewerOptions, 'seriesId' | 'view'>>
 }
 
-/** The page's map height: one number for every width, as `MapViewerMap` takes a pixel height. */
+/** The page map's greatest height; on a narrow screen it follows the width (`mapFrameSize`). */
 export const PAGE_MAP_HEIGHT = 520
 /** The embed's whole frame, and its rows: title, control row and source line; the map takes the rest. */
 export const EMBED_HEIGHT = 480
@@ -78,9 +78,10 @@ function useViewerState(publicId: string, options: MapViewerPrototypeShellProps[
 
 type ViewerState = ReturnType<typeof useViewerState>
 
-function BodyMessage({ body, height }: Readonly<{ body: Exclude<ViewerBody, 'viewer' | 'place'>; height: number }>) {
+function BodyMessage({ body, height, fitWidth }: Readonly<{ body: Exclude<ViewerBody, 'viewer' | 'place'>; height: number; fitWidth: boolean }>) {
+  const size = mapFrameSize({ height, fitWidth })
   return (
-    <div className="grid place-items-center bg-muted/20 p-4 text-center text-sm text-muted-foreground" style={{ height }}>
+    <div className={cn('grid place-items-center bg-muted/20 p-4 text-center text-sm text-muted-foreground', size.className)} style={size.style}>
       {body === 'unavailable' ? t`This map does not exist or is no longer public.` : t`The map could not be loaded. Try again later.`}
     </div>
   )
@@ -120,15 +121,17 @@ function ViewerBodyArea({
   tableClassName,
 }: Readonly<{ state: ViewerState; mode: 'page' | 'embed'; height: number; overlay?: ReactNode; tableClassName?: string }>) {
   const { model, body, view, selected, setSelected } = state
+  // The page's map follows the width on a narrow screen; the embed's frame is fixed.
+  const fitWidth = mode === 'page'
   if (body === 'place') {
     return (
       <div className="relative">
-        <MapViewerMapPlace height={height} />
+        <MapViewerMapPlace height={height} fitWidth={fitWidth} />
         {overlay}
       </div>
     )
   }
-  if (body !== 'viewer') return <BodyMessage body={body} height={height} />
+  if (body !== 'viewer') return <BodyMessage body={body} height={height} fitWidth={fitWidth} />
   return (
     <>
       <SelectionScopeWatch model={model} clear={setSelected} />
@@ -138,7 +141,7 @@ function ViewerBodyArea({
         </div>
       ) : (
         <div className="relative">
-          <MapViewerMapLazy model={model} height={height} selected={selected} onSelect={setSelected} />
+          <MapViewerMapLazy model={model} height={height} fitWidth={fitWidth} selected={selected} onSelect={setSelected} />
           {overlay}
         </div>
       )}

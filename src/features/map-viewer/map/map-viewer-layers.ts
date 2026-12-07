@@ -266,6 +266,18 @@ export function seriesLineage(activeSeriesId: string | undefined, allSeries: rea
   return lineage
 }
 
+/**
+ * The map frame's size. Fixed at `height` (the embed); or, with `fitWidth` (the page), three quarters of the frame's
+ * width, at least 280 px and at most `height`: Romania fitted to a phone's width fills the frame without empty bands.
+ * Plain CSS, so the server and the browser render the same frame and nothing moves on hydration.
+ */
+export function mapFrameSize({ height, fitWidth = false }: { readonly height: number; readonly fitWidth?: boolean }): {
+  readonly className: string
+  readonly style: { readonly height?: number; readonly maxHeight?: number }
+} {
+  return fitWidth ? { className: 'aspect-4/3 min-h-70', style: { maxHeight: height } } : { className: '', style: { height } }
+}
+
 /** What a selection and a hover belong to: the group set, the view type and the series. */
 export function selectionScopeKey(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'mapViewType' | 'activeSeriesId'>): string {
   return JSON.stringify([model.activeGroupWorkspace?.id ?? null, model.mapViewType, model.activeSeriesId ?? null])
