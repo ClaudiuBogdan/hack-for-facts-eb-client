@@ -210,10 +210,8 @@ test.describe('Consent Card', () => {
     await expect(card.getByRole('button', { name: /acceptă tot|accept all/i })).toBeVisible()
     await expect(card.getByRole('button', { name: /alege ce|choose/i })).toBeVisible()
     await expect(card.getByRole('button', { name: /nu acum|not now/i })).toBeVisible()
-    await expect(card.getByRole('link', { name: /toate setările|all settings/i })).toHaveAttribute(
-      'href',
-      /^\/cookies\?redirect=/,
-    )
+    // One address for the settings, from every page (gsc-duplicates-20261207): the way back travels in the navigation.
+    await expect(card.getByRole('link', { name: /toate setările|all settings/i })).toHaveAttribute('href', '/cookies')
     await expect(card.getByRole('link', { name: /politica de cookie|cookie policy/i })).toHaveAttribute(
       'href',
       '/cookie-policy',
@@ -307,12 +305,15 @@ test.describe('Consent Card', () => {
 
     await settingsLink.click()
 
-    await page.waitForURL(/\/cookies/)
-    expect(page.url()).toContain('/cookies')
-    expect(page.url()).toContain('redirect=')
+    await waitForPathname(page, /^\/cookies$/)
+    // The address names the settings alone; the way back came with the navigation.
+    expect(new URL(page.url()).search).toBe('')
 
     const consent = await getCookieConsent(page)
     expect(consent).toBeNull()
+
+    await page.getByRole('button', { name: /înapoi unde erai|back to where/i }).click()
+    await waitForPathname(page, /^\/$/)
   })
 
   test('card is hidden on /cookies page', async ({ page }) => {

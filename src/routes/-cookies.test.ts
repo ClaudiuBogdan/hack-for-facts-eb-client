@@ -14,6 +14,12 @@ describe('the cookie settings page route', () => {
     expect(page.links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/cookies' })
   })
 
+  it('reads an old inbound way back, but never one that points at the settings page itself', () => {
+    const { validateSearch } = (Route as unknown as { options: { validateSearch: { parse: (value: unknown) => { redirect?: string } } } }).options
+    expect(validateSearch.parse({ redirect: '/achizitii?an=2025' }).redirect).toBe('/achizitii?an=2025')
+    expect(validateSearch.parse({ redirect: '/cookies?redirect=%2Fachizitii' }).redirect).toBeUndefined()
+  })
+
   it('says noindex in English too, and when the origin could not be read', () => {
     expect(head({ loaderData: { siteUrl: 'https://transparenta.eu' }, match: { context: { locale: 'en' } } }).meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })
     expect(head({ loaderData: undefined, match: { context: { locale: 'ro' } } }).meta).toContainEqual({ name: 'robots', content: 'noindex,follow' })

@@ -17,15 +17,17 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     search,
+    state: navigationState,
     ...props
   }: {
     readonly children: ReactNode
     readonly to: string
     readonly search?: Record<string, string>
+    readonly state?: object
   }) => {
     const query = search ? `?${new URLSearchParams(search).toString()}` : ''
     return (
-      <a href={`${to}${query}`} {...props}>
+      <a href={`${to}${query}`} data-state={navigationState ? JSON.stringify(navigationState) : undefined} {...props}>
         {children}
       </a>
     )
@@ -85,16 +87,15 @@ describe('AppFooter', () => {
     expect(nav.getByRole('link', { name: /^Stare sistem/ })).toHaveAttribute('href', 'https://status.transparenta.eu')
   })
 
-  it('sends the cookie settings link back to where the reader is', async () => {
+  it('links to the cookie settings at their one address, and sends the reader back through the navigation', async () => {
     state.pathname = '/achizitii'
     state.searchStr = '?an=2025'
     const { AppFooter } = await import('./AppFooter')
     render(<AppFooter />)
 
-    expect(screen.getByRole('link', { name: 'Setări cookie-uri' })).toHaveAttribute(
-      'href',
-      `/cookies?${new URLSearchParams({ redirect: '/achizitii?an=2025' }).toString()}`,
-    )
+    const settings = screen.getByRole('link', { name: 'Setări cookie-uri' })
+    expect(settings).toHaveAttribute('href', '/cookies')
+    expect(JSON.parse(settings.getAttribute('data-state') ?? '{}')).toEqual({ cookiesReturn: '/achizitii?an=2025' })
   })
 
   it('carries no address holding a personal code back from the cookie settings (PRJ-DMHY, CSEO-033)', async () => {
@@ -103,9 +104,9 @@ describe('AppFooter', () => {
     const { AppFooter } = await import('./AppFooter')
     render(<AppFooter />)
 
-    const href = screen.getByRole('link', { name: 'Setări cookie-uri' }).getAttribute('href') ?? ''
-    expect(href).toMatch(/^\/cookies\??$/u)
-    expect(href).not.toMatch(/redirect|\d{11,}/u)
+    const settings = screen.getByRole('link', { name: 'Setări cookie-uri' })
+    expect(settings).toHaveAttribute('href', '/cookies')
+    expect(settings).not.toHaveAttribute('data-state')
   })
 
   it('names no data source: every page names its own', async () => {

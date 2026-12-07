@@ -155,7 +155,7 @@ test.describe('Landing Page', () => {
     ).toHaveAttribute('href', '/cookie-policy')
     await expect(
       footerNav.getByRole('link', { name: /setări cookie|cookie settings/i }),
-    ).toHaveAttribute('href', /^\/cookies\?redirect=/)
+    ).toHaveAttribute('href', '/cookies')
     await expect(footerNav.getByRole('link', { name: /github/i })).toHaveAttribute(
       'href',
       /github\.com/,

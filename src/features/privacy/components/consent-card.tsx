@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { ChevronDown, X } from 'lucide-react'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -15,6 +15,7 @@ import {
   type CookieState,
 } from '@/features/privacy/lib/consent-categories'
 import { CookieIllustration } from './cookie-illustration'
+import { CookieSettingsLink } from './cookie-settings-link'
 
 /**
  * The consent card.
@@ -157,8 +158,6 @@ export function ConsentCard({ onGone }: { readonly onGone: () => void }) {
   // <body>. Read once at mount; the card is the only thing that moves focus
   // between then and its departure.
   const focusBefore = useRef<Element | null>(null)
-  const location = useLocation()
-  const redirect = `${location.pathname}${location.searchStr ?? ''}`
 
   // Two frames after mount, so the 'entering' state has been painted and the
   // switch to 'open' is a transition rather than an initial style. Only from
@@ -398,9 +397,9 @@ export function ConsentCard({ onGone }: { readonly onGone: () => void }) {
               <Link to="/cookie-policy" className={FOOT_LINK_CLASS}>
                 <Trans>Politica de cookie-uri</Trans>
               </Link>
-              <Link to="/cookies" search={{ redirect }} className={FOOT_LINK_CLASS}>
+              <CookieSettingsLink className={FOOT_LINK_CLASS}>
                 <Trans>Toate setările</Trans>
-              </Link>
+              </CookieSettingsLink>
             </p>
           </>
         )}
