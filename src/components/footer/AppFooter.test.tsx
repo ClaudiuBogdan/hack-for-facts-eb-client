@@ -12,7 +12,9 @@ const state = vi.hoisted(() => ({
   sentryConsent: false,
   sentryFeedbackEnabled: true,
 }))
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The real search codec: the cookie settings link checks its way back with it.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({
     children,
     to,

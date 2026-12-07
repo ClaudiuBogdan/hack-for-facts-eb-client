@@ -9,6 +9,9 @@ type DocumentWindow = {
  * cookie settings' way back (gsc-duplicates-20261207). The address changes first, then the entry reloads.
  */
 export function reloadDocumentAt(href: string, win: DocumentWindow = window): void {
-  win.history.replaceState(win.history.state, '', href)
+  // The prototype's method: the router wraps the instance's to start a load of the new address (@tanstack/history),
+  // and this one is about to be reloaded as a document anyway.
+  const replaceState = (Object.getPrototypeOf(win.history) as Partial<DocumentWindow['history']>).replaceState ?? win.history.replaceState
+  replaceState.call(win.history, win.history.state, '', href)
   win.location.reload()
 }

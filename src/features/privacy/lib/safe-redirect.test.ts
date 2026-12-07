@@ -36,9 +36,22 @@ describe('sanitizeRedirect', () => {
     expect(sanitizeRedirect(`/search/${birth}.${serial}`)).toBeUndefined()
     // Still encoded after three rounds: not read to the end, so refused.
     expect(sanitizeRedirect('/?q=%2525252531')).toBeUndefined()
-    // Dates, ranges and separate CUIs stay as they are.
+    // Dates, ranges, INS codes and a group's CUIs (the group route joins them with dashes) stay as they are.
     expect(sanitizeRedirect('/alegeri/ro:prezidentiale:2025:2025-05-04')).toBe('/alegeri/ro:prezidentiale:2025:2025-05-04')
-    expect(sanitizeRedirect('/entities/group/4305857/4267117?din=2016&pana=2025')).toBe('/entities/group/4305857/4267117?din=2016&pana=2025')
+    expect(sanitizeRedirect('/entities/group/4267117-4505359?din=2016&pana=2025')).toBe('/entities/group/4267117-4505359?din=2016&pana=2025')
+    expect(sanitizeRedirect('/ins/seturi/POP107D?teritoriu=siruta%3A65342')).toBe('/ins/seturi/POP107D?teritoriu=siruta%3A65342')
+  })
+
+  it('reads each query value on its own, so one value cannot hide a code in another (Codex review, round 2)', () => {
+    const [birth, serial] = ['599010', '1401234']
+    expect(sanitizeRedirect(`/?label=%25&ref=${birth}%25${['3', '1', serial.slice(1)].join('')}`)).toBeUndefined()
+    // A lone percent sign of its own is no code.
+    expect(sanitizeRedirect('/?label=%25')).toBe('/?label=%25')
+  })
+
+  it('refuses a value the app’s search codec writes out as a personal code (Codex review, round 2)', () => {
+    // `59901014e5` is read as a number, and written back as thirteen digits.
+    expect(sanitizeRedirect(`/?q=${'59901014'}e5`)).toBeUndefined()
   })
 
   it('refuses the settings page however its path is written, and a path that normalises to another host', () => {

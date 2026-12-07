@@ -317,19 +317,23 @@ test.describe('Consent Card', () => {
   })
 
   test('switching the settings to English keeps the way back (gsc-duplicates-20261207 review)', async ({ page }) => {
+    // From a page that reads nothing from the API, so the way back lands where no read is left unanswered.
+    await page.goto('/charts')
+    await waitForHydration(page)
     const card = await waitForCard(page)
     await card.getByRole('link', { name: /toate setările|all settings/i }).click()
     await waitForPathname(page, /^\/cookies$/)
     await waitForHydration(page)
 
-    // The language setting sits in the sidebar's footer: the collapsed rail opens over the page on hover.
-    await page.locator('[data-sidebar="sidebar"]').first().hover()
+    // The language setting sits in the sidebar's footer: the collapsed rail opens over the page on hover. Hovered there,
+    // not mid-rail, where a section link would preload its page (and read the API).
+    await page.locator('[data-sidebar="footer"]').first().hover()
     await page.getByRole('group', { name: 'Limbă' }).getByRole('button', { name: 'English' }).click()
     await page.waitForURL(/\/cookies\?lang=en$/)
     await waitForHydration(page)
 
     await page.getByRole('button', { name: /back to where/i }).click()
-    await waitForPathname(page, /^\/$/)
+    await waitForPathname(page, /^\/charts\/?$/)
   })
 
   test('card is hidden on /cookies page', async ({ page }) => {

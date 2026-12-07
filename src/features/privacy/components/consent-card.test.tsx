@@ -12,7 +12,9 @@ import { ConsentCard } from './consent-card'
  * decision was stored.
  */
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The real search codec: the cookie settings link checks its way back with it.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   Link: ({ children, to, search, state, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: Record<string, string>; readonly state?: object }) => (
     <a href={`${to}${search ? `?${new URLSearchParams(search)}` : ''}`} data-state={state ? JSON.stringify(state) : undefined} {...props}>
       {children}

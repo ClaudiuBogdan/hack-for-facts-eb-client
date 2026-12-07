@@ -1,3 +1,5 @@
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
+
 /**
  * Where the cookie settings page may send a reader back to.
  *
@@ -25,7 +27,7 @@ export function sanitizeRedirect(value: unknown): string | undefined {
     const path = `${url.pathname}${url.search}${url.hash}`
     // Dot segments can normalise `/.//host` into a protocol-relative path.
     if (path.startsWith('//')) return undefined
-    if (holdsPersonalCode(path)) return undefined
+    if (holdsPersonalCode(url)) return undefined
     if ((decodedForms(url.pathname) ?? [url.pathname]).some(isCookieSettingsPath)) return undefined
     return path
   } catch {
@@ -36,10 +38,13 @@ export function sanitizeRedirect(value: unknown): string | undefined {
 const MAX_DECODE_ROUNDS = 3
 /** What may sit between the digits of a code written by hand: a space (or `+`), a dot, a dash, an underscore. */
 const CODE_SEPARATORS = /[\s+.\-_]/gu
+/** A personal code's own length once its separators are out: a group's CUIs joined by dashes are longer. */
+const CODE_LENGTH_RUN = /(?<![0-9])[0-9]{13}(?![0-9])/u
 
 /**
- * Every form of a value its readers may decode, the raw one first, at most three rounds deep (the router decodes a
- * query value again on the way back). Null when it is still encoded after them: not read to the end, so refused.
+ * Every form of one value its readers may decode, the raw one first, at most three rounds deep (the router decodes a
+ * query value again on the way back). Null when an escape is left unread — still encoded after the rounds, or behind
+ * a lone `%` that stops the decoding: not read to the end, so refused.
  */
 function decodedForms(value: string): readonly string[] | null {
   const forms = [value]
@@ -49,7 +54,7 @@ function decodedForms(value: string): readonly string[] | null {
     try {
       next = decodeURIComponent(current)
     } catch {
-      return forms
+      return /%[0-9a-f]{2}/iu.test(current) ? null : forms
     }
     if (next === current) return forms
     forms.push(next)
@@ -58,19 +63,27 @@ function decodedForms(value: string): readonly string[] | null {
   return /%[0-9a-f]{2}/iu.test(current) ? null : forms
 }
 
-/**
- * More digits than any CUI (10) in any decoded form: in a row, or within one path segment or query value once its
- * separators are taken out (`599010-1401234`). Fail closed: a false alarm only costs the way back.
- */
-function holdsPersonalCode(path: string): boolean {
-  const forms = decodedForms(path)
+/** One path segment, query value or fragment: more digits in a row than any CUI (10), or a code's 13 between separators. */
+function partHoldsPersonalCode(part: string): boolean {
+  const forms = decodedForms(part)
   if (forms === null) return true
-  return forms.some(
-    (form) => PERSONAL_CODE_RUN.test(form) || form.split(/[/?&=#]/u).some((part) => PERSONAL_CODE_RUN.test(part.replace(CODE_SEPARATORS, ''))),
-  )
+  return forms.some((form) => PERSONAL_CODE_RUN.test(form) || CODE_LENGTH_RUN.test(form.replace(CODE_SEPARATORS, '')))
 }
 
-/** The settings page's own path, in any case, with or without a trailing slash (the router matches it either way). */
+/**
+ * Each path segment, each query value — as given, and as the app's search codec writes it back on the way (it reads
+ * `59901014e5` as a number) — and the fragment, each read on its own. Fail closed: a false alarm only costs the way back.
+ */
+function holdsPersonalCode(url: URL): boolean {
+  const parts = [...url.pathname.split('/'), url.hash.slice(1), ...url.searchParams.values()]
+  try {
+    parts.push(...new URLSearchParams(stringifyAppSearch(parseAppSearch(url.search))).values())
+  } catch {
+    return true
+  }
+  return parts.some(partHoldsPersonalCode)
+}
+
 export function isCookieSettingsPath(pathname: string): boolean {
   return pathname.replace(/\/+$/u, '').toLowerCase() === COOKIE_SETTINGS_PATH
 }
