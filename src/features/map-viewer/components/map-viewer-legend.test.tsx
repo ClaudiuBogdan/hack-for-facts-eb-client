@@ -123,6 +123,22 @@ describe('MapViewerSourceLine', () => {
     expect(screen.getByText('The source has few values.')).toBeInTheDocument()
   })
 
+  it('names each per-UAT warning code once, so the UATs past the library’s cap still have a caveat', () => {
+    const warnings: MapSeriesWarning[] = [
+      { type: 'divide_by_zero', message: 'Division by zero in expenses', seriesId: 'expenses', sirutaCode: '1001' },
+      { type: 'divide_by_zero', message: 'Division by zero in expenses', seriesId: 'expenses', sirutaCode: '1002' },
+      { type: 'server_note', message: 'Server note for 1001.', seriesId: 'expenses', sirutaCode: '1001' },
+      { type: 'server_note', message: 'Server note for 1002.', seriesId: 'expenses', sirutaCode: '1002' },
+    ]
+    render(<MapViewerSourceLine model={model({ warnings })} />)
+    const marker = screen.getByRole('button', { name: /Notes/ })
+    expect(marker).toHaveTextContent('2')
+    fireEvent.click(marker)
+    const list = screen.getByRole('dialog')
+    expect(within(list).getByText('Some values divide by zero and are left out.')).toBeInTheDocument()
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('shows no marker without warnings', () => {
     render(<MapViewerSourceLine model={model()} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()

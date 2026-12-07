@@ -28,8 +28,10 @@ import {
   labelPointOf,
   resolveClickTarget,
   resolveStartCamera,
+  readUatValue,
   selectionScopeKey,
   seriesLineage,
+  shouldDropSelection,
   warningText,
   type FillInputs,
 } from './map-viewer-layers'
@@ -318,6 +320,21 @@ describe('buildUatHover', () => {
     expect(hover.value).toBe('0')
     expect(hover.missing).toBe(false)
   })
+
+  it('shows a value the value filters remove, with the excluded text', () => {
+    const hover = buildUatHover({ name: 'Comuna Test', value: '30', unit: undefined, noDataText: 'Fără date', excluded: true })
+    expect(hover).toEqual({ title: 'Comuna Test', value: '30', missing: false, notes: ["excluded by the map's filters"] })
+  })
+})
+
+describe('readUatValue', () => {
+  it('reads the value before value filters, and says when the filters remove it', () => {
+    const valuesBySiruta = new Map([['1001', '10']])
+    const unfilteredValuesBySiruta = new Map([['1001', '10'], ['1002', '30']])
+    expect(readUatValue({ siruta: '1001', valuesBySiruta, unfilteredValuesBySiruta })).toEqual({ value: '10', excluded: false })
+    expect(readUatValue({ siruta: '1002', valuesBySiruta, unfilteredValuesBySiruta })).toEqual({ value: '30', excluded: true })
+    expect(readUatValue({ siruta: '1003', valuesBySiruta, unfilteredValuesBySiruta })).toEqual({ value: undefined, excluded: false })
+  })
 })
 
 describe('buildGroupHover', () => {
@@ -370,15 +387,17 @@ describe('buildMapHover', () => {
   const active = workspace([{ id: 'g-a', members: ['1001', '1002'] }])
   const groupAggregates = new Map<string, MapViewerGroupAggregate>([['g-a', { value: '30', status: 'partial', membersWithValue: 1, memberCount: 2 }]])
   const base = { status: 'ready' as const, unitName: 'Comuna Unu', groupAggregates, activeGroupWorkspace: active, unit: undefined, noDataText: 'Fără date' }
-  const readyHover = (args: Parameters<typeof buildMapHover>[0]) => {
-    const content = buildMapHover(args)
+  type HoverArgs = Parameters<typeof buildMapHover>[0]
+  // Without value filters, the map's values are the unfiltered ones.
+  const readyHover = (args: Omit<HoverArgs, 'unfilteredValuesBySiruta'> & Partial<Pick<HoverArgs, 'unfilteredValuesBySiruta'>>) => {
+    const content = buildMapHover({ unfilteredValuesBySiruta: args.valuesBySiruta, ...args })
     if (!content) throw new Error('expected hover content for a ready model')
     return content
   }
 
   it.each(['loading', 'unavailable', 'error'] as const)('shows nothing while the model is %s', (status) => {
-    expect(buildMapHover({ ...base, status, siruta: '1001', valuesBySiruta: new Map(), activeSeriesDomain: 'uat' })).toBeNull()
-    expect(buildMapHover({ ...base, status, siruta: '1003', valuesBySiruta: new Map(), activeSeriesDomain: undefined })).toBeNull()
+    expect(buildMapHover({ ...base, status, siruta: '1001', valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map([['1001', '10']]), activeSeriesDomain: 'uat' })).toBeNull()
+    expect(buildMapHover({ ...base, status, siruta: '1003', valuesBySiruta: new Map(), unfilteredValuesBySiruta: new Map(), activeSeriesDomain: undefined })).toBeNull()
   })
 
   it('UAT series in a group set: the UAT’s own value, then its group with the group’s value and counts', () => {
@@ -393,6 +412,11 @@ describe('buildMapHover', () => {
     expect(content.main.value).toBe('Fără date')
     expect(content.main.missing).toBe(true)
     expect(content.group?.value).toBe('30')
+  })
+
+  it('UAT series: a UAT the value filters remove shows its value with the excluded text, not “no data”', () => {
+    const content = readyHover({ ...base, siruta: '1002', valuesBySiruta: new Map([['1001', '10']]), unfilteredValuesBySiruta: new Map([['1001', '10'], ['1002', '20']]), activeSeriesDomain: 'uat' })
+    expect(content.main).toEqual({ title: 'Comuna Unu', value: '20', missing: false, notes: ["excluded by the map's filters"] })
   })
 
   it('group series: the group, with the UAT only named, never given the group’s value as its own', () => {
@@ -533,14 +557,32 @@ describe('resolveClickTarget', () => {
 describe('selectionScopeKey', () => {
   const scope = { activeGroupWorkspace: workspace([{ id: 'g-a', members: ['1001'] }], 'ws-a'), mapViewType: 'UAT' as const, activeSeriesId: 's-1', status: 'ready' as const }
 
-  it('changes with the group set, the view type, the series, and when the model leaves ready', () => {
+  it('changes with the group set, the view type and the series, not with the status', () => {
     const key = selectionScopeKey(scope)
     expect(selectionScopeKey({ ...scope })).toBe(key)
     expect(selectionScopeKey({ ...scope, activeGroupWorkspace: workspace([{ id: 'g-a', members: ['1001'] }], 'ws-b') })).not.toBe(key)
     expect(selectionScopeKey({ ...scope, activeGroupWorkspace: undefined })).not.toBe(key)
     expect(selectionScopeKey({ ...scope, mapViewType: 'County' })).not.toBe(key)
     expect(selectionScopeKey({ ...scope, activeSeriesId: 's-2' })).not.toBe(key)
-    expect(selectionScopeKey({ ...scope, status: 'loading' })).not.toBe(key)
+    // A whole model is passed in practice: its status is there, and ignored.
+    const loading = { ...scope, status: 'loading' as const }
+    expect(selectionScopeKey(loading)).toBe(key)
+  })
+})
+
+describe('shouldDropSelection', () => {
+  it('drops it when the scope changes, whatever the status', () => {
+    expect(shouldDropSelection({ previous: { key: 'a', ready: false }, next: { key: 'b', ready: false } })).toBe(true)
+    expect(shouldDropSelection({ previous: { key: 'a', ready: true }, next: { key: 'b', ready: true } })).toBe(true)
+  })
+
+  it('drops it when a ready model goes back to loading', () => {
+    expect(shouldDropSelection({ previous: { key: 'a', ready: true }, next: { key: 'a', ready: false } })).toBe(true)
+  })
+
+  it('keeps it when the values first arrive, or nothing changes', () => {
+    expect(shouldDropSelection({ previous: { key: 'a', ready: false }, next: { key: 'a', ready: true } })).toBe(false)
+    expect(shouldDropSelection({ previous: { key: 'a', ready: true }, next: { key: 'a', ready: true } })).toBe(false)
   })
 })
 

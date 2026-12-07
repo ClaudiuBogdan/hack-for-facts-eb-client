@@ -20,6 +20,7 @@ import {
   buildUatHover,
   excludedByFiltersText,
   groupLabelOf,
+  readUatValue,
   seriesLineage,
   warningText,
   type MapViewerHover,
@@ -199,11 +200,7 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
   const nameOf = (siruta: string) => resolveUatDisplayTitle(propertiesBySiruta.get(siruta), siruta)
   const groupOf = (entry: MapGroup) => buildGroupHover({ name: groupLabelOf(entry), aggregate: model.groupAggregates.get(entry.id), unit, noDataText })
   // A UAT's value before value filters, as the group counts read it; one the filters remove keeps it, marked.
-  const uatValue = (siruta: string) => {
-    const value = model.unfilteredValuesBySiruta.get(siruta)
-    const excluded = readMapDecimal(value) !== undefined && readMapDecimal(model.valuesBySiruta.get(siruta)) === undefined
-    return { value, excluded }
-  }
+  const uatValue = (siruta: string) => readUatValue({ siruta, valuesBySiruta: model.valuesBySiruta, unfilteredValuesBySiruta: model.unfilteredValuesBySiruta })
   // A UAT series' members show their own values; a group series' members carry the group's value, so only their names.
   const membersOf = (codes: readonly string[]): MemberRow[] =>
     codes.map((siruta) => {
@@ -212,11 +209,7 @@ function useDetailsContent(model: MapViewerModel, selected: MapViewerTarget | nu
       const missing = readMapDecimal(value) === undefined
       return { siruta, name: nameOf(siruta), value: missing ? noDataText : formatAdvancedMapAnalyticsSeriesValue(value, unit), missing, excluded }
     })
-  const ownOf = (siruta: string, name: string): MapViewerHover => {
-    const { value, excluded } = uatValue(siruta)
-    const own = buildUatHover({ name, value, unit, noDataText })
-    return excluded ? { ...own, notes: [...own.notes, excludedByFiltersText()] } : own
-  }
+  const ownOf = (siruta: string, name: string): MapViewerHover => buildUatHover({ name, unit, noDataText, ...uatValue(siruta) })
   // The warnings of the active series and of the series it is made from, in the site's words.
   const lineageIds = new Set([model.activeSeriesId, ...seriesLineage(model.activeSeriesId, model.mapState.series).map((series) => series.id)])
   const notesFor = (codes: ReadonlySet<string>) => [

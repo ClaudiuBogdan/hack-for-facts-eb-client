@@ -105,9 +105,22 @@ function sourceNameOf(type: MapBaseSeries['type']): string {
 
 const isBaseSeries = (series: MapSupportedSeries): series is MapBaseSeries => series.type !== 'map-grouped-value-series' && series.type !== 'aggregated-series-calculation'
 
-/** The warnings of the active series and of the series it is made from that concern the whole map; a UAT's own are in its details. */
+/**
+ * The warnings of the active series and of the series it is made from. Those tied to one UAT are named once per code
+ * as well: the library keeps only the first few per code, so the rest of the UATs they concern are covered here
+ * (each UAT's own are also in its details).
+ */
 function mapWideNotes(model: MapViewerModel, lineageIds: ReadonlySet<string | undefined>): string[] {
-  const notes = model.warnings.filter((warning) => !warning.sirutaCode && (!warning.seriesId || lineageIds.has(warning.seriesId))).map(warningText)
+  const relevant = model.warnings.filter((warning) => !warning.seriesId || lineageIds.has(warning.seriesId))
+  const perUatCodes = new Set<string>()
+  const notes: (string | null)[] = []
+  for (const warning of relevant) {
+    if (warning.sirutaCode) {
+      if (perUatCodes.has(warning.type)) continue
+      perUatCodes.add(warning.type)
+    }
+    notes.push(warningText(warning))
+  }
   return [...new Set(notes.filter((note): note is string => note !== null))]
 }
 

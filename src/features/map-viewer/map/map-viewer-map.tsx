@@ -33,6 +33,7 @@ import {
   resolveStartCamera,
   selectionScopeKey,
   shouldApplyStartView,
+  shouldDropSelection,
   startViewKey,
   themePaint,
   type MapViewerHover,
@@ -222,16 +223,19 @@ export function MapViewerMap({ model, height, startView, selected: parentSelecte
     latest.current = { shapes, counties, countyLabels, groupOutlines, fillInputs, status: model.status, ready, outlineFilter, noDataColor, features, startView, minZoom, mapTitle, clickTargetOf, select, selected, onSelect }
   })
 
-  // A selection or a hover belongs to the group set, view type and series it was made on, and to a ready model.
+  // A selection or a hover belongs to the group set, view type and series it was made on, and is dropped when a ready
+  // model goes back to loading; one made before the values arrive (from the page address) waits for them.
   const scopeKey = selectionScopeKey(model)
-  const scope = useRef(scopeKey)
+  const scope = useRef({ key: scopeKey, ready })
   useEffect(() => {
-    if (scope.current === scopeKey) return
-    scope.current = scopeKey
+    const next = { key: scopeKey, ready }
+    const drop = shouldDropSelection({ previous: scope.current, next })
+    scope.current = next
+    if (!drop) return
     setHover(null)
     setOwnSelected(null)
     if (latest.current.selected) latest.current.onSelect?.(null)
-  }, [scopeKey])
+  }, [scopeKey, ready])
   // The start view the map shows, and whether the reader has moved the map since (then no start view moves it).
   const appliedStart = useRef<string | null>(null)
   const userMoved = useRef(false)
@@ -559,6 +563,7 @@ export function MapViewerMap({ model, height, startView, selected: parentSelecte
         siruta: hover.siruta,
         unitName: unitName(hover.siruta),
         valuesBySiruta: model.valuesBySiruta,
+        unfilteredValuesBySiruta: model.unfilteredValuesBySiruta,
         groupAggregates: model.groupAggregates,
         activeGroupWorkspace: workspace,
         activeSeriesDomain: model.activeSeriesDomain,

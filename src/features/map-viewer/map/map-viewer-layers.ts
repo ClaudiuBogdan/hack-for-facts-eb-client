@@ -266,9 +266,36 @@ export function seriesLineage(activeSeriesId: string | undefined, allSeries: rea
   return lineage
 }
 
-/** What a selection and a hover belong to: when it changes (group set, view type, series, ready or not) they are dropped. */
-export function selectionScopeKey(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'mapViewType' | 'activeSeriesId' | 'status'>): string {
-  return JSON.stringify([model.activeGroupWorkspace?.id ?? null, model.mapViewType, model.activeSeriesId ?? null, model.status === 'ready'])
+/** What a selection and a hover belong to: the group set, the view type and the series. */
+export function selectionScopeKey(model: Pick<MapViewerModel, 'activeGroupWorkspace' | 'mapViewType' | 'activeSeriesId'>): string {
+  return JSON.stringify([model.activeGroupWorkspace?.id ?? null, model.mapViewType, model.activeSeriesId ?? null])
+}
+
+export interface SelectionScope {
+  readonly key: string
+  readonly ready: boolean
+}
+
+/**
+ * Whether a selection (and the hover) is dropped: when its scope changes, or when a ready model goes back to loading.
+ * Never when the values first arrive: a selection from the page address waits for them.
+ */
+export function shouldDropSelection({ previous, next }: { readonly previous: SelectionScope; readonly next: SelectionScope }): boolean {
+  return previous.key !== next.key || (previous.ready && !next.ready)
+}
+
+/** A UAT's value before value filters, as the group counts read it, and whether the filters remove it from the map. */
+export function readUatValue({
+  siruta,
+  valuesBySiruta,
+  unfilteredValuesBySiruta,
+}: {
+  readonly siruta: string
+  readonly valuesBySiruta: ReadonlyMap<string, MapValue>
+  readonly unfilteredValuesBySiruta: ReadonlyMap<string, MapValue>
+}): { readonly value: MapValue; readonly excluded: boolean } {
+  const value = unfilteredValuesBySiruta.get(siruta)
+  return { value, excluded: readMapDecimal(value) !== undefined && readMapDecimal(valuesBySiruta.get(siruta)) === undefined }
 }
 
 // ── hover content ───────────────────────────────────────────────────────
@@ -286,14 +313,17 @@ export function buildUatHover({
   value,
   unit,
   noDataText,
+  excluded = false,
 }: {
   readonly name: string
   readonly value: MapValue
   readonly unit: string | undefined
   readonly noDataText: string
+  /** The map's value filters remove it: the value is shown, with the excluded text. */
+  readonly excluded?: boolean
 }): MapViewerHover {
   const missing = readMapDecimal(value) === undefined
-  return { title: name, value: missing ? noDataText : formatAdvancedMapAnalyticsSeriesValue(value, unit), missing, notes: [] }
+  return { title: name, value: missing ? noDataText : formatAdvancedMapAnalyticsSeriesValue(value, unit), missing, notes: excluded ? [excludedByFiltersText()] : [] }
 }
 
 function unavailableText(reason: NonNullable<MapViewerGroupAggregate['unavailableReason']>): string {
@@ -406,13 +436,15 @@ export interface MapViewerHoverContent {
  * What hovering (or tapping) a UAT shows. Outside a group set, or outside its groups, the UAT's own value. Inside a
  * group, a UAT series shows the UAT's own value and then its group's; a group series (whose value is copied onto
  * members) shows the group, naming the UAT. Without a known domain the group is shown, never a copied value.
- * Nothing until the model is ready: an unloaded value is not a missing one.
+ * Nothing until the model is ready: an unloaded value is not a missing one. A UAT the value filters remove shows its
+ * value with the excluded text (the map leaves it uncoloured), never "no data".
  */
 export function buildMapHover({
   status,
   siruta,
   unitName,
   valuesBySiruta,
+  unfilteredValuesBySiruta,
   groupAggregates,
   activeGroupWorkspace,
   activeSeriesDomain,
@@ -423,6 +455,7 @@ export function buildMapHover({
   readonly siruta: string
   readonly unitName: string
   readonly valuesBySiruta: ReadonlyMap<string, MapValue>
+  readonly unfilteredValuesBySiruta: ReadonlyMap<string, MapValue>
   readonly groupAggregates: ReadonlyMap<string, MapViewerGroupAggregate>
   readonly activeGroupWorkspace: MapGroupWorkspace | undefined
   readonly activeSeriesDomain: 'uat' | 'group' | undefined
@@ -430,7 +463,7 @@ export function buildMapHover({
   readonly noDataText: string
 }): MapViewerHoverContent | null {
   if (status !== 'ready') return null
-  const uat = () => buildUatHover({ name: unitName, value: valuesBySiruta.get(siruta), unit, noDataText })
+  const uat = () => buildUatHover({ name: unitName, unit, noDataText, ...readUatValue({ siruta, valuesBySiruta, unfilteredValuesBySiruta }) })
   const group = activeGroupWorkspace?.groups.find((entry) => entry.memberSirutaCodes.includes(siruta))
   if (!group) return { main: uat() }
   const groupHover = buildGroupHover({ name: groupLabelOf(group), aggregate: groupAggregates.get(group.id), unit, noDataText })

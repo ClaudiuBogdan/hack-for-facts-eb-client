@@ -62,6 +62,22 @@ describe('MapViewerMap selection', () => {
   })
 })
 
+describe('MapViewerMap selection on a cold load', () => {
+  it('keeps a selection passed while loading (from the page address) when the values first arrive', () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(<MapViewerMap model={model({ status: 'loading' })} height={400} selected={SELECTED} onSelect={onSelect} />)
+    rerender(<MapViewerMap model={model()} height={400} selected={SELECTED} onSelect={onSelect} />)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
+  it('still drops it when the series changes while loading', () => {
+    const onSelect = vi.fn()
+    const { rerender } = render(<MapViewerMap model={model({ status: 'loading' })} height={400} selected={SELECTED} onSelect={onSelect} />)
+    rerender(<MapViewerMap model={model({ status: 'loading', activeSeriesId: 'income' })} height={400} selected={SELECTED} onSelect={onSelect} />)
+    expect(onSelect).toHaveBeenCalledWith(null)
+  })
+})
+
 describe('MapViewerMap frame name', () => {
   it('names an untitled map without repeating “Map”', () => {
     render(<MapViewerMap model={model({ title: '' })} height={400} />)
