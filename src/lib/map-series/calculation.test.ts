@@ -399,4 +399,27 @@ describe('calculateMapSeriesValues', () => {
 
     expect(result.valuesBySeriesId.get(calcSeries.id)?.get('1001')).toBe("6");
   });
+
+  it('gives no population warning to groups whose request the server rejected', () => {
+    const source = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+    if (source.type !== 'line-items-aggregated-yearly') throw new Error('Invalid fixture');
+    source.filter.normalization = 'per_capita';
+    const grouped = MapGroupedValueSeriesConfigurationSchema.parse({
+      id: 'grouped', type: 'map-grouped-value-series', sourceSeriesId: source.id, groupWorkspaceId: 'workspace', aggregation: 'sum',
+    });
+    const workspace: MapGroupWorkspace = { id: 'workspace', key: 'custom', label: 'Custom', groups: [{ id: 'g', memberSirutaCodes: ['1001', '1002'] }] };
+    const result = calculateMapSeriesValues({
+      series: [source, grouped],
+      groupWorkspaces: [workspace],
+      baseValuesBySeriesId: new Map([[source.id, new Map([['1001', '10'], ['1002', '20']])]]),
+      financialGroupValues: [{
+        groupWorkspaceId: 'workspace', groupId: 'g', sourceSeriesId: source.id, memberTerritoryCodes: ['1001', '1002'],
+        value: null, unit: '', missingYears: [], unavailableReason: 'invalid_group_request',
+      }],
+    });
+
+    expect(result.valuesBySeriesId.get(grouped.id)?.has('g')).toBe(true);
+    expect(result.valuesBySeriesId.get(grouped.id)?.get('g')).toBeUndefined();
+    expect(result.warnings.filter(warning => warning.type === 'missing_population')).toEqual([]);
+  });
 });

@@ -12,10 +12,12 @@ import {
 } from '@/schemas/advanced-map-analytics';
 import { getRemoteGroupedSeriesHash } from '@/lib/map-series/grouped-series-request';
 import { serializeGroupedSeriesWideMatrixCsv } from '@/lib/map-series/csv';
+import { MapSeriesRequestError } from '@/lib/api/map-series';
 
 const fetchGroupedSeriesDataMock = vi.hoisted(() => vi.fn());
 
-vi.mock('@/lib/api/map-series', () => ({
+vi.mock('@/lib/api/map-series', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/api/map-series')>(),
   fetchGroupedSeriesData: fetchGroupedSeriesDataMock,
 }));
 
@@ -1232,6 +1234,78 @@ describe('native map request identity', () => {
       expect(fetchGroupedSeriesDataMock).not.toHaveBeenCalled();
       expect(result.current.valuesBySeriesId.get(grouped.id)?.get('g1')).toBe('40');
       expect(result.current.groupValuesBySeriesId.size).toBe(0);
+    });
+
+    const requestFailed = (message: string, status: number, code?: string) =>
+      new MapSeriesRequestError(`Advanced map analytics grouped-series request failed: ${message}`, { status, code });
+    const BOUNDARIES = 'Group members must belong to the selected map boundaries';
+
+    it.each([
+      ['InvalidInputError', BOUNDARIES],
+      ['InvalidInputError', 'Map groups exceed the request budget of 1048576 member-years; reduce groups, members or periods'],
+      ['ValidationError', 'Request validation failed'],
+    ])('shows the map without group values when the server rejects the groups: %s %s', async (code, message) => {
+      const { source, grouped, active, other, base } = perCapitaFixture();
+      fetchGroupedSeriesDataMock.mockRejectedValueOnce(requestFailed(message, 400, code)).mockResolvedValueOnce(base);
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series: [source, grouped], groupWorkspaces: [active, other], activeGroupWorkspaceId: 'active', defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.valuesBySeriesId.get(source.id)?.get('1001')).toBe('10'));
+      expect(result.current.error).toBeNull();
+      expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(2);
+      expect(fetchGroupedSeriesDataMock.mock.calls[0]?.[0]).toHaveProperty('groups');
+      expect(fetchGroupedSeriesDataMock.mock.calls[1]?.[0]).not.toHaveProperty('groups');
+      expect(result.current.groupValuesBySeriesId.get(source.id)?.get('g1')).toMatchObject({
+        groupWorkspaceId: 'active', value: null, unavailableReason: 'invalid_group_request',
+      });
+      expect(result.current.valuesBySeriesId.get(grouped.id)?.has('g1')).toBe(true);
+      expect(result.current.valuesBySeriesId.get(grouped.id)?.get('g1')).toBeUndefined();
+    });
+
+    it.each([
+      ['a server error', requestFailed('DB down', 500, 'ProviderError')],
+      ['a 400 with another code', requestFailed('Bad request', 400, 'BadRequestError')],
+      ['an invalid-input code with another status', requestFailed(BOUNDARIES, 422, 'InvalidInputError')],
+      ['an error without status', new Error(`Advanced map analytics grouped-series request failed: ${BOUNDARIES}`)],
+      ['a network error', new TypeError('Failed to fetch')],
+      ['an auth error', requestFailed('Sign in required for advanced map analytics data.', 401, 'UnauthorizedError')],
+    ])('does not retry without groups after %s', async (_label, error) => {
+      const { source, active, base } = perCapitaFixture();
+      fetchGroupedSeriesDataMock.mockRejectedValueOnce(error).mockResolvedValue(base);
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series: [source], groupWorkspaces: [active], activeGroupWorkspaceId: 'active', defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.error).toBe(error));
+      expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails when the request without groups also fails', async () => {
+      const { source, active } = perCapitaFixture();
+      const fallbackError = requestFailed('At least one series is required', 400, 'InvalidInputError');
+      fetchGroupedSeriesDataMock
+        .mockRejectedValueOnce(requestFailed(BOUNDARIES, 400, 'InvalidInputError'))
+        .mockRejectedValueOnce(fallbackError);
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series: [source], groupWorkspaces: [active], activeGroupWorkspaceId: 'active', defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.error).toBe(fallbackError));
+      expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(2);
+      expect(fetchGroupedSeriesDataMock.mock.calls[1]?.[0]).not.toHaveProperty('groups');
+    });
+
+    it.each([
+      ['InvalidInputError', 'At least one series is required'],
+      ['ValidationError', 'Request validation failed'],
+    ])('does not retry a request without groups after a 400 %s', async (code, message) => {
+      const { source } = perCapitaFixture();
+      const error = requestFailed(message, 400, code);
+      fetchGroupedSeriesDataMock.mockRejectedValue(error);
+      const { result } = renderHook(() => useAdvancedMapAnalyticsSeriesData({
+        series: [source], defaultCurrency: 'RON', defaultInflationAdjusted: false,
+      }), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.error).toBe(error));
+      expect(fetchGroupedSeriesDataMock).toHaveBeenCalledTimes(1);
+      expect(fetchGroupedSeriesDataMock.mock.calls[0]?.[0]).not.toHaveProperty('groups');
     });
   });
 
