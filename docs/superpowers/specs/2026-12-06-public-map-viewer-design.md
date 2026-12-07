@@ -145,7 +145,18 @@ Prototypes on `/development/…` with served data (a published TEST map on dev, 
   - Phone 360: first map canvas at 2.4 s, 3.6 MB of JS, 480 ms of long tasks.
   - With the group set "Zone metropolitane" active, only grouped UATs are coloured, and the map opens zoomed into the centre of the country, with one group in view.
 
-## 13. Left to the builder
+## 13. Server change (named, needs the owner's approval)
+
+**S1: per-inhabitant group values bundled with saved maps (ME-17 follow-up).**
+- **Why.** Since phase 1, the client asks the API for the group values of every enabled per-inhabitant financial series in the active group set, not only for grouped-value series. The server's `deriveSnapshotFinancialGroups` (`src/modules/advanced-map-analytics/shell/rest/snapshot-financial-groups.ts`, called at `routes.ts:344` in the checkout of 10 Nov) still bundles only grouped-value series. For such maps the bundle no longer matches what the client asks for (`matchesFinancialMapGroups`), so the client fetches fresh values. The numbers stay correct, but the server-rendered page has none and the first paint is slower.
+- **Change.** `deriveSnapshotFinancialGroups` also builds requests for each enabled per-inhabitant financial series × each group of `state.activeGroupWorkspaceId`. A per-inhabitant financial series is a `line-items-aggregated-yearly` or `commitments-analytics` series whose normalization is `per_capita` or `per_capita_euro`.
+  - Request shape: `{ groupWorkspaceId, groupId, sourceSeriesId, memberTerritoryCodes }`.
+  - The set must match the client's exactly: the same de-duplication and the same sort order (by `JSON.stringify` of the request).
+  - Client function: `buildFinancialMapGroups(series, workspaces, activeGroupWorkspaceId)` in `src/lib/map-series/financial-groups.ts`. Its commit is named here once committed.
+- **Who.** Root assigns it once the owner approves the change: either this session in the server repo, under the usual pre-push note, or a server session.
+- **Client correctness does not depend on it.**
+
+## 14. Left to the builder
 
 - File layout: a new feature folder, `src/features/map-viewer/`.
 - Exact control components: reuse `/map`'s segmented control and picker where they fit.
