@@ -6,7 +6,7 @@ import type {
   MapGroupWorkspace,
   MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics';
-import { fetchGroupedSeriesData } from '@/lib/api/map-series';
+import { MapSeriesRequestError, fetchGroupedSeriesData } from '@/lib/api/map-series';
 import { calculateMapSeriesValues } from '@/lib/map-series/calculation';
 import { parseGroupedSeriesWideCsv } from '@/lib/map-series/csv';
 import {
@@ -398,16 +398,43 @@ export function advancedMapAnalyticsSeriesDataQueryOptions(params: {
         };
       }
 
-      return fetchGroupedSeriesData({
-        granularity,
-        ...(groups.length === 0 ? {} : { groups }),
-        series: normalizedRemoteBaseSeries.map((series) => serializeRemoteFetchSeriesForRequest(series)) as typeof normalizedRemoteBaseSeries,
-      });
+      const series = normalizedRemoteBaseSeries.map((entry) => serializeRemoteFetchSeriesForRequest(entry)) as typeof normalizedRemoteBaseSeries;
+      if (groups.length === 0) {
+        return fetchGroupedSeriesData({ granularity, series });
+      }
+      try {
+        return await fetchGroupedSeriesData({ granularity, groups, series });
+      } catch (error) {
+        if (!isRejectedGroupRequest(error)) {
+          throw error;
+        }
+        // One stale or oversized group must not blank the whole map: read it without groups, their values missing.
+        const response = await fetchGroupedSeriesData({ granularity, series });
+        return {
+          ...response,
+          groupValues: groups.map((group): FinancialMapGroupValue => ({
+            ...group,
+            value: null,
+            unit: '',
+            missingYears: [],
+            unavailableReason: 'invalid_group_request',
+          })),
+        };
+      }
     },
     // Native values are publication-dependent; do not retain private or stale map results.
     staleTime: 0,
     gcTime: 0,
   });
+}
+
+/**
+ * The server rejects the whole request for one bad group: `InvalidInputError` from its checks, `ValidationError`
+ * from its request schema's limits. Only a request that carried groups is retried.
+ */
+function isRejectedGroupRequest(error: unknown): boolean {
+  return error instanceof MapSeriesRequestError && error.status === 400
+    && (error.code === 'InvalidInputError' || error.code === 'ValidationError');
 }
 
 /** Same boundaries, account and base series: the requests differ at most in their groups. */

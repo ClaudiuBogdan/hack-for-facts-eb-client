@@ -187,7 +187,7 @@ export function calculateMapSeriesValues(
         const direct = isFinancialPerCapita(seriesById.get(series.sourceSeriesId));
         vector = new Map(grouping.groups.map(group => {
           const value = direct ? params.financialGroupValues?.find(cell => cell.groupWorkspaceId === grouping.id && cell.groupId === group.id && cell.sourceSeriesId === series.sourceSeriesId) : undefined;
-          if (value === undefined || value.value === null) pushWarning({
+          if ((value === undefined || value.value === null) && value?.unavailableReason !== 'invalid_group_request') pushWarning({
             type: 'missing_population', seriesId: series.id,
             message: direct ? 'This group requires complete annual population coverage.' : 'Summing a calculated per-capita series is unavailable; group its financial source first.',
             details: { groupId: group.id, reason: value?.unavailableReason, missingYears: value?.missingYears },
