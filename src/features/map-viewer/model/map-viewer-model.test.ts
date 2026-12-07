@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MapGroupWorkspaceSchema,
+  MapSupportedSeriesSchema,
+  createDefaultAdvancedMapAnalyticsSeries,
+  type MapGroupWorkspace,
+  type MapSupportedSeries,
+} from '@/schemas/advanced-map-analytics';
+import type { FinancialMapGroupValue, MapSeriesDomainCache, MapSeriesVectorCache } from '@/lib/map-series/interfaces';
+import { buildGroupAggregates, resolveViewerActiveSeriesId, selectViewSeries } from './map-viewer-model';
+
+function execution(id: string, extra: Partial<{ groupWorkspaceId: string; enabled: boolean; normalization: 'total' | 'per_capita' }> = {}): MapSupportedSeries {
+  const series = createDefaultAdvancedMapAnalyticsSeries('line-items-aggregated-yearly');
+  if (series.type !== 'line-items-aggregated-yearly') throw new Error('Expected an execution series.');
+  return {
+    ...series,
+    id,
+    enabled: extra.enabled ?? true,
+    ...(extra.groupWorkspaceId ? { groupWorkspaceId: extra.groupWorkspaceId } : {}),
+    filter: { ...series.filter, normalization: extra.normalization ?? 'total' },
+  };
+}
+
+function grouped(id: string, sourceSeriesId: string, groupWorkspaceId: string, enabled = true): MapSupportedSeries {
+  return MapSupportedSeriesSchema.parse({ type: 'map-grouped-value-series', id, sourceSeriesId, groupWorkspaceId, enabled, aggregation: 'sum' });
+}
+
+const workspace: MapGroupWorkspace = MapGroupWorkspaceSchema.parse({
+  id: 'ws',
+  key: 'ws',
+  label: 'Workspace',
+  groups: [
+    { id: 'g-partial', label: 'Partial', memberSirutaCodes: ['1', '2', '3'] },
+    { id: 'g-none', label: 'None', memberSirutaCodes: ['4', '179132'] },
+  ],
+});
+
+describe('selectViewSeries', () => {
+  it('keeps the enabled series of the active group set only, as the editor does', () => {
+    const series = [
+      execution('plain'),
+      execution('in-ws', { groupWorkspaceId: 'ws' }),
+      execution('in-ws-off', { groupWorkspaceId: 'ws', enabled: false }),
+      execution('other-ws', { groupWorkspaceId: 'other' }),
+    ];
+    expect(selectViewSeries(series, 'ws').map((entry) => entry.id)).toEqual(['in-ws']);
+    expect(selectViewSeries(series, undefined).map((entry) => entry.id)).toEqual(['plain']);
+  });
+});
+
+describe('resolveViewerActiveSeriesId', () => {
+  const viewSeries = [execution('a', { groupWorkspaceId: 'ws' }), execution('b', { groupWorkspaceId: 'ws' })];
+
+  it('keeps the saved active series when it is in the view', () => {
+    expect(resolveViewerActiveSeriesId({ viewSeries, savedActiveSeriesId: 'b' })).toBe('b');
+  });
+
+  it('prefers a requested series of the view, and ignores one outside it', () => {
+    expect(resolveViewerActiveSeriesId({ viewSeries, savedActiveSeriesId: 'b', requestedSeriesId: 'a' })).toBe('a');
+    expect(resolveViewerActiveSeriesId({ viewSeries, savedActiveSeriesId: 'b', requestedSeriesId: 'elsewhere' })).toBe('b');
+  });
+
+  it('falls back to the first series of the view, and to none when the view has none (ME-40)', () => {
+    expect(resolveViewerActiveSeriesId({ viewSeries, savedActiveSeriesId: 'elsewhere' })).toBe('a');
+    expect(resolveViewerActiveSeriesId({ viewSeries: [], savedActiveSeriesId: 'elsewhere', requestedSeriesId: 'elsewhere' })).toBeUndefined();
+  });
+});
+
+describe('buildGroupAggregates', () => {
+  const uatDomains: MapSeriesDomainCache = new Map([['s', { type: 'uat' }]]);
+
+  it('adds the members with a value, counts them, and keeps a group with no total', () => {
+    const series = execution('s', { groupWorkspaceId: 'ws' });
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['s', series]]),
+      domainsBySeriesId: uatDomains,
+      unfilteredValuesBySeriesId: new Map([['s', new Map([['1', '10'], ['2', undefined], ['3', '5']])]]),
+      unitsBySeriesId: new Map([['s', 'RON']]),
+      groupValuesBySeriesId: new Map(),
+    });
+    expect(aggregates.get('g-partial')).toEqual({ value: '15', membersWithValue: 2, memberCount: 3, status: 'partial' });
+    expect(aggregates.get('g-none')).toEqual({ value: undefined, membersWithValue: 0, memberCount: 2, status: 'empty' });
+  });
+
+  it('never adds a percentage series', () => {
+    const series: MapSupportedSeries = { ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 's', unit: '%' };
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['s', series]]),
+      domainsBySeriesId: uatDomains,
+      unfilteredValuesBySeriesId: new Map([['s', new Map([['1', '10'], ['3', '5']])]]),
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map(),
+    });
+    expect(aggregates.get('g-partial')).toEqual({ value: undefined, membersWithValue: 2, memberCount: 3, status: 'not_additive' });
+  });
+
+  it('takes a per-inhabitant group value from the server and keeps its reason when it has none', () => {
+    const series = execution('s', { groupWorkspaceId: 'ws', normalization: 'per_capita' });
+    const serverValue = (groupId: string, value: string | null, unavailableReason?: FinancialMapGroupValue['unavailableReason']): FinancialMapGroupValue => ({
+      groupWorkspaceId: 'ws', groupId, sourceSeriesId: 's', memberTerritoryCodes: [], value, unit: 'RON/loc.', missingYears: [],
+      ...(unavailableReason ? { unavailableReason } : {}),
+    });
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['s', series]]),
+      domainsBySeriesId: uatDomains,
+      unfilteredValuesBySeriesId: new Map([['s', new Map([['1', '100'], ['3', '300'], ['4', '7']])]]),
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map([['s', new Map([
+        ['g-partial', serverValue('g-partial', '12.5')],
+        ['g-none', serverValue('g-none', null, 'source_unavailable_member')],
+      ])]]),
+    });
+    expect(aggregates.get('g-partial')).toEqual({ value: '12.5', membersWithValue: 2, memberCount: 3, status: 'partial' });
+    expect(aggregates.get('g-none')).toEqual({
+      value: undefined, membersWithValue: 1, memberCount: 2, status: 'empty', unavailableReason: 'source_unavailable_member',
+    });
+  });
+
+  it('reads a grouped series from its own values and counts its members from the unfiltered source', () => {
+    const source = execution('src');
+    const series = grouped('s', 'src', 'ws');
+    const unfiltered: MapSeriesVectorCache = new Map([
+      ['src', new Map([['1', '10'], ['3', '5']])],
+      ['s', new Map([['g-partial', '15']])],
+    ]);
+    const aggregates = buildGroupAggregates({
+      workspace,
+      activeSeries: series,
+      seriesById: new Map([['src', source], ['s', series]]),
+      domainsBySeriesId: new Map([['src', { type: 'uat' }], ['s', { type: 'group', groupWorkspaceId: 'ws' }]]),
+      unfilteredValuesBySeriesId: unfiltered,
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map(),
+    });
+    expect(aggregates.get('g-partial')).toEqual({ value: '15', membersWithValue: 2, memberCount: 3, status: 'partial' });
+    expect(aggregates.get('g-none')).toEqual({ value: undefined, membersWithValue: 0, memberCount: 2, status: 'empty' });
+  });
+
+  it('gives no aggregates without an active series', () => {
+    expect(buildGroupAggregates({
+      workspace,
+      activeSeries: undefined,
+      seriesById: new Map(),
+      domainsBySeriesId: new Map(),
+      unfilteredValuesBySeriesId: new Map(),
+      unitsBySeriesId: new Map(),
+      groupValuesBySeriesId: new Map(),
+    }).size).toBe(0);
+  });
+});
