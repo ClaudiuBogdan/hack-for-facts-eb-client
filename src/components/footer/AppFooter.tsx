@@ -1,5 +1,5 @@
 import { useRef, type ReactElement } from 'react'
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
@@ -7,6 +7,7 @@ import { msg } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import logo from '@/assets/logo/logo-mark.webp'
 import { RuledFrame } from '@/components/landing-skin/ruled-frame'
+import { CookieSettingsLink } from '@/features/privacy/components/cookie-settings-link'
 import { useSentryConsent } from '@/hooks/useSentryConsent'
 import { isSentryFeedbackEnabled, openSentryFeedback } from '@/lib/sentry'
 import { FOOTER_SCENE_CLEAR_PX, FooterScene, FooterSceneStyles, useFooterScene } from './footer-scene'
@@ -78,15 +79,9 @@ const LINK_CLASS =
 
 export function AppFooter(): ReactElement {
   const { i18n } = useLingui()
-  const location = useLocation()
   const showSentryFeedback = useSentryConsent() && isSentryFeedbackEnabled
   const footerRef = useRef<HTMLElement>(null)
   useFooterScene(footerRef)
-
-  // Where the cookie settings send the reader back to: not an address holding more digits than any CUI (10), which can
-  // only be a personal code typed into the URL (PRJ-DMHY, CSEO-033); such an address is a 404 anyway.
-  const here = `${location.pathname}${location.searchStr ?? ''}`
-  const redirect = /\d{11,}/u.test(here) ? undefined : here
 
   return (
     /* `relative` so the scene has something to be absolute against. Three
@@ -172,9 +167,9 @@ export function AppFooter(): ReactElement {
                     ) : null}
                     {column.key === 'legal' ? (
                       <li>
-                        <Link to="/cookies" search={redirect ? { redirect } : {}} className={LINK_CLASS}>
+                        <CookieSettingsLink className={LINK_CLASS}>
                           <Trans>Setări cookie-uri</Trans>
-                        </Link>
+                        </CookieSettingsLink>
                       </li>
                     ) : null}
                   </ul>

@@ -12,9 +12,11 @@ import { ConsentCard } from './consent-card'
  * decision was stored.
  */
 
-vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, search, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: Record<string, string> }) => (
-    <a href={`${to}${search ? `?${new URLSearchParams(search)}` : ''}`} {...props}>
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  // The real search codec: the cookie settings link checks its way back with it.
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({ children, to, search, state, ...props }: { readonly children: ReactNode; readonly to: string; readonly search?: Record<string, string>; readonly state?: object }) => (
+    <a href={`${to}${search ? `?${new URLSearchParams(search)}` : ''}`} data-state={state ? JSON.stringify(state) : undefined} {...props}>
       {children}
     </a>
   ),
@@ -154,12 +156,11 @@ describe('ConsentCard', () => {
     before.remove()
   })
 
-  it('links to the full settings with a way back', () => {
+  it('links to the full settings at their one address, with the way back in the navigation', () => {
     render(<ConsentCard onGone={vi.fn()} />)
-    expect(screen.getByRole('link', { name: 'Toate setările' })).toHaveAttribute(
-      'href',
-      '/cookies?redirect=%2Fachizitii',
-    )
+    const settings = screen.getByRole('link', { name: 'Toate setările' })
+    expect(settings).toHaveAttribute('href', '/cookies')
+    expect(JSON.parse(settings.getAttribute('data-state') ?? '{}')).toEqual({ cookiesReturn: '/achizitii' })
     expect(screen.getByRole('link', { name: 'Politica de cookie-uri' })).toHaveAttribute('href', '/cookie-policy')
   })
 })

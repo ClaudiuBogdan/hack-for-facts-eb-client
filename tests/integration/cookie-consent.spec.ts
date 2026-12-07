@@ -210,10 +210,8 @@ test.describe('Consent Card', () => {
     await expect(card.getByRole('button', { name: /acceptă tot|accept all/i })).toBeVisible()
     await expect(card.getByRole('button', { name: /alege ce|choose/i })).toBeVisible()
     await expect(card.getByRole('button', { name: /nu acum|not now/i })).toBeVisible()
-    await expect(card.getByRole('link', { name: /toate setările|all settings/i })).toHaveAttribute(
-      'href',
-      /^\/cookies\?redirect=/,
-    )
+    // One address for the settings, from every page (gsc-duplicates-20261207): the way back travels in the navigation.
+    await expect(card.getByRole('link', { name: /toate setările|all settings/i })).toHaveAttribute('href', '/cookies')
     await expect(card.getByRole('link', { name: /politica de cookie|cookie policy/i })).toHaveAttribute(
       'href',
       '/cookie-policy',
@@ -307,12 +305,35 @@ test.describe('Consent Card', () => {
 
     await settingsLink.click()
 
-    await page.waitForURL(/\/cookies/)
-    expect(page.url()).toContain('/cookies')
-    expect(page.url()).toContain('redirect=')
+    await waitForPathname(page, /^\/cookies$/)
+    // The address names the settings alone; the way back came with the navigation.
+    expect(new URL(page.url()).search).toBe('')
 
     const consent = await getCookieConsent(page)
     expect(consent).toBeNull()
+
+    await page.getByRole('button', { name: /înapoi unde erai|back to where/i }).click()
+    await waitForPathname(page, /^\/$/)
+  })
+
+  test('switching the settings to English keeps the way back (gsc-duplicates-20261207 review)', async ({ page }) => {
+    // From a page that reads nothing from the API, so the way back lands where no read is left unanswered.
+    await page.goto('/charts')
+    await waitForHydration(page)
+    const card = await waitForCard(page)
+    await card.getByRole('link', { name: /toate setările|all settings/i }).click()
+    await waitForPathname(page, /^\/cookies$/)
+    await waitForHydration(page)
+
+    // The language setting sits in the sidebar's footer: the collapsed rail opens over the page on hover. Hovered there,
+    // not mid-rail, where a section link would preload its page (and read the API).
+    await page.locator('[data-sidebar="footer"]').first().hover()
+    await page.getByRole('group', { name: 'Limbă' }).getByRole('button', { name: 'English' }).click()
+    await page.waitForURL(/\/cookies\?lang=en$/)
+    await waitForHydration(page)
+
+    await page.getByRole('button', { name: /back to where/i }).click()
+    await waitForPathname(page, /^\/charts\/?$/)
   })
 
   test('card is hidden on /cookies page', async ({ page }) => {
