@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderToString } from 'react-dom/server'
+import { decodePublicMapPayload } from '@/features/advanced-map-analytics/api/advanced-map-analytics-api'
+import publicRead from '../model/__fixtures__/public-read-test-map.json'
+
+vi.mock('maplibre-gl', () => {
+  throw new Error('MapLibre must not load on the server')
+})
+vi.mock('@/lib/auth', () => ({ useOptionalUser: () => null, hasAuthSession: () => false, useAuth: () => ({ isSignedIn: false }) }))
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useNavigate: () => vi.fn(),
+  Link: ({ children }: { children: unknown }) => <a href="/">{children as never}</a>,
+}))
+
+type RecordedState = Record<string, unknown> & { series: Array<Record<string, unknown>> }
+
+function recordedRead(edit?: (state: RecordedState) => void): unknown {
+  const data = structuredClone(publicRead.data) as unknown as { snapshot: { state: RecordedState } }
+  edit?.(data.snapshot.state)
+  return data
+}
+
+const withoutPopulation = (state: RecordedState) => {
+  const population = state.series.find((series) => series.id === 'population-2021')
+  if (population) population.enabled = false
+}
+
+/** The page as the server renders it, from the cache the route's loader filled (the map, and the rows' names when it read them). */
+async function serverHtml({ read, search, names = true }: { read: unknown; search: Record<string, unknown>; names?: boolean }): Promise<string> {
+  const { MapViewerPublicPage } = await import('./map-viewer-public-page')
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(['advanced-map-analytics', 'public', '73dyMJXG1FLg'], decodePublicMapPayload(read))
+  if (names) client.setQueryData(['map-viewer-uat-names', 'UAT'], [['155243', 'Municipiu Timișoara', 'Timiș']])
+  return renderToString(
+    <QueryClientProvider client={client}>
+      <MapViewerPublicPage publicId="73dyMJXG1FLg" search={search} onSearchChange={() => {}} />
+    </QueryClientProvider>,
+  )
+}
+
+// The server render: no window, and the shared hooks loaded afresh so they read it as the real server does.
+beforeEach(() => {
+  vi.stubGlobal('window', undefined)
+  vi.resetModules()
+})
+
+describe('MapViewerPublicPage on the server (spec §12)', () => {
+  it('renders the title, the description, the control row, the frame and the source line', async () => {
+    const html = await serverHtml({ read: recordedRead(), search: {} })
+    expect(html).toContain('TEST public map viewer 2026-12-06')
+    expect(html).toContain(publicRead.data.description)
+    expect(html).toContain('aria-label="View"')
+    expect(html).toContain('aria-label="Map settings"')
+    expect(html).toContain('data-viewer-frame')
+    expect(html).toContain('Source: ')
+  })
+
+  it('renders the Table view’s rows when the address opens it and the bundle serves every value', async () => {
+    const html = await serverHtml({ read: recordedRead(withoutPopulation), search: { view: 'table' } })
+    expect(html).toContain('data-map-viewer-table')
+    expect(html).toContain('Municipiu Timișoara')
+    expect(html).toContain('Timișoara și vecinii')
+  })
+
+  it('renders no rows for a map whose values wait for the browser (a population series)', async () => {
+    const html = await serverHtml({ read: recordedRead(), search: { view: 'table' } })
+    expect(html).not.toContain('Municipiu Timișoara')
+    expect(html).not.toContain('Timișoara și vecinii')
+  })
+
+  it('renders no rows in the map view', async () => {
+    const html = await serverHtml({ read: recordedRead(withoutPopulation), search: {} })
+    expect(html).not.toContain('data-map-viewer-table')
+  })
+})

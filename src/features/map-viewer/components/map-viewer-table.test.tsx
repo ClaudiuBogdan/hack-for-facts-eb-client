@@ -23,7 +23,7 @@ import {
 } from '@/schemas/advanced-map-analytics'
 import { fireEvent, render, screen, within } from '@/test/test-utils'
 import publicRead from '../model/__fixtures__/public-read-test-map.json'
-import type { MapViewerGroupAggregate, MapViewerModel, MapViewerTableData } from '../model/map-viewer-model'
+import { buildGroupAggregates, type MapViewerGroupAggregate, type MapViewerModel, type MapViewerTableData } from '../model/map-viewer-model'
 import { buildUatHover, type MapViewerTarget } from '../map/map-viewer-layers'
 import { parseMapViewerOptions } from '../model/map-viewer-options'
 import { useMapViewerData } from '../model/use-map-viewer-data'
@@ -456,6 +456,73 @@ describe('MapViewerTable values', () => {
     expect(cellsOf('Zona A')[columnIndexOf('Pe zonă')]).toHaveTextContent('40')
     fireEvent.click(screen.getByRole('radio', { name: 'UATs' }))
     expect(screen.queryByText('40')).not.toBeInTheDocument()
+  })
+})
+
+describe('MapViewerTable: a series of no group set in the group views (lead decision 10)', () => {
+  /** A UAT series saved with no group set: the map colours UATs, the group rows still total it by the shared rule. */
+  function ofNoSet(id: string): MapSupportedSeries {
+    const { groupWorkspaceId: _set, ...series } = execution(id) as MapSupportedSeries & { groupWorkspaceId?: string }
+    return series as MapSupportedSeries
+  }
+  const percent = MapSupportedSeriesSchema.parse({ ...createDefaultAdvancedMapAnalyticsSeries('ins-series'), id: 'rate', unit: '%' })
+  const series = [
+    { id: 'expenses', label: 'Cheltuieli', definition: ofNoSet('expenses') },
+    { id: 'rate', label: 'Rata', unit: '%', definition: percent },
+  ]
+  const values: MapSeriesVectorCache = new Map([
+    [
+      'expenses',
+      new Map([
+        ['1001', '10'],
+        ['1002', '30'],
+      ]),
+    ],
+    // Zona B's one member has a rate and no expenses: its row stays, with an empty total for the expenses.
+    [
+      'rate',
+      new Map([
+        ['1001', '10'],
+        ['1002', '20'],
+        ['1004', '5'],
+      ]),
+    ],
+  ])
+
+  /** The model's own group totals for the active series, as `useMapViewerData` makes them. */
+  function modelAggregates(activeId: string) {
+    const active = series.find((entry) => entry.id === activeId)!
+    return buildGroupAggregates({
+      workspace: WORKSPACE,
+      activeSeries: active.definition,
+      seriesById: new Map(series.map((entry) => [entry.id, entry.definition])),
+      domainsBySeriesId: new Map(series.map((entry) => [entry.id, { type: 'uat' as const }])),
+      unfilteredValuesBySeriesId: values,
+      unitsBySeriesId: new Map(series.map((entry) => [entry.id, entry.unit])),
+      groupValuesBySeriesId: new Map(),
+    })
+  }
+
+  it.each([
+    ['active', ['expenses', 'rate']],
+    ['not active', ['rate', 'expenses']],
+  ] as const)('totals the group by the shared rule when the series is %s: partial, empty and not additive', (_position, order) => {
+    const ordered = order.map((id) => series.find((entry) => entry.id === id)!)
+    renderTable({ series: ordered, unfiltered: values, groupAggregates: modelAggregates(order[0]) })
+    fireEvent.click(screen.getByRole('radio', { name: 'Groups' }))
+    // Partial: two of three members have a value; their sum, with the count.
+    const partial = cellsOf('Zona A')[columnIndexOf('Cheltuieli')]
+    expect(partial).toHaveTextContent(shown('40', undefined))
+    expect(partial).toHaveTextContent('2 of 3 members have data')
+    // Not additive: a percentage is never summed.
+    const rate = cellsOf('Zona A')[columnIndexOf('Rata')]
+    expect(rate).toHaveTextContent('cannot be added up')
+    expect(rate).not.toHaveTextContent(shown('30', '%'))
+    // Empty: Zona B's one member has no value: no data, never 0. As the active series, the editor's rows leave the
+    // group out (it has nothing to show); the model's total, which the map and the details read, says empty.
+    expect(modelAggregates('expenses').get('g-b')).toMatchObject({ status: 'empty', membersWithValue: 0, memberCount: 1 })
+    if (order[0] === 'expenses') expect(screen.queryByRole('rowheader', { name: /^Zona B/ })).toBeNull()
+    else expect(cellsOf('Zona B')[columnIndexOf('Cheltuieli')]?.textContent).toBe(`${NO_DATA}0 of 1 members have data`)
   })
 })
 

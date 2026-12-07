@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -25,9 +25,11 @@ export interface MapViewerAboutDialogProps {
   /** The button that opened it, which takes the focus back on close. */
   readonly opener?: HTMLElement | null
   readonly onClose: () => void
+  /** The page's own notes under the source (the public page's population methodology). */
+  readonly children?: ReactNode
 }
 
-export function MapViewerAboutDialog({ model, description, at, opener, onClose }: Readonly<MapViewerAboutDialogProps>) {
+export function MapViewerAboutDialog({ model, description, at, opener, onClose, children }: Readonly<MapViewerAboutDialogProps>) {
   const notesRef = useRef<HTMLHeadingElement>(null)
   // Kept past the close: the page clears its opener as it closes the dialog, before the focus goes back.
   const openerRef = useRef<HTMLElement | null>(null)
@@ -67,6 +69,7 @@ export function MapViewerAboutDialog({ model, description, at, opener, onClose }
         <div data-about-body="" className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 pb-6">
           <MapViewerDescription markdown={markdown} clamp={false} />
           <p className="text-xs text-muted-foreground">{text}</p>
+          {children}
           {notes.length > 0 ? (
             <section aria-labelledby="map-viewer-about-notes" className="space-y-2">
               <h3 ref={notesRef} id="map-viewer-about-notes" tabIndex={-1} className="flex items-baseline gap-2 text-xs font-medium text-foreground outline-none">

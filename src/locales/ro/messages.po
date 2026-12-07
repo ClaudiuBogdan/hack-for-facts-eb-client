@@ -3531,6 +3531,10 @@ msgstr "{memberCount} UAT-uri"
 msgid "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
 msgstr "{members, plural, one {O întreprindere publică: cine o controlează, ce face și cum îi merge.} few {{shown} întreprinderi publice: cine le controlează, ce fac și cum le merge.} other {{shown} de întreprinderi publice: cine le controlează, ce fac și cum le merge.}}"
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:468
+msgid "{membersWithValue} of {memberCount} members have data"
+msgstr "{membersWithValue} din {memberCount} membri au date"
+
 #: src/features/challenges/components/cards/ChallengeModuleCard.tsx:42
 #: src/features/challenges/components/hub/ChallengeModulePage.tsx:50
 #: src/features/learning/components/cards/LearningPathCard.tsx:191
@@ -5061,6 +5065,10 @@ msgstr "a doua zi"
 msgid "a expirat înainte să fie acceptată de ambele părți."
 msgstr "a expirat înainte să fie acceptată de ambele părți."
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:438
+msgid "A filter of this map could not be applied."
+msgstr "Un filtru al acestei hărți nu a putut fi aplicat."
+
 #: src/features/procurement/lib/supplier-text.ts:193
 msgid "A fost negociat fără anunț public."
 msgstr "A fost negociat fără anunț public."
@@ -5105,6 +5113,10 @@ msgstr "A primit {total}."
 #: src/features/procurement/components/procedure/procedure-head.tsx:79
 msgid "A primit o singură ofertă."
 msgstr "A primit o singură ofertă."
+
+#: src/features/map-viewer/page/map-viewer-public-head.ts:67
+msgid "A public map on Transparenta.eu."
+msgstr "O hartă publică pe Transparenta.eu."
 
 #: src/features/ngos/profile/profile-page.tsx:28
 #~ msgid "A profile is available only when the current published registry has an accepted CUI link. A historical registry record may still be available."
@@ -8433,6 +8445,10 @@ msgstr "Analize ale dosarelor"
 msgid "Analize avansate"
 msgstr "Analize avansate"
 
+#: src/features/map-viewer/page/map-viewer-public-page.tsx:171
+msgid "Analysis"
+msgstr "Analiză"
+
 #: src/components/budget-explorer/BudgetTreemap.tsx:370
 #: src/components/entities/grouped-item-analytics.ts:63
 #: src/components/ui/FloatingQuickNav.tsx:251
@@ -11467,6 +11483,14 @@ msgstr "Când intră în vigoare"
 #: src/features/elections/components/contest-result-explorer-page.tsx:169
 msgid "Candidaturi"
 msgstr ""
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:463
+msgid "cannot be added up"
+msgstr "valorile nu se pot aduna"
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:382
+msgid "cannot be calculated per inhabitant"
+msgstr "nu se poate calcula pe locuitor"
 
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-bins-modal.tsx:267
 msgid "Cannot generate numeric bins for the active values."
@@ -20336,6 +20360,10 @@ msgstr "Descrierile actelor vin din rezumate făcute automat."
 msgid "Description"
 msgstr "Descriere"
 
+#: src/features/map-viewer/components/map-viewer-details.tsx:313
+msgid "Deselect"
+msgstr "Deselectează"
+
 #: src/features/private-companies/lib/caen-divisions.ts:63
 msgid "Deșeuri și reciclare"
 msgstr "Deșeuri și reciclare"
@@ -25282,6 +25310,10 @@ msgstr "Feluri"
 msgid "Feluri ({0})"
 msgstr "Feluri ({0})"
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:416
+msgid "Few UATs have a value for this series."
+msgstr "Puține UAT-uri au o valoare pentru această serie."
+
 #: src/features/national-budget/home/components/person-flow.tsx:132
 msgid "Fiecare 100 de lei cheltuiți de stat: în stânga de unde au venit, în dreapta pe ce s-au dus."
 msgstr "Fiecare 100 de lei cheltuiți de stat: în stânga de unde au venit, în dreapta pe ce s-au dus."
@@ -25513,6 +25545,10 @@ msgstr "Film, video și muzică"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-data-table.tsx:991
 msgid "Filter"
 msgstr "Filtru"
+
+#: src/features/map-viewer/components/map-viewer-table.tsx:519
+msgid "Filter by colour class"
+msgstr "Filtrează după clasa de culoare"
 
 #: src/features/advanced-map-datasets/components/dataset-editor-page.tsx:1471
 msgid "Filter by county"
@@ -30164,6 +30200,10 @@ msgstr "Opțiuni set de date INS"
 msgid "INS frequency"
 msgstr "Frecvență INS"
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:424
+msgid "INS has no values for this selection."
+msgstr "INS nu are valori pentru această selecție."
+
 #: src/components/entities/views/ins-stats-view.tsx:1494
 msgid "INS indicators are only available for UATs."
 msgstr "Indicatorii INS sunt disponibili doar pentru UAT-uri."
@@ -33222,6 +33262,10 @@ msgstr "Se încarcă serii de date"
 msgid "Loading data series editor..."
 msgstr "Se încarcă editorul seriei de date..."
 
+#: src/features/map-viewer/map/map-viewer-map.tsx:708
+msgid "Loading data…"
+msgstr "Se încarcă datele…"
+
 #: src/routes/map.lazy.tsx:292
 #~ msgid "Loading data..."
 #~ msgstr "Se încarcă datele..."
@@ -34166,6 +34210,10 @@ msgstr "Reformă majoră"
 msgid "Make active"
 msgstr "Setează activ"
 
+#: src/features/map-viewer/page/map-viewer-page-actions.tsx:74
+msgid "Make an editable copy"
+msgstr "Creează o copie editabilă"
+
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-list-item.tsx:185
 msgid "Make main"
 msgstr "Setează ca principal"
@@ -34367,6 +34415,11 @@ msgstr "Harta este acum publică"
 msgid "Map name"
 msgstr "Nume hartă"
 
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:208
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:259
+msgid "Map settings"
+msgstr "Setări hartă"
+
 #: src/features/private-companies/components/sections/private-company-location-section.tsx:78
 #~ msgid "Map preview is shown only when the UAT match is high confidence. Treat this location as indicative until verified."
 #~ msgstr "Previzualizarea hărții apare doar când potrivirea UAT are încredere ridicată. Tratați această locație ca orientativă până la verificare."
@@ -34395,6 +34448,18 @@ msgstr "Titlul hărții"
 #: src/features/advanced-map-analytics/components/map-analytics-entity-details-panel.tsx:270
 msgid "Map values"
 msgstr "Valori hartă"
+
+#: src/features/map-viewer/map/map-viewer-map.tsx:249
+msgid "Map: {mapTitle}"
+msgstr "Hartă: {mapTitle}"
+
+#: src/features/map-viewer/map/map-viewer-map.tsx:249
+msgid "Map: {mapTitle}. Series: {seriesLabel}"
+msgstr "Hartă: {mapTitle}. Serie: {seriesLabel}"
+
+#: src/features/map-viewer/map/map-viewer-map.tsx:250
+msgid "Map. Series: {seriesLabel}"
+msgstr "Hartă. Serie: {seriesLabel}"
 
 #: src/components/filters/MapFilter.tsx:230
 #~ msgid "Map View"
@@ -35798,6 +35863,10 @@ msgstr "N/A"
 #: src/routes/certificates.$id.tsx:52
 msgid "Name"
 msgstr "Nume"
+
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:173
+msgid "Names on the map"
+msgstr "Nume pe hartă"
 
 #: src/features/private-companies/components/search/company-sort-select.tsx:19
 #~ msgid "Name (A-Z)"
@@ -37286,6 +37355,11 @@ msgstr "Nu există județe disponibile."
 msgid "No county code associated."
 msgstr "Nu este asociat niciun cod de județ."
 
+#: src/features/map-viewer/components/map-viewer-details.tsx:191
+#: src/features/map-viewer/components/map-viewer-details.tsx:241
+msgid "no data"
+msgstr "fără date"
+
 #: src/features/private-companies/components/search/company-filter-sheet.tsx:155
 #~ msgid "No county matches."
 #~ msgstr "Niciun județ nu se potrivește."
@@ -37332,6 +37406,10 @@ msgstr "Nu sunt date disponibile pentru afișarea evoluției angajamentelor."
 #: src/components/entities/EntityFinancialTrends.tsx:380
 msgid "No data available to display financial evolution."
 msgstr "Nu sunt date disponibile pentru afișarea evoluției financiare."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:380
+msgid "no data for some members"
+msgstr "fără date pentru unii membri"
 
 #: src/features/challenges/components/analysis/budget-item-analytics-context.ts:384
 msgid "No data is available for this analytics view."
@@ -37456,6 +37534,10 @@ msgstr "Nu există valori de grup pentru această selecție."
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-series-editor-modal.tsx:546
 msgid "No group workspace"
 msgstr "Fără spațiu de lucru de grup"
+
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:168
+msgid "No groups"
+msgstr "Fără grupuri"
 
 #: src/features/advanced-map-analytics/group-workspace-import.ts:169
 msgid "No importable groups found."
@@ -39693,6 +39775,10 @@ msgstr "Cotele vechi"
 msgid "Oldest"
 msgstr "Cele mai vechi"
 
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:159
+msgid "On the map"
+msgstr "Pe hartă"
+
 #: src/features/procurement/lib/enum-labels.ts:65
 #~ msgid "Oldest first"
 #~ msgstr "Cele mai vechi"
@@ -40492,6 +40578,10 @@ msgstr "Valori extreme"
 #: src/components/maps/advanced-map-analytics/advanced-map-analytics-analytics-view.tsx:935
 msgid "Outliers series"
 msgstr "Serie de valori extreme"
+
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:172
+msgid "Outlines"
+msgstr "Contururi"
 
 #. placeholder {0}: formatInteger(SEARCH_TOTAL_CAP)
 #: src/features/private-companies/components/search/private-company-search-page.tsx:138
@@ -41861,6 +41951,14 @@ msgstr "Pe cap de locuitor"
 msgid "Per Capita"
 msgstr "Pe cap de locuitor"
 
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:83
+msgid "per group"
+msgstr "pe grup"
+
+#: src/features/map-viewer/components/map-viewer-settings-panel.tsx:83
+msgid "per UAT"
+msgstr "pe UAT"
+
 #: src/features/procurement/components/procurement-detail-sections.tsx:312
 #~ msgid "Per-lot winners"
 #~ msgstr "Câștigători pe lot"
@@ -42699,6 +42797,10 @@ msgstr "Grilă populație: Oprit"
 #: src/components/maps/InteractiveMap.tsx:2557
 msgid "Population grid: On"
 msgstr "Grilă populație: Pornit"
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:418
+msgid "Population is missing for some UATs."
+msgstr "Populația lipsește pentru unele UAT-uri."
 
 #: src/lib/population-methodology.ts:6
 msgid "Population methodology: Bucharest sector figures for 2020 are provisional INS data (January 1 domicile population). Bucharest city uses a separate series. Missing years use the latest verified earlier population of the same territory and measure, with its original source year retained. Years without an earlier observation remain unavailable."
@@ -47996,6 +48098,11 @@ msgstr "Caută seturi de date INS (ex: POP107D)"
 msgid "Search localities"
 msgstr "Caută localități"
 
+#: src/features/map-viewer/components/map-viewer-details.tsx:167
+#: src/features/map-viewer/components/map-viewer-details.tsx:167
+msgid "Search members"
+msgstr "Caută membri"
+
 #: src/features/procurement/components/procurement-geography-combobox.tsx:84
 #~ msgid "Search locations…"
 #~ msgstr "Caută locații…"
@@ -49166,6 +49273,11 @@ msgstr "Afișează legenda"
 msgid "Show less"
 msgstr "Afișează puțin"
 
+#: src/features/map-viewer/components/map-viewer-description.tsx:86
+msgctxt "map description"
+msgid "Show less"
+msgstr "Arată mai puțin"
+
 #: src/components/charts/components/chart-quick-config/ChartQuickConfig.tsx:231
 msgid "Show Less"
 msgstr "Afișează puțin"
@@ -49186,6 +49298,11 @@ msgstr "Afișează valorile membrilor"
 #: src/features/procurement/components/procurement-party-ranking.tsx:204
 msgid "Show more"
 msgstr "Afișează mai mult"
+
+#: src/features/map-viewer/components/map-viewer-description.tsx:86
+msgctxt "map description"
+msgid "Show more"
+msgstr "Arată mai mult"
 
 #: src/components/charts/components/chart-quick-config/ChartQuickConfig.tsx:231
 msgid "Show More"
@@ -49804,6 +49921,10 @@ msgstr "Unele valori locale sunt invalide. Închiderea acum va elimina modifică
 msgid "Some periods are unavailable. Totals and calculations requiring them are not shown."
 msgstr "Unele perioade nu au date disponibile. Totalurile și calculele care depind de ele nu sunt afișate."
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:426
+msgid "Some rows of the uploaded data were skipped."
+msgstr "Unele rânduri din datele încărcate au fost omise."
+
 #: src/lib/storage/read-json-from-local-storage.ts:66
 msgid "Some saved local data was corrupted and has been reset."
 msgstr "Unele date locale salvate erau corupte și au fost resetate."
@@ -49815,6 +49936,14 @@ msgstr "Unele sectoare bugetare nu au un raport financiar pentru decembrie."
 #: src/components/charts/components/ChartDataError.tsx:235
 msgid "Some series are unavailable. Review the details before using this chart."
 msgstr "Unele serii nu sunt disponibile. Verifică detaliile înainte de a folosi acest grafic."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:409
+msgid "Some values could not be calculated."
+msgstr "Unele valori nu au putut fi calculate."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:411
+msgid "Some values divide by zero and are left out."
+msgstr "Unele valori nu se pot calcula (împărțire la zero) și au fost omise."
 
 #: src/features/statistics/lib/landing-constants.ts:59
 #~ msgid "Șomeri înregistrați (pondere)"
@@ -49945,6 +50074,10 @@ msgstr "Verificarea sursei nu este disponibilă"
 #: src/components/charts/components/chart-view/ChartDisplayArea.tsx:217
 msgid "Source: "
 msgstr "Sursă: "
+
+#: src/features/map-viewer/components/map-viewer-source.ts:52
+msgid "Source: {sources} · Transparenta.eu"
+msgstr "Sursa: {sources} · Transparenta.eu"
 
 #. placeholder {0}: sourceLabel(search.source)
 #: src/features/procurement/lib/filter-meta.ts:69
@@ -52138,9 +52271,17 @@ msgstr "Contestația generată necesită identitatea expeditorului."
 msgid "The government planned to spend <0>{0}</0> on Infrastructure in {selectedYear}."
 msgstr "Guvernul a planificat să cheltuie <0>{0}</0> pe Infrastructură în {selectedYear}."
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:384
+msgid "the group could not be calculated"
+msgstr "grupul nu a putut fi calculat"
+
 #: src/components/charts/hooks/useChartData.ts:860
 msgid "The INS aggregate cannot be represented as a finite value."
 msgstr "Valoarea agregată INS nu poate fi reprezentată ca număr finit."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:421
+msgid "The INS dataset could not be found."
+msgstr "Setul de date INS nu a fost găsit."
 
 #: src/lib/ins-chart-series-utils.ts:245
 msgid "The INS response contains a period that does not match its frequency."
@@ -52204,6 +52345,14 @@ msgstr "Harta nu a putut fi încărcată. Încearcă din nou mai târziu."
 #: src/features/advanced-map-analytics/components/uploaded-map-dataset-dialog.tsx:344
 msgid "The map preview uses only the persisted dataset state from the server."
 msgstr "Previzualizarea hărții folosește doar starea persistentă a setului de date de pe server."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:443
+msgid "The map's colour classes could not be applied."
+msgstr "Clasele de culoare ale hărții nu au putut fi aplicate."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:430
+msgid "The map's filters leave out every UAT."
+msgstr "Filtrele hărții exclud toate UAT-urile."
 
 #: src/features/procurement/components/procurement-info-sheet.tsx:55
 #~ msgid "The maximum a framework agreement allows, counted once per framework. An upper bound on commitment — never money spent, never added to awarded values."
@@ -52327,6 +52476,10 @@ msgstr "Pasul pe care îl cauți nu există sau este posibil să fi fost mutat."
 #: src/features/procurement/lib/caveat-text.ts:200
 msgid "The text filter matches record titles only, so untitled records are left out of every figure here. The record list searches titles, party names and identifiers too, so its result count legitimately differs."
 msgstr "Filtrul de text caută doar în titlurile înregistrărilor, așa că înregistrările fără titlu lipsesc din toate cifrele de aici. Lista de înregistrări caută și în numele părților și în identificatori, deci numărul ei de rezultate diferă în mod justificat."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:428
+msgid "The uploaded data has duplicate rows."
+msgstr "Datele încărcate au rânduri duplicate."
 
 #: src/features/procurement/components/procurement-value-basis-notice.tsx:79
 #~ msgid "The value bounds filter selects records by their awarded value (the population's anchor money), not by the value logic chosen here."
@@ -52565,6 +52718,10 @@ msgstr "Acest pas pe secțiuni nu are secțiuni de afișat."
 #: src/components/charts/hooks/useChartData.ts:870
 msgid "This series has no data in the selected years."
 msgstr "Seria nu are date în anii aleși."
+
+#: src/features/map-viewer/map/map-viewer-layers.ts:414
+msgid "This series mixes different units."
+msgstr "Această serie amestecă unități diferite."
 
 #: src/features/advanced-map-analytics/components/map-analytics-save-snapshot-dialog.tsx:104
 msgid "This snapshot will be visible on the public map URL."
@@ -60261,6 +60418,10 @@ msgstr "Parlamentare 2024"
 msgid "Parlamentul, 2020–2024"
 msgstr "Parlamentul, 2020–2024"
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:407
+msgid "Part of this series could not be calculated."
+msgstr "O parte din această serie nu a putut fi calculată."
+
 #: src/features/elections/place/components/place-page.tsx:139
 msgid "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
 msgstr "Ponderile lipsesc: sursa nu le calculează din voturile valabile ale locului."
@@ -62172,6 +62333,10 @@ msgstr "Doar primăria a cheltuit {amount}."
 msgid "Exclude transferurile"
 msgstr "Exclude transferurile"
 
+#: src/features/map-viewer/map/map-viewer-layers.ts:390
+msgid "excluded by the map's filters"
+msgstr "în afara filtrelor hărții"
+
 #: src/features/challenges/components/analysis/use-entity-transfers-view.tsx:111
 #: src/features/entity-groups/hooks/use-group-transfers.tsx:101
 msgid "fără schimbare"
@@ -62254,3 +62419,4 @@ msgstr "furnizori"
 #: src/features/challenges/components/analysis/connected/entity-procurement-card.tsx
 msgid "nu pot fi citite"
 msgstr "nu pot fi citite"
+

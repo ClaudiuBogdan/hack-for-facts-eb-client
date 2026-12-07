@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { desktopFitPadding, fitPaddingKey, phoneFitPadding, phoneFrameMaxHeight, refitFittedView, shouldRefitToPadding, type RefitTarget } from './map-viewer-fit'
+import { desktopFitPadding, fitPaddingKey, phoneFitPadding, refitFittedView, shouldRefitToPadding, type RefitTarget } from './map-viewer-fit'
 
 const FRAME = { width: 1200, height: 800 }
 const TITLE = { left: 12, top: 12, right: 396, bottom: 112 }
@@ -94,16 +94,5 @@ describe('refitFittedView', () => {
     expect(refitFittedView({ map, camera: { kind: 'camera' }, padding: 16, userMoved: false, outer: OUTER })).toBe(false)
     expect(map.fitBounds).not.toHaveBeenCalled()
     expect(map.setMaxBounds).not.toHaveBeenCalled()
-  })
-})
-
-describe('phoneFrameMaxHeight', () => {
-  it('is three quarters of the width for Romania, plus the chip, the legend and their margins', () => {
-    // 360 × 0.75 = 270, + 44 + 76 + 40.
-    expect(phoneFrameMaxHeight({ width: 360, headHeight: 44, legendHeight: 76 })).toBe(430)
-  })
-
-  it('is never under 360', () => {
-    expect(phoneFrameMaxHeight({ width: 280, headHeight: 0, legendHeight: 0 })).toBe(360)
   })
 })

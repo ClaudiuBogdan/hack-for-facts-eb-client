@@ -31,10 +31,9 @@ function Body({ view, layout }: Readonly<{ view: 'map' | 'table'; layout: MapVie
   return view === 'map' ? <div data-testid="map" data-padding={JSON.stringify(layout.fitPadding ?? null)} /> : <div data-testid="table" style={{ paddingTop: layout.topClear }} />
 }
 
-function frame(view: 'map' | 'table', details?: boolean, phoneFitsContent?: boolean) {
+function frame(view: 'map' | 'table', details?: boolean) {
   return (
     <MapViewerOverlayFrame
-      phoneFitsContent={phoneFitsContent}
       body={(layout) => <Body view={view} layout={layout} />}
       head={<h1>Harta de test</h1>}
       controls={<button type="button">Map | Table</button>}
@@ -127,15 +126,13 @@ describe('MapViewerOverlayFrame', () => {
     expect(map.dataset.padding).toBe(before)
   })
 
-  it('on a phone, caps the frame at Romania’s height for its width plus the chip and the legend; not from md', () => {
-    mockBoxes()
-    // The suite's matchMedia matches nothing: below md. 1200 × 0.75 + the head (100) + the legend (188) + 40 of margins.
-    const { unmount } = render(frame('map', false, true))
-    expect(document.querySelector('[data-viewer-frame]')).toHaveStyle({ maxHeight: '1228px' })
-    unmount()
-
-    wide()
-    render(frame('map', false, true))
-    expect((document.querySelector('[data-viewer-frame]') as HTMLElement).style.maxHeight).toBe('')
+  it('on a phone, takes the height the page gives it: no measured cap, the chip at the top, the legend pinned to the bottom', () => {
+    // Nothing measured goes into the frame's own height: the server's HTML has it, and hydration never changes it.
+    render(frame('map'))
+    const root = document.querySelector('[data-viewer-frame]') as HTMLElement
+    expect(root.style.maxHeight).toBe('')
+    expect(root.querySelector('[data-slot="phone-map-room"]')).toBeNull()
+    expect(root.querySelector('[data-slot="head"]')).toHaveClass('absolute', 'top-2', 'left-2')
+    expect(root.querySelector('[data-slot="legend"]')).toHaveClass('absolute', 'bottom-2', 'left-2')
   })
 })

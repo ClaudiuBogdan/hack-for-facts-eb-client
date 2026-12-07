@@ -114,6 +114,16 @@ createServer(async (request, response) => {
     const total = recorded.total
     return send(response, 200, JSON.stringify({ ok: true, data: recorded.items.slice((page - 1) * pageSize, page * pageSize), meta: { page: { page, pageSize, total }, hasMore: page * pageSize < total, totalCounts: 'events' } }))
   }
+  // A public map's read (the public map viewer, /maps/public/<id>): its recorded answer, by id, from
+  // `AdvancedMapPublic-<id>.json.gz`; any other id is the API's 404, so the route's not-found is tested too.
+  const publicMap = request.method === 'GET' ? /^\/api\/v1\/advanced-map-analytics\/public\/([A-Za-z0-9_-]+)$/u.exec(url.pathname) : null
+  if (publicMap) {
+    const from = request.headers['x-ssr-api-from'] === 'browser' ? 'browser' : 'server'
+    const key = `AdvancedMapPublic-${publicMap[1]}`
+    const recorded = fixtures.get(key)
+    note('fixture', 'AdvancedMapPublic', key, from, false)
+    return recorded ? send(response, 200, JSON.stringify(recorded)) : send(response, 404, '{"ok":false,"error":"NotFoundError","message":"Public map not found"}')
+  }
   if (request.method !== 'POST' || !url.pathname.endsWith('/graphql')) return send(response, 404, '{"errors":[{"message":"[ssr-api] not a GraphQL read"}]}')
 
   let raw = ''

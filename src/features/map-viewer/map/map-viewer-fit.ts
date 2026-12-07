@@ -3,9 +3,9 @@
  *
  * - From `md`: Romania fitted to the whole frame with the same margin on every side (24 px, 32 px past 1440 px of frame
  *   width), centred. The cards float over the empty corners around it; their sizes never move the map.
- * - Below `md`: the frame is sized from Romania with the title chip above it and the legend below (`phoneFrameMaxHeight`);
- *   the fit keeps a band above for the chip and one below for the legend, and the same margin left and right, so Romania
- *   sits centred across. The bands leave the map at least 40 % of the height.
+ * - Below `md`: the frame takes the page's room down to the bottom dock, the title chip floating at its top and the legend
+ *   at its bottom; the fit keeps a band above for the chip and one below for the legend, and the same margin left and
+ *   right, so Romania sits centred in the room between them. The bands leave the map at least 40 % of the height.
  */
 
 export interface FitRect {
@@ -121,19 +121,4 @@ export function refitFittedView<Box, Bounds = Box>({
   map.fitBounds(camera.bounds, { padding, animate: false })
   map.setMaxBounds(map.getBounds().extend(outer))
   return true
-}
-
-/** A phone's map frame: Romania's height at the frame's width (with its margins), and the cards above and below it. */
-const PHONE_MAP_SHARE = 0.75
-/** The chip's top margin, the gap under it, the gap over the legend and the legend's bottom margin. */
-const PHONE_MARGINS = 8 + FIT_GAP + FIT_GAP + 8
-const PHONE_MIN_HEIGHT = 360
-
-/**
- * The most a phone's frame needs: three quarters of its width for Romania, plus the title chip and the legend that sit
- * above and below it. The frame takes the smaller of this and the window's room, never less than 360 px; with a taller
- * frame Romania (fitted to the width) leaves an empty band of map.
- */
-export function phoneFrameMaxHeight({ width, headHeight, legendHeight }: { readonly width: number; readonly headHeight: number; readonly legendHeight: number }): number {
-  return Math.max(PHONE_MIN_HEIGHT, Math.ceil(width * PHONE_MAP_SHARE + headHeight + legendHeight + PHONE_MARGINS))
 }

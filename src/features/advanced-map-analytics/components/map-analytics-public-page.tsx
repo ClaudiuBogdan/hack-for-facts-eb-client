@@ -1,12 +1,13 @@
-import { Link } from '@tanstack/react-router';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MapAnalyticsPublicView } from '@/features/advanced-map-analytics/components/map-analytics-public-view';
 import type { PublicMapViewport } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport';
 import { usePublicMapRuntimeState } from '@/features/advanced-map-analytics/hooks/use-public-map-runtime-state';
 import { t } from '@lingui/core/macro';
+import { MapAnalyticsPublicMapUnavailable } from '@/features/map-viewer/page/map-viewer-public-unavailable';
+
+// Kept where its importers find it: the card itself lives with the viewer's page.
+export { MapAnalyticsPublicMapUnavailable };
 
 interface MapAnalyticsPublicPageProps {
   publicId: string;
@@ -64,33 +65,6 @@ export function MapAnalyticsPublicPage({
       selectedSirutaOverride={selectedSirutaOverride}
       onSelectedSirutaChange={onSelectedSirutaChange}
     />
-  );
-}
-
-/**
- * A public map that cannot be shown. The API answers 404 alike for an unknown
- * map and for one that is no longer public; any other failure gets a generic
- * sentence, never the transport's own message.
- */
-export function MapAnalyticsPublicMapUnavailable({ isNotFound }: Readonly<{ isNotFound: boolean }>) {
-  return (
-    <div className="container mx-auto py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t`Public map unavailable`}</CardTitle>
-          <CardDescription>
-            {isNotFound
-              ? t`This map does not exist or is no longer public.`
-              : t`The map could not be loaded. Try again later.`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/">{t`Go to homepage`}</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
   );
 }
 

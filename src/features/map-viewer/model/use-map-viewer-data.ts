@@ -4,6 +4,7 @@ import {
   resolveSeriesDisplayLabel,
   resolveSeriesDisplayUnit,
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-series-utils';
+import type { AdvancedMapAnalyticsMapDetail } from '@/features/advanced-map-analytics/api/schemas';
 import { useAdvancedMapAnalyticsPublicMapQuery } from '@/features/advanced-map-analytics/hooks/use-advanced-map-analytics';
 import { applyMapRuntimeConfig } from '@/features/advanced-map-analytics/map-runtime-config';
 import { useOptionalUser } from '@/lib/auth';
@@ -148,6 +149,37 @@ function hasCachedValues(params: {
   // The annual population query's key in useMapPopulationSeries.
   return population.every((series) => series.datasetKey !== 'annualPopulation' || series.year === undefined
     || queryClient.getQueryData(['mapAnnualPopulation', granularity, series.year]) !== undefined);
+}
+
+/**
+ * Whether the server can render the table's rows for a public map (spec §12): every value comes from the public read's
+ * bundle, and none needs the population, which only the browser loads. The same conditions as the cache check the
+ * model's server render makes (`hasCachedValues`), for a reader with no account (the server's). With an active series
+ * from the address the series data's request is the same: the active series is always one of the enabled ones.
+ */
+export function canServerRenderTableRows(publicMap: AdvancedMapAnalyticsMapDetail): boolean {
+  const mapState = publicMap.lastSnapshot.config;
+  const granularity = mapState.mapViewType;
+  const seriesDataQueryKey = advancedMapAnalyticsSeriesDataQueryOptions({
+    series: mapState.series,
+    granularity,
+    authScope: 'anonymous',
+    groupWorkspaces: mapState.groupWorkspaces,
+    activeGroupWorkspaceId: mapState.activeGroupWorkspaceId,
+  }).queryKey;
+  const bundled = canUseBundledValues({
+    bundle: publicMap.groupedSeriesData,
+    bundledRemoteBaseSeriesHash: getRemoteGroupedSeriesHash(mapState.series),
+    seriesDataQueryKey,
+    granularity,
+    series: mapState.series,
+  });
+  if (!bundled) return false;
+  const roots = new Set(mapState.series.filter((series) => series.enabled).map((series) => series.id));
+  for (const rule of mapState.valueFilters.rules) {
+    if (rule.enabled && rule.seriesRef.mode === 'series') roots.add(rule.seriesRef.seriesId);
+  }
+  return populationSeriesInUse(mapState.series, roots).length === 0;
 }
 
 /**

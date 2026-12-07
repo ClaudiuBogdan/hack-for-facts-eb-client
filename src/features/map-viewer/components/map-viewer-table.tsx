@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import type { FeatureCollection, Geometry } from 'geojson'
+import { useQuery } from '@tanstack/react-query'
 import { t } from '@lingui/core/macro'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import {
@@ -15,14 +15,11 @@ import type {
   AdvancedMapAnalyticsTableRow,
   AdvancedMapAnalyticsTableRowMode,
 } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-table-types'
-import { resolveUatDisplayTitle } from '@/components/maps/advanced-map-analytics/advanced-map-analytics-uat-properties'
-import type { UatProperties } from '@/components/maps/interfaces'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { adaptMapBoundaryData } from '@/features/advanced-map-analytics/map-boundary-data'
 import { useGeoJsonData } from '@/hooks/useGeoJson'
 import { normalizeFilterSearchText } from '@/lib/filter-option-search'
 import { NO_DATA_GROUP_ID } from '@/lib/map-bins/bins'
@@ -40,6 +37,7 @@ import {
   type MapViewerTarget,
 } from '../map/map-viewer-layers'
 import type { MapViewerGroupAggregate, MapViewerModel, MapViewerTableData } from '../model/map-viewer-model'
+import { mapViewerUatNamesQueryOptions, uatNamesFromEntries, uatNamesFromShapes } from '../model/map-viewer-uat-names'
 
 /**
  * The viewer's table: the accessible path to the numbers. Its rows are the editor's (`buildAdvancedMapAnalyticsTableRows`)
@@ -240,25 +238,17 @@ function arrangeRows({
   return keyed.flatMap(({ block }) => [block.parent, ...block.children])
 }
 
-function useUatMetadata(mapViewType: MapViewerModel['mapViewType']) {
-  const { data, error } = useGeoJsonData(mapViewType)
-  const metadata = useMemo(() => {
-    const shapes = adaptMapBoundaryData(data, mapViewType)
-    const features = shapes?.type === 'FeatureCollection' ? (shapes as FeatureCollection<Geometry | null, UatProperties | null>).features : []
-    const byCode = new Map<string, AdvancedMapAnalyticsTableUatMetadata>()
-    for (const feature of features) {
-      const code = String(feature.properties?.natcode ?? '').trim()
-      if (!code) continue
-      const properties = feature.properties ?? undefined
-      byCode.set(code, {
-        uatName: resolveUatDisplayTitle(properties, `UAT ${code}`),
-        countyName: typeof properties?.county === 'string' ? properties.county.trim() : '',
-      })
-    }
-    return byCode
-  }, [data, mapViewType])
-  // Names are part of the rows: without them every UAT would read "UAT 155243".
-  return { ready: data !== undefined || Boolean(error), metadata }
+/**
+ * The rows' names: the server's own read when the page carries it (the rows it rendered, spec §12), else the shapes the
+ * map loads. Names are part of the rows: without them every UAT would read "UAT 155243".
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- the table's names hook, shared with the Analysis view.
+export function useMapViewerUatNames(mapViewType: MapViewerModel['mapViewType']) {
+  // Never fetched here: only the route's server path reads it.
+  const { data: entries } = useQuery({ ...mapViewerUatNamesQueryOptions(mapViewType), enabled: false })
+  const { data, error } = useGeoJsonData(mapViewType, { enabled: entries === undefined })
+  const metadata = useMemo(() => (entries ? uatNamesFromEntries(entries) : uatNamesFromShapes(data, mapViewType)), [data, entries, mapViewType])
+  return { ready: entries !== undefined || data !== undefined || Boolean(error), metadata }
 }
 
 function ValueCell({ part, capped }: Readonly<{ part: MapViewerHover | null; capped: boolean }>) {
@@ -371,7 +361,7 @@ export function MapViewerTable({ model, mode, height, selected, onSelect, classN
     onSelectRef.current = onSelect
   }, [onSelect])
   const select = useCallback((target: MapViewerTarget) => onSelectRef.current(target), [])
-  const names = useUatMetadata(model.mapViewType)
+  const names = useMapViewerUatNames(model.mapViewType)
   const ready = model.status === 'ready' && names.ready
   const workspace = model.activeGroupWorkspace
   const hasGroups = (workspace?.groups.length ?? 0) > 0

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useState, type ReactNode } from 'react'
 import { t } from '@lingui/core/macro'
 import { ExternalLink } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,11 +7,12 @@ import { MapViewerControls, type MapViewerView } from '@/features/map-viewer/com
 import { MapViewerDetails } from '@/features/map-viewer/components/map-viewer-details'
 import { MapViewerLegend, MapViewerSourceLine } from '@/features/map-viewer/components/map-viewer-legend'
 import { MapViewerTable } from '@/features/map-viewer/components/map-viewer-table'
-import { mapFrameSize, selectionScopeKey, shouldDropSelection, type MapViewerTarget } from '@/features/map-viewer/map/map-viewer-layers'
+import { mapFrameSize, type MapViewerTarget } from '@/features/map-viewer/map/map-viewer-layers'
 import { MapViewerMapLazy, MapViewerMapPlace } from '@/features/map-viewer/map/map-viewer-map-lazy'
 import type { MapViewerModel } from '@/features/map-viewer/model/map-viewer-model'
 import { DEFAULT_MAP_VIEWER_OPTIONS, type MapViewerOptions } from '@/features/map-viewer/model/map-viewer-options'
 import { useMapViewerData } from '@/features/map-viewer/model/use-map-viewer-data'
+import { SelectionScopeWatch, ValuesFailed } from '@/features/map-viewer/page/map-viewer-public-page'
 import { cn } from '@/lib/utils'
 import { resolveViewerBody, type ViewerBody } from './viewer-look.gate'
 
@@ -50,19 +51,8 @@ const EMBED_MAP_HEIGHT = EMBED_HEIGHT - EMBED_TITLE_HEIGHT - EMBED_CONTROLS_HEIG
 /** The control row made smaller (under a mouse; the phone's own picker keeps its size). */
 const COMPACT_CONTROLS = '[&_button]:h-8 [&_button]:px-2.5'
 
-export function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewerModel; clear: Dispatch<SetStateAction<MapViewerTarget | null>> }>) {
-  const key = selectionScopeKey(model)
-  const ready = model.status === 'ready'
-  // Starts on the real key: this watch mounts behind the same gate as the map.
-  const scope = useRef({ key, ready })
-  useEffect(() => {
-    const next = { key, ready }
-    const drop = shouldDropSelection({ previous: scope.current, next })
-    scope.current = next
-    if (drop) clear(null)
-  }, [key, ready, clear])
-  return null
-}
+/** The selection watch and the failed-values line moved to the public page (Task 9); A2 reads them from here. */
+export { SelectionScopeWatch, ValuesFailed }
 
 /** `addressSeriesId`: the series the page address asks for (A3's settings), used while no series was picked here. */
 export function useViewerState(publicId: string, options: MapViewerPrototypeShellProps['options'], addressSeriesId?: string) {
@@ -85,16 +75,6 @@ function BodyMessage({ body, height, fitWidth }: Readonly<{ body: Exclude<Viewer
     <div className={cn('grid place-items-center bg-muted/20 p-4 text-center text-sm text-muted-foreground', size.className)} style={size.style}>
       {body === 'unavailable' ? t`This map does not exist or is no longer public.` : t`The map could not be loaded. Try again later.`}
     </div>
-  )
-}
-
-/** The values failed while the map itself was read: a small mark and the words, beside the mounted viewer. */
-export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
-  return (
-    <p role="alert" className={cn('flex items-center gap-2 text-sm', className)}>
-      <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
-      <span className="min-w-0 truncate">{t`The map could not be loaded. Try again later.`}</span>
-    </p>
   )
 }
 
@@ -180,11 +160,7 @@ function PageHead({ model, showControls, children }: Readonly<{ model: MapViewer
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3 md:px-6">
       <div className="min-w-0 flex-1">
-        {model.title ? (
-          <h1 className="truncate text-xl font-semibold tracking-tight">{model.title}</h1>
-        ) : (
-          <Skeleton className="h-7 w-64 max-w-full" />
-        )}
+        {model.title ? <h1 className="truncate text-xl font-semibold tracking-tight">{model.title}</h1> : <Skeleton className="h-7 w-64 max-w-full" />}
         {model.description ? <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{model.description}</p> : null}
       </div>
       {showControls ? children : null}
@@ -204,14 +180,18 @@ function PageShell({ publicId, controls, details, options }: Readonly<Omit<MapVi
     <>
       {floating ? <div className={cn('absolute top-3 right-3 left-3 z-10 sm:right-auto', COMPACT_CONTROLS)}>{controlRow}</div> : null}
       {showLegend ? (
-        <MapViewerLegend
-          model={model}
-          className="border-t px-4 py-3 md:absolute md:bottom-3 md:left-3 md:w-72 md:rounded-md md:border md:bg-background/95 md:p-3 md:shadow-sm"
-        />
+        <MapViewerLegend model={model} className="border-t px-4 py-3 md:absolute md:bottom-3 md:left-3 md:w-72 md:rounded-md md:border md:bg-background/95 md:p-3 md:shadow-sm" />
       ) : null}
     </>
   )
-  const detailsPanel = <MapViewerDetails model={model} selected={selected} onClose={() => setSelected(null)} className={details === 'side' ? 'lg:absolute lg:inset-0 lg:w-auto' : 'w-full border-t border-l-0'} />
+  const detailsPanel = (
+    <MapViewerDetails
+      model={model}
+      selected={selected}
+      onClose={() => setSelected(null)}
+      className={details === 'side' ? 'lg:absolute lg:inset-0 lg:w-auto' : 'w-full border-t border-l-0'}
+    />
+  )
 
   return (
     <div className="flex flex-col">
@@ -256,11 +236,7 @@ function EmbedShell({ publicId, options }: Readonly<Pick<MapViewerPrototypeShell
         mode="embed"
         height={mapHeight}
         tableClassName="flex min-h-0 flex-col px-3 pb-2"
-        overlay={
-          showLegend ? (
-            <MapViewerLegend model={model} className="absolute bottom-2 left-2 max-w-56 rounded-md border bg-background/95 p-2 shadow-sm" />
-          ) : null
-        }
+        overlay={showLegend ? <MapViewerLegend model={model} className="absolute bottom-2 left-2 max-w-56 rounded-md border bg-background/95 p-2 shadow-sm" /> : null}
       />
       <div className="flex items-center gap-3 border-t px-3" style={{ height: EMBED_FOOTER_HEIGHT }}>
         {body === 'viewer' && model.status === 'error' ? (

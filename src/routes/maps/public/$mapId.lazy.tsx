@@ -1,56 +1,34 @@
-import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
-import { useCallback } from 'react';
-import {
-  MapAnalyticsPublicMapUnavailable,
-  MapAnalyticsPublicPage,
-} from '@/features/advanced-map-analytics/components/map-analytics-public-page';
-import { usePublicMapViewportUrlSync } from '@/features/advanced-map-analytics/hooks/use-public-map-viewport';
-import { usePublicMapSelectionUrlSync } from '@/features/advanced-map-analytics/hooks/use-public-map-selection';
+import { useCallback } from 'react'
+import { createLazyFileRoute, useNavigate } from '@tanstack/react-router'
+import { MapViewerPublicPage } from '@/features/map-viewer/page/map-viewer-public-page'
+import { MapAnalyticsPublicMapUnavailable } from '@/features/map-viewer/page/map-viewer-public-unavailable'
 
+/**
+ * The public map page on the viewer (public map viewer, phase 1, Task 9). The old page (`MapAnalyticsPublicPage`) stays
+ * in the code, no longer routed, until phase 5.
+ */
 export const Route = createLazyFileRoute('/maps/public/$mapId')({
   component: PublicMapRouteComponent,
   notFoundComponent: PublicMapRouteNotFound,
-});
+})
 
 /** The server path's `notFound()`, in the page's own frame. */
 function PublicMapRouteNotFound() {
-  return <MapAnalyticsPublicMapUnavailable isNotFound />;
+  return <MapAnalyticsPublicMapUnavailable isNotFound />
 }
 
 export function PublicMapRouteComponent() {
-  const { mapId: publicId } = Route.useParams();
-  const rawSearch = Route.useSearch();
-  const navigate = useNavigate({ from: '/maps/public/$mapId' });
+  const { mapId: publicId } = Route.useParams()
+  const search = Route.useSearch() as Readonly<Record<string, unknown>>
+  const navigate = useNavigate({ from: '/maps/public/$mapId' })
 
-  const updatePublicMapSearch = useCallback(
-    (searchUpdater: (previousSearch: Record<string, unknown>) => Record<string, unknown>) => {
-      navigate({
-        search: searchUpdater,
-        replace: true,
-        resetScroll: false,
-      });
+  // Every change of the page's state replaces the address (no history entry per click) and keeps the scroll.
+  const onSearchChange = useCallback(
+    (update: (previous: Readonly<Record<string, unknown>>) => Record<string, unknown>) => {
+      void navigate({ search: update as never, replace: true, resetScroll: false })
     },
-    [navigate]
-  );
+    [navigate],
+  )
 
-  const { mapZoomOverride, mapCenterOverride, onMapViewportChange } = usePublicMapViewportUrlSync({
-    rawSearch,
-    updatePublicMapSearch,
-  });
-
-  const { selectedSirutaOverride, onSelectedSirutaChange } = usePublicMapSelectionUrlSync({
-    rawSearch,
-    updatePublicMapSearch,
-  });
-
-  return (
-    <MapAnalyticsPublicPage
-      publicId={publicId}
-      mapZoomOverride={mapZoomOverride}
-      mapCenterOverride={mapCenterOverride}
-      onMapViewportChange={onMapViewportChange}
-      selectedSirutaOverride={selectedSirutaOverride}
-      onSelectedSirutaChange={onSelectedSirutaChange}
-    />
-  );
+  return <MapViewerPublicPage publicId={publicId} search={search} onSearchChange={onSearchChange} />
 }

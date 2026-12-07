@@ -139,10 +139,12 @@ export interface MapViewerSettingsProps {
   readonly onDisplayChange: (display: MapViewerDisplay) => void
   /** Opens „About this map"; left out, no About row (the phone's sheet shows the description itself). */
   readonly onAbout?: (opener: HTMLElement) => void
+  /** The page's own rows (copy the link, an editable copy), above „About this map" and in its style. */
+  readonly actions?: ReactNode
 }
 
 /** The settings themselves: the panel's body, and part of the phone's sheet. */
-export function MapViewerSettings({ model, display, onSeriesChange, onDisplayChange, onAbout }: Readonly<MapViewerSettingsProps>) {
+export function MapViewerSettings({ model, display, onSeriesChange, onDisplayChange, onAbout, actions }: Readonly<MapViewerSettingsProps>) {
   const hasSets = model.mapState.groupWorkspaces.length > 0
   const workspace = model.activeGroupWorkspace
   const groupCount = workspace?.groups.length ?? 0
@@ -171,20 +173,23 @@ export function MapViewerSettings({ model, display, onSeriesChange, onDisplayCha
         <SwitchRow label={t`Names on the map`} checked={display.labels} onChange={(labels) => onDisplayChange({ ...display, labels })} />
       </Section>
 
-      {onAbout ? (
+      {onAbout || actions ? (
         <div className="border-t pt-3">
-          <div className="-mx-3">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={(event) => onAbout(event.currentTarget)}
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 flex-1">{t`About this map`}</span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </button>
-          </div>
+          {actions}
+          {onAbout ? (
+            <div className="-mx-3">
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={(event) => onAbout(event.currentTarget)}
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0 flex-1">{t`About this map`}</span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

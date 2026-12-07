@@ -1,192 +1,67 @@
-import { render, screen } from '@testing-library/react';
-import type { ComponentType } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react'
+import type { ComponentType } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const navigateMock = vi.fn();
-const mapPublicPagePropsSpy = vi.fn();
+const navigateMock = vi.fn()
+const pagePropsSpy = vi.fn()
 
-let mockedParams = { mapId: 'public_map_1' };
-let mockedSearch: Record<string, unknown> = {};
+let mockedSearch: Record<string, unknown> = {}
 
 vi.mock('@tanstack/react-router', () => ({
   createLazyFileRoute: () => (options: Record<string, unknown>) => ({
     options,
-    useParams: () => mockedParams,
+    useParams: () => ({ mapId: '73dyMJXG1FLg' }),
     useSearch: () => mockedSearch,
   }),
   useNavigate: () => navigateMock,
-}));
+}))
 
-vi.mock('@/features/advanced-map-analytics/components/map-analytics-public-page', () => ({
-  MapAnalyticsPublicPage: (props: unknown) => {
-    mapPublicPagePropsSpy(props);
-    return <div data-testid="map-public-page" />;
+vi.mock('@/features/map-viewer/page/map-viewer-public-page', () => ({
+  MapViewerPublicPage: (props: unknown) => {
+    pagePropsSpy(props)
+    return <div data-testid="map-viewer-public-page" />
   },
-  MapAnalyticsPublicMapUnavailable: ({ isNotFound }: Readonly<{ isNotFound: boolean }>) => (
-    <div>{isNotFound ? 'Unavailable: not found' : 'Unavailable: failed'}</div>
-  ),
-}));
+}))
+
+vi.mock('@/features/map-viewer/page/map-viewer-public-unavailable', () => ({
+  MapAnalyticsPublicMapUnavailable: ({ isNotFound }: Readonly<{ isNotFound: boolean }>) => <div>{isNotFound ? 'Unavailable: not found' : 'Unavailable: failed'}</div>,
+}))
+
+type PageProps = { publicId: string; search: Record<string, unknown>; onSearchChange: (update: (previous: Record<string, unknown>) => Record<string, unknown>) => void }
 
 describe('public map route not-found', () => {
-  it('answers the server path\'s not-found with the public map unavailable card', async () => {
-    const { Route } = await import('./$mapId.lazy');
-    const { options } = Route as unknown as { options: { notFoundComponent?: ComponentType } };
-    expect(options.notFoundComponent).toBeDefined();
-
-    const NotFoundComponent = options.notFoundComponent!;
-    render(<NotFoundComponent />);
-
-    expect(screen.getByText('Unavailable: not found')).toBeInTheDocument();
-  });
-});
+  it('answers the server path’s not-found with the public map unavailable card', async () => {
+    const { Route } = await import('./$mapId.lazy')
+    const { options } = Route as unknown as { options: { notFoundComponent?: ComponentType } }
+    const NotFoundComponent = options.notFoundComponent!
+    render(<NotFoundComponent />)
+    expect(screen.getByText('Unavailable: not found')).toBeInTheDocument()
+  })
+})
 
 describe('PublicMapRouteComponent', () => {
   beforeEach(() => {
-    mockedParams = { mapId: 'public_map_1' };
-    mockedSearch = {};
-    navigateMock.mockReset();
-    mapPublicPagePropsSpy.mockReset();
-  });
+    mockedSearch = {}
+    navigateMock.mockReset()
+    pagePropsSpy.mockReset()
+  })
 
-  it('passes parsed viewport overrides from URL search to public page', async () => {
-    mockedSearch = {
-      currency: 'EUR',
-      inflation_adjusted: true,
-      mapZoom: 9.4,
-      mapCenter: [46.5, 24.5],
-    };
+  it('renders the viewer’s page with the map id and the address’s search, as it is', async () => {
+    mockedSearch = { selectedSiruta: 179132, view: 'table', lang: 'en' }
+    const { PublicMapRouteComponent } = await import('./$mapId.lazy')
+    render(<PublicMapRouteComponent />)
+    expect(screen.getByTestId('map-viewer-public-page')).toBeInTheDocument()
+    expect(pagePropsSpy).toHaveBeenCalledWith(expect.objectContaining({ publicId: '73dyMJXG1FLg', search: mockedSearch }))
+  })
 
-    const { PublicMapRouteComponent } = await import('./$mapId.lazy');
-    render(<PublicMapRouteComponent />);
-
-    expect(screen.getByTestId('map-public-page')).toBeInTheDocument();
-    expect(mapPublicPagePropsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        publicId: 'public_map_1',
-        mapZoomOverride: 9.4,
-        mapCenterOverride: [46.5, 24.5],
-        onMapViewportChange: expect.any(Function),
-      })
-    );
-  });
-
-  it('ignores invalid viewport search values', async () => {
-    mockedSearch = {
-      mapZoom: 'invalid',
-      mapCenter: [120, 250],
-    };
-
-    const { PublicMapRouteComponent } = await import('./$mapId.lazy');
-    render(<PublicMapRouteComponent />);
-
-    expect(mapPublicPagePropsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        publicId: 'public_map_1',
-        mapZoomOverride: undefined,
-        mapCenterOverride: undefined,
-      })
-    );
-  });
-
-  it('updates viewport search while preserving global params', async () => {
-    mockedSearch = {
-      currency: 'EUR',
-      inflation_adjusted: true,
-      mapZoom: 9,
-      mapCenter: [46, 24],
-    };
-
-    const { PublicMapRouteComponent } = await import('./$mapId.lazy');
-    render(<PublicMapRouteComponent />);
-
-    const onMapViewportChange = getOnMapViewportChangeFromProps();
-    onMapViewportChange({
-      mapZoom: 10.2,
-      mapCenter: [47.1, 25.2],
-    });
-
-    const navigateCall = navigateMock.mock.calls[0]?.[0] as
-      | {
-          replace: boolean;
-          resetScroll: boolean;
-          search: (previousSearch: Record<string, unknown>) => Record<string, unknown>;
-        }
-      | undefined;
-    if (!navigateCall) {
-      throw new Error('Missing navigate call.');
-    }
-
-    expect(navigateCall.replace).toBe(true);
-    expect(navigateCall.resetScroll).toBe(false);
-
-    const nextSearch = navigateCall.search({
-      currency: 'EUR',
-      inflation_adjusted: true,
-      extra: 'keep-this',
-      mapZoom: 9,
-      mapCenter: [46, 24],
-    });
-
-    expect(nextSearch).toEqual({
-      currency: 'EUR',
-      inflation_adjusted: true,
-      extra: 'keep-this',
-      mapZoom: 10.2,
-      mapCenter: [47.1, 25.2],
-    });
-  });
-
-  it('returns previous search object when viewport is unchanged', async () => {
-    mockedSearch = {
-      currency: 'EUR',
-      mapZoom: 10.2,
-      mapCenter: [47.1, 25.2],
-    };
-
-    const { PublicMapRouteComponent } = await import('./$mapId.lazy');
-    render(<PublicMapRouteComponent />);
-
-    const onMapViewportChange = getOnMapViewportChangeFromProps();
-    onMapViewportChange({
-      mapZoom: 10.2,
-      mapCenter: [47.1, 25.2],
-    });
-
-    const navigateCall = navigateMock.mock.calls[0]?.[0] as
-      | {
-          search: (previousSearch: Record<string, unknown>) => Record<string, unknown>;
-        }
-      | undefined;
-    if (!navigateCall) {
-      throw new Error('Missing navigate call.');
-    }
-
-    const previousSearch = {
-      currency: 'EUR',
-      mapZoom: 10.2,
-      mapCenter: [47.1, 25.2],
-    };
-    const nextSearch = navigateCall.search(previousSearch);
-    expect(nextSearch).toBe(previousSearch);
-  });
-});
-
-function getOnMapViewportChangeFromProps(): (next: {
-  mapZoom?: number;
-  mapCenter?: [number, number];
-}) => void {
-  const props = mapPublicPagePropsSpy.mock.calls[0]?.[0] as
-    | {
-        onMapViewportChange: (next: {
-          mapZoom?: number;
-          mapCenter?: [number, number];
-        }) => void;
-      }
-    | undefined;
-
-  if (!props) {
-    throw new Error('Missing MapAnalyticsPublicPage props.');
-  }
-
-  return props.onMapViewportChange;
-}
+  it('writes the page’s changes into the address in place, keeping the scroll and every other key', async () => {
+    const { PublicMapRouteComponent } = await import('./$mapId.lazy')
+    render(<PublicMapRouteComponent />)
+    const { onSearchChange } = pagePropsSpy.mock.calls[0]?.[0] as PageProps
+    onSearchChange((previous) => ({ ...previous, view: 'analysis' }))
+    const call = navigateMock.mock.calls[0]?.[0] as { replace: boolean; resetScroll: boolean; search: (previous: Record<string, unknown>) => Record<string, unknown> }
+    expect(call.replace).toBe(true)
+    expect(call.resetScroll).toBe(false)
+    expect(call.search({ lang: 'en', selectedSiruta: '1001' })).toEqual({ lang: 'en', selectedSiruta: '1001', view: 'analysis' })
+  })
+})

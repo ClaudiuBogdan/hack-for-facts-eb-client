@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { setupI18n } from '@lingui/core'
+import { buildPublicMapHead, publicMapHeadOf, PUBLIC_MAP_DESCRIPTION_MAX_LENGTH } from './map-viewer-public-head'
+
+const translator = setupI18n({ locale: 'en', messages: { en: {} } })
+
+const map = (overrides: Record<string, unknown> = {}) => ({ title: 'Published title', description: '', lastSnapshot: { config: { mapName: 'Saved name' } }, ...overrides })
+
+describe('publicMapHeadOf', () => {
+  it('names the map as the viewer does: the saved name, else the published title', () => {
+    expect(publicMapHeadOf(map())?.title).toBe('Saved name')
+    expect(publicMapHeadOf(map({ lastSnapshot: { config: { mapName: '  ' } } }))?.title).toBe('Published title')
+  })
+
+  it('writes the Markdown description as plain text, cut at a word before 155 characters', () => {
+    const description = `## Cum se citește\n\nHarta arată **cheltuielile** primăriilor, [după INS](https://insse.ro). ${'Fiecare zonă adună membrii ei. '.repeat(10)}`
+    const head = publicMapHeadOf(map({ description }))
+    expect(head?.description).not.toMatch(/[#*[\]()]/u)
+    expect(head?.description.startsWith('Cum se citește · Harta arată cheltuielile primăriilor, după INS.')).toBe(true)
+    expect(head?.description.length).toBeLessThanOrEqual(PUBLIC_MAP_DESCRIPTION_MAX_LENGTH)
+    expect(head?.description.endsWith('…')).toBe(true)
+  })
+
+  it('reads the API’s answer before decoding too (the browser loader’s), by the same rule', () => {
+    const answer = { title: 'Published title', description: '**Bold** text', snapshot: { state: { mapName: 'Saved name' } } }
+    expect(publicMapHeadOf(answer)).toEqual({ title: 'Saved name', description: 'Bold text' })
+    expect(publicMapHeadOf({ ...answer, snapshot: { state: {} } })?.title).toBe('Published title')
+  })
+
+  it('reads nothing that is not a map', () => {
+    expect(publicMapHeadOf(undefined)).toBeUndefined()
+    expect(publicMapHeadOf('map')).toBeUndefined()
+  })
+})
+
+describe('buildPublicMapHead', () => {
+  const build = (head: { title: string; description: string }, locale: 'ro' | 'en' = 'ro') =>
+    buildPublicMapHead({ head, siteUrl: 'https://transparenta.eu/', publicId: '73dyMJXG1FLg', locale, translator })
+
+  it('holds the map’s title, its description and one canonical without search parameters', () => {
+    const head = build({ title: 'Cheltuieli pe zone', description: 'Harta arată cheltuielile.' })
+    expect(head.meta).toContainEqual({ title: 'Cheltuieli pe zone — Transparenta.eu' })
+    expect(head.meta).toContainEqual({ name: 'description', content: 'Harta arată cheltuielile.' })
+    expect(head.links.filter((link) => link.rel === 'canonical')).toEqual([{ rel: 'canonical', href: 'https://transparenta.eu/maps/public/73dyMJXG1FLg' }])
+  })
+
+  it('falls back to a sentence of ours with no description, and to a generic title with no name', () => {
+    const head = build({ title: '', description: '' })
+    expect(head.meta).toContainEqual({ title: 'Public map — Transparenta.eu' })
+    expect(head.meta).toContainEqual({ name: 'description', content: 'A public map on Transparenta.eu.' })
+  })
+})

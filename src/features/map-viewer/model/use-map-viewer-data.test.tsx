@@ -14,7 +14,7 @@ import publicRead from './__fixtures__/public-read-test-map.json';
 import { mapViewerSettingsSearch } from '../components/map-viewer-settings-search';
 import { parseMapViewerOptions } from './map-viewer-options';
 import type { MapViewerOverrides, MapViewerSource } from './map-viewer-model';
-import { useMapViewerData } from './use-map-viewer-data';
+import { canServerRenderTableRows, useMapViewerData } from './use-map-viewer-data';
 
 const fetchPayload = vi.hoisted(() => vi.fn());
 const fetchGrouped = vi.hoisted(() => vi.fn());
@@ -475,5 +475,29 @@ describe('useMapViewerData with a map state (the entity cards)', () => {
     fetchGrouped.mockRejectedValue(new Error('boom'));
     const { result } = renderViewer(stateSource(executionState({ type: 'YEAR', selection: { interval: { start: '2025', end: '2025' } } })));
     await waitFor(() => expect(result.current.status).toBe('error'));
+  });
+});
+
+describe('canServerRenderTableRows (spec §12: the Table view\'s rows in the server HTML)', () => {
+  const decoded = (read: unknown) => decodePublicMapPayload(read);
+
+  it('is false while a drawn series needs the population, which only the browser reads', () => {
+    // The TEST map draws a population series: its rows wait for the browser.
+    expect(canServerRenderTableRows(decoded(recordedRead()))).toBe(false);
+  });
+
+  it('is true when the saved bundle serves every series and none needs the population', () => {
+    const read = recordedRead((state) => {
+      seriesById(state, 'population-2021').enabled = false;
+    });
+    expect(canServerRenderTableRows(decoded(read))).toBe(true);
+  });
+
+  it('is false when the saved bundle cannot serve the map (a per-inhabitant series with a group set)', () => {
+    const read = recordedRead((state) => {
+      seriesById(state, 'population-2021').enabled = false;
+      (seriesById(state, 'expenses').filter as Record<string, unknown>).normalization = 'per_capita';
+    });
+    expect(canServerRenderTableRows(decoded(read))).toBe(false);
   });
 });

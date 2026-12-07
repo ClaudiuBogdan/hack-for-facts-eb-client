@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { desktopFitPadding, fitPaddingKey, phoneFitPadding, phoneFrameMaxHeight, type FitPadding, type FitRect } from '../map/map-viewer-fit'
+import { desktopFitPadding, fitPaddingKey, phoneFitPadding, type FitPadding, type FitRect } from '../map/map-viewer-fit'
 
 /**
  * The full-bleed viewer: the map (or the table) fills the frame, and everything else floats on it in fixed places, the
@@ -21,9 +21,9 @@ import { desktopFitPadding, fitPaddingKey, phoneFitPadding, phoneFrameMaxHeight,
  * measured, so opening it never refits the map; the controls move left by its width, and the details slot is not shown
  * while it is there (the page puts the details inside the panel), so the two never overlap.
  *
- * With `phoneFitsContent`, below `md` the frame is no taller than Romania at its width plus the chip and the legend
- * (`phoneFrameMaxHeight`), so no empty band of map is left under Romania. Until measured, the page's own estimate (a
- * class) holds.
+ * Below `md` too the frame is the height the page gives it (the room down to the bottom dock): the chip floats at its
+ * top, the legend at its bottom (as tall as its content), and the map fills the room between them, Romania fitted and
+ * centred in it (`phoneFitPadding`). No size is measured into the frame's own height, so the server's HTML has it.
  */
 
 export interface MapViewerOverlayLayout {
@@ -42,7 +42,6 @@ export interface MapViewerOverlayFrameProps {
   readonly footer?: ReactNode
   /** From `md`, the right-hand panel (hidden below `md`). */
   readonly panel?: ReactNode
-  readonly phoneFitsContent?: boolean
   readonly className?: string
 }
 
@@ -51,22 +50,24 @@ const MD = '(min-width: 768px)'
 /** Before the cards are measured: about a title card's height. */
 const TOP_CLEAR_GUESS = 96
 
-const relative = (box: DOMRect, frame: DOMRect): FitRect => ({ left: box.left - frame.left, top: box.top - frame.top, right: box.right - frame.left, bottom: box.bottom - frame.top })
-
-const heightOf = (box: FitRect | null | undefined) => (box ? Math.max(0, box.bottom - box.top) : 0)
+const relative = (box: DOMRect, frame: DOMRect): FitRect => ({
+  left: box.left - frame.left,
+  top: box.top - frame.top,
+  right: box.right - frame.left,
+  bottom: box.bottom - frame.top,
+})
 
 /** The panel's width (`w-90`, 360 px); the controls move left by it and a gap (372 px) while it is open. */
 const PANEL_WIDTH = 'w-90'
 const RIGHT_OF_PANEL = 'md:right-93'
 
-export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, phoneFitsContent = false, className }: Readonly<MapViewerOverlayFrameProps>) {
+export function MapViewerOverlayFrame({ body, head, controls, details, legend, footer, panel, className }: Readonly<MapViewerOverlayFrameProps>) {
   const frameRef = useRef<HTMLDivElement>(null)
   const headRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
   const legendRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState<MapViewerOverlayLayout>({ fitPadding: undefined, topClear: TOP_CLEAR_GUESS })
-  const [phoneMaxHeight, setPhoneMaxHeight] = useState<number | undefined>(undefined)
 
   useEffect(() => {
     const frame = frameRef.current
@@ -78,16 +79,10 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
       const boxes = cards.map((ref) => (ref.current ? relative(ref.current.getBoundingClientRect(), frameBox) : null))
       const [headBox, controlsBox, legendBox] = boxes
       const wide = typeof window.matchMedia === 'function' && window.matchMedia(MD).matches
-      const fitPadding = wide
-        ? desktopFitPadding(frameBox.width)
-        : phoneFitPadding({ frame: { width: frameBox.width, height: frameBox.height }, head: headBox, legend: legendBox })
-      const phone = phoneFitsContent && !wide
-      setPhoneMaxHeight(phone ? phoneFrameMaxHeight({ width: frameBox.width, headHeight: heightOf(headBox), legendHeight: heightOf(legendBox) }) : undefined)
+      const fitPadding = wide ? desktopFitPadding(frameBox.width) : phoneFitPadding({ frame: { width: frameBox.width, height: frameBox.height }, head: headBox, legend: legendBox })
       const top = [headBox, controlsBox].filter((box): box is FitRect => box != null && box.bottom > box.top)
       const topClear = Math.ceil(Math.max(0, ...top.map((box) => box.bottom))) + GAP
-      setLayout((previous) =>
-        fitPaddingKey(previous.fitPadding) === fitPaddingKey(fitPadding) && previous.topClear === topClear ? previous : { fitPadding, topClear },
-      )
+      setLayout((previous) => (fitPaddingKey(previous.fitPadding) === fitPaddingKey(fitPadding) && previous.topClear === topClear ? previous : { fitPadding, topClear }))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -95,15 +90,10 @@ export function MapViewerOverlayFrame({ body, head, controls, details, legend, f
     observer.observe(frame)
     for (const ref of cards) if (ref.current) observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [phoneFitsContent])
+  }, [])
 
   return (
-    <div
-      ref={frameRef}
-      data-viewer-frame=""
-      className={cn('relative w-full overflow-hidden bg-muted/20', className)}
-      style={phoneMaxHeight === undefined ? undefined : { maxHeight: phoneMaxHeight }}
-    >
+    <div ref={frameRef} data-viewer-frame="" className={cn('relative w-full overflow-hidden bg-muted/20', className)}>
       <div data-slot="body" className="absolute inset-0">
         {body(layout)}
       </div>

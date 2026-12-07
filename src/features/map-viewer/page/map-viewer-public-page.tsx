@@ -1,0 +1,349 @@
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { i18n } from '@lingui/core'
+import { t } from '@lingui/core/macro'
+import { ChartColumn } from 'lucide-react'
+import { PopulationMethodologyNote } from '@/components/normalization/population-methodology-note'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useClientDocumentTitle } from '@/hooks/use-client-document-title'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { cn } from '@/lib/utils'
+import { MapViewerAboutDialog, type MapViewerAboutAt } from '../components/map-viewer-about-dialog'
+import { MapViewerControls, type MapViewerViewOption } from '../components/map-viewer-controls'
+import { MapViewerDescription } from '../components/map-viewer-description'
+import { MapViewerDetails } from '../components/map-viewer-details'
+import { MapViewerLegend, MapViewerSourceLine } from '../components/map-viewer-legend'
+import { MapViewerOptionsSheet } from '../components/map-viewer-options-sheet'
+import { MapViewerOverlayFrame } from '../components/map-viewer-overlay-frame'
+import { MapViewerSettings, MapViewerSettingsButton, MapViewerSettingsPanel } from '../components/map-viewer-settings-panel'
+import type { MapViewerSettingsState } from '../components/map-viewer-settings-search'
+import { MapViewerTable } from '../components/map-viewer-table'
+import { MapViewerTitleCard, type MapViewerScrimStrength, type MapViewerTitleLook } from '../components/map-viewer-title-card'
+import { mapViewerTitleMeta } from '../components/map-viewer-title-meta'
+import { selectionScopeKey, shouldDropSelection, type MapViewerStartView, type MapViewerTarget } from '../map/map-viewer-layers'
+import { MapViewerMapLazy, MapViewerMapPlace } from '../map/map-viewer-map-lazy'
+import type { MapViewerModel } from '../model/map-viewer-model'
+import type { ViewerBody } from './map-viewer-body'
+import { MapViewerPageActions } from './map-viewer-page-actions'
+import {
+  mapViewerStartViewOf,
+  parseMapViewerPageSearch,
+  withMapViewerPageSelection,
+  withMapViewerPageSettings,
+  withMapViewerPageView,
+  type MapViewerPageView,
+} from './map-viewer-page-search'
+import { publicMapDocumentTitle } from './map-viewer-public-head'
+import { PAGE_FRAME } from './map-viewer-public-page-pending'
+import { MapAnalyticsPublicMapUnavailable } from './map-viewer-public-unavailable'
+import { useMapViewerPage } from './use-map-viewer-page'
+
+/**
+ * The public map page (`/maps/public/$mapId`) on the viewer, in the look the owner approved on the prototype (A3, 7
+ * Dec): the map fills the page under its top, edge to edge, and everything else floats on it.
+ *
+ * - Top left, the editorial title (card 2): the title, the description as one line, „More" opening „About this map";
+ *   on a phone, the title strip with the options button.
+ * - Top right from `md`, Map | Table | Analysis and the settings button, each floating on its own (no card); the
+ *   details under them. The settings panel: the series as a quiet list, the group set read-only with the Outlines and
+ *   Names switches, the page's actions (copy the link, an editable copy) and „About this map". On a phone the same
+ *   settings are in the options sheet, under the view switch.
+ * - Bottom left the legend card, whose last line (from `md`) is the source and the Notes marker.
+ * - The frame fills the window under the data notice: the app shell makes this page's main area at least the window's
+ *   height (`isFullHeightPage`) and the page is a flex column whose frame takes the rest (`flex-1`), on a phone too (down
+ *   to the bottom dock): the chip at the top, the legend at the bottom, the map between them. Plain CSS: the server's HTML has the final sizes, and hydration never changes them.
+ * - Romania is fitted into the frame; the cards float over its corners. The table and the analysis fill the same frame
+ *   under the same cards, so a switch of view moves no control.
+ *
+ * Everything the reader chooses is in the address (`parseMapViewerPageSearch`): the view, the series, the outlines
+ * and names, and the selected UAT (`selectedSiruta`, today's key) or group. `MapViewerPageShell` is the look itself,
+ * controlled; the prototype composes it with its own options.
+ */
+
+/** A card floating on the map: a light, slightly see-through ground and a soft shadow. */
+const CARD = 'rounded-lg bg-background/90 shadow-md ring-1 ring-foreground/5 backdrop-blur'
+/** The details' own card, placed by the frame's column (under the controls) rather than on the map's corner. */
+const DETAILS_CARD = 'static max-h-none min-h-0 w-full max-w-none rounded-lg border-0 bg-background/95 p-3 shadow-md ring-1 ring-foreground/5 backdrop-blur'
+/** The page map's greatest height before the frame is measured; on a narrow screen it follows the width. */
+const PAGE_MAP_HEIGHT = 520
+
+/** The Analysis view's code (and the widgets', with their charts) loads when the view is first opened. */
+const MapViewerAnalysisLazy = lazy(() => import('./map-viewer-analysis').then((module) => ({ default: module.MapViewerAnalysis })))
+
+interface AboutOpen {
+  readonly at: MapViewerAboutAt
+  readonly opener: HTMLElement
+}
+
+/** Drops a selection the map's state no longer holds (another group set, view type), in every view, as the map does. */
+export function SelectionScopeWatch({ model, clear }: Readonly<{ model: MapViewerModel; clear: (target: null) => void }>) {
+  const key = selectionScopeKey(model)
+  const ready = model.status === 'ready'
+  // Starts on the real key: this watch mounts behind the same gate as the map.
+  const scope = useRef({ key, ready })
+  useEffect(() => {
+    const next = { key, ready }
+    const drop = shouldDropSelection({ previous: scope.current, next })
+    scope.current = next
+    if (drop) clear(null)
+  }, [key, ready, clear])
+  return null
+}
+
+/** The values failed while the map itself was read: a small mark and the words, beside the mounted viewer. */
+export function ValuesFailed({ className }: Readonly<{ className?: string }>) {
+  return (
+    <p role="alert" className={cn('flex items-center gap-2 text-sm', className)}>
+      <span className="size-2 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
+      <span className="min-w-0 truncate">{t`The map could not be loaded. Try again later.`}</span>
+    </p>
+  )
+}
+
+export interface MapViewerPageShellProps {
+  readonly model: MapViewerModel
+  readonly body: ViewerBody
+  readonly view: MapViewerPageView
+  readonly onViewChange: (view: MapViewerPageView) => void
+  /** The settings panel's choices; `onSettingsChange` writes them back. */
+  readonly settings: MapViewerSettingsState
+  readonly onSettingsChange: (settings: MapViewerSettingsState) => void
+  readonly selected: MapViewerTarget | null
+  readonly onSelectedChange: (target: MapViewerTarget | null) => void
+  /** The third view, Analysis (the public page's), drawn only while it is shown; without it, Map | Table. */
+  readonly renderAnalysis?: () => ReactNode
+  /** The page's own rows in the settings, above „About this map" (copy the link, an editable copy). */
+  readonly actions?: ReactNode
+  /** Under the source in „About this map". */
+  readonly aboutNotes?: ReactNode
+  readonly titleLook?: MapViewerTitleLook
+  readonly scrim?: MapViewerScrimStrength
+  /** The model the map and its legend are painted from (the prototype's dark palette); the model by default. */
+  readonly mapModel?: MapViewerModel
+  /** A description in place of the map's own (the prototype's long sample). */
+  readonly description?: string
+  /** The map's first view (today's links' `mapCenter` / `mapZoom`): no first fit; left out, Romania is fitted. */
+  readonly startView?: MapViewerStartView
+  /** The frame's height in place of the page's column (`PAGE_FRAME`): the prototype's harness sizes it itself. */
+  readonly frameClassName?: string
+}
+
+/** The A3 look, controlled: the frame, its floating cards, the settings, „About this map" and the phone's sheet. */
+export function MapViewerPageShell({
+  model,
+  body,
+  view,
+  onViewChange,
+  settings,
+  onSettingsChange,
+  selected,
+  onSelectedChange,
+  renderAnalysis,
+  actions,
+  aboutNotes,
+  titleLook = 'editorial',
+  scrim = 'strong',
+  mapModel = model,
+  description: descriptionOverride,
+  frameClassName = PAGE_FRAME,
+  startView,
+}: Readonly<MapViewerPageShellProps>) {
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsButton = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
+  // The panel exists from `md` only (the phone has the sheet): a window made narrow closes it.
+  const wide = useMediaQuery('(min-width: 768px)')
+  const viewer = body === 'viewer'
+  const panelOpen = settingsOpen && wide && viewer
+  const [about, setAbout] = useState<AboutOpen | null>(null)
+  const description = descriptionOverride ?? model.description
+  // A page without the Analysis view shows the map for an address that asks for it.
+  const shownView: MapViewerPageView = view === 'analysis' && !renderAnalysis ? 'map' : view
+  const onMap = shownView === 'map'
+  const close = useCallback(() => onSelectedChange(null), [onSelectedChange])
+  const settingsProps = {
+    model,
+    display: settings.display,
+    onSeriesChange: (seriesId: string) => onSettingsChange({ ...settings, seriesId }),
+    onDisplayChange: (display: MapViewerSettingsState['display']) => onSettingsChange({ ...settings, display }),
+    actions,
+  }
+  const extraView: MapViewerViewOption<'analysis'> | undefined = renderAnalysis
+    ? { value: 'analysis', label: t`Analysis`, icon: <ChartColumn className="size-4" aria-hidden="true" /> }
+    : undefined
+  const controlsFor = (layout: 'row' | 'sheet', onChanged?: () => void) => (
+    <MapViewerControls<'analysis'>
+      layout={layout}
+      size={layout === 'row' ? 'compact' : 'default'}
+      floating={layout === 'row'}
+      view={shownView}
+      onViewChange={(next) => {
+        onViewChange(next)
+        onChanged?.()
+      }}
+      extraView={extraView}
+      // The series are chosen in the settings: no floating picker.
+      seriesSwitch={false}
+      series={model.series}
+      activeSeriesId={model.activeSeriesId}
+      onSeriesChange={(seriesId) => onSettingsChange({ ...settings, seriesId })}
+      className={layout === 'row' ? 'gap-2 sm:gap-2' : undefined}
+    />
+  )
+
+  const head = (
+    <MapViewerTitleCard
+      look={titleLook}
+      // Over the map only: in the other views the scrim's fade would wash out their own controls.
+      scrim={onMap ? scrim : 'none'}
+      title={model.title}
+      description={description}
+      meta={viewer ? mapViewerTitleMeta(model) : undefined}
+      onMore={(opener) => setAbout({ at: 'top', opener })}
+      onOptions={() => setDrawerOpen(true)}
+    >
+      {viewer && model.status === 'error' ? <ValuesFailed className="mt-1 hidden text-xs md:flex" /> : null}
+    </MapViewerTitleCard>
+  )
+
+  const details = selected ? <MapViewerDetails model={model} selected={selected} onClose={close} placement="overlay" className={DETAILS_CARD} /> : null
+  const panel = panelOpen ? (
+    <MapViewerSettingsPanel
+      {...settingsProps}
+      id={panelId}
+      onClose={() => setSettingsOpen(false)}
+      returnFocusTo={settingsButton}
+      onAbout={(opener) => setAbout({ at: 'top', opener })}
+      selection={selected ? <MapViewerDetails model={model} selected={selected} onClose={close} placement="inline" /> : undefined}
+    />
+  ) : undefined
+
+  // The table and the analysis: a scroll box under the top cards (their rows never pass behind them), beside the
+  // details card from 1024 px and the settings panel from `md`.
+  const besideCards = (topClear: number, content: ReactNode) => (
+    <div className="h-full bg-background">
+      <div
+        className={cn('absolute inset-x-0 bottom-0 overflow-auto overscroll-contain px-3 pb-12 md:px-4', selected && 'lg:pr-96', panelOpen && 'md:pr-93 lg:pr-93')}
+        style={{ top: topClear }}
+      >
+        {content}
+      </div>
+    </div>
+  )
+
+  return (
+    <div data-map-viewer-page="" className="flex flex-1 flex-col">
+      <MapViewerOverlayFrame
+        className={frameClassName}
+        head={head}
+        controls={
+          <div className="flex items-center gap-2">
+            {controlsFor('row')}
+            {viewer ? <MapViewerSettingsButton ref={settingsButton} open={panelOpen} panelId={panelId} onToggle={() => setSettingsOpen(!panelOpen)} /> : null}
+          </div>
+        }
+        details={details}
+        panel={panel}
+        legend={
+          viewer ? (
+            <div className={cn(CARD, 'px-3 py-2 md:p-3', !onMap && 'hidden md:block md:py-1.5')}>
+              {onMap ? <MapViewerLegend model={mapModel} rowBelowMd titleClassName="text-xs" /> : null}
+              {/* The card's last line: the source and the Notes marker (on a phone, in the options sheet). */}
+              <MapViewerSourceLine
+                model={model}
+                onNotes={(opener) => setAbout({ at: 'notes', opener })}
+                className={cn('hidden gap-x-1 text-[11px] leading-tight md:flex', onMap && 'mt-2')}
+              />
+            </div>
+          ) : null
+        }
+        body={({ fitPadding, topClear }) => {
+          if (body === 'place') return <MapViewerMapPlace height={PAGE_MAP_HEIGHT} fill />
+          if (body !== 'viewer') {
+            return (
+              <p className="grid h-full place-items-center p-4 text-center text-sm text-muted-foreground">
+                {body === 'unavailable' ? t`This map does not exist or is no longer public.` : t`The map could not be loaded. Try again later.`}
+              </p>
+            )
+          }
+          return (
+            <>
+              <SelectionScopeWatch model={model} clear={close} />
+              {onMap ? (
+                <MapViewerMapLazy
+                  model={mapModel}
+                  height={PAGE_MAP_HEIGHT}
+                  fill
+                  fitPadding={fitPadding}
+                  display={settings.display}
+                  startView={startView}
+                  selected={selected}
+                  onSelect={onSelectedChange}
+                  tapTooltip={false}
+                />
+              ) : null}
+              {shownView === 'table'
+                ? besideCards(topClear, <MapViewerTable model={model} mode="page" height={PAGE_MAP_HEIGHT} selected={selected} onSelect={onSelectedChange} />)
+                : null}
+              {shownView === 'analysis' && renderAnalysis ? besideCards(topClear, renderAnalysis()) : null}
+            </>
+          )
+        }}
+      />
+
+      <MapViewerAboutDialog model={model} description={description} at={about?.at ?? null} opener={about?.opener} onClose={() => setAbout(null)}>
+        {aboutNotes}
+      </MapViewerAboutDialog>
+
+      {/* The phone's one sheet: the view switch, the settings (as the panel's), the whole description, the source line. */}
+      <MapViewerOptionsSheet open={drawerOpen} onOpenChange={setDrawerOpen} title={model.title || t`Options`}>
+        <div className="space-y-4">
+          {controlsFor('sheet', () => setDrawerOpen(false))}
+          {viewer ? <MapViewerSettings {...settingsProps} /> : null}
+          <MapViewerDescription markdown={description} clamp={false} className="border-t pt-4" />
+          <MapViewerSourceLine model={model} className="border-t pt-3" />
+        </div>
+      </MapViewerOptionsSheet>
+    </div>
+  )
+}
+
+export interface MapViewerPublicPageProps {
+  readonly publicId: string
+  /** The page's address search, as the router hands it over (any value; read with defaults). */
+  readonly search: Readonly<Record<string, unknown>>
+  /** Writes the search: the updater gets the previous search and returns the next, every other key kept. */
+  readonly onSearchChange: (update: (previous: Readonly<Record<string, unknown>>) => Record<string, unknown>) => void
+}
+
+/** The route's page: the shell with the address's state, the Analysis view, the page's actions and the tab's title. */
+export function MapViewerPublicPage({ publicId, search, onSearchChange }: Readonly<MapViewerPublicPageProps>) {
+  const { view, settings, selected, viewport } = parseMapViewerPageSearch(search)
+  const { model, body } = useMapViewerPage(publicId, settings.seriesId)
+  // The route's head names the map on the server path; after a client navigation the page names the tab itself.
+  useClientDocumentTitle(model.title ? publicMapDocumentTitle(model.title, i18n) : null)
+  const onSelectedChange = useCallback((target: MapViewerTarget | null) => onSearchChange((previous) => withMapViewerPageSelection(previous, target)), [onSearchChange])
+
+  if (body === 'unavailable' || body === 'error') return <MapAnalyticsPublicMapUnavailable isNotFound={body === 'unavailable'} />
+
+  return (
+    <MapViewerPageShell
+      model={model}
+      body={body}
+      view={view}
+      onViewChange={(next) => onSearchChange((previous) => withMapViewerPageView(previous, next))}
+      settings={settings}
+      onSettingsChange={(next) => onSearchChange((previous) => withMapViewerPageSettings(previous, next))}
+      selected={selected}
+      onSelectedChange={onSelectedChange}
+      startView={mapViewerStartViewOf(viewport, model.mapState)}
+      renderAnalysis={() => (
+        <Suspense fallback={<Skeleton role="status" aria-label={t`Loading…`} className="h-56 w-full" />}>
+          <MapViewerAnalysisLazy model={model} />
+        </Suspense>
+      )}
+      actions={<MapViewerPageActions model={model} />}
+      aboutNotes={<PopulationMethodologyNote />}
+    />
+  )
+}

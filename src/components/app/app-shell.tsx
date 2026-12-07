@@ -25,6 +25,7 @@ import { pageNoticeScope } from "@/components/data-trust/page-notice-scope";
 import { ConsentCardHost } from "@/features/privacy/components/consent-card-host";
 import { MobileBottomDock } from "@/components/mobile/mobile-bottom-dock";
 import { shouldHideMobileBottomDock } from "@/components/mobile/mobile-bottom-dock-visibility";
+import { isFullHeightPage } from "@/components/app/full-height-page";
 import { Analytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/schemas/charts";
@@ -51,6 +52,9 @@ export function AppShell({
   const hideMobileBottomDock = shouldHideMobileBottomDock(location.pathname);
   // A page that doesn't exist is no page being worked on: the not-found page shows no notice.
   const notFound = useRouterState({ select: (state) => state.matches.some((match) => match.status === "notFound" || match.globalNotFound) });
+  // A full-bleed viewer fills the window under the page notice: the main area is at least the window's height (not on
+  // its not-found card).
+  const fullHeight = isFullHeightPage(location.pathname) && !notFound;
   const pageNotice = notFound ? null : pageNoticeScope(location.pathname);
   useWarmRouteCodeOnIntent();
 
@@ -122,6 +126,7 @@ export function AppShell({
                         role="main"
                         className={cn(
                           "flex min-h-0 min-w-0 flex-1 flex-col md:pb-0",
+                          fullHeight && "min-h-dvh",
                           hideMobileBottomDock
                             ? "pb-0"
                             : "pb-[calc(env(safe-area-inset-bottom)+4.5rem)]"

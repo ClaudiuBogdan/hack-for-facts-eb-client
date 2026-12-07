@@ -37,6 +37,14 @@ function discard(publicId: string, read: Read): void {
 }
 
 /**
+ * The answer of the read under way for the map, as the API sent it (not decoded), if one is: the route's browser
+ * loader names the page's head from it. Waiting for it does not take it: the page's query still does.
+ */
+export function pendingPublicMapPayload(publicId: string): Promise<unknown> | undefined {
+  return reads.get(publicId)?.payload;
+}
+
+/**
  * Start the map's read, unless the page has the map fresh, its query is already
  * fetching or waiting to (a read started now could be taken by a later retry,
  * after it had failed), the browser is offline (the query's own pause and
