@@ -4,6 +4,7 @@ import type { PublicMapViewport } from '@/features/advanced-map-analytics/hooks/
 import type { MapEntitySelection } from '@/features/advanced-map-analytics/types/map-entity-selection';
 import type { AdvancedMapDatasetJsonItem } from '@/features/advanced-map-datasets/types';
 import type { useAdvancedMapAnalyticsBins } from '@/hooks/useAdvancedMapAnalyticsBins';
+import type { useAdvancedMapAnalyticsSeriesData } from '@/hooks/useAdvancedMapAnalyticsSeriesData';
 import type { MapViewType } from '@/hooks/useGeoJson';
 import { readMapDecimal } from '@/lib/map-series/decimal';
 import {
@@ -77,6 +78,19 @@ export type MapViewerGroupAggregate = Omit<ServerGroupAggregate, 'membersWithVal
   readonly filtered?: true;
 };
 
+/** The series-data caches the table's rows are built from: every series of the view, not only the active one. */
+export type MapViewerTableData = Pick<
+  ReturnType<typeof useAdvancedMapAnalyticsSeriesData>,
+  'valuesBySeriesId' | 'unfilteredValuesBySeriesId' | 'domainsBySeriesId' | 'groupValuesBySeriesId'
+>;
+
+export const EMPTY_MAP_VIEWER_TABLE_DATA: MapViewerTableData = {
+  valuesBySeriesId: new Map(),
+  unfilteredValuesBySeriesId: new Map(),
+  domainsBySeriesId: new Map(),
+  groupValuesBySeriesId: new Map(),
+};
+
 /** The palette and classes of the active bins preset. */
 export type MapViewerBins = Pick<
   ReturnType<typeof useAdvancedMapAnalyticsBins>,
@@ -103,6 +117,8 @@ export interface MapViewerModel {
   readonly unfilteredValuesBySiruta: MapSeriesVector;
   /** One entry for every group of the active group set, with or without a total, for the active series. */
   readonly groupAggregates: Map<string, MapViewerGroupAggregate>;
+  /** The series-data caches of the same single series-data call, for the table. */
+  readonly tableData: MapViewerTableData;
   /** Classified by group id when a group set is active, by SIRUTA otherwise. */
   readonly bins: MapViewerBins;
   readonly notesBySiruta: Map<string, MapViewerNote>;

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { AdvancedMapAnalyticsUrlStateSchema, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
 import { render, screen } from '@/test/test-utils'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerModel } from '../model/map-viewer-model'
 import { MapViewerMap } from './map-viewer-map'
 
 // No shapes: the map is never built, so only the frame and its selection rules are under test.
@@ -23,6 +23,7 @@ function model(overrides: Partial<MapViewerModel> = {}): MapViewerModel {
     valuesBySiruta: new Map([['1001', '10']]),
     unfilteredValuesBySiruta: new Map([['1001', '10']]),
     groupAggregates: new Map(),
+    tableData: EMPTY_MAP_VIEWER_TABLE_DATA,
     bins: { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined },
     notesBySiruta: new Map(),
     warnings: [],

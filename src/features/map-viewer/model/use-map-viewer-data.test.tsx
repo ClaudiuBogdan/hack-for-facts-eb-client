@@ -113,6 +113,25 @@ describe('useMapViewerData with a public map', () => {
     expect(result.current.bins.activeBinsPreset?.id).toBe('expenses-bins');
   });
 
+  it('gives the table every view series\' values from the saved bundle, without a live request', async () => {
+    fetchPayload.mockResolvedValue(recordedRead((state) => {
+      seriesById(state, 'expenses').groupWorkspaceId = 'ws-test-metro';
+      state.activeSeriesId = 'expenses';
+    }));
+    const { result } = renderViewer({ kind: 'public', publicId: '73dyMJXG1FLg' });
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const { tableData } = result.current;
+    expect(fetchGrouped).not.toHaveBeenCalled();
+    expect(tableData.valuesBySeriesId.get('expenses')?.get('100004')).toBe('45939312.06');
+    expect(tableData.unfilteredValuesBySeriesId.get('expenses')?.get('100004')).toBe('45939312.06');
+    expect(tableData.valuesBySeriesId.get('expenses-metro')?.get('g-tm')).toBe('3451667295.11');
+    expect(tableData.domainsBySeriesId.get('expenses-metro')).toEqual({ type: 'group', groupWorkspaceId: 'ws-test-metro' });
+    expect(tableData.groupValuesBySeriesId).toBeInstanceOf(Map);
+    // The same caches as the active series' values: one series-data call, not two.
+    expect(result.current.unfilteredValuesBySiruta).toBe(tableData.unfilteredValuesBySeriesId.get('expenses'));
+  });
+
   it('shows the saved active series of a map with no group set', async () => {
     fetchPayload.mockResolvedValue(recordedRead((state) => {
       delete state.activeGroupWorkspaceId;

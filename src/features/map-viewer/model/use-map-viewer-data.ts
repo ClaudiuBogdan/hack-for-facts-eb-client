@@ -37,6 +37,7 @@ import {
   type MapViewerOverrides,
   type MapViewerSeries,
   type MapViewerSource,
+  type MapViewerTableData,
 } from './map-viewer-model';
 import type { MapViewerOptions } from './map-viewer-options';
 
@@ -247,6 +248,16 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
     seriesData.valuesBySeriesId,
   ]);
 
+  const tableData = useMemo<MapViewerTableData>(
+    () => ({
+      valuesBySeriesId: seriesData.valuesBySeriesId,
+      unfilteredValuesBySeriesId: seriesData.unfilteredValuesBySeriesId,
+      domainsBySeriesId: seriesData.domainsBySeriesId,
+      groupValuesBySeriesId: seriesData.groupValuesBySeriesId,
+    }),
+    [seriesData.domainsBySeriesId, seriesData.groupValuesBySeriesId, seriesData.unfilteredValuesBySeriesId, seriesData.valuesBySeriesId],
+  );
+
   const valuesBySiruta = seriesData.activeValues ?? EMPTY_VECTOR;
   const unfilteredValuesBySiruta = (activeSeriesId ? seriesData.unfilteredValuesBySeriesId.get(activeSeriesId) : undefined) ?? EMPTY_VECTOR;
   // `buildActiveMapRenderUnitContext`'s test for a group series.
@@ -321,6 +332,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       valuesBySiruta,
       unfilteredValuesBySiruta,
       groupAggregates,
+      tableData,
       bins,
       notesBySiruta: NO_NOTES,
       warnings: seriesData.warnings,
@@ -340,6 +352,7 @@ export function useMapViewerData(source: MapViewerSource, options: MapViewerOpti
       series,
       seriesData.warnings,
       status,
+      tableData,
       title,
       unfilteredValuesBySiruta,
       valuesBySiruta,

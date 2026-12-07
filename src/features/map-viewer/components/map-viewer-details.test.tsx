@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MapSeriesWarning } from '@/lib/map-series/interfaces'
 import { AdvancedMapAnalyticsUrlStateSchema, type MapGroupWorkspace } from '@/schemas/advanced-map-analytics'
 import { fireEvent, render, screen, within } from '@/test/test-utils'
-import type { MapViewerGroupAggregate, MapViewerModel } from '../model/map-viewer-model'
+import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerGroupAggregate, type MapViewerModel } from '../model/map-viewer-model'
 import { MapViewerDetails } from './map-viewer-details'
 
 const NAMES: Record<string, string> = { '1001': 'Alba', '1002': 'Bârsa', '1003': 'Cetate' }
@@ -37,6 +37,7 @@ function model(overrides: Partial<MapViewerModel> = {}): MapViewerModel {
     valuesBySiruta: values,
     unfilteredValuesBySiruta: values,
     groupAggregates: new Map([['g-a', PARTIAL]]),
+    tableData: EMPTY_MAP_VIEWER_TABLE_DATA,
     bins: { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined },
     notesBySiruta: new Map(),
     warnings: [],

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { AdvancedMapAnalyticsUrlStateSchema } from '@/schemas/advanced-map-analytics'
-import type { MapViewerModel } from '../model/map-viewer-model'
+import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerModel } from '../model/map-viewer-model'
 
 vi.mock('maplibre-gl', () => {
   throw new Error('MapLibre must not load on the server')
@@ -21,6 +21,7 @@ function model(status: MapViewerModel['status'] = 'ready'): MapViewerModel {
     valuesBySiruta: new Map([['1001', '10']]),
     unfilteredValuesBySiruta: new Map([['1001', '10']]),
     groupAggregates: new Map(),
+    tableData: EMPTY_MAP_VIEWER_TABLE_DATA,
     bins: { activeBinsPreset: undefined, binsClassification: { groupsBySiruta: new Map(), palette: [], warnings: [] }, binsCanApply: false, activeNoDataConfig: undefined },
     notesBySiruta: new Map(),
     warnings: [],

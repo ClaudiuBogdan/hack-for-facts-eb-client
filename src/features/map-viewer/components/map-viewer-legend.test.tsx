@@ -9,7 +9,7 @@ import {
   type MapSupportedSeries,
 } from '@/schemas/advanced-map-analytics'
 import { fireEvent, render, screen, within } from '@/test/test-utils'
-import type { MapViewerBins, MapViewerModel } from '../model/map-viewer-model'
+import { EMPTY_MAP_VIEWER_TABLE_DATA, type MapViewerBins, type MapViewerModel } from '../model/map-viewer-model'
 import { MapViewerLegend, MapViewerSourceLine } from './map-viewer-legend'
 
 function ofType(type: MapSupportedSeries['type'], id: string): MapSupportedSeries {
@@ -46,6 +46,7 @@ function model(overrides: Partial<MapViewerModel> = {}, allSeries: MapSupportedS
     valuesBySiruta: new Map([['1001', '10'], ['1002', '30'], ['1003', undefined]]),
     unfilteredValuesBySiruta: new Map([['1001', '10'], ['1002', '30'], ['1003', undefined]]),
     groupAggregates: new Map(),
+    tableData: EMPTY_MAP_VIEWER_TABLE_DATA,
     bins: NO_PRESET,
     notesBySiruta: new Map(),
     warnings: [],
