@@ -443,9 +443,10 @@ export function VoteIndividualVotesSection({
                               memberName={vote.memberName}
                               groupName={vote.groupName}
                               judetName={
-                                vote.memberId
+                                vote.judet ??
+                                (vote.memberId
                                   ? memberJudete[vote.memberId]
-                                  : undefined
+                                  : undefined)
                               }
                               accentColor={
                                 groupColors[vote.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR
@@ -469,7 +470,7 @@ export function VoteIndividualVotesSection({
                       memberName={vote.memberName}
                       groupName={vote.groupName}
                       judetName={
-                        vote.memberId ? memberJudete[vote.memberId] : undefined
+                        vote.judet ?? (vote.memberId ? memberJudete[vote.memberId] : undefined)
                       }
                       accentColor={groupColors[vote.groupId] ?? PARLIAMENT_GROUP_FALLBACK_COLOR}
                       choiceLabel={

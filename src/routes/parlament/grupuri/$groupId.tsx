@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { FILTERED_VIEW, parliamentRecordHeaders, parliamentRecordRouteHead } from '@/features/parliament/seo/parliament-head'
+import { FILTERED_VIEW, isGroupViewFiltered, parliamentRecordHeaders, parliamentRecordRouteHead } from '@/features/parliament/seo/parliament-head'
 import {
   parseGroupDetailSearch,
   type ParliamentGroupDetailSearch,
@@ -20,5 +20,5 @@ export const Route = createFileRoute('/parlament/grupuri/$groupId')({
   },
   headers: ({ loaderData }) => parliamentRecordHeaders(loaderData),
   head: ({ loaderData, match }) =>
-    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: Object.keys(match.search).length > 0 ? FILTERED_VIEW : null }),
+    parliamentRecordRouteHead({ load: loaderData, locale: match.context.locale, view: isGroupViewFiltered(match.search) ? FILTERED_VIEW : null }),
 })

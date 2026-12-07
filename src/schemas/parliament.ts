@@ -358,6 +358,11 @@ export const ParliamentMemberVoteRecordSchema = z.object({
   positionStatus: ParliamentVotePositionStatusSchema.default("confirmed"),
   observationCount: z.number().int().positive().default(1),
   observedChoices: z.array(MemberVoteChoiceSchema).default([]),
+  /**
+   * The resolved member's constituency (județ), carried in the record for the same reason as a bill's related-vote
+   * `summary`: the browser-only member→județ cache is empty on a server-rendered page (gsc-duplicates-20261207).
+   */
+  judet: z.string().optional(),
 });
 export type ParliamentMemberVoteRecord = z.infer<
   typeof ParliamentMemberVoteRecordSchema
@@ -1425,6 +1430,12 @@ export const ParliamentBillRelatedVoteSchema = z.object({
    * The ONLY evidence that a vote was final — being the most recent is not.
    */
   linkRole: z.string().optional(),
+  /**
+   * The division's full summary (tally, division number), carried in the record: a page the server renders from
+   * its own read hydrates this record without the browser ever mapping it, so the browser-only summary cache the
+   * mapper primes is empty there (gsc-duplicates-20261207). Absent in the mock fixtures.
+   */
+  summary: ParliamentVoteSummarySchema.optional(),
 });
 export type ParliamentBillRelatedVote = z.infer<
   typeof ParliamentBillRelatedVoteSchema
@@ -1576,6 +1587,11 @@ export type ParliamentBillProcedure = z.infer<
 >;
 
 export const ParliamentBillDetailSchema = ParliamentBillSummarySchema.extend({
+  /**
+   * The canonical view's key when this one is a bicameral twin (the API's `canonicalBillKey`), absent on the
+   * canonical view: both views name the canonical bill as their canonical URL (gsc-duplicates-20261207).
+   */
+  canonicalBillId: z.string().optional(),
   longTitle: z.string(),
   summary: z.string().optional(),
   initiator: ParliamentBillInitiatorSchema,

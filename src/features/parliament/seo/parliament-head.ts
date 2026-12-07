@@ -343,3 +343,8 @@ export function buildParliamentListHead(input: {
     indexable: isPageOne(input.search),
   })
 }
+
+/** A group's page narrowed by its roster filters or to another term (`q`, `judet`, `legislatura`); the language is not one. */
+export function isGroupViewFiltered(search: Readonly<Record<string, unknown>>): boolean {
+  return ['q', 'judet', 'legislatura'].some((key) => search[key] !== undefined && search[key] !== '')
+}

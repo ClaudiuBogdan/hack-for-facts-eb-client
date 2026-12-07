@@ -140,3 +140,14 @@ describe('parliament list heads: page one of each list is indexed, filters and l
     }
   })
 })
+
+describe('a group’s roster view (Codex review)', () => {
+  it('is filtered by its roster filters only: the language is the same page', async () => {
+    const { isGroupViewFiltered } = await import('./parliament-head')
+    expect(isGroupViewFiltered({ lang: 'en' })).toBe(false)
+    expect(isGroupViewFiltered({})).toBe(false)
+    expect(isGroupViewFiltered({ q: 'ion' })).toBe(true)
+    expect(isGroupViewFiltered({ judet: 'cluj' })).toBe(true)
+    expect(isGroupViewFiltered({ legislatura: '2020' })).toBe(true)
+  })
+})

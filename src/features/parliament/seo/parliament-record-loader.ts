@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { notFound, redirect } from '@tanstack/react-router'
-import { createEntityPageSsrDeadline, settleWithinDeadline } from '@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'
+import { createEntityPageSsrDeadline, settleWithinDeadline, type EntityPageSsrDeadline } from '@/features/entities/page-core/bootstrap/entity-page-ssr-deadline'
 import { createLogger } from '@/lib/logger'
 import { shouldBlockLoaderForSsr } from '@/lib/ssr/loader-blocking'
 import { markResponseDegraded, readRequestOrigin } from '@/lib/ssr/page-response'
@@ -27,6 +27,8 @@ import {
   type ParliamentRecordQuery,
 } from '../hooks/parliament-record-queries'
 import { ParliamentStenogramFailureError } from '../lib/parliament-stenogram-error'
+import { speechFocusKey } from '../lib/speech-focus'
+import { parseMandateKey } from '../api/graphql/parliament-translate'
 import type { ParliamentChamberKey, ParliamentRecordFacts } from './parliament-head'
 
 /**
@@ -54,9 +56,13 @@ const logger = createLogger('parliament-record-ssr')
 
 type ServerRead<T> = { readonly status: 'found'; readonly record: T } | { readonly status: 'missing' } | { readonly status: 'degraded'; readonly error?: unknown }
 
-async function readOnServer<T>(queryClient: QueryClient, query: ParliamentRecordQuery<T | null>): Promise<ServerRead<T>> {
+async function readOnServer<T>(
+  queryClient: QueryClient,
+  query: ParliamentRecordQuery<T | null>,
+  deadline: EntityPageSsrDeadline | undefined = createEntityPageSsrDeadline(),
+): Promise<ServerRead<T>> {
   try {
-    const outcome = await settleWithinDeadline(query.queryFn(), createEntityPageSsrDeadline())
+    const outcome = await settleWithinDeadline(query.queryFn(), deadline)
     if (outcome.status === 'timed-out') {
       logger.warn('Parliament record read passed the SSR deadline', { key: JSON.stringify(query.queryKey) })
       return { status: 'degraded' }
@@ -82,7 +88,8 @@ async function found(facts: ParliamentRecordFacts): Promise<ParliamentRecordLoad
 
 async function degraded(query: ParliamentRecordQuery<unknown>, error?: unknown): Promise<ParliamentRecordLoad> {
   if (error !== undefined) {
-    logger.warn('Parliament record server read failed', { key: JSON.stringify(query.queryKey), message: error instanceof Error ? error.message : String(error) })
+    // The key and the error's kind only: a failed read's message can carry the upstream answer's text.
+    logger.warn('Parliament record server read failed', { key: JSON.stringify(query.queryKey), error: error instanceof Error ? error.name : typeof error })
   }
   await markResponseDegraded()
   return { status: 'degraded' }
@@ -125,7 +132,8 @@ const chamberKey = (value: string | null | undefined): ParliamentChamberKey | nu
 export function billFacts(bill: ParliamentBillDetail): ParliamentRecordFacts {
   return {
     kind: 'bill',
-    path: `/parlament/proiecte/${segment(bill.billId)}`,
+    // A bicameral twin names the canonical view: one canonical for one bill.
+    path: `/parlament/proiecte/${segment(bill.canonicalBillId ?? bill.billId)}`,
     number: bill.number && bill.number !== bill.billId ? bill.number : null,
     title: text(bill.longTitle) ?? bill.title,
     summary: text(bill.objectOfRegulation) ?? text(bill.summary),
@@ -149,7 +157,9 @@ export function voteFacts(vote: ParliamentVoteDetail): ParliamentRecordFacts {
 }
 
 export function memberFacts(member: ParliamentMember): ParliamentRecordFacts {
-  const start = text(member.mandateStart)?.slice(0, 4) ?? null
+  // The live mapper leaves the mandate dates out: the legislature in the mandate key (`2:2024:302`) names the term,
+  // so a member's mandates in two terms never share a title.
+  const start = text(member.mandateStart)?.slice(0, 4) ?? parseMandateKey(member.memberId).legislature
   const end = text(member.mandateEnd)?.slice(0, 4) ?? null
   return {
     kind: 'member',
@@ -241,7 +251,8 @@ export async function loadSittingPage(queryClient: QueryClient, sessionKey: stri
   if (read.status === 'missing') throw notFound()
   if (read.error instanceof ParliamentStenogramFailureError) {
     if (read.error.failure.kind === 'not_found') throw notFound()
-    if (read.error.failure.kind === 'transcript_unavailable') return { status: 'unlisted' }
+    // Kept as source only: a fact, served unindexed. The projection being down is an outage: degraded, retried.
+    if (read.error.failure.kind === 'transcript_unavailable' && !read.error.failure.retryable) return { status: 'unlisted' }
   }
   return degraded(query, read.error)
 }
@@ -258,10 +269,12 @@ export async function loadSpeechPage(queryClient: QueryClient, speechKey: string
     void queryClient.prefetchQuery({ queryKey: contextQuery.queryKey, queryFn: () => contextQuery.queryFn(), retry: false })
     return { status: 'client' }
   }
-  const read = await readOnServer(queryClient, contextQuery)
+  // One deadline for both reads: the context's miss and the standalone turn together.
+  const deadline = createEntityPageSsrDeadline()
+  const read = await readOnServer(queryClient, contextQuery, deadline)
   if (read.status === 'degraded') return degraded(contextQuery, read.error)
   if (read.status === 'found') {
-    const canonicalKey = read.record.redirect?.canonicalSpeechKey ?? read.record.segment?.speechKey
+    const canonicalKey = speechFocusKey(read.record)
     throw redirect({
       to: '/parlament/stenograme/sedinte/$sessionKey',
       params: { sessionKey: read.record.session.sessionKey },
@@ -272,7 +285,7 @@ export async function loadSpeechPage(queryClient: QueryClient, speechKey: string
   // The canonical lane cannot place the key: the page asks for the standalone turn.
   queryClient.setQueryData(contextQuery.queryKey, null)
   const speechQuery = parliamentSpeechQuery(speechKey)
-  const speech = await readOnServer(queryClient, speechQuery)
+  const speech = await readOnServer(queryClient, speechQuery, deadline)
   if (speech.status === 'missing') throw notFound()
   if (speech.status === 'degraded') return degraded(speechQuery, speech.error)
   return { status: 'unlisted' }

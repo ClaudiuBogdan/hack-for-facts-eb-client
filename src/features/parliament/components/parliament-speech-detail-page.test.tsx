@@ -17,6 +17,9 @@ const navigate = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
+  // The page reads the reader's language from the address (none here: Romanian).
+  useLocation: (options?: { select?: (location: { search: Record<string, unknown> }) => unknown }) =>
+    options?.select ? options.select({ search: {} }) : { search: {} },
   Link: ({
     children,
     to,
@@ -101,6 +104,18 @@ describe('legacy speech links resolve into the canonical sitting reader', () => 
     useParliamentSpeechContext.mockReturnValue({
       ...idle,
       data: context({
+        // The server returns the proven block as the segment whenever its speech is public.
+        segment: {
+          segmentKey: 'canon:cdep:9043#718',
+          sessionKey: 'canon:cdep:9043',
+          position: 718,
+          kind: 'SPEECH',
+          text: 'Domnul deputat: ...',
+          textChars: 19,
+          speechKey: 'canon:cdep:9043:718',
+          sourceUrl: 'https://cdep.ro/steno/9043#718',
+          sourceUrlKind: 'exact',
+        },
         redirect: {
           legacySpeechKey: REGRESSION_LEGACY_KEY,
           sessionKey: 'canon:cdep:9043',
@@ -123,6 +138,33 @@ describe('legacy speech links resolve into the canonical sitting reader', () => 
           search: { interventie: 'canon:cdep:9043:718' },
           replace: true,
         }),
+      ),
+    )
+  })
+
+  it('a mapping whose speech the server withholds forwards with NO highlight and names no key (gsc-duplicates-20261207 review)', async () => {
+    useParliamentSpeechContext.mockReturnValue({
+      ...idle,
+      data: context({
+        // A restricted canonical speech: the server drops the block, keeps the redirect row.
+        segment: null,
+        redirect: {
+          legacySpeechKey: REGRESSION_LEGACY_KEY,
+          sessionKey: 'canon:cdep:9043',
+          canonicalSpeechKey: 'canon:cdep:9043:718',
+          canonicalSegmentKey: 'canon:cdep:9043#718',
+          canonicalPosition: 718,
+          mappingKind: 'exact_segment',
+          matchMethod: 'cdep_sitting_ids',
+        },
+      }),
+    })
+
+    render(<ParliamentSpeechDetailPage speechKey={REGRESSION_LEGACY_KEY} />)
+
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith(
+        expect.objectContaining({ params: { sessionKey: 'canon:cdep:9043' }, search: {}, replace: true }),
       ),
     )
   })

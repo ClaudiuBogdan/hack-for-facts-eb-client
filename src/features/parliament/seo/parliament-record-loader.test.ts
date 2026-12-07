@@ -104,10 +104,24 @@ describe('a parliament record page in the browser', () => {
   })
 })
 
+describe('a bill stored under both chambers’ keys', () => {
+  it('names the canonical bill from its Senate twin, so the two views share one canonical', async () => {
+    const { billFacts } = await import('./parliament-record-loader')
+    const twin = { ...BILL, billId: 'senat:1-1998', number: 'L 1/1998', canonicalBillId: '464' } as unknown as ParliamentBillDetail
+    expect(billFacts(twin).path).toBe('/parlament/proiecte/464')
+    expect(billFacts(BILL).path).toBe('/parlament/proiecte/23604')
+  })
+})
+
 describe('a member', () => {
   it('is addressed as the router writes its key, with its term', () => {
     const member = { memberId: '2:2024:302', firstName: 'Ana', lastName: 'Popescu', chamber: 'senat', groupName: 'PNL', judetName: 'Cluj', mandateStart: '2024-12-20', mandateEnd: '2028-12-20' } as ParliamentMember
     expect(memberFacts(member)).toEqual({ kind: 'member', path: '/parlament/membri/2%3A2024%3A302', name: 'Ana Popescu', chamber: 'senat', group: 'PNL', county: 'Cluj', term: '2024–2028' })
+  })
+
+  it('takes the term from the mandate key when the record has no mandate dates (Codex review)', () => {
+    const member = { memberId: '2:2020:12', firstName: 'Ion', lastName: 'Ionescu', chamber: 'camera', groupName: 'PSD', judetName: 'Iași' } as ParliamentMember
+    expect(memberFacts(member)).toMatchObject({ term: '2020' })
   })
 
   it('reads through the shared loader', async () => {
@@ -142,6 +156,13 @@ describe('a sitting', () => {
     expect(await loadSittingPage(new QueryClient(), 'cdep:3')).toEqual({ status: 'degraded' })
     expect(markResponseDegraded).toHaveBeenCalledTimes(1)
   })
+
+  it('treats a transcript the API cannot serve right now as an outage, never as a page to drop (Codex review)', async () => {
+    api.fetchParliamentTranscript.mockRejectedValueOnce(
+      new ParliamentStenogramFailureError({ kind: 'transcript_unavailable', reason: 'projection_unavailable', message: 'down', retryable: true }),
+    )
+    expect(await loadSittingPage(new QueryClient(), 'cdep:4')).toEqual({ status: 'degraded' })
+  })
 })
 
 describe('a shared contribution link', () => {
@@ -152,6 +173,18 @@ describe('a shared contribution link', () => {
     expect(thrown).toMatchObject({
       options: { to: '/parlament/stenograme/sedinte/$sessionKey', params: { sessionKey: 'cdep:8980' }, search: { interventie: 'canon:cdep:8980#00144', lang: 'en' }, statusCode: 301 },
     })
+  })
+
+  it('names no contribution the server withheld: no public segment, no highlight (Codex review)', async () => {
+    api.fetchParliamentSpeechContext.mockResolvedValue({
+      speechKey: 'cdep:restricted',
+      session: { sessionKey: 'cdep:8980' },
+      segment: null,
+      redirect: { canonicalSpeechKey: 'canon:cdep:8980#00150' },
+    })
+    const thrown = (await thrownBy(() => loadSpeechPage(new QueryClient(), 'cdep:restricted', undefined))) as { options: { search: unknown } }
+    expect(thrown).toMatchObject({ options: { params: { sessionKey: 'cdep:8980' }, statusCode: 301 } })
+    expect(thrown.options.search).toEqual({})
   })
 
   it('serves the standalone turn unindexed when no sitting holds it, and is a 404 when nothing does', async () => {

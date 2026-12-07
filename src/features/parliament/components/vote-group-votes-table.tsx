@@ -462,7 +462,7 @@ export function VoteGroupVotesTable({
                       key={vote.ballotKey}
                       vote={vote}
                       judetName={
-                        vote.memberId ? memberJudete[vote.memberId] : undefined
+                        vote.judet ?? (vote.memberId ? memberJudete[vote.memberId] : undefined)
                       }
                     />
                   ))
