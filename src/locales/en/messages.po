@@ -60,6 +60,14 @@ msgstr " and "
 #~ msgid "— (nicio observație pentru selecția curentă)"
 #~ msgstr "— (no observations for the current selection)"
 
+#: src/lib/classification-page-head.ts:26
+msgid "Clasificația economică"
+msgstr "Economic classification"
+
+#: src/lib/classification-page-head.ts:27
+msgid "Clasificația economică a bugetelor publice"
+msgstr "Economic classification of public budgets"
+
 #: src/features/legal/components/legislation-guide.tsx:236
 #~ msgid "— forma consolidată, în vigoare, a fiecărui act;"
 #~ msgstr "— the consolidated form in force of each act;"
@@ -16413,6 +16421,14 @@ msgstr "Classification"
 msgid "Clasificația economică: ce fel de cheltuieli (salarii, bunuri, transferuri, investiții), sub grupele lor. Cota, din total."
 msgstr "Economic classification: what kind of spending (wages, goods, transfers, investment), under their groups. The share is of the total."
 
+#: src/lib/classification-page-head.ts:21
+msgid "Clasificația funcțională"
+msgstr "Functional classification"
+
+#: src/lib/classification-page-head.ts:22
+msgid "Clasificația funcțională a bugetelor publice"
+msgstr "Functional classification of public budgets"
+
 #: src/features/national-budget/analytics/components/analytics-law.tsx:510
 msgid "Clasificația funcțională: pentru ce (învățământ, sănătate, apărare). Capitolele acoperă totalul; un capitol se deschide pe titluri."
 msgstr "Functional classification: what for (education, health, defence). The chapters cover the total; a chapter opens into its titles."
@@ -16898,6 +16914,11 @@ msgstr "Code copied to clipboard"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:88
 msgid "Codul"
 msgstr "Code"
+
+#. placeholder {0}: facts.code
+#: src/lib/classification-page-head.ts:52
+msgid "Codul {0} din {kind}: {named}. Ce cuprinde, unde se încadrează și ce sume înregistrează bugetele publice pe el."
+msgstr "Code {0} of the {kind}: {named}. What it covers, where it sits and what sums public budgets record under it."
 
 #: src/features/private-companies/components/profile/company-profile-head.tsx:226
 msgid "codul {code}"
@@ -34360,6 +34381,10 @@ msgstr "Invalid X value"
 msgid "Invalid Y value"
 msgstr "Invalid Y value"
 
+#: src/features/learning/seo/learning-head.ts:41
+msgid "Învață despre bugetele publice"
+msgstr "Learn about public budgets"
+
 #: src/features/private-companies/lib/caen-rev3-divisions.ts:121
 msgctxt "CAEN Rev.3 division"
 msgid "Învăţământ"
@@ -35343,6 +35368,10 @@ msgstr "Leave without saving"
 #: src/features/advanced-map-datasets/components/dataset-unsaved-changes-dialog.tsx:37
 msgid "Leave without saving?"
 msgstr "Leave without saving?"
+
+#: src/features/learning/seo/learning-head.ts:50
+msgid "Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale."
+msgstr "Short lessons on Romania's public budgets: where the money comes from, what it is spent on and how to follow your town's budget."
 
 #: src/features/studies/components/study-article-page.tsx:62
 msgid "Lectură"
@@ -45493,6 +45522,10 @@ msgstr "Where does the money go for "
 msgid "Pe ce cheltuie bugetul de stat, de la 1 ianuarie?"
 msgstr "What has the state budget spent on since 1 January?"
 
+#: src/lib/classification-page-head.ts:28
+msgid "Pe ce cheltuie statul: titlurile, articolele și alineatele clasificației economice a bugetelor publice din România, cu codurile și denumirile lor."
+msgstr "What the state spends on: the titles, articles and paragraphs of the economic classification of Romania's public budgets, with their codes and names."
+
 #: src/features/national-budget/analytics/lib/analytics-view.ts:525
 msgid "Pe ce domenii împarte legea bugetul de stat?"
 msgstr "Across which areas does the law divide the state budget?"
@@ -46046,6 +46079,10 @@ msgstr "What for"
 #: src/features/national-budget/analytics/components/analytics-law.tsx:679
 msgid "Pentru ce cheltuie {name}; cota, din totalul lui."
 msgstr "What {name} spends on; the share is of its total."
+
+#: src/lib/classification-page-head.ts:23
+msgid "Veniturile și cheltuielile bugetelor publice din România, pe capitole și subcapitole: clasificația funcțională, cu codurile și denumirile lor."
+msgstr "The revenues and spending of Romania's public budgets, by chapter and subchapter: the functional classification, with its codes and names."
 
 #: src/features/public-enterprises/lib/authority-portfolio-text.ts:98
 msgid "Pentru cea din listă, anunțurile numesc altă autoritate."

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { classificationPageFacts } from './classification-page-facts'
+import { buildClassificationCodeHead, buildClassificationIndexHead } from './classification-page-head'
+
+/**
+ * `/classifications/{functional,economic}/$code` sent every code the same generic shell — title "Transparenta.eu", no
+ * canonical, no robots (GSC-001 audit A1), the failure that folded distinct Parliament bills. Each code now names itself
+ * from the static lists, on the server.
+ */
+const SITE = 'https://transparenta.eu'
+type Head = ReturnType<typeof buildClassificationCodeHead>
+const titleOf = (head: Head) => head.meta?.find((tag) => 'title' in tag)?.title
+const robotsOf = (head: Head) => head.meta?.find((tag) => tag.name === 'robots')?.content
+const canonicalOf = (head: Head) => (head.links ?? []).filter((link) => link.rel === 'canonical').map((link) => link.href)
+
+describe('classification page facts', () => {
+  it('reads a code’s name, and its chapter for a sub-code, in the response’s language', () => {
+    expect(classificationPageFacts('functional', '70', 'ro')).toEqual({ kind: 'functional', code: '70', name: 'Locuințe, servicii și dezvoltare publică', chapter: null, inBothLanguages: true })
+    expect(classificationPageFacts('functional', '65.02', 'ro')).toMatchObject({ code: '65.02', name: 'Servicii publice descentralizate', chapter: 'Învățământ' })
+    expect(classificationPageFacts('economic', '10', 'en')).toMatchObject({ code: '10', name: 'Personnel expenses' })
+  })
+
+  it('reads `70.00` as the code `70`, and knows no unknown code', () => {
+    expect(classificationPageFacts('functional', '70.00', 'ro')?.code).toBe('70')
+    expect(classificationPageFacts('functional', '99.99', 'ro')).toBeNull()
+  })
+})
+
+describe('classification heads (GSC-001 A1)', () => {
+  it('gives two codes two titles and two self-canonicals, neither the generic shell', () => {
+    const housing = buildClassificationCodeHead({ facts: classificationPageFacts('functional', '70', 'ro'), siteUrl: SITE, locale: 'ro' })
+    const education = buildClassificationCodeHead({ facts: classificationPageFacts('functional', '65', 'ro'), siteUrl: SITE, locale: 'ro' })
+    expect(titleOf(housing)).toBe('70 Locuințe, servicii și dezvoltare publică — Clasificația funcțională — Transparenta.eu')
+    expect(titleOf(housing)).not.toBe(titleOf(education))
+    expect(canonicalOf(housing)).toEqual(['https://transparenta.eu/classifications/functional/70'])
+    expect(canonicalOf(education)).toEqual(['https://transparenta.eu/classifications/functional/65'])
+    expect(robotsOf(housing)).toBe('index,follow')
+  })
+
+  it('names a sub-code with its chapter, the English page under ?lang=en', () => {
+    const sub = buildClassificationCodeHead({ facts: classificationPageFacts('functional', '65.02', 'en'), siteUrl: SITE, locale: 'en' })
+    expect(titleOf(sub)).toMatch(/^65\.02 Education: Decentralized public services — /u)
+    expect(canonicalOf(sub)).toEqual(['https://transparenta.eu/classifications/functional/65.02?lang=en'])
+  })
+
+  it('keeps a code it does not know out of the index; a client navigation adds nothing', () => {
+    expect(robotsOf(buildClassificationCodeHead({ facts: null, siteUrl: SITE, locale: 'ro' }))).toBe('noindex,follow')
+    expect(buildClassificationCodeHead({ facts: undefined, siteUrl: SITE, locale: 'ro' })).toEqual({})
+  })
+
+  it('indexes the list under its own address, and keeps a search of it out', () => {
+    const list = buildClassificationIndexHead({ kind: 'economic', siteUrl: SITE, locale: 'ro', search: {} })
+    expect(canonicalOf(list)).toEqual(['https://transparenta.eu/classifications/economic'])
+    expect(titleOf(list)).not.toBe('Transparenta.eu')
+    expect(robotsOf(buildClassificationIndexHead({ kind: 'economic', siteUrl: SITE, locale: 'ro', search: { q: 'salarii' } }))).toBe('noindex,follow')
+  })
+})
+
+describe('classification heads, review fixes', () => {
+  it('never says a revenue code is spent: the functional list holds receipts too', () => {
+    const revenue = buildClassificationCodeHead({ facts: classificationPageFacts('functional', '01', 'ro'), siteUrl: SITE, locale: 'ro' })
+    const description = revenue.meta?.find((tag) => tag.name === 'description')?.content ?? ''
+    expect(description).not.toMatch(/cheltuie/u)
+    const list = buildClassificationIndexHead({ kind: 'functional', siteUrl: SITE, locale: 'ro', search: {} })
+    expect(list.meta?.find((tag) => tag.name === 'description')?.content).not.toMatch(/^Pentru ce cheltuie/u)
+  })
+
+  it('offers an English page only for a code the English list holds', () => {
+    const facts = classificationPageFacts('economic', '00', 'ro')
+    expect(facts?.inBothLanguages).toBe(false)
+    const head = buildClassificationCodeHead({ facts, siteUrl: SITE, locale: 'ro' })
+    expect((head.links ?? []).some((link) => link.hrefLang === 'en')).toBe(false)
+    expect(classificationPageFacts('economic', '10', 'ro')?.inBothLanguages).toBe(true)
+  })
+})

@@ -90,3 +90,22 @@ describe('buildRouteHead', () => {
     expect(JSON.parse(head.scripts[0]?.children ?? '{}')).toEqual({ name: '</script><b>' })
   })
 })
+
+describe('buildRouteHead with a path per language (GSC-001 A2)', () => {
+  it('names the page in its own language’s path and both paths as alternates', () => {
+    const head = buildRouteHead({
+      siteUrl: 'https://transparenta.eu',
+      path: '/en/learning/basics',
+      locale: 'en',
+      title: 'Basics — Transparenta.eu',
+      description: 'A path.',
+      indexable: true,
+      languagePaths: { ro: '/ro/learning/basics', en: '/en/learning/basics' },
+    })
+    expect(head.links).toContainEqual({ rel: 'canonical', href: 'https://transparenta.eu/en/learning/basics' })
+    expect(head.links).toContainEqual({ rel: 'alternate', hrefLang: 'ro', href: 'https://transparenta.eu/ro/learning/basics' })
+    expect(head.links).toContainEqual({ rel: 'alternate', hrefLang: 'en', href: 'https://transparenta.eu/en/learning/basics' })
+    expect(head.links).toContainEqual({ rel: 'alternate', hrefLang: 'x-default', href: 'https://transparenta.eu/ro/learning/basics' })
+    expect(head.links.map((link) => link.href).join(' ')).not.toContain('lang=en')
+  })
+})

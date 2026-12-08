@@ -5,9 +5,12 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { getSiteUrl } from '@/config/env'
 import { getLearningCertificateById } from '@/features/learning/components/certificates/certificates-storage'
+import { NOINDEX_FOLLOW_HEAD } from '@/lib/page-head'
 
 export const Route = createFileRoute('/certificates/$id')({
   component: CertificateVerificationPage,
+  // A certificate read from the reader's own browser: never a page of the index (GSC-001 A2).
+  head: () => NOINDEX_FOLLOW_HEAD,
 })
 
 function CertificateVerificationPage() {

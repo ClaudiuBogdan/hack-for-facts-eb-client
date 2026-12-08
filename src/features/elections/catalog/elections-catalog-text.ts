@@ -67,13 +67,45 @@ export function buildEventDocumentTitle(
 }
 
 /** A contest is named by its place and office: „VICTORIA · Primar — …". */
+/**
+ * The ballot day a contest's key names (`ro:european:2009:2009-06-07:…` → "7 iunie 2009"), or its year when the key has
+ * no day: what tells apart two contests for one office in one place (GSC-001 A6). Null for a key of another shape.
+ */
+export function contestBallotDate(i18n: I18n, contestKey: string): string | null {
+  const [, , year, day] = contestKey.split(':')
+  const date = day && /^\d{4}-\d{2}-\d{2}$/u.test(day) ? new Date(`${day}T00:00:00Z`) : null
+  if (date && !Number.isNaN(date.getTime())) {
+    return new Intl.DateTimeFormat(i18n.locale === 'en' ? 'en-GB' : 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+  }
+  return year && /^\d{4}$/u.test(year) ? year : null
+}
+
+/**
+ * The contest's place as its title and heading name it: a locality with its county ("VICTORIA (Brăila)"), as the
+ * election place pages do, since two localities can share a name (review of GSC-001 A6).
+ */
+export function contestPlaceLabel(i18n: I18n, contest: ElectionContest): string {
+  const place = contestPlaceName(i18n, contest)
+  const county = contest.jurisdiction.placeType === 'uat' ? contest.jurisdiction.countyName?.trim() : null
+  return county && county !== place ? `${place} (${county})` : place
+}
+
+/** The contest page's heading: a referendum's question, else the place and the ballot day. */
+export function contestHeading(i18n: I18n, contest: ElectionContest): string {
+  if (contest.ballotQuestion) return contest.ballotQuestion
+  const date = contestBallotDate(i18n, contest.contestKey)
+  const place = contestPlaceLabel(i18n, contest)
+  return date ? `${place} · ${date}` : place
+}
+
 export function buildContestDocumentTitle(
   i18n: I18n,
   options: { readonly contestKey: string; readonly place?: string | null; readonly office?: string | null },
 ): string {
   const contestKey = options.contestKey
   const named = options.place && options.office ? `${options.place} · ${options.office}` : options.place || options.office
-  return `${named || i18n._(msg`Scrutinul ${contestKey}`)} — ${suffix(i18n)}`
+  const date = named ? contestBallotDate(i18n, contestKey) : null
+  return `${named ? (date ? `${named} · ${date}` : named) : i18n._(msg`Scrutinul ${contestKey}`)} — ${suffix(i18n)}`
 }
 
 /** The offices the API serves today; any other office shows as the API's own code. */
