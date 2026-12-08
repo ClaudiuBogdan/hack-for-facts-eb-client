@@ -2,7 +2,7 @@
 
 **Owner, 4 December 2026:** "Plan it after SEO": after the legislation SEO work is on dev, write a short plan,
 including what crawlers get after the limit, and show it before building. The SEO work is on dev.
-**Status: design only.**
+**Decision, 8 December 2026 (question dialog):** "Yes, build it". Branch `feat/legal-act-deadline`.
 
 ## The problem
 
