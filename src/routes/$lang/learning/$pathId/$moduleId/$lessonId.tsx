@@ -1,5 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import type { LearningLocale } from '@/features/learning/types'
+import { getSiteUrl } from '@/config/env'
+import { buildLearningHead } from '@/features/learning/seo/learning-head'
+import { readRequestOrigin } from '@/lib/ssr/page-response'
 
 export const Route = createFileRoute('/$lang/learning/$pathId/$moduleId/$lessonId')({
   ssr: true,
@@ -31,11 +34,17 @@ export const Route = createFileRoute('/$lang/learning/$pathId/$moduleId/$lessonI
       throw notFound()
     }
 
-    await preloadModuleContent({
-      contentDir: lesson.contentDir,
-      locale: params.lang as LearningLocale,
-    })
+    const [, { learningPageFacts }, siteUrl] = await Promise.all([
+      preloadModuleContent({
+        contentDir: lesson.contentDir,
+        locale: params.lang as LearningLocale,
+      }),
+      import('@/features/learning/seo/learning-page-facts'),
+      Promise.resolve().then(() => readRequestOrigin()).catch(() => undefined),
+    ])
 
-    return null
+    // The lesson names itself under its home path's address (GSC-001 A2).
+    return { facts: learningPageFacts(params), siteUrl }
   },
+  head: ({ loaderData }) => buildLearningHead({ facts: loaderData?.facts, siteUrl: loaderData?.siteUrl ?? getSiteUrl() }),
 })

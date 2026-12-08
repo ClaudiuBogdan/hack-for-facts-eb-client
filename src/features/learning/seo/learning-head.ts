@@ -1,0 +1,81 @@
+import { msg } from '@lingui/core/macro'
+import { translatorFor } from '@/lib/i18n'
+import { buildRouteHead, NOINDEX_FOLLOW_HEAD, type SeoLocale } from '@/lib/page-head'
+
+/**
+ * The heads of the learning pages (GSC-001 A2). Every lesson, path and the hub had been served the same generic shell —
+ * "Transparenta.eu", no canonical. Each now names itself under its own address, in its language's path (`/ro/…`,
+ * `/en/…`); a lesson served under several paths names its home path's address. Eager: route files import it; the
+ * paths are read by `learning-page-facts.ts`, loaded with the loaders.
+ */
+export type LearningPageFacts =
+  | { readonly kind: 'hub'; readonly lang: string }
+  | { readonly kind: 'personal'; readonly lang: string }
+  | { readonly kind: 'path'; readonly lang: string; readonly pathId: string; readonly title: string; readonly description: string }
+  | {
+      readonly kind: 'lesson'
+      readonly lang: string
+      readonly title: string
+      readonly moduleTitle: string
+      readonly pathTitle: string
+      readonly description: string
+      readonly home: { readonly pathId: string; readonly moduleId: string; readonly lessonId: string }
+    }
+
+type RouteHead = Partial<ReturnType<typeof buildRouteHead>>
+
+const SITE_SUFFIX = ' — Transparenta.eu'
+
+const both = (rest: string) => ({ ro: `/ro/learning${rest}`, en: `/en/learning${rest}` })
+
+/**
+ * A learning page's head. Without facts (a client navigation that read nothing) it adds nothing; an unknown path or
+ * lesson, a personal page (onboarding, a certificate) and a language the pages do not have are `noindex,follow`.
+ */
+export function buildLearningHead(input: { readonly facts: LearningPageFacts | null | undefined; readonly siteUrl: string }): RouteHead {
+  const { facts, siteUrl } = input
+  if (facts === undefined) return {}
+  if (facts === null || facts.kind === 'personal' || (facts.lang !== 'ro' && facts.lang !== 'en')) return NOINDEX_FOLLOW_HEAD
+  const locale: SeoLocale = facts.lang
+  const translator = translatorFor(locale)
+  const learn = translator._(msg`Învață despre bugetele publice`)
+  switch (facts.kind) {
+    case 'hub': {
+      const languagePaths = both('')
+      return buildRouteHead({
+        siteUrl,
+        path: languagePaths[locale],
+        locale,
+        title: `${learn}${SITE_SUFFIX}`,
+        description: translator._(msg`Lecții scurte despre bugetele publice din România: de unde vin banii, pe ce se cheltuie și cum urmărești bugetul localității tale.`),
+        indexable: true,
+        languagePaths,
+      })
+    }
+    case 'path': {
+      const languagePaths = both(`/${encodeURIComponent(facts.pathId)}`)
+      return buildRouteHead({
+        siteUrl,
+        path: languagePaths[locale],
+        locale,
+        title: `${facts.title} — ${learn}${SITE_SUFFIX}`,
+        description: facts.description,
+        indexable: true,
+        languagePaths,
+      })
+    }
+    case 'lesson': {
+      const { pathId, moduleId, lessonId } = facts.home
+      const languagePaths = both(`/${[pathId, moduleId, lessonId].map(encodeURIComponent).join('/')}`)
+      return buildRouteHead({
+        siteUrl,
+        path: languagePaths[locale],
+        locale,
+        title: `${facts.title} · ${facts.pathTitle}${SITE_SUFFIX}`,
+        description: `${facts.moduleTitle}: ${facts.description}`,
+        indexable: true,
+        languagePaths,
+      })
+    }
+  }
+}

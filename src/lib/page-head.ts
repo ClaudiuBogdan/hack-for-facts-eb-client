@@ -82,6 +82,11 @@ export type RouteHeadInput = {
   readonly indexable: boolean
   /** The page exists in both languages under `?lang=en` (default true). */
   readonly languageAlternates?: boolean
+  /**
+   * The page's path in each language, where the language is in the path (`/ro/learning/…`, `/en/learning/…`) rather
+   * than `?lang=en`: the canonical is this language's path, the alternates both (GSC-001 A2).
+   */
+  readonly languagePaths?: { readonly ro: string; readonly en: string }
   readonly image?: RouteHeadImage
   /** JSON-LD objects, each written as its own `application/ld+json` script. */
   readonly jsonLd?: readonly object[]
@@ -124,7 +129,10 @@ export function markdownPageUrl({ siteUrl, path, locale }: { readonly siteUrl: s
 export function buildRouteHead(input: RouteHeadInput) {
   const { siteUrl, path, locale, title, indexable, image } = input
   const description = clampDescription(input.description)
-  const canonical = localizedPageUrl({ siteUrl, path, locale })
+  const origin = siteUrl.replace(/\/+$/u, '')
+  const urlIn = (language: SeoLocale) =>
+    input.languagePaths ? `${origin}${input.languagePaths[language]}` : localizedPageUrl({ siteUrl, path, locale: language })
+  const canonical = urlIn(locale)
   const alternates = indexable && input.languageAlternates !== false
 
   const social = input.social !== false
@@ -155,10 +163,10 @@ export function buildRouteHead(input: RouteHeadInput) {
 
   const links: Array<Record<string, string>> = indexable ? [{ rel: 'canonical', href: canonical }] : []
   if (alternates) {
-    const romanianUrl = localizedPageUrl({ siteUrl, path, locale: 'ro' })
+    const romanianUrl = urlIn('ro')
     links.push(
       { rel: 'alternate', hrefLang: 'ro', href: romanianUrl },
-      { rel: 'alternate', hrefLang: 'en', href: localizedPageUrl({ siteUrl, path, locale: 'en' }) },
+      { rel: 'alternate', hrefLang: 'en', href: urlIn('en') },
       { rel: 'alternate', hrefLang: 'x-default', href: romanianUrl },
     )
   }
