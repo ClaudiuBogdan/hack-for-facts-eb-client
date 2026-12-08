@@ -55,6 +55,14 @@ const KEPT_OUT: readonly { readonly family: string; readonly modules: readonly R
     ],
   },
   { family: 'entity groups', modules: [/^src\/features\/entity-groups\/(api|components)\//] },
+  // An allowlist (docs/studies/README.md): only the index (literals), its types and `localized`, the URL contract and
+  // the head builders may load at start-up. Every other studies module, a new one included, loads with its routes.
+  {
+    family: 'studies',
+    modules: [
+      /^src\/features\/studies\/(?!registry\/(study-index|study-types)\.ts$|lib\/(studies-route-contract|study-head|study-route-head)\.ts$)/,
+    ],
+  },
 ]
 
 /**

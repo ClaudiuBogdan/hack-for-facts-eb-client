@@ -21,6 +21,7 @@ import { nitro } from "nitro/vite";
 import fs from "fs";
 import { createChallengeStepSectionsPlugin } from "./config/challenge-step-sections-plugin";
 import { createSafariRegexFixPlugin } from "./config/safari-regex-fix-plugin";
+import { createStudiesDraftsPlugin } from "./config/studies-drafts-plugin";
 
 const getHttpsConfig = () => {
   if (String(process.env.HTTPS_ENABLED) !== "true") {
@@ -233,6 +234,7 @@ export default defineConfig(({ mode }) => {
       sideEffectFreeModulesPlugin(),
       createSafariRegexFixPlugin(),
       createChallengeStepSectionsPlugin(),
+      createStudiesDraftsPlugin(),
       lingui({ configPath: "lingui.runtime.config.ts" }),
       tanstackStart(),
       nitro({
@@ -359,12 +361,16 @@ export default defineConfig(({ mode }) => {
     // Workers are bundled separately and do not inherit the top-level Vite plugins.
     // Instrument them before Vite hashes their final output, not on the upload copy.
     worker: {
-      plugins: () => shouldPrepareSentrySourcemaps ? sentryVitePlugin({
-        silent: true,
-        telemetry: false,
-        release: { inject: false, create: false, finalize: false, setCommits: false, deploy: false },
-        sourcemaps: { disable: "disable-upload" },
-      }) : [],
+      // A worker must not publish a draft study's content either (config/studies-drafts-plugin.ts).
+      plugins: () => [
+        createStudiesDraftsPlugin(),
+        shouldPrepareSentrySourcemaps ? sentryVitePlugin({
+          silent: true,
+          telemetry: false,
+          release: { inject: false, create: false, finalize: false, setCommits: false, deploy: false },
+          sourcemaps: { disable: "disable-upload" },
+        }) : [],
+      ],
     },
     // Static assets will be fingerprinted by Vite and can be cached long-term by the browser/CDN
     resolve: {

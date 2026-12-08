@@ -37,6 +37,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapChar123fileChar125RouteImport } from './routes/sitemap-{$file}'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StudiiRouteRouteImport } from './routes/studii/route'
 import { Route as TestErrorRouteImport } from './routes/test-error'
 import { Route as LangLearningRouteRouteImport } from './routes/$lang/learning/route'
 import { Route as AchizitiiIndexRouteImport } from './routes/achizitii/index'
@@ -108,6 +109,9 @@ import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as ShareCodeRouteImport } from './routes/share.$code'
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
+import { Route as StudiesSplatRouteImport } from './routes/studies.$'
+import { Route as StudiiIndexRouteImport } from './routes/studii/index'
+import { Route as StudiiSlugRouteRouteImport } from './routes/studii/$slug/route'
 import { Route as UnsubscribeTokenRouteImport } from './routes/unsubscribe.$token'
 import { Route as LangLearningIndexRouteImport } from './routes/$lang/learning/index'
 import { Route as LangLearningOnboardingRouteImport } from './routes/$lang/learning/onboarding'
@@ -176,6 +180,10 @@ import { Route as ProcurementProceduresIdRouteImport } from './routes/procuremen
 import { Route as ProcurementSuppliersCuiRouteImport } from './routes/procurement/suppliers/$cui'
 import { Route as PublicEnterprisesAuthoritiesIndexRouteImport } from './routes/public-enterprises/authorities/index'
 import { Route as PublicEnterprisesAuthoritiesCuiRouteImport } from './routes/public-enterprises/authorities/$cui'
+import { Route as StudiiSlugIndexRouteImport } from './routes/studii/$slug/index'
+import { Route as StudiiSlugEditiiRouteImport } from './routes/studii/$slug/editii'
+import { Route as StudiiSlugExploreazaRouteImport } from './routes/studii/$slug/exploreaza'
+import { Route as StudiiSlugMetodologieRouteImport } from './routes/studii/$slug/metodologie'
 import { Route as LangLearningPathIdIndexRouteImport } from './routes/$lang/learning/$pathId/index'
 import { Route as LangLearningCertificatesIdRouteImport } from './routes/$lang/learning/certificates.$id'
 import { Route as AdminCampaignsCampaignKeyIndexRouteImport } from './routes/admin/campaigns/$campaignKey/index'
@@ -362,6 +370,11 @@ const SitemapChar123fileChar125Route =
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudiiRouteRoute = StudiiRouteRouteImport.update({
+  id: '/studii',
+  path: '/studii',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsLazyRoute = TermsLazyRouteImport.update({
@@ -793,6 +806,21 @@ const SignUpSplatRoute = SignUpSplatRouteImport.update({
   id: '/$',
   path: '/$',
   getParentRoute: () => SignUpRoute,
+} as any)
+const StudiesSplatRoute = StudiesSplatRouteImport.update({
+  id: '/studies/$',
+  path: '/studies/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudiiIndexRoute = StudiiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudiiRouteRoute,
+} as any).lazy(() => import('./routes/studii/index.lazy').then((d) => d.Route))
+const StudiiSlugRouteRoute = StudiiSlugRouteRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => StudiiRouteRoute,
 } as any)
 const UnsubscribeTokenRoute = UnsubscribeTokenRouteImport.update({
   id: '/unsubscribe/$token',
@@ -1283,6 +1311,34 @@ const PublicEnterprisesAuthoritiesCuiRoute =
       (d) => d.Route,
     ),
   )
+const StudiiSlugIndexRoute = StudiiSlugIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/index.lazy').then((d) => d.Route),
+)
+const StudiiSlugEditiiRoute = StudiiSlugEditiiRouteImport.update({
+  id: '/editii',
+  path: '/editii',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/editii.lazy').then((d) => d.Route),
+)
+const StudiiSlugExploreazaRoute = StudiiSlugExploreazaRouteImport.update({
+  id: '/exploreaza',
+  path: '/exploreaza',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/exploreaza.lazy').then((d) => d.Route),
+)
+const StudiiSlugMetodologieRoute = StudiiSlugMetodologieRouteImport.update({
+  id: '/metodologie',
+  path: '/metodologie',
+  getParentRoute: () => StudiiSlugRouteRoute,
+} as any).lazy(() =>
+  import('./routes/studii/$slug/metodologie.lazy').then((d) => d.Route),
+)
 const LangLearningPathIdIndexRoute = LangLearningPathIdIndexRouteImport.update({
   id: '/$pathId/',
   path: '/$pathId/',
@@ -1671,6 +1727,7 @@ export interface FileRoutesByFullPath {
   '/investitii-publice': typeof InvestitiiPubliceRouteRouteWithChildren
   '/justice': typeof JusticeRouteRouteWithChildren
   '/procurement': typeof ProcurementRouteRouteWithChildren
+  '/studii': typeof StudiiRouteRouteWithChildren
   '/agent': typeof AgentRoute
   '/budget-explorer': typeof BudgetExplorerRoute
   '/buget-national-2026': typeof BugetNational2026Route
@@ -1696,6 +1753,7 @@ export interface FileRoutesByFullPath {
   '/alerts/$alertId': typeof AlertsAlertIdRouteRouteWithChildren
   '/charts/$chartId': typeof ChartsChartIdRouteRouteWithChildren
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
+  '/studii/$slug': typeof StudiiSlugRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
@@ -1744,6 +1802,7 @@ export interface FileRoutesByFullPath {
   '/share/$code': typeof ShareCodeRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/studies/$': typeof StudiesSplatRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/research/employees-data': typeof ResearchEmployeesDataLazyRoute
   '/achizitii/': typeof AchizitiiIndexRoute
@@ -1764,6 +1823,7 @@ export interface FileRoutesByFullPath {
   '/primarie/': typeof PrimarieIndexRoute
   '/procurement/': typeof ProcurementIndexRoute
   '/public-enterprises/': typeof PublicEnterprisesIndexRoute
+  '/studii/': typeof StudiiIndexRoute
   '/admin/campaigns/$campaignKey': typeof AdminCampaignsCampaignKeyRouteRouteWithChildren
   '/parlament/membri/$memberId': typeof ParlamentMembriMemberIdRouteRouteWithChildren
   '/parlament/proiecte/$billId': typeof ParlamentProiecteBillIdRouteRouteWithChildren
@@ -1811,6 +1871,9 @@ export interface FileRoutesByFullPath {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
+  '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
+  '/studii/$slug/metodologie': typeof StudiiSlugMetodologieRoute
   '/$lang/learning/': typeof LangLearningIndexRoute
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
@@ -1831,6 +1894,7 @@ export interface FileRoutesByFullPath {
   '/primarie/$cui/': typeof PrimarieCuiIndexRoute
   '/primarie/harta/': typeof PrimarieHartaIndexRoute
   '/public-enterprises/authorities/': typeof PublicEnterprisesAuthoritiesIndexRoute
+  '/studii/$slug/': typeof StudiiSlugIndexRoute
   '/alerts/$alertId/': typeof AlertsAlertIdIndexLazyRoute
   '/charts/$chartId/': typeof ChartsChartIdIndexLazyRoute
   '/primarie/$cui/buget/provocari': typeof PrimarieCuiBugetProvocariRouteRouteWithChildren
@@ -1946,6 +2010,7 @@ export interface FileRoutesByTo {
   '/share/$code': typeof ShareCodeRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/studies/$': typeof StudiesSplatRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/research/employees-data': typeof ResearchEmployeesDataLazyRoute
   '/achizitii': typeof AchizitiiIndexRoute
@@ -1966,6 +2031,7 @@ export interface FileRoutesByTo {
   '/primarie': typeof PrimarieIndexRoute
   '/procurement': typeof ProcurementIndexRoute
   '/public-enterprises': typeof PublicEnterprisesIndexRoute
+  '/studii': typeof StudiiIndexRoute
   '/$lang/learning/onboarding': typeof LangLearningOnboardingRoute
   '/achizitii/achizitii-directe/$id': typeof AchizitiiAchizitiiDirecteIdRoute
   '/achizitii/contracte/$id': typeof AchizitiiContracteIdRoute
@@ -2009,6 +2075,9 @@ export interface FileRoutesByTo {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
+  '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
+  '/studii/$slug/metodologie': typeof StudiiSlugMetodologieRoute
   '/$lang/learning': typeof LangLearningIndexRoute
   '/alegeri/loc': typeof AlegeriLocIndexRoute
   '/classifications/economic': typeof ClassificationsEconomicIndexRoute
@@ -2029,6 +2098,7 @@ export interface FileRoutesByTo {
   '/primarie/$cui': typeof PrimarieCuiIndexRoute
   '/primarie/harta': typeof PrimarieHartaIndexRoute
   '/public-enterprises/authorities': typeof PublicEnterprisesAuthoritiesIndexRoute
+  '/studii/$slug': typeof StudiiSlugIndexRoute
   '/alerts/$alertId': typeof AlertsAlertIdIndexLazyRoute
   '/charts/$chartId': typeof ChartsChartIdIndexLazyRoute
   '/$lang/learning/certificates/$id': typeof LangLearningCertificatesIdRoute
@@ -2083,6 +2153,7 @@ export interface FileRoutesById {
   '/investitii-publice': typeof InvestitiiPubliceRouteRouteWithChildren
   '/justice': typeof JusticeRouteRouteWithChildren
   '/procurement': typeof ProcurementRouteRouteWithChildren
+  '/studii': typeof StudiiRouteRouteWithChildren
   '/agent': typeof AgentRoute
   '/budget-explorer': typeof BudgetExplorerRoute
   '/buget-national-2026': typeof BugetNational2026Route
@@ -2108,6 +2179,7 @@ export interface FileRoutesById {
   '/alerts/$alertId': typeof AlertsAlertIdRouteRouteWithChildren
   '/charts/$chartId': typeof ChartsChartIdRouteRouteWithChildren
   '/primarie/$cui': typeof PrimarieCuiRouteRouteWithChildren
+  '/studii/$slug': typeof StudiiSlugRouteRouteWithChildren
   '/achizitii/cautare': typeof AchizitiiCautareRoute
   '/achizitii/metodologie': typeof AchizitiiMetodologieRoute
   '/ai/companies-parameters.json': typeof AiCompaniesParametersDotjsonRoute
@@ -2156,6 +2228,7 @@ export interface FileRoutesById {
   '/share/$code': typeof ShareCodeRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
+  '/studies/$': typeof StudiesSplatRoute
   '/unsubscribe/$token': typeof UnsubscribeTokenRoute
   '/research/employees-data': typeof ResearchEmployeesDataLazyRoute
   '/achizitii/': typeof AchizitiiIndexRoute
@@ -2176,6 +2249,7 @@ export interface FileRoutesById {
   '/primarie/': typeof PrimarieIndexRoute
   '/procurement/': typeof ProcurementIndexRoute
   '/public-enterprises/': typeof PublicEnterprisesIndexRoute
+  '/studii/': typeof StudiiIndexRoute
   '/admin/campaigns/$campaignKey': typeof AdminCampaignsCampaignKeyRouteRouteWithChildren
   '/parlament/membri/$memberId': typeof ParlamentMembriMemberIdRouteRouteWithChildren
   '/parlament/proiecte/$billId': typeof ParlamentProiecteBillIdRouteRouteWithChildren
@@ -2223,6 +2297,9 @@ export interface FileRoutesById {
   '/procurement/procedures/$id': typeof ProcurementProceduresIdRoute
   '/procurement/suppliers/$cui': typeof ProcurementSuppliersCuiRoute
   '/public-enterprises/authorities/$cui': typeof PublicEnterprisesAuthoritiesCuiRouteWithChildren
+  '/studii/$slug/editii': typeof StudiiSlugEditiiRoute
+  '/studii/$slug/exploreaza': typeof StudiiSlugExploreazaRoute
+  '/studii/$slug/metodologie': typeof StudiiSlugMetodologieRoute
   '/$lang/learning/': typeof LangLearningIndexRoute
   '/alegeri/loc/': typeof AlegeriLocIndexRoute
   '/classifications/economic/': typeof ClassificationsEconomicIndexRoute
@@ -2243,6 +2320,7 @@ export interface FileRoutesById {
   '/primarie/$cui/': typeof PrimarieCuiIndexRoute
   '/primarie/harta/': typeof PrimarieHartaIndexRoute
   '/public-enterprises/authorities/': typeof PublicEnterprisesAuthoritiesIndexRoute
+  '/studii/$slug/': typeof StudiiSlugIndexRoute
   '/alerts/$alertId/': typeof AlertsAlertIdIndexLazyRoute
   '/charts/$chartId/': typeof ChartsChartIdIndexLazyRoute
   '/primarie/$cui/buget/provocari': typeof PrimarieCuiBugetProvocariRouteRouteWithChildren
@@ -2299,6 +2377,7 @@ export interface FileRouteTypes {
     | '/investitii-publice'
     | '/justice'
     | '/procurement'
+    | '/studii'
     | '/agent'
     | '/budget-explorer'
     | '/buget-national-2026'
@@ -2324,6 +2403,7 @@ export interface FileRouteTypes {
     | '/alerts/$alertId'
     | '/charts/$chartId'
     | '/primarie/$cui'
+    | '/studii/$slug'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
@@ -2372,6 +2452,7 @@ export interface FileRouteTypes {
     | '/share/$code'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/studies/$'
     | '/unsubscribe/$token'
     | '/research/employees-data'
     | '/achizitii/'
@@ -2392,6 +2473,7 @@ export interface FileRouteTypes {
     | '/primarie/'
     | '/procurement/'
     | '/public-enterprises/'
+    | '/studii/'
     | '/admin/campaigns/$campaignKey'
     | '/parlament/membri/$memberId'
     | '/parlament/proiecte/$billId'
@@ -2439,6 +2521,9 @@ export interface FileRouteTypes {
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
+    | '/studii/$slug/editii'
+    | '/studii/$slug/exploreaza'
+    | '/studii/$slug/metodologie'
     | '/$lang/learning/'
     | '/alegeri/loc/'
     | '/classifications/economic/'
@@ -2459,6 +2544,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui/'
     | '/primarie/harta/'
     | '/public-enterprises/authorities/'
+    | '/studii/$slug/'
     | '/alerts/$alertId/'
     | '/charts/$chartId/'
     | '/primarie/$cui/buget/provocari'
@@ -2574,6 +2660,7 @@ export interface FileRouteTypes {
     | '/share/$code'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/studies/$'
     | '/unsubscribe/$token'
     | '/research/employees-data'
     | '/achizitii'
@@ -2594,6 +2681,7 @@ export interface FileRouteTypes {
     | '/primarie'
     | '/procurement'
     | '/public-enterprises'
+    | '/studii'
     | '/$lang/learning/onboarding'
     | '/achizitii/achizitii-directe/$id'
     | '/achizitii/contracte/$id'
@@ -2637,6 +2725,9 @@ export interface FileRouteTypes {
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
+    | '/studii/$slug/editii'
+    | '/studii/$slug/exploreaza'
+    | '/studii/$slug/metodologie'
     | '/$lang/learning'
     | '/alegeri/loc'
     | '/classifications/economic'
@@ -2657,6 +2748,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui'
     | '/primarie/harta'
     | '/public-enterprises/authorities'
+    | '/studii/$slug'
     | '/alerts/$alertId'
     | '/charts/$chartId'
     | '/$lang/learning/certificates/$id'
@@ -2710,6 +2802,7 @@ export interface FileRouteTypes {
     | '/investitii-publice'
     | '/justice'
     | '/procurement'
+    | '/studii'
     | '/agent'
     | '/budget-explorer'
     | '/buget-national-2026'
@@ -2735,6 +2828,7 @@ export interface FileRouteTypes {
     | '/alerts/$alertId'
     | '/charts/$chartId'
     | '/primarie/$cui'
+    | '/studii/$slug'
     | '/achizitii/cautare'
     | '/achizitii/metodologie'
     | '/ai/companies-parameters.json'
@@ -2783,6 +2877,7 @@ export interface FileRouteTypes {
     | '/share/$code'
     | '/sign-in/$'
     | '/sign-up/$'
+    | '/studies/$'
     | '/unsubscribe/$token'
     | '/research/employees-data'
     | '/achizitii/'
@@ -2803,6 +2898,7 @@ export interface FileRouteTypes {
     | '/primarie/'
     | '/procurement/'
     | '/public-enterprises/'
+    | '/studii/'
     | '/admin/campaigns/$campaignKey'
     | '/parlament/membri/$memberId'
     | '/parlament/proiecte/$billId'
@@ -2850,6 +2946,9 @@ export interface FileRouteTypes {
     | '/procurement/procedures/$id'
     | '/procurement/suppliers/$cui'
     | '/public-enterprises/authorities/$cui'
+    | '/studii/$slug/editii'
+    | '/studii/$slug/exploreaza'
+    | '/studii/$slug/metodologie'
     | '/$lang/learning/'
     | '/alegeri/loc/'
     | '/classifications/economic/'
@@ -2870,6 +2969,7 @@ export interface FileRouteTypes {
     | '/primarie/$cui/'
     | '/primarie/harta/'
     | '/public-enterprises/authorities/'
+    | '/studii/$slug/'
     | '/alerts/$alertId/'
     | '/charts/$chartId/'
     | '/primarie/$cui/buget/provocari'
@@ -2925,6 +3025,7 @@ export interface RootRouteChildren {
   InvestitiiPubliceRouteRoute: typeof InvestitiiPubliceRouteRouteWithChildren
   JusticeRouteRoute: typeof JusticeRouteRouteWithChildren
   ProcurementRouteRoute: typeof ProcurementRouteRouteWithChildren
+  StudiiRouteRoute: typeof StudiiRouteRouteWithChildren
   AgentRoute: typeof AgentRoute
   BudgetExplorerRoute: typeof BudgetExplorerRoute
   BugetNational2026Route: typeof BugetNational2026Route
@@ -2982,6 +3083,7 @@ export interface RootRouteChildren {
   SettingsNotificationsRoute: typeof SettingsNotificationsRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   ShareCodeRoute: typeof ShareCodeRoute
+  StudiesSplatRoute: typeof StudiesSplatRoute
   UnsubscribeTokenRoute: typeof UnsubscribeTokenRoute
   ResearchEmployeesDataLazyRoute: typeof ResearchEmployeesDataLazyRoute
   ChartsIndexRoute: typeof ChartsIndexRoute
@@ -3226,6 +3328,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studii': {
+      id: '/studii'
+      path: '/studii'
+      fullPath: '/studii'
+      preLoaderRoute: typeof StudiiRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -3739,6 +3848,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpSplatRouteImport
       parentRoute: typeof SignUpRoute
     }
+    '/studies/$': {
+      id: '/studies/$'
+      path: '/studies/$'
+      fullPath: '/studies/$'
+      preLoaderRoute: typeof StudiesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/studii/': {
+      id: '/studii/'
+      path: '/'
+      fullPath: '/studii/'
+      preLoaderRoute: typeof StudiiIndexRouteImport
+      parentRoute: typeof StudiiRouteRoute
+    }
+    '/studii/$slug': {
+      id: '/studii/$slug'
+      path: '/$slug'
+      fullPath: '/studii/$slug'
+      preLoaderRoute: typeof StudiiSlugRouteRouteImport
+      parentRoute: typeof StudiiRouteRoute
+    }
     '/unsubscribe/$token': {
       id: '/unsubscribe/$token'
       path: '/unsubscribe/$token'
@@ -4229,6 +4359,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicEnterprisesAuthoritiesCuiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studii/$slug/': {
+      id: '/studii/$slug/'
+      path: '/'
+      fullPath: '/studii/$slug/'
+      preLoaderRoute: typeof StudiiSlugIndexRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
+    '/studii/$slug/editii': {
+      id: '/studii/$slug/editii'
+      path: '/editii'
+      fullPath: '/studii/$slug/editii'
+      preLoaderRoute: typeof StudiiSlugEditiiRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
+    '/studii/$slug/exploreaza': {
+      id: '/studii/$slug/exploreaza'
+      path: '/exploreaza'
+      fullPath: '/studii/$slug/exploreaza'
+      preLoaderRoute: typeof StudiiSlugExploreazaRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
+    '/studii/$slug/metodologie': {
+      id: '/studii/$slug/metodologie'
+      path: '/metodologie'
+      fullPath: '/studii/$slug/metodologie'
+      preLoaderRoute: typeof StudiiSlugMetodologieRouteImport
+      parentRoute: typeof StudiiSlugRouteRoute
+    }
     '/$lang/learning/$pathId/': {
       id: '/$lang/learning/$pathId/'
       path: '/$pathId'
@@ -4683,6 +4841,38 @@ const ProcurementRouteRouteChildren: ProcurementRouteRouteChildren = {
 const ProcurementRouteRouteWithChildren =
   ProcurementRouteRoute._addFileChildren(ProcurementRouteRouteChildren)
 
+interface StudiiSlugRouteRouteChildren {
+  StudiiSlugEditiiRoute: typeof StudiiSlugEditiiRoute
+  StudiiSlugExploreazaRoute: typeof StudiiSlugExploreazaRoute
+  StudiiSlugMetodologieRoute: typeof StudiiSlugMetodologieRoute
+  StudiiSlugIndexRoute: typeof StudiiSlugIndexRoute
+}
+
+const StudiiSlugRouteRouteChildren: StudiiSlugRouteRouteChildren = {
+  StudiiSlugEditiiRoute: StudiiSlugEditiiRoute,
+  StudiiSlugExploreazaRoute: StudiiSlugExploreazaRoute,
+  StudiiSlugMetodologieRoute: StudiiSlugMetodologieRoute,
+  StudiiSlugIndexRoute: StudiiSlugIndexRoute,
+}
+
+const StudiiSlugRouteRouteWithChildren = StudiiSlugRouteRoute._addFileChildren(
+  StudiiSlugRouteRouteChildren,
+)
+
+interface StudiiRouteRouteChildren {
+  StudiiSlugRouteRoute: typeof StudiiSlugRouteRouteWithChildren
+  StudiiIndexRoute: typeof StudiiIndexRoute
+}
+
+const StudiiRouteRouteChildren: StudiiRouteRouteChildren = {
+  StudiiSlugRouteRoute: StudiiSlugRouteRouteWithChildren,
+  StudiiIndexRoute: StudiiIndexRoute,
+}
+
+const StudiiRouteRouteWithChildren = StudiiRouteRoute._addFileChildren(
+  StudiiRouteRouteChildren,
+)
+
 interface BugeteLocale2026RouteChildren {
   BugeteLocale2026TermeniSiConditiiRoute: typeof BugeteLocale2026TermeniSiConditiiRoute
 }
@@ -5002,6 +5192,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvestitiiPubliceRouteRoute: InvestitiiPubliceRouteRouteWithChildren,
   JusticeRouteRoute: JusticeRouteRouteWithChildren,
   ProcurementRouteRoute: ProcurementRouteRouteWithChildren,
+  StudiiRouteRoute: StudiiRouteRouteWithChildren,
   AgentRoute: AgentRoute,
   BudgetExplorerRoute: BudgetExplorerRoute,
   BugetNational2026Route: BugetNational2026Route,
@@ -5060,6 +5251,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsNotificationsRoute: SettingsNotificationsRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   ShareCodeRoute: ShareCodeRoute,
+  StudiesSplatRoute: StudiesSplatRoute,
   UnsubscribeTokenRoute: UnsubscribeTokenRoute,
   ResearchEmployeesDataLazyRoute: ResearchEmployeesDataLazyRoute,
   ChartsIndexRoute: ChartsIndexRoute,
@@ -5131,3 +5323,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

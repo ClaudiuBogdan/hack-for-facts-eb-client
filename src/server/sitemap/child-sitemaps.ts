@@ -29,8 +29,15 @@
 import { fetchPublicApi } from '@/lib/api/ssr-visitor'
 import { PORTFOLIO_AUTHORITY_CUIS } from '@/features/public-enterprises/lib/portfolio-index'
 import { INS_DATASET_CODE } from '@/features/statistics/lib/ins-share-address'
+import { STUDY_INDEX } from '@/features/studies/registry/study-index'
 
 export const SITE = 'https://transparenta.eu'
+/**
+ * The published studies' pages (owner, 7 Dec 2026: "Studies child sitemap", inert until a study is published). Built
+ * from the bundled registry, not the API: a study is part of the build. Drafts are never listed, a local dev server
+ * included (`status`, not `isStudyStatusVisible`).
+ */
+export const STUDIES_SITEMAP_PATH = '/sitemap-studii-1.xml'
 export const SECTIONS_PATH = '/sitemap-sections.xml'
 export const MAX_KEYS_PER_PART = 50_000
 
@@ -199,10 +206,34 @@ function indexEntries(body: unknown): readonly IndexEntry[] | null {
   return entries
 }
 
-/** `/sitemap.xml`: the sections, then every part of each released, non-empty type the API lists. */
+/** The published studies' pages: the catalogue, then each study's article and the sub-pages it has. */
+export async function publishedStudyPaths(): Promise<readonly string[]> {
+  const published = STUDY_INDEX.filter((entry) => entry.status === 'published')
+  if (published.length === 0) return []
+  const { loadStudyContent } = await import('@/features/studies/registry/study-catalog')
+  const studies = await Promise.all(published.map(async (entry) => (await loadStudyContent(entry.slug)).STUDY))
+  return [
+    '/studii',
+    ...studies.flatMap((study) => [
+      `/studii/${study.slug}`,
+      ...(study.pages.methodology ? [`/studii/${study.slug}/metodologie`] : []),
+      ...(study.pages.explorer ? [`/studii/${study.slug}/exploreaza`] : []),
+      `/studii/${study.slug}/editii`,
+    ]),
+  ]
+}
+
+/** The studies' file in the index, when a study is published and the site is not under the crawl guard. */
+function studyFiles(env: SitemapContext['env']): readonly string[] {
+  if (env.ROBOTS_DISALLOW_ALL === 'true') return []
+  return STUDY_INDEX.some((entry) => entry.status === 'published') ? [STUDIES_SITEMAP_PATH] : []
+}
+
+/** `/sitemap.xml`: the sections, the studies, then every part of each released, non-empty type the API lists. */
 export async function respondSitemapIndex({ env, fetchApi = defaultFetchApi }: SitemapContext): Promise<Response> {
   const released = releasedTypes(env)
-  if (released.size === 0) return xmlResponse(sitemapIndex([SECTIONS_PATH]), SECTIONS_ONLY_TTL)
+  const studies = studyFiles(env)
+  if (released.size === 0) return xmlResponse(sitemapIndex([SECTIONS_PATH, ...studies]), SECTIONS_ONLY_TTL)
   let answer: Response
   try {
     answer = await fetchApi('/api/v1/sitemap')
@@ -211,7 +242,7 @@ export async function respondSitemapIndex({ env, fetchApi = defaultFetchApi }: S
     return unavailable(null)
   }
   // An API without the lists yet: the sections stand alone.
-  if (answer.status === 404) return xmlResponse(sitemapIndex([SECTIONS_PATH]), NO_API_LIST_TTL)
+  if (answer.status === 404) return xmlResponse(sitemapIndex([SECTIONS_PATH, ...studies]), NO_API_LIST_TTL)
   if (answer.status !== 200) {
     console.error('[sitemap] index unavailable', { status: answer.status })
     return unavailable(answer.headers.get('retry-after'))
@@ -224,11 +255,15 @@ export async function respondSitemapIndex({ env, fetchApi = defaultFetchApi }: S
   const files = entries
     .filter(({ type, total }) => total > 0 && released.has(type))
     .flatMap(({ type, parts }) => Array.from({ length: parts }, (_, index) => `/sitemap-${type}-${index + 1}.xml`))
-  return xmlResponse(sitemapIndex([SECTIONS_PATH, ...files]), ttlOf(answer))
+  return xmlResponse(sitemapIndex([SECTIONS_PATH, ...studies, ...files]), ttlOf(answer))
 }
 
 /** `/sitemap-<type>-<part>.xml`: one part of one type's pages, from the API's list. */
 export async function respondChildSitemap(file: string, { env, fetchApi = defaultFetchApi }: SitemapContext): Promise<Response> {
+  if (`/sitemap-${file}` === STUDIES_SITEMAP_PATH) {
+    if (studyFiles(env).length === 0) return notFound()
+    return xmlResponse(urlset(await publishedStudyPaths()), SECTIONS_ONLY_TTL)
+  }
   const match = CHILD_FILE.exec(file)
   if (!match || !releasedTypes(env).has(match[1])) return notFound()
   const type = match[1]

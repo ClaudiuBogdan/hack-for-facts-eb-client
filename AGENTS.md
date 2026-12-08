@@ -44,6 +44,28 @@ Design work starts from [`DESIGN.md`](DESIGN.md) — the design system: tokens,
 principles, component specs, reference patterns, do's and don'ts, the data-trust and
 mock-first contracts, and a decision log. See the `ui-and-design-system` skill.
 
+## Studies (`/studii`)
+
+Long-form, data-driven publications: `src/features/studies/` + `src/routes/studii/`.
+Architecture, rules and decisions in [`docs/studies/README.md`](docs/studies/README.md);
+progress and open questions in [`docs/studies/TRACKER.md`](docs/studies/TRACKER.md).
+The rules that bite:
+
+- **A study is a draft until a commit publishes it.** `status` in
+  `registry/study-index.ts` is the only switch: a draft answers 404 in every
+  production build (the deployed `dev` included) and renders only under `yarn dev`.
+  Never gate a study with an environment variable.
+- **Numbers come from the claim ledger** (`content/<slug>/index.ts`, ids from the
+  research register): prose prints them with `<Claim id>`, figures name them. Never
+  type a figure into prose or invent one to complete a chart. The research repo
+  (scrapper `experimental/romania-commuting-study`) is read-only reference; nothing
+  reads it at runtime.
+- **Prose is MDX per chapter per language**; a study's own words are `{ ro, en }`
+  records beside it; interface text stays in Lingui (a recorded exception).
+- **Only `registry/study-index.ts` (with its types), the route contract and the head
+  builders may load at start-up** — the route-weight test's `studies` allowlist enforces
+  it. A draft's content never reaches a production build (`config/studies-drafts-plugin.ts`).
+
 ## Mock-first UI development (active)
 
 Parts of the roadmap depend on datasets that are still landing in the scrapper.
@@ -105,6 +127,7 @@ and 10+ features carry `mocks/`.
 | Question | Doc |
 |---|---|
 | What should this look like? Tokens, components, patterns | [`DESIGN.md`](DESIGN.md) |
+| How studies are built, published and verified | [`docs/studies/README.md`](docs/studies/README.md) · [`docs/studies/TRACKER.md`](docs/studies/TRACKER.md) |
 | Prototype competing designs locally, then promote the winner | [`docs/design/prototyping.md`](docs/design/prototyping.md) (`/development/*`, `yarn dev` only) |
 | Mock-first workflow and the dataset index | `docs/mock-first-ui-development.md` · `docs/scraper-data-catalog.md` (local-only) |
 | E2E strategy, reliability, flake triage | [`docs/e2e-testing-spec.md`](docs/e2e-testing-spec.md) · [`docs/e2e-reliability-guide.md`](docs/e2e-reliability-guide.md) |

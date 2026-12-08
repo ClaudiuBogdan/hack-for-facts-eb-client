@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import { parseAppSearch, stringifyAppSearch } from '@/lib/router-search-codec'
+import type { StudyMeta } from '../registry/study-types'
+import { buildStudyHead, studyPath } from './study-head'
+import { isBareAddress } from './study-route-head'
+import { parseStudyExplorerSearch } from './studies-route-contract'
+
+const SITE = 'https://transparenta.eu'
+
+const study = (status: StudyMeta['status']): StudyMeta => ({
+  slug: 'populatia-si-mobilitatea-romaniei',
+  status,
+  title: { ro: 'Titlu' },
+  subtitle: { ro: 'Subtitlu' },
+  description: { ro: 'Descriere' },
+  ...(status === 'published' ? { publishedAt: '2027-01-15' } : {}),
+  revisedAt: '2027-01-15',
+  edition: '2027-01',
+  revisions: [{ date: '2027-01-15', edition: '2027-01', kind: 'edition', summary: { ro: 'Prima ediție.' } }],
+  authors: [{ name: 'Transparenta.eu' }],
+  readingMinutes: 20,
+  chapters: [],
+  relatedSlugs: [],
+  pages: { methodology: true, explorer: true },
+})
+
+const head = (overrides: Partial<Parameters<typeof buildStudyHead>[0]> = {}) =>
+  buildStudyHead({
+    siteUrl: SITE,
+    locale: 'ro',
+    study: study('published'),
+    kind: 'article',
+    title: 'Titlu — Studii — Transparenta.eu',
+    description: 'Descriere',
+    translated: false,
+    bareAddress: true,
+    crumbs: { catalogue: 'Studii' },
+    ...overrides,
+  })
+
+const robots = (result: ReturnType<typeof head>) => result.meta.find((tag) => tag.name === 'robots')?.content
+const canonical = (result: ReturnType<typeof head>) => result.links.find((link) => link.rel === 'canonical')?.href
+const alternates = (result: ReturnType<typeof head>) => result.links.filter((link) => link.rel === 'alternate' && link.hrefLang)
+
+describe('study heads', () => {
+  it('indexes a published study’s Romanian page with its canonical, Article and breadcrumb', () => {
+    const result = head()
+    expect(robots(result)).toBe('index,follow')
+    expect(canonical(result)).toBe(`${SITE}/studii/populatia-si-mobilitatea-romaniei`)
+    const types = result.scripts.map((script) => (JSON.parse(script.children) as { '@type': string })['@type'])
+    expect(types).toEqual(['Article', 'BreadcrumbList'])
+  })
+
+  it('never indexes a draft', () => {
+    const result = head({ study: study('draft') })
+    expect(robots(result)).toBe('noindex,follow')
+    expect(canonical(result)).toBeUndefined()
+    expect(result.scripts).toEqual([])
+  })
+
+  it('keeps an untranslated study’s English twin out of the index and names no alternates', () => {
+    const result = head({ locale: 'en', translated: false })
+    expect(robots(result)).toBe('noindex,follow')
+    expect(alternates(result)).toEqual([])
+    expect(alternates(head({ translated: false }))).toEqual([])
+  })
+
+  it('names ro, en and x-default once the study is translated', () => {
+    const result = head({ locale: 'en', translated: true })
+    expect(robots(result)).toBe('index,follow')
+    expect(canonical(result)).toBe(`${SITE}/studii/populatia-si-mobilitatea-romaniei?lang=en`)
+    expect(alternates(result).map((link) => link.hrefLang)).toEqual(['ro', 'en', 'x-default'])
+  })
+
+  it('keeps an explorer selection out of the index (D1)', () => {
+    const result = head({ kind: 'explorer', bareAddress: false })
+    expect(robots(result)).toBe('noindex,follow')
+    expect(canonical(result)).toBeUndefined()
+  })
+
+  it('builds each page’s address', () => {
+    expect(studyPath('x', 'article')).toBe('/studii/x')
+    expect(studyPath('x', 'methodology')).toBe('/studii/x/metodologie')
+    expect(studyPath('x', 'explorer')).toBe('/studii/x/exploreaza')
+  })
+})
+
+describe('study addresses', () => {
+  it('treats lang and dropped keys as the bare address', () => {
+    expect(isBareAddress({})).toBe(true)
+    expect(isBareAddress({ lang: 'en' })).toBe(true)
+    expect(isBareAddress({ siruta: undefined })).toBe(true)
+    expect(isBareAddress({ siruta: 54975 })).toBe(false)
+  })
+
+  it('reads the explorer’s selection and drops what it cannot read', () => {
+    expect(parseStudyExplorerSearch.parse({ siruta: 54975, compara: '55268,40198' })).toEqual({ siruta: 54975, compara: [55268, 40198] })
+    expect(parseStudyExplorerSearch.parse({})).toEqual({})
+    const unreadable = parseStudyExplorerSearch['~standard'].validate({ siruta: 'Cluj', compara: '1,2,3,4,5' })
+    expect(unreadable).toEqual({ value: { siruta: undefined, compara: undefined } })
+  })
+
+  // Through the app's own search codec, as the router reads and writes the address.
+  const roundTrip = (searchStr: string) => stringifyAppSearch(parseStudyExplorerSearch.parse(parseAppSearch(searchStr)))
+
+  it('keeps a SIRUTA code unquoted when the router writes the address back', () => {
+    expect(roundTrip('?siruta=179132')).toBe('?siruta=179132')
+  })
+
+  it('drops a value that is not a SIRUTA code instead of coercing it', () => {
+    expect(parseStudyExplorerSearch['~standard'].validate(parseAppSearch('?siruta=true&compara=true'))).toEqual({ value: { siruta: undefined, compara: undefined } })
+  })
+
+  it('keeps a single compared locality', () => {
+    expect(parseStudyExplorerSearch.parse(parseAppSearch('?compara=55268'))).toEqual({ compara: [55268] })
+  })
+
+  it('reads a comma list and writes it back as one stable value', () => {
+    const written = roundTrip('?siruta=54975&compara=55268,40198')
+    expect(parseStudyExplorerSearch.parse(parseAppSearch(written))).toEqual({ siruta: 54975, compara: [55268, 40198] })
+    expect(roundTrip(written)).toBe(written)
+  })
+})
